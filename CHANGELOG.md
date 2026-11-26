@@ -50,6 +50,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A press on a section's heading folds or unfolds it, and its rows leave out the pin, the set-aside, worktree and siblings marks.
 - The Editor splits into two sides from Move to the other side in a tab's menu, and a tab dragged into the other side's row moves there.
   A file opens on the side you pressed last, the divider between them drags their widths, and closing a side's last file ends the split.
+- Move to new window in an Editor tab's menu shows the file in a window of its own, which follows no session tab.
+  Back to the main window puts it back in the Editor.
 
 ### Changed
 

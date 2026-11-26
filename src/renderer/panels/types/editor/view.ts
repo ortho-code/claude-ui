@@ -7,14 +7,12 @@ import { placeChildren } from '../../../ui/keyed';
 import { closeIcon } from '../../../ui/svg';
 import { setTooltip } from '../../../ui/tooltip';
 import { drawDockButton } from '../../headers';
-import type { Doc, DocHost } from './file/doc';
+import { redrawAll, WIDE_PX, type Doc, type DocHost } from './file/doc';
 import { docFor } from './file/kinds';
 import { groupDivider, shareWidth } from './divider';
 import { EditorGroupView } from './group';
 import './view.css';
 
-/** A group's width from which Fit draws a diff split. */
-const WIDE_PX = 600;
 /** The head's close button's label and tooltip. */
 const CLOSE_ALL = 'Close all files';
 
@@ -68,8 +66,7 @@ export class EditorView {
       this.reveal();
     });
     store.watch(['editorUi', 'editorDock'], (view, before) => {
-      if (view.editorUi.ignoreWs !== before.editorUi.ignoreWs) for (const doc of this.docs.values()) doc.view.reload();
-      else for (const doc of this.docs.values()) doc.view.redraw();
+      redrawAll(this.docs.values(), view.editorUi.ignoreWs !== before.editorUi.ignoreWs);
       this.drawHead();
     });
     this.draw();

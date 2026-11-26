@@ -239,6 +239,11 @@ A file has one tab in the Editor, on one side.
 A file you open goes to the side you pressed last, whose tab on show has the coloured edge, unless it is open already, which shows it on its own side.
 The divider between the two sides drags their widths, and a double click makes them even; each session tab keeps its own split while the app runs.
 Closing the last file on a side ends the split, and the other side takes the whole width.
+
+**Move to new window** in a tab's menu takes the file out of the Editor into a window of its own, to put on a second screen, say, or to keep in sight while you switch between session tabs; moving a file that has its window already brings that window forward.
+The window steps through the same files as the tab did, with `j` and `k`, and its view and switches start as the Editor's were and are its own from then on.
+**Back to the main window**, the button at the end of its head or in the tab's menu, puts the file back in the Editor, kept, for the session tab on show, and closes the window; closing the window drops the file, as closing its tab would.
+The windows close when the main window closes, and do not come back after a restart.
 In the history, a press on the file a Read, Edit or Write names opens it in the Editor as a preview, which Pin keeps.
 So does a press on a file path claude prints in a session tab's terminal, underlined when you point at it if the file is there; a line number after it, as in `src/app.ts:42`, brings that line into sight.
 A file outside every repository, such as a scratchpad file or a plan, or one its repository ignores, shows what changed since the session first changed it, as its header says; where claude did not record the text from before, a line says so and the file shows as it is, as does a file the session only read; a file no longer on disk, such as a scratchpad file a restart emptied, says so.

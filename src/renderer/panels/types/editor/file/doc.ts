@@ -17,6 +17,17 @@ export interface DocHost {
   refreshed(ref: FileRef): void;
 }
 
+/** A file's width from which Fit draws its diff split. */
+export const WIDE_PX = 600;
+
+/** Draw `docs` again after a pick changed: each read again when hidden whitespace changed (`reread`), since git reads the file with `-w` or without, else drawn again from what it holds. */
+export function redrawAll(docs: Iterable<Doc>, reread: boolean): void {
+  for (const doc of docs) {
+    if (reread) doc.view.reload();
+    else doc.view.redraw();
+  }
+}
+
 /** What every tab's file view asks of the Editor alike: how to draw, by the picks the Editor keeps for the window, and how wide it is. */
 export function drawnAsPicked(host: DocHost): Pick<FileViewHost, 'view' | 'split' | 'ignoreWs' | 'changesOnly' | 'pickView' | 'pickIgnoreWs' | 'pickChangesOnly'> {
   return {

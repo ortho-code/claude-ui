@@ -7,6 +7,7 @@ import { getWindowBounds } from '../sessions/meta';
 import { placeWindow, MIN_WIDTH, MIN_HEIGHT } from './bounds';
 import { OWN_CHROME } from './chrome';
 import { correctFramePlacement, isOwnMaximized, setMaximized, trackBounds } from './geometry';
+import { closeEditorWindows } from './editor-windows';
 import { appTitle, windowIcon } from './identity';
 import { lockToApp } from './lock';
 import { rendererArguments } from './renderer-args';
@@ -98,6 +99,8 @@ export async function createWindow(): Promise<void> {
   });
   mainWindow.on('closed', () => {
     mainWindow = null;
+    // A file's own window holds no session or shell; left open, it would keep the app from quitting, which it does outside macOS once no window is left.
+    closeEditorWindows();
   });
 }
 

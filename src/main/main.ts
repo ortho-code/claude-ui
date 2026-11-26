@@ -39,6 +39,7 @@ import { transcriptChanged } from './status/transcript-ends';
 import { NO_TRANSCRIPT } from '../shared/sessions/history';
 import type { HistorySlice } from '../shared/types';
 import { createWindow, currentWindow, registerWindowIpc } from './window/main-window';
+import { registerEditorWindowIpc } from './window/editor-windows';
 import { learnMaximizeInset, registerGeometry } from './window/geometry';
 
 // `--no-sandbox` cannot be set from inside the app.
@@ -118,6 +119,7 @@ registerMetaIpc();
 registerGroupsIpc();
 registerMarksIpc();
 registerWindowIpc();
+registerEditorWindowIpc(currentWindow);
 registerGeometry(currentWindow);
 registerClipboardIpc();
 registerLinkIpc();

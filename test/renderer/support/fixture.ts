@@ -5,7 +5,7 @@ import type { LayoutReport, LocalLayoutRead, NodeState, PanelData } from '../../
 import type { Found } from '../../../src/shared/helpers/path-check';
 import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, SessionFileDiff } from '../../../src/shared/diff/types';
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
-import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, PrSeen, PrStatus, RunningElsewhere, ScheduledTask, SessionPr, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
+import type { ClaudeUiApi, ClosedHow, DetachedFile, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, PrSeen, PrStatus, RunningElsewhere, ScheduledTask, SessionPr, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.
@@ -107,6 +107,8 @@ export interface BridgeFixture {
   nested: Record<string, string[]>;
   /** What main reads of a file's changes since a session first changed it, by session id and then absolute path; a file left out is one the session never changed. */
   sessionFiles: Record<string, Record<string, SessionFileDiff>>;
+  /** What main says a file's own window was opened to show; null in the main window, which main names no file for. */
+  detached: DetachedFile | null;
   /** The files on disk main resolves a path a terminal prints to, by absolute path; any other path names no file. */
   diskFiles: string[];
   /**
@@ -244,6 +246,7 @@ export function defaultFixture(): BridgeFixture {
     fileDiffs: {},
     nested: {},
     sessionFiles: {},
+    detached: null,
     diskFiles: [],
     bases: { candidates: {}, counts: {}, repoOf: {}, kept: {}, gone: [] },
   };

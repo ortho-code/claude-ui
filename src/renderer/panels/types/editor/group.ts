@@ -1,5 +1,6 @@
 import { pathOf } from '../../../../shared/editor/refs';
-import { changeEditorGroup, changeEditorTabs, closed, closedOthers, kept, movedAcross, NO_GROUP, picked, reordered, type EditorGroup } from '../../../state/editor-tabs';
+import { store } from '../../../state/app';
+import { changeEditorGroup, changeEditorTabs, closed, closedOthers, kept, movedAcross, NO_GROUP, picked, reordered, type EditorGroup, type EditorTab } from '../../../state/editor-tabs';
 import { element } from '../../../ui/dom';
 import { placeChildren } from '../../../ui/keyed';
 import type { MenuItem } from '../../../ui/menu';
@@ -76,8 +77,14 @@ function tabsOf(group: EditorGroup, split: boolean): PanelTabs {
   };
 }
 
+/** Show the tab's file in a window of its own, drawn as the Editor draws a diff now, and take it out of the Editor: a move, as to the other side. */
+function moveToWindow(tab: EditorTab): void {
+  window.claudeUi.detachEditorFile({ ref: tab.ref, picks: store.get().editorUi });
+  changeEditorGroup(tab.key, (each) => closed(each, tab.key));
+}
+
 /**
- * A tab's menu: Pin while it is a preview, Copy path, Move to the other side unless it is alone in an Editor that is not split (a side's only tab moved ends the split), Close other tabs while its group has others, Close, and Close all, which closes its group, while there are others.
+ * A tab's menu: Pin while it is a preview, Copy path, Move to the other side unless it is alone in an Editor that is not split (a side's only tab moved ends the split), Move to new window, Close other tabs while its group has others, Close, and Close all, which closes its group, while there are others.
  * `split` says whether another group stands beside its group.
  */
 function menu(group: EditorGroup, id: string, split: boolean): MenuItem[] | null {
@@ -88,6 +95,7 @@ function menu(group: EditorGroup, id: string, split: boolean): MenuItem[] | null
     ...(tab.preview ? [{ label: 'Pin', onSelect: () => changeEditorGroup(id, (each) => kept(each, id)) }] : []),
     { label: 'Copy path', onSelect: () => void copyText(path, 'Path copied.') },
     ...(split || group.tabs.length > 1 ? [{ label: 'Move to the other side', onSelect: () => changeEditorTabs((set) => movedAcross(set, id)) }] : []),
+    { label: 'Move to new window', onSelect: () => moveToWindow(tab) },
     ...(group.tabs.length > 1 ? [{ label: 'Close other tabs', onSelect: () => changeEditorGroup(id, (each) => closedOthers(each, id)) }] : []),
     { label: 'Close', onSelect: () => changeEditorGroup(id, (each) => closed(each, id)) },
     ...(group.tabs.length > 1 ? [{ label: 'Close all', onSelect: () => changeEditorGroup(id, () => NO_GROUP) }] : []),

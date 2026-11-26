@@ -35,6 +35,9 @@ export const DOCK_ICON = strokeIcon(14, '<rect x="2.5" y="3" width="11" height="
 /** The same pane with the arrow out of the column: back over the terminal, as a drawer. */
 export const UNDOCK_ICON = strokeIcon(14, '<rect x="2.5" y="3" width="11" height="10" rx="1.2" /><path d="M9.5 3v10" /><path d="M6.8 6.3 5 8l1.8 1.7" />');
 
+/** A file's own window putting its file back in the main window: a window with an arrow going into it. */
+export const RETURN_ICON = strokeIcon(14, '<path d="M7.5 3H3.7a1.2 1.2 0 0 0-1.2 1.2v7.6A1.2 1.2 0 0 0 3.7 13h8.6a1.2 1.2 0 0 0 1.2-1.2V8.5" /><path d="M13.5 2.5 8 8" /><path d="M8 4.6V8h3.4" />');
+
 export const plusIcon = (size: number): string => strokeIcon(size, '<path d="M8 3.5V12.5M3.5 8H12.5" />');
 
 /** The cross that closes or removes: a toast, a filter chip, a cold tab, the window. */

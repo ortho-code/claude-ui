@@ -2,7 +2,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { test as base, expect, type Route } from '@playwright/test';
 import { build } from 'esbuild';
-import type { ClaudeUiApi, SessionSummary, UiState } from '../../../src/shared/types';
+import type { ClaudeUiApi, DetachedFile, SessionSummary, UiState } from '../../../src/shared/types';
 import { defaultFixture, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { bundledNeedsYou } from './needs-you';
 
@@ -18,6 +18,8 @@ const ORIGIN = 'https://claude-ui.test';
 export interface App {
   /** Load the window, as a first run with one session and no layout file, with whatever the check needs different. */
   boot(overrides?: Partial<BridgeFixture>): Promise<void>;
+  /** Load a file's own window instead, showing `detached` as main names it, over the same fixture. */
+  bootFileWindow(detached: DetachedFile, overrides?: Partial<BridgeFixture>): Promise<void>;
   /** The arguments of every call to `name` so far, in order. */
   calls(name: keyof ClaudeUiApi): Promise<unknown[][]>;
   /** The view the window last asked main to keep (`setUiState`), or nothing before it first has: saved on a debounce, so read with a poll. */
@@ -59,12 +61,14 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
     await page.route(`${ORIGIN}/**`, serve);
 
+    const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
+      await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: bundledNeedsYou(), ...overrides });
+      await page.addInitScript({ content: installScript });
+      await page.goto(`${ORIGIN}/${html}`);
+    };
     const app: App = {
-      boot: async (overrides = {}) => {
-        await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: bundledNeedsYou(), ...overrides });
-        await page.addInitScript({ content: installScript });
-        await page.goto(`${ORIGIN}/index.html`);
-      },
+      boot: (overrides = {}) => load('index.html', overrides),
+      bootFileWindow: (detached, overrides = {}) => load('editor-window.html', { ...overrides, detached }),
       calls: async (name) => (await page.evaluate(() => window.__claudeUiTest.calls)).filter((call) => call.name === name).map((call) => call.args),
       saved: async () => (await app.calls('setUiState')).at(-1)?.[0] as UiState | undefined,
       // Typed on `App`; untyped across into the page, where Playwright's own typing of an argument loses the pairing of an event with its arguments.

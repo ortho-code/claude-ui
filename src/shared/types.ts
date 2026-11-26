@@ -512,6 +512,12 @@ export interface EditorUi {
   changesOnly: boolean;
 }
 
+/** A file moved out of the Editor into a window of its own: the file, and how its diff is drawn there, starting from the Editor's picks and then its own; `docked` means nothing there. */
+export interface DetachedFile {
+  ref: FileRef;
+  picks: EditorUi;
+}
+
 /** What the window keeps of the history beside the terminal. */
 export interface HistoryUi {
   /** Docking picked: open over a tab's terminal, it is a column beside it rather than a drawer over it. */
@@ -557,6 +563,7 @@ export interface UiState {
 
 import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData, PanelLink, PanelRunEvent, PanelRunRequest, PanelShells, PanelState, PathBase, PathCheck, PathKind, WorkingTree } from './panels';
 import type { FolderName } from './helpers/folders';
+import type { FileRef } from './editor/refs';
 import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, PathCheckout, SessionFileDiff } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { LogLevel } from './helpers/log';
@@ -866,6 +873,16 @@ export interface ClaudeUiApi {
   setDiffBase(dir: string, scope: 'branch' | 'project', ref: string | null): Promise<void>;
   /** Keep an Explorer's picks as they are now, whole, in its data file. */
   setDiffPicks(entryId: string, picks: DiffPicks): Promise<void>;
+  /** Show `file` in a window of its own, or bring forward the one showing it already (src/main/window/editor-windows.ts). */
+  detachEditorFile(file: DetachedFile): void;
+  /** In a file's own window: what it was opened to show; null in any other window. */
+  detachedFile(): Promise<DetachedFile | null>;
+  /** In a file's own window: it now shows `ref`, after a step to another file. */
+  showDetached(ref: FileRef): void;
+  /** In a file's own window: put `ref` back in the main window's Editor, and close this one. */
+  returnEditorFile(ref: FileRef): void;
+  /** Fires in the main window when a file's own window puts its file back. */
+  onEditorFileReturned(callback: (ref: FileRef) => void): void;
   /** Where each of the app's own folders is, for Settings to show. */
   getFolders(): Promise<Record<FolderName, string>>;
   /** Open one of the app's own folders in the OS file manager, by name; the window never sends a path. */

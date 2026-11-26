@@ -12,6 +12,7 @@ Two TypeScript projects, because the two sides need different module systems:
 TypeScript 7 removed the old `moduleResolution: "node"`, so both projects use the newer values above.
 `src/shared` holds types and pure helpers, and each side compiles its own copy, so no module is shared at runtime.
 The renderer's project compiles all of it without Node's types, so a module there that reached for Node fails the build even when the renderer never imports it.
+esbuild bundles the renderer from two entries, each with its page and stylesheet: `renderer.ts` for the main window, and `editor-window.ts` for a file's own window, which holds the Editor's file view and nothing else.
 
 **`typescript` in `package.json` is TypeScript 6, and `tsc` is TypeScript 7.**
 TypeScript 7 has no JavaScript API yet, and typescript-eslint, which lints with the compiler's own type information, cannot run without one.
