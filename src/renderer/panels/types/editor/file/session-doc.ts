@@ -1,5 +1,6 @@
 import type { DiffFile, SessionFileDiff, SessionStart } from '../../../../../shared/diff/types';
-import { unlistedFile, type FileRef, type SessionFileRef } from '../../../../state/editor-tabs';
+import type { FileRef, SessionFileRef } from '../../../../../shared/editor/refs';
+import { unlistedFile } from '../../../../state/editor-tabs';
 import { drawnAsPicked, type Doc, type DocHost } from './doc';
 import { FileView, WHITESPACE_HIDDEN } from './file-view';
 

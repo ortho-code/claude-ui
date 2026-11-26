@@ -3,7 +3,8 @@ import { questionOf, setOnTheirOwn, withRootQuestion } from '../../../../shared/
 import type { SessionSummary } from '../../../../shared/types';
 import { store } from '../../../state/app';
 import { sessionById } from '../../../state/views';
-import { editorTabsOnShow, openInEditor, shownTab, type StepFile } from '../../../state/editor-tabs';
+import type { StepFile } from '../../../../shared/editor/refs';
+import { editorTabsOnShow, openInEditor, shownTab } from '../../../state/editor-tabs';
 import type { MountedPanel, PanelHost, PanelView } from '../../contract';
 import type { PanelSlot } from '../../layout';
 import { CWD_OPTION, optionsOf, type OptionDecl, type OptionsDecl } from '../../options';

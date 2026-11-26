@@ -1,6 +1,7 @@
 import type { DiffFile, DiffView } from '../../../../../shared/diff/types';
 import type { EditorUi } from '../../../../../shared/types';
-import { isShown, type CheckoutFileRef, type FileRef, type StepFile } from '../../../../state/editor-tabs';
+import type { CheckoutFileRef, FileRef, StepFile } from '../../../../../shared/editor/refs';
+import { isShown } from '../../../../state/editor-tabs';
 import { checkoutReads, type ChangesRead } from '../../../checkout-reads';
 import { FileView, WHITESPACE_HIDDEN, type FileViewHost } from './file-view';
 

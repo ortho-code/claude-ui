@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DiffFile } from '../../../../src/shared/diff/types';
-import { allTabs, closed, EVEN_SHARE, focusedOn, inGroupOf, keyOf, kept, movedAcross, NO_GROUP, NO_TABS, opened, openedIn, pathOf, picked, reordered, sharedAs, shownTab, stepped, steppedIn, updated, type CheckoutFileRef, type EditorGroup, type EditorTabs, type FileRef } from '../../../../src/renderer/state/editor-tabs';
+import { keyOf, pathOf, type CheckoutFileRef, type FileRef } from '../../../../src/shared/editor/refs';
+import { allTabs, closed, EVEN_SHARE, focusedOn, inGroupOf, kept, movedAcross, NO_GROUP, NO_TABS, opened, openedIn, picked, reordered, sharedAs, shownTab, stepped, steppedIn, updated, type EditorGroup, type EditorTabs } from '../../../../src/renderer/state/editor-tabs';
 
 const file = (path: string): DiffFile => ({ path, from: null, status: 'M', added: 1, deleted: 0, binary: false, generated: false });
 const FILES = ['a.ts', 'b.ts', 'c.ts'].map((path) => ({ root: '/repo', question: 'since' as const, against: 'aaaaaaa', file: file(path) }));

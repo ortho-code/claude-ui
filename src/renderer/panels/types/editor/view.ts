@@ -1,5 +1,6 @@
 import type { EditorUi } from '../../../../shared/types';
-import { allTabs, changeEditorGroup, changeEditorTabs, editorSetKey, editorTabsOnShow, EVEN_SHARE, focusedOn, groupOf, keyOf, NO_GROUP, NO_TABS, sharedAs, shownTab, steppedIn, updated, type EditorTabs, type FileRef } from '../../../state/editor-tabs';
+import { keyOf, type FileRef } from '../../../../shared/editor/refs';
+import { allTabs, changeEditorGroup, changeEditorTabs, editorSetKey, editorTabsOnShow, EVEN_SHARE, focusedOn, groupOf, NO_GROUP, NO_TABS, sharedAs, shownTab, steppedIn, updated, type EditorTabs } from '../../../state/editor-tabs';
 import { store } from '../../../state/app';
 import { element } from '../../../ui/dom';
 import { placeChildren } from '../../../ui/keyed';

@@ -1,4 +1,5 @@
-import { changeEditorGroup, changeEditorTabs, closed, closedOthers, kept, movedAcross, NO_GROUP, pathOf, picked, reordered, type EditorGroup } from '../../../state/editor-tabs';
+import { pathOf } from '../../../../shared/editor/refs';
+import { changeEditorGroup, changeEditorTabs, closed, closedOthers, kept, movedAcross, NO_GROUP, picked, reordered, type EditorGroup } from '../../../state/editor-tabs';
 import { element } from '../../../ui/dom';
 import { placeChildren } from '../../../ui/keyed';
 import type { MenuItem } from '../../../ui/menu';

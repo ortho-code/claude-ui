@@ -485,7 +485,7 @@ A line under the row over the list (`types/explorer/path-line.ts`) names where t
 A press on a part scrolls that root's row, or the first row at or under that folder, as far to the top as the list goes, and flashes it; a press on the `…` lists the folders it stands for in the shared menu, from the root down, each going to its row the same way.
 With two roots or more, the jump at the end of the row over the list opens the roots with their counts in the shared menu, and a press brings that root to the top of the list, unfolded and flashed, as a project heading's jump does with a group.
 The panel's count leaves out a root that starts folded, whether or not it has been opened since, which holds no change of the session's.
-The Editor steps through the files in the list's order across the roots, each step carrying its own checkout and the commit it was read against (`StepFile` in `src/renderer/state/editor-tabs.ts`).
+The Editor steps through the files in the list's order across the roots, each step carrying its own checkout and the commit it was read against (`StepFile` in `src/shared/editor/refs.ts`).
 
 **Three questions, picked from the menu over its list**: Since branched, everything the branch did since it left its base, committed or not; Unpushed, against the parent of the oldest commit no remote has, so what the next push sends plus what is not committed; and Uncommitted, against `HEAD`.
 All three end at the files on disk.

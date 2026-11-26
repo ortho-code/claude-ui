@@ -1,4 +1,5 @@
-import { editorSetKey, openInEditor, unlistedFile, type StepFile } from '../state/editor-tabs';
+import type { StepFile } from '../../shared/editor/refs';
+import { editorSetKey, openInEditor, unlistedFile } from '../state/editor-tabs';
 import { checkoutReads } from './checkout-reads';
 
 /**
