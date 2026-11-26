@@ -7,8 +7,8 @@ import { placeChildren } from '../../../ui/keyed';
 import { closeIcon } from '../../../ui/svg';
 import { setTooltip } from '../../../ui/tooltip';
 import { drawDockButton } from '../../headers';
-import { FileDoc, type Doc, type DocHost } from './file/doc';
-import { SessionDoc } from './file/session-doc';
+import type { Doc, DocHost } from './file/doc';
+import { docFor } from './file/kinds';
 import { groupDivider, shareWidth } from './divider';
 import { EditorGroupView } from './group';
 import './view.css';
@@ -194,7 +194,7 @@ export class EditorView {
     }
     found?.release();
     const host = this.docHost((): Doc => doc);
-    const doc: Doc = ref.kind === 'checkout' ? new FileDoc(ref, host) : new SessionDoc(ref, host);
+    const doc = docFor(ref, host);
     this.docs.set(key, doc);
     return doc;
   }

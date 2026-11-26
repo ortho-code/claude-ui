@@ -10,6 +10,7 @@ import { getWindowBounds } from '../sessions/meta';
 import { placeWindow, MIN_WIDTH, MIN_HEIGHT } from './bounds';
 import { OWN_CHROME } from './chrome';
 import { correctFramePlacement, isOwnMaximized, setMaximized, trackBounds } from './geometry';
+import { lockToApp } from './lock';
 import { rendererArguments } from './renderer-args';
 import { markedEnv } from '../pty/leftovers';
 
@@ -114,17 +115,7 @@ export async function createWindow(): Promise<void> {
   }
   trackBounds(mainWindow);
   watchWindow(mainWindow);
-  // Nothing may take this window anywhere else, or open another: a page loaded here would get the preload's bridge, and the bridge runs commands.
-  // Every link the window opens leaves through `shell:openExternal` instead.
-  // The app never navigates on purpose, and `loadFile` below is programmatic, which this event does not see.
-  mainWindow.webContents.on('will-navigate', (event) => {
-    event.preventDefault();
-    log('warn', 'window', 'refused a navigation away from the app');
-  });
-  mainWindow.webContents.setWindowOpenHandler(() => {
-    log('warn', 'window', 'refused to open a new window');
-    return { action: 'deny' };
-  });
+  lockToApp(mainWindow);
 
   void mainWindow.loadFile(path.join(__dirname, '..', '..', 'renderer', 'index.html'));
   mainWindow.webContents.on('did-finish-load', () => {

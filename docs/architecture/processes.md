@@ -18,7 +18,7 @@ A unit test crosses every line on purpose, in a project of empty modules that fa
 The same run refuses a cycle of value imports anywhere in `src/`, `import type` aside since it runs nothing: two modules that run each other are one module with a line drawn through it.
 
 **The window never navigates.**
-Main refuses any navigation away from the app's own page and any new window (`will-navigate`, `setWindowOpenHandler`), because a page loaded there would get the preload's bridge, and the bridge runs commands.
+Main refuses any navigation away from the app's own page and any new window (`will-navigate`, `setWindowOpenHandler`, in `lockToApp`, `src/main/window/lock.ts`), because a page loaded there would get the preload's bridge, and the bridge runs commands.
 Links leave through `shell:openExternal` instead, which accepts only http(s); the app itself never navigates, and `loadFile` is programmatic, which the event does not see.
 
 ## The store
