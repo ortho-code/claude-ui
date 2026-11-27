@@ -20,7 +20,7 @@ export const KEPT_DAYS = 30;
 export const REVIEW = {
   id: 'review',
   name: 'Review',
-  shared: `is:unfinished -is:set-aside -kept:>=today-${KEPT_DAYS}d`,
+  shared: `-is:working -is:finished -is:set-aside -kept:>=today-${KEPT_DAYS}d`,
   sections: [
     { id: 'ready', name: 'Ready to finish', query: 'is:ready-to-finish', sort: 'activity-oldest', lines: 'time' },
     { id: 'untouched', name: `Untouched ${UNTOUCHED_DAYS}+ days`, query: `active:<today-${UNTOUCHED_DAYS}d`, sort: 'activity-oldest', lines: 'time' },

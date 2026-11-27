@@ -91,16 +91,20 @@ test('a search that hides a ticked row takes it out of the count, so the bar nev
   await expect.poll(() => app.calls('finish')).toEqual([[[a.id]]]);
 });
 
-test('turning the finished view on or off ends bulk mode, rather than carry ticks from one set of sessions into the other', async ({ app, page }) => {
+test('turning the finished view on or off keeps bulk mode and its ticks, the bar acting on the ticked rows on show and offering what fits them', async ({ app, page }) => {
   await app.boot({ ...fixture, finished: { [d.id]: 1 } });
   await (await headingMenu(page, groupHeading(page, 'Work'), '.group-kebab', 'Select sessions…')).click();
   await page.locator('#filter-toggle').click();
   await page.locator('#finished-filter').click();
-  await expect(line(page)).toBeHidden();
-  await (await headingMenu(page, projectHeading(page, 'demo'), '.project-kebab', 'Select sessions…')).click();
   await expect(line(page)).toBeVisible();
+  await expect(line(page).locator('.bulk-count')).toHaveText('0 ticked');
+  await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Unfinished', 'Delete…']);
+  await row(page, d.title).click();
+  await expect(line(page).locator('.bulk-count')).toHaveText('1 ticked');
   await page.locator('#finished-filter').click();
-  await expect(line(page)).toBeHidden();
+  await expect(line(page).locator('.bulk-count')).toHaveText('2 ticked');
+  expect(await ticked(page)).toEqual([a.title, b.title]);
+  await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Finished', 'Set aside…', 'Keep', 'Move to group', 'Stop', 'Close tab']);
 });
 
 test('in the finished view the bar makes unfinished or deletes, and offers nothing that works a session', async ({ app, page }) => {

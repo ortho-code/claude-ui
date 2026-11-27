@@ -474,7 +474,7 @@ Colours and changed words are ranges over the same text, so a changed word is ma
 
 A view of the sessions with sections, drawn as the session list's own rows (`types/session-view/`), any number of panels of it ([decided 2026-11-25](../decisions/0264-a-session-view-is-a-panel-type-of-its-own.md)): its option `show` names the view, `now` the only one so far ([§ Now](session-list.md#now)).
 It runs nothing: it follows the store as the sidebar does, on a frame after anything its queries or its rows read changes, and each minute, counting then whether on show or not, since its count stands on its rail icon, and drawing its rows only while on show, so its header has no Refresh (`actionLabel` null); its header's switch is the scope, All projects first and This project, kept per panel as a list panel's view is, and its count is the rows of the view's counted section.
-Its rows are a list of their own (`DrawnRows`, not the sidebar's), drawn by the flat sections' one renderer (`drawFlat`), so a row is the sidebar's row, its dot, marks and menu, but follows neither the sidebar's bulk mode nor its finished view.
+Its rows are a list of their own (`DrawnRows`, not the sidebar's), drawn by the flat sections' one renderer (`drawFlat`), so a row is the sidebar's row, its dot, marks and menu, but does not follow the sidebar's bulk mode.
 It is not the `sessions` type with an option: that one is the sidebar, the window's one element, and the layout's only rule a file cannot break depends on its staying one.
 
 ### The `explorer` type

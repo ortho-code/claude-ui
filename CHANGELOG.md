@@ -90,6 +90,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The query field is always on screen, on a row of its own under Grouped and Recent, with the funnel at its end.
   The funnel opens the filters beside the session list rather than above it, the pills named in words under what they ask about, and they stay open until the funnel, their × or Esc shuts them.
   A filter left on no longer shows as a row of chips, since the field shows it, and the filters start shut at every launch.
+- Turning the finished sessions on or off while selecting several keeps what is ticked, and the bar offers Unfinished and Delete… once the ticked rows on show are all finished.
 
 ### Fixed
 

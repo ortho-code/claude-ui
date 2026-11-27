@@ -10,7 +10,7 @@ import type { View } from './app';
 import { projName, sessionAsks, sessionRank } from './views';
 
 /** What a query's facts read of the store. */
-export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'pendingDeletes' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'notes' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'prStatus' | 'prNames' | 'settings' | 'activeProject'>;
+export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'notes' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'prStatus' | 'prNames' | 'settings' | 'activeProject'>;
 
 /** Session key -> its group's name. */
 function groupNameByKey({ groupState }: View<'groupState'>): Map<string, string> {
@@ -53,7 +53,6 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
     tabbed: (s) => tabbed.has(entityKey(s)),
     running: (s) => running.has(entityKey(s)),
     finished: (s) => view.finished.has(entityKey(s)),
-    deleting: (s) => view.pendingDeletes.has(entityKey(s)),
     status: (s) => view.statuses.get(entityKey(s)),
     setAside: (s) => view.setAside.get(entityKey(s)),
     kept: (s) => view.kept.get(entityKey(s)),

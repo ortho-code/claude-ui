@@ -30,7 +30,7 @@ describe('queryReads', () => {
   it("says which of the list's quiet slices a query reads", () => {
     expect(reads('fix is:pinned')).toEqual({ tabs: false, running: false, statuses: false });
     expect(reads('is:working')).toEqual({ tabs: true, running: false, statuses: false });
-    expect(reads('is:unfinished OR is:running')).toEqual({ tabs: true, running: true, statuses: false });
+    expect(reads('-is:working OR is:running')).toEqual({ tabs: true, running: true, statuses: false });
     expect(reads('needs:any')).toEqual({ tabs: false, running: false, statuses: true });
     expect(reads('-status:busy')).toEqual({ tabs: false, running: false, statuses: true });
     expect(reads('is:asking')).toEqual({ tabs: false, running: false, statuses: true });

@@ -98,19 +98,19 @@ const sessionsOf = (keys: readonly string[]): SessionSummary[] => keys.flatMap((
  * Bulk mode as the store has it, drawn over the list as drawn: the mode's class on the list, every box, the line's count and which acts can do something now, each act that cannot saying why (`setUnavailable`).
  * Called by its watcher and by every draw of the list, which may have drawn rows the boxes do not know yet.
  */
-export function showBulk(view: View<'bulk' | 'tabs' | 'reviewing' | 'activeProject' | 'projectNames' | 'filter'>): void {
+export function showBulk(view: View<'bulk' | 'tabs' | 'reviewing' | 'activeProject' | 'projectNames' | 'finished'>): void {
   const on = view.bulk !== null;
   container.classList.toggle('bulk', on);
   bulkLine.hidden = !on;
   bulkBar.hidden = !on;
   if (!view.bulk) return;
-  // The finished view's sessions are put away: its bar makes them unfinished or deletes them, and offers nothing that works a session, as its rows do not; the review sets the filter aside, the finished view with it.
-  const finishedView = view.filter.finished && !view.reviewing;
-  for (const button of bulkBar.querySelectorAll<HTMLButtonElement>('button')) button.hidden = (button.dataset.in === 'finished') !== finishedView;
   const set = view.bulk.ticked;
+  const keys = tickedOnShow(drawnKeys(), set);
+  // Finished sessions are put away: for them the bar makes them unfinished or deletes them, and offers nothing that works a session, as their rows do not.
+  const putAway = finishedBar(keys, view);
+  for (const button of bulkBar.querySelectorAll<HTMLButtonElement>('button')) button.hidden = (button.dataset.in === 'finished') !== putAway;
   for (const row of container.querySelectorAll<HTMLElement>('.session')) drawBox(row.querySelector(':scope > .tick'), set.has(row.dataset.key ?? '') ? 'all' : 'none');
   for (const section of container.querySelectorAll<HTMLElement>('section.project, section.group, section.flat-section')) drawBox(section.querySelector(':scope > .section-heading > .tick'), headingTick(drawnKeys(section), set));
-  const keys = tickedOnShow(drawnKeys(), set);
   // The review says what it is about and how much is left to decide; selecting several, how many are ticked.
   title.textContent = view.reviewing ? 'Review' : 'Select';
   const scope = view.activeProject === null ? 'All' : projName(view.activeProject, view);
@@ -126,6 +126,14 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'reviewing' | 'activeProje
   setUnavailable(act('stop'), none ?? (keys.some((key) => stoppable(key, view)) ? null : 'None of the ticked sessions runs, or each is stopping already'), 'Stop every ticked session that runs');
   const close = keys.some((key) => tabWith(key, view)) ? 'None of the ticked sessions has a tab to close now' : 'None of the ticked sessions has a tab';
   setUnavailable(act('close'), none ?? (keys.some((key) => closable(key, view)) ? null : close), 'Close the tab of every ticked session');
+}
+
+/**
+ * Whether the bar offers the acts for finished sessions: when every ticked row on show is finished, or with none ticked, every row on show; any other mix gets the ordinary acts, which the sessions not finished need.
+ */
+function finishedBar(ticked: readonly string[], view: View<'finished'>): boolean {
+  const among = ticked.length > 0 ? ticked : drawnKeys();
+  return among.length > 0 && among.every((key) => view.finished.has(key));
 }
 
 /** Whether a session's tab offers a leave item as itself, not as a force, nor unavailable: what the bar presses, so it never forces one already leaving for it (docs/architecture/session-list.md § Selecting several). */
@@ -211,16 +219,3 @@ document.addEventListener('keydown', (event) => {
   if (document.querySelector('.kebab-menu, .overlay:not([hidden]), .side-popover:not([hidden]), #date-custom:not([hidden])')) return;
   endBulk();
 });
-
-/**
- * Bulk mode follows the store: drawn whenever it, or the tabs the bar's Stop and Close read, change.
- * Turning the finished view on or off swaps which sessions the list holds and which acts the bar has, so it ends bulk mode, as Done would, rather than carry ticks from one set into the other.
- */
-export function bulkFollows(view: View<'bulk' | 'tabs' | 'filter' | 'reviewing' | 'activeProject' | 'projectNames'>, before: View<'bulk' | 'tabs' | 'filter'>): void {
-  // The review sets the filter aside, so the finished view does not end it.
-  if (view.bulk && !view.reviewing && view.filter.finished !== before.filter.finished) {
-    endBulk();
-    return;
-  }
-  showBulk(view);
-}

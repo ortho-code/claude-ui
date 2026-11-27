@@ -57,7 +57,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | `is:` | `working` | has a tab |
 | | `running` | runs claude in its tab |
 | | `asking` | asks for you now, as its dot and the switcher's count say it: not marked read, not held back by its set-aside mark |
-| | `unfinished` | has no tab, and is not finished or being deleted |
+| | `finished` | is finished; the list holds finished sessions only while its Finished filter is on |
 | | `set-aside` | is set aside, with a day or whenever |
 | | `pinned` | is pinned |
 | | `worktree` | shows the worktree mark |

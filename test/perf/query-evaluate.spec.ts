@@ -17,7 +17,7 @@ const DAY = 86_400_000;
 
 /** Every field, each OR part a different mix, and free words: the most a query asks per session. */
 const QUERY = [
-  'is:unfinished -is:pinned has:pr status:busy',
+  '-is:working -is:finished -is:pinned has:pr status:busy',
   'needs:any project:app group:shelf title:fix',
   'active:<today-30d kept:>=today-30d due:tomorrow',
   'pr:own pr.state:merged,closed is:worktree -is:gone',

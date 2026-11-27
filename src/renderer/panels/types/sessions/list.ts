@@ -17,7 +17,7 @@ import { container, groupSections, jumpTrees, projectFacts, projectSections, ren
 import { drawFlat, sidebarLead } from './flat';
 import { updateFilterStatus } from './filter';
 import { passesFilter, queryReads } from '../../../state/filter-query';
-import { bulkFollows, showBulk } from './bulk';
+import { showBulk } from './bulk';
 import { applyFolds, foldsFollow, updateCollapseToggle } from './folding';
 import { createGroupSection, createProjectSection } from './headings';
 import { reviewFlat, reviewInScope } from './review';
@@ -105,8 +105,9 @@ export function watchList(): void {
   store.watch(LIST_TABS, listFollowsTabs, { reads: [...LIST_TOLD, ...LIST_QUIET] });
   store.watch(STATUS_SLICES, dotsFollowStatuses, { reads: ['tabs', 'finished', 'filter'] });
   store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'arrangement'] });
-  // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do, and turning the finished view on or off ends it outside the review.
-  store.watch(['bulk', 'tabs', 'filter'], bulkFollows, { reads: ['reviewing', 'activeProject', 'projectNames'] });
+  // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do.
+  // A new search or the finished view keeps it and its ticks: a ticked row the list no longer draws stays ticked, and nothing acts on it meanwhile; the list's draw shows the bar again over its new rows.
+  store.watch(['bulk', 'tabs'], showBulk, { reads: ['reviewing', 'activeProject', 'projectNames', 'finished'] });
   // The order catching up with the sessions' activity, and an open review with sessions crossing their days or a keep stamp running out, all with nothing in the store moving.
   onMinute(catchUp);
 }
@@ -300,7 +301,7 @@ function clearList(): void {
 
 // Bring the project sections in line with `desired`: draw each section, group and row, place them in order, and sweep away what is no longer drawn.
 // Inside a project the group sections come first, then the rows belonging to no group.
-function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'projectNames' | 'activeProject' | 'folds'>): void {
+function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'projectNames' | 'activeProject' | 'folds' | 'filter'>): void {
   const sections: HTMLElement[] = [];
   for (const project of desired) {
     const els = projectSections.draw(project.repoRoot, createProjectSection);

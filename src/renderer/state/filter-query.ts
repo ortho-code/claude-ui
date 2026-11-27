@@ -50,7 +50,7 @@ export function forgetLastQuery(): void {
 }
 
 /** Whether each session passes the filter: in the set the finished switch shows, and meeting the query in force; the facts are made once for the whole pass. */
-export function passesFilter(view: QueryView & View<'filter' | 'needsYouTypes'>): (session: SessionSummary) => boolean {
+export function passesFilter(view: QueryView & View<'filter' | 'needsYouTypes' | 'pendingDeletes'>): (session: SessionSummary) => boolean {
   const { inForce } = filterQuery(view);
   const fields = queryFields(view);
   const facts = inForce === null ? null : queryFacts(view);
@@ -68,5 +68,5 @@ export interface QueryReads {
 export function queryReads(view: View<'filter' | 'needsYouTypes'>): QueryReads {
   const terms = filterQuery(view).inForce?.parts.flat() ?? [];
   const isOne = (...values: string[]): boolean => terms.some((term) => term.field === 'is' && term.values.some((value) => values.includes(value.toLowerCase())));
-  return { tabs: isOne('working', 'unfinished'), running: isOne('running'), statuses: isOne('asking') || terms.some((term) => term.field === 'status' || term.field === 'needs') };
+  return { tabs: isOne('working'), running: isOne('running'), statuses: isOne('asking') || terms.some((term) => term.field === 'status' || term.field === 'needs') };
 }
