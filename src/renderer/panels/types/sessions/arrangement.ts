@@ -38,8 +38,9 @@ export function arrangementMounted(host: PanelHost): void {
 
 /** The switch follows the arrangement, and while the review is open it is unavailable, since the review is drawn in its own order over whichever is picked; drawn again only when what it says changes. */
 let said = '';
-function showArrangement(view: View<'arrangement' | 'reviewing'>): void {
-  const now = `${view.arrangement} ${view.reviewing}`;
+function showArrangement(view: View<'arrangement' | 'reviewing' | 'showingTicked'>): void {
+  const showingTicked = view.showingTicked !== null;
+  const now = `${view.arrangement} ${view.reviewing} ${showingTicked}`;
   if (now === said) return;
   said = now;
   views.replaceChildren(
@@ -56,6 +57,7 @@ function showArrangement(view: View<'arrangement' | 'reviewing'>): void {
         true,
       );
       if (view.reviewing) setUnavailable(button, 'The review keeps its own order', option.label);
+      else if (showingTicked) setUnavailable(button, 'What is ticked shows in its own order; Back returns to the list', option.label);
       return button;
     }),
   );
@@ -63,6 +65,6 @@ function showArrangement(view: View<'arrangement' | 'reviewing'>): void {
 
 /** The switch, now and as the arrangement and the review change; registered with the sidebar's repaints (watch.ts). */
 export function watchArrangement(): void {
-  store.watch(['arrangement', 'reviewing'], showArrangement);
+  store.watch(['arrangement', 'reviewing', 'showingTicked'], showArrangement);
   showArrangement(store.get());
 }

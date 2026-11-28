@@ -4,7 +4,7 @@ import { leaveAction } from '../../../rules/claude';
 import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { openMenu } from '../../../ui/menu';
 import { store, type View } from '../../../state/app';
-import { endBulk, tickAll, tickRun, toggleTick } from '../../../state/bulk';
+import { endBulk, showTicked, tickAll, tickRun, toggleTick } from '../../../state/bulk';
 import { keepSessions, unkeepSessions } from '../../../state/keep';
 import { leaveTab, projName, tabWith, visibleSessions } from '../../../state/views';
 import { strokeIcon } from '../../../ui/svg';
@@ -27,6 +27,8 @@ export const bulkLine = fromMarkup(`
     <span class="bulk-title">Select</span>
     <span class="bulk-count"></span>
     <button class="bulk-hidden" type="button" hidden></button>
+    <span class="bulk-showing" hidden>Showing what is ticked</span>
+    <button class="bulk-back" type="button" hidden>Back</button>
     <button id="bulk-done" type="button">Done</button>
   </div>`);
 export const bulkBar = fromMarkup(`
@@ -44,6 +46,8 @@ export const bulkBar = fromMarkup(`
 const title = bulkLine.querySelector<HTMLElement>('.bulk-title')!;
 const count = bulkLine.querySelector<HTMLElement>('.bulk-count')!;
 const hiddenButton = bulkLine.querySelector<HTMLButtonElement>('.bulk-hidden')!;
+const showing = bulkLine.querySelector<HTMLElement>('.bulk-showing')!;
+const backButton = bulkLine.querySelector<HTMLButtonElement>('.bulk-back')!;
 const act = (name: string): HTMLButtonElement => bulkBar.querySelector<HTMLButtonElement>(`[data-act="${name}"]`)!;
 
 /** The tick a row's and a heading's box draws when on; a dash for a heading with some of its rows ticked. */
@@ -100,17 +104,10 @@ function tickedNotOnShow(onShow: readonly string[], view: View<'bulk' | 'session
   return [...(view.bulk?.ticked ?? [])].flatMap((key) => (shown.has(key) ? [] : (listed.get(key) ?? [])));
 }
 
-setTooltip(hiddenButton, 'Ticked, but not in the list as it is now, so the bar leaves them alone: press to list them and untick any');
-hiddenButton.addEventListener('click', () => {
-  const view = store.get();
-  const hidden = tickedNotOnShow(tickedOnShow(drawnKeys(), view.bulk?.ticked ?? new Set()), view);
-  const keys = hidden.map(entityKey);
-  openMenu(hiddenButton, [
-    ...hidden.map((session) => ({ label: sessionLabel(session), onSelect: () => tickAll([entityKey(session)], false) })),
-    { label: '', separator: true },
-    { label: `Untick all ${keys.length}`, onSelect: () => tickAll(keys, false) },
-  ]);
-});
+setTooltip(hiddenButton, 'Ticked, but not in the list as it is now, so the bar leaves them alone: press to show every ticked session');
+hiddenButton.addEventListener('click', () => showTicked(true));
+setTooltip(backButton, 'Back to the list as it was, what is ticked staying ticked');
+backButton.addEventListener('click', () => showTicked(false));
 
 /** The sessions behind keys, as the list last drew them. */
 const sessionsOf = (keys: readonly string[]): SessionSummary[] => keys.flatMap((key) => sidebarRows.current.get(key) ?? []);
@@ -119,8 +116,10 @@ const sessionsOf = (keys: readonly string[]): SessionSummary[] => keys.flatMap((
  * Bulk mode as the store has it, drawn over the list as drawn: the mode's class on the list, every box, the line's count and which acts can do something now, each act that cannot saying why (`setUnavailable`).
  * Called by its watcher and by every draw of the list, which may have drawn rows the boxes do not know yet.
  */
-export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDeletes' | 'reviewing' | 'activeProject' | 'projectNames' | 'finished'>): void {
+export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDeletes' | 'reviewing' | 'showingTicked' | 'activeProject' | 'projectNames' | 'finished'>): void {
   const on = view.bulk !== null;
+  const showingTicked = view.showingTicked !== null;
+  document.getElementById('sidebar')?.classList.toggle('filter-aside', view.reviewing || showingTicked);
   container.classList.toggle('bulk', on);
   bulkLine.hidden = !on;
   bulkBar.hidden = !on;
@@ -138,8 +137,11 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   const hidden = tickedNotOnShow(keys, view);
   const all = `${keys.length + hidden.length} ticked`;
   count.textContent = view.reviewing ? `${scope} · ${drawnKeys().length} to decide · ${all}` : all;
-  hiddenButton.hidden = hidden.length === 0;
+  // Not in the review, which shows its own sets in place of the list.
+  hiddenButton.hidden = hidden.length === 0 || showingTicked || view.reviewing;
   hiddenButton.textContent = `${hidden.length} not on show`;
+  showing.hidden = !showingTicked;
+  backButton.hidden = !showingTicked;
   const none = keys.length === 0 ? 'Nothing is ticked' : null;
   setUnavailable(act('finish'), none ?? (keys.some((key) => finishable(key, view)) ? null : 'Every ticked session is starting'), 'Mark every ticked session finished');
   setUnavailable(act('set-aside'), none, 'Set every ticked session aside');

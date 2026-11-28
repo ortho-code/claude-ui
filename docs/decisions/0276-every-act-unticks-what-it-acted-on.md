@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-27
 - **Area:** [Selecting several](../architecture/session-list.md#selecting-several)
+- **Partly replaced** by [0280](0280-what-is-ticked-shows-in-place-of-the-list.md) on 2026-11-28: a press on the button shows what is ticked in place of the list, rather than listing it in a menu.
 
 ## Decision
 

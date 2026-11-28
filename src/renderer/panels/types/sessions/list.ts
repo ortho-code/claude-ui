@@ -12,7 +12,7 @@ import { setUnavailable } from '../../../ui/unavailable';
 import { reviewCount } from '../../../rules/review';
 import { endBulk } from '../../../state/bulk';
 import { container, groupSections, jumpTrees, projectFacts, projectSections, renderedSections, sidebarRows, type FlatSection } from './drawn';
-import { drawFlat, sidebarLead } from './flat';
+import { drawFlat, sidebarLead, tickedLead, type FlatLead } from './flat';
 import { updateFilterStatus } from './filter';
 import { queryReads } from '../../../state/filter-query';
 import { showBulk } from './bulk';
@@ -85,7 +85,7 @@ function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filte
 }
 
 /** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, Grouped or Recent, and for the review, a keep stamp, the review opening or ending, and the settings, which say whether GitHub is asked. */
-const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'arrangement', 'kept', 'reviewing', 'settings', 'views'] as const;
+const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'arrangement', 'kept', 'reviewing', 'showingTicked', 'settings', 'views'] as const;
 /** The tabs, which have a watcher of their own (`listFollowsTabs`), since most of a tab's changes move only the rows' marks. */
 const LIST_TABS = ['tabs', 'activeTab'] as const;
 /**
@@ -106,14 +106,14 @@ export function watchList(): void {
   store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'arrangement'] });
   // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do.
   // A new search or the finished view keeps it and its ticks: a ticked row the list no longer draws stays ticked, and nothing acts on it meanwhile; the list's draw shows the bar again over its new rows.
-  store.watch(['bulk', 'tabs'], showBulk, { reads: ['sessions', 'pendingDeletes', 'reviewing', 'activeProject', 'projectNames', 'finished'] });
+  store.watch(['bulk', 'tabs'], showBulk, { reads: ['sessions', 'pendingDeletes', 'reviewing', 'showingTicked', 'activeProject', 'projectNames', 'finished'] });
   // The order catching up with the sessions' activity, and an open review with sessions crossing their days or a keep stamp running out, all with nothing in the store moving.
   onMinute(catchUp);
 }
 
 /** The list follows the store, with the filter's count and chips it draws. */
-function listChanged(view: ListView, before: View<'filter' | 'activeProject' | 'arrangement'>): void {
-  const reshaped = view.filter !== before.filter || view.activeProject !== before.activeProject || view.arrangement !== before.arrangement;
+function listChanged(view: ListView, before: View<'filter' | 'activeProject' | 'arrangement' | 'showingTicked'>): void {
+  const reshaped = view.filter !== before.filter || view.activeProject !== before.activeProject || view.arrangement !== before.arrangement || (view.showingTicked === null) !== (before.showingTicked === null);
   // A new filter, another project or the other arrangement reshapes the list, so it starts at the top rather than at a stale scroll offset — whoever chose the project, the switcher or a new tab elsewhere dropping the list to All.
   // Set before the rows change, while the page's layout is still the one drawn, since setting it after would make the browser lay out the whole list at once.
   if (reshaped) container.scrollTop = 0;
@@ -169,6 +169,11 @@ function drawList(view: ListView): void {
     else renderSections(reviewFlat(shape.review), view);
     return;
   }
+  if ('ticked' in shape) {
+    // One section without a heading, as Recent's, each row naming its project and its group, since what is ticked can be in any.
+    renderSections([{ id: 'ticked', heading: null, rows: shape.ticked, lines: 'time' }], view, tickedLead);
+    return;
+  }
   const { all } = shape;
   updateFilterStatus(shape.matches, shape.total, view);
   const nothing = all.length === 0 ? 'No sessions found in ~/.claude/projects.' : 'No matches.';
@@ -208,8 +213,8 @@ function drawList(view: ListView): void {
  * The list drawn flat, in place of the projects (`drawFlat`), with what is the sidebar's around it: no project or group sections, the rows with a tab marked, bulk mode's boxes.
  * The folds have nothing to fold here.
  */
-function renderSections(sections: readonly FlatSection[], view: ListView): void {
-  drawFlat(sidebarRows, container, sections, view, sidebarLead);
+function renderSections(sections: readonly FlatSection[], view: ListView, lead: FlatLead = sidebarLead): void {
+  drawFlat(sidebarRows, container, sections, view, lead);
   renderedSections.projects = [];
   renderedSections.groups = [];
   projectSections.sweep();

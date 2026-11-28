@@ -28,6 +28,9 @@ function showFold(heading: HTMLElement, caret: HTMLElement, fold: FlatSection['f
 /** Where a row sits in the sidebar's list drawn flat: its group, and in All its project (`whereOf`). */
 export const sidebarLead: FlatLead = (shown) => whereOf(shown, store.get());
 
+/** Where a row sits among what is ticked, whatever project is on show: its project and its group, as in All. */
+export const tickedLead: FlatLead = (shown) => whereOf(shown, { ...store.get(), activeProject: null });
+
 /**
  * Rows drawn flat into `into`, in place of what it held: each section a heading over its rows where it has one, its rows `drawn`'s own, in the order given, each led by where it sits (`lead`), then what its section says a row shows (`updateRow`).
  * A row a draw leaves out is kept off the page while its session is in the listing, so a draw that brings it back does not build it again.

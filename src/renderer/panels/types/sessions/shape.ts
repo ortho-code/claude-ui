@@ -15,7 +15,7 @@ import { reviewInScope, type ReviewView } from './review';
  */
 
 /** What the shape reads of the store. */
-export type ShapeView = ReviewView & Parameters<typeof passesQuery>[0] & View<'reviewing' | 'arrangement' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder' | 'views'>;
+export type ShapeView = ReviewView & Parameters<typeof passesQuery>[0] & View<'reviewing' | 'showingTicked' | 'arrangement' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder' | 'views'>;
 
 /**
  * The review's sets while it is open, else the sessions in scope that the view shown holds (`listViewOf`) and that meet what is typed, with what the filter's count says, by project and group or flat in the view's order, pins not floated there, since a pin says where a session belongs among its project's sections (decided 2026-11-04).
@@ -23,11 +23,17 @@ export type ShapeView = ReviewView & Parameters<typeof passesQuery>[0] & View<'r
  */
 export type ListShape =
   | { review: ShownSection[] }
+  | { ticked: SessionSummary[] }
   | ({ all: readonly SessionSummary[]; matches: number; total: number } & ({ tree: ProjectTree[] } | { recent: SessionSummary[]; finished: string | null }));
 
 export function listShape(view: ShapeView): ListShape {
   // The review in place of the projects (docs/architecture/session-list.md § The review): its sets in the switcher's scope, the filter set aside meanwhile.
   if (view.reviewing) return { review: reviewInScope(view) };
+  // What is ticked in place of the list, whatever the view, the filter or the project on show hides, flat and last worked on first, the filter set aside meanwhile as for the review.
+  if (view.showingTicked !== null) {
+    const showing = view.showingTicked;
+    return { ticked: viewableSessions(view).filter((session) => showing.has(entityKey(session))).sort(SORTS.activity) };
+  }
   // Include new sessions not yet written to disk (from their open tabs) so they appear in the list immediately, in the right project; they reconcile to the real entry once created.
   const all = visibleSessions(view);
   const { activeProject } = view;
@@ -59,6 +65,7 @@ export function listShape(view: ShapeView): ListShape {
 /** The keys of the rows a shape draws, in the order it draws them: a project's groups' rows, then its loose rows (`reconcileProjectSections`), each set's rows in turn, or Recent's. */
 export function keysOf(shape: ListShape): string[] {
   if ('review' in shape) return shape.review.flatMap((set) => set.rows.map(entityKey));
+  if ('ticked' in shape) return shape.ticked.map(entityKey);
   if ('recent' in shape) return shape.recent.map(entityKey);
   return shape.tree.flatMap((project) => [...project.groups.flatMap((g) => g.sessions), ...project.loose].map(entityKey));
 }

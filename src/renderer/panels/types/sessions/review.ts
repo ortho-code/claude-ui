@@ -40,7 +40,6 @@ function showReviewButton(view: ReviewView & View<'reviewing'>): void {
   setUnavailable(button, n === 0 && !view.reviewing ? 'Nothing to review' : null, `${n} ${n === 1 ? 'session' : 'sessions'} to decide: ready to finish, or untouched for long`);
   button.setAttribute('aria-pressed', String(view.reviewing));
   button.classList.toggle('active', view.reviewing);
-  document.getElementById('sidebar')?.classList.toggle('reviewing', view.reviewing);
 }
 
 button.addEventListener('click', () => {

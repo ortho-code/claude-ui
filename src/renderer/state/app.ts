@@ -121,6 +121,10 @@ export interface AppState {
    */
   bulk: BulkState | null;
   /**
+   * While selecting several, the sessions the list shows in place of what it holds, by key: those ticked when you asked to see them, a row unticked since staying until you go back (docs/architecture/session-list.md § Selecting several); null otherwise.
+   */
+  showingTicked: ReadonlySet<string> | null;
+  /**
    * What GitHub says of the PRs the sessions link, as last asked of main (panels/types/sessions/pr-status.ts): empty while no PR is linked, and the statuses before with the error when the call itself failed.
    * In memory only, asked again at every launch.
    */
@@ -379,6 +383,7 @@ export const store = createStore<AppState>(
     queryHelpOpen: defaultUi().queryHelpOpen,
     tabBarExpanded: defaultUi().tabBarExpanded,
     bulk: null,
+    showingTicked: null,
     prStatus: NO_PR_STATUS,
     prNames: new Map(),
     settings: null,
