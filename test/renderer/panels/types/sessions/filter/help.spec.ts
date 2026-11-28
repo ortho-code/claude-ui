@@ -139,15 +139,6 @@ test('Esc with the filters open shuts them and leaves selecting several as it wa
   await expect(page.locator('#bulk-line')).toBeVisible();
 });
 
-test('opening the review shuts the filters, as it sets the filter aside', async ({ app, page }) => {
-  const old = session({ id: '00000000-0000-4000-8000-0000000000b2', title: 'Old', lastActivity: '2020-01-01T00:00:00.000Z' });
-  await app.boot({ sessions: [old] });
-  await openFilters(page);
-  await page.locator('#review-button').click();
-  await expect(page.locator('#bulk-line')).toContainText('Review');
-  await expect(page.locator(card)).toBeHidden();
-});
-
 test('a change of the window size keeps the filters open, beside the list', async ({ app, page }) => {
   await app.boot();
   await openFilters(page);

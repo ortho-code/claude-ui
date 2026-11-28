@@ -18,7 +18,7 @@ export function revealSession(session: SessionSummary): boolean {
   // A view not by project folds nothing, so it leaves the folds as they are for one that is.
   const state = store.get();
   const groupId = state.groupState.groupOf[entityKey(session)];
-  if (listViewOf(state)?.groupBy === 'project' || state.reviewing) {
+  if (listViewOf(state)?.groupBy === 'project') {
     if (groupId) unfold('groups', groupId);
     unfold('projects', session.repoRoot);
   }
@@ -67,11 +67,11 @@ new ResizeObserver(() => {
 }).observe(container);
 
 /**
- * In a view not by project, such as Recent, where no heading says where a project's or a group's sessions are, the tab bar's names land on the newest row drawn of that project, or of that group, or of the project's sessions in no group for `null`, and flash it (decided 2026-11-04); true where such a view is on show, whether or not such a row is drawn.
+ * In a view not by project, such as Recent, where no heading says where a project's or a group's sessions are, the tab bar's names land on the first row drawn of that project, the newest in Recent, or of that group, or of the project's sessions in no group for `null`, and flash it (decided 2026-11-04); true where such a view is on show, whether or not such a row is drawn.
  */
 function revealInRecent(holds: (session: SessionSummary) => boolean): boolean {
   const state = store.get();
-  if (listViewOf(state)?.groupBy === 'project' || state.reviewing) return false;
+  if (listViewOf(state)?.groupBy === 'project') return false;
   const row = [...container.querySelectorAll<HTMLElement>('.session')].find((each) => {
     const session = sidebarRows.current.get(each.dataset.key ?? '');
     return session !== undefined && holds(session);

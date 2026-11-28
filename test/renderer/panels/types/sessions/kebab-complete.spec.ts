@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, session, onFinished } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
-import { groupHeading, projectHeading, row, tab, tabLabel } from '../../../support/window';
+import { groupHeading, pickView, projectHeading, row, tab, tabLabel } from '../../../support/window';
 import { bootList, row as listRow } from '../list/list';
 
 // THE KEBAB IS COMPLETE; A BUTTON IS A SHORTCUT: every button, dot that is a control and mark that opens something on a session's row, its tab and a panel's row naming it, its dot included, has an item in that surface's menu, and so does a press on the row, on a panel's row and on a stopped tab.
@@ -149,4 +149,11 @@ test("every control on a project's heading and a group's is a shortcut to an ite
   await eachControlHasItsItem(page, projectSurface, projectSurface.locator('.project-kebab'), PROJECT_HEADING);
   const groupSurface = groupHeading(page, 'Work');
   await eachControlHasItsItem(page, groupSurface, groupSurface.locator('.group-kebab'), GROUP_HEADING);
+});
+
+test("every control on a view's section heading is a shortcut to an item in its menu", async ({ app, page }) => {
+  await app.boot(fixture);
+  await pickView(page, 'Now');
+  const surface = page.locator('#sessions .flat-section > .section-heading').first();
+  await eachControlHasItsItem(page, surface, surface.locator('.section-kebab'), []);
 });

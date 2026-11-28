@@ -71,7 +71,7 @@
   margin-left: auto;
 }
 
-/* While the list shows the review or what is ticked, the filter is set aside: neither is a filter, and the filter comes back as it was afterwards. */
+/* While the list shows what is ticked, the filter is set aside: that is not a filter, and the filter comes back as it was afterwards. */
 #sidebar.filter-aside #query-row,
 #sidebar.filter-aside #query-problems,
 #sidebar.filter-aside #filter-status,

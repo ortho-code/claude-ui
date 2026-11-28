@@ -643,8 +643,6 @@ export interface ClaudeUiApi {
   keep(ids: string[], at?: number): void;
   /** Take sessions' keep stamps off, in one write, as Keep's Undo does. */
   unkeep(ids: string[]): void;
-  /** Note in the usage record that the review opened or ended, over the project on show or every project, offering `offered` sessions to decide at that moment. */
-  recordReview(act: 'start' | 'end', scope: 'project' | 'all', offered: number): void;
   /** Link a session to the PR at `url`, a GitHub pull request page, unless it is linked to it already; the listing gives it among the session's PRs from the first listing that names the session. */
   linkSessionPr(id: string, url: string): void;
   /** Settle the set-aside marks that have come due by `now` (`cameDue`): each goes, and, while `remind` says the reminder's type is on, a session not marked as needing you is marked with a reminder. */

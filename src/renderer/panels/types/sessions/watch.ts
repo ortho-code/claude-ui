@@ -3,7 +3,6 @@ import { railStatusFollowsSessions } from './index';
 import { fallBackIfEmptied, refreshSwitcher } from './switcher';
 import { applyDatePickerMinDate, closeFilters, filtersFollow } from './filter';
 import { watchList } from './list';
-import { watchReviewButton } from './review';
 import { watchViewMenu } from './view-menu';
 import { watchPrStatus } from './pr-status';
 
@@ -25,15 +24,13 @@ export const sessionsWatch = {
     store.watch(['sessions'], applyDatePickerMinDate);
     // The list, its tabs' marks and its dots, each told of only what it draws again (list.ts).
     watchList();
-    // The Review button counts the review in scope, as the store and the clock move (review.ts).
-    watchReviewButton();
-    // The view menu names the view on show, unavailable while the review or what is ticked is (view-menu.ts).
+    // The view menu names the view on show, unavailable while what is ticked is (view-menu.ts).
     watchViewMenu();
     // The filters opened or shut: Clear and close follows.
     store.watch(['filterPanelOpen'], filtersFollow);
-    // The review and what is ticked on show set the filter aside, so each shuts the filters, which stand outside the sidebar that hides them meanwhile.
-    store.watch(['reviewing', 'showingTicked'], (view) => {
-      if (view.reviewing || view.showingTicked !== null) closeFilters();
+    // What is ticked on show sets the filter aside, so it shuts the filters, which stand outside the sidebar that hides them meanwhile.
+    store.watch(['showingTicked'], (view) => {
+      if (view.showingTicked !== null) closeFilters();
     });
     // The switcher counts every project's sessions, rolls up their statuses and names the project on show.
     // A session with no transcript yet is in its project only through its tab, so the tabs are among what it counts.

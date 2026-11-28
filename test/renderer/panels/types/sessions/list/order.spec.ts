@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { session } from '../../../../support/fixture';
 import { expect, test, type App } from '../../../../support/harness';
-import { row, rows } from '../../../../support/window';
+import { pickView, row, rows } from '../../../../support/window';
 
 // The list's order follows the sessions' last activity, which on its own draws the list again nowhere (`AFFECTS_ROW`), so it catches up once a minute, and never while the pointer is over the list, the focus is in it or a menu from it is up (docs/architecture/ui-conventions.md § UI conventions).
 const MINUTE = 60_000;
@@ -44,15 +44,15 @@ test('the order holds while the pointer is over the list, and catches up at the 
   await expect.poll(() => order(page)).toEqual([older.title, newer.title]);
 });
 
-test('an open review takes in a session that crosses its 30 days at midnight, within a minute', async ({ app, page }) => {
+test('the Review view takes in a session that crosses its 30 days at midnight, within a minute', async ({ app, page }) => {
   const DAY = 24 * 60 * MINUTE;
-  // 23:59 on 30 September in the checks' time zone; the review counts its 30 days from today's midnight, so 31 August's activity crosses them when the day turns.
+  // 23:59 on 30 September in the checks' time zone; the Review view counts its 30 days from today's midnight, so 31 August's activity crosses them when the day turns.
   const beforeMidnight = Date.parse('2026-09-30T21:59:00.000Z');
   const long = session({ id: '00000000-0000-4000-8000-000000000003', title: 'Long untouched', lastActivity: at(beforeMidnight - 40 * DAY) });
   const nearly = session({ id: '00000000-0000-4000-8000-000000000004', title: 'Nearly untouched', lastActivity: '2026-08-31T10:00:00.000Z' });
   await page.clock.install({ time: beforeMidnight });
   await app.boot({ sessions: [nearly, long] });
-  await page.locator('#review-button').click();
+  await pickView(page, 'Review');
   await expect.poll(() => order(page)).toEqual([long.title]);
 
   await pointerAway(page);

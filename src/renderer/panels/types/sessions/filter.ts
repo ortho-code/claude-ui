@@ -119,7 +119,7 @@ const addTerm = (term: string): void => setQuery(withTerms(store.get().filter.qu
 const filtersShown = (): Node[] => [filtersContent, queryHelpSection(store.get().queryHelpOpen, (open) => store.set({ queryHelpOpen: open }), addTerm)];
 filterToggle.addEventListener('click', () => filters.toggle(filterToggle, queryRow.closest<HTMLElement>('.panel-group') ?? queryRow, filtersShown));
 
-/** Shut the filters, as the review does when it sets the filter aside. */
+/** Shut the filters, as showing what is ticked does when it sets the filter aside. */
 export function closeFilters(): void {
   filters.close();
 }

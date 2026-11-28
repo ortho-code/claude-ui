@@ -8,7 +8,6 @@ import { chevronIcon } from '../../../ui/svg';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import type { PanelHost } from '../../contract';
 import { hostOf } from '../builtin';
-import { reviewButton } from './review';
 import './view-menu.css';
 
 /**
@@ -26,10 +25,9 @@ menuButton.type = 'button';
 menuButton.append(label);
 menuButton.insertAdjacentHTML('beforeend', chevronIcon('down', 12));
 
-/** The right end of the row under the header: the Review button, then what the sidebar places after it (index.ts). */
+/** The right end of the row under the header, which the sidebar fills (index.ts). */
 export const listRowEnd = element('div', 'list-row-end');
-listRowEnd.append(reviewButton);
-/** The row under the header: the view menu on the left, the Review button and collapse-all at the right end. */
+/** The row under the header: the view menu on the left, collapse-all at the right end. */
 export const listRow = element('div');
 listRow.id = 'list-row';
 listRow.append(menuButton, listRowEnd);
@@ -93,16 +91,16 @@ menuButton.addEventListener('click', () => {
   openMenu(menuButton, menuItems(), menuItems);
 });
 
-/** The button follows the view on show; unavailable while the review or what is ticked is on show, each in its own order. */
-function showViewMenu(view: View<'views' | 'listView' | 'filter' | 'reviewing' | 'showingTicked'>): void {
+/** The button follows the view on show; unavailable while what is ticked is on show, in its own order. */
+function showViewMenu(view: View<'views' | 'listView' | 'filter' | 'showingTicked'>): void {
   label.textContent = listViewOf(view)?.name ?? '';
-  const refusal = view.reviewing ? 'The review keeps its own order' : view.showingTicked !== null ? 'What is ticked shows in its own order; Back returns to the list' : null;
+  const refusal = view.showingTicked !== null ? 'What is ticked shows in its own order; Back returns to the list' : null;
   setUnavailable(menuButton, refusal, 'Pick the view the list shows');
 }
 
 /** The button, now and as the view picked and the views in force change, and the views the panel offers as those change; registered with the sidebar's repaints (watch.ts). */
 export function watchViewMenu(): void {
-  store.watch(['listView', 'views', 'filter', 'reviewing', 'showingTicked'], showViewMenu);
+  store.watch(['listView', 'views', 'filter', 'showingTicked'], showViewMenu);
   store.watch(['views'], (view) => {
     if (host) offer(host, view);
   });

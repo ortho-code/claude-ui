@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-08
 - **Area:** [The usage record](../architecture/logs.md#the-usage-record)
+- **Partly replaced** by [0283](0283-review-is-a-view-and-a-section-heading-has-a-menu.md) on 2026-11-29: how often the review was used is no longer recorded, since Review is a view.
 
 ## Decision
 

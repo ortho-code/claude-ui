@@ -52,6 +52,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A file opens on the side you pressed last, the divider between them drags their widths, and closing a side's last file ends the split.
 - Views of your own: a `.jsonc` file in the config folder's `views/`, such as `{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity", "order": 60 }`, which a `session-view` panel shows with `"show": "pinned"`.
   Settings → Sessions lists them under Views, with what is wrong with a file that cannot be used.
+- A section's heading in the session list has a menu, with Select sessions… to tick every session in that section.
 
 ### Changed
 
@@ -105,6 +106,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A list you had on Grouped opens on Everything.
 - The Finished pill among the filters is gone: the finished sessions are the Finished view, picked from the view menu.
   A list you left on the finished sessions opens on the view you had picked.
+- The Review button is gone: Review is a view in the view menu, narrowed by what you type as any view is, and its sessions are ticked from Select sessions… in a section's menu.
+  The usage record no longer notes the review opening and ending.
 
 ### Fixed
 

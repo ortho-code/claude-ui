@@ -11,14 +11,9 @@ export function startBulk(keys: readonly string[]): void {
   store.set({ bulk: { ticked: new Set(keys), anchor: keys.at(-1) ?? null }, showingTicked: null });
 }
 
-/** Leave bulk mode, and the review and what is ticked on show with it; nothing stays ticked. */
+/** Leave bulk mode, and what is ticked on show with it; nothing stays ticked. */
 export function endBulk(): void {
-  store.set({ bulk: null, reviewing: false, showingTicked: null });
-}
-
-/** Open the review (docs/architecture/session-list.md § The review): the list shows its sets, in bulk mode, nothing ticked. */
-export function startReview(): void {
-  store.set({ reviewing: true, bulk: { ticked: new Set(), anchor: null }, showingTicked: null });
+  store.set({ bulk: null, showingTicked: null });
 }
 
 /** Show every session ticked now in place of what the list holds, or, with `false`, go back to it; the ticks stay as they are either way. */

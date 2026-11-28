@@ -57,7 +57,7 @@ export function drawFlat(drawn: DrawnRows, into: HTMLElement, sections: readonly
   drawn.current.clear();
   for (const s of visibleSessions(view)) drawn.current.set(entityKey(s), s);
   const placed = sections.map((section) => {
-    const els = drawn.flat.draw(section.id, () => createFlatSection(section.heading !== null));
+    const els = drawn.flat.draw(section.id, () => createFlatSection(section.heading !== null, drawn.sidebar));
     if (els.heading && section.heading) {
       els.heading.label.textContent = section.heading.name;
       els.heading.count.textContent = String(section.heading.count);

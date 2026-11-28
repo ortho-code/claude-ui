@@ -97,7 +97,7 @@ export interface GroupSectionEls {
 export const groupSections = new Keyed<GroupSectionEls>((els) => els.section);
 
 /**
- * A section of the list drawn flat, as the list draws it (list.ts), such as one of the review's sets under its heading; its id names it for good, a heading and all.
+ * A section of the list drawn flat, as the list draws it (list.ts), such as a view's section under its heading; its id names it for good, a heading and all.
  * Its rows in the order they are shown, what each says under its title, and the marks they leave out; `fold` for a section its heading folds: whether it is folded now, and what folds or unfolds it.
  */
 export interface FlatSection {

@@ -15,7 +15,7 @@ import { closePanels, liveRuns, registerPanelsIpc, stopAllPanels } from './panel
 import { forgetSessions, keepShellFolders, registerPanelData } from './panels/panel-data';
 import { logsDir } from './paths';
 import { startLog, closeLog, lastClosed } from './logs/log';
-import { recordUsage, reviewUsageOf, trimUsage } from './logs/usage';
+import { trimUsage } from './logs/usage';
 import { headerLines, logGpuStatus, logProcessFailures, registerRendererLog } from './logs/diagnostics';
 import { localTimestamp } from './files/stamp';
 import { getOpenSessions, getPrLinks, purgeSession, registerMetaIpc } from './sessions/meta';
@@ -111,10 +111,6 @@ ipcMain.handle('sessions:delete', async (_event, id: string) => {
 const bundledNeedsYou = readBundledNeedsYou();
 // The same for the views, whose queries are read by the fields the needs-you types the app ships make; `views` in settings.json changes them.
 const bundledViews = bundledNeedsYou.then(readBundledViews);
-ipcMain.on('usage:review', (_event, act: unknown, scope: unknown, offered: unknown) => {
-  const review = reviewUsageOf(act, scope, offered);
-  if (review) void recordUsage([review]);
-});
 // A window opened again from the Dock follows no close of the app's, so the log has nothing to say of it.
 ipcMain.handle('app:lastClosed', () => (reopened ? 'unknown' : lastClosed()));
 registerMetaIpc();

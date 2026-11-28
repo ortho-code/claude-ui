@@ -9,7 +9,7 @@ export function offeredViews(view: View<'views'>): ViewDef[] {
 }
 
 /**
- * The view the session list shows outside the review and outside what is ticked on show: the one picked from its menu while it is offered, else the first offered, Everything as the app ships it.
+ * The view the session list shows outside what is ticked on show: the one picked from its menu while it is offered, else the first offered, Everything as the app ships it.
  * Null while no view is offered at all.
  */
 export function listViewOf(view: View<'views' | 'listView'>): ViewDef | null {

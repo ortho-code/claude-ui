@@ -81,6 +81,13 @@ test("a section's heading folds it and unfolds it, its count staying", async ({ 
   await expect(heading).toHaveAttribute('aria-expanded', 'true');
 });
 
+// Its rows open their session whatever the sidebar's list is selecting, so there is nothing to select here.
+test("a section's heading has no menu, as the sidebar's has for selecting", async ({ app, page }) => {
+  await boot(app);
+  await expect(section(page, 'Needs you').locator('.section-heading')).toBeVisible();
+  await expect(page.locator('.section-kebab')).toHaveCount(0);
+});
+
 test("a row shows its PR, note and menu, and not the pin, the set-aside mark or the siblings mark, which the sidebar's row shows", async ({ app, page }) => {
   const pr = { repository: 'acme/app', number: 7, url: 'https://github.com/acme/app/pull/7' };
   const marked = session({ id: asideHere.id, title: asideHere.title, prs: [pr], isSibling: true, siblingIds: ['00000000-0000-4000-8000-0000000000b9'] });

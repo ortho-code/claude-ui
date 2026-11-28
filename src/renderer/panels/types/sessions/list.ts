@@ -9,8 +9,6 @@ import { mutedNeedsYou, projName, STATUS_SLICES, statusChanges, strengthNow, tab
 import { applyStatus } from '../../../status/status-dot';
 import { folderIcon } from '../../../ui/svg';
 import { setUnavailable } from '../../../ui/unavailable';
-import { reviewCount } from '../../../rules/review';
-import { endBulk } from '../../../state/bulk';
 import { container, groupSections, jumpTrees, projectFacts, projectSections, renderedSections, sidebarRows, type FlatSection } from './drawn';
 import { drawFlat, sectionsDrawn, sidebarLead, tickedLead, type FlatLead } from './flat';
 import { updateFilterStatus } from './filter';
@@ -18,7 +16,6 @@ import { queryReads } from '../../../state/filter-query';
 import { showBulk } from './bulk';
 import { applyFolds, foldsFollow, updateCollapseToggle } from './folding';
 import { createGroupSection, createProjectSection } from './headings';
-import { reviewFlat } from './review';
 import { allFinishedLine, keysOf, listShape } from './shape';
 import { syncStickyOffsetSoon } from './reveal';
 import { drawRow, markTabs, ROW_SLICES, showTabMarks, updateRow, type RowView } from './rows';
@@ -50,8 +47,6 @@ function listFollowsTabs(view: ListView, { tabs: before }: View<'tabs'>): void {
   const standIns = (tabs: readonly TabState[]): string => structuralSignature(tabs.filter((t) => !onDisk.has(t.session.id)).map((t) => t.session));
   const reads = queryReads(view);
   const moved =
-    // The review holds only sessions without a tab, so one that gets a tab, or loses one, moves it.
-    (view.reviewing && keys(before, false) !== keys(view.tabs, false)) ||
     (reads.tabs && keys(before, false) !== keys(view.tabs, false)) ||
     (reads.running && keys(before, true) !== keys(view.tabs, true)) ||
     standIns(before) !== standIns(view.tabs);
@@ -84,8 +79,8 @@ function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filte
   else repaintDots(changed, view);
 }
 
-/** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, and for the review, a keep stamp, the review opening or ending, and the settings, which say whether GitHub is asked. */
-const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'listView', 'kept', 'reviewing', 'showingTicked', 'settings', 'views'] as const;
+/** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, a keep stamp, what is ticked shown or put away, and the settings, which say whether GitHub is asked. */
+const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'listView', 'kept', 'showingTicked', 'settings', 'views'] as const;
 /** The tabs, which have a watcher of their own (`listFollowsTabs`), since most of a tab's changes move only the rows' marks. */
 const LIST_TABS = ['tabs', 'activeTab'] as const;
 /**
@@ -106,8 +101,8 @@ export function watchList(): void {
   store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'listView', 'views'] });
   // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do.
   // A new search or another view picked keeps it and its ticks: a ticked row the list no longer draws stays ticked, and nothing acts on it meanwhile; the list's draw shows the bar again over its new rows.
-  store.watch(['bulk', 'tabs'], showBulk, { reads: ['sessions', 'pendingDeletes', 'reviewing', 'showingTicked', 'activeProject', 'projectNames', 'finished'] });
-  // The order catching up with the sessions' activity, and an open review with sessions crossing their days or a keep stamp running out, all with nothing in the store moving.
+  store.watch(['bulk', 'tabs'], showBulk, { reads: ['sessions', 'pendingDeletes', 'showingTicked', 'activeProject', 'projectNames', 'finished'] });
+  // The order catching up with the sessions' activity, and a view's sessions crossing their days or a keep stamp running out, all with nothing in the store moving.
   onMinute(catchUp);
 }
 
@@ -126,7 +121,7 @@ function listChanged(view: ListView, before: View<'filter' | 'activeProject' | '
 // What it draws is the shape (`listShape`, shape.ts).
 
 /**
- * At each minute's tick, the list drawn again where the order it would draw now differs from the one drawn (docs/architecture/ui-conventions.md § UI conventions): a session's last activity moves its place with nothing in the store telling the list (`AFFECTS_ROW`, rules/sessions.ts), and the review gains or loses a session as it crosses its days.
+ * At each minute's tick, the list drawn again where the order it would draw now differs from the one drawn (docs/architecture/ui-conventions.md § UI conventions): a session's last activity moves its place with nothing in the store telling the list (`AFFECTS_ROW`, rules/sessions.ts), and a view's section gains or loses a session as it crosses its days.
  * Held while the pointer is over the list, the focus is in it, or a menu opened from it is up, since a row must not move from under a press; the next tick tries again, so nothing waits on the pointer leaving.
  * A menu sits on the page's body, out of `:focus-within`'s reach, so it is found by the mark its trigger in the list wears while it is up (`.menu-open`).
  */
@@ -180,12 +175,6 @@ function drawList(view: ListView): void {
   rowsFollow(view);
   const shape = listShape(view);
   drewOrder = keysOf(shape);
-  if ('review' in shape) {
-    // A review left with nothing in it ends, as an empty review has nothing to decide; said by nothing of its own: the act that emptied it raises its toast after this, with the Undo that matters more, and the Review button then says there is nothing to review.
-    if (reviewCount(shape.review) === 0) endBulk();
-    else renderSections(reviewFlat(shape.review), view);
-    return;
-  }
   if ('ticked' in shape) {
     // One section without a heading, as Recent's, each row naming its project and its group, since what is ticked can be in any.
     renderSections([{ id: 'ticked', heading: null, rows: shape.ticked, lines: 'time' }], view, tickedLead);
@@ -203,7 +192,7 @@ function drawList(view: ListView): void {
   if ('recent' in shape) {
     if (shape.recent.length === 0) showEmpty(shape.finished ?? nothing, view);
     else {
-      // One section without a heading; its id is its own for good, never one of the review's (`FlatSection`).
+      // One section without a heading; its id is its own for good, never one of a view's sections (`FlatSection`).
       renderSections([{ id: 'recent', heading: null, rows: shape.recent, lines: 'time' }], view);
       updateCollapseToggle(view);
     }

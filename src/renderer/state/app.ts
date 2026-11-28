@@ -63,13 +63,8 @@ export interface AppState {
   /** Entity key -> when it was last kept out of the review (epoch ms): what main keeps in `meta.json`, kept here by the same rules (`keptFrom`, `unkept`), each change sent to main as it is made (state/keep.ts). */
   kept: ReadonlyMap<string, number>;
   /**
-   * Whether the session list shows the review (docs/architecture/session-list.md § The review) in place of its projects, in bulk mode; in memory only, so a launch opens the list without it.
-   * Stage 3 of the session-model design widens it into the list's view, of which the review is one.
-   */
-  reviewing: boolean;
-  /**
    * The id of the view the session list shows (docs/architecture/session-list.md § Views with sections), picked from its view menu.
-   * The sessions panel's view, kept as a panel's picked view is, in the app's file beside the layout, and set here from it at each mount and each pick (sessions/view-menu.ts); the review is a moment over it, apart from it.
+   * The sessions panel's view, kept as a panel's picked view is, in the app's file beside the layout, and set here from it at each mount and each pick (sessions/view-menu.ts).
    */
   listView: string;
   /** Sessions whose delete is in flight: hidden from the list until that delete resolves, so a concurrent delete's re-read can't briefly resurrect them. */
@@ -364,7 +359,6 @@ export const store = createStore<AppState>(
     views: [],
     setAside: new Map(),
     kept: new Map(),
-    reviewing: false,
     listView: EVERYTHING,
     notes: new Map(),
     pendingDeletes: new Set(),

@@ -6,30 +6,26 @@ import { entityKey } from '../../../rules/sessions';
 import type { View } from '../../../state/app';
 import { passesQuery } from '../../../state/filter-query';
 import { listViewOf } from '../../../state/list-view';
-import { prStatusFacts, queryFacts, queryFields } from '../../../state/query-facts';
+import { prStatusFacts, queryFacts, queryFields, type QueryView } from '../../../state/query-facts';
 import { finishedOnlyProjects, isFiltering, viewableSessions, visibleSessions } from '../../../state/views';
-import { reviewInScope, type ReviewView } from './review';
 
 /**
  * THE LIST'S SHAPE (docs/architecture/session-list.md): what the sidebar's list draws, worked out from the store and the clock and nothing else, so a draw and the minute's look at whether the order moved cannot disagree about it.
  */
 
 /** What the shape reads of the store. */
-export type ShapeView = ReviewView & Parameters<typeof passesQuery>[0] & View<'reviewing' | 'showingTicked' | 'listView' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder' | 'views'>;
+export type ShapeView = QueryView & Parameters<typeof passesQuery>[0] & View<'sessions' | 'activeProject' | 'needsYouTypes' | 'showingTicked' | 'listView' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder' | 'views'>;
 
 /**
- * The review's sets while it is open, what is ticked while it is on show, else the sessions in scope that the view shown holds (`listViewOf`) and that meet what is typed, with what the filter's count says, by project and group, flat in the view's order, pins not floated there, since a pin says where a session belongs among its project's sections (decided 2026-11-04), or under the view's sections, by the view's id for their folds.
+ * What is ticked while it is on show, else the sessions in scope that the view shown holds (`listViewOf`) and that meet what is typed, with what the filter's count says, by project and group, flat in the view's order, pins not floated there, since a pin says where a session belongs among its project's sections (decided 2026-11-04), or under the view's sections, by the view's id for their folds.
  * Flat, `finished` says why there are no rows when every session in scope is finished and no filter is on, which a view by project says under each such project's heading.
  */
 export type ListShape =
-  | { review: ShownSection[] }
   | { ticked: SessionSummary[] }
   | ({ all: readonly SessionSummary[]; matches: number; total: number } & ({ tree: ProjectTree[] } | { recent: SessionSummary[]; finished: string | null } | { sections: ShownSection[]; view: string }));
 
 export function listShape(view: ShapeView): ListShape {
-  // The review in place of the projects (docs/architecture/session-list.md § The review): its sets in the switcher's scope, the filter set aside meanwhile.
-  if (view.reviewing) return { review: reviewInScope(view) };
-  // What is ticked in place of the list, whatever the view, the filter or the project on show hides, flat and last worked on first, the filter set aside meanwhile as for the review.
+  // What is ticked in place of the list, whatever the view, the filter or the project on show hides, flat and last worked on first, the filter set aside meanwhile.
   if (view.showingTicked !== null) {
     const showing = view.showingTicked;
     return { ticked: viewableSessions(view).filter((session) => showing.has(entityKey(session))).sort(SORTS.activity) };
@@ -70,7 +66,6 @@ export function listShape(view: ShapeView): ListShape {
 
 /** The keys of the rows a shape draws, in the order it draws them: a project's groups' rows, then its loose rows (`reconcileProjectSections`), each set's or section's rows in turn, or a flat list's. */
 export function keysOf(shape: ListShape): string[] {
-  if ('review' in shape) return shape.review.flatMap((set) => set.rows.map(entityKey));
   if ('ticked' in shape) return shape.ticked.map(entityKey);
   if ('recent' in shape) return shape.recent.map(entityKey);
   if ('sections' in shape) return shape.sections.flatMap((section) => section.rows.map(entityKey));

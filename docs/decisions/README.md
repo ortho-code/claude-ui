@@ -205,7 +205,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0197](0197-settings-on-off-is-a-switch.md) | 2026-11-08 | An on/off in Settings is a switch | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |
 | [0198](0198-settings-shows-needs-you-without-an-editing-screen.md) | 2026-11-08 | Settings shows needs-you without an editing screen yet | [Status cues](../architecture/status-cues.md#status-cues) |
 | [0199](0199-show-in-list-leaves-full-screen.md) | 2026-11-08 | A press that asks to see the list brings the layout back from full screen | [Full screen](../architecture/panels.md#full-screen) |
-| [0200](0200-the-apps-use-is-recorded-in-a-usage-log.md) | 2026-11-08 | The app's use is recorded in a usage log | [The usage record](../architecture/logs.md#the-usage-record) |
+| [0200](0200-the-apps-use-is-recorded-in-a-usage-log.md) | 2026-11-08 | The app's use is recorded in a usage log — **Partly replaced** by [0283](0283-review-is-a-view-and-a-section-heading-has-a-menu.md): how often the review was used is no longer recorded | [The usage record](../architecture/logs.md#the-usage-record) |
 | [0201](0201-the-sidebar-has-no-live-strip.md) | 2026-11-08 | The sidebar has no live strip | [Tab lifecycle: a tab can exist without a process](../architecture/claude.md#tab-lifecycle-a-tab-can-exist-without-a-process) |
 | [0202](0202-the-switcher-counts-what-asks-for-you-elsewhere.md) | 2026-11-08 | The switcher counts what asks for you elsewhere | [Status cues](../architecture/status-cues.md#status-cues) |
 | [0203](0203-a-file-past-its-size-is-split-or-says-why-not.md) | 2026-11-11 | A file past its size is split, or says why not | [Build](../architecture/build-and-checks.md#build) |
@@ -288,3 +288,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0280](0280-what-is-ticked-shows-in-place-of-the-list.md) | 2026-11-28 | What is ticked shows in place of the list | [Selecting several](../architecture/session-list.md#selecting-several) |
 | [0281](0281-the-view-menu-picks-the-view-the-list-shows.md) | 2026-11-28 | The view menu picks the view the list shows | [Recent](../architecture/session-list.md#recent) |
 | [0282](0282-finished-is-a-view-not-a-switch.md) | 2026-11-28 | Finished is a view, not a switch | [Reopening the way you left it](../architecture/window.md#reopening-the-way-you-left-it) |
+| [0283](0283-review-is-a-view-and-a-section-heading-has-a-menu.md) | 2026-11-29 | Review is a view, and a section's heading has a menu | [The review](../architecture/session-list.md#the-review) |

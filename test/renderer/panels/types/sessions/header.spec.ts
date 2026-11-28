@@ -15,10 +15,10 @@ test('every header button, and the filter and collapse-all under them, hovers to
   }
 });
 
-test('the row under the header holds its switch, Review and collapse-all inside a 320px sidebar', async ({ app, page }) => {
+test('the row under the header holds its view menu and collapse-all inside a 320px sidebar', async ({ app, page }) => {
   await app.boot();
   const row = page.locator('#list-row');
-  await expect(row.locator('#review-button')).toBeVisible();
+  await expect(row.locator('#view-menu')).toBeVisible();
   await expect(row.locator('#collapse-toggle')).toBeVisible();
   const fit = await row.evaluate((box) => {
     const edge = box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight);

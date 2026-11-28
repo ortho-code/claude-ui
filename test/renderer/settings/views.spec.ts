@@ -3,7 +3,7 @@ import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import { session, settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { openSettings } from '../support/settings';
-import { pickView } from '../support/window';
+import { menuItem, pickView, row, viewMenu } from '../support/window';
 
 // Views in Settings → Sessions: the views in force, each by its name and id, which are off and what `views` in settings.json changed, with a Reset per id changed, and why a `views` that cannot be used is not.
 const file = (json: unknown): SettingsFileRead => settingsFileWith('settings.json', json);
@@ -29,15 +29,18 @@ test('Reset on one view empties its entry and keeps the others', async ({ app, p
   expect(await onDisk(page)).toEqual({ views: { finished: {}, recent: { name: 'Lately' } } });
 });
 
-test('a Reset saved in Settings reaches the review at once, as main does not tell the window of its own write', async ({ app, page }) => {
+test('a Reset saved in Settings reaches the view menu at once, as main does not tell the window of its own write', async ({ app, page }) => {
   const old = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Old idea', lastActivity: new Date(Date.now() - 60 * 86_400_000).toISOString() });
   await app.boot({ sessions: [old], history: { [old.id]: [] }, settings: file({ views: { review: { enabled: false } } }) });
-  await expect(page.locator('#review-button .review-count')).toHaveText('');
+  await viewMenu(page).click();
+  await expect(menuItem(page, 'Review')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   const dialog = await openSettings(page, 'Sessions');
   await viewRow(dialog, 'review').getByRole('button', { name: 'Reset' }).click();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('#review-button .review-count')).toHaveText('1');
+  await pickView(page, 'Review');
+  await expect(row(page, old.title)).toBeVisible();
 });
 
 test('lists a view of yours after the shipped ones, marked yours, and says what is wrong with a file of yours', async ({ app, page }) => {

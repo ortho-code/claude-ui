@@ -6,7 +6,7 @@ import { openMenu } from '../../../ui/menu';
 import { store, type View } from '../../../state/app';
 import { endBulk, showTicked, tickAll, tickRun, toggleTick } from '../../../state/bulk';
 import { keepSessions, unkeepSessions } from '../../../state/keep';
-import { leaveTab, projName, tabWith, visibleSessions } from '../../../state/views';
+import { leaveTab, tabWith, visibleSessions } from '../../../state/views';
 import { strokeIcon } from '../../../ui/svg';
 import { headingTick, tickedOnShow } from '../../../ui/ticks';
 import { showToast } from '../../../ui/toast';
@@ -43,7 +43,6 @@ export const bulkBar = fromMarkup(`
     <button type="button" data-act="delete" data-in="finished">Delete…</button>
   </div>`);
 
-const title = bulkLine.querySelector<HTMLElement>('.bulk-title')!;
 const count = bulkLine.querySelector<HTMLElement>('.bulk-count')!;
 const hiddenButton = bulkLine.querySelector<HTMLButtonElement>('.bulk-hidden')!;
 const showing = bulkLine.querySelector<HTMLElement>('.bulk-showing')!;
@@ -116,10 +115,10 @@ const sessionsOf = (keys: readonly string[]): SessionSummary[] => keys.flatMap((
  * Bulk mode as the store has it, drawn over the list as drawn: the mode's class on the list, every box, the line's count and which acts can do something now, each act that cannot saying why (`setUnavailable`).
  * Called by its watcher and by every draw of the list, which may have drawn rows the boxes do not know yet.
  */
-export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDeletes' | 'reviewing' | 'showingTicked' | 'activeProject' | 'projectNames' | 'finished'>): void {
+export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDeletes' | 'showingTicked' | 'finished'>): void {
   const on = view.bulk !== null;
   const showingTicked = view.showingTicked !== null;
-  document.getElementById('sidebar')?.classList.toggle('filter-aside', view.reviewing || showingTicked);
+  document.getElementById('sidebar')?.classList.toggle('filter-aside', showingTicked);
   container.classList.toggle('bulk', on);
   bulkLine.hidden = !on;
   bulkBar.hidden = !on;
@@ -131,14 +130,10 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   for (const button of bulkBar.querySelectorAll<HTMLButtonElement>('button')) button.hidden = (button.dataset.in === 'finished') !== putAway;
   for (const row of container.querySelectorAll<HTMLElement>('.session')) drawBox(row.querySelector(':scope > .tick'), set.has(row.dataset.key ?? '') ? 'all' : 'none');
   for (const section of container.querySelectorAll<HTMLElement>('section.project, section.group, section.flat-section')) drawBox(section.querySelector(':scope > .section-heading > .tick'), headingTick(drawnKeys(section), set));
-  // The review says what it is about and how much is left to decide; selecting several, how many are ticked, those not on show among them, which the bar leaves alone.
-  title.textContent = view.reviewing ? 'Review' : 'Select';
-  const scope = view.activeProject === null ? 'All' : projName(view.activeProject, view);
+  // How many are ticked, those not on show among them, which the bar leaves alone.
   const hidden = tickedNotOnShow(keys, view);
-  const all = `${keys.length + hidden.length} ticked`;
-  count.textContent = view.reviewing ? `${scope} · ${drawnKeys().length} to decide · ${all}` : all;
-  // Not in the review, which shows its own sets in place of the list.
-  hiddenButton.hidden = hidden.length === 0 || showingTicked || view.reviewing;
+  count.textContent = `${keys.length + hidden.length} ticked`;
+  hiddenButton.hidden = hidden.length === 0 || showingTicked;
   hiddenButton.textContent = `${hidden.length} not on show`;
   showing.hidden = !showingTicked;
   backButton.hidden = !showingTicked;
@@ -183,7 +178,7 @@ function named(keys: readonly string[]): string {
 
 /**
  * Keep from the bar: every ticked session kept out of the review, for as long as the Review view's query says, in one write, and one toast whose Undo puts each stamp back as it was, or none (docs/architecture/session-list.md § The review).
- * Offered outside the review too, to hold a session out of it before it would come up.
+ * Offered wherever the ticked rows on show are not all finished, to hold a session out of the review before it would come up.
  */
 function keep(keys: readonly string[]): void {
   const before = new Map(keys.map((key) => [key, store.get().kept.get(key)]));

@@ -92,18 +92,6 @@ test('selecting several in Recent: Select… then a Shift+press ticks a run, and
   await expect(page.locator('#sessions .session .tick[aria-checked="true"]')).toHaveCount(3);
 });
 
-test('the switch is unavailable during the review, and Done brings Recent back', async ({ app, page }) => {
-  const old = session({ id: id(5), title: 'Old one', lastActivity: new Date(NOW - 40 * 24 * 60 * MINUTE).toISOString() });
-  await boot(app, page, { sessions: [...fixture.sessions, old] });
-  await pickView(page, 'Recent');
-  await page.locator('#review-button').click();
-  await expect(viewMenu(page)).toHaveClass(/unavailable/);
-  await expect(viewMenu(page)).toHaveAttribute('data-tooltip', 'The review keeps its own order');
-  await page.locator('#review-button').click();
-  await expect(viewMenu(page)).toHaveText('Recent');
-  await expect.poll(() => order(page)).toEqual([grouped.title, loose.title, pinnedOld.title, old.title]);
-});
-
 test('a pick is kept as the sessions panel’s view, and a layout entry naming Recent starts the list on it', async ({ app, page }) => {
   await page.clock.install({ time: NOW });
   const layout = { version: 2, root: { id: 'window', columns: [{ id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions', view: 'recent' }] }, { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] }] } };

@@ -71,9 +71,3 @@ export function sectionsOf(view: SectionedView, sessions: readonly SessionSummar
     return { id: section.id, name: section.name, lines: section.lines, empty: section.empty, inProject: section.inProject, folds: section.folds, hides: section.hides, rows, note };
   });
 }
-
-/** The view in force with `id` while it is on and has sections; none before main has told the views, or while it is switched off. */
-export function sectionedView(views: readonly ViewDef[], id: string): SectionedView | null {
-  const found = views.find((view) => view.id === id);
-  return found?.enabled && found.sections !== undefined ? found : null;
-}
