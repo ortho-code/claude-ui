@@ -283,3 +283,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0275](0275-a-finished-row-acts-by-its-own-session.md) | 2026-11-26 | A finished row acts by its own session | [Selecting several](../architecture/session-list.md#selecting-several) |
 | [0276](0276-every-act-unticks-what-it-acted-on.md) | 2026-11-27 | Every act unticks what it acted on, and the count says what is ticked out of sight | [Selecting several](../architecture/session-list.md#selecting-several) |
 | [0277](0277-views-ship-as-files-and-are-changed-by-id.md) | 2026-11-28 | Views ship as files and are changed by id in settings.json | [Views with sections](../architecture/session-list.md#views-with-sections) |
+| [0278](0278-a-section-reading-githubs-answer-says-why-it-cannot-answer.md) | 2026-11-28 | A section reading GitHub's answer says why it cannot answer | [Views with sections](../architecture/session-list.md#views-with-sections) |

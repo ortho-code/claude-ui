@@ -146,7 +146,7 @@ test('with PR status off, Ready to finish holds nothing and its line says why', 
   await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { prStatus: false }) });
   await button(page).click();
   await expect(setRows(page, 'Ready to finish')).toHaveCount(0);
-  await expect(page.locator('.flat-section .flat-note').first()).toHaveText("PR status is off in Settings, so which sessions' PRs are settled is not known.");
+  await expect(page.locator('.flat-section .flat-note').first()).toHaveText("PR status is off in Settings, so what GitHub says of these sessions' PRs is not known.");
   await expect(setRows(page, 'Untouched 30+ days')).toHaveText([old.title]);
 });
 

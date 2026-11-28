@@ -1,8 +1,8 @@
 import { fromMarkup } from '../../../ui/dom';
-import { REVIEW_ID, reviewCount, reviewSections, type ReviewSection } from '../../../rules/review';
-import { sectionedView } from '../../../rules/sectioned-view';
+import { REVIEW_ID, reviewCount, reviewSections } from '../../../rules/review';
+import { sectionedView, type ShownSection } from '../../../rules/sectioned-view';
 import { store, type View } from '../../../state/app';
-import { queryFacts, queryFields, type QueryView } from '../../../state/query-facts';
+import { prStatusFacts, queryFacts, queryFields, type QueryView } from '../../../state/query-facts';
 import { endBulk, startReview } from '../../../state/bulk';
 import { visibleSessions } from '../../../state/views';
 import { entityKey } from '../../../rules/sessions';
@@ -24,14 +24,13 @@ const count = reviewButton.querySelector<HTMLElement>('.review-count')!;
 export type ReviewView = QueryView & View<'sessions' | 'activeProject' | 'needsYouTypes' | 'pendingDeletes' | 'views'>;
 
 /** The review in the switcher's scope, as of `now`: the project on show, or every project in All; a session on its way to the trash is never offered, though an Undo of its finish can leave it unfinished meanwhile. */
-export function reviewInScope(view: ReviewView, now = Date.now()): ReviewSection[] {
+export function reviewInScope(view: ReviewView, now = Date.now()): ShownSection[] {
   const sessions = visibleSessions(view).filter((s) => !view.pendingDeletes.has(entityKey(s)) && (view.activeProject === null || s.repoRoot === view.activeProject));
-  // PR status is on until the settings are read, as it is by default; nothing has been asked by then, so Ready to finish's line says it is asking.
-  return reviewSections(sectionedView(view.views, REVIEW_ID), sessions, queryFields(view), queryFacts(view, now), { prStatus: view.prStatus, prStatusOn: view.settings?.prStatus.value ?? true });
+  return reviewSections(sectionedView(view.views, REVIEW_ID), sessions, queryFields(view), queryFacts(view, now), prStatusFacts(view));
 }
 
 /** The review's sets as the list draws them flat (list.ts), each under its heading. */
-export function reviewFlat(sections: readonly ReviewSection[]): FlatSection[] {
+export function reviewFlat(sections: readonly ShownSection[]): FlatSection[] {
   return sections.map((set) => ({ id: set.id, heading: { name: set.name, count: set.rows.length, note: set.note }, rows: set.rows, lines: set.lines }));
 }
 

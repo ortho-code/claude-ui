@@ -11,7 +11,8 @@ import { applyStatus } from '../../../status/status-dot';
 import { folderIcon } from '../../../ui/svg';
 import { setUnavailable } from '../../../ui/unavailable';
 import { recentOrder } from '../../../rules/recent';
-import { reviewCount, type ReviewSection } from '../../../rules/review';
+import { reviewCount } from '../../../rules/review';
+import type { ShownSection } from '../../../rules/sectioned-view';
 import { endBulk } from '../../../state/bulk';
 import { container, groupSections, jumpTrees, projectFacts, projectSections, renderedSections, sidebarRows, type FlatSection } from './drawn';
 import { drawFlat, sidebarLead } from './flat';
@@ -129,7 +130,7 @@ function listChanged(view: ListView, before: View<'filter' | 'activeProject' | '
  * In Recent, `finished` says why there are no rows when every session in scope is finished and no filter is on, which Grouped says under each such project's heading.
  */
 type ListShape =
-  | { review: ReviewSection[] }
+  | { review: ShownSection[] }
   | ({ all: readonly SessionSummary[]; matches: number; total: number } & ({ tree: ProjectTree[] } | { recent: SessionSummary[]; finished: string | null }));
 
 function listShape(view: ListView): ListShape {

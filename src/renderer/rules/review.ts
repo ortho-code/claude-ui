@@ -1,7 +1,7 @@
 import type { QueryFacts } from '../../shared/query/facts';
 import type { FieldRegistry } from '../../shared/query/field';
-import type { PrStatusRead, SessionSummary } from '../../shared/types';
-import { offeredBy, sectioned, type SectionedView, type ShownSection } from './sectioned-view';
+import type { SessionSummary } from '../../shared/types';
+import { sectionsOf, type PrStatusFacts, type SectionedView, type ShownSection } from './sectioned-view';
 
 /**
  * THE REVIEW, pure (docs/architecture/session-list.md § The review): which sessions it offers, and in which of its two sets.
@@ -13,43 +13,15 @@ import { offeredBy, sectioned, type SectionedView, type ShownSection } from './s
 /** The id of the view the Review button opens. */
 export const REVIEW_ID = 'review';
 
-/** What Ready to finish's line reads: GitHub's answer, and whether the setting lets the app ask. */
-export interface ReadyFacts {
-  prStatus: PrStatusRead;
-  prStatusOn: boolean;
-}
-
 /**
- * A set as shown: its id, name and rows, and for Ready to finish, the line saying why it cannot answer, null while it can.
- * A row reads as it does anywhere else in the list, its set's heading saying why it is there (decided 2026-11-12).
+ * The review over `sessions`, the ones in scope, by `review`, the Review view in force; a set with none is still there, so its note can say why it is empty, and with no Review view in force there is no set at all.
+ * A row reads as it does anywhere else in the list, its set's heading saying why it is there (decided 2026-11-12); Ready to finish says why it cannot answer as any set reading what GitHub says does (`prStatusNote`).
  */
-export interface ReviewSection extends ShownSection {
-  note: string | null;
-}
-
-/**
- * The review over `sessions`, the ones in scope (`sectionsOf`), by `review`, the Review view in force; a set with none is still there, so its note can say why it is empty, and with no Review view in force there is no set at all.
- * The note reads every session the review would look at, in a set or not.
- */
-export function reviewSections(review: SectionedView | null, sessions: readonly SessionSummary[], fields: FieldRegistry, facts: QueryFacts, ready: ReadyFacts): ReviewSection[] {
-  if (review === null) return [];
-  const offered = offeredBy(review, sessions, fields, facts);
-  return sectioned(review, offered, fields, facts).map((section) => ({ ...section, note: section.id === 'ready' ? readyNote(offered, ready) : null }));
+export function reviewSections(review: SectionedView | null, sessions: readonly SessionSummary[], fields: FieldRegistry, facts: QueryFacts, pr: PrStatusFacts): ShownSection[] {
+  return review === null ? [] : sectionsOf(review, sessions, fields, facts, pr);
 }
 
 /** How many sessions the review offers: what the Review button counts. */
-export function reviewCount(sections: readonly ReviewSection[]): number {
+export function reviewCount(sections: readonly ShownSection[]): number {
   return sections.reduce((count, section) => count + section.rows.length, 0);
-}
-
-/**
- * Why Ready to finish cannot say which sessions are ready, null while it can, or while no session it would look at links a PR: PR status off in Settings, GitHub's ask failed, or its first answer not in yet.
- * Said on the set rather than leaving it empty as if nothing were ready (docs/principles.md, Failures show).
- */
-export function readyNote(offered: readonly SessionSummary[], ready: ReadyFacts): string | null {
-  if (!offered.some((session) => session.prs.length > 0)) return null;
-  if (!ready.prStatusOn) return "PR status is off in Settings, so which sessions' PRs are settled is not known.";
-  if (ready.prStatus.problem !== null) return `GitHub could not be asked: ${ready.prStatus.problem}`;
-  if (Object.keys(ready.prStatus.statuses).length === 0) return 'Asking GitHub…';
-  return null;
 }

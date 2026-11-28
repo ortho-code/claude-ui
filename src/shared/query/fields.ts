@@ -20,7 +20,7 @@ const is = wordField('is', 'where a session stands', {
   worktree: { words: 'shows the worktree mark', holds: (s, f) => f.worktree(s) },
   gone: { words: 'cannot run, its folder is gone', holds: (s, f) => f.gone(s) },
   sibling: { words: 'shares its conversation with other sessions', holds: (s) => s.isSibling },
-  'ready-to-finish': { words: 'links a PR, and every PR it links is merged or closed', holds: settled },
+  'ready-to-finish': { words: 'links a PR, and every PR it links is merged or closed', holds: settled, readsPrStatus: true },
 });
 
 const has = wordField('has', 'what a session carries', {

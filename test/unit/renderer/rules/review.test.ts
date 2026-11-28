@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { PrState, QueryFacts } from '../../../../src/shared/query/facts';
 import { coreFields } from '../../../../src/shared/query/fields';
 import type { SessionSummary } from '../../../../src/shared/types';
-import { readyNote, reviewCount, reviewSections, type ReadyFacts } from '../../../../src/renderer/rules/review';
-import type { SectionedView } from '../../../../src/renderer/rules/sectioned-view';
+import { reviewCount, reviewSections } from '../../../../src/renderer/rules/review';
+import type { PrStatusFacts, SectionedView } from '../../../../src/renderer/rules/sectioned-view';
 import { bundledView } from '../../../renderer/support/views';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { ago, facts, NOW, only } from '../../shared/query/facts';
@@ -19,7 +19,7 @@ function session(id: string, days: number, prs: number[] = []): SessionSummary {
 
 const STATES: Record<number, PrState[]> = { 1: ['merged'], 2: ['closed'], 3: ['open'] };
 const known = (over: Partial<QueryFacts> = {}): QueryFacts => facts({ prStates: (pr) => new Set(STATES[pr.number] ?? []), ...over });
-const ready: ReadyFacts = { prStatus: { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: null }, prStatusOn: true };
+const ready: PrStatusFacts = { prStatus: { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: null }, prStatusOn: true };
 
 const sections = (sessions: SessionSummary[], over: Partial<QueryFacts> = {}): ReturnType<typeof reviewSections> => reviewSections(REVIEW, sessions, fields, known(over), ready);
 const ids = (shown: ReturnType<typeof reviewSections>): string[][] => shown.map((section) => section.rows.map((row) => row.id));
@@ -58,13 +58,9 @@ describe('the sets', () => {
   });
 });
 
-describe("Ready to finish's line", () => {
-  const offered = [session('a', 40, [1])];
-  it('says why it cannot answer: PR status off, a failed ask, or no answer yet; and nothing while it can, or while nothing links a PR', () => {
-    expect(readyNote(offered, { prStatusOn: false, prStatus: { statuses: {}, problem: null } })).toBe("PR status is off in Settings, so which sessions' PRs are settled is not known.");
-    expect(readyNote(offered, { prStatusOn: true, prStatus: { statuses: {}, problem: 'gh is missing' } })).toBe('GitHub could not be asked: gh is missing');
-    expect(readyNote(offered, { prStatusOn: true, prStatus: { statuses: {}, problem: null } })).toBe('Asking GitHub…');
-    expect(readyNote(offered, ready)).toBeNull();
-    expect(readyNote([session('b', 40)], { ...ready, prStatusOn: false })).toBeNull();
+describe("the sets' lines", () => {
+  it('Ready to finish says why it cannot answer, as any section reading what GitHub says, and Untouched says nothing', () => {
+    const shown = reviewSections(REVIEW, [session('a', 40, [1])], fields, known(), { prStatusOn: false, prStatus: { statuses: {}, problem: null } });
+    expect(shown.map((set) => set.note)).toEqual(["PR status is off in Settings, so what GitHub says of these sessions' PRs is not known.", null]);
   });
 });
