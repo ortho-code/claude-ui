@@ -1,8 +1,7 @@
 import { app } from 'electron';
-import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { needsYouRegistry, type NeedsYouFile, type NeedsYouRegistry } from '../../shared/status/needs-you';
-import { readJsoncFile } from '../config/jsonc';
+import { needsYouRegistry, type NeedsYouRegistry } from '../../shared/status/needs-you';
+import { readJsoncFolder } from '../config/jsonc';
 import { log } from '../logs/log';
 
 /**
@@ -16,20 +15,14 @@ export const bundledNeedsYouDir = path.join(app.getAppPath(), 'bundled', 'needs-
  * A mistake in one is the app's own bug, which a unit test catches before a build; at runtime it is logged and that file left out, so the rest still count.
  */
 export async function readBundledNeedsYou(dir = bundledNeedsYouDir): Promise<NeedsYouRegistry> {
-  let names: string[];
+  let read: Awaited<ReturnType<typeof readJsoncFolder>>;
   try {
-    names = (await fs.readdir(dir)).filter((name) => name.endsWith('.jsonc')).sort();
+    read = await readJsoncFolder(dir);
   } catch (error) {
     log('error', 'needs-you', `could not list the bundled categories and types: ${(error as Error).message}`);
     return { categories: [], types: [] };
   }
-  const files: NeedsYouFile[] = [];
-  const unread: string[] = [];
-  for (const name of names) {
-    const read = await readJsoncFile(path.join(dir, name));
-    if (read.status === 'read') files.push({ name, json: read.json });
-    else if (read.status === 'unparsable') unread.push(`${name}: ${read.error ?? 'could not be read'}`);
-  }
+  const { files, unread } = read;
   const { registry, problems } = needsYouRegistry(files);
   for (const problem of [...unread, ...problems]) log('error', 'needs-you', problem);
   return registry;
