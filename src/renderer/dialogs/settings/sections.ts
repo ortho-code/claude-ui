@@ -321,12 +321,12 @@ export function showOnlyWhatDiffers(view: SettingsView): void {
   const only = settingsOnlyDiffers.checked;
   const rows = changedSettings(view);
   const keys = new Set(rows.map((row) => row.key));
-  const ids = new Set(rows.flatMap((row) => (row.id === null ? [] : [row.id])));
+  const ids = new Set(rows.flatMap((row) => (row.id === null ? [] : [`${row.key}\0${row.id}`])));
   for (const group of settingsDialog.querySelectorAll<HTMLElement>('.settings-section [data-setting]')) group.hidden = only && !keys.has(group.dataset.setting as SettingKey);
-  for (const row of settingsNeedsYouList.querySelectorAll<HTMLElement>('[data-needs-you-id]')) row.hidden = only && !ids.has(row.dataset.needsYouId!);
+  for (const row of settingsDialog.querySelectorAll<HTMLElement>('[data-id-of]')) row.hidden = only && !ids.has(`${row.dataset.idOf}\0${row.dataset.id}`);
   // A category shows with any of its types that does, its own row heading them, as it does unfiltered.
   for (const block of settingsNeedsYouList.querySelectorAll<HTMLElement>('.settings-category')) {
-    const shown = block.querySelector('[data-needs-you-id]:not([hidden])') !== null;
+    const shown = block.querySelector('[data-id-of]:not([hidden])') !== null;
     block.querySelector<HTMLElement>('.settings-category-row')!.hidden = only && !shown;
     block.hidden = only && !shown;
   }
@@ -336,7 +336,7 @@ export function showOnlyWhatDiffers(view: SettingsView): void {
     // What holds no setting of its own, such as a folder's row or a part's heading, shows while anything in it does.
     for (const child of panel.children) {
       if (!(child instanceof HTMLElement) || child.matches('.settings-heading, .settings-hint, [data-setting]')) continue;
-      child.hidden = only && child.querySelector('[data-setting]:not([hidden]), [data-needs-you-id]:not([hidden])') === null;
+      child.hidden = only && child.querySelector('[data-setting]:not([hidden]), [data-id-of]:not([hidden])') === null;
     }
     const hint = panel.querySelector<HTMLElement>('.settings-hint')!;
     hint.hidden = !only;

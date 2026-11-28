@@ -16,6 +16,13 @@ import type { Settings } from '../types';
 export type SettingKey = keyof Settings;
 
 /** Every setting there is, in the order Settings shows them. */
+/**
+ * The settings whose value is an object of ids, each changing one thing the app ships field by field, so Settings shows each id changed on a row of its own with a Reset of its own (`ChangedSetting.id`).
+ */
+const BY_ID_KEYS = ['needsYou'] as const satisfies readonly SettingKey[];
+export type ByIdKey = (typeof BY_ID_KEYS)[number];
+const isByIdKey = (key: SettingKey): key is ByIdKey => (BY_ID_KEYS as readonly SettingKey[]).includes(key);
+
 export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'prStatus', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'needsYou', 'approvals'];
 
 /**
@@ -97,8 +104,8 @@ export type SettingsView = SettingViews & {
   file: Omit<SettingsFileRead, 'json' | 'duplicates'> & { duplicates: string[] };
   /** The needs-you categories and types in force: the ones the app ships, with `needsYou` applied where it can be used; null for a view made without them. */
   needsYouRegistry: NeedsYouRegistry | null;
-  /** By id, the fields `needsYou` in force gives a value other than what the app ships, an id it names to no effect, such as `{ "enabled": true }` on a type that is on, left out; every field it names, for a view made without what the app ships. */
-  needsYouChanges: Record<string, string[]>;
+  /** For each setting changed by id, by id, the fields it gives a value other than what the app ships, an id it names to no effect, such as `{ "enabled": true }` on a needs-you type that is on, left out; every field it names, for a view made without what the app ships. */
+  idChanges: Record<ByIdKey, Record<string, string[]>>;
 };
 
 /** A save from Settings: the value of each setting it asks for. */
@@ -230,15 +237,7 @@ export function settingsView(file: SettingsFileRead, read = 0, bundled: NeedsYou
     const found = bundled?.categories.find((category) => category.id === id) ?? bundled?.types.find((type) => type.id === id);
     return found === undefined ? undefined : new Map(Object.entries(found));
   };
-  const needsYouChanges = Object.fromEntries(
-    Object.entries(values.needsYou ?? {}).flatMap(([id, change]) => {
-      const before = shipped(id);
-      const fields = Object.entries(change)
-        .filter(([field, value]) => before === undefined || !sameValue(value, before.get(field)))
-        .map(([field]) => field);
-      return fields.length === 0 ? [] : [[id, fields]];
-    }),
-  );
+  const idChanges: Record<ByIdKey, Record<string, string[]>> = { needsYou: changedFields(values.needsYou ?? {}, shipped) };
   return {
     launchFlags: viewOf('launchFlags'),
     runningSessionsAtLaunch: viewOf('runningSessionsAtLaunch'),
@@ -259,8 +258,21 @@ export function settingsView(file: SettingsFileRead, read = 0, bundled: NeedsYou
     notes,
     file: { name: file.name, status: file.status, error: file.error, duplicates: file.duplicates ?? [] },
     needsYouRegistry: registry,
-    needsYouChanges,
+    idChanges,
   };
+}
+
+/** By id, the fields of `changes` whose value differs from what the app ships of that id (`shipped`), an id with none left out; every field, for an id `shipped` does not know. */
+function changedFields(changes: Readonly<Record<string, object>>, shipped: (id: string) => ReadonlyMap<string, unknown> | undefined): Record<string, string[]> {
+  return Object.fromEntries(
+    Object.entries(changes).flatMap(([id, change]) => {
+      const before = shipped(id);
+      const fields = Object.entries(change)
+        .filter(([field, value]) => before === undefined || !sameValue(value, before.get(field)))
+        .map(([field]) => field);
+      return fields.length === 0 ? [] : [[id, fields]];
+    }),
+  );
 }
 
 /** The settings in force, as a session is started with them. */
@@ -304,7 +316,7 @@ export function sameValue(a: unknown, b: unknown): boolean {
 
 /**
  * A setting whose value in force differs from the app's default, or whose value in the file is not used.
- * `needsYou` is one per id it changes, `id` naming it, so each can be reset alone; `value` is what is in force for that one.
+ * A setting changed by id (`BY_ID_KEYS`) is one per id it changes, `id` naming it, so each can be reset alone; `value` is what is in force for that one.
  */
 export interface ChangedSetting {
   key: SettingKey;
@@ -320,7 +332,7 @@ export function changedSettings(view: SettingsView): ChangedSetting[] {
   return SETTING_KEYS.flatMap((key): ChangedSetting[] => {
     const { value, problem } = view[key];
     if (problem !== null) return [{ key, id: null, value, fallback: defaults[key], problem }];
-    if (key === 'needsYou') return Object.keys(view.needsYouChanges).map((id) => ({ key, id, value: view.needsYou.value[id], fallback: null, problem: null }));
+    if (isByIdKey(key)) return Object.keys(view.idChanges[key]).map((id) => ({ key, id, value: view[key].value[id], fallback: null, problem: null }));
     return sameValue(value, defaults[key]) ? [] : [{ key, id: null, value, fallback: defaults[key], problem: null }];
   });
 }

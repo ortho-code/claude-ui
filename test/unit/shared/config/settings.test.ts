@@ -327,7 +327,7 @@ describe('changedSettings', () => {
 
   it('leaves out an id needsYou names to no effect, and an entry Reset emptied', () => {
     const view = settingsView(holding({ needsYou: { 'pr.merged': {}, 'pr.closed': { enabled: true }, 'pr.approved': { roles: ['own'], label: 'Approved' } } }), 0, bundledNeedsYou());
-    expect(view.needsYouChanges).toEqual({ 'pr.approved': ['label'] });
+    expect(view.idChanges.needsYou).toEqual({ 'pr.approved': ['label'] });
     expect(changedSettings(view).map((row) => row.id)).toEqual(['pr.approved']);
   });
 });
