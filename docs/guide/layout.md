@@ -65,7 +65,7 @@ Every id, of a node or a panel, is unique in the file and uses lowercase letters
 A panel needs an `id` and a `type`; `title`, `icon`, `view` and `hidden` are optional, and whatever the type itself takes goes under `options`.
 `icon` picks its icon by name: `git`, `diff`, `file`, `list`, `tree`, `check`, `eye`, `bug`, `book`, `clock`, `server`, `play`, `search`, `bell`, `terminal`, `command`, `sessions`, `claude` or `alert`.
 `view` picks, by id, the view a panel shows until another is picked in its header, for a type that offers several, such as a list of files flat or as a tree; an edit of it shows from the panel's next run, and a pick in the header is kept on this machine instead.
-The session list offers `grouped` and `recent`, switched under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
+The session list offers every view that is on by its id, such as `everything`, `recent` or one of your own, picked from its view menu under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
 A panel that cannot run wears `alert` whatever it names, so a broken one stands out on a strip of icons too.
 
 ## The panel types

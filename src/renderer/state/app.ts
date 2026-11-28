@@ -68,10 +68,10 @@ export interface AppState {
    */
   reviewing: boolean;
   /**
-   * How the session list lays its sessions out (docs/architecture/session-list.md § Recent): `grouped` by project and group, or `recent`, flat, last worked on first.
-   * The sessions panel's view, kept as a panel's picked view is, in the app's file beside the layout, and set here from it at each mount and each pick (sessions/arrangement.ts); the review is a moment over it, apart from it.
+   * The id of the view the session list shows (docs/architecture/session-list.md § Views with sections), picked from its view menu.
+   * The sessions panel's view, kept as a panel's picked view is, in the app's file beside the layout, and set here from it at each mount and each pick (sessions/view-menu.ts); the review is a moment over it, apart from it.
    */
-  arrangement: Arrangement;
+  listView: string;
   /** Sessions whose delete is in flight: hidden from the list until that delete resolves, so a concurrent delete's re-read can't briefly resurrect them. */
   pendingDeletes: ReadonlySet<string>;
   /**
@@ -156,8 +156,8 @@ export interface AppState {
   historyUi: HistoryUi;
 }
 
-/** How the session list lays its sessions out: by project and group, or flat, last worked on first. */
-export type Arrangement = 'grouped' | 'recent';
+/** The view the session list shows where nothing else is picked, or what is picked is not in force: the first the app ships. */
+export const EVERYTHING = 'everything';
 
 /** The list's bulk mode while it is on: the sessions ticked, by key, and the one a Shift+press ticks from, the row last pressed or else the last row bulk mode started with ticked, null when it started with none. */
 export interface BulkState {
@@ -366,7 +366,7 @@ export const store = createStore<AppState>(
     setAside: new Map(),
     kept: new Map(),
     reviewing: false,
-    arrangement: 'grouped',
+    listView: EVERYTHING,
     notes: new Map(),
     pendingDeletes: new Set(),
     groupState: { groups: [], groupOf: {} },

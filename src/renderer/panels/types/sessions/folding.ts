@@ -2,6 +2,7 @@ import { setFolded } from '../../../ui/card';
 import { fromMarkup } from '../../../ui/dom';
 import { store, type View } from '../../../state/app';
 import { foldedGroups, foldedProjects, foldsWith } from '../../../state/folds';
+import { listViewOf } from '../../../state/list-view';
 import { unavailable } from '../../../ui/unavailable';
 import { drawCollapseAll } from '../../../ui/collapse-all';
 import { groupSections, projectSections, renderedSections } from './drawn';
@@ -57,7 +58,7 @@ export function applyFolds(view: View<'folds' | 'filter' | 'activeProject'>): vo
  * The folds changed: every section on screen folds or opens in place (`applyFolds`), and collapse-all says what it will do now.
  * Not the list: a fold hides rows that are already drawn, and drawing them all again would cost a heading's click its stillness.
  */
-export function foldsFollow(view: View<'folds' | 'filter' | 'activeProject' | 'arrangement'>): void {
+export function foldsFollow(view: View<'folds' | 'filter' | 'activeProject' | 'listView' | 'views'>): void {
   applyFolds(view);
   updateCollapseToggle(view);
 }
@@ -78,11 +79,13 @@ function allSectionsCollapsed(view: View<'activeProject' | 'filter' | 'folds'>):
   return ids.length > 0 && ids.every((id) => collapsed.has(id));
 }
 
-export function updateCollapseToggle(view: View<'activeProject' | 'filter' | 'folds' | 'arrangement'>): void {
+export function updateCollapseToggle(view: View<'activeProject' | 'filter' | 'folds' | 'listView' | 'views'>): void {
   // Under a filter it folds the filter's own view, as a heading's click does (`foldsWith`).
-  // With nothing on screen to fold it is unavailable rather than hidden, since a control vanishing as you type reads worse than one plainly unavailable; Recent draws no sections at all, and leaves the folds as they are for Grouped.
+  // With nothing on screen to fold it is unavailable rather than hidden, since a control vanishing as you type reads worse than one plainly unavailable; a view not by project draws no project or group to fold, and leaves the folds as they are for one that does.
   const { kind, ids } = collapseScope(view);
-  const nothing = view.arrangement === 'recent' ? 'Recent has no sections to fold.' : kind === 'projects' ? 'No projects to collapse.' : 'No groups in this project to collapse.';
+  const shown = listViewOf(view);
+  const byView = shown === null || shown.groupBy === 'project' ? null : shown.sections !== undefined ? `${shown.name}'s sections fold from their own headings.` : `${shown.name} has no projects or groups to fold.`;
+  const nothing = byView ?? (kind === 'projects' ? 'No projects to collapse.' : 'No groups in this project to collapse.');
   drawCollapseAll(collapseToggle, allSectionsCollapsed(view), ids.length === 0 ? nothing : null);
 }
 

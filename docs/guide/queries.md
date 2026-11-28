@@ -1,6 +1,6 @@
 # Queries
 
-The field at the top of the session list, under Grouped and Recent, searches and filters in one.
+The field at the top of the session list, under the view menu, searches and filters in one, within the view on show.
 Type words to find sessions by what they say, and terms such as `is:pinned` to narrow the list by what they are.
 The funnel at the field's end opens the filters beside the session list, and "Every field and the syntax" at their foot unfolds a card of the same, where pressing a value adds its term to the field.
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { store } from '../../../../src/renderer/state/app';
 import { filterQuery, queryReads } from '../../../../src/renderer/state/filter-query';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { bundledViews } from '../../../renderer/support/views';
 
 const needsYouTypes = bundledNeedsYou();
 const read = (query: string): ReturnType<typeof filterQuery> => filterQuery({ needsYouTypes, filter: { ...store.get().filter, query } });
@@ -25,7 +26,13 @@ describe('filterQuery', () => {
 });
 
 describe('queryReads', () => {
-  const reads = (query: string): ReturnType<typeof queryReads> => queryReads({ needsYouTypes, filter: { ...store.get().filter, query } });
+  const reads = (query: string, listView = 'everything'): ReturnType<typeof queryReads> => queryReads({ needsYouTypes, filter: { ...store.get().filter, query }, views: bundledViews(), listView });
+
+  it('reads the view on show too, its sections included', () => {
+    expect(reads('', 'everything')).toEqual({ tabs: false, running: false, statuses: false });
+    expect(reads('', 'review')).toEqual({ tabs: true, running: false, statuses: false });
+    expect(reads('', 'now')).toEqual({ tabs: false, running: true, statuses: true });
+  });
 
   it("says which of the list's quiet slices a query reads", () => {
     expect(reads('fix is:pinned')).toEqual({ tabs: false, running: false, statuses: false });

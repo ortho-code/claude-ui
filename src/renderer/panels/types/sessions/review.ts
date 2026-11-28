@@ -14,7 +14,7 @@ import './review.css';
  * Which sessions it offers and why is the pure module's (`review.ts`); this reads the store for it.
  */
 
-/** The Review button, which the row under the header holds at its right end (arrangement.ts). */
+/** The Review button, which the row under the header holds at its right end (view-menu.ts). */
 export const reviewButton = fromMarkup(`<button id="review-button" type="button" aria-pressed="false">Review <span class="review-count"></span></button>`, HTMLButtonElement);
 const button = reviewButton;
 const count = reviewButton.querySelector<HTMLElement>('.review-count')!;

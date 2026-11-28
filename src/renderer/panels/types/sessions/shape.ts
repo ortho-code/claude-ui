@@ -1,12 +1,12 @@
 import { SORTS } from '../../../../shared/query/sorts';
 import type { SessionSummary } from '../../../../shared/types';
-import { offeredBy, type ShownSection } from '../../../rules/sectioned-view';
+import { offeredBy, sectionsOf, type ShownSection } from '../../../rules/sectioned-view';
 import { buildProjectTree, type ProjectTree } from '../../../rules/session-list';
 import { entityKey } from '../../../rules/sessions';
 import type { View } from '../../../state/app';
 import { passesQuery } from '../../../state/filter-query';
 import { listViewOf } from '../../../state/list-view';
-import { queryFacts, queryFields } from '../../../state/query-facts';
+import { prStatusFacts, queryFacts, queryFields } from '../../../state/query-facts';
 import { finishedOnlyProjects, isFiltering, viewableSessions, visibleSessions } from '../../../state/views';
 import { reviewInScope, type ReviewView } from './review';
 
@@ -15,16 +15,16 @@ import { reviewInScope, type ReviewView } from './review';
  */
 
 /** What the shape reads of the store. */
-export type ShapeView = ReviewView & Parameters<typeof passesQuery>[0] & View<'reviewing' | 'showingTicked' | 'arrangement' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder' | 'views'>;
+export type ShapeView = ReviewView & Parameters<typeof passesQuery>[0] & View<'reviewing' | 'showingTicked' | 'listView' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder' | 'views'>;
 
 /**
- * The review's sets while it is open, else the sessions in scope that the view shown holds (`listViewOf`) and that meet what is typed, with what the filter's count says, by project and group or flat in the view's order, pins not floated there, since a pin says where a session belongs among its project's sections (decided 2026-11-04).
- * In Recent, `finished` says why there are no rows when every session in scope is finished and no filter is on, which Grouped says under each such project's heading.
+ * The review's sets while it is open, what is ticked while it is on show, else the sessions in scope that the view shown holds (`listViewOf`) and that meet what is typed, with what the filter's count says, by project and group, flat in the view's order, pins not floated there, since a pin says where a session belongs among its project's sections (decided 2026-11-04), or under the view's sections, by the view's id for their folds.
+ * Flat, `finished` says why there are no rows when every session in scope is finished and no filter is on, which a view by project says under each such project's heading.
  */
 export type ListShape =
   | { review: ShownSection[] }
   | { ticked: SessionSummary[] }
-  | ({ all: readonly SessionSummary[]; matches: number; total: number } & ({ tree: ProjectTree[] } | { recent: SessionSummary[]; finished: string | null }));
+  | ({ all: readonly SessionSummary[]; matches: number; total: number } & ({ tree: ProjectTree[] } | { recent: SessionSummary[]; finished: string | null } | { sections: ShownSection[]; view: string }));
 
 export function listShape(view: ShapeView): ListShape {
   // The review in place of the projects (docs/architecture/session-list.md § The review): its sets in the switcher's scope, the filter set aside meanwhile.
@@ -46,6 +46,11 @@ export function listShape(view: ShapeView): ListShape {
   const held = shown === null ? [] : inScope(offeredBy(shown, viewableSessions(view), queryFields(view), queryFacts(view)));
   const total = held.length;
   const scoped = held.filter(passesQuery(view));
+  // A view with sections draws them, each a session in the first whose query holds, `project:current` the project on show; a section shown only while one project is on show (`inProject`) is left out in All.
+  if (shown?.sections !== undefined) {
+    const sections = sectionsOf(shown, scoped, queryFields(view), queryFacts(view, Date.now(), activeProject), prStatusFacts(view)).filter((section) => !section.inProject || activeProject !== null);
+    return { sections, view: shown.id, all, matches: scoped.length, total };
+  }
   // A project whose sessions are all finished stays, empty and saying so, as it does in the switcher; a filter leaves it out, as it leaves out any project with no match, and the finished view lists it with its sessions.
   const finishedOnly = new Map(isFiltering(view) ? [] : [...finishedOnlyProjects(view)].filter(([repoRoot]) => !activeProject || repoRoot === activeProject));
   if (shown?.groupBy !== 'project') {
@@ -62,15 +67,16 @@ export function listShape(view: ShapeView): ListShape {
   return { tree: buildProjectTree(scoped, view.groupState, view.pinned, isFiltering(view), view.projectOrder, finishedOnly, all), all, matches: scoped.length, total };
 }
 
-/** The keys of the rows a shape draws, in the order it draws them: a project's groups' rows, then its loose rows (`reconcileProjectSections`), each set's rows in turn, or Recent's. */
+/** The keys of the rows a shape draws, in the order it draws them: a project's groups' rows, then its loose rows (`reconcileProjectSections`), each set's or section's rows in turn, or a flat list's. */
 export function keysOf(shape: ListShape): string[] {
   if ('review' in shape) return shape.review.flatMap((set) => set.rows.map(entityKey));
   if ('ticked' in shape) return shape.ticked.map(entityKey);
   if ('recent' in shape) return shape.recent.map(entityKey);
+  if ('sections' in shape) return shape.sections.flatMap((section) => section.rows.map(entityKey));
   return shape.tree.flatMap((project) => [...project.groups.flatMap((g) => g.sessions), ...project.loose].map(entityKey));
 }
 
-/** What is said where every session is finished: under a project's heading in Grouped, and in place of the list in Recent, for the project on show or for All. */
+/** What is said where every session is finished: under a project's heading in a view by project, and in place of the list in a flat one, for the project on show or for All. */
 export function allFinishedLine(count: number): string {
   return count === 1 ? 'Its only session is finished.' : `All ${count} sessions here are finished.`;
 }

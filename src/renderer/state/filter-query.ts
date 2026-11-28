@@ -2,6 +2,7 @@ import type { SessionSummary } from '../../shared/types';
 import { matches } from '../../shared/query/evaluate';
 import { parseQuery, type Problem, type Query } from '../../shared/query/parse';
 import type { View } from './app';
+import { listViewOf } from './list-view';
 import { queryFacts, queryFields, type QueryView } from './query-facts';
 
 /** A query no session meets: what is in force while the field does not read and nothing read before it. */
@@ -63,9 +64,12 @@ export interface QueryReads {
   statuses: boolean;
 }
 
-/** What the query in force reads beyond the slices that draw the list on their own (`QueryReads`). */
-export function queryReads(view: View<'filter' | 'needsYouTypes'>): QueryReads {
-  const terms = filterQuery(view).inForce?.parts.flat() ?? [];
+/** What the list's queries read beyond the slices that draw the list on their own (`QueryReads`): the one typed, and the view on show's own and its sections'. */
+export function queryReads(view: View<'filter' | 'needsYouTypes' | 'views' | 'listView'>): QueryReads {
+  const shown = listViewOf(view);
+  const fields = queryFields(view);
+  const own = shown === null ? [] : [shown.query, ...(shown.sections ?? []).map((section) => section.query)].flatMap((text) => parseQuery(text, fields.fields).parts.flat());
+  const terms = [...(filterQuery(view).inForce?.parts.flat() ?? []), ...own];
   const isOne = (...values: string[]): boolean => terms.some((term) => term.field === 'is' && term.values.some((value) => values.includes(value.toLowerCase())));
   return { tabs: isOne('working'), running: isOne('running'), statuses: isOne('asking') || terms.some((term) => term.field === 'status' || term.field === 'needs') };
 }

@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-04
 - **Area:** [Recent](../architecture/session-list.md#recent)
+- **Partly replaced** by [0281](0281-the-view-menu-picks-the-view-the-list-shows.md) on 2026-11-28: every view that is on is one of the panel's views, picked from a menu, and `grouped` is `everything`.
 
 ## Decision
 

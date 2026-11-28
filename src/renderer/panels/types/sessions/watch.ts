@@ -4,7 +4,7 @@ import { fallBackIfEmptied, refreshSwitcher } from './switcher';
 import { applyDatePickerMinDate, closeFilters, filtersFollow } from './filter';
 import { watchList } from './list';
 import { watchReviewButton } from './review';
-import { watchArrangement } from './arrangement';
+import { watchViewMenu } from './view-menu';
 import { watchPrStatus } from './pr-status';
 
 /**
@@ -27,8 +27,8 @@ export const sessionsWatch = {
     watchList();
     // The Review button counts the review in scope, as the store and the clock move (review.ts).
     watchReviewButton();
-    // The switch between Grouped and Recent follows the arrangement, unavailable while the review is open (arrangement.ts).
-    watchArrangement();
+    // The view menu names the view on show, unavailable while the review or what is ticked is (view-menu.ts).
+    watchViewMenu();
     // The filters opened or shut: Clear and close follows.
     store.watch(['filterPanelOpen'], filtersFollow);
     // The review and what is ticked on show set the filter aside, so each shuts the filters, which stand outside the sidebar that hides them meanwhile.

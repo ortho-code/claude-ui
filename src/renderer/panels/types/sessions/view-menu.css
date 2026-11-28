@@ -1,0 +1,30 @@
+/* The row under the sidebar's header (view-menu.ts): the view menu on the left, the Review button and collapse-all at the right end. */
+#list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 8px;
+}
+
+.list-row-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The view menu's button: the name of the view on show, then a chevron saying it opens a menu.
+   The meta size, quieter than the Review button beside it, since it says which view the list shows rather than offering something to do. */
+#view-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 8px;
+  font-size: var(--text-meta);
+}
+
+#view-menu .view-menu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

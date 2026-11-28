@@ -12,7 +12,7 @@ import { setUnavailable } from '../../../ui/unavailable';
 import { reviewCount } from '../../../rules/review';
 import { endBulk } from '../../../state/bulk';
 import { container, groupSections, jumpTrees, projectFacts, projectSections, renderedSections, sidebarRows, type FlatSection } from './drawn';
-import { drawFlat, sidebarLead, tickedLead, type FlatLead } from './flat';
+import { drawFlat, sectionsDrawn, sidebarLead, tickedLead, type FlatLead } from './flat';
 import { updateFilterStatus } from './filter';
 import { queryReads } from '../../../state/filter-query';
 import { showBulk } from './bulk';
@@ -77,15 +77,15 @@ function repaintDots(ids: Set<string>, view: StatusView & View<'tabs' | 'finishe
  * A status, the work behind one, a mark read, a needs-you mark or a set-aside mark, which can mute it, changed, or the strength order or the categories that place a reason in it: repaint the rows' dots that differ from what they were last painted from (`before`).
  * Not the list: it paints every dot it draws itself, and this is what keeps them current between its renders.
  */
-function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filter'>, before: StatusView): void {
+function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filter' | 'views' | 'listView'>, before: StatusView): void {
   const changed = statusChanges(before, view);
   // A query that asks what claude is doing, or what needs you, can take a row in or out with any of these.
   if (changed.size > 0 && queryReads(view).statuses) renderList(store.get());
   else repaintDots(changed, view);
 }
 
-/** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, Grouped or Recent, and for the review, a keep stamp, the review opening or ending, and the settings, which say whether GitHub is asked. */
-const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'arrangement', 'kept', 'reviewing', 'showingTicked', 'settings', 'views'] as const;
+/** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, and for the review, a keep stamp, the review opening or ending, and the settings, which say whether GitHub is asked. */
+const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'listView', 'kept', 'reviewing', 'showingTicked', 'settings', 'views'] as const;
 /** The tabs, which have a watcher of their own (`listFollowsTabs`), since most of a tab's changes move only the rows' marks. */
 const LIST_TABS = ['tabs', 'activeTab'] as const;
 /**
@@ -102,8 +102,8 @@ type RowSlice = (typeof ROW_SLICES)[number];
 export function watchList(): void {
   store.watch(LIST_TOLD, listChanged, { reads: [...LIST_TABS, ...LIST_QUIET] });
   store.watch(LIST_TABS, listFollowsTabs, { reads: [...LIST_TOLD, ...LIST_QUIET] });
-  store.watch(STATUS_SLICES, dotsFollowStatuses, { reads: ['tabs', 'finished', 'filter'] });
-  store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'arrangement'] });
+  store.watch(STATUS_SLICES, dotsFollowStatuses, { reads: ['tabs', 'finished', 'filter', 'views', 'listView'] });
+  store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'listView', 'views'] });
   // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do.
   // A new search or the finished view keeps it and its ticks: a ticked row the list no longer draws stays ticked, and nothing acts on it meanwhile; the list's draw shows the bar again over its new rows.
   store.watch(['bulk', 'tabs'], showBulk, { reads: ['sessions', 'pendingDeletes', 'reviewing', 'showingTicked', 'activeProject', 'projectNames', 'finished'] });
@@ -112,9 +112,9 @@ export function watchList(): void {
 }
 
 /** The list follows the store, with the filter's count and chips it draws. */
-function listChanged(view: ListView, before: View<'filter' | 'activeProject' | 'arrangement' | 'showingTicked'>): void {
-  const reshaped = view.filter !== before.filter || view.activeProject !== before.activeProject || view.arrangement !== before.arrangement || (view.showingTicked === null) !== (before.showingTicked === null);
-  // A new filter, another project or the other arrangement reshapes the list, so it starts at the top rather than at a stale scroll offset — whoever chose the project, the switcher or a new tab elsewhere dropping the list to All.
+function listChanged(view: ListView, before: View<'filter' | 'activeProject' | 'listView' | 'showingTicked'>): void {
+  const reshaped = view.filter !== before.filter || view.activeProject !== before.activeProject || view.listView !== before.listView || (view.showingTicked === null) !== (before.showingTicked === null);
+  // A new filter, another project or another view reshapes the list, so it starts at the top rather than at a stale scroll offset — whoever chose the project, the switcher or a new tab elsewhere dropping the list to All.
   // Set before the rows change, while the page's layout is still the one drawn, since setting it after would make the browser lay out the whole list at once.
   if (reshaped) container.scrollTop = 0;
   renderList(view);
@@ -134,6 +134,23 @@ function catchUp(): void {
   if (container.matches(':hover, :focus-within') || container.querySelector('.menu-open')) return;
   const view = store.get();
   if (!sameOrder(keysOf(listShape(view)), drewOrder)) renderList(view);
+}
+
+/** The sections folded, by view and then by section id, for as long as the window runs, so a fold in one view never folds a section of the same id in another. */
+const foldedSections = new Map<string, Set<string>>();
+
+/** The sections of view `id` that are folded. */
+function foldedIn(id: string): Set<string> {
+  let folded = foldedSections.get(id);
+  if (folded === undefined) foldedSections.set(id, (folded = new Set()));
+  return folded;
+}
+
+/** Fold a section of view `viewId`, or unfold it, and draw the list so. */
+function toggleSection(viewId: string, id: string): void {
+  const folded = foldedIn(viewId);
+  if (!folded.delete(id)) folded.add(id);
+  renderList(store.get());
 }
 
 /** The keys of the rows the last draw drew, in its order: what `catchUp` compares with, rather than reading every row back from the page each minute. */
@@ -177,6 +194,11 @@ function drawList(view: ListView): void {
   const { all } = shape;
   updateFilterStatus(shape.matches, shape.total, view);
   const nothing = all.length === 0 ? 'No sessions found in ~/.claude/projects.' : 'No matches.';
+  if ('sections' in shape) {
+    renderSections(sectionsDrawn(shape.sections, foldedIn(shape.view), (id) => toggleSection(shape.view, id)), view);
+    updateCollapseToggle(view);
+    return;
+  }
 
   if ('recent' in shape) {
     if (shape.recent.length === 0) showEmpty(shape.finished ?? nothing, view);

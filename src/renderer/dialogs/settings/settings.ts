@@ -6,6 +6,7 @@ import type { Settings } from '../../../shared/types';
 import { element } from '../../ui/dom';
 import { runModal, listen } from '../../ui/modal';
 import { store, type View } from '../../state/app';
+import { keepSaved, keepSettings } from '../../state/saved-settings';
 import { hideToast, showToast } from '../../ui/toast';
 import { panelOf, SECTIONS, settingsDialog, showField, showLastSection, showOnlyWhatDiffers, tabOf } from './sections';
 import { lines, SettingField } from './field';
@@ -364,17 +365,15 @@ export async function openSettings(): Promise<void> {
         return;
       }
       const saved = await window.claudeUi.setSettings(change);
-      // Main does not tell the window of a change that is all its own write, so the settings as the save left them are kept here.
-      keepSettings(saved.view);
+      // Main does not tell the window of a change that is all its own write, so the settings as the save left them are kept here, and with a save that went through, what it put in force.
       if (saved.refused !== null) {
+        keepSettings(saved.view);
         render(saved.view);
         settingsSaveError.textContent = saved.refused;
         settingsSaveError.hidden = false;
         return;
       }
-      // Nor of the needs-you categories and types, or the views, in force a save of `needsYou` or `views` changed, so the window takes them from the same answer.
-      if (saved.view.needsYouRegistry !== null) store.set({ needsYouTypes: saved.view.needsYouRegistry });
-      if (saved.view.viewsInForce !== null) store.set({ views: saved.view.viewsInForce });
+      keepSaved(saved.view);
       finish();
     };
     return [
@@ -397,17 +396,6 @@ export async function openSettings(): Promise<void> {
 
 /** The toast a settings file that does not parse put up, so the file being fixed takes down that one and never another. */
 let toasted: string | null = null;
-
-/**
- * Keep `view` in the store, unless the store holds one from a later read of main's (`SettingsView.read`), and say whether it did.
- * A change main tells of is read before it is sent, so it can arrive after a save's answer though read before the save wrote, and must not put the old settings back.
- */
-function keepSettings(view: SettingsView): boolean {
-  const kept = store.get().settings;
-  if (kept !== null && kept.read > view.read) return false;
-  store.set({ settings: view });
-  return true;
-}
 
 /** The settings as they now stand, unless the window has them from a later read already: in the store, and an open Settings drawn again with them. */
 function followSettings(view: SettingsView): void {

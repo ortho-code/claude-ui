@@ -3,6 +3,7 @@ import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import { session, settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { openSettings } from '../support/settings';
+import { pickView } from '../support/window';
 
 // Views in Settings → Sessions: the views in force, each by its name and id, which are off and what `views` in settings.json changed, with a Reset per id changed, and why a `views` that cannot be used is not.
 const file = (json: unknown): SettingsFileRead => settingsFileWith('settings.json', json);
@@ -48,13 +49,13 @@ test('lists a view of yours after the shipped ones, marked yours, and says what 
   await expect(dialog.locator('#settings-views-problems')).toContainText('wrong.jsonc: "sort" is "size"');
 });
 
-test('the session list draws Everything and Recent as views changes them, by the Grouped / Recent switch', async ({ app, page }) => {
+test('the session list draws Everything and Recent as views changes them', async ({ app, page }) => {
   const pinned = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Pinned one' });
   const other = session({ id: '00000000-0000-4000-8000-0000000000f3', title: 'Not pinned' });
   await app.boot({ sessions: [pinned, other], history: { [pinned.id]: [], [other.id]: [] }, pinned: [pinned.id], settings: file({ views: { everything: { query: '-is:finished is:pinned' } } }) });
   await expect(page.locator('#sessions .session .card-title')).toHaveText([pinned.title]);
   // Recent, left as shipped, holds both.
-  await page.getByRole('button', { name: 'Recent' }).click();
+  await pickView(page, 'Recent');
   await expect(page.locator('#sessions .session .card-title')).toHaveCount(2);
 });
 

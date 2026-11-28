@@ -20,6 +20,18 @@ export function historyAtTop(page: Page): Promise<string> {
 /** The button of the toast up that says `label`, such as Undo. */
 export const toastButton = (page: Page, label: string): Locator => page.locator('#toast .toast-action').filter({ hasText: new RegExp(`^${label}$`) });
 
+/** The session list's view menu, which names the view on show. */
+export const viewMenu = (page: Page): Locator => page.locator('#view-menu');
+
+/** The item of the open menu that says `label`. */
+export const menuItem = (page: Page, label: string): Locator => page.locator('.kebab-menu button.menu-row', { hasText: new RegExp(`^${label}$`) });
+
+/** Pick the view named `name` from the session list's view menu. */
+export async function pickView(page: Page, name: string): Promise<void> {
+  await viewMenu(page).click();
+  await menuItem(page, name).click();
+}
+
 /** Every row of the session list. */
 export const rows =(page: Page): Locator => page.locator('#sessions .session');
 

@@ -1,6 +1,6 @@
 import { session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
-import { row } from '../../../../support/window';
+import { pickView, row } from '../../../../support/window';
 
 // A draw leaves a row that shows nothing new as it is, so each of these is something a row shows that can change while the row stays: after the change, the row says it.
 const MINUTE = 60_000;
@@ -94,7 +94,7 @@ test('a row owed an update while out of sight, drawn flat in Recent since, keeps
   // A change while it is out of sight, which it is owed until it comes into sight.
   await app.listOnDisk(many.map((s) => (s === far ? { ...s, prs: [{ repository: 'acme/app', number: 7, url: 'https://github.com/acme/app/pull/7' }] } : s)));
 
-  await page.locator('#list-row .panel-view', { hasText: 'Recent' }).click();
+  await pickView(page, 'Recent');
   await row(page, far.title).evaluate((each) => each.scrollIntoView());
   await expect(row(page, far.title).locator('.pr-badge')).toBeVisible();
   await expect(row(page, far.title).locator('.meta-text')).toHaveText(/^demo · /);

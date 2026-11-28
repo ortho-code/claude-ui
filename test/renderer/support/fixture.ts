@@ -239,7 +239,7 @@ export function defaultFixture(): BridgeFixture {
     historyPins: {},
     history: {},
     layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], local: noLocalLayout() },
-    folders: { config: CONFIG_ROOT, logs: `${HOME}/.config/claude-ui/logs` },
+    folders: { config: CONFIG_ROOT, logs: `${HOME}/.config/claude-ui/logs`, views: `${CONFIG_ROOT}/views` },
     panelData: {},
     paths: {},
     pickFolder: null,

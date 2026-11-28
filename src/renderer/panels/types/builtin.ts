@@ -36,7 +36,7 @@ export function tellRail(host: PanelHost, nudge: NudgeStatus): void {
 /**
  * A built-in's type, around the one element it is for the run: every mount puts that element back, so a remount — a new id, an option — keeps whatever runs in it.
  * Its rail icon's status is its own to say: a watcher of its own hands each change to its host (`hostOf`), and a mount, which is a new host, takes it as it is now (`railStatus`).
- * `mounted` is handed each new host too, and the host again whenever the view picked for the panel changes without a mount (`viewChanged`), for what else the built-in tells or reads of it, such as the session list's views (sessions/arrangement.ts).
+ * `mounted` is handed each new host too, and the host again whenever the view picked for the panel changes without a mount (`viewChanged`), for what else the built-in tells or reads of it, such as the session list's views (sessions/view-menu.ts).
  * Its bar is its own, so its full-screen button goes at the end of `fullScreenSlot` with each mount, in the size `buttonSize` gives the bar's other buttons, and leaves with the mount.
  */
 export function builtinType(

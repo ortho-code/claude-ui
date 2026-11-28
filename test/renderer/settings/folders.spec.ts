@@ -2,7 +2,7 @@ import { expect, test } from '../support/harness';
 import { openSettings } from '../support/settings';
 
 test('Settings lists each of the app folders once, the config folder in General and the logs in Logs, and each Open names its own folder', async ({ app, page }) => {
-  await app.boot({ folders: { config: '/home/tester/.config/claude-ui/config', logs: '/home/tester/.config/claude-ui/logs' } });
+  await app.boot({ folders: { config: '/home/tester/.config/claude-ui/config', logs: '/home/tester/.config/claude-ui/logs', views: '/home/tester/.config/claude-ui/config/views' } });
   const dialog = await openSettings(page, 'General');
   const config = dialog.locator('#settings-folder-config .dialog-group');
   const logs = dialog.locator('#settings-folder-logs .dialog-group');

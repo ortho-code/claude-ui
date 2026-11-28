@@ -10,7 +10,7 @@ import type { MountedPanel, PanelHost, PanelView } from '../../contract';
 import type { PanelSlot } from '../../layout';
 import { optionsOf, type OptionsDecl } from '../../options';
 import { DrawnRows, type FlatSection } from '../sessions/drawn';
-import { drawFlat, type FlatLead } from '../sessions/flat';
+import { drawFlat, sectionsDrawn, type FlatLead } from '../sessions/flat';
 import { markTabs, ROW_SLICES } from '../sessions/rows';
 import './panel.css';
 
@@ -111,16 +111,9 @@ export class SessionViewPanel implements MountedPanel {
   /** The view's sections as drawn, in the scope `current` names; a view without sections its one section of rows under no heading. */
   private sectionsOf({ view: shown, flat }: { view: SectionedView; flat: boolean }, current: string | null): FlatSection[] {
     const view = store.get();
-    return sectionsOf(shown, viewableSessions(view), queryFields(view), queryFacts(view, Date.now(), current), prStatusFacts(view))
-      .filter((section) => !section.inProject || current !== null)
-      .map((section) => ({
-        id: section.id,
-        heading: flat ? null : { name: section.name, count: section.rows.length, note: section.note ?? (section.rows.length === 0 ? (section.empty ?? null) : null) },
-        rows: section.rows,
-        lines: section.lines,
-        hides: section.hides,
-        ...(section.folds ? { fold: { folded: this.folded.has(section.id), toggle: () => this.toggle(section.id) } } : {}),
-      }));
+    const shownSections = sectionsOf(shown, viewableSessions(view), queryFields(view), queryFacts(view, Date.now(), current), prStatusFacts(view)).filter((section) => !section.inProject || current !== null);
+    const drawn = sectionsDrawn(shownSections, this.folded, (id) => this.toggle(id));
+    return flat ? drawn.map((section) => ({ ...section, heading: null })) : drawn;
   }
 
   /** Fold a section, or unfold it, and draw it so. */
