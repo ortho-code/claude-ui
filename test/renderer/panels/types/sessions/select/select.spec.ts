@@ -81,30 +81,56 @@ test('Esc typed in a terminal is claude\'s, and leaves bulk mode on', async ({ a
   await expect(line(page)).toBeVisible();
 });
 
-test('a search that hides a ticked row takes it out of the count, so the bar never acts on a row out of sight', async ({ app, page }) => {
+test('a search that hides a ticked row keeps it ticked and says so, and the bar never acts on a row out of sight', async ({ app, page }) => {
   await app.boot(fixture);
   await (await headingMenu(page, groupHeading(page, 'Work'), '.group-kebab', 'Select sessions…')).click();
   await page.locator('#filter-toggle').click();
   await page.locator('#search').fill('Alpha');
-  await expect(line(page).locator('.bulk-count')).toHaveText('1 ticked');
+  await expect(line(page).locator('.bulk-count')).toHaveText('2 ticked');
+  await expect(line(page).locator('.bulk-hidden')).toHaveText('1 not on show');
   await page.locator('#bulk-bar [data-act="finish"]').click();
   await expect.poll(() => app.calls('finish')).toEqual([[[a.id]]]);
 });
 
-test('turning the finished view on or off keeps bulk mode and its ticks, the bar acting on the ticked rows on show and offering what fits them', async ({ app, page }) => {
+const hidden = (page: Page): Locator => line(page).locator('.bulk-hidden');
+
+test('turning the finished view on or off keeps bulk mode and its ticks, the line counting every one and the bar acting on those on show, offering what fits them', async ({ app, page }) => {
   await app.boot({ ...fixture, finished: { [d.id]: 1 } });
   await (await headingMenu(page, groupHeading(page, 'Work'), '.group-kebab', 'Select sessions…')).click();
+  await expect(line(page).locator('.bulk-count')).toHaveText('2 ticked');
+  await expect(hidden(page)).toBeHidden();
   await page.locator('#filter-toggle').click();
   await page.locator('#finished-filter').click();
   await expect(line(page)).toBeVisible();
-  await expect(line(page).locator('.bulk-count')).toHaveText('0 ticked');
+  await expect(line(page).locator('.bulk-count')).toHaveText('2 ticked');
+  await expect(hidden(page)).toHaveText('2 not on show');
   await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Unfinished', 'Delete…']);
   await row(page, d.title).click();
-  await expect(line(page).locator('.bulk-count')).toHaveText('1 ticked');
+  await expect(line(page).locator('.bulk-count')).toHaveText('3 ticked');
   await page.locator('#finished-filter').click();
-  await expect(line(page).locator('.bulk-count')).toHaveText('2 ticked');
+  await expect(line(page).locator('.bulk-count')).toHaveText('3 ticked');
+  await expect(hidden(page)).toHaveText('1 not on show');
   expect(await ticked(page)).toEqual([a.title, b.title]);
   await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Finished', 'Set aside…', 'Keep', 'Move to group', 'Stop', 'Close tab']);
+});
+
+test('the ticked sessions not on show are listed from the line, each unticked by a press, or all at once', async ({ app, page }) => {
+  await app.boot({ ...fixture, finished: { [c.id]: 1, [d.id]: 2 } });
+  await page.locator('#filter-toggle').click();
+  await page.locator('#finished-filter').click();
+  await (await headingMenu(page, projectHeading(page, 'demo'), '.project-kebab', 'Select sessions…')).click();
+  await page.locator('#finished-filter').click();
+  await expect(hidden(page)).toHaveText('2 not on show');
+  await hidden(page).click();
+  const items = page.locator('.kebab-menu button.menu-row');
+  await expect(items).toHaveText([c.title, d.title, 'Untick all 2']);
+  await items.filter({ hasText: new RegExp(`^${d.title}$`) }).click();
+  await expect(line(page).locator('.bulk-count')).toHaveText('1 ticked');
+  await expect(hidden(page)).toHaveText('1 not on show');
+  await hidden(page).click();
+  await items.filter({ hasText: /^Untick all 1$/ }).click();
+  await expect(line(page).locator('.bulk-count')).toHaveText('0 ticked');
+  await expect(hidden(page)).toBeHidden();
 });
 
 test('in the finished view the bar makes unfinished or deletes, and offers nothing that works a session', async ({ app, page }) => {

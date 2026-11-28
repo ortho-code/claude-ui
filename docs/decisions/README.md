@@ -281,3 +281,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0273](0273-every-commit-runs-the-fast-checks.md) | 2026-11-25 | Every commit runs the fast checks | [Which checks a change needs](../architecture/build-and-checks.md#which-checks-a-change-needs) |
 | [0274](0274-opening-a-file-brings-the-editor-into-view.md) | 2026-11-26 | Opening a file brings the Editor into view | [The `editor` type](../architecture/panels.md#the-editor-type) |
 | [0275](0275-a-finished-row-acts-by-its-own-session.md) | 2026-11-26 | A finished row acts by its own session | [Selecting several](../architecture/session-list.md#selecting-several) |
+| [0276](0276-every-act-unticks-what-it-acted-on.md) | 2026-11-27 | Every act unticks what it acted on, and the count says what is ticked out of sight | [Selecting several](../architecture/session-list.md#selecting-several) |

@@ -107,7 +107,7 @@ export function watchList(): void {
   store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'arrangement'] });
   // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do.
   // A new search or the finished view keeps it and its ticks: a ticked row the list no longer draws stays ticked, and nothing acts on it meanwhile; the list's draw shows the bar again over its new rows.
-  store.watch(['bulk', 'tabs'], showBulk, { reads: ['reviewing', 'activeProject', 'projectNames', 'finished'] });
+  store.watch(['bulk', 'tabs'], showBulk, { reads: ['sessions', 'pendingDeletes', 'reviewing', 'activeProject', 'projectNames', 'finished'] });
   // The order catching up with the sessions' activity, and an open review with sessions crossing their days or a keep stamp running out, all with nothing in the store moving.
   onMinute(catchUp);
 }

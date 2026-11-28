@@ -63,6 +63,10 @@
 }
 
 #bulk-line .bulk-count {
-  flex: 1;
   color: var(--muted);
+}
+
+/* What is ticked but not on show sits after the count, Done still at the line's end. */
+#bulk-line #bulk-done {
+  margin-left: auto;
 }

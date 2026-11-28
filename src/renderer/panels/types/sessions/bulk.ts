@@ -1,16 +1,17 @@
 import type { SessionSummary } from '../../../../shared/types';
 import { fromMarkup, byId } from '../../../ui/dom';
 import { leaveAction } from '../../../rules/claude';
-import { sessionLabel } from '../../../rules/sessions';
+import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { openMenu } from '../../../ui/menu';
 import { store, type View } from '../../../state/app';
 import { endBulk, tickAll, tickRun, toggleTick } from '../../../state/bulk';
 import { keepSessions, unkeepSessions } from '../../../state/keep';
-import { leaveTab, projName, tabWith } from '../../../state/views';
+import { leaveTab, projName, tabWith, visibleSessions } from '../../../state/views';
 import { strokeIcon } from '../../../ui/svg';
 import { KEPT_DAYS } from '../../../rules/review';
 import { headingTick, tickedOnShow } from '../../../ui/ticks';
 import { showToast } from '../../../ui/toast';
+import { setTooltip } from '../../../ui/tooltip';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { hostOf } from '../builtin';
 import { confirmAndDelete, moveToGroupItems, setAsideFromList } from './actions';
@@ -26,6 +27,7 @@ export const bulkLine = fromMarkup(`
   <div id="bulk-line" hidden>
     <span class="bulk-title">Select</span>
     <span class="bulk-count"></span>
+    <button class="bulk-hidden" type="button" hidden></button>
     <button id="bulk-done" type="button">Done</button>
   </div>`);
 export const bulkBar = fromMarkup(`
@@ -42,6 +44,7 @@ export const bulkBar = fromMarkup(`
 
 const title = bulkLine.querySelector<HTMLElement>('.bulk-title')!;
 const count = bulkLine.querySelector<HTMLElement>('.bulk-count')!;
+const hiddenButton = bulkLine.querySelector<HTMLButtonElement>('.bulk-hidden')!;
 const act = (name: string): HTMLButtonElement => bulkBar.querySelector<HTMLButtonElement>(`[data-act="${name}"]`)!;
 
 /** The tick a row's and a heading's box draws when on; a dash for a heading with some of its rows ticked. */
@@ -91,6 +94,25 @@ function drawBox(box: Element | null, state: 'all' | 'some' | 'none'): void {
   if (box.innerHTML !== markup) box.innerHTML = markup;
 }
 
+/** The ticked sessions the list does not draw now, in the order they were ticked, whatever hides them: a search, the finished view, the project picked; a session no longer listed, or on its way to the trash, counts for nothing. */
+function tickedNotOnShow(onShow: readonly string[], view: View<'bulk' | 'sessions' | 'tabs' | 'pendingDeletes'>): SessionSummary[] {
+  const shown = new Set([...onShow, ...view.pendingDeletes]);
+  const listed = new Map(visibleSessions(view).map((s) => [entityKey(s), s]));
+  return [...(view.bulk?.ticked ?? [])].flatMap((key) => (shown.has(key) ? [] : (listed.get(key) ?? [])));
+}
+
+setTooltip(hiddenButton, 'Ticked, but not in the list as it is now, so the bar leaves them alone: press to list them and untick any');
+hiddenButton.addEventListener('click', () => {
+  const view = store.get();
+  const hidden = tickedNotOnShow(tickedOnShow(drawnKeys(), view.bulk?.ticked ?? new Set()), view);
+  const keys = hidden.map(entityKey);
+  openMenu(hiddenButton, [
+    ...hidden.map((session) => ({ label: sessionLabel(session), onSelect: () => tickAll([entityKey(session)], false) })),
+    { label: '', separator: true },
+    { label: `Untick all ${keys.length}`, onSelect: () => tickAll(keys, false) },
+  ]);
+});
+
 /** The sessions behind keys, as the list last drew them. */
 const sessionsOf = (keys: readonly string[]): SessionSummary[] => keys.flatMap((key) => sidebarRows.current.get(key) ?? []);
 
@@ -98,7 +120,7 @@ const sessionsOf = (keys: readonly string[]): SessionSummary[] => keys.flatMap((
  * Bulk mode as the store has it, drawn over the list as drawn: the mode's class on the list, every box, the line's count and which acts can do something now, each act that cannot saying why (`setUnavailable`).
  * Called by its watcher and by every draw of the list, which may have drawn rows the boxes do not know yet.
  */
-export function showBulk(view: View<'bulk' | 'tabs' | 'reviewing' | 'activeProject' | 'projectNames' | 'finished'>): void {
+export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDeletes' | 'reviewing' | 'activeProject' | 'projectNames' | 'finished'>): void {
   const on = view.bulk !== null;
   container.classList.toggle('bulk', on);
   bulkLine.hidden = !on;
@@ -111,10 +133,14 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'reviewing' | 'activeProje
   for (const button of bulkBar.querySelectorAll<HTMLButtonElement>('button')) button.hidden = (button.dataset.in === 'finished') !== putAway;
   for (const row of container.querySelectorAll<HTMLElement>('.session')) drawBox(row.querySelector(':scope > .tick'), set.has(row.dataset.key ?? '') ? 'all' : 'none');
   for (const section of container.querySelectorAll<HTMLElement>('section.project, section.group, section.flat-section')) drawBox(section.querySelector(':scope > .section-heading > .tick'), headingTick(drawnKeys(section), set));
-  // The review says what it is about and how much is left to decide; selecting several, how many are ticked.
+  // The review says what it is about and how much is left to decide; selecting several, how many are ticked, those not on show among them, which the bar leaves alone.
   title.textContent = view.reviewing ? 'Review' : 'Select';
   const scope = view.activeProject === null ? 'All' : projName(view.activeProject, view);
-  count.textContent = view.reviewing ? `${scope} · ${drawnKeys().length} to decide · ${keys.length} ticked` : `${keys.length} ticked`;
+  const hidden = tickedNotOnShow(keys, view);
+  const all = `${keys.length + hidden.length} ticked`;
+  count.textContent = view.reviewing ? `${scope} · ${drawnKeys().length} to decide · ${all}` : all;
+  hiddenButton.hidden = hidden.length === 0;
+  hiddenButton.textContent = `${hidden.length} not on show`;
   const none = keys.length === 0 ? 'Nothing is ticked' : null;
   setUnavailable(act('finish'), none ?? (keys.some((key) => finishable(key, view)) ? null : 'Every ticked session is starting'), 'Mark every ticked session finished');
   setUnavailable(act('set-aside'), none, 'Set every ticked session aside');
@@ -172,26 +198,40 @@ function keep(keys: readonly string[]): void {
   ]);
 }
 
-/** Run an act of the bar on the ticked rows on show, unless it is unavailable now. */
-function onAct(name: string, run: (keys: string[], button: HTMLButtonElement) => void): void {
+/**
+ * Run an act of the bar on the ticked rows on show, unless it is unavailable now, and untick them once it is under way, whether their rows leave the list or stay, and whether or not the act had something to do for each, as Stop for one not running; `run` calls `done` once the act goes ahead, and never when a question it asks is called off.
+ * Every act unticks what it acted on, so what stays ticked is only ever what you ticked and have not acted on yet (decided 2026-11-27).
+ */
+function onAct(name: string, run: (keys: string[], done: () => void, button: HTMLButtonElement) => void): void {
   const button = act(name);
   button.addEventListener('click', () => {
     if (unavailable(button)) return;
-    run(ticked(), button);
+    const keys = ticked();
+    run(keys, () => tickAll(keys, false), button);
   });
 }
 
-onAct('finish', (keys) => hostOf('sessions').finishSessions(keys));
-// The dialog for every ticked session, one with its note, several without (decided 2026-11-05), each marked in one write, and the toast whose Undo puts it all back.
-onAct('set-aside', (keys) => void setAsideFromList(keys));
-onAct('keep', (keys) => keep(keys));
-onAct('move', (keys, button) => openMenu(button, moveToGroupItems(sessionsOf(keys))));
-onAct('stop', (keys) => {
-  for (const key of keys) if (stoppable(key)) hostOf('sessions').pressLeave(key, 'stop', 'stop');
+onAct('finish', (keys, done) => {
+  hostOf('sessions').finishSessions(keys);
+  done();
 });
-onAct('close', (keys) => hostOf('sessions').closeTabs(keys));
-onAct('unfinish', (keys) => void unfinishSessions(keys));
-onAct('delete', (keys) => void confirmAndDelete(keys));
+// The dialog for every ticked session, one with its note, several without (decided 2026-11-05), each marked in one write, and the toast whose Undo puts it all back.
+onAct('set-aside', (keys, done) => void setAsideFromList(keys).then((acted) => acted && done()));
+onAct('keep', (keys, done) => {
+  keep(keys);
+  done();
+});
+onAct('move', (keys, done, button) => openMenu(button, moveToGroupItems(sessionsOf(keys), done)));
+onAct('stop', (keys, done) => {
+  for (const key of keys) if (stoppable(key)) hostOf('sessions').pressLeave(key, 'stop', 'stop');
+  done();
+});
+onAct('close', (keys, done) => {
+  hostOf('sessions').closeTabs(keys);
+  done();
+});
+onAct('unfinish', (keys, done) => void unfinishSessions(keys).then(done));
+onAct('delete', (keys, done) => void confirmAndDelete(keys, done));
 
 /**
  * Unfinished from the bar in the finished view: every ticked session in one write, and one toast whose Undo finishes them again in one write.
