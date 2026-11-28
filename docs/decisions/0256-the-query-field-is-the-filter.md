@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-25
 - **Area:** [Reopening the way you left it](../architecture/window.md#reopening-the-way-you-left-it)
+- **Partly replaced** by [0282](0282-finished-is-a-view-not-a-switch.md) on 2026-11-28: no finished switch stands beside the field; the finished sessions are a view.
 
 ## Decision
 

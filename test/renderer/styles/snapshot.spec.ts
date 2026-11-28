@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { defaultUi } from '../../../src/shared/config/defaults';
 import type { Exchange, UiState } from '../../../src/shared/types';
 import { LAYOUT, runs, withLayout } from '../panels/layout/layout';
-import { type BridgeFixture, CONFIG_ROOT, HOME, PROJECT, session, settingsFileWith } from '../support/fixture';
+import { type BridgeFixture, CONFIG_ROOT, HOME, PROJECT, session, settingsFileWith, onFinished } from '../support/fixture';
 import { type App, expect, test } from '../support/harness';
 import { row, rows, tabLabel } from '../support/window';
 import { snapshot } from './capture';
@@ -171,7 +171,7 @@ test('the text prompt open, renaming a project', async ({ app, page }) => {
 
 test('the confirm dialog open, deleting a finished session', async ({ app, page }) => {
   const one = session();
-  await app.boot({ finished: { [one.id]: Date.parse('2026-09-29T12:00:00.000Z') }, ...ui({ finished: true }) });
+  await app.boot({ finished: { [one.id]: Date.parse('2026-09-29T12:00:00.000Z') }, ...onFinished() });
   await page.locator('.session .delete-btn').click();
   await expect(page.locator('#confirm-overlay')).toBeVisible();
   await snapshot(page, DIR!, 'confirm');

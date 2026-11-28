@@ -1,12 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
-import { defaultUi } from '../../../../../src/shared/config/defaults';
 import { PROJECT, session } from '../../../support/fixture';
 import { expect, test, type App } from '../../../support/harness';
 import { newTerminal, panelTab, panelTabAdd, panelTabLabels, panelTabs, row } from '../../../support/window';
 import { withLayout } from '../../layout/layout';
 
 // Ending a shell with a command running in it asks first, naming the command, which main reads off its terminal at the press (docs/architecture/panels.md § The `terminal` type).
-const layout = withLayout({
+const TREE = {
   version: 2,
   root: {
     id: 'window',
@@ -16,7 +15,8 @@ const layout = withLayout({
       { id: 'right', size: '420px', panels: [{ id: 'shell', type: 'terminal', title: 'Shell' }] },
     ],
   },
-});
+};
+const layout = withLayout(TREE);
 
 /** Start `command` in the shell whose terminal is `id`, as far as main can tell. */
 const running = (page: Page, id: number, command: string): Promise<void> => page.evaluate(([at, name]) => void (window.__claudeUiFixture.foreground[at] = name), [id, command] as const);
@@ -104,7 +104,7 @@ test('a second close pressed while the first is being asked ends nothing, and th
 // Every confirm is the app's one confirm dialog, whoever asks it: one whose ask comes while another is up would rewrite it and take its answer as its own, so it is answered no, and asks nothing.
 test("a shell's close whose question comes while another is being asked ends nothing, and the answer is the other's alone", async ({ app, page }) => {
   const finished = session({ title: 'An archived session' });
-  await app.boot({ ...layout, sessions: [finished], finished: { [finished.id]: 1 }, uiState: { ...defaultUi(), finished: true } });
+  await app.boot({ ...withLayout(TREE, { sessions: { view: 'finished' } }), sessions: [finished], finished: { [finished.id]: 1 } });
   await newTerminal(page).click();
   await expect.poll(() => app.calls('startShell')).toHaveLength(1);
   await running(page, 1, 'npm run dev');

@@ -42,7 +42,7 @@ export interface AppState {
   switchedModel: ReadonlyMap<string, string>;
   /** Pinned sessions, by entity key: floated to the top of their section in the list. */
   pinned: ReadonlySet<string>;
-  /** Finished sessions, by entity key -> when they were finished (epoch ms): out of the normal view, and all the finished view holds. */
+  /** Finished sessions, by entity key -> when they were finished (epoch ms); `is:finished` asks about them. */
   finished: ReadonlyMap<string, number>;
   /** Entity key -> its note; a session without one is absent, since a blank note deletes it. */
   notes: ReadonlyMap<string, string>;
@@ -182,13 +182,12 @@ export interface Folds {
   filterGroups: ReadonlySet<string>;
 }
 
-/** The filter, in the shape it is stored in, so the two cannot come apart: the query as typed, and the finished switch beside it. */
-export type FilterState = Pick<UiState, 'query' | 'finished'>;
+/** The filter, in the shape it is stored in, so the two cannot come apart: the query as typed. */
+export type FilterState = Pick<UiState, 'query'>;
 
 /** No filter at all: what a first run has, and what Clear goes back to. */
 export function noFilter(): FilterState {
-  const { query, finished } = defaultUi();
-  return { query, finished };
+  return { query: defaultUi().query };
 }
 
 /** What the start-up read puts back in the store, in its own change beside the listing: the view as it was left. */

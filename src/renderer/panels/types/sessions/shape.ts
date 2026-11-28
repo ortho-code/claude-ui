@@ -51,8 +51,9 @@ export function listShape(view: ShapeView): ListShape {
     const sections = sectionsOf(shown, scoped, queryFields(view), queryFacts(view, Date.now(), activeProject), prStatusFacts(view)).filter((section) => !section.inProject || activeProject !== null);
     return { sections, view: shown.id, all, matches: scoped.length, total };
   }
-  // A project whose sessions are all finished stays, empty and saying so, as it does in the switcher; a filter leaves it out, as it leaves out any project with no match, and the finished view lists it with its sessions.
-  const finishedOnly = new Map(isFiltering(view) ? [] : [...finishedOnlyProjects(view)].filter(([repoRoot]) => !activeProject || repoRoot === activeProject));
+  // A project whose sessions are all finished stays, empty and saying so, as it does in the switcher; a filter leaves it out, as it leaves out any project with no match, and a view holding its finished sessions, such as Finished, lists it with them.
+  const listed = new Set(scoped.map((s) => s.repoRoot));
+  const finishedOnly = new Map(isFiltering(view) ? [] : [...finishedOnlyProjects(view)].filter(([repoRoot]) => (!activeProject || repoRoot === activeProject) && !listed.has(repoRoot)));
   if (shown?.groupBy !== 'project') {
     // Nothing to list, and no filter: every session in scope is finished, the project on show's or in All every project's, which a flat list says in place of its rows, as one by project says it under each such project's heading.
     const finished = scoped.length === 0 && finishedOnly.size > 0 ? [...finishedOnly.values()].reduce((count, sessions) => count + sessions.length, 0) : null;

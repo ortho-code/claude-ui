@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { defaultUi } from '../../../../../src/shared/config/defaults';
-import { PROJECT, session } from '../../../support/fixture';
+import { PROJECT, session, onFinished } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { groupHeading, projectHeading, row, tab, tabLabel } from '../../../support/window';
 import { bootList, row as listRow } from '../list/list';
@@ -137,7 +136,7 @@ test("every control on a finished session's row is a shortcut to an item in its 
     ...fixture,
     openSessions: [],
     finished: { [full.id]: Date.parse('2026-10-01T08:00:00.000Z') },
-    uiState: { ...defaultUi(), finished: true },
+    ...onFinished(),
   });
   const surface = row(page, full.title);
   await eachControlHasItsItem(page, surface, surface.locator('.session-kebab'), FINISHED_ROW);

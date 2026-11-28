@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
-import { row, tabLabel, titles } from '../../../../support/window';
+import { row, tabLabel, titles, pickView } from '../../../../support/window';
 
 // A session's marks are main's to keep (docs/architecture/sessions.md § App-side metadata and session groups): a pin floats its row in its own section, a note rides the row's meta, and finishing puts the session away, closing its tab, until the finished view gives it back.
 const newer = session({ id: '00000000-0000-4000-8000-0000000000b1', title: 'Newer session' });
@@ -68,8 +68,7 @@ test('finishing closes the session\'s tab and moves its row to the finished view
   await expect(titles(page)).toHaveText([newer.title]);
 
   // The finished view puts it back rather than working it: a reopen and a delete on the row, and its menu, no pin.
-  await page.locator('#filter-toggle').click();
-  await page.locator('#finished-filter').click();
+  await pickView(page, 'Finished');
   await expect(titles(page)).toHaveText([older.title]);
   await expect(row(page, older.title).locator('.card-meta')).toContainText('finished');
   await expect(row(page, older.title).locator('.reopen-btn')).toBeVisible();
@@ -79,10 +78,9 @@ test('finishing closes the session\'s tab and moves its row to the finished view
   await row(page, older.title).locator('.session-kebab').click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Unfinished$/ }).click();
   await expect(titles(page)).toHaveText([]);
-  await page.locator('#finished-filter').click();
+  await pickView(page, 'Everything');
   await expect(titles(page)).toHaveText([newer.title, older.title]);
   await expect(tabLabel(page, older.title)).toHaveCount(0);
   expect(await app.calls('finish')).toEqual([[[older.id]]]);
   expect(await app.calls('unfinish')).toEqual([[[older.id]]]);
 });
-

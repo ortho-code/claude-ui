@@ -525,8 +525,6 @@ export interface HistoryUi {
 export interface UiState {
   /** The query field's text, as typed; the pills and date presets write their terms into it. */
   query: string;
-  /** The finished sessions in place of the rest, a switch beside the query until views say it as a term. */
-  finished: boolean;
   /** Whether the query's help, folded at the foot of the filters, was left unfolded. */
   queryHelpOpen: boolean;
   /**

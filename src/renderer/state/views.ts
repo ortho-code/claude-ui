@@ -192,9 +192,9 @@ export function projectGone(repoRoot: string, view: View<'sessions' | 'tabs'>): 
   return sessions.length > 0 && !projectRootExists(sessions);
 }
 
-/** Whether any filter is on, a query or the finished switch, which opens every fold and puts the filter's count and chips on screen. */
+/** Whether a query is typed, which opens every fold and puts the filter's count and chips on screen. */
 export function isFiltering({ filter }: View<'filter'>): boolean {
-  return filter.query.trim() !== '' || filter.finished;
+  return filter.query.trim() !== '';
 }
 
 /** What a session's dot and its tooltip are painted from, and so what `statusChanges` compares. */

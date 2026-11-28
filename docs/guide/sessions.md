@@ -11,16 +11,16 @@ What a session's dot says, and what marks it as needing you, is in [Status and w
 - Reorder projects and groups from their kebabs, fold every section away and back from one button over the list, and attach a note to any session.
 - A jump list on the project heading reaches a group without scrolling.
 - The view menu under the header, which names the view on show, picks what the list shows: Everything, by project and group; Recent, every session of the project on show, or of all of them, in one flat list, last worked on first, each row naming its group and in All its project; Finished, by project and group; Review and Now, under their sections; and any view of your own.
-  Filters and the finished sessions work in each, and selecting several from a row's menu.
+  Filters work in each, and selecting several from a row's menu.
   Hide this view there switches a view the app ships off, and Open views folder opens the folder your own views go in.
   In either, a session worked on again moves to its place within a minute, never while the pointer or the focus is in the list or a menu from it is open.
 - A query field, always on screen under the view menu, that searches and filters in one: words find a session by its title, first prompt, folder, note, group or a PR's number or title, each word anywhere and a quoted phrase whole, and by its id from the id's start or end, so a pasted id or a short form of it finds it; terms such as `is:pinned`, `has:pr` or `active:>=today-7d` filter, terms side by side must all hold, `OR` between them for either and `-` before one for not, so `is:pinned OR is:running` and `-is:pinned` say what the pills alone could not.
   A word with a colon or a parenthesis in it, such as `TODO:`, reads as a term, and one starting with `-` as not, so put it in quotes to search for it: `"TODO:"`, `"-text"`.
-  The funnel at the field's end opens the filters beside the session list, over the panel next to it, or over the list when it fills the window: the pills by what they ask about, Working, Running, Set aside and Finished, PR, Siblings, Pinned and Noted, Worktree and Folder gone, and the date presets, which write their terms into the field and show on while their term is in every part of the query; Finished is a switch beside it.
+  The funnel at the field's end opens the filters beside the session list, over the panel next to it, or over the list when it fills the window: the pills by what they ask about, Working, Running and Set aside, PR, Siblings, Pinned and Noted, Worktree and Folder gone, and the date presets, which write their terms into the field and show on while their term is in every part of the query.
   They stay open while you type in the field or press in the list, and shut on the funnel, their × or Esc.
   A term that does not read is underlined, with why under the field, and the list is dimmed while it keeps what the last query that did showed; a query left that did not read shows nothing at the next launch until it does.
   [Queries](queries.md) has every field and value, and "Every field and the syntax", folded at the foot of the filters, a short card of them, which stays unfolded once you unfold it.
-  While a filter is on, a line under it says how many sessions it shows of how many, and "finished" when the finished switch is on, and the funnel carries a dot.
+  While a filter is on, a line under it says how many sessions it shows of how many the view holds, and the funnel carries a dot.
   Clear empties the filter; Clear and close, while the filters are open, also shuts them.
 - Hovering a session's row shows what it says in full, whatever the sidebar's width cuts off: its name, its line, its state, when it was last active, its PRs with their dates where GitHub gave them, and its whole note.
 - A project switcher scopes the sidebar and counts the sessions in other projects that need you.
@@ -90,7 +90,7 @@ A press on a row opens its session, or says why it cannot when its folder is gon
   A claude running in its tab is asked to leave, as Stop asks, and the tab closes once it has gone, unless `setAsideRunning` in [Settings](settings.md) says to keep the tab or to leave claude running; a message says until when, and its Undo puts it all back, claude started again included.
   The mark goes when its day comes, when you send a prompt there, when you finish the session, or with Clear set aside, which a close's message offers too.
 - Selecting several sessions, a project's or a group's from its menu or one from its row's, puts a box on every row and heading, and a bar that marks finished, sets aside, keeps out of the review, moves to a group, stops or closes the tabs of every one ticked, in one go, with one Undo for what it finishes, sets aside, keeps or closes of the sessions that are not running; among the finished sessions it makes them unfinished, or deletes them after one question for all.
-  The line above counts every session ticked, says how many of them are not on show, hidden by a search, the finished sessions or the project picked, and a press there shows every ticked session in the list, with Back to return; each act unticks the sessions it was pressed for.
+  The line above counts every session ticked, says how many of them are not on show, hidden by a search, the view picked or the project picked, and a press there shows every ticked session in the list, with Back to return; each act unticks the sessions it was pressed for.
 - A review, from its button under the header, lists the sessions without a tab that are ready to finish, every PR they link merged or closed, or untouched for 30 days, counted in whole days from midnight, under a heading for each, to mark finished, set aside or keep out of the review for 30 days in bulk, until nothing is left to decide.
   Its days are changed with `views` in settings.json, such as `"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:<today-14d" } } } }`; Settings → Sessions lists the views and what you changed of them.
 - A view of your own is a `.jsonc` file in the config folder's `views/`, written as the app's are: an id, a name, a query, an `order` among the views (the app's are at 10 to 50), and either `groupBy` (`project` or `none`) with a `sort`, or `sections`, each with an id, a name, a query, a `sort` and its rows' `lines` (`time`, `state` or `compact`).
@@ -107,6 +107,6 @@ A press on a row opens its session, or says why it cannot when its folder is gon
 
 ## The window
 
-- It opens the way you left it: window size and position, the sidebar's query, the finished switch, folds, width and scroll offset, and the tab bar's fold.
+- It opens the way you left it: window size and position, the sidebar's query, folds, width and scroll offset, and the tab bar's fold.
 - The window's layout is yours to arrange, with panels beside the sidebar and the terminal; see [Layout and panels](layout.md).
 - Every mark is an SVG icon, clickable icons share one mark size and one hover for each kind, a borderless one turning accent blue, a bordered one filling, and radius and type come from tokens.

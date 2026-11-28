@@ -179,6 +179,11 @@ export const noLocalLayout = (): LocalLayoutRead => ({ file: `${CONFIG_ROOT}/lay
 /** That file holding `nodes`, as a person or an earlier run left it. */
 export const localLayoutWith = (nodes: Record<string, NodeState>): LocalLayoutRead => ({ ...noLocalLayout(), status: 'read', json: { nodes } });
 
+/** No layout file, and the session list's pick kept on this machine as the Finished view, so the list starts on the finished sessions. */
+export const onFinished = (): Pick<BridgeFixture, 'layout'> => ({
+  layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], local: localLayoutWith({ sessions: { view: 'finished' } }) },
+});
+
 /** A settings file that is not there, as main reads one. */
 const noSettingsFile = (name: string): SettingsFileRead => ({ name, status: 'missing', error: null, json: null });
 

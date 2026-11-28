@@ -261,7 +261,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0253](0253-a-superseded-copy-is-marked-on-its-row.md) | 2026-11-24 | A superseded copy is marked on its row | [Reading sessions](../architecture/sessions.md#superseded-copies) |
 | [0254](0254-an-older-copy-is-read-in-the-history.md) | 2026-11-24 | An older copy is read in the history | [In-session history](../architecture/history.md#an-older-copy) |
 | [0255](0255-the-review-counts-whole-days-from-midnight.md) | 2026-11-25 | The review counts whole days from midnight | [The review](../architecture/session-list.md#the-review) |
-| [0256](0256-the-query-field-is-the-filter.md) | 2026-11-25 | The query field is the filter | [Reopening the way you left it](../architecture/window.md#reopening-the-way-you-left-it) |
+| [0256](0256-the-query-field-is-the-filter.md) | 2026-11-25 | The query field is the filter — **Partly replaced** by [0282](0282-finished-is-a-view-not-a-switch.md): no finished switch stands beside the field | [Reopening the way you left it](../architecture/window.md#reopening-the-way-you-left-it) |
 | [0257](0257-free-words-are-matched-each-on-its-own.md) | 2026-11-25 | Free words are matched each on its own | [Reopening the way you left it](../architecture/window.md#reopening-the-way-you-left-it) |
 | [0258](0258-a-query-that-does-not-read-keeps-the-last-result.md) | 2026-11-25 | A query that does not read keeps the last result | [Reopening the way you left it](../architecture/window.md#reopening-the-way-you-left-it) |
 | [0259](0259-a-file-outside-git-shows-its-changes-since-the-sessions-first-edit.md) | 2026-11-23 | A file outside git shows its changes since the session's first edit | [The `editor` type](../architecture/panels.md#the-editor-type) |
@@ -287,3 +287,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0279](0279-views-of-yours-are-files-in-the-config-folder.md) | 2026-11-28 | Views of yours are files in the config folder | [Views with sections](../architecture/session-list.md#views-with-sections) |
 | [0280](0280-what-is-ticked-shows-in-place-of-the-list.md) | 2026-11-28 | What is ticked shows in place of the list | [Selecting several](../architecture/session-list.md#selecting-several) |
 | [0281](0281-the-view-menu-picks-the-view-the-list-shows.md) | 2026-11-28 | The view menu picks the view the list shows | [Recent](../architecture/session-list.md#recent) |
+| [0282](0282-finished-is-a-view-not-a-switch.md) | 2026-11-28 | Finished is a view, not a switch | [Reopening the way you left it](../architecture/window.md#reopening-the-way-you-left-it) |

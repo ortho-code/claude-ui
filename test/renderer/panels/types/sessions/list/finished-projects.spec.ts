@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { defaultUi } from '../../../../../../src/shared/config/defaults';
-import { HOME, PROJECT, session } from '../../../../support/fixture';
+import { HOME, PROJECT, session, onFinished } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { headings, project, projectHeading, row, switcherEntry } from '../../../../support/window';
 
@@ -74,7 +73,7 @@ test('a filter leaves out a project whose sessions are all finished, as it does 
 
 // The delete itself takes it away, before main has listed anything again: the listing is held, so only the delete in flight can.
 test('deleting the last finished session of the project on show takes the project away at once, and falls back to All', async ({ app, page }) => {
-  await app.boot({ ...fixture, sessions: [here, there], finished: { [here.id]: 1 }, activeProject: PROJECT, uiState: { ...defaultUi(), finished: true } });
+  await app.boot({ ...fixture, sessions: [here, there], finished: { [here.id]: 1 }, activeProject: PROJECT, ...onFinished() });
   await expect(page.locator('#switcher-name')).toHaveText('demo');
   await expect(row(page, here.title)).toHaveCount(1);
 

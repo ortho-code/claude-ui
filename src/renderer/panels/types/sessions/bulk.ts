@@ -97,7 +97,7 @@ function drawBox(box: Element | null, state: 'all' | 'some' | 'none'): void {
   if (box.innerHTML !== markup) box.innerHTML = markup;
 }
 
-/** The ticked sessions the list does not draw now, in the order they were ticked, whatever hides them: a search, the finished view, the project picked; a session no longer listed, or on its way to the trash, counts for nothing. */
+/** The ticked sessions the list does not draw now, in the order they were ticked, whatever hides them: a search, the view picked, the project picked; a session no longer listed, or on its way to the trash, counts for nothing. */
 function tickedNotOnShow(onShow: readonly string[], view: View<'bulk' | 'sessions' | 'tabs' | 'pendingDeletes'>): SessionSummary[] {
   const shown = new Set([...onShow, ...view.pendingDeletes]);
   const listed = new Map(visibleSessions(view).map((s) => [entityKey(s), s]));

@@ -11,7 +11,7 @@ import { followFieldScroll, queryMirror, showQueryProblems } from './query-probl
 import { queryHelpSection } from './query-help';
 import { sidePopover } from '../../../ui/side-popover';
 import { isFiltering } from '../../../state/views';
-import { finishIcon, closeIcon, folderGoneIcon, SET_ASIDE_ICON, NOTE_ICON, PINNED_ICON, PR_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
+import { closeIcon, folderGoneIcon, SET_ASIDE_ICON, NOTE_ICON, PINNED_ICON, PR_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
 // The filter pill its pills and presets wear, shared with the history's All · Pinned.
 import '../../../ui/pill.css';
 import '../../../ui/popover.css';
@@ -19,7 +19,7 @@ import './filter.css';
 
 /**
  * The sidebar's filter: the query field on a row of its own, always on screen, with the filters' toggle at its end; the filters the toggle opens beside the session list — the pills by facet, the date presets with their calendar, and the query's help folded at their foot; and, under the field, the count with Clear.
- * The query field is the filter: a pill or a preset writes its term into it and shows on while its term is there (the session-model design's decision 17), and only the finished switch stands beside it.
+ * The query field is the filter: a pill or a preset writes its term into it and shows on while its term is there (the session-model design's decision 17).
  * It sets the filter in the store; the list follows, and hands back the count it drew (`updateFilterStatus`), since only the list knows what matched.
  */
 
@@ -39,7 +39,6 @@ const filtersContent = fromMarkup(`
         <button id="open-filter" type="button" class="pill" data-tooltip="Show only sessions with a tab open" aria-pressed="false"></button>
         <button id="live-filter" type="button" class="pill" data-tooltip="Show only sessions whose claude runs" aria-pressed="false"></button>
         <button id="set-aside-filter" type="button" class="pill" data-tooltip="Show only sessions set aside" aria-pressed="false"></button>
-        <button id="finished-filter" type="button" class="pill" data-tooltip="Show the finished sessions in place of the rest" aria-pressed="false"></button>
       </span>
       <span class="facet-name">Links</span>
       <span class="facet-pills">
@@ -93,7 +92,6 @@ const worktreeFilter = byId(filtersContent, 'worktree-filter', HTMLButtonElement
 const siblingFilter = byId(filtersContent, 'sibling-filter', HTMLButtonElement);
 const prFilter = byId(filtersContent, 'pr-filter', HTMLButtonElement);
 const noteFilter = byId(filtersContent, 'note-filter', HTMLButtonElement);
-const finishedFilter = byId(filtersContent, 'finished-filter', HTMLButtonElement);
 const goneFilter = byId(filtersContent, 'gone-filter', HTMLButtonElement);
 const datePresets = byId(filtersContent, 'date-presets');
 const dateCustom = byId(filtersContent, 'date-custom');
@@ -143,9 +141,6 @@ const OPEN_ICON = strokeIcon(13, '<rect x="2.6" y="3.4" width="10.8" height="9.2
 
 // The running filter's mark: a filled dot inside a ring — the same "live" language the status dots speak, rather than a play triangle, which would read as "start these".
 const LIVE_ICON = strokeIcon(13, '<circle cx="8" cy="8" r="5.5" /><circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none" />');
-
-// The finished filter's mark: the lidded box finishing wears everywhere (`finishIcon`).
-const FINISH_ICON = finishIcon(13);
 
 /** The fields the query field reads, as they stand. */
 const vocabulary = (): Vocabulary => queryFields(store.get()).fields;
@@ -272,21 +267,19 @@ export function applyDatePickerMinDate(view: View<'sessions'>): void {
 // Make an active filter obvious: show "N of M" with a clear button and flag the active controls.
 export function updateFilterStatus(matches: number, total: number, view: View<'filter' | 'filterPanelOpen'>): void {
   const filtering = isFiltering(view);
-  const { query, finished } = view.filter;
+  const { query } = view.filter;
   filterStatus.hidden = !filtering;
   searchInput.classList.toggle('active', query.trim() !== '');
   showQueryProblems(searchInput, filterQuery(store.get()).problems);
   for (const pill of FILTER_PILLS) {
-    const on = pill.key === 'finished' ? finished : hasTerm(query, PILL_TERMS[pill.key], vocabulary());
+    const on = hasTerm(query, PILL_TERMS[pill.key], vocabulary());
     pill.button.classList.toggle('active', on);
     pill.button.setAttribute('aria-pressed', String(on));
   }
   const preset = presetOf(query);
   if (preset !== undefined) drawDatePreset(preset);
-  // The toggle carries the accent when any filter is on, the finished switch included, which the field does not show.
   filterToggle.classList.toggle('active', filtering);
-  // The finished view counts against the finished set, and says so, since that total is not the number the switcher shows.
-  if (filtering) filterCount.textContent = `Showing ${matches} of ${total}${finished ? ' finished' : ''}`;
+  if (filtering) filterCount.textContent = `Showing ${matches} of ${total}`;
   drawClearClose(view.filterPanelOpen);
 }
 
@@ -337,7 +330,7 @@ export async function restoreFilter(state: UiState): Promise<FilterState> {
     suppressPickerSelect = false;
     updateDateRangeLabel(...(picked.slice().sort((a, b) => a.getTime() - b.getTime()) as [Date?, Date?]));
   }
-  return { query: state.query, finished: state.finished };
+  return { query: state.query };
 }
 
 searchInput.addEventListener('input', () => {
@@ -352,20 +345,19 @@ filterClearClose.addEventListener('click', () => {
 });
 
 /**
- * The filter pills, once: each one's button, its mark, its words and the term it writes, or the finished switch.
+ * The filter pills, once: each one's button, its mark, its words and the term it writes.
  * Everything that asks about the pills as a set reads this: how they are drawn and wired, and which are on.
  */
 interface FilterPill {
   button: HTMLButtonElement;
   icon: string;
   words: string;
-  key: PillKey | 'finished';
+  key: PillKey;
 }
 const FILTER_PILLS: FilterPill[] = [
   { button: openFilter, icon: OPEN_ICON, words: 'Working', key: 'open' },
   { button: liveFilter, icon: LIVE_ICON, words: 'Running', key: 'live' },
   { button: setAsideFilter, icon: SET_ASIDE_ICON, words: 'Set aside', key: 'setAside' },
-  { button: finishedFilter, icon: FINISH_ICON, words: 'Finished', key: 'finished' },
   { button: prFilter, icon: PR_ICON, words: 'PR', key: 'prs' },
   { button: siblingFilter, icon: SIBLING_ICON, words: 'Siblings', key: 'siblings' },
   { button: pinnedFilter, icon: PINNED_ICON, words: 'Pinned', key: 'pinned' },
@@ -378,13 +370,9 @@ const FILTER_PILLS: FilterPill[] = [
 for (const pill of FILTER_PILLS) {
   pill.button.innerHTML = pill.icon;
   pill.button.append(pill.words);
-  // A pill writes its term or takes it out; the finished switch flips the set in view; the list follows, from its top.
+  // A pill writes its term or takes it out; the list follows, from its top.
   const { key } = pill;
-  pill.button.addEventListener('click', () => {
-    const { query, finished } = store.get().filter;
-    if (key === 'finished') setFilter({ finished: !finished });
-    else setPill(key, !hasTerm(query, PILL_TERMS[key], vocabulary()));
-  });
+  pill.button.addEventListener('click', () => setPill(key, !hasTerm(store.get().filter.query, PILL_TERMS[key], vocabulary())));
 }
 // The header's toggle draws its mark through the same helper as the rest, rather than inline in the sidebar's markup.
 filterToggle.innerHTML = filterIcon(14);

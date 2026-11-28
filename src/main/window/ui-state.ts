@@ -59,12 +59,9 @@ export function normalizeUi(raw: unknown): UiState {
     Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
   // A width of 0 would collapse a pane to nothing with no way to drag it back, so anything non-positive is treated as "never set" and takes the default.
   const px = (value: unknown): number | null => (typeof value === 'number' && value > 0 ? value : null);
-  const filters = (ui.filters && typeof ui.filters === 'object' ? ui.filters : {}) as Record<string, unknown>;
   return {
     // A file from before the query field keeps its filter, its search, pills and dates written as the query (`queryFromStoredFilter`); the next write drops the old fields.
     query: typeof ui.query === 'string' ? ui.query : queryFromStoredFilter(ui),
-    // Stored as `filters.finished` before the query field, and as `filters.archived` before the act was called Finished.
-    finished: bool(ui.finished, bool(filters.finished, bool(filters.archived, base.finished))),
     queryHelpOpen: bool(ui.queryHelpOpen, base.queryHelpOpen),
     tabBarExpanded: bool(ui.tabBarExpanded, base.tabBarExpanded),
     editor: normalizeEditor(ui.editor, bool),

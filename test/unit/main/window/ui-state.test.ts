@@ -78,7 +78,6 @@ describe('the history', () => {
 describe('ui state', () => {
   const view = {
     query: 'psalm is:pinned active:>=2026-11-01',
-    finished: false,
     queryHelpOpen: true,
     tabBarExpanded: false,
     editor: { docked: true, view: 'split' as const, ignoreWs: true, changesOnly: true },
@@ -99,7 +98,6 @@ describe('ui state', () => {
   it('starts unfiltered, unfolded and at the default width', async () => {
     expect(await getUiState()).toEqual({
       query: '',
-      finished: false,
       queryHelpOpen: false,
       tabBarExpanded: true,
       editor: { docked: false, view: 'fit', ignoreWs: false, changesOnly: false },
@@ -124,7 +122,6 @@ describe('ui state', () => {
     const ui = await getUiState();
     expect(ui).not.toHaveProperty('filterPanelOpen');
     expect(ui.query).toBe('');
-    expect(ui.finished).toBe(false);
     expect(ui.collapsedProjects).toEqual([]);
     expect(ui.filterCollapsedProjects).toEqual([]);
     expect(ui.panelState).toEqual({ sizes: {}, collapsed: [], active: {} });
@@ -162,12 +159,12 @@ describe('ui state', () => {
 
   it('drops values of the wrong type rather than restoring a broken sidebar', async () => {
     await writeMetaFile({
-      ui: { query: 42, finished: 'yes', collapsedProjects: ['/a', 7, null], scrollTop: 'top' },
+      ui: { query: 42, queryHelpOpen: 'yes', collapsedProjects: ['/a', 7, null], scrollTop: 'top' },
       version: 3,
     });
     const ui = await getUiState();
     expect(ui.query).toBe('');
-    expect(ui.finished).toBe(false);
+    expect(ui.queryHelpOpen).toBe(false);
     expect(ui.collapsedProjects).toEqual(['/a']);
     expect(ui.scrollTop).toBe(0);
   });
@@ -222,14 +219,9 @@ describe('a filter stored before the query field', () => {
     expect(await query({ filters: { paused: true, pinned: true } })).toBe('is:pinned');
   });
 
-  it('reads the finished switch from where it was stored, under its older word too, the newest first', async () => {
-    const finished = async (ui: Record<string, unknown>): Promise<boolean> => {
-      await writeMetaFile({ ui, version: 3 });
-      return (await getUiState()).finished;
-    };
-    expect(await finished({ filters: { finished: true } })).toBe(true);
-    expect(await finished({ filters: { archived: true } })).toBe(true);
-    expect(await finished({ finished: false, filters: { finished: true } })).toBe(false);
+  it('drops the finished switch, under each word it was stored as, since the Finished view says it now', async () => {
+    await writeMetaFile({ ui: { finished: true, filters: { finished: true, archived: true } }, version: 3 });
+    expect(await getUiState()).not.toHaveProperty('finished');
   });
 
   it('reads a query it has rather than the old fields beside it', async () => {
@@ -241,7 +233,6 @@ describe('a filter stored before the query field', () => {
     await setUiState(await getUiState());
     const raw = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8'));
     expect(raw.ui.query).toBe('fix is:pinned active:>=today-7d');
-    expect(raw.ui.finished).toBe(true);
-    for (const old of ['search', 'filters', 'datePreset', 'dateFrom', 'dateTo']) expect(raw.ui[old]).toBeUndefined();
+    for (const old of ['search', 'filters', 'finished', 'datePreset', 'dateFrom', 'dateTo']) expect(raw.ui[old]).toBeUndefined();
   });
 });

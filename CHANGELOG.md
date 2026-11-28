@@ -103,6 +103,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A view menu under the sidebar's header takes Grouped and Recent's place: it names the view on show and picks Everything, Recent, Finished, Review, Now or a view of your own, the list drawing each by project, flat or under its sections.
   Hide this view there switches a view the app ships off, and Open views folder opens the folder your own views go in.
   A list you had on Grouped opens on Everything.
+- The Finished pill among the filters is gone: the finished sessions are the Finished view, picked from the view menu.
+  A list you left on the finished sessions opens on the view you had picked.
 
 ### Fixed
 
