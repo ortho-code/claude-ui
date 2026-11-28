@@ -93,6 +93,9 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - Turning the finished sessions on or off while selecting several keeps what is ticked, and the bar offers Unfinished and Delete… once the ticked rows on show are all finished.
   The line counts every session ticked, and says how many of them are not on show, hidden by a search, the finished sessions or the project picked, in a button that lists them to untick.
   Each act of the bar unticks the sessions it was pressed for.
+- The review's 30 days can be changed with `views` in settings.json, such as `"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:<today-14d" } } } }`, and the review switched off with `"enabled": false`.
+  Settings → Sessions lists the views, which are off and what you changed, with a Reset for each.
+  Keep says it keeps a session out of the review, no longer naming a number of days.
 
 ### Fixed
 

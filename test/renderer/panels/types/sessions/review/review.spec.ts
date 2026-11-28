@@ -45,6 +45,20 @@ test("the button counts the review in the project on show, and every project's i
   await expect(button(page).locator('.review-count')).toHaveText('3');
 });
 
+test('views in settings.json changes its sets by their id, the other set and the shared query as shipped', async ({ app, page }) => {
+  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { views: { review: { sections: { untouched: { name: 'Untouched 4+ days', query: 'active:<today-4d' } } } } }) });
+  await button(page).click();
+  await expect(setNames(page)).toHaveText(['Ready to finish', 'Untouched 4+ days']);
+  await expect(setRows(page, 'Ready to finish')).toHaveText([ready.title]);
+  await expect(setRows(page, 'Untouched 4+ days')).toHaveText([old.title, open.title]);
+});
+
+test('with the Review view switched off it counts nothing and cannot be opened', async ({ app, page }) => {
+  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { views: { review: { enabled: false } } }) });
+  await expect(button(page).locator('.review-count')).toHaveText('');
+  await expect(button(page)).toHaveAttribute('data-tooltip', 'Nothing to review');
+});
+
 test('opening it shows the two sets, each row reading as it does anywhere in the list, and sets the filter aside until Done', async ({ app, page }) => {
   await app.boot({ ...fixture, notes: { [old.id]: 'blocked on design' } });
   await page.locator('#filter-toggle').click();
@@ -95,7 +109,7 @@ test('Keep takes the ticked rows out of the review until 30 days have passed, an
   await button(page).click();
   await row(page, old.title).click();
   await act(page, 'keep').click();
-  await expect(page.locator('#toast-message')).toHaveText(`Kept "${old.title}" out of the review for 30 days`);
+  await expect(page.locator('#toast-message')).toHaveText(`Kept "${old.title}" out of the review`);
   await expect(row(page, old.title)).toHaveCount(0);
   const [[ids, at]] = (await app.calls('keep')) as [string[], number][];
   expect(ids).toEqual([old.id]);

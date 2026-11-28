@@ -9,6 +9,7 @@ import { getMoved, getSettings as getMetaSettings, markMoved } from '../sessions
 import { settingsFile, settingsLocalFile } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
+import type { ViewDef } from '../../shared/views/view';
 import { fileEdits, saveRefusal, SETTING_KEYS, settingProblem, settingsInForce, settingsView, valuesOf, type SettingKey, type SettingsChange, type SettingsFileRead, type SettingsSaved, type SettingsView } from '../../shared/config/settings';
 import type { Settings } from '../../shared/types';
 
@@ -56,12 +57,14 @@ let reads = 0;
 
 /** The needs-you categories and types the app ships, which `needsYou` is applied to and checked against; none until the app registers this module. */
 let bundledNow: () => Promise<NeedsYouRegistry | null> = () => Promise.resolve(null);
+/** The views the app ships, which `views` is applied to and checked against; none until the app registers this module. */
+let bundledViewsNow: () => Promise<readonly ViewDef[] | null> = () => Promise.resolve(null);
 
 /** The settings as they stand, numbered as of when the read started, before the file is read. */
 export async function readSettings(): Promise<SettingsView> {
   await moved;
   const read = ++reads;
-  const view = settingsView(await readSettingsFile(settingsFile), read, await bundledNow());
+  const view = settingsView(await readSettingsFile(settingsFile), read, await bundledNow(), await bundledViewsNow());
   noteSettings(view);
   return view;
 }
@@ -118,6 +121,7 @@ const STARTER_NOTES: Record<SettingKey, string> = {
   strength: 'Which state a session\'s dot shows when several hold, the first that holds: every status once, "needs-you" for every needs-you category not named, and any category, such as "back-to-work", named on its own where it should rank',
   looks: 'How a status, "needs-you", a needs-you category or type is drawn, by its id, such as "finish-up": { "colour": "green" }: "colour" a name such as "peach" or "#rrggbb", "mark" "dot", "ring", "spinner" or an icon\'s name, "core" a colour inside a spinner, "pulse" true or false, and "looksLike" another id whose look it takes for the rest',
   needsYou: 'What you change of the needs-you categories and types the app ships, by id, such as "pr.merged": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a PR\'s type its "roles", of "own", "reviewing" and "other"',
+  views: 'What you change of the views the app ships, by id, such as "review": { "enabled": false }: a view\'s "name", "query", "order" and "enabled", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
   approvals: 'How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
   unavailableItems: 'What a menu does with an item that cannot be done now: "hide" leaves it out, "dim" shows it dimmed with why in its tooltip',
 };
@@ -187,8 +191,9 @@ async function moveFromLocal(): Promise<void> {
 /** Where the settings are pushed to; none until the app registers this module. */
 let windowNow: () => BrowserWindow | null = () => null;
 
-/** The needs-you categories and types in force the window was last given, as text, so they are told again only when a change changes them. */
+/** The needs-you categories and types in force the window was last given, as text, so they are told again only when a change changes them; the views the same. */
 let toldNeedsYou: string | null = null;
+let toldViews: string | null = null;
 
 /** The needs-you categories and types in force in `view`, kept as the ones the window was given. */
 function needsYouOf(view: SettingsView): NeedsYouRegistry {
@@ -197,24 +202,34 @@ function needsYouOf(view: SettingsView): NeedsYouRegistry {
   return registry;
 }
 
-/** Read the settings and push them to the window after the file changed, and the needs-you categories and types in force too when `needsYou` changed them. */
+/** The views in force in `view`, kept as the ones the window was given. */
+function viewsOf(view: SettingsView): readonly ViewDef[] {
+  const views = view.viewsInForce ?? [];
+  toldViews = JSON.stringify(views);
+  return views;
+}
+
+/** Read the settings and push them to the window after the file changed, and the needs-you categories and types, and the views, in force too when `needsYou` or `views` changed them. */
 function tellSettings(): void {
   void readSettings().then((view) => {
     const win = windowNow();
     if (!win || win.isDestroyed()) return;
     win.webContents.send('settings:changed', view);
     if (JSON.stringify(view.needsYouRegistry ?? NO_NEEDS_YOU_TYPES) !== toldNeedsYou) win.webContents.send('needsYou:changed', needsYouOf(view));
+    if (JSON.stringify(view.viewsInForce ?? []) !== toldViews) win.webContents.send('views:changed', viewsOf(view));
   });
 }
 
 /**
  * Answer the window's reads and saves, and its ask for the needs-you categories and types in force; make the moves; and push the settings whenever the file changes on disk other than by the app's own write.
- * `bundled` gives the needs-you categories and types the app ships, which `needsYou` changes.
+ * `bundled` gives the needs-you categories and types the app ships, which `needsYou` changes, and `views` the views the app ships, which `views` changes.
  */
-export function registerSettings(getWindow: () => BrowserWindow | null, bundled: () => Promise<NeedsYouRegistry>): void {
+export function registerSettings(getWindow: () => BrowserWindow | null, bundled: () => Promise<NeedsYouRegistry>, views: () => Promise<readonly ViewDef[]>): void {
   windowNow = getWindow;
   bundledNow = bundled;
+  bundledViewsNow = views;
   ipcMain.handle('needsYou:types', async () => needsYouOf(await readSettings()));
+  ipcMain.handle('views:inForce', async () => viewsOf(await readSettings()));
   moved = startFile()
     .catch((error: unknown) => log('warn', 'settings', `${path.basename(settingsFile)} was not written with every setting at its default: ${errorText(error)}`))
     .then(moveFromMeta)

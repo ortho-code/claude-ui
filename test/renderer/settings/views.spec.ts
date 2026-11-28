@@ -1,0 +1,47 @@
+import type { Locator, Page } from '@playwright/test';
+import type { SettingsFileRead } from '../../../src/shared/config/settings';
+import { session, settingsFileWith } from '../support/fixture';
+import { expect, test } from '../support/harness';
+import { openSettings } from '../support/settings';
+
+// Views in Settings → Sessions: the views in force, each by its name and id, which are off and what `views` in settings.json changed, with a Reset per id changed, and why a `views` that cannot be used is not.
+const file = (json: unknown): SettingsFileRead => settingsFileWith('settings.json', json);
+const onDisk = (page: Page): Promise<unknown> => page.evaluate(() => window.__claudeUiFixture.settings.json);
+const viewRow = (dialog: Locator, id: string): Locator => dialog.locator(`#settings-views-list [data-id-of="views"][data-id="${id}"]`);
+
+test('lists the views in force in their order, each with its id, which are off and what was changed', async ({ app, page }) => {
+  await app.boot({ settings: file({ views: { finished: { enabled: false }, recent: { name: 'Lately' } } }) });
+  const dialog = await openSettings(page, 'Sessions');
+  await expect(dialog.locator('#settings-views-list .settings-row-name')).toHaveText(['Everything', 'Lately', 'Finished', 'Review', 'Now']);
+  await expect(viewRow(dialog, 'finished').locator('.settings-tag')).toHaveText(['off', 'changed: enabled']);
+  await expect(viewRow(dialog, 'recent').locator('.settings-tag')).toHaveText(['changed: name']);
+  await expect(viewRow(dialog, 'review').locator('.settings-tag')).toHaveCount(0);
+});
+
+test('Reset on one view empties its entry and keeps the others', async ({ app, page }) => {
+  await app.boot({ settings: file({ views: { finished: { enabled: false }, recent: { name: 'Lately' } } }) });
+  const dialog = await openSettings(page, 'Sessions');
+  await expect(viewRow(dialog, 'review').locator('.settings-default')).toBeHidden();
+  await viewRow(dialog, 'finished').getByRole('button', { name: 'Reset' }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await onDisk(page)).toEqual({ views: { finished: {}, recent: { name: 'Lately' } } });
+});
+
+test('a Reset saved in Settings reaches the review at once, as main does not tell the window of its own write', async ({ app, page }) => {
+  const old = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Old idea', lastActivity: new Date(Date.now() - 60 * 86_400_000).toISOString() });
+  await app.boot({ sessions: [old], history: { [old.id]: [] }, settings: file({ views: { review: { enabled: false } } }) });
+  await expect(page.locator('#review-button .review-count')).toHaveText('');
+  const dialog = await openSettings(page, 'Sessions');
+  await viewRow(dialog, 'review').getByRole('button', { name: 'Reset' }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#review-button .review-count')).toHaveText('1');
+});
+
+test('a views that cannot be used whole says why, and every view stays as the app ships it', async ({ app, page }) => {
+  await app.boot({ settings: file({ views: { finished: { enabled: false }, recent: { query: 'is:pin' } } }) });
+  const dialog = await openSettings(page, 'Sessions');
+  await expect(dialog.locator('#settings-views-problems')).toContainText('What views in settings.json changes is not used, so every view is as the app ships it: "recent": "query" does not read');
+  await expect(viewRow(dialog, 'finished').locator('.settings-tag')).toHaveCount(0);
+});

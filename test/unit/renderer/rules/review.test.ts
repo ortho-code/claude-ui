@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import type { PrState, QueryFacts } from '../../../../src/shared/query/facts';
 import { coreFields } from '../../../../src/shared/query/fields';
 import type { SessionSummary } from '../../../../src/shared/types';
-import { readyNote, REVIEW, reviewCount, reviewSections, type ReadyFacts } from '../../../../src/renderer/rules/review';
+import { readyNote, reviewCount, reviewSections, type ReadyFacts } from '../../../../src/renderer/rules/review';
+import type { SectionedView } from '../../../../src/renderer/rules/sectioned-view';
+import { bundledView } from '../../../renderer/support/views';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { ago, facts, NOW, only } from '../../shared/query/facts';
 import { session as fixture } from '../fixtures';
 
 const DAY = 86_400_000;
 const fields = coreFields(bundledNeedsYou());
+const REVIEW = bundledView('review') as SectionedView;
 
 function session(id: string, days: number, prs: number[] = []): SessionSummary {
   return fixture({ id, title: id, lastActivity: ago(days), prs: prs.map((number) => ({ repository: 'acme/app', number, url: `https://github.com/acme/app/pull/${number}` })) });
@@ -18,13 +21,14 @@ const STATES: Record<number, PrState[]> = { 1: ['merged'], 2: ['closed'], 3: ['o
 const known = (over: Partial<QueryFacts> = {}): QueryFacts => facts({ prStates: (pr) => new Set(STATES[pr.number] ?? []), ...over });
 const ready: ReadyFacts = { prStatus: { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: null }, prStatusOn: true };
 
-const sections = (sessions: SessionSummary[], over: Partial<QueryFacts> = {}): ReturnType<typeof reviewSections> => reviewSections(sessions, fields, known(over), ready);
+const sections = (sessions: SessionSummary[], over: Partial<QueryFacts> = {}): ReturnType<typeof reviewSections> => reviewSections(REVIEW, sessions, fields, known(over), ready);
 const ids = (shown: ReturnType<typeof reviewSections>): string[][] => shown.map((section) => section.rows.map((row) => row.id));
 
-describe('the definition', () => {
-  it('holds both numbers of days, 30, in its queries', () => {
-    expect(REVIEW.shared).toBe('-is:working -is:finished -is:set-aside -kept:>=today-30d');
-    expect(REVIEW.sections.map((set) => set.query)).toEqual(['is:ready-to-finish', 'active:<today-30d']);
+describe('without a Review view in force', () => {
+  it('has no sets at all, so it counts none', () => {
+    const shown = reviewSections(null, [session('old', 40)], fields, known(), ready);
+    expect(shown).toEqual([]);
+    expect(reviewCount(shown)).toBe(0);
   });
 });
 

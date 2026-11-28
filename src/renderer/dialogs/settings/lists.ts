@@ -1,12 +1,13 @@
 import { expandedStrength, NEEDS_YOU, YOUR_TURN_STATUS } from '../../../shared/status/looks';
 import type { NeedsYouRegistry } from '../../../shared/status/needs-you';
+import type { ViewDef } from '../../../shared/views/view';
 import type { ByIdKey } from '../../../shared/config/settings';
 import { PR_ROLES } from '../../../shared/sessions/prs';
 import type { PrRole } from '../../../shared/types';
 import { element } from '../../ui/dom';
 import { statusLabel } from '../../status/state-lines';
 import { stateClass } from '../../status/status-dot';
-import { settingsNeedsYouList } from './sections';
+import { settingsNeedsYouList, settingsViewsList } from './sections';
 
 const settingsStrengthList = document.getElementById('settings-strength-list')!;
 
@@ -16,12 +17,12 @@ const ROLE_WORDS: Record<PrRole, string> = { own: 'your own PRs', reviewing: 'PR
 /** A dot drawn as a session's dot showing `state` is, in its look (`stateClass`). */
 const dotFor = (state: string): HTMLElement => element('span', `nudge single ${stateClass(state)}`);
 
-/** A row of the read-only lists: a dot, a name, its id where it has one, and short lines after it, such as "off". */
-function listRow(className: string, state: string, name: string, id: string | null, tags: string[]): HTMLElement {
+/** A row of the read-only lists: a dot in the look of `state` where it has one, a name, its id where it has one, and short lines after it, such as "off". */
+function listRow(className: string, state: string | null, name: string, id: string | null, tags: string[]): HTMLElement {
   const row = element('div', `settings-row ${className}`);
   const label = element('span', 'settings-row-name');
   label.textContent = name;
-  row.append(dotFor(state), label);
+  row.append(...(state === null ? [] : [dotFor(state)]), label);
   if (id !== null) {
     const code = element('code', 'settings-row-id');
     code.textContent = id;
@@ -45,7 +46,7 @@ function idRow(row: HTMLElement, key: ByIdKey, id: string): HTMLElement {
   return row;
 }
 
-/** What `needsYou` changes of one id from what the app ships, as a line: "changed: enabled, roles"; none for an id it leaves alone or names to no effect. */
+/** What a setting changed by id changes of one id from what the app ships, as a line: "changed: enabled, roles"; none for an id it leaves alone or names to no effect. */
 const changedLine = (changes: Readonly<Record<string, string[]>>, id: string): string[] => {
   const fields = changes[id] ?? [];
   return fields.length === 0 ? [] : [`changed: ${fields.join(', ')}`];
@@ -69,6 +70,11 @@ export function renderNeedsYouList(registry: NeedsYouRegistry, changes: Readonly
       return block;
     }),
   );
+}
+
+/** The views in force, in their order: which there are, which are off, and what `views` changed. */
+export function renderViewsList(views: readonly ViewDef[], changes: Readonly<Record<string, string[]>>): void {
+  settingsViewsList.replaceChildren(...views.map((view) => idRow(listRow('settings-view-row', null, view.name, view.id, [...(view.enabled ? [] : ['off']), ...changedLine(changes, view.id)]), 'views', view.id)));
 }
 
 /** The strength order in force, top to bottom, `needs-you` opened into the categories it stands for, each in its look. */

@@ -14,7 +14,9 @@ const session = (id: string, days: number): SessionSummary => fixture({ id, titl
 const VIEW: SectionedView = {
   id: 'test',
   name: 'Test',
-  shared: '-is:set-aside',
+  query: '-is:set-aside',
+  order: 1,
+  enabled: true,
   sections: [
     { id: 'pinned', name: 'Pinned', query: 'is:pinned', sort: 'activity', lines: 'time' },
     { id: 'noted', name: 'Noted', query: 'has:note', sort: 'activity-oldest', lines: 'state' },
@@ -42,7 +44,7 @@ describe('sectionsOf', () => {
   });
 
   it('throws on a query of its own that does not read, naming the view', () => {
-    expect(() => sectionsOf({ ...VIEW, shared: 'nosuchfield:x' }, sessions, fields, given)).toThrow(/Test view's query "nosuchfield:x"/);
+    expect(() => sectionsOf({ ...VIEW, query: 'nosuchfield:x' }, sessions, fields, given)).toThrow(/Test view's query "nosuchfield:x"/);
   });
 });
 

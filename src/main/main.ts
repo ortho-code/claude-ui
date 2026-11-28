@@ -25,6 +25,7 @@ import { registerDiffIpc } from './diff/ipc';
 import { registerFilesIpc } from './files/resolve';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
+import { readBundledViews } from './views/bundled';
 import { registerSettings } from './config/settings';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
@@ -108,6 +109,8 @@ ipcMain.handle('sessions:delete', async (_event, id: string) => {
 });
 // Read once, as the app starts, since they change only with the app; what you change of them is `needsYou` in settings.json, applied by the settings' read.
 const bundledNeedsYou = readBundledNeedsYou();
+// The same for the views, whose queries are read by the fields the needs-you types the app ships make; `views` in settings.json changes them.
+const bundledViews = bundledNeedsYou.then(readBundledViews);
 ipcMain.on('usage:review', (_event, act: unknown, scope: unknown, offered: unknown) => {
   const review = reviewUsageOf(act, scope, offered);
   if (review) void recordUsage([review]);
@@ -142,7 +145,7 @@ void app.whenReady().then(async () => {
   registerSessionsWatcher(currentWindow, (file) => void transcriptChanged(file));
   registerConfig(currentWindow);
   registerLayoutState();
-  registerSettings(currentWindow, () => bundledNeedsYou);
+  registerSettings(currentWindow, () => bundledNeedsYou, () => bundledViews);
   // A session exists while a tab holds it (one that has sent nothing yet has no transcript), or while its transcript is on disk: looked at, not taken from the listing's cache, which can still name a file Claude Code's retention has since removed.
   registerPanelData(currentWindow, async (ids) => {
     const open = new Set(await getOpenSessions());

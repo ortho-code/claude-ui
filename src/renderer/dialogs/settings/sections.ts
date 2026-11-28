@@ -60,6 +60,7 @@ const SETTING_LABELS: Record<SettingKey, string> = {
   strength: 'The order, first wins',
   looks: 'Status dots: the looks',
   needsYou: 'What can mark a session',
+  views: 'Views',
   approvals: 'Approvals',
   unavailableItems: 'Menu items that cannot be done now',
 };
@@ -107,7 +108,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'sessions',
     label: 'Sessions',
-    keys: ['leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime'],
+    keys: ['leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'views'],
     body: `
       <div class="dialog-group">
         <label class="dialog-label" for="settings-leave-button">${SETTING_LABELS.leaveButton}</label>
@@ -148,7 +149,15 @@ export const SECTIONS: Section[] = [
         <p class="dialog-detail">A session set aside for a day without a time needs you again at this time on that day. Pick a date…'s time starts at it.</p>
         <input id="settings-set-aside-time" class="dialog-field" type="time" />
         <p id="settings-set-aside-time-error" class="dialog-error" hidden></p>
-      </div>`,
+      </div>
+      <div class="dialog-group" data-setting="views">
+        <span class="dialog-label">${SETTING_LABELS.views}</span>
+        <p class="dialog-detail">The views the app ships are changed with <code>views</code> in settings.json, set there by hand: by a view's id, the fields it changes, and a section's by its id, such as <code>"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:&lt;today-14d" } } } }</code> for a review of two weeks.</p>
+        ${OPEN_CONFIG}
+        <div id="settings-views-problems"></div>
+        <div id="settings-views-default" class="settings-default" hidden></div>
+      </div>
+      <div id="settings-views-list" class="settings-list"></div>`,
   },
   {
     id: 'needs-you',
@@ -252,6 +261,7 @@ document.body.insertAdjacentHTML(
 );
 export const settingsDialog = document.getElementById('settings-dialog')!;
 export const settingsNeedsYouList = document.getElementById('settings-needs-you-list')!;
+export const settingsViewsList = document.getElementById('settings-views-list')!;
 const settingsSections = document.getElementById('settings-sections')!;
 const settingsOnlyDiffers = document.getElementById('settings-only-differs') as HTMLInputElement;
 

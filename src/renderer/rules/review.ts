@@ -6,26 +6,12 @@ import { offeredBy, sectioned, type SectionedView, type ShownSection } from './s
 /**
  * THE REVIEW, pure (docs/architecture/session-list.md § The review): which sessions it offers, and in which of its two sets.
  * It is queries in the query language, so the review, a query typed by hand and a needs-you type can never disagree about a term.
- * The review itself is a definition, data rather than code, a view whose sections are its sets; its two numbers of days are written there and nowhere else (decided 2026-11-04).
+ * The review itself is a view the app ships, `bundled/views/review.jsonc`, its sets its sections; its numbers of days are written there, and `views` in settings.json changes them.
+ * Its own query is what every set shares, so that every act of the bar that decides a row takes it out of the review, Finished, Set aside… and Keep alike, and the review can end; a session with a tab is work in hand, for its tab to decide.
  */
 
-/** How long a session goes untouched before the review offers it, and how long Keep holds one out, each counted in whole days from today's midnight: the review's own terms, here and nowhere else, so what Keep says it does is read from here. */
-const UNTOUCHED_DAYS = 30;
-export const KEPT_DAYS = 30;
-
-/**
- * THE REVIEW'S DEFINITION: the query every set shares, and its sets in the order they are shown, a session in more than one shown once, in the first (decided 2026-11-04), each oldest activity first.
- * Shared, so that every act of the bar that decides a row takes it out of the review, Finished, Set aside… and Keep alike, and the review can end; a session with a tab is work in hand, for its tab to decide.
- */
-export const REVIEW = {
-  id: 'review',
-  name: 'Review',
-  shared: `-is:working -is:finished -is:set-aside -kept:>=today-${KEPT_DAYS}d`,
-  sections: [
-    { id: 'ready', name: 'Ready to finish', query: 'is:ready-to-finish', sort: 'activity-oldest', lines: 'time' },
-    { id: 'untouched', name: `Untouched ${UNTOUCHED_DAYS}+ days`, query: `active:<today-${UNTOUCHED_DAYS}d`, sort: 'activity-oldest', lines: 'time' },
-  ],
-} as const satisfies SectionedView;
+/** The id of the view the Review button opens. */
+export const REVIEW_ID = 'review';
 
 /** What Ready to finish's line reads: GitHub's answer, and whether the setting lets the app ask. */
 export interface ReadyFacts {
@@ -42,12 +28,13 @@ export interface ReviewSection extends ShownSection {
 }
 
 /**
- * The review over `sessions`, the ones in scope (`sectionsOf`); a set with none is still there, so its note can say why it is empty.
+ * The review over `sessions`, the ones in scope (`sectionsOf`), by `review`, the Review view in force; a set with none is still there, so its note can say why it is empty, and with no Review view in force there is no set at all.
  * The note reads every session the review would look at, in a set or not.
  */
-export function reviewSections(sessions: readonly SessionSummary[], fields: FieldRegistry, facts: QueryFacts, ready: ReadyFacts): ReviewSection[] {
-  const offered = offeredBy(REVIEW, sessions, fields, facts);
-  return sectioned(REVIEW, offered, fields, facts).map((section) => ({ ...section, note: section.id === 'ready' ? readyNote(offered, ready) : null }));
+export function reviewSections(review: SectionedView | null, sessions: readonly SessionSummary[], fields: FieldRegistry, facts: QueryFacts, ready: ReadyFacts): ReviewSection[] {
+  if (review === null) return [];
+  const offered = offeredBy(review, sessions, fields, facts);
+  return sectioned(review, offered, fields, facts).map((section) => ({ ...section, note: section.id === 'ready' ? readyNote(offered, ready) : null }));
 }
 
 /** How many sessions the review offers: what the Review button counts. */

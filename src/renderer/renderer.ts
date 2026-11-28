@@ -149,6 +149,9 @@ void (async () => {
   // Before the marks are read and the tabs restored, so a type you switched off marks nothing at launch and its marks from before are settled as they arrive.
   useNeedsYouTypes(await window.claudeUi.getNeedsYouTypes());
   window.claudeUi.onNeedsYouTypes(useNeedsYouTypes);
+  // The views in force, which the review and Now draw from; before they come, neither has anything to draw.
+  void window.claudeUi.getViews().then((views) => store.set({ views }));
+  window.claudeUi.onViews((views) => store.set({ views }));
   watchSwitchedOff();
   // Before the first render: restoring filters afterwards would draw the whole list and then visibly cut it down.
   const { scrollTop, view } = await restoreUiState();

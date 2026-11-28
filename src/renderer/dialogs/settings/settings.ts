@@ -9,7 +9,7 @@ import { store, type View } from '../../state/app';
 import { hideToast, showToast } from '../../ui/toast';
 import { panelOf, SECTIONS, settingsDialog, showField, showLastSection, showOnlyWhatDiffers, tabOf } from './sections';
 import { lines, SettingField } from './field';
-import { renderNeedsYouList, renderStrengthList } from './lists';
+import { renderNeedsYouList, renderStrengthList, renderViewsList } from './lists';
 import { renderFolderRows } from './folders';
 import './settings.css';
 
@@ -39,6 +39,7 @@ const settingsNotesList = document.getElementById('settings-notes-list')!;
 const settingsDotsProblems = document.getElementById('settings-dots-problems')!;
 const settingsApprovalsProblems = document.getElementById('settings-approvals-problems')!;
 const settingsNeedsYouProblems = document.getElementById('settings-needs-you-problems')!;
+const settingsViewsProblems = document.getElementById('settings-views-problems')!;
 const settingsStrengthProblems = document.getElementById('settings-strength-problems')!;
 
 const flagsField = new SettingField(
@@ -294,6 +295,9 @@ function render(view: SettingsView): void {
   // Main's read applies `needsYou` to what the app ships; the window's own copy stands in for a view made without it.
   const registry = view.needsYouRegistry ?? store.get().needsYouTypes;
   renderNeedsYouList(registry, view.idChanges.needsYou);
+  lines(settingsViewsProblems, 'dialog-error', view.views.problem === null ? [] : [`What views in ${view.file.name} changes is not used, so every view is as the app ships it: ${view.views.problem}`]);
+  // Main's read applies `views` to what the app ships; the window's own copy stands in for a view made without it.
+  renderViewsList(view.viewsInForce ?? store.get().views, view.idChanges.views);
   renderStrengthList(view.strength.value, registry);
   lines(settingsNotesList, 'dialog-error', view.notes);
   settingsNotes.hidden = view.notes.length === 0;
@@ -365,8 +369,9 @@ export async function openSettings(): Promise<void> {
         settingsSaveError.hidden = false;
         return;
       }
-      // Nor of the needs-you categories and types in force a save of `needsYou` changed, so the window takes them from the same answer.
+      // Nor of the needs-you categories and types, or the views, in force a save of `needsYou` or `views` changed, so the window takes them from the same answer.
       if (saved.view.needsYouRegistry !== null) store.set({ needsYouTypes: saved.view.needsYouRegistry });
+      if (saved.view.viewsInForce !== null) store.set({ views: saved.view.viewsInForce });
       finish();
     };
     return [

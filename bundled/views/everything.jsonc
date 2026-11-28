@@ -1,0 +1,2 @@
+// The sessions you have not finished, by project and group, last worked on first.
+{ "id": "everything", "name": "Everything", "query": "-is:finished", "groupBy": "project", "sort": "activity", "order": 10 }

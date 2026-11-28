@@ -3,6 +3,7 @@ import type { ClaudeUiApi, ScheduledTask } from '../shared/types';
 import type { LayoutReport, PanelData, PanelRunEvent } from '../shared/panels';
 import type { SettingsView } from '../shared/config/settings';
 import type { NeedsYouRegistry } from '../shared/status/needs-you';
+import type { ViewDef } from '../shared/views/view';
 
 const api: ClaudeUiApi = {
   listSessions: () => ipcRenderer.invoke('sessions:list'),
@@ -25,6 +26,8 @@ const api: ClaudeUiApi = {
   getNeedsYou: () => ipcRenderer.invoke('meta:getNeedsYou'),
   getNeedsYouTypes: () => ipcRenderer.invoke('needsYou:types'),
   onNeedsYouTypes: (callback) => ipcRenderer.on('needsYou:changed', (_event, registry: NeedsYouRegistry) => callback(registry)),
+  getViews: () => ipcRenderer.invoke('views:inForce'),
+  onViews: (callback) => ipcRenderer.on('views:changed', (_event, views: ViewDef[]) => callback(views)),
   settleNeedsYouTypes: (types) => ipcRenderer.send('meta:settleNeedsYouTypes', types),
   resolveNeedsYou: (resolved) => ipcRenderer.send('meta:resolveNeedsYou', resolved),
   markNeedsYou: (ids, reasons) => ipcRenderer.send('meta:markNeedsYou', ids, reasons),

@@ -1,5 +1,6 @@
 import { fromMarkup } from '../../../ui/dom';
-import { REVIEW, reviewCount, reviewSections, type ReviewSection } from '../../../rules/review';
+import { REVIEW_ID, reviewCount, reviewSections, type ReviewSection } from '../../../rules/review';
+import { sectionedView } from '../../../rules/sectioned-view';
 import { store, type View } from '../../../state/app';
 import { queryFacts, queryFields, type QueryView } from '../../../state/query-facts';
 import { endBulk, startReview } from '../../../state/bulk';
@@ -15,18 +16,18 @@ import './review.css';
  */
 
 /** The Review button, which the row under the header holds at its right end (arrangement.ts). */
-export const reviewButton = fromMarkup(`<button id="review-button" type="button" aria-pressed="false">${REVIEW.name} <span class="review-count"></span></button>`, HTMLButtonElement);
+export const reviewButton = fromMarkup(`<button id="review-button" type="button" aria-pressed="false">Review <span class="review-count"></span></button>`, HTMLButtonElement);
 const button = reviewButton;
 const count = reviewButton.querySelector<HTMLElement>('.review-count')!;
 
 /** What the review reads of the store. */
-export type ReviewView = QueryView & View<'sessions' | 'activeProject' | 'needsYouTypes' | 'pendingDeletes'>;
+export type ReviewView = QueryView & View<'sessions' | 'activeProject' | 'needsYouTypes' | 'pendingDeletes' | 'views'>;
 
 /** The review in the switcher's scope, as of `now`: the project on show, or every project in All; a session on its way to the trash is never offered, though an Undo of its finish can leave it unfinished meanwhile. */
 export function reviewInScope(view: ReviewView, now = Date.now()): ReviewSection[] {
   const sessions = visibleSessions(view).filter((s) => !view.pendingDeletes.has(entityKey(s)) && (view.activeProject === null || s.repoRoot === view.activeProject));
   // PR status is on until the settings are read, as it is by default; nothing has been asked by then, so Ready to finish's line says it is asking.
-  return reviewSections(sessions, queryFields(view), queryFacts(view, now), { prStatus: view.prStatus, prStatusOn: view.settings?.prStatus.value ?? true });
+  return reviewSections(sectionedView(view.views, REVIEW_ID), sessions, queryFields(view), queryFacts(view, now), { prStatus: view.prStatus, prStatusOn: view.settings?.prStatus.value ?? true });
 }
 
 /** The review's sets as the list draws them flat (list.ts), each under its heading. */
@@ -55,7 +56,7 @@ const REVIEW_LOOK_EVERY_MS =60 * 60 * 1000;
 
 /** The button's count, now and as the store and the clock move; registered with the sidebar's repaints (watch.ts). */
 export function watchReviewButton(): void {
-  const slices = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'setAside', 'kept', 'prStatus', 'settings', 'activeProject', 'reviewing', 'needsYouTypes'] as const;
+  const slices = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'setAside', 'kept', 'prStatus', 'settings', 'activeProject', 'reviewing', 'needsYouTypes', 'views'] as const;
   // Once a frame: it counts the review over every session, and draws the whole button from the store as it is, so nothing it skips is lost.
   // The slices are what the review's own queries read; the count reads the whole store, since the query facts answer for every field.
   store.watch(slices, () => showReviewButton(store.get()), { frame: true });

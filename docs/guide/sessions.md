@@ -90,6 +90,7 @@ A press on a row opens its session, or says why it cannot when its folder is gon
 - Selecting several sessions, a project's or a group's from its menu or one from its row's, puts a box on every row and heading, and a bar that marks finished, sets aside, keeps out of the review, moves to a group, stops or closes the tabs of every one ticked, in one go, with one Undo for what it finishes, sets aside, keeps or closes of the sessions that are not running; among the finished sessions it makes them unfinished, or deletes them after one question for all.
   The line above counts every session ticked, says how many of them are not on show, hidden by a search, the finished sessions or the project picked, and lists those to untick; each act unticks the sessions it was pressed for.
 - A review, from its button under the header, lists the sessions without a tab that are ready to finish, every PR they link merged or closed, or untouched for 30 days, counted in whole days from midnight, under a heading for each, to mark finished, set aside or keep out of the review for 30 days in bulk, until nothing is left to decide.
+  Its days are changed with `views` in settings.json, such as `"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:<today-14d" } } } }`; Settings → Sessions lists the views and what you changed of them.
 
 ## The history
 

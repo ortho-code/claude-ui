@@ -495,6 +495,8 @@ export interface Settings {
   looks: Record<string, Look>;
   /** What you change of the needs-you categories and types the app ships, by id, each entry the fields it changes, such as `"enabled": false` (shared/status/needs-you.ts). */
   needsYou: Record<string, NeedsYouChange>;
+  /** What you change of the views the app ships, by id, each entry the fields it changes, and of its sections by each one's id, such as `"enabled": false` (shared/views/view.ts). */
+  views: Record<string, ViewChange>;
   /** How many approvals a PR needs before it counts as approved, by repository as `owner/name`; a repository not named counts as approved when GitHub says so (shared/sessions/prs.ts). */
   approvals: Record<string, number>;
   /** What a menu does with an item that cannot be taken now: leaves it out, or shows it dimmed with why on its hover. */
@@ -559,6 +561,7 @@ import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData,
 import type { FolderName } from './helpers/folders';
 import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, PathCheckout, SessionFileDiff } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
+import type { ViewChange, ViewDef } from './views/view';
 import type { LogLevel } from './helpers/log';
 import type { Look } from './status/looks';
 import type { LeaveButton, RunningAtLaunch, SettingsChange, SettingsSaved, SettingsView, SetAsideNews, SetAsideRunning, UnavailableItems, UndoRunning } from './config/settings';
@@ -610,6 +613,10 @@ export interface ClaudeUiApi {
   getNeedsYouTypes(): Promise<NeedsYouRegistry>;
   /** Hear of the categories and types in force again whenever a change to settings.json changes them. */
   onNeedsYouTypes(callback: (registry: NeedsYouRegistry) => void): void;
+  /** The views in force: the ones the app ships, with `views` in settings.json applied where it can be used. */
+  getViews(): Promise<ViewDef[]>;
+  /** Hear of the views in force again whenever a change to settings.json changes them. */
+  onViews(callback: (views: ViewDef[]) => void): void;
   /** Take every session's reasons of `types` off, each into its history as settled `off`: the types were switched off. */
   settleNeedsYouTypes(types: string[]): void;
   /** Take each session's `resolved` reasons off, each into its history as settled `resolved`: GitHub took back what they were marked for. */

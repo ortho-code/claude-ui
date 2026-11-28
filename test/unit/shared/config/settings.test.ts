@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { changedSettings, fileChanges, fileEdits, sameValue, saveRefusal, settingProblem, settingsInForce, settingsView, type SettingsFileRead } from '../../../../src/shared/config/settings';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { bundledViews } from '../../../renderer/support/views';
 
 const missing: SettingsFileRead = { name: 'settings.json', status: 'missing', error: null, json: null };
 const holding = (json: unknown): SettingsFileRead => ({ name: 'settings.json', status: 'read', error: null, json });
@@ -11,7 +12,7 @@ describe('the settings in force', () => {
     expect(view.launchFlags).toEqual({ value: '', problem: null });
     expect(view.notes).toEqual([]);
     // What was running when the app closed comes back marked as needing you until someone chooses otherwise.
-    expect(settingsInForce(view)).toEqual({ launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, approvals: {}, unavailableItems: 'hide' });
+    expect(settingsInForce(view)).toEqual({ launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, approvals: {}, unavailableItems: 'hide' });
   });
 
   it("take the file's approvals by repository, none unless told otherwise, and none of an object with a mistake", () => {
@@ -329,6 +330,34 @@ describe('changedSettings', () => {
     const view = settingsView(holding({ needsYou: { 'pr.merged': {}, 'pr.closed': { enabled: true }, 'pr.approved': { roles: ['own'], label: 'Approved' } } }), 0, bundledNeedsYou());
     expect(view.idChanges.needsYou).toEqual({ 'pr.approved': ['label'] });
     expect(changedSettings(view).map((row) => row.id)).toEqual(['pr.approved']);
+  });
+});
+
+describe('views', () => {
+  const read = (views: unknown): ReturnType<typeof settingsView> => settingsView(holding({ views }), 0, bundledNeedsYou(), bundledViews());
+
+  it('are the views the app ships with what the file changes of them applied by id, its sections by theirs', () => {
+    const view = read({ review: { sections: { untouched: { name: 'Untouched 14+ days', query: 'active:<today-14d' } } }, finished: { enabled: false } });
+    expect(view.views.problem).toBeNull();
+    const review = view.viewsInForce?.find((one) => one.id === 'review');
+    expect(review?.sections?.map((section) => [section.name, section.query])).toEqual([
+      ['Ready to finish', 'is:ready-to-finish'],
+      ['Untouched 14+ days', 'active:<today-14d'],
+    ]);
+    expect(view.viewsInForce?.find((one) => one.id === 'finished')?.enabled).toBe(false);
+  });
+
+  it('leave every view as the app ships it when what the file changes cannot be used whole, and say why', () => {
+    const view = read({ finished: { enabled: false }, recent: { query: 'is:pin' } });
+    expect(view.views.problem).toMatch(/^"recent": "query" does not read: /);
+    expect(view.viewsInForce).toEqual(bundledViews());
+    expect(changedSettings(view).find((row) => row.key === 'views')?.problem).toMatch(/^"recent"/);
+  });
+
+  it('list each id changed once, leaving out one named to no effect, a section too', () => {
+    const view = read({ recent: { name: 'Recent' }, review: { sections: { ready: { name: 'Ready to finish' }, untouched: { name: 'Untouched 14+ days' } } }, now: {} });
+    expect(view.idChanges.views).toEqual({ review: ['sections'] });
+    expect(changedSettings(view).filter((row) => row.key === 'views').map((row) => row.id)).toEqual(['review']);
   });
 });
 

@@ -3,6 +3,7 @@ import { promises as fs, mkdirSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { readJsonc } from '../../../../src/main/config/jsonc';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { bundledViews } from '../../../renderer/support/views';
 
 // A real folder, so settings.json, the old settings.local.json and meta.json are read from disk as main reads them.
 const { dataDir, logged } = vi.hoisted(() => {
@@ -32,7 +33,7 @@ const jsonc = async (file: string): Promise<unknown> => {
   const read = readJsonc(await fs.readFile(file, 'utf8'));
   return read.ok ? read.json : read.error;
 };
-const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, approvals: {}, unavailableItems: 'hide' };
+const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, approvals: {}, unavailableItems: 'hide' };
 const text = (file: string): Promise<string> => fs.readFile(file, 'utf8');
 const gone = (file: string): Promise<void> => expect(fs.access(file)).rejects.toThrow();
 const moves = async (): Promise<unknown> => ((await json(metaFile)) as { moved: unknown }).moved;
@@ -49,6 +50,7 @@ const launch = async (): Promise<typeof import('../../../../src/main/config/sett
   settings.registerSettings(
     () => null,
     () => Promise.resolve(bundledNeedsYou()),
+    () => Promise.resolve(bundledViews()),
   );
   return settings;
 };
@@ -220,6 +222,8 @@ describe('a new settings.json', () => {
         '  "unavailableItems": "hide",',
         '  // What you change of the needs-you categories and types the app ships, by id, such as "pr.merged": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a PR\'s type its "roles", of "own", "reviewing" and "other"',
         '  "needsYou": {},',
+        '  // What you change of the views the app ships, by id, such as "review": { "enabled": false }: a view\'s "name", "query", "order" and "enabled", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
+        '  "views": {},',
         '  // How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
         '  "approvals": {}',
         '}',
@@ -379,6 +383,7 @@ describe('telling the window', () => {
     settings.registerSettings(
       () => window as never,
       () => Promise.resolve(bundledNeedsYou()),
+      () => Promise.resolve(bundledViews()),
     );
     try {
       await settings.readSettings();

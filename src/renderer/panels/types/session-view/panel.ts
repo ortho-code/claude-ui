@@ -1,5 +1,5 @@
-import { NOW, NOW_COUNTS } from '../../../rules/now';
-import { sectionsOf } from '../../../rules/sectioned-view';
+import { NOW_COUNTS, NOW_ID } from '../../../rules/now';
+import { sectionedView, sectionsOf } from '../../../rules/sectioned-view';
 import { store } from '../../../state/app';
 import { queryFacts, queryFields } from '../../../state/query-facts';
 import { projName, switcherPool } from '../../../state/views';
@@ -17,7 +17,7 @@ import './panel.css';
  * It follows the store, as the sidebar does, rather than running anything, so its header has no Refresh.
  */
 
-export const SESSION_VIEW_OPTIONS: OptionsDecl = { name: 'session-view', options: [{ name: 'show', kind: 'choice', values: [NOW.id] }], exactlyOne: [['show']] };
+export const SESSION_VIEW_OPTIONS: OptionsDecl = { name: 'session-view', options: [{ name: 'show', kind: 'choice', values: [NOW_ID] }], exactlyOne: [['show']] };
 
 /** The scope its header switches between, All first, kept per panel as a list panel's view is. */
 const VIEWS: PanelView[] = [
@@ -26,7 +26,7 @@ const VIEWS: PanelView[] = [
 ];
 
 /** What a draw reads of the store: what its queries ask, what its rows draw, and the sessions and the scope. */
-const DRAWN_FROM = [...new Set([...ROW_SLICES, 'sessions', 'tabs', 'pinned', 'finished', 'pendingDeletes', 'statuses', 'acked', 'setAside', 'kept', 'notes', 'groupState', 'projectNames', 'needsYou', 'needsYouTypes', 'prStatus', 'prNames', 'settings', 'activeProject', 'activeTab'] as const)];
+const DRAWN_FROM = [...new Set([...ROW_SLICES, 'sessions', 'tabs', 'pinned', 'finished', 'pendingDeletes', 'statuses', 'acked', 'setAside', 'kept', 'notes', 'groupState', 'projectNames', 'needsYou', 'needsYouTypes', 'prStatus', 'prNames', 'settings', 'activeProject', 'activeTab', 'views'] as const)];
 
 /** What a section says in place of rows while This project is picked with no project on show. */
 const NO_PROJECT = 'No project selected.';
@@ -64,10 +64,14 @@ export class SessionViewPanel implements MountedPanel {
   private draw(): void {
     const view = store.get();
     const current = this.current();
+    // None before main has told the views, or while Now is switched off.
+    const now = sectionedView(view.views, NOW_ID);
     const sections: FlatSection[] =
-      current === undefined
-        ? NOW.sections.filter((section) => !('inProject' in section)).map((section) => ({ id: section.id, heading: { name: section.name, count: 0, note: NO_PROJECT }, rows: [], lines: section.lines }))
-        : sectionsOf(NOW, switcherPool(view), queryFields(view), queryFacts(view, Date.now(), current))
+      now === null
+        ? []
+        : current === undefined
+        ? now.sections.filter((section) => !section.inProject).map((section) => ({ id: section.id, heading: { name: section.name, count: 0, note: NO_PROJECT }, rows: [], lines: section.lines }))
+        : sectionsOf(now, switcherPool(view), queryFields(view), queryFacts(view, Date.now(), current))
             .filter((section) => !section.inProject || current !== null)
             .map((section) => ({
               id: section.id,

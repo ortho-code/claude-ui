@@ -15,7 +15,7 @@ import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
 import { store, type View } from '../../../state/app';
 import { tabOnShow, tabWith } from '../../../state/views';
 import { ackOnClick, applyStatus, rowStateLines } from '../../../status/status-dot';
-import type { RowLines, RowMark } from '../../../rules/sectioned-view';
+import type { RowLines, RowMark } from '../../../../shared/views/view';
 import { noteMark, showNote } from '../../../status/note-mark';
 import { PIN_ICON, PINNED_ICON, PR_ICON, SIBLING_ICON, strokeIcon, WORKTREE_ICON } from '../../../ui/svg';
 import { showToast } from '../../../ui/toast';

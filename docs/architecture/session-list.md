@@ -49,8 +49,9 @@ The conditions both sets share hold for every act that decides a row ([decided 2
 A session with a tab is work in hand, which its tab decides, so the review leaves it out whatever its PRs say.
 
 **The review is queries in the query language** (`src/shared/query/`): `-is:working -is:finished -is:set-aside -kept:>=today-30d` shared, then `is:ready-to-finish` and `active:<today-30d` for its sets, read by the fields any query will use, so the review and a query typed by hand cannot disagree; the window answers the fields' questions from its store (`src/renderer/state/query-facts.ts`).
-The review is a definition, data rather than code in the list (`REVIEW`): a view with sections (`SectionedView`, `rules/sectioned-view.ts`), its sets the sections, each with a name, its query and its order, and the query they share; a session goes in the first section whose query holds, so any view with sections works the same way.
-Its two numbers of days are written there and nowhere else, what Keep says of its days read from there too, and are fixed until views can be overridden ([decided 2026-11-04](../decisions/0164-the-reviews-days-are-fixed-in-its-definition.md)).
+The review is a view the app ships, `bundled/views/review.jsonc` (§ Views with sections), its sets the sections, each with a name, its query and its order, and the view's own query the one they share; a session goes in the first section whose query holds, so any view with sections works the same way.
+Its two numbers of days are written there and nowhere else, and `views` in `settings.json` changes them, a set by its id; Keep's words name no number of days, since the review's query says how long ([decided 2026-11-28](../decisions/0277-views-ship-as-files-and-are-changed-by-id.md)).
+With the Review view switched off there is no set, so the Review button counts nothing and, outside an open review, is unavailable; a review open when it is switched off stays pressable, so a press ends it.
 
 **Keep's stamp** is when a session was kept, in `meta.json` (`kept`), never an expiry: how long it holds is the review's own term, so it is worked out when read, nothing sweeps it, and a stamp past its days does nothing until its session is kept again or deleted, which takes it with the session's other marks.
 Finishing leaves it, since a finished session is out of the review anyway.
@@ -84,7 +85,10 @@ The pin stays on the row, and the pinned filter finds them.
 
 ## Views with sections
 
-A view with sections (`SectionedView`, `rules/sectioned-view.ts`, pure) is a query every section's rows meet and its sections in order, each a name, a query, an order (`SORTS`, `shared/query/sorts.ts`) and what its rows say under their title; a session goes in the first section whose query holds ([decided 2026-11-25](../decisions/0266-a-views-sections-are-the-reviews-sets-generalised.md)).
+A view (`ViewDef`, `shared/views/view.ts`, pure) is an id, a name, a query every row it holds meets, its place among the views (`order`) and whether it is on; one without sections lays its rows out by `groupBy`, by project or flat, in the order `sort` names (`SORTS`, `shared/query/sorts.ts`), and one with sections has each section's order instead.
+The app ships its views as files, one each in `bundled/views/`, read and checked by main as it starts (`viewsOf`, `src/main/views/bundled.ts`), a query that does not read included, and `views` in `settings.json` changes one by its id field by field, its sections by each one's id the same way, as `needsYou` changes a needs-you type ([§ Status cues](status-cues.md#status-cues)); main hands the views in force to the window, which has none until then, so for that moment the review counts nothing and Now is empty ([decided 2026-11-28](../decisions/0277-views-ship-as-files-and-are-changed-by-id.md)); a save in Settings hands them over from its own answer, since main tells the window nothing of its own write.
+The window draws only the review and Now from them so far: Everything, Recent and Finished are read, checked and listed in Settings, while the session list still lays itself out by Grouped and Recent and the finished filter.
+A view with sections (`SectionedView`, `rules/sectioned-view.ts`) is its query and its sections in order, each a name, a query, an order and what its rows say under their title; a session goes in the first section whose query holds ([decided 2026-11-25](../decisions/0266-a-views-sections-are-the-reviews-sets-generalised.md)).
 The review is one, its sets its sections, and Now another, so a section is data, never code of its own.
 What a row says under its title is its section's (`RowLines`): `time`, its time, model and marks, as everywhere else; `state`, a line per state it is in (`rowStateLines`, the dot's lines with each reason bare and a PR by its number alone, then its set-aside mark), the first on the line under its title beside its marks, where its time goes elsewhere; `compact`, only where it sits, the rest in its tooltip.
 Where a row lists its states or is compact, its time and model are only in its tooltip.
@@ -94,7 +98,7 @@ A row's left edge says it has a tab, on every surface, so a state's colour is it
 
 ## Now
 
-Now (`NOW`, `rules/now.ts`) is the view of what calls you and what is in hand, shown by a `session-view` panel ([§ The `session-view` type](panels.md#the-session-view-type)), over the sessions the switcher counts from (`switcherPool`: not finished, no delete under way).
+Now (`bundled/views/now.jsonc`) is the view of what calls you and what is in hand, shown by a `session-view` panel ([§ The `session-view` type](panels.md#the-session-view-type)), over the sessions the switcher counts from (`switcherPool`: not finished, no delete under way).
 Each session is in one section by whether it is its turn, the first in the order shown whose query holds; Running leaves out what asks, so what asks is always in Needs you ([decided 2026-11-25](../decisions/0265-nows-sections-say-whose-turn-it-is.md)):
 - **Needs you**, `is:asking`: it asks for you now, by the rule its dot and the switcher's count follow; ordered by `strength`, and counted on the panel, hidden or folded too, since the count stands on its rail icon.
 - **Running**, `is:running -is:asking`; ordered by project folder, then title.

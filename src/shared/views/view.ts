@@ -1,0 +1,248 @@
+import { overriddenById, type FieldCheck } from '../config/overrides';
+import type { FieldRegistry } from '../query/field';
+import { parseQuery } from '../query/parse';
+import { SORTS, type SortName } from '../query/sorts';
+
+/**
+ * A VIEW (docs/architecture/session-list.md § Views with sections): which sessions a list holds, by a query, and how it lays them out.
+ * The app ships its views as files, one each in `bundled/views/`, and `views` in settings.json changes one by its id, field by field, as `needsYou` changes a needs-you type.
+ * Pure, so main reads and checks them and the window draws them by the same rules.
+ */
+
+/**
+ * What a row says under its title: `time`, when it was last active, its model and its marks; `state`, a line per state it is in, as its dot's tooltip lists them, a reason without "Needs you — " since its section's heading says why it is there, the first beside its marks; `compact`, only where it sits, every state in its tooltip.
+ */
+export type RowLines = 'time' | 'state' | 'compact';
+const ROW_LINES: readonly RowLines[] = ['time', 'state', 'compact'];
+
+/** A mark a session row can show, beside its dot, its title and its menu, which every row keeps. */
+export type RowMark = 'pin' | 'pr' | 'note' | 'set-aside' | 'worktree' | 'siblings' | 'clock' | 'superseded';
+const ROW_MARKS: readonly RowMark[] = ['pin', 'pr', 'note', 'set-aside', 'worktree', 'siblings', 'clock', 'superseded'];
+
+/** How a view lays its rows out where it has no sections: by project and group, or flat. */
+export type GroupBy = 'project' | 'none';
+const GROUP_BYS: readonly GroupBy[] = ['project', 'none'];
+
+/**
+ * One section: its id and name, which its heading says, the query that puts a session in it, the order of its rows, and what each row says under its title.
+ * `empty` is what it says while it has no rows; `inProject` shows it only while the view shows one project, for a section of what is elsewhere, which the query alone cannot tell from a section with nothing in it.
+ * `folds`: its heading folds it; `hides`: the marks its rows leave out, every other mark showing, one added later included.
+ */
+export interface ViewSection {
+  id: string;
+  name: string;
+  query: string;
+  sort: SortName;
+  lines: RowLines;
+  empty?: string;
+  inProject?: boolean;
+  folds?: boolean;
+  hides?: readonly RowMark[];
+}
+
+/**
+ * A view: its id and name, the query every row it holds meets, how it lays them out, and its place among the views, lower first.
+ * With `sections`, a session goes in the first whose query holds, each section in its own order; without, its rows are in `sort`'s order, grouped by `groupBy`, which a view with sections has no use for.
+ */
+export type ViewDef = { id: string; name: string; query: string; order: number; enabled: boolean } & ({ groupBy: GroupBy; sort: SortName; sections?: undefined } | { sections: readonly ViewSection[]; groupBy?: undefined; sort?: undefined });
+
+/** One file's object, by the file's name, for the mistakes to name it. */
+export interface ViewFile {
+  name: string;
+  json: unknown;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
+const oneOf =
+  (values: readonly string[]): FieldCheck =>
+  (value) =>
+    typeof value === 'string' && values.includes(value) ? null : `is ${JSON.stringify(value)}, not one of ${values.map((one) => `"${one}"`).join(', ')}`;
+
+const text: FieldCheck = (value) => (isText(value) ? null : 'is not text');
+const flag: FieldCheck = (value) => (typeof value === 'boolean' ? null : 'is not true or false');
+const sort = oneOf(Object.keys(SORTS));
+
+/** A query's check, by the fields it may name: what is wrong with it, said after the field's name, or null for one that reads. */
+const queryCheck =
+  (fields: FieldRegistry): FieldCheck =>
+  (value) => {
+    if (typeof value !== 'string') return 'is not text';
+    const { problems } = parseQuery(value, fields.fields);
+    return problems.length === 0 ? null : `does not read: ${problems.map((problem) => problem.message).join(' ')}`;
+  };
+
+/** What each field of a section may hold, the same in a view's file and in what `views` changes of a section. */
+function sectionChecks(fields: FieldRegistry): Record<string, FieldCheck> {
+  return {
+    name: text,
+    query: queryCheck(fields),
+    sort,
+    lines: oneOf(ROW_LINES),
+    empty: text,
+    inProject: flag,
+    folds: flag,
+    hides: (value) => (Array.isArray(value) && value.every((mark) => ROW_MARKS.includes(mark as RowMark)) ? null : `is not a list of ${ROW_MARKS.map((mark) => `"${mark}"`).join(', ')}`),
+  };
+}
+
+/** What each field of a view may hold, but its sections, the same in its file and in what `views` changes of it. */
+function viewChecks(fields: FieldRegistry): Record<string, FieldCheck> {
+  return {
+    name: text,
+    query: queryCheck(fields),
+    groupBy: oneOf(GROUP_BYS),
+    sort,
+    order: (value) => (typeof value === 'number' && Number.isFinite(value) ? null : 'is not a number'),
+    enabled: flag,
+  };
+}
+
+/** What is wrong with `fields` by `checks`, the first mistake said with its field's name, or null; a field `checks` does not have is a mistake too, so a misspelt one is named rather than ignored. */
+function firstProblem(fields: Readonly<Record<string, unknown>>, checks: Readonly<Record<string, FieldCheck>>, what: string): string | null {
+  for (const [field, value] of Object.entries(fields)) {
+    const check = checks[field];
+    if (check === undefined) return `${what} has no "${field}"`;
+    const why = check(value, '');
+    if (why !== null) return `"${field}" ${why}`;
+  }
+  return null;
+}
+
+/** One section of a file, checked: what is wrong with it, or the section. */
+function readSection(json: unknown, fields: FieldRegistry): { problem: string } | { section: ViewSection } {
+  if (!isObject(json)) return { problem: 'holds no object' };
+  const { id, ...rest } = json;
+  if (!isText(id)) return { problem: '"id" is missing or empty' };
+  for (const required of ['name', 'query', 'sort', 'lines']) if (rest[required] === undefined) return { problem: `"${id}" has no "${required}"` };
+  const problem = firstProblem(rest, sectionChecks(fields), 'a section');
+  return problem === null ? { section: { id, ...(rest as Omit<ViewSection, 'id'>) } } : { problem: `"${id}": ${problem}` };
+}
+
+/** One view's file, checked: what is wrong with it, or the view. */
+function readView(json: unknown, fields: FieldRegistry): { problem: string } | { view: ViewDef } {
+  if (!isObject(json)) return { problem: 'holds no object' };
+  const { id, sections, ...rest } = json;
+  if (!isText(id)) return { problem: '"id" is missing or empty' };
+  const laidOut = sections === undefined ? ['groupBy', 'sort'] : [];
+  for (const required of ['name', 'query', 'order', ...laidOut]) if (rest[required] === undefined) return { problem: `"${required}" is missing` };
+  const problem = firstProblem(rest, viewChecks(fields), 'a view');
+  if (problem !== null) return { problem };
+  const view = { id, enabled: true, ...rest } as ViewDef;
+  if (sections === undefined) return { view };
+  if (rest.groupBy !== undefined || rest.sort !== undefined) return { problem: 'a view with "sections" has no "groupBy" or "sort": each section has its own order' };
+  if (!Array.isArray(sections) || sections.length === 0) return { problem: '"sections" is not a list of one or more sections' };
+  const read: ViewSection[] = [];
+  for (const one of sections) {
+    const section = readSection(one, fields);
+    if ('problem' in section) return { problem: `a section ${section.problem}` };
+    if (read.some((other) => other.id === section.section.id)) return { problem: `two sections have the id "${section.section.id}"` };
+    read.push(section.section);
+  }
+  return { view: { ...view, sections: read } as ViewDef };
+}
+
+const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const inOrder = (views: ViewDef[]): ViewDef[] => views.sort((a, b) => a.order - b.order || compare(a.id, b.id));
+
+/**
+ * The views the files hold, checked, their queries by `fields`: a file with a mistake is left out whole and named, as is an id two files share (both left out).
+ * In their order, two at the same place by id.
+ */
+export function viewsOf(files: readonly ViewFile[], fields: FieldRegistry): { views: ViewDef[]; problems: string[] } {
+  const problems: string[] = [];
+  const read: { name: string; view: ViewDef }[] = [];
+  for (const { name, json } of files) {
+    const one = readView(json, fields);
+    if ('problem' in one) problems.push(`${name}: ${one.problem}`);
+    else read.push({ name, view: one.view });
+  }
+  const names = new Map<string, string[]>();
+  for (const { name, view } of read) names.set(view.id, [...(names.get(view.id) ?? []), name]);
+  for (const [id, sharing] of names) if (sharing.length > 1) problems.push(`${sharing.join(', ')}: all have the id "${id}", so none is used`);
+  return { views: inOrder(read.filter(({ view }) => names.get(view.id)!.length === 1).map(({ view }) => view)), problems };
+}
+
+/** What `views` in settings.json changes of one view the app ships, by its id: any field but its id, and of its sections, by each one's id, any field but the id. */
+export type ViewChange = Partial<Omit<ViewDef, 'id' | 'sections'>> & { sections?: Record<string, Partial<Omit<ViewSection, 'id'>>> };
+
+/**
+ * The views the app ships with `changes`, `views` in settings.json, applied by id, field by field (`overriddenById`), and what is wrong with them, each named by its id.
+ * `sections` is changed the same way one level down, by each section's id: a field named replaces the shipped one's, every other stays, so a later version's change to a section left alone still arrives; a section can be changed, not added or taken away.
+ * Used whole or not at all, as `needsYou` is; in their order again afterwards, so a changed `order` moves one.
+ */
+export function viewsWithChanges(shipped: readonly ViewDef[], changes: Readonly<Record<string, unknown>>, fields: FieldRegistry): { views: ViewDef[]; problems: string[] } {
+  const problems: string[] = [];
+  const sectionsChanged = new Map<string, readonly ViewSection[]>();
+  const checks = viewChecks(fields);
+  const views = shipped.map((view) => ({ ...view, kind: 'view' }));
+  const overrides = Object.entries(changes).map(([id, fieldsOf]) => {
+    if (!isObject(fieldsOf)) return { name: JSON.stringify(id), json: fieldsOf };
+    const { sections, ...rest } = fieldsOf;
+    const view = shipped.find((one) => one.id === id);
+    if (view?.sections !== undefined && (rest.groupBy !== undefined || rest.sort !== undefined)) problems.push(`${JSON.stringify(id)}: a view with sections has no "groupBy" or "sort" to change`);
+    if (sections !== undefined && view !== undefined) {
+      const changed = sectionsWithChanges(view, sections, fields);
+      if ('problem' in changed) problems.push(`${JSON.stringify(id)}: ${changed.problem}`);
+      else sectionsChanged.set(id, changed.sections);
+    }
+    return { name: JSON.stringify(id), json: { ...rest, id } };
+  });
+  const applied = overriddenById(views, overrides, { view: checks });
+  problems.push(...applied.problems);
+  const result = applied.items.map((item) => {
+    const view = withoutKind(item) as ViewDef;
+    return sectionsChanged.has(view.id) ? ({ ...view, sections: sectionsChanged.get(view.id) } as ViewDef) : view;
+  });
+  return { views: inOrder(result), problems };
+}
+
+/** `item` without the `kind` that `overriddenById` asks of what it changes, which a view and a section do not carry. */
+function withoutKind<T extends { kind: string }>(item: T): Omit<T, 'kind'> {
+  const copy: Partial<T> = { ...item };
+  delete copy.kind;
+  return copy as Omit<T, 'kind'>;
+}
+
+/** Whether two field values are the same, a list item by item and an object key by key. */
+function same(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, at) => same(item, b[at]));
+  if (isObject(a) && isObject(b)) return Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((key) => same(a[key], b[key]));
+  return a === b;
+}
+
+/**
+ * By id, the fields of `changes` that give a value other than the shipped view's, an id with none left out; `sections` counts when any section it names is given a field other than the shipped section's.
+ * Every field named, for an id the app does not ship or a view made without the shipped ones.
+ */
+export function changedViewFields(shipped: readonly ViewDef[] | null, changes: Readonly<Record<string, ViewChange>>): Record<string, string[]> {
+  return Object.fromEntries(
+    Object.entries(changes).flatMap(([id, change]) => {
+      const view = shipped?.find((one) => one.id === id);
+      const differs = ([field, value]: [string, unknown]): boolean => {
+        if (view === undefined) return true;
+        if (field !== 'sections') return !same(value, (view as Record<string, unknown>)[field]);
+        return isObject(value) && Object.entries(value).some(([sectionId, sectionChange]) => {
+          const section = view.sections?.find((one) => one.id === sectionId) as Record<string, unknown> | undefined;
+          return section === undefined || !isObject(sectionChange) || Object.entries(sectionChange).some(([key, one]) => !same(one, section[key]));
+        });
+      };
+      const fields = Object.entries(change).filter(differs).map(([field]) => field);
+      return fields.length === 0 ? [] : [[id, fields]];
+    }),
+  );
+}
+
+/** A view's sections with `changes` applied by each section's id, or what is wrong with them. */
+function sectionsWithChanges(view: ViewDef, changes: unknown, fields: FieldRegistry): { problem: string } | { sections: ViewSection[] } {
+  if (view.sections === undefined) return { problem: 'has no sections to change' };
+  if (!isObject(changes)) return { problem: '"sections" has to be an object of section ids, each an object of the fields it changes' };
+  const overrides = Object.entries(changes).map(([id, fieldsOf]) => ({ name: `section ${JSON.stringify(id)}`, json: isObject(fieldsOf) ? { ...fieldsOf, id } : fieldsOf }));
+  const { items, problems } = overriddenById(
+    view.sections.map((section) => ({ ...section, kind: 'section' })),
+    overrides,
+    { section: sectionChecks(fields) },
+  );
+  if (problems.length > 0) return { problem: problems.join('; ') };
+  return { sections: items.map((item) => withoutKind(item) as ViewSection) };
+}

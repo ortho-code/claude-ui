@@ -8,7 +8,6 @@ import { endBulk, tickAll, tickRun, toggleTick } from '../../../state/bulk';
 import { keepSessions, unkeepSessions } from '../../../state/keep';
 import { leaveTab, projName, tabWith, visibleSessions } from '../../../state/views';
 import { strokeIcon } from '../../../ui/svg';
-import { KEPT_DAYS } from '../../../rules/review';
 import { headingTick, tickedOnShow } from '../../../ui/ticks';
 import { showToast } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
@@ -144,7 +143,7 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   const none = keys.length === 0 ? 'Nothing is ticked' : null;
   setUnavailable(act('finish'), none ?? (keys.some((key) => finishable(key, view)) ? null : 'Every ticked session is starting'), 'Mark every ticked session finished');
   setUnavailable(act('set-aside'), none, 'Set every ticked session aside');
-  setUnavailable(act('keep'), none, `Keep every ticked session out of the review for ${KEPT_DAYS} days`);
+  setUnavailable(act('keep'), none, 'Keep every ticked session out of the review');
   setUnavailable(act('unfinish'), none, 'Make every ticked session unfinished');
   setUnavailable(act('delete'), none, 'Delete every ticked session, moving its files to the trash, once you confirm');
   const projects = new Set(sessionsOf(keys).map((s) => s.repoRoot));
@@ -181,13 +180,13 @@ function named(keys: readonly string[]): string {
 }
 
 /**
- * Keep from the bar: every ticked session kept out of the review for its days, in one write, and one toast whose Undo puts each stamp back as it was, or none (docs/architecture/session-list.md § The review).
+ * Keep from the bar: every ticked session kept out of the review, for as long as the Review view's query says, in one write, and one toast whose Undo puts each stamp back as it was, or none (docs/architecture/session-list.md § The review).
  * Offered outside the review too, to hold a session out of it before it would come up.
  */
 function keep(keys: readonly string[]): void {
   const before = new Map(keys.map((key) => [key, store.get().kept.get(key)]));
   keepSessions(keys);
-  showToast(`Kept ${named(keys)} out of the review for ${KEPT_DAYS} days`, false, [
+  showToast(`Kept ${named(keys)} out of the review`, false, [
     {
       label: 'Undo',
       run: () => {

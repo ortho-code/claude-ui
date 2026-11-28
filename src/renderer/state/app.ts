@@ -2,6 +2,7 @@ import { defaultUi } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { PanelData } from '../../shared/panels';
 import type { SettingsView } from '../../shared/config/settings';
+import type { ViewDef } from '../../shared/views/view';
 import type { EditorUi, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrStatusRead, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
 import { NO_PR_STATUS } from '../status/pr-status';
@@ -52,6 +53,8 @@ export interface AppState {
   needsYou: ReadonlyMap<string, readonly NeedsYou[]>;
   /** The needs-you categories and types the app ships, as main read them; none until it has answered. */
   needsYouTypes: NeedsYouRegistry;
+  /** The views in force: the ones the app ships, with `views` in settings.json applied, as main read them; none until it has answered. */
+  views: readonly ViewDef[];
   /**
    * Entity key -> the moment it comes back and since when it was set aside: what main keeps in `meta.json`, kept here by the same rules (`markedSetAside`, `clearedSetAside`, `cameDue`), each change sent to main as it is made.
    * Mutes a needs-you mark it came after (`mutedBySetAside`).
@@ -355,6 +358,7 @@ export const store = createStore<AppState>(
     finished: new Map(),
     needsYou: new Map(),
     needsYouTypes: NO_NEEDS_YOU_TYPES,
+    views: [],
     setAside: new Map(),
     kept: new Map(),
     reviewing: false,
