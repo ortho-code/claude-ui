@@ -3,7 +3,7 @@ import { parseLaunchFlags } from './flags';
 import { looksProblem, strengthProblem, type Look } from '../status/looks';
 import { coreFields } from '../query/fields';
 import { NO_NEEDS_YOU_TYPES, withChanges, type NeedsYouChange, type NeedsYouRegistry } from '../status/needs-you';
-import { changedViewFields, viewsWithChanges, type ViewChange, type ViewDef } from '../views/view';
+import { changedViewFields, viewsWithChanges, withYourViews, type ViewChange, type ViewDef, type ViewFile } from '../views/view';
 import { approvalsProblem } from '../sessions/prs';
 import { presetsProblem } from '../status/set-aside';
 import { timeOfDay } from '../helpers/time';
@@ -108,6 +108,8 @@ export type SettingsView = SettingViews & {
   needsYouRegistry: NeedsYouRegistry | null;
   /** The views in force: the ones the app ships, with `views` applied where it can be used; null for a view made without them. */
   viewsInForce: ViewDef[] | null;
+  /** Of the views in force, the ids of yours, from view files in the config folder's `views/`, and what is wrong with any of those files, each named by its file. */
+  yourViews: { ids: string[]; problems: string[] };
   /** For each setting changed by id, by id, the fields it gives a value other than what the app ships, an id it names to no effect, such as `{ "enabled": true }` on a needs-you type that is on, left out; every field it names, for a view made without what the app ships. */
   idChanges: Record<ByIdKey, Record<string, string[]>>;
 };
@@ -220,7 +222,13 @@ export function valuesOf(file: SettingsFileRead, notes: string[] = [], problems 
  * With the needs-you categories and types the app ships, `bundled`, `needsYou` is checked against them and applied, used whole or not at all, and a category the strength order names, or an id the looks name, that the result does not have is a mistake too.
  * With the views the app ships, `bundledViews`, `views` is checked against them and applied the same way, its queries read by the fields of the needs-you types in force.
  */
-export function settingsView(file: SettingsFileRead, read = 0, bundled: NeedsYouRegistry | null = null, bundledViews: readonly ViewDef[] | null = null): SettingsView {
+export function settingsView(
+  file: SettingsFileRead,
+  read = 0,
+  bundled: NeedsYouRegistry | null = null,
+  bundledViews: readonly ViewDef[] | null = null,
+  yours: { files: readonly ViewFile[]; unread: readonly string[] } | null = null,
+): SettingsView {
   const notes: string[] = [];
   const problems = new Map<SettingKey, string>();
   const values = valuesOf(file, notes, problems);
@@ -245,7 +253,10 @@ export function settingsView(file: SettingsFileRead, read = 0, bundled: NeedsYou
     delete values.views;
     problems.set('views', changedViews.problems.join('; '));
   }
-  const viewsInForce = bundledViews === null ? null : changedViews === null || changedViews.problems.length > 0 ? [...bundledViews] : changedViews.views;
+  const shippedInForce = bundledViews === null ? null : changedViews === null || changedViews.problems.length > 0 ? [...bundledViews] : changedViews.views;
+  // Yours are read by the same fields and take their place among the shipped ones by their order; without the shipped ones none can be told apart from them, so none is used.
+  const withYours = shippedInForce === null || yours === null ? null : withYourViews(shippedInForce, yours.files, yours.unread, coreFields(registry ?? NO_NEEDS_YOU_TYPES));
+  const viewsInForce = withYours?.views ?? shippedInForce;
   const defaults = defaultSettings();
   const viewOf = <K extends SettingKey>(key: K): SettingView<Settings[K]> => ({ value: values[key] ?? defaults[key], problem: problems.get(key) ?? null });
   // What the app ships of an id, field by field; none without what it ships, so every field named counts as a change.
@@ -276,6 +287,7 @@ export function settingsView(file: SettingsFileRead, read = 0, bundled: NeedsYou
     file: { name: file.name, status: file.status, error: file.error, duplicates: file.duplicates ?? [] },
     needsYouRegistry: registry,
     viewsInForce,
+    yourViews: { ids: withYours?.ids ?? [], problems: withYours?.problems ?? [] },
     idChanges,
   };
 }

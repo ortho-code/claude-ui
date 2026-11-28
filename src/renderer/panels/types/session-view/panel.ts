@@ -1,12 +1,14 @@
+import type { ViewDef } from '../../../../shared/views/view';
 import { NOW_COUNTS, NOW_ID } from '../../../rules/now';
-import { sectionedView, sectionsOf } from '../../../rules/sectioned-view';
+import { sectionsOf, type SectionedView } from '../../../rules/sectioned-view';
 import { store } from '../../../state/app';
 import { prStatusFacts, queryFacts, queryFields } from '../../../state/query-facts';
-import { projName, switcherPool } from '../../../state/views';
+import { projName, viewableSessions } from '../../../state/views';
 import { element } from '../../../ui/dom';
 import { onMinute } from '../../../ui/moments';
 import type { MountedPanel, PanelHost, PanelView } from '../../contract';
-import type { OptionsDecl } from '../../options';
+import type { PanelSlot } from '../../layout';
+import { optionsOf, type OptionsDecl } from '../../options';
 import { DrawnRows, type FlatSection } from '../sessions/drawn';
 import { drawFlat, type FlatLead } from '../sessions/flat';
 import { markTabs, ROW_SLICES } from '../sessions/rows';
@@ -17,7 +19,8 @@ import './panel.css';
  * It follows the store, as the sidebar does, rather than running anything, so its header has no Refresh.
  */
 
-export const SESSION_VIEW_OPTIONS: OptionsDecl = { name: 'session-view', options: [{ name: 'show', kind: 'choice', values: [NOW_ID] }], exactlyOne: [['show']] };
+/** `show` is a view's id, checked against the views in force as the panel draws, since they come from main after the layout is read. */
+export const SESSION_VIEW_OPTIONS: OptionsDecl = { name: 'session-view', options: [{ name: 'show', kind: 'text' }], exactlyOne: [['show']] };
 
 /** The scope its header switches between, All first, kept per panel as a list panel's view is. */
 const VIEWS: PanelView[] = [
@@ -31,6 +34,17 @@ const DRAWN_FROM = [...new Set([...ROW_SLICES, 'sessions', 'tabs', 'pinned', 'fi
 /** What a section says in place of rows while This project is picked with no project on show. */
 const NO_PROJECT = 'No project selected.';
 
+/** The view an entry's `show` names, Now where it names none, as the option's check refuses before a panel mounts. */
+const showOf = (slot: PanelSlot): string => {
+  const show = optionsOf(slot.entry).show;
+  return typeof show === 'string' ? show : NOW_ID;
+};
+
+/** A view's sections while This project is picked with no project on show: each saying so, but those only shown while a project is, which are not there. */
+function noProject(view: SectionedView): FlatSection[] {
+  return view.sections.filter((section) => !section.inProject).map((section) => ({ id: section.id, heading: { name: section.name, count: 0, note: NO_PROJECT }, rows: [], lines: section.lines }));
+}
+
 export class SessionViewPanel implements MountedPanel {
   readonly el = element('div', 'panel-body session-view');
   private readonly list = element('div', 'session-view-list');
@@ -40,7 +54,10 @@ export class SessionViewPanel implements MountedPanel {
   /** The sections folded by a press on their heading, by id, for as long as the panel is mounted, as a list panel keeps its sections' folds. */
   private readonly folded = new Set<string>();
 
-  constructor(private readonly host: PanelHost) {
+  constructor(
+    private readonly slot: PanelSlot,
+    private readonly host: PanelHost,
+  ) {
     this.el.append(this.list);
     host.setViews(VIEWS);
     const stopStore = store.watch(DRAWN_FROM, () => this.draw(), { frame: true });
@@ -64,27 +81,46 @@ export class SessionViewPanel implements MountedPanel {
   private draw(): void {
     const view = store.get();
     const current = this.current();
-    // None before main has told the views, or while Now is switched off.
-    const now = sectionedView(view.views, NOW_ID);
-    const sections: FlatSection[] =
-      now === null
-        ? []
-        : current === undefined
-        ? now.sections.filter((section) => !section.inProject).map((section) => ({ id: section.id, heading: { name: section.name, count: 0, note: NO_PROJECT }, rows: [], lines: section.lines }))
-        : sectionsOf(now, switcherPool(view), queryFields(view), queryFacts(view, Date.now(), current), prStatusFacts(view))
-            .filter((section) => !section.inProject || current !== null)
-            .map((section) => ({
-              id: section.id,
-              heading: { name: section.name, count: section.rows.length, note: section.note ?? (section.rows.length === 0 ? (section.empty ?? null) : null) },
-              rows: section.rows,
-              lines: section.lines,
-              hides: section.hides,
-              ...(section.folds ? { fold: { folded: this.folded.has(section.id), toggle: () => this.toggle(section.id) } } : {}),
-            }));
-    this.host.setCount(sections.find((section) => section.id === NOW_COUNTS)?.rows.length ?? 0);
+    const shown = this.shown(view.views);
+    const sections: FlatSection[] = shown === null ? [] : current === undefined ? noProject(shown.view) : this.sectionsOf(shown, current);
+    this.host.setCount(shown?.view.id === NOW_ID ? (sections.find((section) => section.id === NOW_COUNTS)?.rows.length ?? 0) : null);
     if (!this.visible) return;
     drawFlat(this.drawn, this.list, sections, view, this.lead(current));
     markTabs(this.drawn, view);
+  }
+
+  /** What was last said of the view `show` names, so the panel's problems are set only when that changes. */
+  private said = '';
+
+  /**
+   * The view `show` names, while it is in force and on: one without sections as a single section of its rows under no heading.
+   * None, and its problem said on the panel, while no view in force has that id, or it is switched off; none and nothing said before main has told the views.
+   */
+  private shown(views: readonly ViewDef[]): { view: SectionedView; flat: boolean } | null {
+    const id = showOf(this.slot);
+    const found = views.find((one) => one.id === id && one.enabled);
+    const problem = views.length > 0 && found === undefined ? `No view has the id "${id}", or it is switched off: Settings → Sessions lists the views.` : '';
+    if (problem !== this.said) this.host.setProblems(problem === '' ? [] : [problem]);
+    this.said = problem;
+    if (found === undefined) return null;
+    if (found.sections !== undefined) return { view: found, flat: false };
+    const { id: viewId, name, query, order, enabled, sort } = found;
+    return { view: { id: viewId, name, query, order, enabled, sections: [{ id: viewId, name, query: '', sort, lines: 'time' }] }, flat: true };
+  }
+
+  /** The view's sections as drawn, in the scope `current` names; a view without sections its one section of rows under no heading. */
+  private sectionsOf({ view: shown, flat }: { view: SectionedView; flat: boolean }, current: string | null): FlatSection[] {
+    const view = store.get();
+    return sectionsOf(shown, viewableSessions(view), queryFields(view), queryFacts(view, Date.now(), current), prStatusFacts(view))
+      .filter((section) => !section.inProject || current !== null)
+      .map((section) => ({
+        id: section.id,
+        heading: flat ? null : { name: section.name, count: section.rows.length, note: section.note ?? (section.rows.length === 0 ? (section.empty ?? null) : null) },
+        rows: section.rows,
+        lines: section.lines,
+        hides: section.hides,
+        ...(section.folds ? { fold: { folded: this.folded.has(section.id), toggle: () => this.toggle(section.id) } } : {}),
+      }));
   }
 
   /** Fold a section, or unfold it, and draw it so. */

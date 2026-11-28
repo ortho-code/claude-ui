@@ -295,9 +295,12 @@ function render(view: SettingsView): void {
   // Main's read applies `needsYou` to what the app ships; the window's own copy stands in for a view made without it.
   const registry = view.needsYouRegistry ?? store.get().needsYouTypes;
   renderNeedsYouList(registry, view.idChanges.needsYou);
-  lines(settingsViewsProblems, 'dialog-error', view.views.problem === null ? [] : [`What views in ${view.file.name} changes is not used, so every view is as the app ships it: ${view.views.problem}`]);
-  // Main's read applies `views` to what the app ships; the window's own copy stands in for a view made without it.
-  renderViewsList(view.viewsInForce ?? store.get().views, view.idChanges.views);
+  lines(settingsViewsProblems, 'dialog-error', [
+    ...(view.views.problem === null ? [] : [`What views in ${view.file.name} changes is not used, so every view is as the app ships it: ${view.views.problem}`]),
+    ...view.yourViews.problems.map((problem) => `Not used, in views/: ${problem}`),
+  ]);
+  // Main's read applies `views` to what the app ships and adds yours; the window's own copy stands in for a view made without them.
+  renderViewsList(view.viewsInForce ?? store.get().views, view.idChanges.views, view.yourViews.ids);
   renderStrengthList(view.strength.value, registry);
   lines(settingsNotesList, 'dialog-error', view.notes);
   settingsNotes.hidden = view.notes.length === 0;

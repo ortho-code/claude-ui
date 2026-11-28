@@ -39,6 +39,15 @@ test('a Reset saved in Settings reaches the review at once, as main does not tel
   await expect(page.locator('#review-button .review-count')).toHaveText('1');
 });
 
+test('lists a view of yours after the shipped ones, marked yours, and says what is wrong with a file of yours', async ({ app, page }) => {
+  const pinned = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity', order: 60 };
+  await app.boot({ yourViews: [{ name: 'pinned.jsonc', json: pinned }, { name: 'wrong.jsonc', json: { ...pinned, id: 'wrong', sort: 'size' } }] });
+  const dialog = await openSettings(page, 'Sessions');
+  await expect(dialog.locator('#settings-views-list .settings-row-name')).toHaveText(['Everything', 'Recent', 'Finished', 'Review', 'Now', 'Pinned']);
+  await expect(viewRow(dialog, 'pinned').locator('.settings-tag')).toHaveText(['yours']);
+  await expect(dialog.locator('#settings-views-problems')).toContainText('wrong.jsonc: "sort" is "size"');
+});
+
 test('a views that cannot be used whole says why, and every view stays as the app ships it', async ({ app, page }) => {
   await app.boot({ settings: file({ views: { finished: { enabled: false }, recent: { query: 'is:pin' } } }) });
   const dialog = await openSettings(page, 'Sessions');

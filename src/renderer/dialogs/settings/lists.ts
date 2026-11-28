@@ -72,9 +72,9 @@ export function renderNeedsYouList(registry: NeedsYouRegistry, changes: Readonly
   );
 }
 
-/** The views in force, in their order: which there are, which are off, and what `views` changed. */
-export function renderViewsList(views: readonly ViewDef[], changes: Readonly<Record<string, string[]>>): void {
-  settingsViewsList.replaceChildren(...views.map((view) => idRow(listRow('settings-view-row', null, view.name, view.id, [...(view.enabled ? [] : ['off']), ...changedLine(changes, view.id)]), 'views', view.id)));
+/** The views in force, in their order: which there are, which are yours (`yours`, by id), which are off, and what `views` changed. */
+export function renderViewsList(views: readonly ViewDef[], changes: Readonly<Record<string, string[]>>, yours: readonly string[]): void {
+  settingsViewsList.replaceChildren(...views.map((view) => idRow(listRow('settings-view-row', null, view.name, view.id, [...(yours.includes(view.id) ? ['yours'] : []), ...(view.enabled ? [] : ['off']), ...changedLine(changes, view.id)]), 'views', view.id)));
 }
 
 /** The strength order in force, top to bottom, `needs-you` opened into the categories it stands for, each in its look. */

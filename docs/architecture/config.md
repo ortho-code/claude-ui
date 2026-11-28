@@ -2,7 +2,7 @@
 
 ## The config folder
 
-Everything a person may edit or share lives in ONE folder, `config/` under the app's data directory, and nothing else does: the settings in `settings.json`, their changes to the needs-you types among them ([§ Status cues](status-cues.md#status-cues)), the layout file at `layouts/default.json`, the scripts it points at under `scripts/`, and panel types of the person's own under `panel-types/`.
+Everything a person may edit or share lives in ONE folder, `config/` under the app's data directory, and nothing else does: the settings in `settings.json`, their changes to the needs-you types among them ([§ Status cues](status-cues.md#status-cues)), the layout file at `layouts/default.json`, the scripts it points at under `scripts/`, panel types of the person's own under `panel-types/`, and views of the person's own under `views/`.
 It sits apart from `meta.json` and the status files on purpose.
 Those are machine state the app writes, which nobody should edit and nobody would want to hand a colleague; this folder is the opposite on every count, so "copy this folder" hands over exactly the customisation and none of the state.
 `layouts/` is a directory rather than a single `layout.json` so that named and per-project layouts can be added beside the default instead of by moving it.
@@ -47,7 +47,7 @@ A `settings.json` from somebody else needs none either, its launch flags include
 Settings' General section shows the folder's path with an Open button, and the parts it shows but cannot change open the same folder, which is the whole of the UI for finding it.
 It opens the folder itself (`shell.openPath`) rather than showing it selected in its parent (`showItemInFolder`): a Linux file manager without FileManager1 support, which is what WSLg offers, opens the parent and selects nothing, which reads as the wrong folder.
 
-Directories are watched one by one rather than the folder recursively (recursive watch is unreliable on Linux and WSL, as the session watcher found): the folder, `layouts/`, `scripts/`, `panel-types/`, and each type's own folder.
+Directories are watched one by one rather than the folder recursively (recursive watch is unreliable on Linux and WSL, as the session watcher found): the folder, `layouts/`, `scripts/`, `views/`, `panel-types/`, and each type's own folder; a change in `views/` is read with the settings and told to the window as the views in force.
 An event on the folder itself re-opens the ones below it, because a directory deleted and recreated leaves its old watcher pointing at nothing, and an event on `panel-types/` re-lists the type folders, so one added there is watched from then on.
 `scripts/` is watched so that a script appearing, or gaining its executable bit, clears the panel's error without a restart; that an attribute change reaches a directory watch was measured rather than assumed.
 The events over the watch's debounce are gathered with the paths they name, and when every one was the app's own write to one of its files, as it left it, nothing is pushed (`ownWrites`): the window already has what the app wrote, and a push would have every panel check its options again for nothing.

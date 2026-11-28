@@ -3,13 +3,13 @@ import * as path from 'node:path';
 import { editAppFile, removeAppFile, startAppFile } from './app-files';
 import { tempOf } from '../files/atomic';
 import { onConfigChange } from './config';
-import { readJsoncFileWithDuplicates } from './jsonc';
+import { readJsoncFileWithDuplicates, readJsoncFolder } from './jsonc';
 import { errorText, log } from '../logs/log';
 import { getMoved, getSettings as getMetaSettings, markMoved } from '../sessions/meta';
-import { settingsFile, settingsLocalFile } from '../paths';
+import { settingsFile, settingsLocalFile, viewsDir } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
-import type { ViewDef } from '../../shared/views/view';
+import type { ViewDef, ViewFile } from '../../shared/views/view';
 import { fileEdits, saveRefusal, SETTING_KEYS, settingProblem, settingsInForce, settingsView, valuesOf, type SettingKey, type SettingsChange, type SettingsFileRead, type SettingsSaved, type SettingsView } from '../../shared/config/settings';
 import type { Settings } from '../../shared/types';
 
@@ -40,7 +40,7 @@ let lastLine = '';
  * A setting's value is never written, since a flag's can hold text nobody meant to hand over; Settings says what is wrong with it.
  */
 function noteSettings(view: SettingsView): void {
-  const parts = [...view.notes, ...SETTING_KEYS.filter((key) => view[key].problem !== null).map((key) => `${key} in ${view.file.name} is not used, Settings says why`)];
+  const parts = [...view.notes, ...SETTING_KEYS.filter((key) => view[key].problem !== null).map((key) => `${key} in ${view.file.name} is not used, Settings says why`), ...view.yourViews.problems.map((problem) => `views/${problem}`)];
   const line = parts.join('; ');
   if (line === lastLine) return;
   const had = lastLine !== '';
@@ -64,9 +64,24 @@ let bundledViewsNow: () => Promise<readonly ViewDef[] | null> = () => Promise.re
 export async function readSettings(): Promise<SettingsView> {
   await moved;
   const read = ++reads;
-  const view = settingsView(await readSettingsFile(settingsFile), read, await bundledNow(), await bundledViewsNow());
+  const view = settingsView(await readSettingsFile(settingsFile), read, await bundledNow(), await bundledViewsNow(), await readYourViews());
   noteSettings(view);
   return view;
+}
+
+/** What the problems with your view files last said, so only a change is logged. */
+let lastViewsLine = '';
+
+/** The view files of yours in `views/`, read afresh with the settings, as they are read; a folder that cannot be listed holds none, and says why once. */
+async function readYourViews(): Promise<{ files: ViewFile[]; unread: string[] }> {
+  try {
+    return await readJsoncFolder(viewsDir);
+  } catch (error) {
+    const line = `cannot read ${viewsDir}: ${errorText(error)}`;
+    if (line !== lastViewsLine) log('warn', 'views', line);
+    lastViewsLine = line;
+    return { files: [], unread: [] };
+  }
 }
 
 /** The settings a session starts with. */
@@ -239,7 +254,8 @@ export function registerSettings(getWindow: () => BrowserWindow | null, bundled:
   ipcMain.handle('settings:get', () => readSettings());
   ipcMain.handle('settings:set', (_event, change: SettingsChange) => saveSettings(change));
   onConfigChange((paths) => {
-    if (paths !== null && !paths.has(settingsFile) && !paths.has(tempOf(settingsFile))) return;
+    // A change in `views/` changes the views in force, which come with the settings.
+    if (paths !== null && !paths.has(settingsFile) && !paths.has(tempOf(settingsFile)) && ![...paths].some((changed) => changed === viewsDir || changed.startsWith(`${viewsDir}${path.sep}`))) return;
     tellSettings();
   });
 }

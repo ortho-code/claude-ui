@@ -50,6 +50,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A press on a section's heading folds or unfolds it, and its rows leave out the pin, the set-aside, worktree and siblings marks.
 - The Editor splits into two sides from Move to the other side in a tab's menu, and a tab dragged into the other side's row moves there.
   A file opens on the side you pressed last, the divider between them drags their widths, and closing a side's last file ends the split.
+- Views of your own: a `.jsonc` file in the config folder's `views/`, such as `{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity", "order": 60 }`, which a `session-view` panel shows with `"show": "pinned"`.
+  Settings → Sessions lists them under Views, with what is wrong with a file that cannot be used.
 
 ### Changed
 

@@ -5,7 +5,7 @@ import type { LayoutReport, LocalLayoutRead, NodeState, PanelData } from '../../
 import type { Found } from '../../../src/shared/helpers/path-check';
 import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, SessionFileDiff } from '../../../src/shared/diff/types';
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
-import type { ViewDef } from '../../../src/shared/views/view';
+import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, PrSeen, PrStatus, RunningElsewhere, ScheduledTask, SessionPr, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
@@ -27,6 +27,8 @@ export interface BridgeFixture {
   bundledNeedsYou: NeedsYouRegistry;
   /** The views the app ships, as main read them; the harness gives the real ones, from `bundled/views/` (`bundledViews`), and `views` in `settings` changes them as main's read does. */
   bundledViews: ViewDef[];
+  /** The view files of yours in the config folder's `views/`, as main read them, each by its name; none by default. */
+  yourViews: ViewFile[];
   /** What was last seen of the PRs, by key (`prKey`), as meta keeps it; null for never, the first run. */
   prSeen: PrSeen | null;
   /** How many reads of it fail before one answers, as a `meta.json` that cannot be read would. */
@@ -206,6 +208,7 @@ export function defaultFixture(): BridgeFixture {
     needsYouHistory: {},
     bundledNeedsYou: NO_NEEDS_YOU_TYPES,
     bundledViews: [],
+    yourViews: [],
     // Kept before, so a check with linked PRs sees no first run unless it asks for one.
     prSeen: {},
     prSeenReadFails: 0,

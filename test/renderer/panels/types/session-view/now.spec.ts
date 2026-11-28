@@ -155,6 +155,35 @@ test('a press on a row opens its session, whose row then wears the edge of a ses
   await expect(header(page).getByRole('button', { name: 'Refresh' })).toHaveCount(0);
 });
 
+/** The layout with one `session-view` panel on the right, showing the view `show`. */
+const showing = (show: string): ReturnType<typeof withLayout> =>
+  withLayout({
+    version: 2,
+    root: {
+      id: 'window',
+      columns: [
+        { id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions' }] },
+        { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] },
+        { id: 'right', size: '360px', panels: [{ id: 'mine', type: 'session-view', options: { show } }] },
+      ],
+    },
+  });
+const pinnedView = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity', order: 60 };
+
+test('a panel shows a view of yours by its id, one without sections as its rows under no heading', async ({ app, page }) => {
+  await boot(app, { ...showing('pinned'), sessions: [asking, asideHere, askingThere, quiet], pinned: [quiet.id], yourViews: [{ name: 'pinned.jsonc', json: pinnedView }] });
+  await expect.poll(() => titles(panel(page))).toEqual([quiet.title]);
+  await expect(panel(page).locator('.section-heading')).toHaveCount(0);
+  await expect(page.locator('.panel-problems')).toBeHidden();
+  // Titled by the view's id where the layout gives it no title of its own, not as Now.
+  await expect(page.locator('.panel-header .panel-title', { hasText: /^pinned$/ })).toHaveCount(1);
+});
+
+test('a panel showing an id no view has says so', async ({ app, page }) => {
+  await boot(app, { ...showing('nothing-here'), yourViews: [{ name: 'pinned.jsonc', json: pinnedView }] });
+  await expect(page.locator('.panel-problems')).toContainText('No view has the id "nothing-here"');
+});
+
 test('a section changed to ask what GitHub says of a PR says on its heading why it cannot answer while PR status is off', async ({ app, page }) => {
   const linked = session({ id: '00000000-0000-4000-8000-0000000000a5', title: 'Links a PR', prs: [{ repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' }] });
   await boot(app, {

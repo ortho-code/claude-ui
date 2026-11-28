@@ -91,6 +91,9 @@ A press on a row opens its session, or says why it cannot when its folder is gon
   The line above counts every session ticked, says how many of them are not on show, hidden by a search, the finished sessions or the project picked, and lists those to untick; each act unticks the sessions it was pressed for.
 - A review, from its button under the header, lists the sessions without a tab that are ready to finish, every PR they link merged or closed, or untouched for 30 days, counted in whole days from midnight, under a heading for each, to mark finished, set aside or keep out of the review for 30 days in bulk, until nothing is left to decide.
   Its days are changed with `views` in settings.json, such as `"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:<today-14d" } } } }`; Settings → Sessions lists the views and what you changed of them.
+- A view of your own is a `.jsonc` file in the config folder's `views/`, written as the app's are: an id, a name, a query, an `order` among the views (the app's are at 10 to 50), and either `groupBy` (`project` or `none`) with a `sort`, or `sections`, each with an id, a name, a query, a `sort` and its rows' `lines` (`time`, `state` or `compact`).
+  `{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity", "order": 60 }` in `views/pinned.jsonc` is the pinned sessions, last worked on first; a `session-view` panel with `"show": "pinned"` shows it ([Layout and panels](layout.md#the-panel-types)).
+  It is read as you save it; a file with a mistake is left out, and Settings → Sessions says why under Views.
 
 ## The history
 

@@ -163,6 +163,22 @@ export function viewsOf(files: readonly ViewFile[], fields: FieldRegistry): { vi
   return { views: inOrder(read.filter(({ view }) => names.get(view.id)!.length === 1).map(({ view }) => view)), problems };
 }
 
+/**
+ * The views in force, `inForce`, with the view files of yours, `files`, added among them, every view by its order, and what is wrong with yours, each named by its file: one that does not parse (`unread`), one with a mistake, two sharing an id, and one with an id the app ships, which `views` in settings.json changes instead.
+ * `ids` is yours that are used, in their order.
+ */
+export function withYourViews(inForce: readonly ViewDef[], files: readonly ViewFile[], unread: readonly string[], fields: FieldRegistry): { views: ViewDef[]; ids: string[]; problems: string[] } {
+  const shipped = new Set(inForce.map((view) => view.id));
+  const idOf = (file: ViewFile): unknown => (isObject(file.json) ? file.json.id : undefined);
+  const taken = files.filter((file) => typeof idOf(file) === 'string' && shipped.has(idOf(file) as string));
+  const read = viewsOf(
+    files.filter((file) => !taken.includes(file)),
+    fields,
+  );
+  const problems = [...unread, ...read.problems, ...taken.map((file) => `${file.name}: the app ships a view with the id "${String(idOf(file))}"; change that one with "views" in settings.json instead`)];
+  return { views: inOrder([...inForce, ...read.views]), ids: read.views.map((view) => view.id), problems };
+}
+
 /** What `views` in settings.json changes of one view the app ships, by its id: any field but its id, and of its sections, by each one's id, any field but the id. */
 export type ViewChange = Partial<Omit<ViewDef, 'id' | 'sections'>> & { sections?: Record<string, Partial<Omit<ViewSection, 'id'>>> };
 

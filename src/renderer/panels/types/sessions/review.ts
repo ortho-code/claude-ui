@@ -4,8 +4,7 @@ import { sectionedView, type ShownSection } from '../../../rules/sectioned-view'
 import { store, type View } from '../../../state/app';
 import { prStatusFacts, queryFacts, queryFields, type QueryView } from '../../../state/query-facts';
 import { endBulk, startReview } from '../../../state/bulk';
-import { visibleSessions } from '../../../state/views';
-import { entityKey } from '../../../rules/sessions';
+import { viewableSessions } from '../../../state/views';
 import { unavailable, setUnavailable } from '../../../ui/unavailable';
 import type { FlatSection } from './drawn';
 import './review.css';
@@ -25,7 +24,7 @@ export type ReviewView = QueryView & View<'sessions' | 'activeProject' | 'needsY
 
 /** The review in the switcher's scope, as of `now`: the project on show, or every project in All; a session on its way to the trash is never offered, though an Undo of its finish can leave it unfinished meanwhile. */
 export function reviewInScope(view: ReviewView, now = Date.now()): ShownSection[] {
-  const sessions = visibleSessions(view).filter((s) => !view.pendingDeletes.has(entityKey(s)) && (view.activeProject === null || s.repoRoot === view.activeProject));
+  const sessions = viewableSessions(view).filter((s) => view.activeProject === null || s.repoRoot === view.activeProject);
   return reviewSections(sectionedView(view.views, REVIEW_ID), sessions, queryFields(view), queryFacts(view, now), prStatusFacts(view));
 }
 

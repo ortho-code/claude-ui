@@ -396,4 +396,25 @@ describe('telling the window', () => {
       stop();
     }
   });
+
+  it('pushes the views in force when a view file of yours is added to views/', async () => {
+    vi.resetModules();
+    const config = await import('../../../../src/main/config/config');
+    const settings = await import('../../../../src/main/config/settings');
+    const sent: [string, unknown][] = [];
+    const window = { isDestroyed: () => false, webContents: { send: (channel: string, payload: unknown) => sent.push([channel, payload]) } };
+    const stop = config.registerConfig(() => window as never);
+    settings.registerSettings(
+      () => window as never,
+      () => Promise.resolve(bundledNeedsYou()),
+      () => Promise.resolve(bundledViews()),
+    );
+    try {
+      await settings.readSettings();
+      writeFileSync(path.join(configRoot, 'views', 'pinned.jsonc'), '{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity", "order": 60 }\n');
+      await vi.waitFor(() => expect(sent.filter(([channel]) => channel === 'views:changed').map(([, views]) => (views as { id: string }[]).at(-1)?.id)).toEqual(['pinned']), { timeout: 3000 });
+    } finally {
+      stop();
+    }
+  });
 });

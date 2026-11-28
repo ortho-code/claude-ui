@@ -102,6 +102,11 @@ export function visibleSessions(view: View<'sessions' | 'tabs'>): readonly Sessi
   return visibleFrom(view.sessions, view.tabs);
 }
 
+/** What a view's query is asked over: every session the sidebar can show but one on its way to the trash, finished ones included, so the view's own query decides about them. */
+export function viewableSessions(view: View<'sessions' | 'tabs' | 'pendingDeletes'>): SessionSummary[] {
+  return visibleSessions(view).filter((session) => !view.pendingDeletes.has(entityKey(session)));
+}
+
 /**
  * `compute`, answering again what it answered last while it is asked about the same inputs, by identity.
  * A status change makes the switcher and the rail ask for the session pools several times over, and their inputs (the listing, the tabs, the finished marks) do not move with a status; an answer kept is read-only, since every caller shares it.

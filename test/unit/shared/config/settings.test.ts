@@ -361,6 +361,35 @@ describe('views', () => {
   });
 });
 
+describe('views of yours', () => {
+  const mine = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity', order: 60 };
+  const read = (files: { name: string; json: unknown }[], unread: string[] = []): ReturnType<typeof settingsView> => settingsView(missing, 0, bundledNeedsYou(), bundledViews(), { files, unread });
+
+  it('come after the views the app ships, by their order, and are listed as yours', () => {
+    const view = read([{ name: 'pinned.jsonc', json: mine }]);
+    expect(view.viewsInForce?.map((one) => one.id)).toEqual(['everything', 'recent', 'finished', 'review', 'now', 'pinned']);
+    expect(view.yourViews).toEqual({ ids: ['pinned'], problems: [] });
+  });
+
+  it('leave out a file with a mistake, one that does not parse, and one with an id the app ships, each named', () => {
+    const view = read(
+      [
+        { name: 'pinned.jsonc', json: mine },
+        { name: 'wrong.jsonc', json: { ...mine, id: 'wrong', query: 'is:pin' } },
+        { name: 'review.jsonc', json: { ...mine, id: 'review' } },
+      ],
+      ['broken.jsonc: missing a closing brace'],
+    );
+    expect(view.viewsInForce?.filter((one) => !bundledViews().some((shipped) => shipped.id === one.id)).map((one) => one.id)).toEqual(['pinned']);
+    expect(view.yourViews.ids).toEqual(['pinned']);
+    expect(view.yourViews.problems).toEqual([
+      'broken.jsonc: missing a closing brace',
+      expect.stringMatching(/^wrong\.jsonc: "query" does not read: /),
+      'review.jsonc: the app ships a view with the id "review"; change that one with "views" in settings.json instead',
+    ]);
+  });
+});
+
 describe('fileEdits', () => {
   it('edits an object setting entry by entry, so the entries left alone keep their text, and any other setting whole', () => {
     const view = settingsView(holding({ needsYou: { 'pr.merged': { enabled: false }, 'pr.closed': { enabled: false } }, locale: 'nl-NL' }), 0, bundledNeedsYou());
