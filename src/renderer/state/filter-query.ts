@@ -1,8 +1,6 @@
 import type { SessionSummary } from '../../shared/types';
 import { matches } from '../../shared/query/evaluate';
 import { parseQuery, type Problem, type Query } from '../../shared/query/parse';
-import { inView } from '../rules/session-filter';
-import { entityKey } from '../rules/sessions';
 import type { View } from './app';
 import { queryFacts, queryFields, type QueryView } from './query-facts';
 
@@ -49,12 +47,13 @@ export function forgetLastQuery(): void {
   lastGood = undefined;
 }
 
-/** Whether each session passes the filter: in the set the finished switch shows, and meeting the query in force; the facts are made once for the whole pass. */
-export function passesFilter(view: QueryView & View<'filter' | 'needsYouTypes' | 'pendingDeletes'>): (session: SessionSummary) => boolean {
+/** Whether each session meets the query typed in the field, the one in force; the facts are made once for the whole pass, and every session meets an empty field. */
+export function passesQuery(view: QueryView & View<'filter' | 'needsYouTypes'>): (session: SessionSummary) => boolean {
   const { inForce } = filterQuery(view);
+  if (inForce === null) return () => true;
   const fields = queryFields(view);
-  const facts = inForce === null ? null : queryFacts(view);
-  return (session) => inView(entityKey(session), view.filter.finished, view.finished, view.pendingDeletes) && (inForce === null || facts === null || matches(session, inForce, fields, facts));
+  const facts = queryFacts(view);
+  return (session) => matches(session, inForce, fields, facts);
 }
 
 /** Which of the slices the list is not told of a query reads, so the list draws again when one of them changes: the tabs, the tabs that run claude, and claude's statuses with the needs-you reasons and read marks. */

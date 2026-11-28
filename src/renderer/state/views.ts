@@ -173,8 +173,8 @@ export function switcherModel(view: View<'sessions' | 'tabs' | 'finished' | 'pen
 
 const switcherModelFrom = lastAnswer(projectsForSwitcher);
 
-/** The sessions a view holds before any filter, finished or not (see inView). */
-export function viewPool(all: readonly SessionSummary[], finishedView: boolean, view: View<'finished' | 'pendingDeletes'>): SessionSummary[] {
+/** The sessions the switcher counts from, or with `finishedView` its finished ones, neither with a delete under way (see inView). */
+function viewPool(all: readonly SessionSummary[], finishedView: boolean, view: View<'finished' | 'pendingDeletes'>): SessionSummary[] {
   return all.filter((s) => inView(entityKey(s), finishedView, view.finished, view.pendingDeletes));
 }
 

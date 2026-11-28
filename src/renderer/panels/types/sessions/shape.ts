@@ -1,11 +1,13 @@
+import { SORTS } from '../../../../shared/query/sorts';
 import type { SessionSummary } from '../../../../shared/types';
-import { recentOrder } from '../../../rules/recent';
-import type { ShownSection } from '../../../rules/sectioned-view';
+import { offeredBy, type ShownSection } from '../../../rules/sectioned-view';
 import { buildProjectTree, type ProjectTree } from '../../../rules/session-list';
 import { entityKey } from '../../../rules/sessions';
 import type { View } from '../../../state/app';
-import { passesFilter } from '../../../state/filter-query';
-import { finishedOnlyProjects, isFiltering, viewPool, visibleSessions } from '../../../state/views';
+import { passesQuery } from '../../../state/filter-query';
+import { listViewOf } from '../../../state/list-view';
+import { queryFacts, queryFields } from '../../../state/query-facts';
+import { finishedOnlyProjects, isFiltering, viewableSessions, visibleSessions } from '../../../state/views';
 import { reviewInScope, type ReviewView } from './review';
 
 /**
@@ -13,10 +15,10 @@ import { reviewInScope, type ReviewView } from './review';
  */
 
 /** What the shape reads of the store. */
-export type ShapeView = ReviewView & Parameters<typeof passesFilter>[0] & View<'reviewing' | 'arrangement' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder'>;
+export type ShapeView = ReviewView & Parameters<typeof passesQuery>[0] & View<'reviewing' | 'arrangement' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder' | 'views'>;
 
 /**
- * The review's sets while it is open, else the sessions in scope that pass the filter, with what the filter's count says, by project and group or in Recent flat (`recentOrder`).
+ * The review's sets while it is open, else the sessions in scope that the view shown holds (`listViewOf`) and that meet what is typed, with what the filter's count says, by project and group or flat in the view's order, pins not floated there, since a pin says where a session belongs among its project's sections (decided 2026-11-04).
  * In Recent, `finished` says why there are no rows when every session in scope is finished and no filter is on, which Grouped says under each such project's heading.
  */
 export type ListShape =
@@ -29,22 +31,23 @@ export function listShape(view: ShapeView): ListShape {
   // Include new sessions not yet written to disk (from their open tabs) so they appear in the list immediately, in the right project; they reconcile to the real entry once created.
   const all = visibleSessions(view);
   const { activeProject } = view;
-
-  const filtered = all.filter(passesFilter(view));
+  const shown = listViewOf(view);
   // Project scope applies everywhere, the finished view included.
   // It used to be exempt, from when finished was a rarely-visited global bin — but the scope is an explicit statement of what you are looking at, and one view quietly overriding it reads as a leak.
   // Switch to All to find a finished session whose project you have forgotten.
-  const inScope = (list: SessionSummary[]): SessionSummary[] => (activeProject ? list.filter((s) => s.repoRoot === activeProject) : list);
-  const scoped = inScope(filtered);
-  // The total is the set the matches were taken from: the same project scope and the same view, finished or not, before the other filters.
-  // So the count only ever compares a set with part of itself, and in the normal view the total is the number the switcher shows.
-  const total = inScope(viewPool(all, view.filter.finished, view)).length;
+  const inScope = (list: readonly SessionSummary[]): SessionSummary[] => (activeProject ? list.filter((s) => s.repoRoot === activeProject) : [...list]);
+  // What the view holds in scope, before what is typed: the total the filter's count compares with, so the count only ever compares a set with part of itself, and in Everything the total is the number the switcher shows.
+  const held = shown === null ? [] : inScope(offeredBy(shown, viewableSessions(view), queryFields(view), queryFacts(view)));
+  const total = held.length;
+  const scoped = held.filter(passesQuery(view));
   // A project whose sessions are all finished stays, empty and saying so, as it does in the switcher; a filter leaves it out, as it leaves out any project with no match, and the finished view lists it with its sessions.
   const finishedOnly = new Map(isFiltering(view) ? [] : [...finishedOnlyProjects(view)].filter(([repoRoot]) => !activeProject || repoRoot === activeProject));
-  if (view.arrangement === 'recent') {
-    // Nothing to list, and no filter: every session in scope is finished, the project on show's or in All every project's, which Recent says in place of its rows, as Grouped says it under each such project's heading.
+  if (shown?.groupBy !== 'project') {
+    // Nothing to list, and no filter: every session in scope is finished, the project on show's or in All every project's, which a flat list says in place of its rows, as one by project says it under each such project's heading.
     const finished = scoped.length === 0 && finishedOnly.size > 0 ? [...finishedOnly.values()].reduce((count, sessions) => count + sessions.length, 0) : null;
-    return { recent: recentOrder(scoped), finished: finished === null ? null : allFinishedLine(finished), all, matches: scoped.length, total };
+    const facts = queryFacts(view);
+    const order = SORTS[shown?.sort ?? 'activity'];
+    return { recent: scoped.sort((a, b) => order(a, b, facts)), finished: finished === null ? null : allFinishedLine(finished), all, matches: scoped.length, total };
   }
   if (scoped.length === 0 && finishedOnly.size === 0) return { tree: [], all, matches: 0, total };
   // One section per repo, each holding its groups and then the sessions in no group.

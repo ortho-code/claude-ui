@@ -48,6 +48,16 @@ test('lists a view of yours after the shipped ones, marked yours, and says what 
   await expect(dialog.locator('#settings-views-problems')).toContainText('wrong.jsonc: "sort" is "size"');
 });
 
+test('the session list draws Everything and Recent as views changes them, by the Grouped / Recent switch', async ({ app, page }) => {
+  const pinned = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Pinned one' });
+  const other = session({ id: '00000000-0000-4000-8000-0000000000f3', title: 'Not pinned' });
+  await app.boot({ sessions: [pinned, other], history: { [pinned.id]: [], [other.id]: [] }, pinned: [pinned.id], settings: file({ views: { everything: { query: '-is:finished is:pinned' } } }) });
+  await expect(page.locator('#sessions .session .card-title')).toHaveText([pinned.title]);
+  // Recent, left as shipped, holds both.
+  await page.getByRole('button', { name: 'Recent' }).click();
+  await expect(page.locator('#sessions .session .card-title')).toHaveCount(2);
+});
+
 test('a views that cannot be used whole says why, and every view stays as the app ships it', async ({ app, page }) => {
   await app.boot({ settings: file({ views: { finished: { enabled: false }, recent: { query: 'is:pin' } } }) });
   const dialog = await openSettings(page, 'Sessions');

@@ -97,6 +97,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   Each act of the bar unticks the sessions it was pressed for.
 - The review's 30 days can be changed with `views` in settings.json, such as `"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:<today-14d" } } } }`, and the review switched off with `"enabled": false`.
   Settings → Sessions lists the views, which are off and what you changed, with a Reset for each.
+  Grouped and Recent are the Everything and Recent views, so `views` changes them too, such as `"everything": { "query": "-is:finished is:pinned" }` for only the pinned sessions.
   Keep says it keeps a session out of the review, no longer naming a number of days.
 - Any section of the review or the Now panel that asks what GitHub says of a PR, such as Ready to finish, says why it cannot answer while PR status is off, GitHub cannot be asked or its first answer is not in, rather than standing empty.
 
