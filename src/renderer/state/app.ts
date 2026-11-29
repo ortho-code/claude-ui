@@ -67,6 +67,8 @@ export interface AppState {
    * The sessions panel's view, kept as a panel's picked view is, in the app's file beside the layout, and set here from it at each mount and each pick (sessions/view-menu.ts).
    */
   listView: string;
+  /** The ids the sessions panel's `views` option lists, in its order, each once; null without the option, which offers every view in force (sessions/view-menu.ts). */
+  listedViews: readonly string[] | null;
   /** Sessions whose delete is in flight: hidden from the list until that delete resolves, so a concurrent delete's re-read can't briefly resurrect them. */
   pendingDeletes: ReadonlySet<string>;
   /**
@@ -360,6 +362,7 @@ export const store = createStore<AppState>(
     setAside: new Map(),
     kept: new Map(),
     listView: EVERYTHING,
+    listedViews: null,
     notes: new Map(),
     pendingDeletes: new Set(),
     groupState: { groups: [], groupOf: {} },

@@ -15,8 +15,6 @@ const VIEW: SectionedView = {
   id: 'test',
   name: 'Test',
   query: '-is:set-aside',
-  order: 1,
-  enabled: true,
   sections: [
     { id: 'pinned', name: 'Pinned', query: 'is:pinned', sort: 'activity', lines: 'time' },
     { id: 'noted', name: 'Noted', query: 'has:note', sort: 'activity-oldest', lines: 'state' },

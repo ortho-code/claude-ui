@@ -5,7 +5,6 @@
   "id": "review",
   "name": "Review",
   "query": "-is:working -is:finished -is:set-aside -kept:>=today-30d",
-  "order": 40,
   "sections": [
     // Every PR it links is merged or closed.
     { "id": "ready", "name": "Ready to finish", "query": "is:ready-to-finish", "sort": "activity-oldest", "lines": "time" },

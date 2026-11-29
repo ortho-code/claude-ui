@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-28
 - **Area:** [Views with sections](../architecture/session-list.md#views-with-sections)
+- **Partly replaced** by [0284](0284-the-sessions-panel-lists-its-views.md) on 2026-11-29: a view has no place among the views and is not switched off; the sessions panel lists which it shows.
 
 ## Decision
 

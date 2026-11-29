@@ -495,7 +495,7 @@ export interface Settings {
   looks: Record<string, Look>;
   /** What you change of the needs-you categories and types the app ships, by id, each entry the fields it changes, such as `"enabled": false` (shared/status/needs-you.ts). */
   needsYou: Record<string, NeedsYouChange>;
-  /** What you change of the views the app ships, by id, each entry the fields it changes, and of its sections by each one's id, such as `"enabled": false` (shared/views/view.ts). */
+  /** What you change of the views the app ships, by id, each entry the fields it changes, and of its sections by each one's id, such as `"name": "Lately"` (shared/views/view.ts). */
   views: Record<string, ViewChange>;
   /** How many approvals a PR needs before it counts as approved, by repository as `owner/name`; a repository not named counts as approved when GitHub says so (shared/sessions/prs.ts). */
   approvals: Record<string, number>;

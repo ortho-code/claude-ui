@@ -337,18 +337,18 @@ describe('views', () => {
   const read = (views: unknown): ReturnType<typeof settingsView> => settingsView(holding({ views }), 0, bundledNeedsYou(), bundledViews());
 
   it('are the views the app ships with what the file changes of them applied by id, its sections by theirs', () => {
-    const view = read({ review: { sections: { untouched: { name: 'Untouched 14+ days', query: 'active:<today-14d' } } }, finished: { enabled: false } });
+    const view = read({ review: { sections: { untouched: { name: 'Untouched 14+ days', query: 'active:<today-14d' } } }, finished: { name: 'Done' } });
     expect(view.views.problem).toBeNull();
     const review = view.viewsInForce?.find((one) => one.id === 'review');
     expect(review?.sections?.map((section) => [section.name, section.query])).toEqual([
       ['Ready to finish', 'is:ready-to-finish'],
       ['Untouched 14+ days', 'active:<today-14d'],
     ]);
-    expect(view.viewsInForce?.find((one) => one.id === 'finished')?.enabled).toBe(false);
+    expect(view.viewsInForce?.find((one) => one.id === 'finished')?.name).toBe('Done');
   });
 
   it('leave every view as the app ships it when what the file changes cannot be used whole, and say why', () => {
-    const view = read({ finished: { enabled: false }, recent: { query: 'is:pin' } });
+    const view = read({ finished: { name: 'Done' }, recent: { query: 'is:pin' } });
     expect(view.views.problem).toMatch(/^"recent": "query" does not read: /);
     expect(view.viewsInForce).toEqual(bundledViews());
     expect(changedSettings(view).find((row) => row.key === 'views')?.problem).toMatch(/^"recent"/);
@@ -362,10 +362,10 @@ describe('views', () => {
 });
 
 describe('views of yours', () => {
-  const mine = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity', order: 60 };
+  const mine = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
   const read = (files: { name: string; json: unknown }[], unread: string[] = []): ReturnType<typeof settingsView> => settingsView(missing, 0, bundledNeedsYou(), bundledViews(), { files, unread });
 
-  it('come after the views the app ships, by their order, and are listed as yours', () => {
+  it('come after the views the app ships, by id, and are listed as yours', () => {
     const view = read([{ name: 'pinned.jsonc', json: mine }]);
     expect(view.viewsInForce?.map((one) => one.id)).toEqual(['everything', 'recent', 'finished', 'review', 'now', 'pinned']);
     expect(view.yourViews).toEqual({ ids: ['pinned'], problems: [] });

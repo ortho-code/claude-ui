@@ -1,17 +1,16 @@
-import type { ViewDef } from '../../../../shared/views/view';
 import { EVERYTHING, store, type View } from '../../../state/app';
 import { listViewOf, offeredViews } from '../../../state/list-view';
-import { keepSaved } from '../../../state/saved-settings';
 import { element } from '../../../ui/dom';
 import { openMenu, type MenuItem } from '../../../ui/menu';
 import { chevronIcon } from '../../../ui/svg';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import type { PanelHost } from '../../contract';
+import { optionProblems, type OptionDecl } from '../../options';
 import { hostOf } from '../builtin';
 import './view-menu.css';
 
 /**
- * THE VIEW MENU (docs/architecture/session-list.md § Views with sections): the button on the row under the sidebar's header that names the view the list shows and picks another, every view in force that is on, with Hide this view and Open views folder after them.
+ * THE VIEW MENU (docs/architecture/session-list.md § Recent): the button on the row under the sidebar's header that names the view the list shows and picks another, those the sessions panel's `views` option lists or every view in force, with Open views folder after them.
  * The pick is the sessions panel's, kept as any panel's picked view is (`PanelHost.pickView`), with its layout entry's `view` where it starts; the store's `listView` follows it, for the list to draw from.
  */
 
@@ -32,23 +31,53 @@ export const listRow = element('div');
 listRow.id = 'list-row';
 listRow.append(menuButton, listRowEnd);
 
-/** The sessions panel's host while it is mounted, so a change of the views in force tells it which it offers. */
-let host: PanelHost | null = null;
+/** The sessions panel's `views`: the ids of the views its menu offers, in that order. */
+export const VIEWS_OPTION: OptionDecl = { name: 'views', kind: 'list' };
 
-/**
- * Tell `mounted` which views the list offers, so an entry naming another is said, and set the store's `listView` from its pick, one from before views read as what it now is.
- * Read so, never written back: the pick may be the layout entry's, a file of yours the app does not write, and a pick kept in its place would win over a later edit of it.
- */
-function offer(mounted: PanelHost, view: View<'views'>): void {
-  mounted.setViews(offeredViews(view).map((one) => ({ id: one.id, label: one.name, icon: 'list' })));
-  const picked = mounted.view();
-  store.set({ listView: picked === null ? EVERYTHING : (KEPT_BEFORE_VIEWS[picked] ?? picked) });
+/** What is wrong with the sessions panel's `views` as its entry gives it, as the option's check says it; the menu shows it beside the views, the panel's notes at the foot of its group. */
+let optionLines: string[] = [];
+
+/** Each id `views` names that no view in force has, with why; none before main has told the views. */
+function unknownIds(view: View<'views' | 'listedViews'>): { label: string; why: string }[] {
+  const unknown = view.views.length === 0 ? [] : (view.listedViews ?? []).filter((id) => !view.views.some((one) => one.id === id));
+  return unknown.map((id) => ({ label: id, why: `views names "${id}", which no view has; Settings → Sessions lists the views.` }));
 }
 
-/** What the sessions panel's every mount, and every change of its pick without one, tells and reads of its host. */
-export function viewsMounted(mounted: PanelHost): void {
-  host = mounted;
-  offer(mounted, store.get());
+/** What is wrong with `views`, each with what the menu calls it: the option where it cannot be read, an id where no view has it. */
+function viewsProblems(view: View<'views' | 'listedViews'>): { label: string; why: string }[] {
+  return [...optionLines.map((why) => ({ label: 'views', why })), ...unknownIds(view)];
+}
+
+/** The sessions panel's host while it is mounted, with what says its notes, so a change of the views in force tells it which it offers and which ids its `views` names in vain. */
+let host: { host: PanelHost; note: (lines: string[]) => void } | null = null;
+
+/** The ids `views` lists, each once, in its order, an empty one left out; null without the option, or with one that is not a list of texts or lists none, which its notes name. */
+function listedOf(options: Record<string, unknown>): string[] | null {
+  const { views } = options;
+  if (!Array.isArray(views) || !views.every((id) => typeof id === 'string')) return null;
+  const ids = [...new Set(views.filter((id) => id.trim() !== ''))];
+  return ids.length === 0 ? null : ids;
+}
+
+/**
+ * Tell `mounted` which views the list offers, so an entry naming another is said, with a note for each id `views` lists that no view in force has, and set the store's `listView` from its pick, one from before views read as what it now is, or the first offered without one.
+ * Read so, never written back: the pick may be the layout entry's, a file of yours the app does not write, and a pick kept in its place would win over a later edit of it.
+ */
+function offer({ host: mounted, note }: { host: PanelHost; note: (lines: string[]) => void }, view: View<'views' | 'listedViews'>): void {
+  const offered = offeredViews(view);
+  // The option's own check is among the notes the built-in says already.
+  note(unknownIds(view).map(({ why }) => why));
+  mounted.setViews(offered.map((one) => ({ id: one.id, label: one.name, icon: 'list' })));
+  const picked = mounted.view();
+  store.set({ listView: picked === null ? (offered[0]?.id ?? EVERYTHING) : (KEPT_BEFORE_VIEWS[picked] ?? picked) });
+}
+
+/** What the sessions panel's every mount, and every change of its pick without one, tells and reads of its host: the views its `views` option lists, and its pick. */
+export function viewsMounted(mounted: PanelHost, options: Record<string, unknown>, note: (lines: string[]) => void): void {
+  host = { host: mounted, note };
+  optionLines = options.views === undefined ? [] : optionProblems({ views: options.views }, { name: 'sessions', options: [VIEWS_OPTION], exactlyOne: [] });
+  store.set({ listedViews: listedOf(options) });
+  offer(host, store.get());
 }
 
 /** Show `id` in the list, kept as the panel's pick. */
@@ -57,31 +86,17 @@ function pick(id: string): void {
   store.set({ listView: id });
 }
 
-/** Switch the view `id` the app ships off with `views` in settings.json, every other entry there as it was, the save's answer kept as Settings keeps one. */
-function hide(id: string): void {
-  const views = store.get().settings?.views.value ?? {};
-  void window.claudeUi.setSettings({ views: { ...views, [id]: { ...views[id], enabled: false } } }).then((saved) => keepSaved(saved.view));
-}
-
-/** Why the view on show cannot be hidden here, null when it can. */
-function hideRefusal(shown: ViewDef, view: View<'views' | 'settings'>): string | null {
-  if (view.settings?.yourViews.ids.includes(shown.id)) return 'A view of yours is switched off with "enabled": false in its own file';
-  // A `views` that is not used would be written over whole, its other entries lost.
-  if (view.settings?.views.problem) return '"views" in settings.json has a mistake, which Settings names; mend it first';
-  if (offeredViews(view).length <= 1) return 'The last view on cannot be hidden';
-  return null;
-}
-
-/** The menu's items as the store has them now: every view offered, the one on show ticked, what is wrong with a view file of yours, then Hide this view and Open views folder. */
+/** The menu's items as the store has them now: every view offered, the one on show ticked, what is wrong with the panel's `views` and with a view file of yours, each greyed with why, then Open views folder. */
 function menuItems(): MenuItem[] {
   const view = store.get();
   const shown = listViewOf(view);
+  const option = viewsProblems(view).map(({ label, why }): MenuItem => ({ label, disabled: why, listed: true }));
   const files = (view.settings?.yourViews.problems ?? []).map((problem): MenuItem => ({ label: problem.slice(0, problem.indexOf(':')), disabled: problem, listed: true }));
   return [
     ...offeredViews(view).map((one): MenuItem => ({ label: one.name, checked: one.id === shown?.id, onSelect: () => pick(one.id) })),
+    ...option,
     ...files,
     { label: '', separator: true },
-    { label: 'Hide this view', ...(shown === null ? { disabled: 'No view is on show' } : { disabled: hideRefusal(shown, view) ?? undefined, onSelect: () => hide(shown.id) }) },
     { label: 'Open views folder', onSelect: () => window.claudeUi.openFolder('views') },
   ];
 }
@@ -92,7 +107,7 @@ menuButton.addEventListener('click', () => {
 });
 
 /** The button follows the view on show; unavailable while what is ticked is on show, in its own order. */
-function showViewMenu(view: View<'views' | 'listView' | 'filter' | 'showingTicked'>): void {
+function showViewMenu(view: View<'views' | 'listView' | 'listedViews' | 'filter' | 'showingTicked'>): void {
   label.textContent = listViewOf(view)?.name ?? '';
   const refusal = view.showingTicked !== null ? 'What is ticked shows in its own order; Back returns to the list' : null;
   setUnavailable(menuButton, refusal, 'Pick the view the list shows');
@@ -100,8 +115,8 @@ function showViewMenu(view: View<'views' | 'listView' | 'filter' | 'showingTicke
 
 /** The button, now and as the view picked and the views in force change, and the views the panel offers as those change; registered with the sidebar's repaints (watch.ts). */
 export function watchViewMenu(): void {
-  store.watch(['listView', 'views', 'filter', 'showingTicked'], showViewMenu);
-  store.watch(['views'], (view) => {
+  store.watch(['listView', 'views', 'listedViews', 'filter', 'showingTicked'], showViewMenu);
+  store.watch(['views', 'listedViews'], (view) => {
     if (host) offer(host, view);
   });
   showViewMenu(store.get());

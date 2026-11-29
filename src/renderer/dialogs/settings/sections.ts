@@ -152,7 +152,7 @@ export const SECTIONS: Section[] = [
       </div>
       <div class="dialog-group" data-setting="views">
         <span class="dialog-label">${SETTING_LABELS.views}</span>
-        <p class="dialog-detail">The views the app ships are changed with <code>views</code> in settings.json, set there by hand: by a view's id, the fields it changes, and a section's by its id, such as <code>"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:&lt;today-14d" } } } }</code> for a review of two weeks. A view of your own is a file in the config folder's <code>views/</code>, written as the app's are, such as <code>{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity", "order": 60 }</code>, which a <code>session-view</code> panel shows by its id.</p>
+        <p class="dialog-detail">The views the app ships are changed with <code>views</code> in settings.json, set there by hand: by a view's id, the fields it changes, and a section's by its id, such as <code>"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:&lt;today-14d" } } } }</code> for a review of two weeks. A view of your own is a file in the config folder's <code>views/</code>, written as the app's are, such as <code>{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity" }</code>, which the view menu offers after the app's views and a <code>session-view</code> panel shows by its id.</p>
         ${OPEN_CONFIG}
         <div id="settings-views-problems"></div>
         <div id="settings-views-default" class="settings-default" hidden></div>

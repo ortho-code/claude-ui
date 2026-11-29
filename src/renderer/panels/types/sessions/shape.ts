@@ -14,7 +14,7 @@ import { finishedOnlyProjects, isFiltering, viewableSessions, visibleSessions } 
  */
 
 /** What the shape reads of the store. */
-export type ShapeView = QueryView & Parameters<typeof passesQuery>[0] & View<'sessions' | 'activeProject' | 'needsYouTypes' | 'showingTicked' | 'listView' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder' | 'views'>;
+export type ShapeView = QueryView & Parameters<typeof passesQuery>[0] & View<'sessions' | 'activeProject' | 'needsYouTypes' | 'showingTicked' | 'listView' | 'listedViews' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder' | 'views'>;
 
 /**
  * What is ticked while it is on show, else the sessions in scope that the view shown holds (`listViewOf`) and that meet what is typed, with what the filter's count says, by project and group, flat in the view's order, pins not floated there, since a pin says where a session belongs among its project's sections (decided 2026-11-04), or under the view's sections, by the view's id for their folds.

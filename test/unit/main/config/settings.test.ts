@@ -222,7 +222,7 @@ describe('a new settings.json', () => {
         '  "unavailableItems": "hide",',
         '  // What you change of the needs-you categories and types the app ships, by id, such as "pr.merged": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a PR\'s type its "roles", of "own", "reviewing" and "other"',
         '  "needsYou": {},',
-        '  // What you change of the views the app ships, by id, such as "review": { "enabled": false }: a view\'s "name", "query", "order" and "enabled", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
+        '  // What you change of the views the app ships, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
         '  "views": {},',
         '  // How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
         '  "approvals": {}',
@@ -411,7 +411,7 @@ describe('telling the window', () => {
     );
     try {
       await settings.readSettings();
-      writeFileSync(path.join(configRoot, 'views', 'pinned.jsonc'), '{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity", "order": 60 }\n');
+      writeFileSync(path.join(configRoot, 'views', 'pinned.jsonc'), '{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity" }\n');
       await vi.waitFor(() => expect(sent.filter(([channel]) => channel === 'views:changed').map(([, views]) => (views as { id: string }[]).at(-1)?.id)).toEqual(['pinned']), { timeout: 3000 });
     } finally {
       stop();

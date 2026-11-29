@@ -65,7 +65,7 @@ export interface QueryReads {
 }
 
 /** What the list's queries read beyond the slices that draw the list on their own (`QueryReads`): the one typed, and the view on show's own and its sections'. */
-export function queryReads(view: View<'filter' | 'needsYouTypes' | 'views' | 'listView'>): QueryReads {
+export function queryReads(view: View<'filter' | 'needsYouTypes' | 'views' | 'listView' | 'listedViews'>): QueryReads {
   const shown = listViewOf(view);
   const fields = queryFields(view);
   const own = shown === null ? [] : [shown.query, ...(shown.sections ?? []).map((section) => section.query)].flatMap((text) => parseQuery(text, fields.fields).parts.flat());

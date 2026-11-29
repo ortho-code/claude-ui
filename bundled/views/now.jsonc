@@ -5,7 +5,6 @@
   "id": "now",
   "name": "Now",
   "query": "-is:finished",
-  "order": 50,
   "sections": [
     { "id": "running", "name": "Running", "query": "project:current is:running -is:asking", "sort": "project", "lines": "state", "empty": "Nothing running.", "folds": true, "hides": ["pin", "set-aside", "worktree", "siblings"] },
     { "id": "needs-you", "name": "Needs you", "query": "project:current is:asking", "sort": "strength", "lines": "state", "empty": "Nothing needs you.", "folds": true, "hides": ["pin", "set-aside", "worktree", "siblings"] },

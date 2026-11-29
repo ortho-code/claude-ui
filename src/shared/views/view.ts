@@ -41,10 +41,10 @@ export interface ViewSection {
 }
 
 /**
- * A view: its id and name, the query every row it holds meets, how it lays them out, and its place among the views, lower first.
+ * A view: its id and name, the query every row it holds meets, and how it lays them out; where it shows among the views is the panel's that lists it.
  * With `sections`, a session goes in the first whose query holds, each section in its own order; without, its rows are in `sort`'s order, grouped by `groupBy`, which a view with sections has no use for.
  */
-export type ViewDef = { id: string; name: string; query: string; order: number; enabled: boolean } & ({ groupBy: GroupBy; sort: SortName; sections?: undefined } | { sections: readonly ViewSection[]; groupBy?: undefined; sort?: undefined });
+export type ViewDef = { id: string; name: string; query: string } & ({ groupBy: GroupBy; sort: SortName; sections?: undefined } | { sections: readonly ViewSection[]; groupBy?: undefined; sort?: undefined });
 
 /** One file's object, by the file's name, for the mistakes to name it. */
 export interface ViewFile {
@@ -93,8 +93,6 @@ function viewChecks(fields: FieldRegistry): Record<string, FieldCheck> {
     query: queryCheck(fields),
     groupBy: oneOf(GROUP_BYS),
     sort,
-    order: (value) => (typeof value === 'number' && Number.isFinite(value) ? null : 'is not a number'),
-    enabled: flag,
   };
 }
 
@@ -125,10 +123,10 @@ function readView(json: unknown, fields: FieldRegistry): { problem: string } | {
   const { id, sections, ...rest } = json;
   if (!isText(id)) return { problem: '"id" is missing or empty' };
   const laidOut = sections === undefined ? ['groupBy', 'sort'] : [];
-  for (const required of ['name', 'query', 'order', ...laidOut]) if (rest[required] === undefined) return { problem: `"${required}" is missing` };
+  for (const required of ['name', 'query', ...laidOut]) if (rest[required] === undefined) return { problem: `"${required}" is missing` };
   const problem = firstProblem(rest, viewChecks(fields), 'a view');
   if (problem !== null) return { problem };
-  const view = { id, enabled: true, ...rest } as ViewDef;
+  const view = { id, ...rest } as ViewDef;
   if (sections === undefined) return { view };
   if (rest.groupBy !== undefined || rest.sort !== undefined) return { problem: 'a view with "sections" has no "groupBy" or "sort": each section has its own order' };
   if (!Array.isArray(sections) || sections.length === 0) return { problem: '"sections" is not a list of one or more sections' };
@@ -142,12 +140,21 @@ function readView(json: unknown, fields: FieldRegistry): { problem: string } | {
   return { view: { ...view, sections: read } as ViewDef };
 }
 
+/** The ids of the views the app ships, in the order a sessions panel lists them where its entry names none of its own (`views`). */
+export const APP_VIEW_ORDER: readonly string[] = ['everything', 'recent', 'finished', 'review', 'now'];
+
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-const inOrder = (views: ViewDef[]): ViewDef[] => views.sort((a, b) => a.order - b.order || compare(a.id, b.id));
+/** The app's place for `id`, after every view it ships for one it does not. */
+const placeOf = (id: string): number => {
+  const at = APP_VIEW_ORDER.indexOf(id);
+  return at === -1 ? APP_VIEW_ORDER.length : at;
+};
+/** The app's views in `APP_VIEW_ORDER`, then the rest by id. */
+const inOrder = (views: ViewDef[]): ViewDef[] => views.sort((a, b) => placeOf(a.id) - placeOf(b.id) || compare(a.id, b.id));
 
 /**
  * The views the files hold, checked, their queries by `fields`: a file with a mistake is left out whole and named, as is an id two files share (both left out).
- * In their order, two at the same place by id.
+ * The app's in `APP_VIEW_ORDER`, any other by id.
  */
 export function viewsOf(files: readonly ViewFile[], fields: FieldRegistry): { views: ViewDef[]; problems: string[] } {
   const problems: string[] = [];
@@ -164,8 +171,8 @@ export function viewsOf(files: readonly ViewFile[], fields: FieldRegistry): { vi
 }
 
 /**
- * The views in force, `inForce`, with the view files of yours, `files`, added among them, every view by its order, and what is wrong with yours, each named by its file: one that does not parse (`unread`), one with a mistake, two sharing an id, and one with an id the app ships, which `views` in settings.json changes instead.
- * `ids` is yours that are used, in their order.
+ * The views in force, `inForce`, with the view files of yours, `files`, added after them by id, and what is wrong with yours, each named by its file: one that does not parse (`unread`), one with a mistake, two sharing an id, and one with an id the app ships, which `views` in settings.json changes instead.
+ * `ids` is yours that are used, by id.
  */
 export function withYourViews(inForce: readonly ViewDef[], files: readonly ViewFile[], unread: readonly string[], fields: FieldRegistry): { views: ViewDef[]; ids: string[]; problems: string[] } {
   const shipped = new Set(inForce.map((view) => view.id));
@@ -185,7 +192,7 @@ export type ViewChange = Partial<Omit<ViewDef, 'id' | 'sections'>> & { sections?
 /**
  * The views the app ships with `changes`, `views` in settings.json, applied by id, field by field (`overriddenById`), and what is wrong with them, each named by its id.
  * `sections` is changed the same way one level down, by each section's id: a field named replaces the shipped one's, every other stays, so a later version's change to a section left alone still arrives; a section can be changed, not added or taken away.
- * Used whole or not at all, as `needsYou` is; in their order again afterwards, so a changed `order` moves one.
+ * Used whole or not at all, as `needsYou` is.
  */
 export function viewsWithChanges(shipped: readonly ViewDef[], changes: Readonly<Record<string, unknown>>, fields: FieldRegistry): { views: ViewDef[]; problems: string[] } {
   const problems: string[] = [];

@@ -26,7 +26,7 @@ describe('filterQuery', () => {
 });
 
 describe('queryReads', () => {
-  const reads = (query: string, listView = 'everything'): ReturnType<typeof queryReads> => queryReads({ needsYouTypes, filter: { ...store.get().filter, query }, views: bundledViews(), listView });
+  const reads = (query: string, listView = 'everything'): ReturnType<typeof queryReads> => queryReads({ needsYouTypes, filter: { ...store.get().filter, query }, views: bundledViews(), listView, listedViews: null });
 
   it('reads the view on show too, its sections included', () => {
     expect(reads('', 'everything')).toEqual({ tabs: false, running: false, statuses: false });

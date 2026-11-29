@@ -65,12 +65,13 @@ Every id, of a node or a panel, is unique in the file and uses lowercase letters
 A panel needs an `id` and a `type`; `title`, `icon`, `view` and `hidden` are optional, and whatever the type itself takes goes under `options`.
 `icon` picks its icon by name: `git`, `diff`, `file`, `list`, `tree`, `check`, `eye`, `bug`, `book`, `clock`, `server`, `play`, `search`, `bell`, `terminal`, `command`, `sessions`, `claude` or `alert`.
 `view` picks, by id, the view a panel shows until another is picked in its header, for a type that offers several, such as a list of files flat or as a tree; an edit of it shows from the panel's next run, and a pick in the header is kept on this machine instead.
-The session list offers every view that is on by its id, such as `everything`, `recent` or one of your own, picked from its view menu under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
+The session list offers its views by their ids, such as `everything`, `recent` or one of your own, picked from its view menu under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
 A panel that cannot run wears `alert` whatever it names, so a broken one stands out on a strip of icons too.
 
 ## The panel types
 
 - `sessions` is the sidebar and `claude` is the terminal area with its tabs.
+  The sidebar's `views` lists the ids of the views its view menu offers, in that order, such as `{ "id": "sessions", "type": "sessions", "options": { "views": ["now", "everything", "review"] } }`; without it, it offers every view, the app's first and then yours by id, and what is wrong with it, such as an id no view has, is greyed in that menu with why, and said on its group's note line too.
   Each belongs in the file exactly once: one left out is added back, and a second copy says where the first one is, so no file can leave you without the terminal.
 - `editor` is where the Editor docks beside the terminal, taking no room while it is not docked or nothing is open in it; see [The Editor](#the-editor) below.
   It belongs in the file at most once: one left out is added as a column right after the one holding the terminal area, and `"hidden": true` on its entry means it never docks, opening only as a drawer.
@@ -81,7 +82,7 @@ A panel that cannot run wears `alert` whatever it names, so a broken one stands 
 - `explorer` shows what changed in the checkout it looks in, which it finds as a `command` panel finds its folder, and takes a `cwd` the same way; see [The Explorer](#the-explorer) below.
 - `session-view` shows a view of your sessions as the session list's own rows, named by its id in `show`; `"show": "now"` is Now, see [Now](sessions.md#now), and a view of your own is shown by its id the same way.
   Place as many as you like: `{ "id": "now", "type": "session-view", "options": { "show": "now" } }`.
-  An id no view has, or one switched off, is said in the panel.
+  An id no view has is said in the panel.
 - A folder under `panel-types/` in the config folder is a type of your own, named after the folder; see [Panel types of your own](#panel-types-of-your-own) below.
 
 This one puts a shell in a drawer under the terminal area and two commands behind icons on the right, and lets the sidebar, the drawer and the right side fold:

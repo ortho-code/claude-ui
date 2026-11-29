@@ -93,19 +93,19 @@ export class SessionViewPanel implements MountedPanel {
   private said = '';
 
   /**
-   * The view `show` names, while it is in force and on: one without sections as a single section of its rows under no heading.
-   * None, and its problem said on the panel, while no view in force has that id, or it is switched off; none and nothing said before main has told the views.
+   * The view `show` names, while it is in force: one without sections as a single section of its rows under no heading.
+   * None, and its problem said on the panel, while no view in force has that id; none and nothing said before main has told the views.
    */
   private shown(views: readonly ViewDef[]): { view: SectionedView; flat: boolean } | null {
     const id = showOf(this.slot);
-    const found = views.find((one) => one.id === id && one.enabled);
-    const problem = views.length > 0 && found === undefined ? `No view has the id "${id}", or it is switched off: Settings → Sessions lists the views.` : '';
+    const found = views.find((one) => one.id === id);
+    const problem = views.length > 0 && found === undefined ? `No view has the id "${id}": Settings → Sessions lists the views.` : '';
     if (problem !== this.said) this.host.setProblems(problem === '' ? [] : [problem]);
     this.said = problem;
     if (found === undefined) return null;
     if (found.sections !== undefined) return { view: found, flat: false };
-    const { id: viewId, name, query, order, enabled, sort } = found;
-    return { view: { id: viewId, name, query, order, enabled, sections: [{ id: viewId, name, query: '', sort, lines: 'time' }] }, flat: true };
+    const { id: viewId, name, query, sort } = found;
+    return { view: { id: viewId, name, query, sections: [{ id: viewId, name, query: '', sort, lines: 'time' }] }, flat: true };
   }
 
   /** The view's sections as drawn, in the scope `current` names; a view without sections its one section of rows under no heading. */

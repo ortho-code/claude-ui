@@ -254,7 +254,7 @@ export function settingsView(
     problems.set('views', changedViews.problems.join('; '));
   }
   const shippedInForce = bundledViews === null ? null : changedViews === null || changedViews.problems.length > 0 ? [...bundledViews] : changedViews.views;
-  // Yours are read by the same fields and take their place among the shipped ones by their order; without the shipped ones none can be told apart from them, so none is used.
+  // Yours are read by the same fields and come after the shipped ones, by id; without the shipped ones none can be told apart from them, so none is used.
   const withYours = shippedInForce === null || yours === null ? null : withYourViews(shippedInForce, yours.files, yours.unread, coreFields(registry ?? NO_NEEDS_YOU_TYPES));
   const viewsInForce = withYours?.views ?? shippedInForce;
   const defaults = defaultSettings();

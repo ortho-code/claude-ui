@@ -175,7 +175,7 @@ const showing = (show: string): ReturnType<typeof withLayout> =>
       ],
     },
   });
-const pinnedView = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity', order: 60 };
+const pinnedView = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
 
 test('a panel shows a view of yours by its id, one without sections as its rows under no heading', async ({ app, page }) => {
   await boot(app, { ...showing('pinned'), sessions: [asking, asideHere, askingThere, quiet], pinned: [quiet.id], yourViews: [{ name: 'pinned.jsonc', json: pinnedView }] });

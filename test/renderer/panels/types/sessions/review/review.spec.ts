@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { PrStatus, SessionPr } from '../../../../../../src/shared/types';
 import { HOME, PROJECT, session, settingsFileWith } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
-import { pickView, row, toastButton, viewMenu } from '../../../../support/window';
+import { pickView, row, toastButton } from '../../../../support/window';
 
 // The Review view (docs/architecture/session-list.md § The review), picked from the view menu: two sections, Ready to finish (every linked PR merged or closed) and Untouched 30+ days, of the sessions without a tab, not finished, not set aside and not kept, each section's heading saying why its rows are there.
 const DAY = 86_400_000;
@@ -61,12 +61,6 @@ test('views in settings.json changes its sections by their id, the other section
   await expect(setNames(page)).toHaveText(['Ready to finish', 'Untouched 4+ days']);
   await expect(setRows(page, 'Ready to finish')).toHaveText([ready.title]);
   await expect(setRows(page, 'Untouched 4+ days')).toHaveText([old.title, open.title]);
-});
-
-test('with the Review view switched off the view menu does not offer it', async ({ app, page }) => {
-  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { views: { review: { enabled: false } } }) });
-  await viewMenu(page).click();
-  await expect(page.locator('.kebab-menu button.menu-row', { hasText: /^Review$/ })).toHaveCount(0);
 });
 
 test('its sections show each row as it reads anywhere in the list, and what is typed narrows them, as in any view', async ({ app, page }) => {

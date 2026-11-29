@@ -72,7 +72,7 @@ function repaintDots(ids: Set<string>, view: StatusView & View<'tabs' | 'finishe
  * A status, the work behind one, a mark read, a needs-you mark or a set-aside mark, which can mute it, changed, or the strength order or the categories that place a reason in it: repaint the rows' dots that differ from what they were last painted from (`before`).
  * Not the list: it paints every dot it draws itself, and this is what keeps them current between its renders.
  */
-function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filter' | 'views' | 'listView'>, before: StatusView): void {
+function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filter' | 'views' | 'listView' | 'listedViews'>, before: StatusView): void {
   const changed = statusChanges(before, view);
   // A query that asks what claude is doing, or what needs you, can take a row in or out with any of these.
   if (changed.size > 0 && queryReads(view).statuses) renderList(store.get());
@@ -80,7 +80,7 @@ function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filte
 }
 
 /** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, a keep stamp, what is ticked shown or put away, and the settings, which say whether GitHub is asked. */
-const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'listView', 'kept', 'showingTicked', 'settings', 'views'] as const;
+const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'kept', 'showingTicked', 'settings', 'views'] as const;
 /** The tabs, which have a watcher of their own (`listFollowsTabs`), since most of a tab's changes move only the rows' marks. */
 const LIST_TABS = ['tabs', 'activeTab'] as const;
 /**
@@ -97,8 +97,8 @@ type RowSlice = (typeof ROW_SLICES)[number];
 export function watchList(): void {
   store.watch(LIST_TOLD, listChanged, { reads: [...LIST_TABS, ...LIST_QUIET] });
   store.watch(LIST_TABS, listFollowsTabs, { reads: [...LIST_TOLD, ...LIST_QUIET] });
-  store.watch(STATUS_SLICES, dotsFollowStatuses, { reads: ['tabs', 'finished', 'filter', 'views', 'listView'] });
-  store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'listView', 'views'] });
+  store.watch(STATUS_SLICES, dotsFollowStatuses, { reads: ['tabs', 'finished', 'filter', 'views', 'listView', 'listedViews'] });
+  store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'listView', 'listedViews', 'views'] });
   // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do.
   // A new search or another view picked keeps it and its ticks: a ticked row the list no longer draws stays ticked, and nothing acts on it meanwhile; the list's draw shows the bar again over its new rows.
   store.watch(['bulk', 'tabs'], showBulk, { reads: ['sessions', 'pendingDeletes', 'showingTicked', 'activeProject', 'projectNames', 'finished'] });
