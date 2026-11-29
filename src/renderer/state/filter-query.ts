@@ -1,9 +1,8 @@
 import type { SessionSummary } from '../../shared/types';
 import { matches } from '../../shared/query/evaluate';
 import { parseQuery, type Problem, type Query } from '../../shared/query/parse';
-import { inView } from '../rules/session-filter';
-import { entityKey } from '../rules/sessions';
 import type { View } from './app';
+import { listViewOf } from './list-view';
 import { queryFacts, queryFields, type QueryView } from './query-facts';
 
 /** A query no session meets: what is in force while the field does not read and nothing read before it. */
@@ -49,12 +48,13 @@ export function forgetLastQuery(): void {
   lastGood = undefined;
 }
 
-/** Whether each session passes the filter: in the set the finished switch shows, and meeting the query in force; the facts are made once for the whole pass. */
-export function passesFilter(view: QueryView & View<'filter' | 'needsYouTypes'>): (session: SessionSummary) => boolean {
+/** Whether each session meets the query typed in the field, the one in force; the facts are made once for the whole pass, and every session meets an empty field. */
+export function passesQuery(view: QueryView & View<'filter' | 'needsYouTypes'>): (session: SessionSummary) => boolean {
   const { inForce } = filterQuery(view);
+  if (inForce === null) return () => true;
   const fields = queryFields(view);
-  const facts = inForce === null ? null : queryFacts(view);
-  return (session) => inView(entityKey(session), view.filter.finished, view.finished, view.pendingDeletes) && (inForce === null || facts === null || matches(session, inForce, fields, facts));
+  const facts = queryFacts(view);
+  return (session) => matches(session, inForce, fields, facts);
 }
 
 /** Which of the slices the list is not told of a query reads, so the list draws again when one of them changes: the tabs, the tabs that run claude, and claude's statuses with the needs-you reasons and read marks. */
@@ -64,9 +64,12 @@ export interface QueryReads {
   statuses: boolean;
 }
 
-/** What the query in force reads beyond the slices that draw the list on their own (`QueryReads`). */
-export function queryReads(view: View<'filter' | 'needsYouTypes'>): QueryReads {
-  const terms = filterQuery(view).inForce?.parts.flat() ?? [];
+/** What the list's queries read beyond the slices that draw the list on their own (`QueryReads`): the one typed, and the view on show's own and its sections'. */
+export function queryReads(view: View<'filter' | 'needsYouTypes' | 'views' | 'listView' | 'listedViews'>): QueryReads {
+  const shown = listViewOf(view);
+  const fields = queryFields(view);
+  const own = shown === null ? [] : [shown.query, ...(shown.sections ?? []).map((section) => section.query)].flatMap((text) => parseQuery(text, fields.fields).parts.flat());
+  const terms = [...(filterQuery(view).inForce?.parts.flat() ?? []), ...own];
   const isOne = (...values: string[]): boolean => terms.some((term) => term.field === 'is' && term.values.some((value) => values.includes(value.toLowerCase())));
-  return { tabs: isOne('working', 'unfinished'), running: isOne('running'), statuses: isOne('asking') || terms.some((term) => term.field === 'status' || term.field === 'needs') };
+  return { tabs: isOne('working'), running: isOne('running'), statuses: isOne('asking') || terms.some((term) => term.field === 'status' || term.field === 'needs') };
 }

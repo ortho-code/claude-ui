@@ -86,7 +86,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   let terminals = 0;
   /** How many reads of settings.json main has made, which numbers each, as main's `readSettings` does. */
   let settingsReads = 0;
-  const readSettings = (): SettingsView => settingsView(fixture.settings, ++settingsReads, fixture.bundledNeedsYou);
+  const readSettings = (): SettingsView => settingsView(fixture.settings, ++settingsReads, fixture.bundledNeedsYou, fixture.bundledViews, { files: fixture.yourViews, unread: [] });
   /** A pty started, claude's or a shell's, or main's refusal of one in a folder that is not there (`refuseMissing`, src/main/pty/terminal.ts), which it makes before anything is spawned. */
   const start = (cwd: string): Promise<number> => (onDisk(cwd) === 'missing' ? Promise.reject(new Error(`MISSING_CWD:${cwd}`)) : answer(++terminals));
   /** The generation of every fixture transcript's one read: main numbers each read from the start, and the window only ever compares it with the one it holds. */
@@ -158,6 +158,9 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     // Main's read of the settings, which applies `needsYou` to what the app ships.
     getNeedsYouTypes: () => answer(readSettings().needsYouRegistry ?? NO_NEEDS_YOU_TYPES),
     onNeedsYouTypes: on('onNeedsYouTypes'),
+    // Main's read of the settings, which applies `views` to what the app ships.
+    getViews: () => answer(readSettings().viewsInForce ?? []),
+    onViews: on('onViews'),
     settleNeedsYouTypes: (types) => {
       Object.assign(fixture, settledTypes(fixture, types, Date.now()));
     },
@@ -200,7 +203,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     unkeep: (ids) => {
       fixture.kept = unkept(fixture.kept, ids);
     },
-    recordReview: sent,
     linkSessionPr: (id, url) => {
       fixture.prLinks = withPrLink(fixture.prLinks, id, url);
     },
@@ -357,10 +359,10 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     // The repositories inside a folder are the fixture's, by the folder; one left out holds none, as a folder holds in most checkouts.
     nestedRepositories: (dir) => answer(fixture.nested[dir] ?? []),
     // A file's diff is the fixture's, by root and path; one left out has no changes, as git says of a file that matches its base.
-    diffFile: (root, _against, path) => answer(Object.hasOwn(fixture.fileDiffs, root) && Object.hasOwn(fixture.fileDiffs[root], path) ? fixture.fileDiffs[root][path] : { path, hunks: [], binary: false, lines: null }),
+    diffFile: (root, _against, path) => answer(Object.hasOwn(fixture.fileDiffs, root) && Object.hasOwn(fixture.fileDiffs[root], path) ? fixture.fileDiffs[root][path] : { path, hunks: [], binary: false, mode: null, lines: null }),
     // A file's changes since a session first changed it are the fixture's, by session and path; one left out is a file the session never changed, shown as it is.
     sessionFileDiff: (session, path) =>
-      answer(Object.hasOwn(fixture.sessionFiles, session) && Object.hasOwn(fixture.sessionFiles[session], path) ? fixture.sessionFiles[session][path] : { path, hunks: [], binary: false, lines: null, start: 'unwritten' as const, gone: false }),
+      answer(Object.hasOwn(fixture.sessionFiles, session) && Object.hasOwn(fixture.sessionFiles[session], path) ? fixture.sessionFiles[session][path] : { path, hunks: [], binary: false, mode: null, lines: null, start: 'unwritten' as const, gone: false, identical: false }),
     // A path a terminal prints names a file when the fixture has it on disk, read as main reads it: from the folder, or from home for `~/`.
     resolvePaths: (dir, candidates) =>
       answer(

@@ -53,5 +53,5 @@ A mistake in the file is named in Settings: a value that is not used under its s
 ## Files the app keeps
 
 - A log file per launch and day, so a problem in an installed build can be looked at afterwards; a launch that crashed keeps its log for longer, and [Install a build](../../README.md#install-a-build) says where the logs are.
-- A usage record, `usage.log` beside the app's own data, noting each time sessions are finished, set aside or kept, each opening and ending of the review, and each needs-you mark and what settled it, so how the app is used can be counted over weeks.
+- A usage record, `usage.log` beside the app's own data, noting each time sessions are finished, set aside or kept, and each needs-you mark and what settled it, so how the app is used can be counted over weeks.
   It holds moments, session ids, types and counts, never a title, a prompt or a note, stays on this machine, and keeps a year.

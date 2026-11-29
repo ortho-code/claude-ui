@@ -5,6 +5,7 @@ import { build } from 'esbuild';
 import type { ClaudeUiApi, DetachedFile, SessionSummary, UiState } from '../../../src/shared/types';
 import { defaultFixture, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { bundledNeedsYou } from './needs-you';
+import { bundledViews } from './views';
 
 /** The window as it ships: `npm run build`'s output, which `npm run test:renderer` builds first. */
 const DIST = path.resolve(__dirname, '../../../dist/renderer');
@@ -62,7 +63,7 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     await page.route(`${ORIGIN}/**`, serve);
 
     const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
-      await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: bundledNeedsYou(), ...overrides });
+      await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: bundledNeedsYou(), bundledViews: bundledViews(), ...overrides });
       await page.addInitScript({ content: installScript });
       await page.goto(`${ORIGIN}/${html}`);
     };

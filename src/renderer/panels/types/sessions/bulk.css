@@ -63,6 +63,18 @@
 }
 
 #bulk-line .bulk-count {
-  flex: 1;
   color: var(--muted);
+}
+
+/* What is ticked but not on show sits after the count, Done still at the line's end. */
+#bulk-line #bulk-done {
+  margin-left: auto;
+}
+
+/* While the list shows what is ticked, the filter is set aside: that is not a filter, and the filter comes back as it was afterwards. */
+#sidebar.filter-aside #query-row,
+#sidebar.filter-aside #query-problems,
+#sidebar.filter-aside #filter-status,
+#sidebar.filter-aside #collapse-toggle {
+  display: none;
 }

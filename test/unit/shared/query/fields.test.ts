@@ -35,10 +35,9 @@ describe('is:', () => {
     expect(found('is:sibling', {}, [session({ id: 'a', isSibling: true }), b])).toEqual(['a']);
   });
 
-  it('holds unfinished for a session with no tab, not finished and not on its way to the trash', () => {
-    const c = session({ id: 'c' });
-    const d = session({ id: 'd' });
-    expect(found('is:unfinished', { tabbed: only('a'), finished: only('b'), deleting: only('c') }, [a, b, c, d])).toEqual(['d']);
+  it('holds finished for a finished session, with a tab or without', () => {
+    expect(found('is:finished', { tabbed: only('a'), finished: only('b') })).toEqual(['b']);
+    expect(found('-is:working -is:finished', { tabbed: only('a'), finished: only('b') }, [a, b, session({ id: 'c' })])).toEqual(['c']);
   });
 
   it('holds ready-to-finish where every PR linked is merged or closed, and none where one is open, unknown or none is linked', () => {

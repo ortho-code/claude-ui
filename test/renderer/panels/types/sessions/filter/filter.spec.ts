@@ -29,7 +29,7 @@ test('the filter button opens the filters beside the list, each facet named and 
   await expect(card).toBeVisible();
   await expect(page.locator('#filter-toggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(card.locator('.facet-name')).toHaveText(['Lifecycle', 'Links', 'Relations', 'Marks', 'Place', 'Last active']);
-  await expect(card.locator('.facet-pills > .pill')).toHaveText(['Working', 'Running', 'Set aside', 'Finished', 'PR', 'Siblings', 'Pinned', 'Noted', 'Worktree', 'Folder gone']);
+  await expect(card.locator('.facet-pills > .pill')).toHaveText(['Working', 'Running', 'Set aside', 'PR', 'Siblings', 'Pinned', 'Noted', 'Worktree', 'Folder gone']);
   const list = await page.locator('#sidebar').evaluate((el) => (el.closest('.panel-group') ?? el).getBoundingClientRect().right);
   expect(await card.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(list);
   expect(await page.locator('#sessions').boundingBox()).toEqual(before);
@@ -102,18 +102,6 @@ test('the query is saved as it is set, and whether the pills are open is not', a
   await page.locator('#pinned-filter').click();
   await expect.poll(async () => (await app.saved())?.query).toBe('parser is:pinned');
   expect(Object.keys((await app.saved()) ?? {})).not.toContain('filterPanelOpen');
-});
-
-test('the finished switch, which the field does not show, is said by the count and the funnel once the pills shut', async ({ app, page }) => {
-  await app.boot({ ...fixture, finished: { [docs.id]: 1, [tests.id]: 2 } });
-  await page.locator('#filter-toggle').click();
-  await page.locator('#finished-filter').click();
-  await page.locator('#filter-toggle').click();
-  await expect(page.locator('#filters-card')).toBeHidden();
-  await expect(page.locator('#search')).toHaveValue('');
-  await expect(titles(page)).toHaveText([docs.title, tests.title]);
-  await expect(page.locator('#filter-count')).toHaveText('Showing 2 of 2 finished');
-  await expect(page.locator('#filter-toggle')).toHaveClass(/\bactive\b/);
 });
 
 test('a filter left on comes back on at launch, in the field, with the pills shut', async ({ app, page }) => {

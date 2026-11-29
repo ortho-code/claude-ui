@@ -21,6 +21,10 @@ describe('SORTS', () => {
   it('activity compares moments, not text, so an offset reads as the time it is', () => {
     expect([at('offset', '2026-09-30T09:30:00.000+02:00'), at('utc', '2026-09-30T08:00:00.000Z')].sort(SORTS.activity).map((s) => s.id)).toEqual(['utc', 'offset']);
   });
+
+  it('activity puts a time it cannot read last', () => {
+    expect([at('unreadable', 'not a time'), at('read', '2026-09-30T08:00:00.000Z')].sort(SORTS.activity).map((s) => s.id)).toEqual(['read', 'unreadable']);
+  });
 });
 
 const reason = (at: number): NeedsYou => ({ type: 'app.reminder', at });

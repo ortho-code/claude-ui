@@ -125,7 +125,7 @@ The row's mark, two pages in the waiting ink (`superseded-mark.ts`), says when e
 Everything the app knows that Claude Code doesn't — pins, finished sessions, open tabs, per-project display names, custom groups, the window's geometry, the sidebar's view state and where the layout was left — lives in a `meta.json` under the app's own user-data directory.
 
 The finished sessions are kept in `meta.json` under `finished`, by session id with when each was finished.
-A file an older build wrote holds them as `archived`, which is read into `finished` and dropped at the next write, and `ui.filters.archived` the same way into `ui.filters.finished` ([decided 2026-11-05](../decisions/0169-finished-sessions-are-kept-under-finished.md)).
+A file an older build wrote holds them as `archived`, which is read into `finished` and dropped at the next write ([decided 2026-11-05](../decisions/0169-finished-sessions-are-kept-under-finished.md)).
 A build from before then reads none of them from a file this one wrote, so going back a build means restoring `meta.json.<version>.bak`, the copy the first write of a new version keeps of the file as the outgoing build left it (`main/files/backup.ts`).
 An older build keeps the `finished` it does not know and writes its own `archived` beside it, and the newer build then reads `finished` first, so what was finished in the older build is lost on coming back unless the copy was restored; two builds of the same version take no such copy.
 

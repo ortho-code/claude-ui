@@ -3,6 +3,7 @@ import { promises as fs, mkdirSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { readJsonc } from '../../../../src/main/config/jsonc';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { bundledViews } from '../../../renderer/support/views';
 
 // A real folder, so settings.json, the old settings.local.json and meta.json are read from disk as main reads them.
 const { dataDir, logged } = vi.hoisted(() => {
@@ -32,7 +33,7 @@ const jsonc = async (file: string): Promise<unknown> => {
   const read = readJsonc(await fs.readFile(file, 'utf8'));
   return read.ok ? read.json : read.error;
 };
-const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, approvals: {}, unavailableItems: 'hide' };
+const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, approvals: {}, unavailableItems: 'hide' };
 const text = (file: string): Promise<string> => fs.readFile(file, 'utf8');
 const gone = (file: string): Promise<void> => expect(fs.access(file)).rejects.toThrow();
 const moves = async (): Promise<unknown> => ((await json(metaFile)) as { moved: unknown }).moved;
@@ -49,6 +50,7 @@ const launch = async (): Promise<typeof import('../../../../src/main/config/sett
   settings.registerSettings(
     () => null,
     () => Promise.resolve(bundledNeedsYou()),
+    () => Promise.resolve(bundledViews()),
   );
   return settings;
 };
@@ -220,6 +222,8 @@ describe('a new settings.json', () => {
         '  "unavailableItems": "hide",',
         '  // What you change of the needs-you categories and types the app ships, by id, such as "pr.merged": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a PR\'s type its "roles", of "own", "reviewing" and "other"',
         '  "needsYou": {},',
+        '  // What you change of the views the app ships, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
+        '  "views": {},',
         '  // How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
         '  "approvals": {}',
         '}',
@@ -379,6 +383,7 @@ describe('telling the window', () => {
     settings.registerSettings(
       () => window as never,
       () => Promise.resolve(bundledNeedsYou()),
+      () => Promise.resolve(bundledViews()),
     );
     try {
       await settings.readSettings();
@@ -387,6 +392,27 @@ describe('telling the window', () => {
       expect(sent.filter(([channel]) => channel === 'settings:changed')).toEqual([]);
       writeFileSync(settingsFile, '{ "launchFlags": "--mine" }\n');
       await vi.waitFor(() => expect(sent.filter(([channel]) => channel === 'settings:changed')).toHaveLength(1), { timeout: 3000 });
+    } finally {
+      stop();
+    }
+  });
+
+  it('pushes the views in force when a view file of yours is added to views/', async () => {
+    vi.resetModules();
+    const config = await import('../../../../src/main/config/config');
+    const settings = await import('../../../../src/main/config/settings');
+    const sent: [string, unknown][] = [];
+    const window = { isDestroyed: () => false, webContents: { send: (channel: string, payload: unknown) => sent.push([channel, payload]) } };
+    const stop = config.registerConfig(() => window as never);
+    settings.registerSettings(
+      () => window as never,
+      () => Promise.resolve(bundledNeedsYou()),
+      () => Promise.resolve(bundledViews()),
+    );
+    try {
+      await settings.readSettings();
+      writeFileSync(path.join(configRoot, 'views', 'pinned.jsonc'), '{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity" }\n');
+      await vi.waitFor(() => expect(sent.filter(([channel]) => channel === 'views:changed').map(([, views]) => (views as { id: string }[]).at(-1)?.id)).toEqual(['pinned']), { timeout: 3000 });
     } finally {
       stop();
     }

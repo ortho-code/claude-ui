@@ -58,7 +58,7 @@ While such a library moves the elements itself, the surface does not draw: durin
 
 **A time that says how long ago is drawn on a clock, not by its surface** ([decided 2026-10-22](../decisions/0104-relative-times-on-a-clock.md)).
 "5 min ago" goes out of date while nothing in the store moves, so a surface that draws only when the store tells it, or never again, as the history keeps each exchange it has drawn, leaves it frozen; the session list's rows did, until something else redrew the list.
-So such an element is handed to `showMoment` (`moments.ts`) with its words and its moment, and drawn again every minute while it is in the page, a minute being the finest step `relativeTime` takes past "just now": a session row's time, the finished view's, and an exchange's in the history.
+So such an element is handed to `showMoment` (`moments.ts`) with its words and its moment, and drawn again every minute while it is in the page, a minute being the finest step `relativeTime` takes past "just now": a session row's time, a finished session's, and an exchange's in the history.
 What it says is asked for again at each tick rather than kept: a row asks of the newest listing, which the store keeps even when its equality told nobody ([§ The store](processes.md#the-store)), so a session claude is writing to moves its row's time without the list redrawing for it, and `AFFECTS_ROW.lastActivity` stays `false`.
 Each carries its moment in full as its tooltip where the moment is known, led by what the moment is, "Last active: Tue 3 Nov, 09:00", "Finished: …" or "Sent: …", in the one format every moment takes ([§ The language](window.md#the-language)).
 A session row carries it on the whole row instead, inside a tooltip that says what the row shows (`rowTooltip`, `sessions/describe.ts`): its name, why it cannot start, its line in full, each state its dot says, its set-aside mark and worktree, its moment and when it was last active where that is another, each PR as its list names it with its date where GitHub gave one, and its whole note, while its scheduled tasks and its siblings stay on their own marks' tooltips; the row's title and time carry no tooltip of their own, while a button or mark with one keeps it, the dot only while it has a state to report, since the tooltip shown is the nearest ([decided 2026-11-12](../decisions/0217-a-session-rows-tooltip-says-everything-it-shows.md)).
@@ -67,10 +67,10 @@ A copy of a tick took 1–2 ms over 519 rows in headless Chromium, about 45 of t
 A menu is written when it opens and is not on the clock, so an open kebab menu's times follow the store, as said above of an open kebab menu.
 
 **The session list's order catches up on the same clock, and never under the pointer.**
-The list orders a section's rows, and the review its sets' rows, by last activity, which on its own tells the list nothing, for the reason above.
+The list orders a section's rows by last activity, which on its own tells the list nothing, for the reason above.
 Each minute's tick (`onMinute`, `moments.ts`) compares the keys the list would draw now, from the one function every draw takes them from (`listShape`, `sessions/list.ts`), with the keys of the rows the last draw left on screen, and draws the list again where they differ ([decided 2026-11-04](../decisions/0158-list-order-catches-up-each-minute.md)).
 It holds while the pointer is over the list, the focus is in it, or a menu opened from it is up, found by the mark its trigger wears (`.menu-open`), since the menu sits on the page's body; the next tick tries again, so nothing waits on the pointer leaving.
-The same look covers an open review, which gains or loses a session as it crosses its days.
+The same look covers a view whose sections gain or lose a session as it crosses their days, such as Review.
 
 **A module's stylesheet sits beside it, and the module imports it.**
 esbuild bundles every stylesheet a module imports into one `renderer.css`, in import order, each file once, so `index.html` links only that: `xterm.css` and `air-datepicker.css` are imports of the modules that use them too.
@@ -123,7 +123,7 @@ Documented exceptions: the note mark (inline inside a 12px text line) and the 9p
 The split buttons on the project and group headings are two halves acting as one button, so they need to look like one object before you touch them; outlining them only on hover makes the pair read as two loose icons that suddenly acquire a box.
 A single icon needs no such help, and bordering each would put two more boxes on every row and heading.
 
-**A session row's trailing controls sit 4px apart** — its pin and kebab, or its Unfinished button, delete and kebab in the finished view — so the pins line up down the list, not just the kebabs.
+**A session row's trailing controls sit 4px apart** — its pin and kebab, or its Unfinished button, delete and kebab on a finished session's row — so the pins line up down the list, not just the kebabs.
 Tight rather than roomy because every pixel there is width the session title loses; the controls' own padding keeps their ink well clear.
 The row's gap is 8, so one rule, `.pair-end` in `base.css`, works the offset out from the row's own `--row-gap`.
 A heading's kebab sits 8px after its new-session button instead, since that button wears a border and the kebab's narrow dots crowded it at 4px, so on a group heading the split button's right edge sits 4px left of the pins below it, where it lined up with them (`headings.css`).
@@ -190,7 +190,7 @@ A row that turns out taller moves everything below it once it is drawn, a few fr
 
 **A row out of sight is brought up to date when it comes into sight** ([decided 2026-11-19](../decisions/0238-a-row-out-of-sight-is-updated-when-it-comes-into-sight.md)).
 The browser says when a row goes out of sight and comes back (`contentvisibilityautostatechange`); a draw that would bring a row out of sight up to date owes it the update instead, made in full from the store as it then is once the row comes into sight, and the minute's clock leaves its time as it is until then (`followSight`, `rows.ts`; `showMoment`'s `outOfSight`, `moments.ts`).
-A row the browser has said nothing of yet counts as in sight, so a new row is drawn at once, and a row drawn flat, in Recent or the review, is always brought up to date.
+A row the browser has said nothing of yet counts as in sight, so a new row is drawn at once, and a row drawn flat, in Recent or a view's sections, is always brought up to date.
 
 **Rows a draw brings back go on the page a batch a frame, from the top** ([decided 2026-11-19](../decisions/0239-rows-a-draw-brings-back-go-on-the-page-a-batch-a-frame.md)).
 A draw puts at most 60 rows that are not on the page yet into it, in the list's order, and the rest 60 a frame after it; a newer draw drops what an older one left (`placing.ts`).
@@ -245,10 +245,10 @@ Only two are `false`, each with its reason written beside it — `lastActivity`,
 `lastActivity` had once been marked as drawn by nothing, and every row's time stayed what it was at the list's last redraw.
 The general rule this stands for: **where stale is worse than an extra rebuild, make the exhaustive case the one the compiler enforces**, rather than trusting a list to be complete.
 
-The same line decides, row by row, which rows a redraw brings up to date: a row on the page is left as it is when its session's line and last activity, and whether the finished view is on, are what it was drawn for, and nothing else it draws from has changed since (`updateRow`, `rows.ts`), so a key in the search costs the rows it changes rather than all of them.
+The same line decides, row by row, which rows a redraw brings up to date: a row on the page is left as it is when its session's line and last activity, and whether its session is finished, are what it was drawn for, and nothing else it draws from has changed since (`updateRow`, `rows.ts`), so a key in the search costs the rows it changes rather than all of them.
 What else a row draws from is one list, `ROW_SLICES`, and the type of what a row may read is made from it, so a row that reads a slice the list leaves out does not compile; each draw compares those slices with what the last one read, by the store's own equality (`store.same`), and counts a change for every row when one moved (`rowsFollow`, `list.ts`).
 That comparison is with the last draw rather than with `before`, because the statuses and the other slices the list is not told of change between draws.
-A row drawn flat, in Recent or the review, is always brought up to date, since where it sits leads its line and is not in the count.
+A row drawn flat, in Recent or a view's sections, is always brought up to date, since where it sits leads its line and is not in the count.
 
 **Two surfaces can disagree about the same list, because only one of them re-rendered.**
 The session list is assigned before that signature check decides whether to draw, so a transcript merely growing updates the data and skips the render.

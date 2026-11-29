@@ -1,6 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-import { readJsonc } from '../../../src/main/config/jsonc';
+import { bundledFiles } from './bundled';
 import { needsYouRegistry, type NeedsYouChange, type NeedsYouRegistry } from '../../../src/shared/status/needs-you';
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import { settingsFileWith } from './fixture';
@@ -10,16 +8,7 @@ import { settingsFileWith } from './fixture';
  * Read here, on the side of the checks, since the stand-in for main runs in the page and has no files.
  */
 export function bundledNeedsYou(): NeedsYouRegistry {
-  const dir = path.resolve(__dirname, '../../../bundled/needs-you');
-  const files = readdirSync(dir)
-    .filter((name) => name.endsWith('.jsonc'))
-    .sort()
-    .map((name) => {
-      const read = readJsonc(readFileSync(path.join(dir, name), 'utf8'));
-      if (!read.ok) throw new Error(`${name}: ${read.error}`);
-      return { name, json: read.json };
-    });
-  const { registry, problems } = needsYouRegistry(files);
+  const { registry, problems } = needsYouRegistry(bundledFiles('needs-you'));
   if (problems.length > 0) throw new Error(problems.join('\n'));
   return registry;
 }

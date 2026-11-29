@@ -2,6 +2,7 @@ import { defaultUi } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { PanelData } from '../../shared/panels';
 import type { SettingsView } from '../../shared/config/settings';
+import type { ViewDef } from '../../shared/views/view';
 import type { EditorUi, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrStatusRead, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
 import { NO_PR_STATUS } from '../status/pr-status';
@@ -41,7 +42,7 @@ export interface AppState {
   switchedModel: ReadonlyMap<string, string>;
   /** Pinned sessions, by entity key: floated to the top of their section in the list. */
   pinned: ReadonlySet<string>;
-  /** Finished sessions, by entity key -> when they were finished (epoch ms): out of the normal view, and all the finished view holds. */
+  /** Finished sessions, by entity key -> when they were finished (epoch ms); `is:finished` asks about them. */
   finished: ReadonlyMap<string, number>;
   /** Entity key -> its note; a session without one is absent, since a blank note deletes it. */
   notes: ReadonlyMap<string, string>;
@@ -52,6 +53,8 @@ export interface AppState {
   needsYou: ReadonlyMap<string, readonly NeedsYou[]>;
   /** The needs-you categories and types the app ships, as main read them; none until it has answered. */
   needsYouTypes: NeedsYouRegistry;
+  /** The views in force: the ones the app ships, with `views` in settings.json applied, as main read them; none until it has answered. */
+  views: readonly ViewDef[];
   /**
    * Entity key -> the moment it comes back and since when it was set aside: what main keeps in `meta.json`, kept here by the same rules (`markedSetAside`, `clearedSetAside`, `cameDue`), each change sent to main as it is made.
    * Mutes a needs-you mark it came after (`mutedBySetAside`).
@@ -60,15 +63,12 @@ export interface AppState {
   /** Entity key -> when it was last kept out of the review (epoch ms): what main keeps in `meta.json`, kept here by the same rules (`keptFrom`, `unkept`), each change sent to main as it is made (state/keep.ts). */
   kept: ReadonlyMap<string, number>;
   /**
-   * Whether the session list shows the review (docs/architecture/session-list.md § The review) in place of its projects, in bulk mode; in memory only, so a launch opens the list without it.
-   * Stage 3 of the session-model design widens it into the list's view, of which the review is one.
+   * The id of the view the session list shows (docs/architecture/session-list.md § Views with sections), picked from its view menu.
+   * The sessions panel's view, kept as a panel's picked view is, in the app's file beside the layout, and set here from it at each mount and each pick (sessions/view-menu.ts).
    */
-  reviewing: boolean;
-  /**
-   * How the session list lays its sessions out (docs/architecture/session-list.md § Recent): `grouped` by project and group, or `recent`, flat, last worked on first.
-   * The sessions panel's view, kept as a panel's picked view is, in the app's file beside the layout, and set here from it at each mount and each pick (sessions/arrangement.ts); the review is a moment over it, apart from it.
-   */
-  arrangement: Arrangement;
+  listView: string;
+  /** The ids the sessions panel's `views` option lists, in its order, each once; null without the option, which offers every view in force (sessions/view-menu.ts). */
+  listedViews: readonly string[] | null;
   /** Sessions whose delete is in flight: hidden from the list until that delete resolves, so a concurrent delete's re-read can't briefly resurrect them. */
   pendingDeletes: ReadonlySet<string>;
   /**
@@ -118,6 +118,10 @@ export interface AppState {
    */
   bulk: BulkState | null;
   /**
+   * While selecting several, the sessions the list shows in place of what it holds, by key: those ticked when you asked to see them, a row unticked since staying until you go back (docs/architecture/session-list.md § Selecting several); null otherwise.
+   */
+  showingTicked: ReadonlySet<string> | null;
+  /**
    * What GitHub says of the PRs the sessions link, as last asked of main (panels/types/sessions/pr-status.ts): empty while no PR is linked, and the statuses before with the error when the call itself failed.
    * In memory only, asked again at every launch.
    */
@@ -141,16 +145,16 @@ export interface AppState {
   editorDock: boolean;
   /** Whether the drawer over the terminal area shows the Editor, while it is not docked; in memory only. */
   editorDrawer: boolean;
-  /** A line the Editor is to bring into sight in the tab `key` once it is drawn, as a link with a line number asks; taken by the Editor's view, which then clears it. */
-  editorReveal: { key: string; line: number } | null;
+  /** A file just opened in the Editor, in the tab `key`, to put in sight, with the line to bring into sight once it is drawn where a link with a line number asks one; taken by the Editor's view, which then clears it. */
+  editorAsked: { key: string; line: number | null } | null;
   /** The Editor's part of the view kept for the next launch: docked or not, and how it draws a file's diff. */
   editorUi: EditorUi;
   /** The history's part of the view kept for the next launch: docked beside a running claude or not, and the docked column's width. */
   historyUi: HistoryUi;
 }
 
-/** How the session list lays its sessions out: by project and group, or flat, last worked on first. */
-export type Arrangement = 'grouped' | 'recent';
+/** The view the session list shows where nothing else is picked, or what is picked is not in force: the first the app ships. */
+export const EVERYTHING = 'everything';
 
 /** The list's bulk mode while it is on: the sessions ticked, by key, and the one a Shift+press ticks from, the row last pressed or else the last row bulk mode started with ticked, null when it started with none. */
 export interface BulkState {
@@ -175,13 +179,12 @@ export interface Folds {
   filterGroups: ReadonlySet<string>;
 }
 
-/** The filter, in the shape it is stored in, so the two cannot come apart: the query as typed, and the finished switch beside it. */
-export type FilterState = Pick<UiState, 'query' | 'finished'>;
+/** The filter, in the shape it is stored in, so the two cannot come apart: the query as typed. */
+export type FilterState = Pick<UiState, 'query'>;
 
 /** No filter at all: what a first run has, and what Clear goes back to. */
 export function noFilter(): FilterState {
-  const { query, finished } = defaultUi();
-  return { query, finished };
+  return { query: defaultUi().query };
 }
 
 /** What the start-up read puts back in the store, in its own change beside the listing: the view as it was left. */
@@ -355,10 +358,11 @@ export const store = createStore<AppState>(
     finished: new Map(),
     needsYou: new Map(),
     needsYouTypes: NO_NEEDS_YOU_TYPES,
+    views: [],
     setAside: new Map(),
     kept: new Map(),
-    reviewing: false,
-    arrangement: 'grouped',
+    listView: EVERYTHING,
+    listedViews: null,
     notes: new Map(),
     pendingDeletes: new Set(),
     groupState: { groups: [], groupOf: {} },
@@ -375,13 +379,14 @@ export const store = createStore<AppState>(
     queryHelpOpen: defaultUi().queryHelpOpen,
     tabBarExpanded: defaultUi().tabBarExpanded,
     bulk: null,
+    showingTicked: null,
     prStatus: NO_PR_STATUS,
     prNames: new Map(),
     settings: null,
     editorTabs: new Map(),
     editorDock: false,
     editorDrawer: false,
-    editorReveal: null,
+    editorAsked: null,
     editorUi: defaultUi().editor,
     historyUi: defaultUi().history,
   },

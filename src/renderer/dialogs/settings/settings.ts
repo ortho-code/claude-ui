@@ -6,10 +6,11 @@ import type { Settings } from '../../../shared/types';
 import { element } from '../../ui/dom';
 import { runModal, listen } from '../../ui/modal';
 import { store, type View } from '../../state/app';
+import { keepSaved, keepSettings } from '../../state/saved-settings';
 import { hideToast, showToast } from '../../ui/toast';
-import { panelOf, SECTIONS, settingsDialog, settingsNeedsYouList, showField, showLastSection, showOnlyWhatDiffers, tabOf } from './sections';
+import { panelOf, SECTIONS, settingsDialog, showField, showLastSection, showOnlyWhatDiffers, tabOf } from './sections';
 import { lines, SettingField } from './field';
-import { renderNeedsYouList, renderStrengthList } from './lists';
+import { renderNeedsYouList, renderStrengthList, renderViewsList } from './lists';
 import { renderFolderRows } from './folders';
 import './settings.css';
 
@@ -39,6 +40,7 @@ const settingsNotesList = document.getElementById('settings-notes-list')!;
 const settingsDotsProblems = document.getElementById('settings-dots-problems')!;
 const settingsApprovalsProblems = document.getElementById('settings-approvals-problems')!;
 const settingsNeedsYouProblems = document.getElementById('settings-needs-you-problems')!;
+const settingsViewsProblems = document.getElementById('settings-views-problems')!;
 const settingsStrengthProblems = document.getElementById('settings-strength-problems')!;
 
 const flagsField = new SettingField(
@@ -228,26 +230,30 @@ function showPending(view: SettingsView): void {
 /** A value as settings.json writes it. */
 const written = (value: unknown): string => JSON.stringify(value);
 
-/** Whether `change`, what a save would send, already puts the default in `row`'s place. */
+/** Whether `change`, what a save would send, already puts the default in `row`'s place: for one id of a setting changed by id, that id emptied. */
 function isReset(row: ChangedSetting, change: SettingsChange): boolean {
-  if (row.id !== null) return change.needsYou !== undefined && Object.keys(change.needsYou[row.id] ?? {}).length === 0;
+  if (row.id !== null) {
+    const ids = change[row.key] as Readonly<Record<string, object>> | undefined;
+    return ids !== undefined && Object.keys(ids[row.id] ?? {}).length === 0;
+  }
   const sent = change[row.key];
   return sent !== undefined && sameValue(sent, row.fallback);
 }
 
-/** Put the default in `row`'s place: in its field where it has one, else among `resets`; `needsYou` one id at a time, the others kept. */
+/** Put the default in `row`'s place: in its field where it has one, else among `resets`; a setting changed by id one id at a time, the others kept. */
 function resetRow(row: ChangedSetting, view: SettingsView): void {
   const field = fields.find((one) => one.key === row.key);
   if (field !== undefined) field.resetToDefault();
-  // One id of `needsYou` emptied rather than taken out, so the save edits that entry alone and keeps the comments around it (`fileEdits`).
-  else if (row.id !== null) resets = { ...resets, needsYou: { ...(resets.needsYou ?? view.needsYou.value), [row.id]: {} } };
+  // One id emptied rather than taken out, so the save edits that entry alone and keeps the comments around it (`fileEdits`).
+  else if (row.id !== null) resets = { ...resets, [row.key]: { ...((resets[row.key] ?? view[row.key].value) as Record<string, object>), [row.id]: {} } };
   else resets = { ...resets, [row.key]: row.fallback };
   showPending(view);
 }
 
-/** Where `row`'s Default line goes: its row under Needs you for one id of `needsYou`, else under the setting, by its key. */
+/** Where `row`'s Default line goes: the row of its id for one id of a setting changed by id (`idRow`), where one is drawn, else under the setting, by its key. */
 function defaultHostOf(row: ChangedSetting): HTMLElement {
-  if (row.id !== null) return settingsNeedsYouList.querySelector<HTMLElement>(`[data-needs-you-id="${CSS.escape(row.id)}"] > .settings-default`) ?? document.getElementById('settings-needsYou-default')!;
+  const own = row.id === null ? null : settingsDialog.querySelector<HTMLElement>(`[data-id-of="${row.key}"][data-id="${CSS.escape(row.id)}"] > .settings-default`);
+  if (own) return own;
   return document.getElementById(`settings-${row.key}-default`)!;
 }
 
@@ -289,7 +295,13 @@ function render(view: SettingsView): void {
   lines(settingsNeedsYouProblems, 'dialog-error', view.needsYou.problem === null ? [] : [`What needsYou in ${view.file.name} changes is not used, so every category and type is as the app ships it: ${view.needsYou.problem}`]);
   // Main's read applies `needsYou` to what the app ships; the window's own copy stands in for a view made without it.
   const registry = view.needsYouRegistry ?? store.get().needsYouTypes;
-  renderNeedsYouList(registry, view.needsYouChanges);
+  renderNeedsYouList(registry, view.idChanges.needsYou);
+  lines(settingsViewsProblems, 'dialog-error', [
+    ...(view.views.problem === null ? [] : [`What views in ${view.file.name} changes is not used, so every view is as the app ships it: ${view.views.problem}`]),
+    ...view.yourViews.problems.map((problem) => `Not used, in views/: ${problem}`),
+  ]);
+  // Main's read applies `views` to what the app ships and adds yours; the window's own copy stands in for a view made without them.
+  renderViewsList(view.viewsInForce ?? store.get().views, view.idChanges.views, view.yourViews.ids);
   renderStrengthList(view.strength.value, registry);
   lines(settingsNotesList, 'dialog-error', view.notes);
   settingsNotes.hidden = view.notes.length === 0;
@@ -353,16 +365,15 @@ export async function openSettings(): Promise<void> {
         return;
       }
       const saved = await window.claudeUi.setSettings(change);
-      // Main does not tell the window of a change that is all its own write, so the settings as the save left them are kept here.
-      keepSettings(saved.view);
+      // Main does not tell the window of a change that is all its own write, so the settings as the save left them are kept here, and with a save that went through, what it put in force.
       if (saved.refused !== null) {
+        keepSettings(saved.view);
         render(saved.view);
         settingsSaveError.textContent = saved.refused;
         settingsSaveError.hidden = false;
         return;
       }
-      // Nor of the needs-you categories and types in force a save of `needsYou` changed, so the window takes them from the same answer.
-      if (saved.view.needsYouRegistry !== null) store.set({ needsYouTypes: saved.view.needsYouRegistry });
+      keepSaved(saved.view);
       finish();
     };
     return [
@@ -385,17 +396,6 @@ export async function openSettings(): Promise<void> {
 
 /** The toast a settings file that does not parse put up, so the file being fixed takes down that one and never another. */
 let toasted: string | null = null;
-
-/**
- * Keep `view` in the store, unless the store holds one from a later read of main's (`SettingsView.read`), and say whether it did.
- * A change main tells of is read before it is sent, so it can arrive after a save's answer though read before the save wrote, and must not put the old settings back.
- */
-function keepSettings(view: SettingsView): boolean {
-  const kept = store.get().settings;
-  if (kept !== null && kept.read > view.read) return false;
-  store.set({ settings: view });
-  return true;
-}
 
 /** The settings as they now stand, unless the window has them from a later read already: in the store, and an open Settings drawn again with them. */
 function followSettings(view: SettingsView): void {

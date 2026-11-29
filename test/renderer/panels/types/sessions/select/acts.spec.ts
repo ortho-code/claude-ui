@@ -92,6 +92,24 @@ test("Set aside… with one ticked is the session's own dialog, its line include
   await expect(row(page, c.title).locator('.set-aside-mark')).toBeHidden();
 });
 
+test('an act unticks the sessions it acted on, whether their rows leave or stay, and one called off leaves them ticked', async ({ app, page }) => {
+  await app.boot(fixture);
+  const count = page.locator('#bulk-line .bulk-count');
+  await selectGroup(page, 'Work');
+  await act(page, 'set-aside').click();
+  await page.locator('#set-aside-cancel').click();
+  await expect(count).toHaveText('2 ticked');
+  await act(page, 'move').click();
+  await page.locator('.kebab-menu button.menu-row', { hasText: /^Later on$/ }).click();
+  await expect.poll(() => app.calls('moveSessionsToGroup')).toHaveLength(1);
+  await expect(count).toHaveText('0 ticked');
+  await selectGroup(page, 'Later on');
+  await act(page, 'finish').click();
+  await expect(row(page, a.title)).toHaveCount(0);
+  await expect(count).toHaveText('0 ticked');
+  await expect(page.locator('#bulk-line .bulk-hidden')).toBeHidden();
+});
+
 test('Move to group moves every ticked session in one write, and is unavailable with sessions of two projects ticked', async ({ app, page }) => {
   // All, so the other project's session is in the list too.
   await app.boot({ ...fixture, activeProject: null });
@@ -101,6 +119,7 @@ test('Move to group moves every ticked session in one write, and is unavailable 
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Later on$/ }).click();
   await expect.poll(() => app.calls('moveSessionsToGroup')).toEqual([[[a.id, b.id, c.id], 'g-later']]);
 
+  await row(page, a.title).click();
   await row(page, elsewhere.title).click();
   await expect(act(page, 'move')).toHaveAttribute('data-tooltip', 'The ticked sessions are in more than one project');
   // Unavailable by `aria-disabled`, so the press is forced through to show it does nothing.

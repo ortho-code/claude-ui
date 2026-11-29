@@ -1,6 +1,6 @@
 # Queries
 
-The field at the top of the session list, under Grouped and Recent, searches and filters in one.
+The field at the top of the session list, under the view menu, searches and filters in one, within the view on show.
 Type words to find sessions by what they say, and terms such as `is:pinned` to narrow the list by what they are.
 The funnel at the field's end opens the filters beside the session list, and "Every field and the syntax" at their foot unfolds a card of the same, where pressing a value adds its term to the field.
 
@@ -57,7 +57,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | `is:` | `working` | has a tab |
 | | `running` | runs claude in its tab |
 | | `asking` | asks for you now, as its dot and the switcher's count say it: not marked read, not held back by its set-aside mark |
-| | `unfinished` | has no tab, and is not finished or being deleted |
+| | `finished` | is finished; of the app's views as it ships them, only Finished holds finished sessions |
 | | `set-aside` | is set aside, with a day or whenever |
 | | `pinned` | is pinned |
 | | `worktree` | shows the worktree mark |
@@ -86,7 +86,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 Each pill writes its term into the field: pinned `is:pinned`, open `is:working`, live `is:running`, set aside `is:set-aside`, worktree `is:worktree`, siblings `is:sibling`, linked PR `has:pr`, noted `has:note`, folder gone `is:gone`.
 A pill shows on while its term is in every part of the query, and pressing it adds its term to every part, or takes it out of every part, so on `is:running OR is:set-aside` the pinned pill gives `is:running is:pinned OR is:set-aside is:pinned`.
 The date presets write `active:today`, `active:>=today-7d` and `active:>=today-30d`, and Custom writes the days you pick on the calendar.
-Finished is a switch among the pills rather than a term: it shows the finished sessions in place of the rest.
+There is no Finished pill: the finished sessions are the Finished view, picked from the view menu.
 
 ## When a query does not read
 

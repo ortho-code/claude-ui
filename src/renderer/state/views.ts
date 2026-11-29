@@ -102,6 +102,11 @@ export function visibleSessions(view: View<'sessions' | 'tabs'>): readonly Sessi
   return visibleFrom(view.sessions, view.tabs);
 }
 
+/** What a view's query is asked over: every session the sidebar can show but one on its way to the trash, finished ones included, so the view's own query decides about them. */
+export function viewableSessions(view: View<'sessions' | 'tabs' | 'pendingDeletes'>): SessionSummary[] {
+  return visibleSessions(view).filter((session) => !view.pendingDeletes.has(entityKey(session)));
+}
+
 /**
  * `compute`, answering again what it answered last while it is asked about the same inputs, by identity.
  * A status change makes the switcher and the rail ask for the session pools several times over, and their inputs (the listing, the tabs, the finished marks) do not move with a status; an answer kept is read-only, since every caller shares it.
@@ -168,8 +173,8 @@ export function switcherModel(view: View<'sessions' | 'tabs' | 'finished' | 'pen
 
 const switcherModelFrom = lastAnswer(projectsForSwitcher);
 
-/** The sessions a view holds before any filter, finished or not (see inView). */
-export function viewPool(all: readonly SessionSummary[], finishedView: boolean, view: View<'finished' | 'pendingDeletes'>): SessionSummary[] {
+/** The sessions the switcher counts from, or with `finishedView` its finished ones, neither with a delete under way (see inView). */
+function viewPool(all: readonly SessionSummary[], finishedView: boolean, view: View<'finished' | 'pendingDeletes'>): SessionSummary[] {
   return all.filter((s) => inView(entityKey(s), finishedView, view.finished, view.pendingDeletes));
 }
 
@@ -187,9 +192,9 @@ export function projectGone(repoRoot: string, view: View<'sessions' | 'tabs'>): 
   return sessions.length > 0 && !projectRootExists(sessions);
 }
 
-/** Whether any filter is on, a query or the finished switch, which opens every fold and puts the filter's count and chips on screen. */
+/** Whether a query is typed, which opens every fold and puts the filter's count and chips on screen. */
 export function isFiltering({ filter }: View<'filter'>): boolean {
-  return filter.query.trim() !== '' || filter.finished;
+  return filter.query.trim() !== '';
 }
 
 /** What a session's dot and its tooltip are painted from, and so what `statusChanges` compares. */

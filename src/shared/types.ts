@@ -495,6 +495,8 @@ export interface Settings {
   looks: Record<string, Look>;
   /** What you change of the needs-you categories and types the app ships, by id, each entry the fields it changes, such as `"enabled": false` (shared/status/needs-you.ts). */
   needsYou: Record<string, NeedsYouChange>;
+  /** What you change of the views the app ships, by id, each entry the fields it changes, and of its sections by each one's id, such as `"name": "Lately"` (shared/views/view.ts). */
+  views: Record<string, ViewChange>;
   /** How many approvals a PR needs before it counts as approved, by repository as `owner/name`; a repository not named counts as approved when GitHub says so (shared/sessions/prs.ts). */
   approvals: Record<string, number>;
   /** What a menu does with an item that cannot be taken now: leaves it out, or shows it dimmed with why on its hover. */
@@ -529,8 +531,6 @@ export interface HistoryUi {
 export interface UiState {
   /** The query field's text, as typed; the pills and date presets write their terms into it. */
   query: string;
-  /** The finished sessions in place of the rest, a switch beside the query until views say it as a term. */
-  finished: boolean;
   /** Whether the query's help, folded at the foot of the filters, was left unfolded. */
   queryHelpOpen: boolean;
   /**
@@ -566,6 +566,7 @@ import type { FolderName } from './helpers/folders';
 import type { FileRef } from './editor/refs';
 import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, PathCheckout, SessionFileDiff } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
+import type { ViewChange, ViewDef } from './views/view';
 import type { LogLevel } from './helpers/log';
 import type { Look } from './status/looks';
 import type { LeaveButton, RunningAtLaunch, SettingsChange, SettingsSaved, SettingsView, SetAsideNews, SetAsideRunning, UnavailableItems, UndoRunning } from './config/settings';
@@ -617,6 +618,10 @@ export interface ClaudeUiApi {
   getNeedsYouTypes(): Promise<NeedsYouRegistry>;
   /** Hear of the categories and types in force again whenever a change to settings.json changes them. */
   onNeedsYouTypes(callback: (registry: NeedsYouRegistry) => void): void;
+  /** The views in force: the ones the app ships, with `views` in settings.json applied where it can be used. */
+  getViews(): Promise<ViewDef[]>;
+  /** Hear of the views in force again whenever a change to settings.json changes them. */
+  onViews(callback: (views: ViewDef[]) => void): void;
   /** Take every session's reasons of `types` off, each into its history as settled `off`: the types were switched off. */
   settleNeedsYouTypes(types: string[]): void;
   /** Take each session's `resolved` reasons off, each into its history as settled `resolved`: GitHub took back what they were marked for. */
@@ -645,8 +650,6 @@ export interface ClaudeUiApi {
   keep(ids: string[], at?: number): void;
   /** Take sessions' keep stamps off, in one write, as Keep's Undo does. */
   unkeep(ids: string[]): void;
-  /** Note in the usage record that the review opened or ended, over the project on show or every project, offering `offered` sessions to decide at that moment. */
-  recordReview(act: 'start' | 'end', scope: 'project' | 'all', offered: number): void;
   /** Link a session to the PR at `url`, a GitHub pull request page, unless it is linked to it already; the listing gives it among the session's PRs from the first listing that names the session. */
   linkSessionPr(id: string, url: string): void;
   /** Settle the set-aside marks that have come due by `now` (`cameDue`): each goes, and, while `remind` says the reminder's type is on, a session not marked as needing you is marked with a reminder. */

@@ -1,7 +1,7 @@
 import type { SessionSummary } from '../../../../shared/types';
 import { fromMarkup } from '../../../ui/dom';
 import { Keyed } from '../../../ui/keyed';
-import type { RowLines, RowMark } from '../../../rules/sectioned-view';
+import type { RowLines, RowMark } from '../../../../shared/views/view';
 import type { ProjectTree } from '../../../rules/session-list';
 import './drawn.css';
 
@@ -42,7 +42,7 @@ export class DrawnRows {
   /** The rows the last pass marked as having a tab, whose marks the next pass takes off where their tab has gone (`markTabs`). */
   markedTabs = new Set<HTMLElement>();
 
-  /** `sidebar`: the rows are the sidebar's list, so they follow its bulk mode and its finished view; another list's rows open their session on a press whatever the sidebar is in. */
+  /** `sidebar`: the rows are the sidebar's list, so they follow its bulk mode and the view it shows; another list's rows open their session on a press whatever the sidebar is in. */
   constructor(readonly sidebar: boolean) {}
 }
 
@@ -97,7 +97,7 @@ export interface GroupSectionEls {
 export const groupSections = new Keyed<GroupSectionEls>((els) => els.section);
 
 /**
- * A section of the list drawn flat, as the list draws it (list.ts), such as one of the review's sets under its heading; its id names it for good, a heading and all.
+ * A section of the list drawn flat, as the list draws it (list.ts), such as a view's section under its heading; its id names it for good, a heading and all.
  * Its rows in the order they are shown, what each says under its title, and the marks they leave out; `fold` for a section its heading folds: whether it is folded now, and what folds or unfolds it.
  */
 export interface FlatSection {

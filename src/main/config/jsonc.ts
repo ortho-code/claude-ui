@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs';
+import * as path from 'node:path';
 import { parse, parseTree, ParseErrorCode, type ParseError } from 'jsonc-parser';
 import type { ReadStatus } from '../../shared/panels';
 
@@ -108,4 +109,20 @@ export async function readJsoncFile(file: string): Promise<JsoncFileRead> {
 export async function readJsoncFileWithDuplicates(file: string): Promise<JsoncFileRead & { duplicates: string[] }> {
   const { read, text } = await readWithText(file);
   return { ...read, duplicates: read.status === 'read' && text !== null ? duplicateKeys(text) : [] };
+}
+
+/**
+ * Every `.jsonc` file in `dir`, in the order of their names, each read: those that parse with what they hold, by name, and those that do not, each named with why.
+ * A folder that cannot be listed throws, for the caller to say what it was reading.
+ */
+export async function readJsoncFolder(dir: string): Promise<{ files: { name: string; json: unknown }[]; unread: string[] }> {
+  const names = (await fs.readdir(dir)).filter((name) => name.endsWith('.jsonc')).sort();
+  const files: { name: string; json: unknown }[] = [];
+  const unread: string[] = [];
+  for (const name of names) {
+    const read = await readJsoncFile(path.join(dir, name));
+    if (read.status === 'read') files.push({ name, json: read.json });
+    else if (read.status === 'unparsable') unread.push(`${name}: ${read.error ?? 'could not be read'}`);
+  }
+  return { files, unread };
 }

@@ -16,6 +16,8 @@ export interface Field extends FieldSyntax {
   words: string;
   values?: readonly FieldValue[];
   holds(session: SessionSummary, value: string, comparison: Comparison, facts: QueryFacts): boolean;
+  /** Whether a term of this value is answered by what a forge says of a session's PRs, which can be unknown, off or not asked yet; false when left out. */
+  readsPrStatus?(value: string): boolean;
 }
 
 /** A text of a session that free words search: each word must be in one text of one source. */
@@ -36,6 +38,8 @@ export interface FieldRegistry {
 export interface WordValue {
   words: string;
   holds(session: SessionSummary, facts: QueryFacts): boolean;
+  /** It is answered by what a forge says of a session's PRs (`Field.readsPrStatus`). */
+  readsPrStatus?: true;
 }
 
 /** A field of listed words, each with its own test; a value it does not list holds for no session. */
@@ -46,5 +50,6 @@ export function wordField(name: string, words: string, table: Readonly<Record<st
     kind: 'word',
     values: Object.entries(table).map(([value, each]) => ({ value, words: each.words })),
     holds: (session, value, _comparison, facts) => table[value.toLowerCase()]?.holds(session, facts) ?? false,
+    readsPrStatus: (value) => table[value.toLowerCase()]?.readsPrStatus === true,
   };
 }

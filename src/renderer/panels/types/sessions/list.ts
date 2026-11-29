@@ -1,26 +1,22 @@
-import type { SessionSummary } from '../../../../shared/types';
 import { placeChildren } from '../../../ui/keyed';
 import { inBatches, placeRows } from './placing';
-import { buildProjectTree, groupJumpTargets, type ProjectTree } from '../../../rules/session-list';
+import { groupJumpTargets, type ProjectTree } from '../../../rules/session-list';
 import { entityKey, projectGoneReason, structuralSignature } from '../../../rules/sessions';
 import { markProjectGone } from '../../../status/project-gone';
 import { onMinute } from '../../../ui/moments';
 import { sameOrder, store, type TabState, type View } from '../../../state/app';
-import { finishedOnlyProjects, isFiltering, mutedNeedsYou, projName, STATUS_SLICES, statusChanges, strengthNow, tabDotChanges, viewPool, visibleSessions, type StatusView } from '../../../state/views';
+import { mutedNeedsYou, projName, STATUS_SLICES, statusChanges, strengthNow, tabDotChanges, visibleSessions, type StatusView } from '../../../state/views';
 import { applyStatus } from '../../../status/status-dot';
 import { folderIcon } from '../../../ui/svg';
 import { setUnavailable } from '../../../ui/unavailable';
-import { recentOrder } from '../../../rules/recent';
-import { reviewCount, type ReviewSection } from '../../../rules/review';
-import { endBulk } from '../../../state/bulk';
 import { container, groupSections, jumpTrees, projectFacts, projectSections, renderedSections, sidebarRows, type FlatSection } from './drawn';
-import { drawFlat, sidebarLead } from './flat';
+import { drawFlat, sectionsDrawn, sidebarLead, tickedLead, type FlatLead } from './flat';
 import { updateFilterStatus } from './filter';
-import { passesFilter, queryReads } from '../../../state/filter-query';
-import { bulkFollows, showBulk } from './bulk';
+import { queryReads } from '../../../state/filter-query';
+import { showBulk } from './bulk';
 import { applyFolds, foldsFollow, updateCollapseToggle } from './folding';
 import { createGroupSection, createProjectSection } from './headings';
-import { reviewFlat, reviewInScope } from './review';
+import { allFinishedLine, keysOf, listShape } from './shape';
 import { syncStickyOffsetSoon } from './reveal';
 import { drawRow, markTabs, ROW_SLICES, showTabMarks, updateRow, type RowView } from './rows';
 import './list.css';
@@ -51,8 +47,6 @@ function listFollowsTabs(view: ListView, { tabs: before }: View<'tabs'>): void {
   const standIns = (tabs: readonly TabState[]): string => structuralSignature(tabs.filter((t) => !onDisk.has(t.session.id)).map((t) => t.session));
   const reads = queryReads(view);
   const moved =
-    // The review holds only sessions without a tab, so one that gets a tab, or loses one, moves it.
-    (view.reviewing && keys(before, false) !== keys(view.tabs, false)) ||
     (reads.tabs && keys(before, false) !== keys(view.tabs, false)) ||
     (reads.running && keys(before, true) !== keys(view.tabs, true)) ||
     standIns(before) !== standIns(view.tabs);
@@ -78,15 +72,15 @@ function repaintDots(ids: Set<string>, view: StatusView & View<'tabs' | 'finishe
  * A status, the work behind one, a mark read, a needs-you mark or a set-aside mark, which can mute it, changed, or the strength order or the categories that place a reason in it: repaint the rows' dots that differ from what they were last painted from (`before`).
  * Not the list: it paints every dot it draws itself, and this is what keeps them current between its renders.
  */
-function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filter'>, before: StatusView): void {
+function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filter' | 'views' | 'listView' | 'listedViews'>, before: StatusView): void {
   const changed = statusChanges(before, view);
   // A query that asks what claude is doing, or what needs you, can take a row in or out with any of these.
   if (changed.size > 0 && queryReads(view).statuses) renderList(store.get());
   else repaintDots(changed, view);
 }
 
-/** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, Grouped or Recent, and for the review, a keep stamp, the review opening or ending, and the settings, which say whether GitHub is asked. */
-const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'arrangement', 'kept', 'reviewing', 'settings'] as const;
+/** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, a keep stamp, what is ticked shown or put away, and the settings, which say whether GitHub is asked. */
+const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'kept', 'showingTicked', 'settings', 'views'] as const;
 /** The tabs, which have a watcher of their own (`listFollowsTabs`), since most of a tab's changes move only the rows' marks. */
 const LIST_TABS = ['tabs', 'activeTab'] as const;
 /**
@@ -103,18 +97,19 @@ type RowSlice = (typeof ROW_SLICES)[number];
 export function watchList(): void {
   store.watch(LIST_TOLD, listChanged, { reads: [...LIST_TABS, ...LIST_QUIET] });
   store.watch(LIST_TABS, listFollowsTabs, { reads: [...LIST_TOLD, ...LIST_QUIET] });
-  store.watch(STATUS_SLICES, dotsFollowStatuses, { reads: ['tabs', 'finished', 'filter'] });
-  store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'arrangement'] });
-  // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do, and turning the finished view on or off ends it outside the review.
-  store.watch(['bulk', 'tabs', 'filter'], bulkFollows, { reads: ['reviewing', 'activeProject', 'projectNames'] });
-  // The order catching up with the sessions' activity, and an open review with sessions crossing their days or a keep stamp running out, all with nothing in the store moving.
+  store.watch(STATUS_SLICES, dotsFollowStatuses, { reads: ['tabs', 'finished', 'filter', 'views', 'listView', 'listedViews'] });
+  store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'listView', 'listedViews', 'views'] });
+  // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do.
+  // A new search or another view picked keeps it and its ticks: a ticked row the list no longer draws stays ticked, and nothing acts on it meanwhile; the list's draw shows the bar again over its new rows.
+  store.watch(['bulk', 'tabs'], showBulk, { reads: ['sessions', 'pendingDeletes', 'showingTicked', 'activeProject', 'projectNames', 'finished'] });
+  // The order catching up with the sessions' activity, and a view's sessions crossing their days or a keep stamp running out, all with nothing in the store moving.
   onMinute(catchUp);
 }
 
 /** The list follows the store, with the filter's count and chips it draws. */
-function listChanged(view: ListView, before: View<'filter' | 'activeProject' | 'arrangement'>): void {
-  const reshaped = view.filter !== before.filter || view.activeProject !== before.activeProject || view.arrangement !== before.arrangement;
-  // A new filter, another project or the other arrangement reshapes the list, so it starts at the top rather than at a stale scroll offset — whoever chose the project, the switcher or a new tab elsewhere dropping the list to All.
+function listChanged(view: ListView, before: View<'filter' | 'activeProject' | 'listView' | 'showingTicked'>): void {
+  const reshaped = view.filter !== before.filter || view.activeProject !== before.activeProject || view.listView !== before.listView || (view.showingTicked === null) !== (before.showingTicked === null);
+  // A new filter, another project or another view reshapes the list, so it starts at the top rather than at a stale scroll offset — whoever chose the project, the switcher or a new tab elsewhere dropping the list to All.
   // Set before the rows change, while the page's layout is still the one drawn, since setting it after would make the browser lay out the whole list at once.
   if (reshaped) container.scrollTop = 0;
   renderList(view);
@@ -123,58 +118,10 @@ function listChanged(view: ListView, before: View<'filter' | 'activeProject' | '
 // Render from the cached session list, applying the current search filter.
 // Keystrokes call this directly so filtering never re-reads disk.
 // Keeps project, group and row nodes by key and leaves in place what already is (keyed.ts), so a re-render does not rebuild the sidebar: no flicker, the scroll stays put, and a press or the focus on a row that keeps its place survives it.
-/**
- * What the list draws, worked out from the store and the clock and nothing else, so a draw and the minute's look at whether the order moved (`catchUp`) cannot disagree about it: the review's sets while it is open, else the sessions in scope that pass the filter, with what the filter's count says, by project and group or in Recent flat (`recentOrder`).
- * In Recent, `finished` says why there are no rows when every session in scope is finished and no filter is on, which Grouped says under each such project's heading.
- */
-type ListShape =
-  | { review: ReviewSection[] }
-  | ({ all: readonly SessionSummary[]; matches: number; total: number } & ({ tree: ProjectTree[] } | { recent: SessionSummary[]; finished: string | null }));
-
-function listShape(view: ListView): ListShape {
-  // The review in place of the projects (docs/architecture/session-list.md § The review): its sets in the switcher's scope, the filter set aside meanwhile.
-  if (view.reviewing) return { review: reviewInScope(view) };
-  // Include new sessions not yet written to disk (from their open tabs) so they appear in the list immediately, in the right project; they reconcile to the real entry once created.
-  const all = visibleSessions(view);
-  const { activeProject } = view;
-
-  const filtered = all.filter(passesFilter(view));
-  // Project scope applies everywhere, the finished view included.
-  // It used to be exempt, from when finished was a rarely-visited global bin — but the scope is an explicit statement of what you are looking at, and one view quietly overriding it reads as a leak.
-  // Switch to All to find a finished session whose project you have forgotten.
-  const inScope = (list: SessionSummary[]): SessionSummary[] => (activeProject ? list.filter((s) => s.repoRoot === activeProject) : list);
-  const scoped = inScope(filtered);
-  // The total is the set the matches were taken from: the same project scope and the same view, finished or not, before the other filters.
-  // So the count only ever compares a set with part of itself, and in the normal view the total is the number the switcher shows.
-  const total = inScope(viewPool(all, view.filter.finished, view)).length;
-  // A project whose sessions are all finished stays, empty and saying so, as it does in the switcher; a filter leaves it out, as it leaves out any project with no match, and the finished view lists it with its sessions.
-  const finishedOnly = new Map(isFiltering(view) ? [] : [...finishedOnlyProjects(view)].filter(([repoRoot]) => !activeProject || repoRoot === activeProject));
-  if (view.arrangement === 'recent') {
-    // Nothing to list, and no filter: every session in scope is finished, the project on show's or in All every project's, which Recent says in place of its rows, as Grouped says it under each such project's heading.
-    const finished = scoped.length === 0 && finishedOnly.size > 0 ? [...finishedOnly.values()].reduce((count, sessions) => count + sessions.length, 0) : null;
-    return { recent: recentOrder(scoped), finished: finished === null ? null : allFinishedLine(finished), all, matches: scoped.length, total };
-  }
-  if (scoped.length === 0 && finishedOnly.size === 0) return { tree: [], all, matches: 0, total };
-  // One section per repo, each holding its groups and then the sessions in no group.
-  // Every ordering rule (groups first, pins floated inside their own section) lives in the pure builder.
-  // While filtering, groups whose sessions all fell out are dropped rather than left as empty headings.
-  return { tree: buildProjectTree(scoped, view.groupState, view.pinned, isFiltering(view), view.projectOrder, finishedOnly, all), all, matches: scoped.length, total };
-}
-
-/** The keys of the rows a shape draws, in the order it draws them: a project's groups' rows, then its loose rows (`reconcileProjectSections`), each set's rows in turn, or Recent's. */
-function keysOf(shape: ListShape): string[] {
-  if ('review' in shape) return shape.review.flatMap((set) => set.rows.map(entityKey));
-  if ('recent' in shape) return shape.recent.map(entityKey);
-  return shape.tree.flatMap((project) => [...project.groups.flatMap((g) => g.sessions), ...project.loose].map(entityKey));
-}
-
-/** What is said where every session is finished: under a project's heading in Grouped, and in place of the list in Recent, for the project on show or for All. */
-function allFinishedLine(count: number): string {
-  return count === 1 ? 'Its only session is finished.' : `All ${count} sessions here are finished.`;
-}
+// What it draws is the shape (`listShape`, shape.ts).
 
 /**
- * At each minute's tick, the list drawn again where the order it would draw now differs from the one drawn (docs/architecture/ui-conventions.md § UI conventions): a session's last activity moves its place with nothing in the store telling the list (`AFFECTS_ROW`, rules/sessions.ts), and the review gains or loses a session as it crosses its days.
+ * At each minute's tick, the list drawn again where the order it would draw now differs from the one drawn (docs/architecture/ui-conventions.md § UI conventions): a session's last activity moves its place with nothing in the store telling the list (`AFFECTS_ROW`, rules/sessions.ts), and a view's section gains or loses a session as it crosses its days.
  * Held while the pointer is over the list, the focus is in it, or a menu opened from it is up, since a row must not move from under a press; the next tick tries again, so nothing waits on the pointer leaving.
  * A menu sits on the page's body, out of `:focus-within`'s reach, so it is found by the mark its trigger in the list wears while it is up (`.menu-open`).
  */
@@ -182,6 +129,23 @@ function catchUp(): void {
   if (container.matches(':hover, :focus-within') || container.querySelector('.menu-open')) return;
   const view = store.get();
   if (!sameOrder(keysOf(listShape(view)), drewOrder)) renderList(view);
+}
+
+/** The sections folded, by view and then by section id, for as long as the window runs, so a fold in one view never folds a section of the same id in another. */
+const foldedSections = new Map<string, Set<string>>();
+
+/** The sections of view `id` that are folded. */
+function foldedIn(id: string): Set<string> {
+  let folded = foldedSections.get(id);
+  if (folded === undefined) foldedSections.set(id, (folded = new Set()));
+  return folded;
+}
+
+/** Fold a section of view `viewId`, or unfold it, and draw the list so. */
+function toggleSection(viewId: string, id: string): void {
+  const folded = foldedIn(viewId);
+  if (!folded.delete(id)) folded.add(id);
+  renderList(store.get());
 }
 
 /** The keys of the rows the last draw drew, in its order: what `catchUp` compares with, rather than reading every row back from the page each minute. */
@@ -211,20 +175,24 @@ function drawList(view: ListView): void {
   rowsFollow(view);
   const shape = listShape(view);
   drewOrder = keysOf(shape);
-  if ('review' in shape) {
-    // A review left with nothing in it ends, as an empty review has nothing to decide; said by nothing of its own: the act that emptied it raises its toast after this, with the Undo that matters more, and the Review button then says there is nothing to review.
-    if (reviewCount(shape.review) === 0) endBulk();
-    else renderSections(reviewFlat(shape.review), view);
+  if ('ticked' in shape) {
+    // One section without a heading, as Recent's, each row naming its project and its group, since what is ticked can be in any.
+    renderSections([{ id: 'ticked', heading: null, rows: shape.ticked, lines: 'time' }], view, tickedLead);
     return;
   }
   const { all } = shape;
   updateFilterStatus(shape.matches, shape.total, view);
   const nothing = all.length === 0 ? 'No sessions found in ~/.claude/projects.' : 'No matches.';
+  if ('sections' in shape) {
+    renderSections(sectionsDrawn(shape.sections, foldedIn(shape.view), (id) => toggleSection(shape.view, id)), view);
+    updateCollapseToggle(view);
+    return;
+  }
 
   if ('recent' in shape) {
     if (shape.recent.length === 0) showEmpty(shape.finished ?? nothing, view);
     else {
-      // One section without a heading; its id is its own for good, never one of the review's (`FlatSection`).
+      // One section without a heading; its id is its own for good, never one of a view's sections (`FlatSection`).
       renderSections([{ id: 'recent', heading: null, rows: shape.recent, lines: 'time' }], view);
       updateCollapseToggle(view);
     }
@@ -256,8 +224,8 @@ function drawList(view: ListView): void {
  * The list drawn flat, in place of the projects (`drawFlat`), with what is the sidebar's around it: no project or group sections, the rows with a tab marked, bulk mode's boxes.
  * The folds have nothing to fold here.
  */
-function renderSections(sections: readonly FlatSection[], view: ListView): void {
-  drawFlat(sidebarRows, container, sections, view, sidebarLead);
+function renderSections(sections: readonly FlatSection[], view: ListView, lead: FlatLead = sidebarLead): void {
+  drawFlat(sidebarRows, container, sections, view, lead);
   renderedSections.projects = [];
   renderedSections.groups = [];
   projectSections.sweep();
@@ -300,7 +268,7 @@ function clearList(): void {
 
 // Bring the project sections in line with `desired`: draw each section, group and row, place them in order, and sweep away what is no longer drawn.
 // Inside a project the group sections come first, then the rows belonging to no group.
-function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'projectNames' | 'activeProject' | 'folds'>): void {
+function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'projectNames' | 'activeProject' | 'folds' | 'filter'>): void {
   const sections: HTMLElement[] = [];
   for (const project of desired) {
     const els = projectSections.draw(project.repoRoot, createProjectSection);

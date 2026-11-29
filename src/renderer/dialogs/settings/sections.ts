@@ -60,6 +60,7 @@ const SETTING_LABELS: Record<SettingKey, string> = {
   strength: 'The order, first wins',
   looks: 'Status dots: the looks',
   needsYou: 'What can mark a session',
+  views: 'Views',
   approvals: 'Approvals',
   unavailableItems: 'Menu items that cannot be done now',
 };
@@ -107,7 +108,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'sessions',
     label: 'Sessions',
-    keys: ['leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime'],
+    keys: ['leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'views'],
     body: `
       <div class="dialog-group">
         <label class="dialog-label" for="settings-leave-button">${SETTING_LABELS.leaveButton}</label>
@@ -148,7 +149,15 @@ export const SECTIONS: Section[] = [
         <p class="dialog-detail">A session set aside for a day without a time needs you again at this time on that day. Pick a date…'s time starts at it.</p>
         <input id="settings-set-aside-time" class="dialog-field" type="time" />
         <p id="settings-set-aside-time-error" class="dialog-error" hidden></p>
-      </div>`,
+      </div>
+      <div class="dialog-group" data-setting="views">
+        <span class="dialog-label">${SETTING_LABELS.views}</span>
+        <p class="dialog-detail">The views the app ships are changed with <code>views</code> in settings.json, set there by hand: by a view's id, the fields it changes, and a section's by its id, such as <code>"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:&lt;today-14d" } } } }</code> for a review of two weeks. A view of your own is a file in the config folder's <code>views/</code>, written as the app's are, such as <code>{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity" }</code>, which the view menu offers after the app's views and a <code>session-view</code> panel shows by its id.</p>
+        ${OPEN_CONFIG}
+        <div id="settings-views-problems"></div>
+        <div id="settings-views-default" class="settings-default" hidden></div>
+      </div>
+      <div id="settings-views-list" class="settings-list"></div>`,
   },
   {
     id: 'needs-you',
@@ -252,6 +261,7 @@ document.body.insertAdjacentHTML(
 );
 export const settingsDialog = document.getElementById('settings-dialog')!;
 export const settingsNeedsYouList = document.getElementById('settings-needs-you-list')!;
+export const settingsViewsList = document.getElementById('settings-views-list')!;
 const settingsSections = document.getElementById('settings-sections')!;
 const settingsOnlyDiffers = document.getElementById('settings-only-differs') as HTMLInputElement;
 
@@ -321,12 +331,12 @@ export function showOnlyWhatDiffers(view: SettingsView): void {
   const only = settingsOnlyDiffers.checked;
   const rows = changedSettings(view);
   const keys = new Set(rows.map((row) => row.key));
-  const ids = new Set(rows.flatMap((row) => (row.id === null ? [] : [row.id])));
+  const ids = new Set(rows.flatMap((row) => (row.id === null ? [] : [`${row.key}\0${row.id}`])));
   for (const group of settingsDialog.querySelectorAll<HTMLElement>('.settings-section [data-setting]')) group.hidden = only && !keys.has(group.dataset.setting as SettingKey);
-  for (const row of settingsNeedsYouList.querySelectorAll<HTMLElement>('[data-needs-you-id]')) row.hidden = only && !ids.has(row.dataset.needsYouId!);
+  for (const row of settingsDialog.querySelectorAll<HTMLElement>('[data-id-of]')) row.hidden = only && !ids.has(`${row.dataset.idOf}\0${row.dataset.id}`);
   // A category shows with any of its types that does, its own row heading them, as it does unfiltered.
   for (const block of settingsNeedsYouList.querySelectorAll<HTMLElement>('.settings-category')) {
-    const shown = block.querySelector('[data-needs-you-id]:not([hidden])') !== null;
+    const shown = block.querySelector('[data-id-of]:not([hidden])') !== null;
     block.querySelector<HTMLElement>('.settings-category-row')!.hidden = only && !shown;
     block.hidden = only && !shown;
   }
@@ -336,7 +346,7 @@ export function showOnlyWhatDiffers(view: SettingsView): void {
     // What holds no setting of its own, such as a folder's row or a part's heading, shows while anything in it does.
     for (const child of panel.children) {
       if (!(child instanceof HTMLElement) || child.matches('.settings-heading, .settings-hint, [data-setting]')) continue;
-      child.hidden = only && child.querySelector('[data-setting]:not([hidden]), [data-needs-you-id]:not([hidden])') === null;
+      child.hidden = only && child.querySelector('[data-setting]:not([hidden]), [data-id-of]:not([hidden])') === null;
     }
     const hint = panel.querySelector<HTMLElement>('.settings-hint')!;
     hint.hidden = !only;

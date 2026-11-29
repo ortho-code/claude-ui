@@ -1,0 +1,2 @@
+// The sessions you have not finished, flat, last worked on first.
+{ "id": "recent", "name": "Recent", "query": "-is:finished", "groupBy": "none", "sort": "activity" }

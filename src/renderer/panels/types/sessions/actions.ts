@@ -100,17 +100,19 @@ export function worktreeItems(session: SessionSummary): MenuItem[] {
 // A new group lands at the top of its project, which can be well away from the row or heading it was made from, so the jump — unfolding the project if it is folded — and its flash show where it went.
 // A filter hides empty groups, so one made empty under a filter is not drawn, and the toast says where it went instead.
 // From the bar of selecting several, it moves every ticked session in: the first as the group is made, the rest in one more write.
-export async function promptNewGroup(repoRoot: string, sessionIds: readonly string[] = []): Promise<void> {
+/** Make a group from what is typed, `sessionIds` moved into it; resolves to whether one was made, false when the question was called off. */
+export async function promptNewGroup(repoRoot: string, sessionIds: readonly string[] = []): Promise<boolean> {
   const name = await promptText('New group', projName(repoRoot, store.get()), '', 'Create');
-  if (!name?.trim()) return;
+  if (!name?.trim()) return false;
   const known = new Set(store.get().groupState.groups.map((g) => g.id));
   applyGroupState(await window.claudeUi.createGroup(name, repoRoot, sessionIds[0]));
   // The list has drawn the answer by now: the store tells as it is set.
   const group = store.get().groupState.groups.find((g) => !known.has(g.id));
-  if (!group) return;
+  if (!group) return true;
   if (sessionIds.length > 1) await moveSessionsToGroup(sessionIds.slice(1), group.id);
   if (renderedSections.groups.includes(group.id)) revealGroup(repoRoot, group.id);
   else if (isFiltering(store.get())) showToast(`Group "${group.name}" created. Empty groups are hidden while a filter is on, so it shows once you clear it.`);
+  return true;
 }
 
 // The four ordering moves for whatever sits at `at` in an order of `count`, minus any that would be a no-op: the first has no "up", the last no "down", and a lone one has nowhere to go at all.
@@ -161,7 +163,8 @@ export async function deleteGroupById(id: string): Promise<void> {
 }
 
 // The "Move to group" list, for one session from its menu or several from the bar of selecting several, all of one project: the project's groups, the one they are all in ticked, then the two ways out — back to the project, or into a group that doesn't exist yet.
-export function moveToGroupItems(sessions: readonly SessionSummary[]): MenuItem[] {
+// `moved` is called once they have moved, and not when New group…'s question is called off.
+export function moveToGroupItems(sessions: readonly SessionSummary[], moved: () => void = () => {}): MenuItem[] {
   const state = store.get();
   const repoRoot = sessions[0]?.repoRoot ?? '';
   const keys = sessions.map(entityKey);
@@ -171,11 +174,11 @@ export function moveToGroupItems(sessions: readonly SessionSummary[]): MenuItem[
   const items: MenuItem[] = projectGroups(repoRoot, state).map((group) => ({
     label: group.name,
     checked: group.id === current,
-    onSelect: () => void moveSessionsToGroup(keys, group.id),
+    onSelect: () => void moveSessionsToGroup(keys, group.id).then(moved),
   }));
   if (items.length > 0) items.push({ label: '', separator: true });
-  items.push({ label: 'None', checked: current === null, onSelect: () => void moveSessionsToGroup(keys, null) });
-  items.push({ label: 'New group…', onSelect: () => void promptNewGroup(repoRoot, keys) });
+  items.push({ label: 'None', checked: current === null, onSelect: () => void moveSessionsToGroup(keys, null).then(moved) });
+  items.push({ label: 'New group…', onSelect: () => void promptNewGroup(repoRoot, keys).then((made) => made && moved()) });
   return items;
 }
 
@@ -193,7 +196,8 @@ export async function togglePinFor(key: string): Promise<void> {
  * Delete sessions to the OS trash, once confirmed, one question for all of them: from a finished row's button or menu, one, and from the bar of selecting several in the finished view, every one ticked.
  * Only these entities' files go (entity key = session id); siblings are separate entities.
  */
-export async function confirmAndDelete(keys: readonly string[]): Promise<void> {
+/** `confirmed` is called as soon as the question is answered yes, before the files go; nothing is called when it is called off. */
+export async function confirmAndDelete(keys: readonly string[], confirmed: () => void = () => {}): Promise<void> {
   const titles = keys.map((key) => {
     const session = sidebarRows.current.get(key);
     return session ? sessionLabel(session) : key.slice(0, 8);
@@ -201,6 +205,7 @@ export async function confirmAndDelete(keys: readonly string[]): Promise<void> {
   if (keys.length === 0) return;
   const asked = keys.length === 1 ? confirmDelete(titles[0]!) : confirmDanger(`Delete ${keys.length} sessions?`, 'Their transcript files move to the trash, so you can restore them from there if needed.', 'Delete');
   if (!(await asked)) return;
+  confirmed();
   // Hide them right away so deletion feels instant; trashing files (slow under WSL) and the meta purge run in the background.
   // They stay hidden via pendingDeletes until their files are gone from disk (see fullRead), so a concurrent delete's re-read can't resurrect them.
   store.set({ pendingDeletes: new Set([...store.get().pendingDeletes, ...keys]) });
@@ -373,9 +378,11 @@ export async function setAsideNamed(keys: readonly string[]): Promise<{ said: st
  * Set aside… from a session's menu or the bar of selecting several: the dialog, then the terminal area's part (`setAsideTabs`), which does what `setAsideRunning` says to the tabs and raises the toast whose Undo puts it all back.
  * Every set aside has its toast, the menu's too, since a tab can now go with it (decided 2026-11-11).
  */
-export async function setAsideFromList(keys: readonly string[]): Promise<void> {
+/** Resolves to whether they were set aside, false when the dialog was called off. */
+export async function setAsideFromList(keys: readonly string[]): Promise<boolean> {
   const done = await setAsideNamed(keys);
   if (done) hostOf('sessions').setAsideTabs(keys, done);
+  return Boolean(done);
 }
 
 function noteItem(session: SessionSummary): MenuItem {

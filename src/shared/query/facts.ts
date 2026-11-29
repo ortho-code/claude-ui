@@ -19,8 +19,6 @@ export interface QueryFacts {
   /** A claude runs in its tab. */
   running(session: SessionSummary): boolean;
   finished(session: SessionSummary): boolean;
-  /** On its way to the trash. */
-  deleting(session: SessionSummary): boolean;
   status(session: SessionSummary): string | undefined;
   setAside(session: SessionSummary): SetAside | undefined;
   /** When Keep was last pressed for it, in epoch ms. */

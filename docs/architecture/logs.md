@@ -37,17 +37,15 @@ The one exception is a failed start's last five lines, which for a resume that d
 
 ## The usage record
 
-`usage.log` in `app.getPath('userData')`, beside `meta.json`, is how the app's use is counted over weeks: how many sessions were decided, how often the review was used, and how noisy needs-you is ([decided 2026-11-08](../decisions/0200-the-apps-use-is-recorded-in-a-usage-log.md)).
+`usage.log` in `app.getPath('userData')`, beside `meta.json`, is how the app's use is counted over weeks: how many sessions were decided and how noisy needs-you is ([decided 2026-11-08](../decisions/0200-the-apps-use-is-recorded-in-a-usage-log.md)); since Review became a view, picking it is not recorded ([decided 2026-11-29](../decisions/0283-review-is-a-view-and-a-section-heading-has-a-menu.md)).
 `src/main/logs/usage.ts` owns it; each line is a moment as the log writes one (`appendStamped`) and a JSON event:
 - `decide`: one per write of `finish`, `unfinish`, `markSetAside`, `clearSetAside`, `keep` or `unkeep`, named after the write, with the ids it changed (`setAside` and `keep` every id given, since each restamps its moment); `finish`, `unfinish`, `clearSetAside` and `unkeep` that changed nothing give no line.
   The act is the write's, not what you meant: an Undo writes whatever puts things back, so it can show as `finish`, `setAside` or `keep`.
   The two writes nobody decides carry `by`: `"by":"prompt"` on the `clearSetAside` each prompt you send makes, and `"by":"resume"` on the `unfinish` of a finished session resumed in claude.
-- `review`: the review's `start` or `end`, with its scope (`project` or `all`) and how many sessions it offered to decide, each as of that moment.
-  A review cut short by quitting or reloading has a start and no end, and a finish of a running tab is written when its claude exits, which can be after the review's end.
+- `review`: written by builds before Review became a view, the review's `start` or `end`, with its scope (`project` or `all`) and how many sessions it offered to decide; a file can still hold them until they are a year old.
 - `needsYou`: per session, the reasons a write `marked`, `settled` with what settled them (`SettledBy`), or `restored` by Undo, by type.
 
-**Recorded in main, where `meta.json` is written** (`update` in `src/main/sessions/meta-store.ts`), after the write has landed, so every surface that decides — the review, the bulk bar, the close toast, a session's menu, a tab's button — is counted without passing a source through; only the two writes nobody decides say what made them.
-The window sends only the review's opening and ending, which `reviewUsageOf` checks on arrival as the log checks the window's lines.
+**Recorded in main, where `meta.json` is written** (`update` in `src/main/sessions/meta-store.ts`), after the write has landed, so every surface that decides — the bulk bar, the close toast, a session's menu, a tab's button — is counted without passing a source through; only the two writes nobody decides say what made them.
 
 **Not the audit log**: `meta-audit.log` is trimmed by size to trace a lost write over the last few sessions of work; this is kept by time, a year (`USAGE_KEPT_DAYS`), trimmed at each launch.
 It repeats on purpose what the needs-you history keeps, since that history holds only the newest 20 per session and goes with a delete.

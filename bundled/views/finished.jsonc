@@ -1,0 +1,2 @@
+// The sessions you have finished, by project and group, last worked on first.
+{ "id": "finished", "name": "Finished", "query": "is:finished", "groupBy": "project", "sort": "activity" }

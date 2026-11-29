@@ -14,13 +14,13 @@ const is = wordField('is', 'where a session stands', {
   working: { words: 'has a tab', holds: (s, f) => f.tabbed(s) },
   running: { words: 'claude runs in its tab', holds: (s, f) => f.running(s) },
   asking: { words: 'asks for you now, as its dot counts it', holds: (s, f) => f.asking(s) },
-  unfinished: { words: 'no tab, and not finished', holds: (s, f) => !f.tabbed(s) && !f.finished(s) && !f.deleting(s) },
+  finished: { words: 'finished', holds: (s, f) => f.finished(s) },
   'set-aside': { words: 'set aside, with a day or whenever', holds: (s, f) => f.setAside(s) !== undefined },
   pinned: { words: 'pinned', holds: (s, f) => f.pinned(s) },
   worktree: { words: 'shows the worktree mark', holds: (s, f) => f.worktree(s) },
   gone: { words: 'cannot run, its folder is gone', holds: (s, f) => f.gone(s) },
   sibling: { words: 'shares its conversation with other sessions', holds: (s) => s.isSibling },
-  'ready-to-finish': { words: 'links a PR, and every PR it links is merged or closed', holds: settled },
+  'ready-to-finish': { words: 'links a PR, and every PR it links is merged or closed', holds: settled, readsPrStatus: true },
 });
 
 const has = wordField('has', 'what a session carries', {

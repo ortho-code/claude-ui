@@ -134,7 +134,7 @@ A change across rows runs what each of its rows lists, once, when the change is 
 A comment still reaches the linter (one that fills an empty block, a `// falls through`, a `@deprecated` tag), the compiler (what a `@ts-expect-error` covers) and the text rules (a wrapped line), but not the window: once the proof passes, the bundled code is the same, its directives included, and only the source map beside it differs.
 A comment change the proof fails, a directive's among them, is a change to code, and goes by the row of its folder.
 So does a stylesheet's comment: the proof takes every `/* … */` out as a space, which is wrong between two selectors, where a comment leaves them joined, and inside a string, where it is no comment at all.
-Main and the preload reach the window's checks through the build, which the hook runs, and in one place directly: the stand-in reads the needs-you rules the app ships, in `bundled/needs-you/`, with main's own `src/main/config/jsonc.ts`.
+Main and the preload reach the window's checks through the build, which the hook runs, and in one place directly: the stand-in reads the needs-you rules and the views the app ships, in `bundled/needs-you/` and `bundled/views/`, with main's own `src/main/config/jsonc.ts`.
 Otherwise the checks load the built renderer, with a stand-in for the bridge, and import nothing but `src/shared` and `src/renderer`, neither of which imports `src/main` or `src/preload`.
 `src/shared` is built into main and into the window alike, so it runs everything.
 A workflow, `electron-builder.yml` and the shell script in `build/` are read here only by the text rules, for their comments, and the macOS entitlements file by nothing; CI's next run, or a release, is where they are tried.

@@ -8,7 +8,7 @@ import { openSettings } from '../support/settings';
 const file = (json: unknown): SettingsFileRead => settingsFileWith('settings.json', json);
 const onDisk = (page: Page): Promise<unknown> => page.evaluate(() => window.__claudeUiFixture.settings.json);
 const defaultOf = (dialog: Locator, key: string): Locator => dialog.locator(`#settings-${key}-default`);
-const needsYouRow = (dialog: Locator, id: string): Locator => dialog.locator(`#settings-needs-you-list [data-needs-you-id="${id}"]`);
+const needsYouRow = (dialog: Locator, id: string): Locator => dialog.locator(`#settings-needs-you-list [data-id-of="needsYou"][data-id="${id}"]`);
 
 test('a setting that differs from the default says the default under it, and one at its default says nothing', async ({ app, page }) => {
   await app.boot({ settings: file({ leaveButton: 'none', needsYou: { 'pr.merged': { enabled: false } } }) });

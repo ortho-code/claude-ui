@@ -13,7 +13,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   logOnce: (level: string, area: string, message: string) => logged.push(`${level} ${area} ${message}`),
 }));
 
-import { keptUsage, needsYouUsage, recordUsage, reviewUsageOf, trimUsage, USAGE_KEPT_DAYS } from '../../../../src/main/logs/usage';
+import { keptUsage, needsYouUsage, recordUsage, trimUsage, USAGE_KEPT_DAYS } from '../../../../src/main/logs/usage';
 
 const DAY = 86_400_000;
 let dir: string;
@@ -30,15 +30,15 @@ describe('recordUsage', () => {
   it('appends a stamped JSON line per event, in the order given', async () => {
     await recordUsage([{ kind: 'decide', act: 'finish', ids: ['a'] }]);
     await recordUsage([
-      { kind: 'review', act: 'start', scope: 'all', offered: 3 },
-      { kind: 'review', act: 'end', scope: 'all', offered: 1 },
+      { kind: 'needsYou', act: 'marked', id: 'b', types: ['app.was-running'] },
+      { kind: 'decide', act: 'unfinish', ids: ['a'], by: 'resume' },
     ]);
     const lines = (await fs.readFile(file(), 'utf8')).split('\n').filter(Boolean);
     expect(lines.map((line) => Number.isFinite(Date.parse(line.slice(0, line.indexOf(' ')))))).toEqual([true, true, true]);
     expect(lines.map((line) => JSON.parse(line.slice(line.indexOf(' ') + 1)) as unknown)).toEqual([
       { kind: 'decide', act: 'finish', ids: ['a'] },
-      { kind: 'review', act: 'start', scope: 'all', offered: 3 },
-      { kind: 'review', act: 'end', scope: 'all', offered: 1 },
+      { kind: 'needsYou', act: 'marked', id: 'b', types: ['app.was-running'] },
+      { kind: 'decide', act: 'unfinish', ids: ['a'], by: 'resume' },
     ]);
   });
 
@@ -72,22 +72,6 @@ describe('keeping the record bounded', () => {
     await trimUsage(now);
     expect(await fs.readFile(file(), 'utf8')).toBe(recent);
     expect(logged).toEqual([]);
-  });
-});
-
-describe('reviewUsageOf', () => {
-  it('takes the review opening or ending as the window sends it', () => {
-    expect(reviewUsageOf('start', 'project', 4)).toEqual({ kind: 'review', act: 'start', scope: 'project', offered: 4 });
-  });
-
-  it.each([
-    ['an unknown act', 'open', 'all', 1],
-    ['an unknown scope', 'end', 'everything', 1],
-    ['a count that is not a whole number', 'end', 'all', 1.5],
-    ['a negative count', 'end', 'all', -1],
-    ['a count that is not a number', 'end', 'all', '1'],
-  ])('refuses %s', (_name, act, scope, offered) => {
-    expect(reviewUsageOf(act, scope, offered)).toBeNull();
   });
 });
 

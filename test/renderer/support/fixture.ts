@@ -5,6 +5,7 @@ import type { LayoutReport, LocalLayoutRead, NodeState, PanelData } from '../../
 import type { Found } from '../../../src/shared/helpers/path-check';
 import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, SessionFileDiff } from '../../../src/shared/diff/types';
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
+import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { ClaudeUiApi, ClosedHow, DetachedFile, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, PrSeen, PrStatus, RunningElsewhere, ScheduledTask, SessionPr, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
@@ -24,6 +25,10 @@ export interface BridgeFixture {
   needsYouHistory: Record<string, SettledNeedsYou[]>;
   /** The needs-you categories and types the app ships, as main read them; the harness gives the real ones, from `bundled/needs-you/` (`bundledNeedsYou`), and `needsYou` in `settings` changes them as main's read does. */
   bundledNeedsYou: NeedsYouRegistry;
+  /** The views the app ships, as main read them; the harness gives the real ones, from `bundled/views/` (`bundledViews`), and `views` in `settings` changes them as main's read does. */
+  bundledViews: ViewDef[];
+  /** The view files of yours in the config folder's `views/`, as main read them, each by its name; none by default. */
+  yourViews: ViewFile[];
   /** What was last seen of the PRs, by key (`prKey`), as meta keeps it; null for never, the first run. */
   prSeen: PrSeen | null;
   /** How many reads of it fail before one answers, as a `meta.json` that cannot be read would. */
@@ -176,6 +181,11 @@ export const noLocalLayout = (): LocalLayoutRead => ({ file: `${CONFIG_ROOT}/lay
 /** That file holding `nodes`, as a person or an earlier run left it. */
 export const localLayoutWith = (nodes: Record<string, NodeState>): LocalLayoutRead => ({ ...noLocalLayout(), status: 'read', json: { nodes } });
 
+/** No layout file, and the session list's pick kept on this machine as the Finished view, so the list starts on the finished sessions. */
+export const onFinished = (): Pick<BridgeFixture, 'layout'> => ({
+  layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], local: localLayoutWith({ sessions: { view: 'finished' } }) },
+});
+
 /** A settings file that is not there, as main reads one. */
 const noSettingsFile = (name: string): SettingsFileRead => ({ name, status: 'missing', error: null, json: null });
 
@@ -204,6 +214,8 @@ export function defaultFixture(): BridgeFixture {
     needsYou: {},
     needsYouHistory: {},
     bundledNeedsYou: NO_NEEDS_YOU_TYPES,
+    bundledViews: [],
+    yourViews: [],
     // Kept before, so a check with linked PRs sees no first run unless it asks for one.
     prSeen: {},
     prSeenReadFails: 0,
@@ -234,7 +246,7 @@ export function defaultFixture(): BridgeFixture {
     historyPins: {},
     history: {},
     layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], local: noLocalLayout() },
-    folders: { config: CONFIG_ROOT, logs: `${HOME}/.config/claude-ui/logs` },
+    folders: { config: CONFIG_ROOT, logs: `${HOME}/.config/claude-ui/logs`, views: `${CONFIG_ROOT}/views` },
     panelData: {},
     paths: {},
     pickFolder: null,

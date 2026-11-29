@@ -4,13 +4,22 @@ import { coreFields } from '../../shared/query/fields';
 import { prKey } from '../../shared/sessions/prs';
 import type { NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { SessionPr } from '../../shared/types';
+import type { PrStatusFacts } from '../rules/sectioned-view';
 import { entityKey, sessionLabel, unstartableReason, worktreeMarkState } from '../rules/sessions';
 import { approvalsIn, prRoleOf, prStatesOf } from '../status/pr-status';
 import type { View } from './app';
 import { projName, sessionAsks, sessionRank } from './views';
 
 /** What a query's facts read of the store. */
-export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'pendingDeletes' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'notes' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'prStatus' | 'prNames' | 'settings' | 'activeProject'>;
+export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'notes' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'prStatus' | 'prNames' | 'settings' | 'activeProject'>;
+
+/**
+ * What a section's note on GitHub's answer reads of the store (`prStatusNote`).
+ * PR status is on until the settings are read, as it is by default; nothing has been asked by then, so a note says it is asking.
+ */
+export function prStatusFacts(view: View<'prStatus' | 'settings'>): PrStatusFacts {
+  return { prStatus: view.prStatus, prStatusOn: view.settings?.prStatus.value ?? true };
+}
 
 /** Session key -> its group's name. */
 function groupNameByKey({ groupState }: View<'groupState'>): Map<string, string> {
@@ -53,7 +62,6 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
     tabbed: (s) => tabbed.has(entityKey(s)),
     running: (s) => running.has(entityKey(s)),
     finished: (s) => view.finished.has(entityKey(s)),
-    deleting: (s) => view.pendingDeletes.has(entityKey(s)),
     status: (s) => view.statuses.get(entityKey(s)),
     setAside: (s) => view.setAside.get(entityKey(s)),
     kept: (s) => view.kept.get(entityKey(s)),

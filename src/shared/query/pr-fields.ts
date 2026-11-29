@@ -24,6 +24,8 @@ const pr: Field = {
     if (REFERENCE.test(value)) return session.prs.some((each) => prKey(each) === prKey(prOfReference(value)));
     return session.prs.some((each) => facts.prRole(each) === wanted);
   },
+  // Your role on a PR is what GitHub says of it; its number and its repository are the session's own.
+  readsPrStatus: (value) => (PR_ROLES as readonly string[]).includes(value.toLowerCase()),
 };
 
 const STATE_WORDS: Readonly<Record<PrState, string>> = {
@@ -43,7 +45,7 @@ const prState: Field = wordField(
   'pr.state',
   'links a PR in that state',
   Object.fromEntries(
-    (Object.keys(STATE_WORDS) as PrState[]).map((state) => [state, { words: STATE_WORDS[state], holds: (session, facts) => session.prs.some((each) => facts.prStates(each).has(state)) }]),
+    (Object.keys(STATE_WORDS) as PrState[]).map((state) => [state, { words: STATE_WORDS[state], holds: (session, facts) => session.prs.some((each) => facts.prStates(each).has(state)), readsPrStatus: true }]),
   ),
 );
 

@@ -2,9 +2,9 @@ import type { Locator, Page } from '@playwright/test';
 import type { PrStatus, SessionPr } from '../../../../../../src/shared/types';
 import { HOME, PROJECT, session, settingsFileWith } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
-import { row, toastButton } from '../../../../support/window';
+import { pickView, row, toastButton } from '../../../../support/window';
 
-// The review (docs/architecture/session-list.md § The review): the Review button opens the list in bulk mode on two sets, Ready to finish (every linked PR merged or closed) and Untouched 30+ days, of the sessions without a tab, not finished, not set aside and not kept, each set's heading saying why its rows are there.
+// The Review view (docs/architecture/session-list.md § The review), picked from the view menu: two sections, Ready to finish (every linked PR merged or closed) and Untouched 30+ days, of the sessions without a tab, not finished, not set aside and not kept, each section's heading saying why its rows are there.
 const DAY = 86_400_000;
 // Wednesday 4 November 2026, noon, in the window's own time zone.
 const NOW = new Date(2026, 10, 4, 12, 0);
@@ -28,74 +28,81 @@ const fixture = {
   history: Object.fromEntries(all.map((s) => [s.id, []])),
 };
 
-const button = (page: Page): Locator => page.locator('#review-button');
 const setNames = (page: Page): Locator => page.locator('#sessions .flat-section > .section-heading .label');
-const setRows = (page: Page, name: string): Locator => page.locator('#sessions .flat-section', { has: page.locator('.section-heading .label', { hasText: name }) }).locator('.session .card-title');
+const section = (page: Page, name: string): Locator => page.locator('#sessions .flat-section', { has: page.locator('.section-heading .label', { hasText: name }) });
+const setRows = (page: Page, name: string): Locator => section(page, name).locator('.session .card-title');
 const line = (page: Page, title: string): Locator => row(page, title).locator('.meta-text');
 const act = (page: Page, name: string): Locator => page.locator(`#bulk-bar [data-act="${name}"]`);
+const ticked = (page: Page): Promise<string[]> => page.locator('#sessions .session:has(> .tick.on) .card-title').allTextContents();
+
+/** Select sessions… in the menu on the heading of section `name`. */
+async function selectSection(page: Page, name: string): Promise<void> {
+  await section(page, name).locator('> .section-heading .section-kebab').click();
+  await page.locator('.kebab-menu button.menu-row', { hasText: /^Select sessions…$/ }).click();
+}
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(NOW);
 });
 
-test("the button counts the review in the project on show, and every project's in All", async ({ app, page }) => {
+test("it holds the project on show's sessions, and every project's in All", async ({ app, page }) => {
   await app.boot(fixture);
-  await expect(button(page).locator('.review-count')).toHaveText('2');
-  await app.boot({ ...fixture, activeProject: null });
-  await expect(button(page).locator('.review-count')).toHaveText('3');
-});
-
-test('opening it shows the two sets, each row reading as it does anywhere in the list, and sets the filter aside until Done', async ({ app, page }) => {
-  await app.boot({ ...fixture, notes: { [old.id]: 'blocked on design' } });
-  await page.locator('#filter-toggle').click();
-  await page.locator('#search').fill('Fresh');
-  await button(page).click();
-  await expect(setNames(page)).toHaveText(['Ready to finish', 'Untouched 30+ days']);
+  await pickView(page, 'Review');
   await expect(setRows(page, 'Ready to finish')).toHaveText([ready.title]);
   await expect(setRows(page, 'Untouched 30+ days')).toHaveText([old.title]);
+  await app.boot({ ...fixture, activeProject: null });
+  await pickView(page, 'Review');
+  await expect(setRows(page, 'Untouched 30+ days')).toHaveText([elsewhere.title, old.title]);
+});
+
+test('views in settings.json changes its sections by their id, the other section and the shared query as shipped', async ({ app, page }) => {
+  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { views: { review: { sections: { untouched: { name: 'Untouched 4+ days', query: 'active:<today-4d' } } } } }) });
+  await pickView(page, 'Review');
+  await expect(setNames(page)).toHaveText(['Ready to finish', 'Untouched 4+ days']);
+  await expect(setRows(page, 'Ready to finish')).toHaveText([ready.title]);
+  await expect(setRows(page, 'Untouched 4+ days')).toHaveText([old.title, open.title]);
+});
+
+test('its sections show each row as it reads anywhere in the list, and what is typed narrows them, as in any view', async ({ app, page }) => {
+  await app.boot({ ...fixture, notes: { [old.id]: 'blocked on design' } });
+  await pickView(page, 'Review');
+  await expect(setNames(page)).toHaveText(['Ready to finish', 'Untouched 30+ days']);
   await expect(line(page, ready.title)).toHaveText('3 d ago · Opus 5.5');
   await expect(row(page, ready.title)).toHaveAttribute('data-tooltip', [ready.title, '3 d ago · Opus 5.5', 'Last active: zo 1 nov, 12:00', '#1 · Ship the scheduler — acme/app · merged di 3 nov, 12:00'].join('\n'));
   await expect(line(page, old.title)).toHaveText('41 d ago · Opus 5.5');
   await expect(row(page, old.title)).toHaveAttribute('data-tooltip', [old.title, '41 d ago · Opus 5.5', 'Last active: do 24 sep, 13:00', 'Note: blocked on design'].join('\n'));
-  await expect(page.locator('#query-row')).toBeHidden();
-  await expect(page.locator('#filters-card')).toBeHidden();
-  await expect(page.locator('#bulk-line')).toContainText('Review');
-  await expect(page.locator('#bulk-line .bulk-count')).toHaveText('demo · 2 to decide · 0 ticked');
-
-  await page.locator('#bulk-done').click();
-  await expect(page.locator('#sessions .flat-section')).toHaveCount(0);
   await expect(page.locator('#query-row')).toBeVisible();
-  await expect(page.locator('#search')).toHaveValue('Fresh');
-  await expect(row(page, fresh.title)).toHaveCount(1);
-  await expect(row(page, old.title)).toHaveCount(0);
-});
+  await expect(page.locator('#bulk-line')).toBeHidden();
 
-test('opening and ending it are noted in the usage record, with its scope and what was left to decide each time', async ({ app, page }) => {
-  await app.boot(fixture);
-  await button(page).click();
-  await expect.poll(() => app.calls('recordReview')).toEqual([['start', 'project', 2]]);
-  await row(page, old.title).click();
-  await act(page, 'keep').click();
-  await page.locator('#bulk-done').click();
-  await expect.poll(() => app.calls('recordReview')).toEqual([
-    ['start', 'project', 2],
-    ['end', 'project', 1],
-  ]);
+  await page.locator('#search').fill('Old');
+  await expect(setRows(page, 'Ready to finish')).toHaveCount(0);
+  await expect(setRows(page, 'Untouched 30+ days')).toHaveText([old.title]);
 });
 
 test('in All a row says which project and group it sits in, ahead of its time', async ({ app, page }) => {
   await app.boot({ ...fixture, activeProject: null, groupState: { groups: [{ id: 'g-ideas', name: 'Ideas', repoRoot: PROJECT }], groupOf: { [old.id]: 'g-ideas' } } });
-  await button(page).click();
+  await pickView(page, 'Review');
   await expect(line(page, old.title)).toHaveText('demo › Ideas · 41 d ago · Opus 5.5');
   await expect(line(page, elsewhere.title)).toHaveText('other · 60 d ago · Opus 5.5');
 });
 
+test("Select sessions… in a section heading's menu ticks that section's rows and no other's", async ({ app, page }) => {
+  await app.boot({ ...fixture, activeProject: null });
+  await pickView(page, 'Review');
+  await section(page, 'Ready to finish').locator('> .section-heading .section-kebab').click();
+  await expect(page.locator('.kebab-menu .menu-header')).toContainText('Ready to finish');
+  await page.keyboard.press('Escape');
+  await selectSection(page, 'Untouched 30+ days');
+  await expect(page.locator('#bulk-line .bulk-count')).toHaveText('2 ticked');
+  expect(await ticked(page)).toEqual([elsewhere.title, old.title]);
+});
+
 test('Keep takes the ticked rows out of the review until 30 days have passed, and Undo brings them back', async ({ app, page }) => {
   await app.boot(fixture);
-  await button(page).click();
-  await row(page, old.title).click();
+  await pickView(page, 'Review');
+  await selectSection(page, 'Untouched 30+ days');
   await act(page, 'keep').click();
-  await expect(page.locator('#toast-message')).toHaveText(`Kept "${old.title}" out of the review for 30 days`);
+  await expect(page.locator('#toast-message')).toHaveText(`Kept "${old.title}" out of the review`);
   await expect(row(page, old.title)).toHaveCount(0);
   const [[ids, at]] = (await app.calls('keep')) as [string[], number][];
   expect(ids).toEqual([old.id]);
@@ -107,61 +114,67 @@ test('Keep takes the ticked rows out of the review until 30 days have passed, an
 
 test('a stamp past its 30 days holds nothing out, and one within them does', async ({ app, page }) => {
   await app.boot({ ...fixture, kept: { [old.id]: NOW.getTime() - 29 * DAY } });
-  await expect(button(page).locator('.review-count')).toHaveText('1');
+  await pickView(page, 'Review');
+  await expect(setRows(page, 'Untouched 30+ days')).toHaveCount(0);
   await app.boot({ ...fixture, kept: { [old.id]: NOW.getTime() - 31 * DAY } });
-  await expect(button(page).locator('.review-count')).toHaveText('2');
+  await pickView(page, 'Review');
+  await expect(setRows(page, 'Untouched 30+ days')).toHaveText([old.title]);
 });
 
-test('Set aside… and Finished take a row out too, and the review ends once nothing is left in it', async ({ app, page }) => {
+test('Set aside… and Finished take a row out too', async ({ app, page }) => {
   await app.boot(fixture);
-  await button(page).click();
-  await row(page, old.title).click();
+  await pickView(page, 'Review');
+  await selectSection(page, 'Untouched 30+ days');
   await act(page, 'set-aside').click();
   await page.locator('#set-aside-choices button', { hasText: /^Whenever$/ }).click();
   await page.locator('#set-aside-ok').click();
   await expect(row(page, old.title)).toHaveCount(0);
   await row(page, ready.title).click();
   await act(page, 'finish').click();
-  // The act's own toast, with its Undo, is what is said.
   await expect(page.locator('#toast-message')).toHaveText(`Finished "${ready.title}"`);
-  await expect(page.locator('#bulk-line')).toBeHidden();
-  await expect(button(page)).toHaveAttribute('data-tooltip', 'Nothing to review');
+  await expect(page.locator('#sessions .session')).toHaveCount(0);
 });
 
 test('with PR status off, Ready to finish holds nothing and its line says why', async ({ app, page }) => {
   await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { prStatus: false }) });
-  await button(page).click();
+  await pickView(page, 'Review');
   await expect(setRows(page, 'Ready to finish')).toHaveCount(0);
-  await expect(page.locator('.flat-section .flat-note').first()).toHaveText("PR status is off in Settings, so which sessions' PRs are settled is not known.");
+  await expect(page.locator('.flat-section .flat-note').first()).toHaveText("PR status is off in Settings, so what GitHub says of these sessions' PRs is not known.");
   await expect(setRows(page, 'Untouched 30+ days')).toHaveText([old.title]);
 });
 
-test('a row whose session gets a tab while reviewing leaves the review, and the last one leaving ends it', async ({ app, page }) => {
+test('a row whose session gets a tab leaves the review', async ({ app, page }) => {
   await app.boot(fixture);
-  await button(page).click();
+  await pickView(page, 'Review');
   await row(page, old.title).locator('.session-kebab').click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Open$/ }).click();
   await expect(row(page, old.title)).toHaveCount(0);
-  await expect(page.locator('#bulk-line .bulk-count')).toHaveText('demo · 1 to decide · 0 ticked');
-  await row(page, ready.title).locator('.session-kebab').click();
-  await page.locator('.kebab-menu button.menu-row', { hasText: /^Open$/ }).click();
-  await expect(page.locator('#bulk-line')).toBeHidden();
+  await expect(setRows(page, 'Ready to finish')).toHaveText([ready.title]);
 });
 
-test("a set's heading stays in sight at the top of the list while its rows scroll under it, as a project's does", async ({ app, page }) => {
+test("a section's heading stays in sight at the top of the list while its rows scroll under it, as a project's does", async ({ app, page }) => {
   const many = Array.from({ length: 40 }, (_, i) => session({ id: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, '0')}`, title: `Old ${i}`, lastActivity: ago(40 + i) }));
   await app.boot({ ...fixture, sessions: [...all, ...many], history: Object.fromEntries([...all, ...many].map((s) => [s.id, []])) });
-  await button(page).click();
+  await pickView(page, 'Review');
   const list = page.locator('#sessions');
-  const heading = page.locator('#sessions .flat-section', { has: page.locator('.label', { hasText: 'Untouched' }) }).locator('> .section-heading');
+  const heading = section(page, 'Untouched').locator('> .section-heading');
   await list.evaluate((el) => (el.scrollTop = el.scrollHeight / 2));
   const [listTop, headingTop] = await Promise.all([list.evaluate((el) => el.getBoundingClientRect().top), heading.evaluate((el) => el.getBoundingClientRect().top)]);
   expect(Math.round(headingTop)).toBe(Math.round(listTop));
 });
 
-test('a session with a tab is left to its tab, and the button is unavailable when nothing is to decide', async ({ app, page }) => {
+test('a session with a tab is left to its tab', async ({ app, page }) => {
   await app.boot({ ...fixture, sessions: [ready, fresh], openSessions: [ready.id] });
-  await expect(button(page)).toHaveAttribute('data-tooltip', 'Nothing to review');
-  await button(page).click({ force: true });
-  await expect(page.locator('#bulk-line')).toBeHidden();
+  await pickView(page, 'Review');
+  await expect(page.locator('#sessions .session')).toHaveCount(0);
+});
+
+test("a folded section's Select sessions… says to unfold it first, as it draws no rows to tick", async ({ app, page }) => {
+  // Unavailable items dimmed rather than left out, so its reason can be read.
+  await app.boot({ ...fixture, statuses: { [fresh.id]: 'waiting' }, openSessions: [fresh.id], settings: settingsFileWith('settings.json', { unavailableItems: 'dim' }) });
+  await pickView(page, 'Now');
+  const needsYou = section(page, 'Needs you');
+  await needsYou.locator('> .section-heading').click();
+  await needsYou.locator('> .section-heading .section-kebab').click();
+  await expect(page.locator('.kebab-menu button.menu-row', { hasText: /^Select sessions…$/ })).toHaveAttribute('data-tooltip', 'Folded: unfold it to select its sessions');
 });

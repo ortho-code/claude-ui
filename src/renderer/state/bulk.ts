@@ -6,19 +6,20 @@ import { store } from './app';
  * Which rows are drawn is the list's; a caller hands their keys in the order drawn where a write needs them.
  */
 
-/** Enter bulk mode with `keys` ticked, the last of them the row a Shift+press ticks from. */
+/** Enter bulk mode with `keys` ticked, the last of them the row a Shift+press ticks from, back on the list where it showed what was ticked before. */
 export function startBulk(keys: readonly string[]): void {
-  store.set({ bulk: { ticked: new Set(keys), anchor: keys.at(-1) ?? null } });
+  store.set({ bulk: { ticked: new Set(keys), anchor: keys.at(-1) ?? null }, showingTicked: null });
 }
 
-/** Leave bulk mode, and the review with it; nothing stays ticked. */
+/** Leave bulk mode, and what is ticked on show with it; nothing stays ticked. */
 export function endBulk(): void {
-  store.set({ bulk: null, reviewing: false });
+  store.set({ bulk: null, showingTicked: null });
 }
 
-/** Open the review (docs/architecture/session-list.md § The review): the list shows its sets, in bulk mode, nothing ticked. */
-export function startReview(): void {
-  store.set({ reviewing: true, bulk: { ticked: new Set(), anchor: null } });
+/** Show every session ticked now in place of what the list holds, or, with `false`, go back to it; the ticks stay as they are either way. */
+export function showTicked(on: boolean): void {
+  const { bulk } = store.get();
+  store.set({ showingTicked: on && bulk ? new Set(bulk.ticked) : null });
 }
 
 /** A press on a row: tick it or untick it, and make it the row a Shift+press ticks from. */

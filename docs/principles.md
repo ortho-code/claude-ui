@@ -60,7 +60,7 @@ The app offers ways of working and prescribes none.
 - The config folder is yours: the app writes only `settings.json`, at the moments [the config folder](guide/layout.md#the-config-folder) lists, and the `.local.json` files beside your own; it never writes your layout or any other file there.
 - A panel type you were sent runs as you, so read it before you add it; anything a panel does beyond running its script, such as opening a link or starting a session, is something you press.
 - The log records what the app did, not your prompts or conversations, apart from the last few lines a session printed when it failed to start.
-- The usage record notes when sessions were finished, set aside or kept, when the review opened and ended, and what marked a session as needing you, as moments, session ids, types and counts, and stays on this machine.
+- The usage record notes when sessions were finished, set aside or kept, and what marked a session as needing you, as moments, session ids, types and counts, and stays on this machine.
 
 ## Failures show
 
@@ -74,5 +74,5 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 - What GitHub says of a PR is asked by the app itself, not through anything another forge could use as well.
 - A panel type draws in its own panel only: it cannot add a mark to a session's row, an item to its menu, or a filter to the session list.
-- The built-in panels take no options of their own yet: only the layout and a few settings shape them.
+- The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
 - Which reasons can mark a session as needing you is the app's: `needsYou` in your settings switches off or changes any it keeps, but a reason of your own cannot be added yet, and claude asking or being ready always shows on its dot.

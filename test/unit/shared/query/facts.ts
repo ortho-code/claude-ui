@@ -24,7 +24,6 @@ export function facts(over: Partial<QueryFacts> = {}): QueryFacts {
     tabbed: () => false,
     running: () => false,
     finished: () => false,
-    deleting: () => false,
     status: () => undefined,
     setAside: () => undefined,
     kept: () => undefined,

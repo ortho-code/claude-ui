@@ -271,7 +271,7 @@ export interface PanelHost extends Asks {
    */
   setViews(views: PanelView[]): void;
   /**
-   * Keep `id` as the view picked for the panel, as a press in its header's switch keeps one: for a bare panel, whose switch is its own since the tree draws it no header (the session list's Grouped and Recent).
+   * Keep `id` as the view picked for the panel, as a press in its header's switch keeps one: for a bare panel, whose switch is its own since the tree draws it no header (the session list's view menu).
    * Answered by `view()` from here on; the panel shows it itself, as nothing is run again for it.
    */
   pickView(id: string): void;

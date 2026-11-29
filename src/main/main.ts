@@ -15,7 +15,7 @@ import { closePanels, liveRuns, registerPanelsIpc, stopAllPanels } from './panel
 import { forgetSessions, keepShellFolders, registerPanelData } from './panels/panel-data';
 import { logsDir } from './paths';
 import { startLog, closeLog, lastClosed } from './logs/log';
-import { recordUsage, reviewUsageOf, trimUsage } from './logs/usage';
+import { trimUsage } from './logs/usage';
 import { headerLines, logGpuStatus, logProcessFailures, registerRendererLog } from './logs/diagnostics';
 import { localTimestamp } from './files/stamp';
 import { getOpenSessions, getPrLinks, purgeSession, registerMetaIpc } from './sessions/meta';
@@ -25,6 +25,7 @@ import { registerDiffIpc } from './diff/ipc';
 import { registerFilesIpc } from './files/resolve';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
+import { readBundledViews } from './views/bundled';
 import { registerSettings } from './config/settings';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
@@ -109,10 +110,8 @@ ipcMain.handle('sessions:delete', async (_event, id: string) => {
 });
 // Read once, as the app starts, since they change only with the app; what you change of them is `needsYou` in settings.json, applied by the settings' read.
 const bundledNeedsYou = readBundledNeedsYou();
-ipcMain.on('usage:review', (_event, act: unknown, scope: unknown, offered: unknown) => {
-  const review = reviewUsageOf(act, scope, offered);
-  if (review) void recordUsage([review]);
-});
+// The same for the views, whose queries are read by the fields the needs-you types the app ships make; `views` in settings.json changes them.
+const bundledViews = bundledNeedsYou.then(readBundledViews);
 // A window opened again from the Dock follows no close of the app's, so the log has nothing to say of it.
 ipcMain.handle('app:lastClosed', () => (reopened ? 'unknown' : lastClosed()));
 registerMetaIpc();
@@ -144,7 +143,7 @@ void app.whenReady().then(async () => {
   registerSessionsWatcher(currentWindow, (file) => void transcriptChanged(file));
   registerConfig(currentWindow);
   registerLayoutState();
-  registerSettings(currentWindow, () => bundledNeedsYou);
+  registerSettings(currentWindow, () => bundledNeedsYou, () => bundledViews);
   // A session exists while a tab holds it (one that has sent nothing yet has no transcript), or while its transcript is on disk: looked at, not taken from the listing's cache, which can still name a file Claude Code's retention has since removed.
   registerPanelData(currentWindow, async (ids) => {
     const open = new Set(await getOpenSessions());

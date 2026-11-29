@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-04
 - **Area:** [The review](../architecture/session-list.md#the-review)
+- **Replaced** by [0277](0277-views-ship-as-files-and-are-changed-by-id.md) on 2026-11-28: the review is a view the app ships as a file, and `views` in settings.json changes its days.
 
 ## Decision
 

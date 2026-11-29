@@ -52,6 +52,9 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A file opens on the side you pressed last, the divider between them drags their widths, and closing a side's last file ends the split.
 - Move to new window in an Editor tab's menu shows the file in a window of its own, which follows no session tab.
   Back to the main window puts it back in the Editor.
+- Views of your own: a `.jsonc` file in the config folder's `views/`, such as `{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity" }`, which the view menu offers after the app's views, unless the sessions panel lists its own, and a `session-view` panel shows with `"show": "pinned"`.
+  Settings → Sessions lists them under Views, with what is wrong with a file that cannot be used.
+- A section's heading in the session list has a menu, with Select sessions… to tick every session in that section.
 
 ### Changed
 
@@ -92,6 +95,21 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The query field is always on screen, on a row of its own under Grouped and Recent, with the funnel at its end.
   The funnel opens the filters beside the session list rather than above it, the pills named in words under what they ask about, and they stay open until the funnel, their × or Esc shuts them.
   A filter left on no longer shows as a row of chips, since the field shows it, and the filters start shut at every launch.
+- Turning the finished sessions on or off while selecting several keeps what is ticked, and the bar offers Unfinished and Delete… once the ticked rows on show are all finished.
+  The line counts every session ticked, and says how many of them are not on show, hidden by a search, the finished sessions or the project picked, in a button that shows every ticked session in the list, with Back to return.
+  Each act of the bar unticks the sessions it was pressed for.
+- The review's 30 days can be changed with `views` in settings.json, such as `"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:<today-14d" } } } }`.
+  Settings → Sessions lists the views and what you changed, with a Reset for each.
+  `views` changes Everything and Recent too, such as `"everything": { "query": "-is:finished is:pinned" }` for only the pinned sessions.
+  Keep says it keeps a session out of the review, no longer naming a number of days.
+- Any section of the review or the Now panel that asks what GitHub says of a PR, such as Ready to finish, says why it cannot answer while PR status is off, GitHub cannot be asked or its first answer is not in, rather than standing empty.
+- A view menu under the sidebar's header takes Grouped and Recent's place: it names the view on show and picks Everything, Recent, Finished, Review, Now or a view of your own, the list drawing each by project, flat or under its sections.
+  `views` in the sessions panel's options in your layout file picks which views it lists, and in what order; Open views folder opens the folder your own views go in.
+  A list you had on Grouped opens on Everything.
+- The Finished pill among the filters is gone: the finished sessions are the Finished view, picked from the view menu.
+  A list you left on the finished sessions opens on the view you had picked.
+- The Review button is gone: Review is a view in the view menu, narrowed by what you type as any view is, and its sessions are ticked from Select sessions… in a section's menu.
+  The usage record no longer notes the review opening and ending.
 
 ### Fixed
 

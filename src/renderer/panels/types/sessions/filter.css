@@ -16,7 +16,7 @@
   border: 1.5px solid var(--bg);
 }
 
-/* The query's row, under the list's and inset as it is (arrangement.css): the field taking the room, the filters' toggle at its right. */
+/* The query's row, under the list's and inset as it is (view-menu.css): the field taking the room, the filters' toggle at its right. */
 #query-row {
   display: flex;
   align-items: center;

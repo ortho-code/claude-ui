@@ -59,19 +59,23 @@ function headingBox(section: HTMLElement): HTMLElement {
 }
 
 /**
- * Select sessions… in a heading's menu: bulk mode, with every row under the heading ticked, so a project's or a group's sessions are stopped, closed or finished in one go, or in the finished view made unfinished or deleted (docs/architecture/session-list.md § Selecting several).
+ * Select sessions… in a heading's menu: bulk mode, with every row under the heading ticked, so a project's, a group's or a view's section's sessions are stopped, closed or finished in one go, or in the finished view made unfinished or deleted (docs/architecture/session-list.md § Selecting several).
  */
 function selectItem(section: HTMLElement): MenuItem {
   const label = 'Select sessions…';
   const keys = rowsUnder(section);
+  // A folded view's section draws no rows, where a folded project or group only hides them, so there is nothing drawn to tick.
+  const folded = section.classList.contains('flat-section') && section.querySelector(':scope > .section-heading')?.getAttribute('aria-expanded') === 'false';
+  if (folded) return { label, disabled: 'Folded: unfold it to select its sessions' };
   return keys.length === 0 ? { label, disabled: 'No sessions here' } : { label, onSelect: () => startBulk(keys) };
 }
 
 /**
- * Build a flat section once (flat.ts), such as a set of the review (docs/architecture/session-list.md § The review): the well its rows sit in, under a heading with its box, its caret, its name and its count, and a line under that for why it cannot answer or that it is empty, where `headed`.
+ * Build a flat section once (flat.ts), such as a view's section (docs/architecture/session-list.md § Views with sections): the well its rows sit in, under a heading with its box, its caret, its name and its count, and a line under that for why it cannot answer or that it is empty, where `headed`.
+ * Where `selectable`, the sidebar's list, whose rows follow its bulk mode, the heading has its options too, the section's name and Select sessions….
  * A press on the heading does what its last draw said (`onFold`); the caret shows only on a section that folds.
  */
-export function createFlatSection(headed: boolean): FlatSectionEls {
+export function createFlatSection(headed: boolean, selectable: boolean): FlatSectionEls {
   const section = document.createElement('section');
   section.className = 'flat-section';
   const rows = document.createElement('div');
@@ -82,6 +86,8 @@ export function createFlatSection(headed: boolean): FlatSectionEls {
   }
   const { heading, caret, label, count } = sectionHeading('bar');
   heading.prepend(headingBox(section));
+  // The heading's name is cut at the sidebar's width: here it is whole.
+  if (selectable) heading.append(kebabButton('section-kebab', 'Section options', () => [{ label: label.textContent, header: [] }, selectItem(section)]));
   const note = document.createElement('p');
   note.className = 'flat-note';
   section.append(heading, note, rows);

@@ -15,7 +15,7 @@ import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
 import { store, type View } from '../../../state/app';
 import { tabOnShow, tabWith } from '../../../state/views';
 import { ackOnClick, applyStatus, rowStateLines } from '../../../status/status-dot';
-import type { RowLines, RowMark } from '../../../rules/sectioned-view';
+import type { RowLines, RowMark } from '../../../../shared/views/view';
 import { noteMark, showNote } from '../../../status/note-mark';
 import { PIN_ICON, PINNED_ICON, PR_ICON, SIBLING_ICON, strokeIcon, WORKTREE_ICON } from '../../../ui/svg';
 import { showToast } from '../../../ui/toast';
@@ -52,8 +52,8 @@ export function markTabs(drawn: DrawnRows, view: View<'tabs' | 'activeTab'>): vo
   }
 }
 
-/** Whether `drawn`'s rows show the finished sessions: the sidebar's, while its finished view is on. */
-const inFinishedView = (drawn: DrawnRows, view: View<'filter'> = store.get()): boolean => drawn.sidebar && view.filter.finished;
+/** Whether the session a row stands for is finished, which decides what the row offers wherever it shows. */
+const isFinished = (key: string, view: View<'finished'> = store.get()): boolean => view.finished.has(key);
 
 /** The row for a session this render of `drawn`'s list draws, built the first time and the same element after that. */
 export function drawRow(drawn: DrawnRows, key: string): HTMLElement {
@@ -61,7 +61,7 @@ export function drawRow(drawn: DrawnRows, key: string): HTMLElement {
 }
 
 // Take it back out of the box.
-// Finishing has no row icon — it is a kebab item (text) in the normal view; only reopening, the finished view's primary action, stays a button on the row.
+// Finishing has no row icon — it is a kebab item (text) on an unfinished row; only reopening, what a finished row is there for, stays a button on the row.
 // Redrawn from its 24-unit original at two-thirds scale, onto the 16-unit grid the helper draws on.
 const REOPEN_ICON = strokeIcon(14, '<path d="M.67 2.67v4h4" /><path d="M2.34 10a6 6 0 1 0 1.42-6.24L.67 6.67" />');
 
@@ -116,7 +116,7 @@ function menuBadge(className: string, icon: string, open: (anchor: HTMLElement) 
   return { badge, count };
 }
 
-/** A row's buttons at its end, each acting on the session `drawn` lists under `key` when pressed: its pin, Reopen and Delete, which the finished view shows, and its menu. */
+/** A row's buttons at its end, each acting on the session `drawn` lists under `key` when pressed: its pin, Reopen and Delete, which a finished session's row shows, and its menu. */
 function rowButtons(drawn: DrawnRows, key: string): { pin: HTMLButtonElement; reopenBtn: HTMLButtonElement; deleteBtn: HTMLButtonElement; kebab: HTMLButtonElement } {
   const pin = document.createElement('button');
   pin.className = 'icon-btn pin';
@@ -132,7 +132,7 @@ function rowButtons(drawn: DrawnRows, key: string): { pin: HTMLButtonElement; re
     });
   });
 
-  // Reopen lives on the row because it is what the finished view is for; finishing a live session is a kebab item instead (shown/hidden in updateRow), so a normal row carries only pin + kebab.
+  // Reopen lives on the row because it is what a finished row is for; finishing a live session is a kebab item instead (shown/hidden in updateRow), so a normal row carries only pin + kebab.
   // It stays pressable when the session's folder is gone, and the open says why, as a press on a normal row does.
   const reopenBtn = document.createElement('button');
   reopenBtn.className = 'icon-btn reopen-btn';
@@ -144,7 +144,7 @@ function rowButtons(drawn: DrawnRows, key: string): { pin: HTMLButtonElement; re
     hostOf('sessions').openTab(key);
   });
 
-  // Delete lives only in the finished view (shown/hidden in updateRow); trash-based + confirmed.
+  // Delete lives only on a finished session's row (shown/hidden in updateRow); trash-based + confirmed.
   const deleteBtn = document.createElement('button');
   deleteBtn.className = 'icon-btn delete-btn pair-end';
   setTooltip(deleteBtn, 'Delete session');
@@ -155,7 +155,7 @@ function rowButtons(drawn: DrawnRows, key: string): { pin: HTMLButtonElement; re
     void confirmAndDelete([key]);
   });
 
-  // The session's menu, in both views: a finished session's holds the finished view's two actions among its items (`sessionMenuItems`).
+  // The session's menu, on every row: a finished session's holds Reopen and Delete among its items (`sessionMenuItems`).
   const kebab = kebabButton('session-kebab pair-end', 'Session options', () => {
     const session = drawn.current.get(key);
     return session ? sessionMenuItems(session, 'row') : null;
@@ -222,10 +222,10 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   // An older copy of its transcript that another copy replaced (superseded-mark.ts); shown in updateRow.
   const superseded = supersededMark('superseded-badge', true);
   // A press reads the newest copy in the session's history, and only that: the row's own press would start claude.
-  // Not in the finished view, where a press on the row opens nothing either, so a stray press cannot open a finished session.
+  // Not for a finished session, whose row opens nothing on a press either, so a stray press cannot open it.
   superseded.addEventListener('click', (event) => {
     event.stopPropagation();
-    if (inFinishedView(drawn)) return;
+    if (isFinished(key)) return;
     const session = drawn.current.get(key);
     const newest = session?.supersededCopies.at(-1);
     if (session && newest) hostOf('sessions').openOlderCopy(session.id, newest.stamp);
@@ -250,7 +250,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
       return;
     }
     // A press on a finished row does nothing, so a stray press cannot reopen it: its Reopen button and its menu's Reopen do.
-    if (inFinishedView(drawn)) return;
+    if (isFinished(key)) return;
     const session = drawn.current.get(key);
     if (!session) return;
     // A session whose folder is gone cannot run anywhere.
@@ -281,16 +281,16 @@ function newest(session: SessionSummary): SessionSummary {
   return byId.get(session.id) ?? session;
 }
 
-/** What a row draws from the store besides the session it shows and whether the finished view is on, which it reads from the filter. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'prStatus', 'reviewing', 'settings', 'needsYouTypes', 'prNames'] as const;
-export type RowView = View<(typeof ROW_SLICES)[number] | 'filter'>;
+/** What a row draws from the store besides the session it shows. */
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'prStatus', 'settings', 'needsYouTypes', 'prNames'] as const;
+export type RowView = View<(typeof ROW_SLICES)[number]>;
 
 /** What a row was last brought up to date for. */
 interface DrawnFor {
   /** Its session's line (`rowLine`) and its last activity, which the line leaves out and the row's time and tooltip say. */
   session: string;
   generation: number;
-  finishedView: boolean;
+  finished: boolean;
 }
 const drawnFor = new WeakMap<HTMLElement, DrawnFor>();
 
@@ -379,11 +379,10 @@ function showStateLines(el: HTMLElement, id: string, view: RowView, lines: RowLi
  */
 export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSummary, view: RowView, flat?: FlatLine): void {
   const els = rowEls.get(row)!;
-  // The review sets the filter aside, the finished view with it.
-  const finishedView = inFinishedView(drawn, view) && !view.reviewing;
-  const now: DrawnFor = { session: `${rowLine(session)}\0${session.lastActivity}`, generation: drawn.inputs.generation, finishedView };
+  const finished = isFinished(entityKey(session), view);
+  const now: DrawnFor = { session: `${rowLine(session)}\0${session.lastActivity}`, generation: drawn.inputs.generation, finished };
   const was = drawnFor.get(row);
-  if (!flat && row.isConnected && was?.session === now.session && was.generation === now.generation && was.finishedView === now.finishedView) {
+  if (!flat && row.isConnected && was?.session === now.session && was.generation === now.generation && was.finished === now.finished) {
     drawn.dots.set(session.id, els.dot);
     drawn.tabMarks.set(session.id, els);
     return;
@@ -427,7 +426,7 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   showTabMarks(els, session.id, view);
   drawn.tabMarks.set(session.id, els);
   showSetAside(els.setAside, view.setAside.get(entityKey(session)));
-  showSuperseded(els.superseded, session.supersededCopies, !inFinishedView(drawn, view));
+  showSuperseded(els.superseded, session.supersededCopies, !finished);
 
   els.noteSep.hidden = !showNote(els.noteBadge, view.notes.get(entityKey(session)));
 
@@ -443,12 +442,12 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
 
   const firstState = showStateLines(els.stateLines, session.id, view, flat?.lines ?? 'time');
   els.metaText.classList.toggle('read', firstState?.read === true);
-  // When it was finished in the finished view, where every session is; when it was active everywhere else.
+  // When it was finished for a finished session; when it was active for any other.
   // On the clock, of the session as the newest listing has it, since its last activity can move with nothing drawn again (`AFFECTS_ROW`, rules/sessions.ts), and so is the row's tooltip, which says everything the row shows (`rowTooltip`) wherever on the row you hover; a button or mark with a tooltip of its own keeps it, the nearest tooltip being the one shown.
   // Where its section lists its states or keeps it compact, the line under its title says where it sits and its first state, and the time and model only its tooltip.
   const timeShown = (flat?.lines ?? 'time') === 'time';
   const moment = (shown: SessionSummary, as: RowView): Moment => {
-    const own = (finishedView ? finishedMoment(shown, as) : null) ?? activityMoment(shown, as);
+    const own = (finished ? finishedMoment(shown, as) : null) ?? activityMoment(shown, as);
     const lead = flat?.lead(shown) ?? null;
     const full = lead ? `${lead} · ${own.text}` : own.text;
     const tab = tabWith(shown.id, as);
@@ -460,16 +459,16 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   els.noteSep.hidden ||= shownNow.text === '';
   showMoment(els.metaText, shownNow, () => moment(newest(session), store.get()), row, () => outOfSight.has(row));
 
-  // The finished view is a management view: no pinning, and delete replaces it there.
+  // A finished session is put away: no pinning, and Delete takes the pin's place.
   const isPinned = view.pinned.has(entityKey(session));
   setMarkup(els.pin, isPinned ? PINNED_ICON : PIN_ICON);
   setTooltip(els.pin, isPinned ? 'Unpin' : 'Pin');
   els.pin.disabled = false;
-  els.pin.hidden = finishedView;
+  els.pin.hidden = finished;
 
-  // Reopen and delete are the finished view's two buttons, shortcuts to the items its kebab holds, and appear nowhere else.
-  els.reopenBtn.hidden = !finishedView;
-  els.deleteBtn.hidden = !finishedView;
+  // Reopen and Delete are a finished session's two buttons, shortcuts to the items its kebab holds, and appear on no other row.
+  els.reopenBtn.hidden = !finished;
+  els.deleteBtn.hidden = !finished;
   hideMarks(els, flat?.hides ?? []);
 }
 

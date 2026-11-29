@@ -65,12 +65,13 @@ Every id, of a node or a panel, is unique in the file and uses lowercase letters
 A panel needs an `id` and a `type`; `title`, `icon`, `view` and `hidden` are optional, and whatever the type itself takes goes under `options`.
 `icon` picks its icon by name: `git`, `diff`, `file`, `list`, `tree`, `check`, `eye`, `bug`, `book`, `clock`, `server`, `play`, `search`, `bell`, `terminal`, `command`, `sessions`, `claude` or `alert`.
 `view` picks, by id, the view a panel shows until another is picked in its header, for a type that offers several, such as a list of files flat or as a tree; an edit of it shows from the panel's next run, and a pick in the header is kept on this machine instead.
-The session list offers `grouped` and `recent`, switched under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
+The session list offers its views by their ids, such as `everything`, `recent` or one of your own, picked from its view menu under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
 A panel that cannot run wears `alert` whatever it names, so a broken one stands out on a strip of icons too.
 
 ## The panel types
 
 - `sessions` is the sidebar and `claude` is the terminal area with its tabs.
+  The sidebar's `views` lists the ids of the views its view menu offers, in that order, such as `{ "id": "sessions", "type": "sessions", "options": { "views": ["now", "everything", "review"] } }`; without it, it offers every view, the app's first and then yours by id, and what is wrong with it, such as an id no view has, is greyed in that menu with why, and said on its group's note line too.
   Each belongs in the file exactly once: one left out is added back, and a second copy says where the first one is, so no file can leave you without the terminal.
 - `editor` is where the Editor docks beside the terminal, taking no room while it is not docked or nothing is open in it; see [The Editor](#the-editor) below.
   It belongs in the file at most once: one left out is added as a column right after the one holding the terminal area, and `"hidden": true` on its entry means it never docks, opening only as a drawer.
@@ -79,8 +80,9 @@ A panel that cannot run wears `alert` whatever it names, so a broken one stands 
 - `terminal` holds plain shells, the same login shell your sessions run in, as tabs in its header.
   `cwd` picks the folder they start in, and `scope` whether its tabs are the selected project's (`project`) or the same in every project (`global`).
 - `explorer` shows what changed in the checkout it looks in, which it finds as a `command` panel finds its folder, and takes a `cwd` the same way; see [The Explorer](#the-explorer) below.
-- `session-view` shows a view of your sessions as the session list's own rows, named by `show`; `"show": "now"` is Now, see [Now](sessions.md#now).
+- `session-view` shows a view of your sessions as the session list's own rows, named by its id in `show`; `"show": "now"` is Now, see [Now](sessions.md#now), and a view of your own is shown by its id the same way.
   Place as many as you like: `{ "id": "now", "type": "session-view", "options": { "show": "now" } }`.
+  An id no view has is said in the panel.
 - A folder under `panel-types/` in the config folder is a type of your own, named after the folder; see [Panel types of your own](#panel-types-of-your-own) below.
 
 This one puts a shell in a drawer under the terminal area and two commands behind icons on the right, and lets the sidebar, the drawer and the right side fold:
@@ -225,6 +227,7 @@ Files open in the Editor, as a drawer over the terminal area, the one the histor
 Over a tab with no claude, one you have not resumed, the Editor takes the whole pane, as the history does there.
 **Dock** in its head puts it beside the terminal instead, so you can read while the session goes on working, and **Undock** puts it back; the app remembers which.
 Docked, it takes no room while nothing is open in it, and comes back at the size you last gave it when a file opens; in the default layout it first takes two-thirds of what it shares with the terminal.
+Opening a file puts the Editor in sight, docked or in the drawer over the terminal: the Editor, or the terminal, comes in front of the other panels of its group, its group unfolds, and the layout comes back if another panel fills the window.
 The **×** at the end of its head closes all its files at once, docked or not, on both sides while it is split.
 The Editor and the history take turns in the drawer; with the Editor docked, the history opens over the terminal and the file stays in view.
 With the history docked beside claude, a file's drawer slides in over both, from the right.
@@ -252,7 +255,7 @@ The Editor only reads for now, and every file says "Read only".
 A file is shown whole, with its changes marked where they are.
 The diff's header names the file on its first row; on the second, its menu picks Fit, which draws the two sides next to each other once the Editor, or the side the file is on, is 600px wide and one above the other below that, or Split or Unified whatever the width.
 Beside it, **Hide whitespace** leaves out changes that only touch whitespace, and **Changes only** folds the unchanged lines between changes, five or more of them: press a fold to show them all, or, on a fold of more than twenty lines, its `↑ 20` and `↓ 20` to show twenty more beside the change below or above it.
-When either leaves nothing to show, the Editor says why, with a button that switches it off: **Show the whole file** or **Show whitespace changes**.
+When either leaves nothing to show, the Editor says why, such as a file renamed and nothing else, or, in a repository, one whose mode alone changed, with a button that switches it off: **Show the whole file** or **Show whitespace changes**, the latter only where the file did change.
 These picks are kept for the Editor.
 The code is coloured by its language: PHP, TypeScript, JavaScript, JSON (with JSONC and JSON5), HTML, SCSS, CSS, Markdown, YAML, shell scripts, Twig, XML, SQL, a file named `Dockerfile`, INI, TOML, Python, PowerShell, Go and Rust; anything else is plain text.
 The words that changed inside a line are marked, a lockfile or generated file is folded to one line until you press it, and the map at the right edge has a mark for each change.

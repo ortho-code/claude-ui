@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coreFields } from '../../../../src/shared/query/fields';
 import type { SessionSummary } from '../../../../src/shared/types';
-import { offeredBy, sectionsOf, type SectionedView } from '../../../../src/renderer/rules/sectioned-view';
+import { offeredBy, prStatusNote, sectionsOf, type PrStatusFacts, type SectionedView } from '../../../../src/renderer/rules/sectioned-view';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { ago, facts, only } from '../../shared/query/facts';
 import { session as fixture } from '../fixtures';
@@ -14,7 +14,7 @@ const session = (id: string, days: number): SessionSummary => fixture({ id, titl
 const VIEW: SectionedView = {
   id: 'test',
   name: 'Test',
-  shared: '-is:set-aside',
+  query: '-is:set-aside',
   sections: [
     { id: 'pinned', name: 'Pinned', query: 'is:pinned', sort: 'activity', lines: 'time' },
     { id: 'noted', name: 'Noted', query: 'has:note', sort: 'activity-oldest', lines: 'state' },
@@ -42,7 +42,37 @@ describe('sectionsOf', () => {
   });
 
   it('throws on a query of its own that does not read, naming the view', () => {
-    expect(() => sectionsOf({ ...VIEW, shared: 'nosuchfield:x' }, sessions, fields, given)).toThrow(/Test view's query "nosuchfield:x"/);
+    expect(() => sectionsOf({ ...VIEW, query: 'nosuchfield:x' }, sessions, fields, given)).toThrow(/Test view's query "nosuchfield:x"/);
+  });
+});
+
+describe("a section's note on what GitHub says", () => {
+  const linked = fixture({ id: 'linked', title: 'linked', lastActivity: ago(2), prs: [{ repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' }] });
+  const off: PrStatusFacts = { prStatusOn: false, prStatus: { statuses: {}, problem: null } };
+  const view = (query: string): SectionedView => ({ ...VIEW, query: '', sections: [{ id: 'one', name: 'One', query, sort: 'activity', lines: 'time' }] });
+  const note = (query: string, sessions: SessionSummary[] = [linked], pr: PrStatusFacts | null = off): string | null => sectionsOf(view(query), sessions, fields, given, pr)[0].note;
+
+  it('says why it cannot answer on a section whose query reads what GitHub says of a PR, and nothing on one that does not', () => {
+    const reading = ['pr.state:merged', 'is:ready-to-finish', 'pr:own', '-pr.state:open is:pinned'];
+    expect(reading.map((query) => note(query))).toEqual(reading.map(() => "PR status is off in Settings, so what GitHub says of these sessions' PRs is not known."));
+    expect(['is:pinned', 'pr:1', 'pr:acme/app#1', 'has:pr'].map((query) => note(query))).toEqual([null, null, null, null]);
+  });
+
+  it('says nothing while no session the view looks at links a PR, while GitHub has answered, or where the caller asks for no note', () => {
+    expect(note('pr.state:merged', [session('plain', 1)])).toBeNull();
+    expect(note('pr.state:merged', [linked], { prStatusOn: true, prStatus: { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: null } })).toBeNull();
+    expect(note('pr.state:merged', [linked], null)).toBeNull();
+  });
+});
+
+describe('prStatusNote', () => {
+  const offered = [fixture({ id: 'a', title: 'a', lastActivity: ago(40), prs: [{ repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' }] })];
+  it('says why it cannot answer: PR status off, a failed ask, or no answer yet; and nothing while it can, or while nothing links a PR', () => {
+    expect(prStatusNote(offered, { prStatusOn: false, prStatus: { statuses: {}, problem: null } })).toBe("PR status is off in Settings, so what GitHub says of these sessions' PRs is not known.");
+    expect(prStatusNote(offered, { prStatusOn: true, prStatus: { statuses: {}, problem: 'gh is missing' } })).toBe('GitHub could not be asked: gh is missing');
+    expect(prStatusNote(offered, { prStatusOn: true, prStatus: { statuses: {}, problem: null } })).toBe('Asking GitHub…');
+    expect(prStatusNote(offered, { prStatusOn: true, prStatus: { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: null } })).toBeNull();
+    expect(prStatusNote([session('b', 40)], { prStatusOn: false, prStatus: { statuses: {}, problem: null } })).toBeNull();
   });
 });
 

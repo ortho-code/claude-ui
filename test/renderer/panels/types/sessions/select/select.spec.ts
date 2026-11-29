@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
-import { groupHeading, projectHeading, row, toastButton } from '../../../../support/window';
+import { type App, expect, test } from '../../../../support/harness';
+import { groupHeading, projectHeading, row, toastButton, pickView } from '../../../../support/window';
 
 // Selecting several (docs/architecture/session-list.md § Selecting several): Select sessions… in a heading's menu, or Select… in a row's, puts the list in bulk mode with those rows ticked; a press on a row then ticks it rather than opening it, a Shift+press ticks a run, a heading's box ticks every row under it, and Done or Esc in the list ends it.
 const a = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Alpha', lastActivity: '2026-09-30T10:00:00.000Z' });
@@ -81,32 +81,89 @@ test('Esc typed in a terminal is claude\'s, and leaves bulk mode on', async ({ a
   await expect(line(page)).toBeVisible();
 });
 
-test('a search that hides a ticked row takes it out of the count, so the bar never acts on a row out of sight', async ({ app, page }) => {
+test('a search that hides a ticked row keeps it ticked and says so, and the bar never acts on a row out of sight', async ({ app, page }) => {
   await app.boot(fixture);
   await (await headingMenu(page, groupHeading(page, 'Work'), '.group-kebab', 'Select sessions…')).click();
   await page.locator('#filter-toggle').click();
   await page.locator('#search').fill('Alpha');
-  await expect(line(page).locator('.bulk-count')).toHaveText('1 ticked');
+  await expect(line(page).locator('.bulk-count')).toHaveText('2 ticked');
+  await expect(line(page).locator('.bulk-hidden')).toHaveText('1 not on show');
   await page.locator('#bulk-bar [data-act="finish"]').click();
   await expect.poll(() => app.calls('finish')).toEqual([[[a.id]]]);
 });
 
-test('turning the finished view on or off ends bulk mode, rather than carry ticks from one set of sessions into the other', async ({ app, page }) => {
+const hidden = (page: Page): Locator => line(page).locator('.bulk-hidden');
+
+test('picking the Finished view and going back keeps bulk mode and its ticks, the line counting every one and the bar acting on those on show, offering what fits them', async ({ app, page }) => {
   await app.boot({ ...fixture, finished: { [d.id]: 1 } });
   await (await headingMenu(page, groupHeading(page, 'Work'), '.group-kebab', 'Select sessions…')).click();
-  await page.locator('#filter-toggle').click();
-  await page.locator('#finished-filter').click();
-  await expect(line(page)).toBeHidden();
-  await (await headingMenu(page, projectHeading(page, 'demo'), '.project-kebab', 'Select sessions…')).click();
+  await expect(line(page).locator('.bulk-count')).toHaveText('2 ticked');
+  await expect(hidden(page)).toBeHidden();
+  await pickView(page, 'Finished');
   await expect(line(page)).toBeVisible();
-  await page.locator('#finished-filter').click();
+  await expect(line(page).locator('.bulk-count')).toHaveText('2 ticked');
+  await expect(hidden(page)).toHaveText('2 not on show');
+  await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Unfinished', 'Delete…']);
+  await row(page, d.title).click();
+  await expect(line(page).locator('.bulk-count')).toHaveText('3 ticked');
+  await pickView(page, 'Everything');
+  await expect(line(page).locator('.bulk-count')).toHaveText('3 ticked');
+  await expect(hidden(page)).toHaveText('1 not on show');
+  expect(await ticked(page)).toEqual([a.title, b.title]);
+  await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Finished', 'Set aside…', 'Keep', 'Move to group', 'Stop', 'Close tab']);
+});
+
+const titles = (page: Page): Promise<string[]> => page.locator('#sessions .session .card-title').allTextContents();
+const back = (page: Page): Locator => line(page).getByRole('button', { name: 'Back' });
+
+/** Two finished sessions ticked, then Everything picked, so both are ticked and not on show. */
+async function tickedOutOfSight(app: App, page: Page): Promise<void> {
+  await app.boot({ ...fixture, finished: { [c.id]: 1, [d.id]: 2 } });
+  await pickView(page, 'Finished');
+  await (await headingMenu(page, projectHeading(page, 'demo'), '.project-kebab', 'Select sessions…')).click();
+  await pickView(page, 'Everything');
+  await expect(hidden(page)).toHaveText('2 not on show');
+}
+
+test('a press on what is not on show lists every ticked session flat, the filters set aside, and Back puts the list back as it was', async ({ app, page }) => {
+  await tickedOutOfSight(app, page);
+  await page.locator('#search').fill('Alpha');
+  await hidden(page).click();
+  await expect.poll(() => titles(page)).toEqual([c.title, d.title]);
+  await expect(line(page).locator('.bulk-showing')).toHaveText('Showing what is ticked');
+  await expect(line(page).locator('.bulk-showing')).toBeVisible();
+  await expect(hidden(page)).toBeHidden();
+  await expect(page.locator('#query-row')).toBeHidden();
+  // Each row says where it sits, its project too, as in All.
+  await expect(row(page, c.title).locator('.meta-text')).toContainText('demo');
+  // The bar acts on everything ticked, all of it on show now.
+  await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Unfinished', 'Delete…']);
+
+  await back(page).click();
+  await expect(line(page).locator('.bulk-showing')).toBeHidden();
+  await expect(page.locator('#query-row')).toBeVisible();
+  await expect(page.locator('#search')).toHaveValue('Alpha');
+  await expect.poll(() => titles(page)).toEqual([a.title]);
+  await expect(hidden(page)).toHaveText('2 not on show');
+});
+
+test('a row unticked while showing what is ticked stays on show until Back, and Done ends it as everywhere', async ({ app, page }) => {
+  await tickedOutOfSight(app, page);
+  await hidden(page).click();
+  await row(page, d.title).click();
+  await expect(line(page).locator('.bulk-count')).toHaveText('1 ticked');
+  await expect.poll(() => titles(page)).toEqual([c.title, d.title]);
+  await expect(row(page, d.title).locator(':scope > .tick')).not.toHaveClass(/\bon\b/);
+
+  await line(page).getByRole('button', { name: 'Done' }).click();
   await expect(line(page)).toBeHidden();
+  await expect(page.locator('#query-row')).toBeVisible();
+  await expect.poll(() => titles(page)).toEqual([a.title, b.title]);
 });
 
 test('in the finished view the bar makes unfinished or deletes, and offers nothing that works a session', async ({ app, page }) => {
   await app.boot({ ...fixture, finished: { [c.id]: 1, [d.id]: 2 } });
-  await page.locator('#filter-toggle').click();
-  await page.locator('#finished-filter').click();
+  await pickView(page, 'Finished');
   await row(page, c.title).locator('.session-kebab').click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Select…$/ }).click();
   await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Unfinished', 'Delete…']);
@@ -125,8 +182,7 @@ test('in the finished view the bar makes unfinished or deletes, and offers nothi
 
 test('Delete… in the finished view asks once for every ticked session, then moves each to the trash', async ({ app, page }) => {
   await app.boot({ ...fixture, finished: { [c.id]: 1, [d.id]: 2 } });
-  await page.locator('#filter-toggle').click();
-  await page.locator('#finished-filter').click();
+  await pickView(page, 'Finished');
   await (await headingMenu(page, projectHeading(page, 'demo'), '.project-kebab', 'Select sessions…')).click();
   await page.locator('#bulk-bar [data-act="delete"]').click();
   await expect(page.locator('#confirm-message')).toHaveText('Delete 2 sessions?');

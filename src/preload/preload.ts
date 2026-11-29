@@ -4,6 +4,7 @@ import type { LayoutReport, PanelData, PanelRunEvent } from '../shared/panels';
 import type { SettingsView } from '../shared/config/settings';
 import type { NeedsYouRegistry } from '../shared/status/needs-you';
 import type { FileRef } from '../shared/editor/refs';
+import type { ViewDef } from '../shared/views/view';
 
 const api: ClaudeUiApi = {
   listSessions: () => ipcRenderer.invoke('sessions:list'),
@@ -26,6 +27,8 @@ const api: ClaudeUiApi = {
   getNeedsYou: () => ipcRenderer.invoke('meta:getNeedsYou'),
   getNeedsYouTypes: () => ipcRenderer.invoke('needsYou:types'),
   onNeedsYouTypes: (callback) => ipcRenderer.on('needsYou:changed', (_event, registry: NeedsYouRegistry) => callback(registry)),
+  getViews: () => ipcRenderer.invoke('views:inForce'),
+  onViews: (callback) => ipcRenderer.on('views:changed', (_event, views: ViewDef[]) => callback(views)),
   settleNeedsYouTypes: (types) => ipcRenderer.send('meta:settleNeedsYouTypes', types),
   resolveNeedsYou: (resolved) => ipcRenderer.send('meta:resolveNeedsYou', resolved),
   markNeedsYou: (ids, reasons) => ipcRenderer.send('meta:markNeedsYou', ids, reasons),
@@ -41,7 +44,6 @@ const api: ClaudeUiApi = {
   getKept: () => ipcRenderer.invoke('meta:getKept'),
   keep: (ids, at) => ipcRenderer.send('meta:keep', ids, at),
   unkeep: (ids) => ipcRenderer.send('meta:unkeep', ids),
-  recordReview: (act, scope, offered) => ipcRenderer.send('usage:review', act, scope, offered),
   linkSessionPr: (id, url) => ipcRenderer.send('meta:linkSessionPr', id, url),
   getLastClosed: () => ipcRenderer.invoke('app:lastClosed'),
   getScheduledWhenStopped: () => ipcRenderer.invoke('meta:getScheduledWhenStopped'),

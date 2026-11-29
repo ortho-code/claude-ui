@@ -1,3 +1,4 @@
+import { NOW_ID } from '../../../rules/now';
 import type { PanelType } from '../../contract';
 import { SESSION_VIEW_OPTIONS, SessionViewPanel } from './panel';
 
@@ -8,7 +9,8 @@ import { SESSION_VIEW_OPTIONS, SessionViewPanel } from './panel';
 export const sessionViewType: PanelType = {
   ...SESSION_VIEW_OPTIONS,
   icon: 'bell',
-  defaultTitle: () => 'Now',
+  // The view's id rather than its name, since the views come from main after the layout is read.
+  defaultTitle: (options) => (typeof options.show === 'string' && options.show !== NOW_ID ? options.show : 'Now'),
   actionLabel: () => null,
-  mount: (_slot, host) => new SessionViewPanel(host),
+  mount: (slot, host) => new SessionViewPanel(slot, host),
 };

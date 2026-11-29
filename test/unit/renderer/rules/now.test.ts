@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { ClaudeAsk, QueryFacts } from '../../../../src/shared/query/facts';
 import { coreFields } from '../../../../src/shared/query/fields';
 import type { NeedsYou, SessionSummary, SetAside } from '../../../../src/shared/types';
-import { NOW } from '../../../../src/renderer/rules/now';
-import { sectionsOf } from '../../../../src/renderer/rules/sectioned-view';
+import { sectionsOf, type SectionedView } from '../../../../src/renderer/rules/sectioned-view';
+import { bundledView } from '../../../renderer/support/views';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { facts } from '../../shared/query/facts';
 import { session as fixture } from '../fixtures';
 
 // The cases of the needs-you panel type Now replaces, as far as they are which section a session is in and in what order; the lines under a row are its dot's (status-dot.test.ts), and the drawing the window's (test/renderer/panels/types/session-view).
 const fields = coreFields(bundledNeedsYou());
+const NOW = bundledView('now') as SectionedView;
 const HERE = '/home/me/app';
 const OTHER = '/home/me/other';
 const HOUR = 3_600_000;

@@ -8,7 +8,7 @@ import { inTurn } from '../files/queue';
 import { appendStamped } from '../files/stamp';
 
 /**
- * THE USAGE RECORD (docs/architecture/logs.md § The usage record): a line per decision, per opening and ending of the review, and per needs-you reason marked, settled or put back, so how the app is used can be counted over weeks.
+ * THE USAGE RECORD (docs/architecture/logs.md § The usage record): a line per decision and per needs-you reason marked, settled or put back, so how the app is used can be counted over weeks.
  * A line holds moments, session ids, types and counts, never a title, a prompt or a note, and stays on this machine.
  */
 
@@ -18,25 +18,10 @@ export type DecideAct = 'finish' | 'unfinish' | 'setAside' | 'clearSetAside' | '
 /** What wrote a decision that you did not take: a prompt there clearing its set-aside mark, or a session resumed in claude making it unfinished. */
 export type DecidedBy = 'prompt' | 'resume';
 
-/** The review opened or ended, with how many sessions it offered to decide at that moment, and whether it covered the project on show or every project. */
-export interface ReviewUsage {
-  kind: 'review';
-  act: 'start' | 'end';
-  scope: 'project' | 'all';
-  offered: number;
-}
-
 export type UsageEvent =
-  | ReviewUsage
   | { kind: 'decide'; act: DecideAct; ids: string[]; by?: DecidedBy }
   | { kind: 'needsYou'; act: 'marked' | 'restored'; id: string; types: string[] }
   | { kind: 'needsYou'; act: 'settled'; id: string; types: string[]; by: SettledBy };
-
-/** The review's opening or ending as the window sent it, checked rather than trusted, since the window is the less trusted side; null for anything else. */
-export function reviewUsageOf(act: unknown, scope: unknown, offered: unknown): ReviewUsage | null {
-  if ((act !== 'start' && act !== 'end') || (scope !== 'project' && scope !== 'all') || !Number.isSafeInteger(offered) || (offered as number) < 0) return null;
-  return { kind: 'review', act, scope, offered: offered as number };
-}
 
 /** How long a line is kept: long enough to compare months, bounded so the file does not only grow. */
 export const USAGE_KEPT_DAYS = 365;

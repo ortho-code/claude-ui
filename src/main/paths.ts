@@ -64,6 +64,9 @@ export const scriptsDir = path.join(configRoot, 'scripts');
  */
 export const typesDir = path.join(configRoot, PANEL_TYPES_FOLDER);
 
+/** Views of a person's own, a JSONC file each, read beside the settings and added after the views the app ships. */
+export const viewsDir = path.join(configRoot, 'views');
+
 export const defaultLayoutFile = path.join(layoutsDir, 'default.json');
 
 /** The app's file beside it: this machine's sizes, folds and picks, by node id (layout-state.ts). */
