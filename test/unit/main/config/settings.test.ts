@@ -386,6 +386,9 @@ describe('telling the window', () => {
       () => Promise.resolve(bundledViews()),
     );
     try {
+      // macOS's watcher can hand a new watch the events of just before it, such as the creation of the folders `registerConfig` makes; those settle first.
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      sent.length = 0;
       await settings.readSettings();
       await settings.saveSettings({ launchFlags: '--a' });
       await new Promise((resolve) => setTimeout(resolve, 900));

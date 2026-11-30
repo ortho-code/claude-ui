@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
@@ -58,7 +58,8 @@ export function useRepo(): void {
   });
   beforeEach(() => {
     if (dir) rmSync(dir, { recursive: true, force: true });
-    dir = mkdtempSync(path.join(os.tmpdir(), 'claude-ui-diff-'));
+    // macOS's temp folder sits behind a link (`/var` is `/private/var`), and git names a repository by its real path, which is what the app keys a repository by.
+    dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'claude-ui-diff-')));
     git('init', '-q');
   });
 }
