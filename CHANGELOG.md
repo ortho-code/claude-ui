@@ -16,15 +16,16 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A panel's row that names a session shows that session's note mark while it has a note, with the note on hover, and a press on it opens the note to edit.
 - `setAsideNews` in Settings can keep news on a set-aside session, such as a change on its PR, dimmed and uncounted while the session stays set aside (`"wait"`), instead of showing it at once (`"show"`, as before).
 - A session's list of PRs says when each merged or closed, or since when it is open, and a panel type is given those dates too.
-- Clear and close, beside Clear under the open filter panel, empties the filter and shuts the panel in one press.
+- Clear and close, beside Clear on the line that counts what the filter shows, empties the filter and shuts the filters in one press while they are open.
 - A panel with Refresh says beside it how long ago what it shows came from a run, with the moment in full when you point at it.
 - A press on the folder a panel names beside its title opens a menu with the folder's whole name and path, the session's worktrees to point the panels at, and Copy path.
 - A panel type is given each session's place in the order its dot follows, and whether its set-aside mark holds its reasons back, with its reasons strongest first, so it can sort sessions as the app does.
 - A review or comment a session posts through GitHub's GraphQL, such as one added to a review you started by hand, links its PR to that session once GitHub says which PR it is on, looked for up to 30 days after the post.
+- A comment a session posts on a PR's conversation by its number, as for an issue, with `gh issue comment` naming the repository or the issue's page, or `gh api` to the issue's comments, links that PR to the session once GitHub says it is a PR, within 30 days; a comment on an issue still links nothing.
 - An `explorer` panel lists the files that changed in the checkout it looks in: since the branch left its base, not pushed yet, or not committed, flat or as a tree.
   Following the session, it shows each checkout of the project the session worked in, each with its branch, and the main checkout folded when the session changed nothing there.
   It also shows the repositories inside the folder it looks in, such as a theme's and a plugin's in a WordPress install that is no repository itself.
-  A button collapses and expands every checkout and, in the tree, every folder, and `"folders": "combined"` puts a chain of single folders on one row in the tree, as a `changes` panel's option does.
+  A button collapses and expands every checkout and, in the tree, every folder, and `"folders": "combined"` puts a chain of single folders on one row in the tree.
   Scrolled down, a line over the list names the checkout and, in the tree, the folders you are in, cut in the middle when it is too long, and a press on a part goes back to it.
   Each checkout can answer a question of its own, picked from the ⋮ on its row, which names its branch and base; the menu over the list reads Mixed while one is, and a pick there sets every checkout again.
   Change the base… in that ⋮ picks what Since branched measures from, for the checkout's branch or the whole project, from the repository's local and remote branches, with how many commits each would count.
@@ -40,11 +41,10 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - On Linux, a session that already runs somewhere else, in a terminal, the Claude desktop app, another tab or another copy of the app, is not resumed in a tab, since the two would split its transcript in two.
   The tab says where it runs, and offers Start a copy, a new session that goes on from it, or Start anyway.
 - A session whose transcript replaced an older copy of it, which Claude Code keeps for a while, has a mark on its row saying how many requests that copy holds that the session's history lacks.
-- That older copy can be read in the session's history, from a switch in its head or a press on the mark, read-only, with the requests the current transcript lacks edged.
+  That older copy can be read in the session's history, from a switch in its head or a press on the mark, read-only, with the requests the current transcript lacks edged.
 - A press on the file a Read, Edit or Write names in the history opens it in the Editor.
   A file outside every repository, such as a scratchpad file or a plan, shows what changed since the session first changed it.
 - A file path claude prints in a session's terminal opens the file in the Editor on a press, at the line a `:42` after it names.
-- A query can ask for the sessions that ask for you now, `is:asking`, and for the project on show, `project:current`.
 - A `session-view` panel showing Now holds what asks for you, what runs, what is set aside or has reasons you have read, and, while it shows one project, what asks or runs in the others; each row is the session list's own, most with a line per state it is in.
   Place it with `{ "type": "session-view", "options": { "show": "now" } }` in your layout.
   A press on a section's heading folds or unfolds it, and its rows leave out the pin, the set-aside, worktree and siblings marks.
@@ -54,7 +54,10 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   Back to the main window puts it back in the Editor.
 - Views of your own: a `.jsonc` file in the config folder's `views/`, such as `{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity" }`, which the view menu offers after the app's views, unless the sessions panel lists its own, and a `session-view` panel shows with `"show": "pinned"`.
   Settings → Sessions lists them under Views, with what is wrong with a file that cannot be used.
-- A section's heading in the session list has a menu, with Select sessions… to tick every session in that section.
+  A section that asks what GitHub says of a PR, such as one with `pr.state:conflict`, says why it cannot answer while PR status is off, GitHub cannot be asked or its first answer is not in, rather than standing empty.
+- `views` in settings.json changes the views the app ships, such as the review's 30 days with `"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:<today-14d" } } } }`.
+  Settings → Sessions lists the views and what you changed, with a Reset for each.
+  `views` changes Everything and Recent too, such as `"everything": { "query": "-is:finished is:pinned" }` for only the pinned sessions.
 
 ### Changed
 
@@ -68,8 +71,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - Closing the tab of a session that is set aside says until when, and offers Clear set aside.
 - Undo of a close, a finish or a set aside brings the tab that was on show back on show.
 - Hovering a time says what it is, such as "Last active: Tue 3 Nov, 09:00", and that time, a set-aside date and a reminder's date follow the language in Settings, in one format, to the minute.
-- A row in the review reads as it does anywhere in the list, with its time and model, since its set's heading already says why it is there.
-  Its PRs and when they merged or closed are in its tooltip.
+- A row in the review reads as it does anywhere in the list, with its time and model, since its section's heading already says why it is there.
 - Hovering anywhere on a session's row shows its name, its line in full, its state, its times, its PRs with their dates where GitHub gave them, and its whole note, where the name and the time each had a tooltip of their own before.
 - A session's whole name shows at the top of its menu, a project's whole name in the project switcher's list, and a session's whole name in a notification, wrapped rather than cut short.
   A session's or group's name in a menu wraps in full too, where it was cut on one line, and a name without spaces wraps rather than running out of the menu.
@@ -84,7 +86,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   Rows a search brings back appear from the top over a few frames.
 - The collapse-all button's two chevrons point at each other to collapse and apart to expand, as a code editor's do.
 - The review counts its 30 days in whole days from midnight, so a session joins Untouched 30+ days, and Keep lets it back in, when the day turns rather than at the hour it crossed.
-- The search box is a query field that searches and filters in one: `is:pinned OR is:running`, `-is:pinned`, `has:pr`, `active:>=today-7d` and more, in the style of GitHub's search.
+- The search box is a query field that searches and filters in one: `is:pinned OR is:running`, `-is:pinned`, `has:pr`, `active:>=today-7d`, `is:asking`, `project:current` and more, in the style of GitHub's search.
   The filter pills and date presets write their terms into it, and a filter you left on comes back as its query.
   Words are matched each on its own, so `fix login` also finds "login page, fix it"; put a phrase in quotes to find it whole.
   The 7d and 30d presets count whole days from midnight, today included.
@@ -92,17 +94,13 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A term that does not read is underlined with why under the field, and the list is dimmed until it reads.
   "Every field and the syntax", at the foot of the filters, unfolds the syntax and every field with its values, a press on a value adding it to the field, and the guide has a page on queries.
 - A session's dot, its menu, its tab and the strength order in Settings say "Working" where they said "Busy", and "At its prompt" where they said "Ready".
-- The query field is always on screen, on a row of its own under Grouped and Recent, with the funnel at its end.
+- The query field is always on screen, on a row of its own under the view menu, with the funnel at its end.
   The funnel opens the filters beside the session list rather than above it, the pills named in words under what they ask about, and they stay open until the funnel, their × or Esc shuts them.
   A filter left on no longer shows as a row of chips, since the field shows it, and the filters start shut at every launch.
-- Turning the finished sessions on or off while selecting several keeps what is ticked, and the bar offers Unfinished and Delete… once the ticked rows on show are all finished.
-  The line counts every session ticked, and says how many of them are not on show, hidden by a search, the finished sessions or the project picked, in a button that shows every ticked session in the list, with Back to return.
+- Picking another view while selecting several keeps what is ticked, and the bar offers Unfinished and Delete… once the ticked rows on show are all finished.
+  The line counts every session ticked, and says how many of them are not on show, hidden by a search, the view or the project picked, in a button that shows every ticked session in the list, with Back to return.
   Each act of the bar unticks the sessions it was pressed for.
-- The review's 30 days can be changed with `views` in settings.json, such as `"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:<today-14d" } } } }`.
-  Settings → Sessions lists the views and what you changed, with a Reset for each.
-  `views` changes Everything and Recent too, such as `"everything": { "query": "-is:finished is:pinned" }` for only the pinned sessions.
-  Keep says it keeps a session out of the review, no longer naming a number of days.
-- Any section of the review or the Now panel that asks what GitHub says of a PR, such as Ready to finish, says why it cannot answer while PR status is off, GitHub cannot be asked or its first answer is not in, rather than standing empty.
+- Keep says it keeps a session out of the review, no longer naming a number of days.
 - A view menu under the sidebar's header takes Grouped and Recent's place: it names the view on show and picks Everything, Recent, Finished, Review, Now or a view of your own, the list drawing each by project, flat or under its sections.
   `views` in the sessions panel's options in your layout file picks which views it lists, and in what order; Open views folder opens the folder your own views go in.
   A list you had on Grouped opens on Everything.
@@ -116,7 +114,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 ### Fixed
 
 - A review or comment a session posts inside a shell `if …; then` or a loop's `do` now links its PR to the session.
-- A session set aside after it was marked as needing you shows claude ready when its turn ends, and counts in the project switcher, instead of only its dimmed mark.
+- A session set aside after it was marked as needing you shows claude at its prompt when its turn ends, and counts in the project switcher, instead of only its dimmed mark.
 - A link that claude breaks over several lines opens whole wherever it is clicked, and hovering a link in a terminal shows where it goes.
   A link claude sends now shows only its text, as in a browser.
 - A session you marked read is unread again when something new needs you there, such as a merge conflict on its PR or the day you set it aside until, instead of the news arriving already read and uncounted.
@@ -130,10 +128,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   The new day now brings its own reminder, unless something else the session needs you for still stands.
 - A request in the history has the whole width for its words, its number, time and any mark on a line of their own under it, where in a narrow history a long mark such as "sent while claude was working" squeezed the words to one a line.
 - A panel's buttons beside its tabs stay on the tabs' first line when the tabs wrap onto more lines, as the terminal's tab bar keeps its own, where they sank to the middle of the header.
-- A comment a session posts on a PR's conversation by its number, as for an issue, with `gh issue comment` naming the repository or the issue's page, or `gh api` to the issue's comments, now links that PR to the session once GitHub says it is a PR, within 30 days; a comment on an issue still links nothing.
 - A panel's notes show under it only while it is the panel on show in its group, where a panel behind the rail put its notes under the one on show.
   Many notes scroll within part of the group, where they pushed the panel's list up under its header.
-- The controls at the top of the session list, + New, the view menu, the search field and the buttons beside them, all stand 28px tall, where they came in three heights.
 
 ## 0.4.0 — 2026-11-09
 

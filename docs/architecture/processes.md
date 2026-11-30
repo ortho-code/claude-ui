@@ -4,7 +4,7 @@
 
 The standard Electron split, with the renderer locked down:
 
-- **Main** (`src/main`) owns the window, reads the filesystem, and will own the PTYs.
+- **Main** (`src/main`) owns the window, reads the filesystem, and owns the PTYs.
 - **Preload** (`src/preload`) exposes a small typed API on `window.claudeUi` through `contextBridge`.
   `contextIsolation` is on and `nodeIntegration` is off, so the renderer never touches Node directly.
 - **Renderer** (`src/renderer`) is plain DOM, no framework yet, and talks only to the preload API.

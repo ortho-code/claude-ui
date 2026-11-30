@@ -106,7 +106,7 @@ export function watchList(): void {
   onMinute(catchUp);
 }
 
-/** The list follows the store, with the filter's count and chips it draws. */
+/** The list follows the store, with the filter's count it draws. */
 function listChanged(view: ListView, before: View<'filter' | 'activeProject' | 'listView' | 'showingTicked'>): void {
   const reshaped = view.filter !== before.filter || view.activeProject !== before.activeProject || view.listView !== before.listView || (view.showingTicked === null) !== (before.showingTicked === null);
   // A new filter, another project or another view reshapes the list, so it starts at the top rather than at a stale scroll offset — whoever chose the project, the switcher or a new tab elsewhere dropping the list to All.

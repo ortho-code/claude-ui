@@ -18,7 +18,7 @@ panel-types/commits/
 ```
 
 The folder's name is the type's name: lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
-A folder named like a built-in type (`sessions`, `claude`, `command`, `terminal`) is not read, and a note under the window says so.
+A folder named like a built-in type (`sessions`, `claude`, `editor`, `command`, `terminal`, `explorer`, `session-view`) is not read, and a note under the window says so.
 
 ## The manifest
 
@@ -30,8 +30,8 @@ One JSON object, which may carry comments (`//` and `/* */`) and trailing commas
 |---|---|
 | `version` | Required, `1`: the one shape this version of the app reads. |
 | `kind` | Required: what kind of panel the type is. |
-| `title` | What a panel of the type is called when its layout entry gives no `title`; the entry's id without either. |
-| `icon` | Its icon on a strip of icons, by name from the app's set (see [the layout file](guide/layout.md#the-layout-file)); `list` without one. |
+| `title` | What a panel of the type is called when its layout entry gives no `title`, never empty; the entry's id without either. |
+| `icon` | Its icon on a strip of icons, by name from the app's set (see [the layout file](guide/layout.md#the-layout-file)); `list` without one, and in place of one this version does not have, which is noted. |
 | `run` | Required: the script, a path relative to the type's folder and inside it, and executable. |
 | `interval` | How often a panel of the type runs again on its own, as `30s`, `5m` or `1h`, from `10s` to `24h`; without one it runs only at the other moments [What the app does with it](#what-the-app-does-with-it) lists. |
 | `options` | Settings of the type's own, which a layout entry gives under `options` and the script gets as variables. |
@@ -45,7 +45,7 @@ A `list` type's script prints a list, and the app draws it.
 |---|---|
 | `name` | Required: lowercase letters, digits and underscores, starting with a letter; the script gets it as `CLAUDE_UI_OPTION_<NAME>`. `cwd`, `interval` and `watch` are the kind's own and cannot be declared. |
 | `kind` | Required: what the value is. |
-| `fields` | For a `list`: what each item holds, each declared as an option is, by `name` and `kind`; an item is then an object of them. A `list` without `fields` holds texts. |
+| `fields` | For a `list`: what each item holds, each declared as an option is, by `name` and `kind`; an item is then an object of them. A `list` without `fields` holds texts. `fields` on an option that is not a `list`, or an empty `fields`, is a mistake. |
 
 An option's `kind` is one of: `text`, `list`.
 A field's `kind` is one of: `text`.
@@ -95,7 +95,7 @@ It runs through your login shell, the same one your sessions run in, so `PATH` i
 | `CLAUDE_UI_CWD` | the folder the script runs in |
 | `CLAUDE_UI_SESSION_ID` | the active tab's session, empty without one |
 | `CLAUDE_UI_CONFIG_ROOT` | the config folder |
-| `CLAUDE_UI_OPTION_<NAME>` | each option the entry gives, by its name in capitals: a `text` as it is written, a `list` as JSON, such as `[{"button":"Research","prompt":"/research {id}"}]`, which a script reads with `JSON.parse(process.env.CLAUDE_UI_OPTION_ACTIONS ?? '[]')` |
+| `CLAUDE_UI_OPTION_<NAME>` | each option the type declares that the entry gives, by its name in capitals (the kind's own, `cwd`, `interval` and `watch`, are not given): a `text` as it is written, a `list` as JSON, such as `[{"button":"Research","prompt":"/research {id}"}]`, which a script reads with `JSON.parse(process.env.CLAUDE_UI_OPTION_ACTIONS ?? '[]')` |
 | `CLAUDE_UI_VIEW` | the view on show, by id, among the list's `views` (below): the one picked in the panel's header or as its layout entry's `view`, else the first; before the panel has printed a list since it was last mounted, the pick as it stands, empty without one; and empty for a list offering no views |
 | `CLAUDE_UI_CONTROL` | a file of the run's own, to say when it runs next (below); unset in the rare run whose file could not be made, which the log names |
 | `CLAUDE_UI_SESSIONS` | a file of the run's own holding the sessions the app has (below), removed when the run ends; unset in the rare run whose file could not be made, which the log names |
@@ -217,7 +217,7 @@ One JSON object:
 |---|---|
 | `id` | Required: what the script is given as `CLAUDE_UI_VIEW`, and what a layout entry's `view` names; lowercase letters, digits, hyphens and underscores, starting with a letter or digit. |
 | `label` | Required: what its button in the switch says when hovered. |
-| `icon` | Required: its button's icon, by name from the app's set, as a panel's `icon` is. |
+| `icon` | Required: its button's icon, by name from the app's set as a panel's `icon` is; one this version does not have is a mistake in the list, where a panel's is only noted. |
 
 The first view is the one shown until another is picked.
 A pick is kept for the panel on this machine, as a group's picked panel is, and its layout entry's `view` says which one it shows without one, an edit of it showing from the panel's next run.
@@ -342,7 +342,7 @@ A `press` whose verb this version does not have counts as no `press`, so the row
 |---|---|
 | `prompt` | Required: the session's first prompt, which a slash command such as `/review 1` runs as. |
 | `name` | The session's name; the app's own new-session label without one. |
-| `pr` | The page of the GitHub pull request the session is about, such as `https://github.com/org/repo/pull/1`: a new session started from the row is linked to it once its first prompt is in its transcript, before claude has acted on it, so its PR mark and PR status show from then on, and a change to the PR that needs you marks it, as for the PRs it works on. Continuing a session the row started links nothing. |
+| `pr` | The page of the GitHub pull request the session is about, such as `https://github.com/org/repo/pull/1`: a new session started from the row is linked to it once its first prompt is in its transcript, before claude has acted on it, so its PR mark and PR status show from then on, and a change to the PR that needs you marks it, as for the PRs it works on. Continuing a session the row started links nothing. Anything else than such a page is a mistake in the list. |
 
 ### A `copy`
 

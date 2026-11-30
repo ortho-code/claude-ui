@@ -192,7 +192,7 @@ export function projectGone(repoRoot: string, view: View<'sessions' | 'tabs'>): 
   return sessions.length > 0 && !projectRootExists(sessions);
 }
 
-/** Whether a query is typed, which opens every fold and puts the filter's count and chips on screen. */
+/** Whether a query is typed, which opens every fold and puts the filter's count and its Clear on screen. */
 export function isFiltering({ filter }: View<'filter'>): boolean {
   return filter.query.trim() !== '';
 }

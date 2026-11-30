@@ -4,7 +4,7 @@ import { container } from './drawn';
 import './query-problems.css';
 
 /**
- * What the query field says while its text does not read (the session-model design's decision 223): each term that does not read underlined, why under the field, and the list dimmed, since it still shows the last query that read rather than what the field says.
+ * What the query field says while its text does not read (docs/decisions/0258-a-query-that-does-not-read-keeps-the-last-result.md): each term that does not read underlined, why under the field, and the list dimmed, since it still shows the last query that read rather than what the field says.
  * An input cannot style part of its text, so the underline is drawn on a copy of the text laid over the field, its letters transparent, scrolled with it.
  */
 

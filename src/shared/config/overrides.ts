@@ -1,6 +1,6 @@
 /**
- * OVERRIDE BY ID: an override of yours names something the app ships by its id and changes it field by field, or switches it off with `"enabled": false`.
- * One rule for every kind the app ships this way, the needs-you categories and types first, views and a plugin's parts later, so each is changed the same way (decided 2026-11-04, design decision 28; the overrides kept in `settings.json` since 2026-11-08).
+ * OVERRIDE BY ID: an override of yours names something the app ships by its id and changes it field by field; a kind with an `"enabled"` field, such as a needs-you type, is switched off with `"enabled": false`.
+ * One rule for every kind the app ships this way, the needs-you categories and types and the views, so each is changed the same way (decided 2026-11-04; the overrides kept in `settings.json` since 2026-11-08).
  * A field the override names replaces the shipped one's; every other field stays the shipped one's, so a later version's change to a field you left alone still reaches you.
  * Pure, so main and the tests apply it by the same rule.
  */

@@ -68,7 +68,7 @@ A menu is written when it opens and is not on the clock, so an open kebab menu's
 
 **The session list's order catches up on the same clock, and never under the pointer.**
 The list orders a section's rows by last activity, which on its own tells the list nothing, for the reason above.
-Each minute's tick (`onMinute`, `moments.ts`) compares the keys the list would draw now, from the one function every draw takes them from (`listShape`, `sessions/list.ts`), with the keys of the rows the last draw left on screen, and draws the list again where they differ ([decided 2026-11-04](../decisions/0158-list-order-catches-up-each-minute.md)).
+Each minute's tick (`onMinute`, `moments.ts`) compares the keys the list would draw now, from the one function every draw takes them from (`listShape`, `sessions/shape.ts`), with the keys of the rows the last draw left on screen, and draws the list again where they differ ([decided 2026-11-04](../decisions/0158-list-order-catches-up-each-minute.md)).
 It holds while the pointer is over the list, the focus is in it, or a menu opened from it is up, found by the mark its trigger wears (`.menu-open`), since the menu sits on the page's body; the next tick tries again, so nothing waits on the pointer leaving.
 The same look covers a view whose sections gain or lose a session as it crosses their days, such as Review.
 
@@ -168,7 +168,7 @@ The pill's own padding puts the digits about where a neighbouring icon's ink fal
 The group's pill fills with `--bg` because its heading bar is already `--surface`.
 
 **Icon-only controls carry a tooltip and an `aria-label`.**
-The filter pills are icon-only because words cost the panel an extra line at a 320px sidebar; the meaning has to survive that, so both attributes are mandatory rather than optional there.
+The filter pills carry their words as well as their icon, and each says in full in its tooltip what it shows.
 
 **A tooltip only repeats what can be read without it** ([decided 2026-11-15](../decisions/0225-a-tooltip-only-repeats.md)).
 Text is cut only in a strip of a fixed size, such as a session row, a tab, a panel's header, a heading or the switcher's title, with the text in full one press away, in the menu it opens.

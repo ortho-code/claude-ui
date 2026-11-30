@@ -40,7 +40,7 @@ export const RETURN_ICON = strokeIcon(14, '<path d="M7.5 3H3.7a1.2 1.2 0 0 0-1.2
 
 export const plusIcon = (size: number): string => strokeIcon(size, '<path d="M8 3.5V12.5M3.5 8H12.5" />');
 
-/** The cross that closes or removes: a toast, a filter chip, a cold tab, the window. */
+/** The cross that closes or removes: a toast, the search's clear, a cold tab, the window. */
 export const closeIcon = (size: number): string => strokeIcon(size, '<path d="M4.6 4.6L11.4 11.4M11.4 4.6L4.6 11.4" />');
 
 // A tab's button ends the session before it removes the tab, so it needs two marks rather than one: the media-stop square for the first press, the cross for the second.

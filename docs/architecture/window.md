@@ -21,7 +21,7 @@ Everything the OS would have done for that window, the app does itself, and each
 **Maximize is `setBounds`, never `maximize()`.**
 The native call paints a frameless window offset from where it hit-tests, so its controls are drawn in one place and clickable in another.
 The app therefore never enters the native maximized state and keeps the flag itself.
-The rectangle to fill cannot simply be the display's work area, because nothing here publishes one that accounts for the Windows taskbar — so the app asks the window manager the only way it answers, by maximizing a window nobody sees and reading the result back.
+The rectangle to fill cannot simply be the display's work area, because under WSLg nothing publishes one that accounts for the Windows taskbar — so the app asks the window manager the only way it answers, by maximizing a window nobody sees and reading the result back.
 That answer belongs to whichever display the window manager chose, so it is remembered per display and asked again when an unmeasured one turns up.
 
 **Every edge and corner is a handle the app draws.**
@@ -36,7 +36,7 @@ The gesture itself is one helper shared by moving and by all eight resize handle
 
 Two smaller things follow from having no OS title bar.
 The version and the "dev" marker live in the app's bar, because the window title was the only place they were shown.
-And a window manager here wraps every window in a 32px invisible frame of its own, which offers a resize affordance it does not honour — nothing in the app can remove it.
+And WSLg's window manager wraps every window in a 32px invisible frame of its own, which offers a resize affordance it does not honour — nothing in the app can remove it.
 
 ## Reopening the way you left it
 
@@ -47,7 +47,7 @@ The geometry decision is a pure function, so those cases are tested rather than 
 
 The **sidebar's** view — the query as typed, folded projects and groups, scroll offset — is one object written as a whole (its width belongs to the layout tree now; see Panel state), on a debounce, and only when a snapshot differs from the last one stored; renders happen constantly for reasons that have nothing to do with the view.
 The tab bar's fold is written in the same object, as the terminal area's part of it beside the sidebar's, each type saying what its part is (`claude/stored-view.ts`, `sessions/stored-view.ts`) and `view-saving.ts` putting them together.
-**The query field is the filter** ([decided 2026-11-25](../decisions/0256-the-query-field-is-the-filter.md)), always on screen on a row of its own under the list's row, with the help and the filter's toggle at its end ([decided 2026-11-25](../decisions/0271-the-query-field-stands-on-a-row-of-its-own.md)), its free words each matched in one of a session's texts ([decided 2026-11-25](../decisions/0257-free-words-are-matched-each-on-its-own.md)): the pills and date presets write their terms into it, and a pill shows on while its term is in every part of the query, so it is ANDed with all of it; pressing one adds its term to every part, or takes it out of every part, since without parentheses that is how AND reaches past an OR (`src/shared/query/edit.ts`); on a query that does not read, a press adds its term at the end and takes nothing out.
+**The query field is the filter** ([decided 2026-11-25](../decisions/0256-the-query-field-is-the-filter.md)), always on screen on a row of its own under the list's row, with the filter's toggle at its end ([decided 2026-11-25](../decisions/0271-the-query-field-stands-on-a-row-of-its-own.md)), its free words each matched in one of a session's texts ([decided 2026-11-25](../decisions/0257-free-words-are-matched-each-on-its-own.md)): the pills and date presets write their terms into it, and a pill shows on while its term is in every part of the query, so it is ANDed with all of it; pressing one adds its term to every part, or takes it out of every part, since without parentheses that is how AND reaches past an OR (`src/shared/query/edit.ts`); on a query that does not read, a press adds its term at the end and takes nothing out.
 The finished sessions are a view of their own, Finished, picked from the view menu as any other ([decided 2026-11-28](../decisions/0282-finished-is-a-view-not-a-switch.md)).
 The list filters by the query the field reads (`filterQuery` in `src/renderer/state/filter-query.ts`); while the field does not read, the last query that did stays in force, so a term half typed does not empty the list, and a launch forgets the last one before it puts back the stored query, so a stored query that does not read shows nothing until it does ([decided 2026-11-25](../decisions/0258-a-query-that-does-not-read-keeps-the-last-result.md)).
 The toggle at the field's end opens the filters beside the session list ([decided 2026-11-25](../decisions/0272-the-filters-open-beside-the-list.md)): the pills in words under the facets they ask about, the date presets with the calendar, and at their foot the query's help, folded until you unfold it and kept as you leave it, a card of the syntax and every field with its values, drawn from the fields' list as it stands when the filters open, the needs-you categories and types as `needsYou` changes them included, each value a button that adds its term as a pill does, and a link to the guide's page on queries (`query-help.ts`).
@@ -60,9 +60,8 @@ A term counted from today moves at midnight with nothing in the store changing, 
 A filter stored before the query field is read once as a query, its search, pills and date preset written as their terms (`queryFromStoredFilter` in `src/shared/query/stored-filter.ts`), and the next write drops the old fields.
 The filter stays on when the filters shut, and the toggle carries an accent whenever anything is on ([decided 2026-09-23](../decisions/0011-closing-the-filter-panel-keeps-the-filter.md)).
 Whether the filters are open is not kept: a launch starts with them shut, the query in the field ([decided 2026-11-25](../decisions/0271-the-query-field-stands-on-a-row-of-its-own.md)).
-The count and Clear sit on a line under the field, there whether the filters are open or shut.
+The count and Clear sit on a line under the field while a filter is on, whether the filters are open or shut.
 While the filters are open, Clear and close beside Clear empties the filter and shuts them in one press, so ending a filter is not two; with them shut there is nothing to close, so the line keeps only Clear ([decided 2026-11-12](../decisions/0219-clear-and-close-ends-the-filter-in-one-press.md)).
-With nothing on, closing hides it all.
 The count's total is the set the matches were taken from: the same project scope and the same view before the other filters, so the count only ever compares a set with part of itself.
 The view's own query picks that set, so in Finished the total is the finished sessions, and in Everything as the app ships it the number the switcher shows.
 

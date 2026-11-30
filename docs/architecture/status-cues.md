@@ -3,7 +3,7 @@
 ## Status cues
 
 Rather than parse terminal output to guess a session's state, the app drives status from Claude Code hooks, and reads the transcript only for the ends no hook reports (below).
-On startup it writes a hook script and its own settings file to `~/.config/claude-ui/`, and passes that file to `claude --settings`, whose hooks merge with the user's own — so claude-ui never writes into `~/.claude/settings.json` (an earlier version did, and still strips those entries when it finds them).
+On startup it writes a hook script and its own settings file to the app's data folder (`~/.config/claude-ui/` on Linux, `~/Library/Application Support/claude-ui/` on macOS), and passes that file to `claude --settings`, whose hooks merge with the user's own — so claude-ui never writes into `~/.claude/settings.json` (an earlier version did, and still strips those entries when it finds them).
 
 **Ready is claude stopped at its prompt with nothing running** ([decided 2026-11-08](../decisions/0195-ready-names-claude-stopped-at-its-prompt.md)): the status, its label, the needs-you type `claude.ready` and its colour all use the one word.
 A status file left by 0.3 or earlier says `idle`, and is read as `ready`.
@@ -82,7 +82,7 @@ The rail icon's corner draws any look as a plain dot of its colour, never its ic
 A click on it marks it read, dimmed and still, as for ready and waiting; the mark stays, since seeing it is not settling it.
 A new reason takes the read mark off, one that replaces an older reason of its kind too, such as a PR's next change, as a new status from claude does (`markNeedsYou`), and so does a set-aside day coming, whether it brings the reminder or lights up the reasons the mark muted (`settleDueSetAside`), so news is never born read ([decided 2026-11-11](../decisions/0214-a-new-needs-you-reason-is-unread.md)); putting reasons back, as Undo does, leaves the read mark as it is.
 
-**Every reason a session needs you for is of a type, and every type belongs to a category**, a section of the Now view to come: Your turn, Back to work, Ready to merge, Look again, Reminders and Finish up, in that order ([decided 2026-11-06](../decisions/0185-needs-you-types-and-categories-ship-as-files.md)).
+**Every reason a session needs you for is of a type, and every type belongs to a category**: Your turn, Back to work, Ready to merge, Look again, Reminders and Finish up, in that order ([decided 2026-11-06](../decisions/0185-needs-you-types-and-categories-ship-as-files.md)).
 The app ships them as files, one JSONC object each, in `bundled/needs-you/` beside `assets/`, written as a person's own file would be, so each can be changed or switched off by its id like anything else the app ships.
 A category says its `kind`, `id`, `label` and `order`; a type its `kind`, `id`, `label` and `category`; either may say `"enabled": false`; any other field is a mistake, so a misspelt one is named rather than ignored.
 Main reads them once as it starts (`readBundledNeedsYou`, checked by `needsYouRegistry`) and hands them to the window (`getNeedsYouTypes`), which names each reason's category in the sessions file a panel type is given; it reads them with Node's fs, which lists and reads inside the packaged app's asar (measured on Electron 43.2.0); a file with a mistake is logged and left out whole, and two files with one id are both left out, but a mistake there is the app's own bug, which a unit test catches before a build.
@@ -211,7 +211,7 @@ A hook also has about a second to answer before Claude Code moves on, so it must
 The script is covered by tests that run it the way Claude Code does — argument, JSON on stdin, `CLAUDE_UI` set — because it is the one part of the app that executes outside it.
 
 The hooks are scoped to claude-ui: it sets `CLAUDE_UI=1` on the terminals it spawns, and the hook script no-ops unless that variable is set, so sessions run in a plain terminal are left untouched.
-When it does fire, the script writes `~/.config/claude-ui/status/<id>.json`.
+When it does fire, the script writes `status/<id>.json` in that folder.
 The main process watches that directory and pushes updates to the renderer, which shows a dot per session: busy, ready, working in the background, waiting, or hollow (`closed` and unknown states have no color).
 
 A session's status is forgotten, its file removed, when its tab is closed, when its tab goes cold because its claude has gone, and when a launch marks it as needing you.

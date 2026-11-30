@@ -72,7 +72,6 @@ The menu lists the views the sessions panel's `views` option names, in its order
 The order catches up with what was worked on as Everything's does ([§ UI conventions](ui-conventions.md#ui-conventions)), and compares times rather than the text main compares, since the ISO form is how Claude Code writes them today rather than a contract.
 
 **One flat renderer**: Recent and the views with sections draw through the same code, sections of flat rows (`drawFlat`, `FlatSection`), a view's under headings and Recent one without; what differs is data, which sessions, in what order, and whether a row's line says why it is there or its time.
-The list's other groupings in the session-model design, such as by activity, are more producers of sections for it; project › group stays the tree it is.
 
 **It is the panel's view**: the views it offers are the sessions panel's views, by their ids, kept as any panel's pick is, in the app's file beside the layout, with the layout entry's `view` where it starts ([§ Panel state](panels.md#panel-state)); the store's `listView` follows the pick ([decided 2026-11-04](../decisions/0157-grouped-and-recent-are-the-sessions-panels-views.md)), and the panel tells its host again which it offers whenever the views in force change.
 A pick of `grouped` from before views, kept on this machine or in the layout entry, is read as `everything` and never written back, since a pick kept in its place would win over a later edit of the entry; an entry naming it still has its panel's note.

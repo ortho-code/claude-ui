@@ -4,7 +4,7 @@ import { queryFields } from '../../../state/query-facts';
 import './query-help.css';
 
 /**
- * The query field's help (the session-model design's decision 226): a folded section at the foot of the filters, of the syntax and every field with its values, drawn from the fields' list as it stands when the filters open, and a link to the guide's page on queries.
+ * The query field's help (docs/decisions/0272-the-filters-open-beside-the-list.md): a folded section at the foot of the filters, of the syntax and every field with its values, drawn from the fields' list as it stands when the filters open, and a link to the guide's page on queries.
  * A value is a button that adds its term to the query.
  */
 

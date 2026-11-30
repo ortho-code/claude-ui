@@ -37,7 +37,7 @@ const actions = element('div', 'header-actions');
 actions.append(settingsToggle, newSplit);
 const header = element('header');
 header.append(switcherEl, actions);
-// Collapse-all is the list's, so it sits on the list's row after Review; the header keeps its room for the switcher, and the full-screen button its corner, as on every panel.
+// Collapse-all is the list's, so it sits at the end of the list's row, after the view menu; the header keeps its room for the switcher, and the full-screen button its corner, as on every panel.
 listRowEnd.append(collapseToggle);
 const sidebar = element('aside');
 sidebar.id = 'sidebar';

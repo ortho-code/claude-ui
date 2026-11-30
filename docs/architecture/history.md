@@ -145,7 +145,7 @@ The view reads the copy from its start, as it does another session's, and a copy
 A tab comes back on its transcript, whichever was on show when it was left, since a copy is something to look into, not where a tab is left.
 
 A press on the row's mark of an older copy reads the newest in the session's history, through the `openOlderCopy` ask: the session's tab, opened without starting claude when it has none, as one restored at launch is, and the history over it, standing in for it, or over a live claude.
-In the finished view the mark only says what the copy holds and a press on it opens nothing, as a press on a finished row does not, so reading the copy of a finished session starts with Reopen (decided 2026-11-25).
+In the finished view the mark only says what the copy holds and a press on it opens nothing, as a press on a finished row does not, so reading the copy of a finished session starts with Reopen ([decided 2026-11-24](../decisions/0254-an-older-copy-is-read-in-the-history.md)).
 
 ### A reply is untrusted text
 

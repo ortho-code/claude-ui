@@ -106,7 +106,7 @@ Each holds at 1,000 sessions, about one and a half times the list the budgets we
 | A status change, and twenty at once | no task longer than a frame, 16 ms; 8 ms of script is what the design leaves for it | `live-updates.spec.ts` | 5.8 / 103 ms; 3.9 / 29 |
 | A session's listing changing | measured, not held | `live-updates.spec.ts` | 34 / 168 ms |
 | The minute's clock | measured, not held | `live-updates.spec.ts` | 34 / 193 ms, one sample |
-| Evaluating a view's query, sets and sort, without the page | 5 ms | nothing yet: the query language does not exist yet | |
+| Evaluating a view's query, sets and sort, without the page | 5 ms | `query-evaluate.spec.ts` | |
 | A plugin that adds links to sessions | runs at most once a minute, at most two at once, cut off after 60 s with its last links kept | nothing yet: no such plugin exists yet | |
 | The sessions file a panel's run is given | at most 1 MB and 10 ms to build | nothing yet | |
 

@@ -31,6 +31,7 @@ The default layout, as a starting point to copy:
 }
 ```
 
+The file is an object with `"version": 2` and its `root` node; without either, the window is the default layout, with a group beside it saying what is wrong.
 Every node has an `id` and exactly one of `rows`, `columns` or `panels`: `rows` and `columns` split the space, and `panels` makes a panel group, which shows one panel at a time.
 A node can also have:
 
@@ -41,11 +42,11 @@ A node can also have:
 | `resizable` | `false` fixes its size: the divider beside it cannot be dragged. |
 | `collapsible` | `true` lets a panel group fold to a strip of icons, from the chevron on its divider. |
 | `folded` | `true` starts a group that can fold folded, until you unfold it. |
-| `active` | The panel a group shows first. |
+| `active` | The panel a group shows first: one of its panels, not hidden. |
 
 Drag a divider to resize the two nodes beside it, and double-click it to go back to the sizes in the file.
 A panel group that can fold has a faint chevron on its divider, which brightens when you point at the divider.
-The sizes you drag to, the groups you fold and the panel you pick in a group are kept in `layouts/default.local.json` beside your file, which the app writes, by node id, in your file's own field names, and win over yours:
+The sizes you drag to, the groups you fold, the panel you pick in a group and the view you pick in a panel's header are kept in `layouts/default.local.json` beside your file, which the app writes, by node or panel id, in your file's own field names, and win over yours:
 
 ```jsonc
 {
@@ -61,10 +62,10 @@ To keep one for good, move its field into your file; a `size` you change in your
 A group with several panels switches between them from a strip of icons on its edge: hovering an icon names the panel, and a dot on it says a run failed, or a session is waiting for you or needs you.
 Clicking the icon of the panel on show folds a group that can fold, and clicking any icon of a folded group unfolds it on that panel.
 
-Every id, of a node or a panel, is unique in the file and uses lowercase letters, digits, hyphens and underscores.
+Every id, of a node or a panel, is unique in the file and uses lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
 A panel needs an `id` and a `type`; `title`, `icon`, `view` and `hidden` are optional, and whatever the type itself takes goes under `options`.
 `icon` picks its icon by name: `git`, `diff`, `file`, `list`, `tree`, `check`, `eye`, `bug`, `book`, `clock`, `server`, `play`, `search`, `bell`, `terminal`, `command`, `sessions`, `claude` or `alert`.
-`view` picks, by id, the view a panel shows until another is picked in its header, for a type that offers several, such as a list of files flat or as a tree; an edit of it shows from the panel's next run, and a pick in the header is kept on this machine instead.
+`view` picks, by id, the view a panel shows until another is picked in its header, for a type that offers several, such as an `explorer` panel's `flat` and `tree` or a `session-view` panel's `all` and `project`; an edit of it shows from the panel's next run, and a pick in the header is kept on this machine instead.
 The session list offers its views by their ids, such as `everything`, `recent` or one of your own, picked from its view menu under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
 A panel that cannot run wears `alert` whatever it names, so a broken one stands out on a strip of icons too.
 
@@ -79,7 +80,7 @@ A panel that cannot run wears `alert` whatever it names, so a broken one stands 
   `cwd` picks the folder it runs in, `interval` how often it runs again on its own, and `watch` whether it runs again when that folder's git working tree changes.
 - `terminal` holds plain shells, the same login shell your sessions run in, as tabs in its header.
   `cwd` picks the folder they start in, and `scope` whether its tabs are the selected project's (`project`) or the same in every project (`global`).
-- `explorer` shows what changed in the checkout it looks in, which it finds as a `command` panel finds its folder, and takes a `cwd` the same way; see [The Explorer](#the-explorer) below.
+- `explorer` shows what changed in the checkout it looks in, which it finds as a `command` panel finds its folder, and takes a `cwd` the same way, and `folders`; see [The Explorer](#the-explorer) below.
 - `session-view` shows a view of your sessions as the session list's own rows, named by its id in `show`; `"show": "now"` is Now, see [Now](sessions.md#now), and a view of your own is shown by its id the same way.
   Place as many as you like: `{ "id": "now", "type": "session-view", "options": { "show": "now" } }`.
   An id no view has is said in the panel.
@@ -112,7 +113,7 @@ The command runs where the active tab's session works, or in the selected projec
 Where a session works is the checkout, the main one or a worktree, holding the file claude last changed with its file tools, such as an edit, which it may have reached by path or with a `cd` as well as by claude's own worktree tools; a file git ignores, such as notes kept beside the code, does not count, and claude entering or leaving a worktree after that change puts it back in the folder the session runs in, as does having changed nothing yet.
 The panel's header names that folder beside its title: the project's folder, muted, for the main checkout, or the worktree's name with the worktree mark, and the whole path when you point at it.
 A checkout picked from the list the session's worktree badge opens, or from Worktrees in its options, holds the panels there instead while that session is on show, with a star beside its name in the header, until you pick Follow the session in that list; while the checkout is gone, they follow the session.
-While it is out of sight, behind another panel or folded away, a switch does not run it; it runs once when you show it again, if the folder changed meanwhile.
+While it is out of sight, behind another panel or folded away, a switch runs it too once it has run, so the dot on its icon follows the switch; one that has not run yet runs when you first show it.
 
 An `interval` in its `options`, such as `"5m"` or `"1h"`, from `"10s"` to `"24h"`, also runs it again that long after each run ends, out of sight too, so the dot on its icon stays current; a panel with one runs as soon as it is placed, at launch or when you add it, even out of sight.
 While its output is on show, a run on the interval leaves it, the header's word and the dot as they are until it ends, then shows what it printed, failed or not, so the panel does not empty under you, and stays scrolled where it was as far as the new output reaches.
@@ -162,7 +163,7 @@ In All every project's tabs show, a row each led by the project's name, and a ch
 When a shell exits, its screen says so, and any key in it starts a new one in the same folder.
 The tabs come back at the next launch, with their names, and each shell starts again when its tab is shown, in the folder it was in when the app quit, on Linux; on macOS, or for a shell that had already exited, in the folder it was made or last restarted in.
 What was on screen in them does not come back.
-Each shell gets the same variables, but a shell filed under a project names that project whatever is selected, and the session on show only when that session is in that project; one filed under none, as under a `global` scope, names what is selected.
+Each shell gets the same variables but `CLAUDE_UI_CONTROL`, and a shell filed under a project names that project whatever is selected, and the session on show only when that session is in that project; one filed under none, as under a `global` scope, names what is selected.
 A `claude` you start in a shell by hand is not tracked as one of the app's sessions.
 
 Either type takes a `cwd` in its `options` to run somewhere other than that folder:
@@ -178,7 +179,7 @@ Either type takes a `cwd` in its `options` to run somewhere other than that fold
 
 The variables tell the panel where it runs: `CLAUDE_UI_CWD` is that folder, and the project and session are the ones selected when it ran or started, except for a shell filed under a project of its own, as above.
 
-A mistake in the file — an unknown type, a missing id, a size it cannot read, an option the type does not have, a script that is not there or not executable — is named in the place of the thing that is wrong, and a file that does not parse leaves the last good layout up and says what is wrong and at which line and column.
+A mistake in the file — an unknown type, a missing id, a field a node or a panel entry does not have, a size it cannot read, an option the type does not have, a script that is not there or not executable — is named in the place of the thing that is wrong, and a file that does not parse leaves the last good layout up and says what is wrong and at which line and column.
 A panel's options are checked by the panel itself, when it appears and before each run, so a missing script is named a moment after the rest.
 
 ## The Explorer
@@ -194,7 +195,7 @@ Each checkout is a row of its own, with its branch where that is not the folder'
 Repositories inside the folder it looks in, up to three folders down, are rows of their own too, named by their path from it and folded while nothing changed there; a folder that is no repository itself, such as a WordPress install, shows the repositories inside it.
 With more than one checkout, the layers button at the end of the row over the list jumps to one of them.
 The double chevron at the end of that row collapses every checkout and, in the tree, every folder, and expands them all again, as the session list's does.
-In the tree, `"folders": "combined"` puts a chain of folders that each hold only the next on one row, `src/app/http`, where the default, `separate`, gives each folder a row of its own, as a `changes` panel's option does.
+In the tree, `"folders": "combined"` puts a chain of folders that each hold only the next on one row, `src/app/http`, where the default, `separate`, gives each folder a row of its own.
 Once you scroll past a checkout's row, a line over the list names the checkout you are in and, in the tree, the folders that hold the top row, `demo › src / app / http`, and a press on a part scrolls back to its row; a press on a `…` lists the folders it stands for.
 In the tree, the checkout's name takes at most 40% of that line; when the line is still too long, the folders nearest the checkout give way to `…`, and then the checkout's name is cut further, so the folder you are in stays whole.
 The menu over its list picks what it lists, and is kept for the panel:
@@ -250,7 +251,7 @@ The windows close when the main window closes, and do not come back after a rest
 In the history, a press on the file a Read, Edit or Write names opens it in the Editor as a preview, which Pin keeps.
 So does a press on a file path claude prints in a session tab's terminal, underlined when you point at it if the file is there; a line number after it, as in `src/app.ts:42`, brings that line into sight.
 A file outside every repository, such as a scratchpad file or a plan, or one its repository ignores, shows what changed since the session first changed it, as its header says; where claude did not record the text from before, a line says so and the file shows as it is, as does a file the session only read; a file no longer on disk, such as a scratchpad file a restart emptied, says so.
-The Editor only reads for now, and every file says "Read only".
+The Editor only reads files, and every file says "Read only".
 
 A file is shown whole, with its changes marked where they are.
 The diff's header names the file on its first row; on the second, its menu picks Fit, which draws the two sides next to each other once the Editor, or the side the file is on, is 600px wide and one above the other below that, or Split or Unified whatever the width.

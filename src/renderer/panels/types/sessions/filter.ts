@@ -19,7 +19,7 @@ import './filter.css';
 
 /**
  * The sidebar's filter: the query field on a row of its own, always on screen, with the filters' toggle at its end; the filters the toggle opens beside the session list — the pills by facet, the date presets with their calendar, and the query's help folded at their foot; and, under the field, the count with Clear.
- * The query field is the filter: a pill or a preset writes its term into it and shows on while its term is there (the session-model design's decision 17).
+ * The query field is the filter: a pill or a preset writes its term into it and shows on while its term is there (docs/decisions/0256-the-query-field-is-the-filter.md).
  * It sets the filter in the store; the list follows, and hands back the count it drew (`updateFilterStatus`), since only the list knows what matched.
  */
 

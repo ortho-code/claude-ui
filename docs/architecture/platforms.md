@@ -2,7 +2,7 @@
 
 ## Environment
 
-The app runs on Linux and macOS, the two systems a version tag builds for, and on Windows inside WSL 2, as a Linux app whose window WSLg shows.
+The app runs on Linux and macOS, the two systems a version tag builds for, the macOS build for Apple Silicon only, and on Windows inside WSL 2, as a Linux app whose window WSLg shows.
 The Electron app, the `claude` CLI it launches and the `~/.claude` session store are always on one system, so no path is translated between systems: under WSL that system is the Linux distribution, never Windows.
 
 On Linux the app starts with `--no-sandbox`, passed by the `start` script and the packaged launcher (`electron-builder.yml`), since it cannot be set from inside the app (`src/main/main.ts`); WSL is where it was found to be needed.
