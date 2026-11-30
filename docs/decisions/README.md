@@ -291,3 +291,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0283](0283-review-is-a-view-and-a-section-heading-has-a-menu.md) | 2026-11-29 | Review is a view, and a section's heading has a menu | [The review](../architecture/session-list.md#the-review) |
 | [0284](0284-the-sessions-panel-lists-its-views.md) | 2026-11-29 | The sessions panel lists its views | [Recent](../architecture/session-list.md#recent) |
 | [0285](0285-a-file-moves-to-a-window-of-its-own.md) | 2026-11-26 | A file moves to a window of its own | [The `editor` type](../architecture/panels.md#the-editor-type) |
+| [0286](0286-new-starts-in-the-project-on-show.md) | 2026-11-30 | + New starts in the project on show | [Starting a session](../architecture/session-list.md#starting-a-session) |

@@ -1,8 +1,11 @@
 import { element, fromMarkup } from '../../../ui/dom';
 import { openSettings } from '../../../dialogs/settings/settings';
 import { store, type View } from '../../../state/app';
-import { switcherModel } from '../../../state/views';
-import { strokeIcon } from '../../../ui/svg';
+import { projName, switcherModel } from '../../../state/views';
+import { projectGoneReason } from '../../../rules/sessions';
+import { openMenu, type MenuItem } from '../../../ui/menu';
+import { setUnavailable, unavailable } from '../../../ui/unavailable';
+import { chevronIcon, strokeIcon } from '../../../ui/svg';
 import type { NudgeStatus } from '../../../status/rollup';
 import { builtinType, hostOf, tellRail } from '../builtin';
 import './index.css';
@@ -10,7 +13,8 @@ import { switcherEl } from './switcher';
 import { filterStatus, queryRow } from './filter';
 import { queryProblemList } from './query-problems';
 import { collapseToggle } from './folding';
-import { container } from './drawn';
+import { container, type ProjectFacts } from './drawn';
+import { newSessionItems } from './controls';
 import { loadingEl } from './read';
 import { bulkBar, bulkLine } from './bulk';
 import { listRow, listRowEnd, VIEWS_OPTION, viewsMounted } from './view-menu';
@@ -23,10 +27,14 @@ import { listRow, listRowEnd, VIEWS_OPTION, viewsMounted } from './view-menu';
 
 // The header's two actions that are the type's own.
 const settingsToggle = fromMarkup(`<button id="settings-toggle" class="icon-btn large" data-tooltip="Settings" aria-label="Settings" aria-haspopup="dialog"></button>`, HTMLButtonElement);
-const newButton = fromMarkup(`<button id="new-session" data-tooltip="New session in a folder…">+ New</button>`, HTMLButtonElement);
+// + New and its ▾, one split button: + New starts in the project on show, or asks for a folder in All, and the ▾ lists the ways to start there and another folder.
+const newButton = fromMarkup(`<button id="new-session">+ New</button>`, HTMLButtonElement);
+const newCaret = fromMarkup(`<button id="new-session-caret" aria-label="New session options" data-tooltip="New session options">${chevronIcon('down', 9)}</button>`, HTMLButtonElement);
+const newSplit = element('div', 'split-button new-split');
+newSplit.append(newButton, newCaret);
 
 const actions = element('div', 'header-actions');
-actions.append(settingsToggle, newButton);
+actions.append(settingsToggle, newSplit);
 const header = element('header');
 header.append(switcherEl, actions);
 // Collapse-all is the list's, so it sits on the list's row after Review; the header keeps its room for the switcher, and the full-screen button its corner, as on every panel.
@@ -71,7 +79,34 @@ async function pickFolderAndOpen(): Promise<void> {
   const dir = await window.claudeUi.pickFolder();
   if (dir) void hostOf('sessions').openNewSession(dir);
 }
-newButton.addEventListener('click', () => void heldOpen(newButton, pickFolderAndOpen));
+/** What + New reads: the project on show, and the switcher's projects, which say what its folder allows. */
+type NewSessionView = Parameters<typeof switcherModel>[0] & View<'activeProject'>;
+
+/** The project + New starts in, the one on show, with what its folder allows by the switcher's count of it; null in All. */
+function newSessionTarget(view: NewSessionView): { repoRoot: string; facts: ProjectFacts | undefined } | null {
+  const repoRoot = view.activeProject;
+  if (repoRoot === null) return null;
+  const project = switcherModel(view).projects.find((p) => p.repoRoot === repoRoot);
+  return { repoRoot, facts: project && { isRepo: project.isRepo, goneReason: project.rootExists ? null : projectGoneReason(repoRoot) } };
+}
+
+newButton.addEventListener('click', () => {
+  if (unavailable(newButton)) return; // aria-disabled still delivers the click, which is the trade for a tooltip that works
+  const target = newSessionTarget(store.get());
+  if (target) void hostOf('sessions').openNewSession(target.repoRoot);
+  else void heldOpen(newButton, pickFolderAndOpen);
+});
+newCaret.addEventListener('click', () => {
+  const target = newSessionTarget(store.get());
+  const another: MenuItem = { label: 'In another folder…', onSelect: () => void heldOpen(newButton, pickFolderAndOpen) };
+  openMenu(newCaret, target ? [...newSessionItems(target.repoRoot, target.facts), { label: '', separator: true }, another] : [another]);
+});
+
+/** + New names the project it starts in, or says why nothing can start there while its folder is gone; in All it asks for a folder: a repaint the sidebar registers (watch.ts). */
+export function newButtonFollows(view: NewSessionView): void {
+  const target = newSessionTarget(view);
+  setUnavailable(newButton, target?.facts?.goneReason ?? null, target ? `New session in ${projName(target.repoRoot, view)}` : 'New session in a folder…');
+}
 // The Settings icon comes from here too, rather than inline in the sidebar's markup, so it is drawn through the same helper as the rest.
 settingsToggle.innerHTML = settingsIcon(14);
 settingsToggle.addEventListener('click', () => void heldOpen(settingsToggle, openSettings));

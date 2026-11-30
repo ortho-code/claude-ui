@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { defaultUi } from '../../../../../../src/shared/config/defaults';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
-import { chooseProject, rows } from '../../../../support/window';
+import { chooseProject, menuItem, rows } from '../../../../support/window';
 
 // The list keeps where you scrolled it, across a repaint and across a restart; a new filter or another project starts it at its top, since the rows it scrolled through are gone.
 const NOW = new Date('2026-09-30T12:00:00.000Z');
@@ -98,7 +98,8 @@ test('a new session in another project drops the list to All, at its top', async
   await expect(rows(page)).toHaveCount(others.length);
   await scrollTo(page, 400);
   expect(await scrolled(page)).toBe(400);
-  await page.locator('#new-session').click();
+  await page.locator('#new-session-caret').click();
+  await menuItem(page, 'In another folder…').click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
   await expect(page.locator('#switcher-name')).toHaveText('All');
   // And main keeps it, as it keeps a choice made in the switcher.

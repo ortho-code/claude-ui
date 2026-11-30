@@ -8,7 +8,7 @@ test('every header button, and the filter and collapse-all under them, hovers to
   await app.boot({ activeProject: null });
   await expect(page.locator('#collapse-toggle')).toBeEnabled();
   const hover = { background: await token(page, '--surface-hover'), border: await token(page, '--accent'), color: await token(page, '--text') };
-  for (const id of ['#settings-toggle', '#collapse-toggle', '#filter-toggle', '#new-session']) {
+  for (const id of ['#settings-toggle', '#collapse-toggle', '#filter-toggle', '#new-session', '#new-session-caret']) {
     const button = page.locator(id);
     await button.hover();
     expect(await lookOf(button), id).toEqual(hover);
@@ -57,7 +57,7 @@ test('every bordered control in the header, the view row and the query row is as
     return height;
   });
   const heights: Record<string, number> = {};
-  for (const selector of ['#settings-toggle', '#new-session', '#sidebar header .full-screen-toggle', '#view-menu', '#collapse-toggle', '#search', '#filter-toggle']) {
+  for (const selector of ['#settings-toggle', '#new-session', '#new-session-caret', '#sidebar header .full-screen-toggle', '#view-menu', '#collapse-toggle', '#search', '#filter-toggle']) {
     heights[selector] = await page.locator(selector).evaluate((control) => control.getBoundingClientRect().height);
   }
   expect(panelHeader).toBe(28);

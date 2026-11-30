@@ -19,9 +19,25 @@
   gap: 6px;
 }
 
-#new-session {
+#new-session,
+#new-session-caret {
   height: var(--control-height);
   padding-block: 0;
+}
+
+/* + New and its ▾ are one split button (controls.css): the halves meet with no gap and no rounding between them, the ▾ hugging its chevron. */
+#new-session {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+#new-session-caret {
+  display: flex;
+  align-items: center;
+  padding-inline: 5px;
+  border-left: none;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
 /* Pressed look while its panel is open, tying the toggle to the panel below it. + New gets the same while its folder picker is open, and Settings while its dialog is.

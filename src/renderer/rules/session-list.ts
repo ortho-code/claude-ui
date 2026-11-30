@@ -46,7 +46,13 @@ export function projectEntries(sessions: readonly SessionSummary[], finishedOnly
 }
 
 /** The sessions that answer for a project's folder: those shown, or its finished ones when none is, which sit in the same folder. */
-export const folderWitnesses = ({ shown, finished }: ProjectEntry): SessionSummary[] => (shown.length > 0 ? shown : finished);
+const folderWitnesses = ({ shown, finished }: ProjectEntry): SessionSummary[] => (shown.length > 0 ? shown : finished);
+
+/** What a project's folder allows: whether it is a git repository, as any session in `known` there says, not only those the entry shows, since what is shown does not change what the folder is; and whether it is still there. */
+export function folderFacts(repoRoot: string, entry: ProjectEntry, known: readonly SessionSummary[]): { isRepo: boolean; rootExists: boolean } {
+  const witnesses = folderWitnesses(entry);
+  return { isRepo: witnesses.some((s) => s.isRepo) || known.some((s) => s.repoRoot === repoRoot && s.isRepo), rootExists: projectRootExists(witnesses) };
+}
 
 export interface GroupedSessions {
   group: SessionGroup;
@@ -128,8 +134,7 @@ export function buildProjectTree(
       groups,
       loose,
       count: ordered.length,
-      isRepo: folderWitnesses(entry).some((s) => s.isRepo) || known.some((s) => s.repoRoot === repoRoot && s.isRepo),
-      rootExists: projectRootExists(folderWitnesses(entry)),
+      ...folderFacts(repoRoot, entry, known),
       finished: entry.shown.length > 0 ? 0 : entry.finished.length,
     };
   });

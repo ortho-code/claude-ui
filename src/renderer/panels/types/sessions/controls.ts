@@ -5,7 +5,7 @@ import { chevronIcon, plusIcon } from '../../../ui/svg';
 import { setTooltip } from '../../../ui/tooltip';
 import { unavailable } from '../../../ui/unavailable';
 import { hostOf } from '../builtin';
-import { projectFacts } from './drawn';
+import { projectFacts, type ProjectFacts } from './drawn';
 import './controls.css';
 
 /**
@@ -32,10 +32,9 @@ interface NewSessionSplit {
 
 /**
  * The ways to start a session in a project, filed in `groupId` when given: one list for the caret's dropdown and the project's and the group's menus, so the three cannot drift; the dropdown opens only while the folder is there, its caret being unavailable otherwise.
- * Each is listed whether or not it can be taken, unavailable with why not where it cannot, which a menu leaves out or shows dimmed as `unavailableItems` says: the worktree one needs a git repository, and both a folder that is still there (`projectFacts`, as drawn).
+ * Each is listed whether or not it can be taken, unavailable with why not where it cannot, which a menu leaves out or shows dimmed as `unavailableItems` says: the worktree one needs a git repository, and both a folder that is still there (`facts`).
  */
-export function newSessionItems(repoRoot: string, groupId?: string): MenuItem[] {
-  const facts = projectFacts.get(repoRoot);
+export function newSessionItems(repoRoot: string, facts: ProjectFacts | undefined, groupId?: string): MenuItem[] {
   const gone = facts?.goneReason ?? null;
   const noWorktree = gone ?? (facts?.isRepo ? null : 'Not a git repository');
   return [
@@ -83,7 +82,7 @@ export function newSessionSplit({ addClass, caretClass, plusSize, tooltip, where
     if (unavailable(addCaret)) return;
     const at = where();
     if (!at) return;
-    openMenu(addCaret, newSessionItems(at.repoRoot, at.groupId));
+    openMenu(addCaret, newSessionItems(at.repoRoot, projectFacts.get(at.repoRoot), at.groupId));
   });
   split.append(add, addCaret);
   return { split, add, addCaret };

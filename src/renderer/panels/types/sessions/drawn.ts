@@ -72,8 +72,13 @@ export interface ProjectSectionEls {
 }
 // Each project as last drawn, for its jump menu, refreshed on every render so the menu can't name a group that has since been deleted or renamed.
 export const jumpTrees = new Map<string, ProjectTree>();
-/** What a project's folder allows, by repo root, refreshed for each project a render draws, for the menus that start a session there (`newSessionItems`): whether it is a git repository, and why nothing can start in it, null while something can. */
-export const projectFacts = new Map<string, { isRepo: boolean; goneReason: string | null }>();
+/** What a project's folder allows: whether it is a git repository, and why nothing can start in it, null while something can. */
+export interface ProjectFacts {
+  isRepo: boolean;
+  goneReason: string | null;
+}
+/** Each drawn project's facts, by repo root, refreshed for each project a render draws, for its heading's menus that start a session there (`newSessionItems`). */
+export const projectFacts = new Map<string, ProjectFacts>();
 // Project sections by repo root, kept across renders as the rows are.
 export const projectSections = new Keyed<ProjectSectionEls>((els) => els.section);
 

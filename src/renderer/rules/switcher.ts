@@ -1,14 +1,15 @@
 import type { NeedsYou, SessionSummary } from '../../shared/types';
 import { rollUp, strongestNudge, type RollUp } from '../status/rollup';
 import { DEFAULT_RANKING, type Strength } from '../status/shown';
-import { folderWitnesses, projectEntries } from './session-list';
-import { displayName, projectRootExists } from './sessions';
+import { folderFacts, projectEntries } from './session-list';
+import { displayName } from './sessions';
 
 export interface SwitcherProject extends RollUp {
   repoRoot: string;
   name: string;
   count: number;
-  /** Whether the project's folder is still there, by the same rule as the session list's headings. */
+  /** Whether the project's folder is a git repository, and whether it is still there, by the same rule as the session list's headings (`folderFacts`). */
+  isRepo: boolean;
   rootExists: boolean;
 }
 
@@ -49,7 +50,7 @@ export function projectsForSwitcher(
     name: displayName(repoRoot, names),
     count: entry.shown.length,
     ...rollUp(entry.shown, statuses, acked, needsYou, muted, strength),
-    rootExists: projectRootExists(folderWitnesses(entry)),
+    ...folderFacts(repoRoot, entry, sessions),
   }));
   return {
     all: { count: sessions.length, ...rollUp(sessions, statuses, acked, needsYou, muted, strength) },

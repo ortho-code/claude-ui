@@ -110,6 +110,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A list you left on the finished sessions opens on the view you had picked.
 - The Review button is gone: Review is a view in the view menu, narrowed by what you type as any view is, and its sessions are ticked from Select sessions… in a section's menu.
   The usage record no longer notes the review opening and ending.
+- + New starts a session in the project on show, in every view, where it asked for a folder each time, and its ▾ offers a worktree session there or another folder.
+  In All it still asks for the folder.
 
 ### Fixed
 

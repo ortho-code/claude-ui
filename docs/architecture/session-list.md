@@ -1,5 +1,12 @@
 # The session list
 
+## Starting a session
+
++ New in the sidebar's header starts a session in the project on show, whatever view the list shows, and its ▾ lists the ways to start one there, New session and New worktree session…, from the function a heading's ▾ draws too (`newSessionItems`, `sessions/controls.ts`), then In another folder…; in All, + New asks for a folder and its ▾ offers only another folder ([decided 2026-11-30](../decisions/0286-new-starts-in-the-project-on-show.md)).
+What the project's folder allows, a git repository for a worktree and a folder still there for anything, comes from the switcher's projects, by the rule the headings use (`folderFacts`, `rules/session-list.ts`), since a view without project headings draws none to read it from.
+While the folder is gone, + New says why and its ▾ still offers another folder.
+A `session-view` panel has no + New: starting a session is the session list's.
+
 ## Selecting several
 
 The session list has a bulk mode, so that a project's or a group's sessions can be stopped, closed, marked finished, set aside or moved in one go rather than a tab or a row at a time (`sessions/bulk.ts`).

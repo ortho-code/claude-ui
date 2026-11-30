@@ -11,7 +11,7 @@ import { copyText } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
 import { deleteGroupById, groupMoveItems, projectMoveItems, promptNewGroup, renameGroupById, renameProject, withMoves } from './actions';
 import { newSessionInGroupItem, newSessionItems, newSessionSplit } from './controls';
-import { container, jumpTrees, type GroupSectionEls, type ProjectSectionEls, type FlatSectionEls } from './drawn';
+import { container, jumpTrees, projectFacts, type GroupSectionEls, type ProjectSectionEls, type FlatSectionEls } from './drawn';
 import { toggleFold } from './folding';
 import { revealGroup } from './reveal';
 // The index line down a group's sessions.
@@ -132,7 +132,7 @@ export function createProjectSection(name: string): ProjectSectionEls {
     withMoves(projectMoveItems(name), [
       // The heading's name is cut at the sidebar's width: here it is whole, with the folder it stands for.
       { label: projName(name, store.get()), header: [name] },
-      ...newSessionItems(name),
+      ...newSessionItems(name, projectFacts.get(name)),
       newSessionInGroupItem(name),
       { label: 'New group…', onSelect: () => void promptNewGroup(name) },
       { label: '', separator: true },
@@ -188,7 +188,7 @@ export function createGroupSection(id: string): GroupSectionEls {
     return withMoves(groupMoveItems(id), [
       // The heading's name is cut at the sidebar's width: here it is whole, with the project it is in.
       ...(group ? [{ label: group.name, header: repoRoot ? [projName(repoRoot, store.get())] : [] }] : []),
-      ...(repoRoot ? [...newSessionItems(repoRoot, id), { label: '', separator: true }] : []),
+      ...(repoRoot ? [...newSessionItems(repoRoot, projectFacts.get(repoRoot), id), { label: '', separator: true }] : []),
       selectItem(section),
       { label: 'Rename…', onSelect: () => void renameGroupById(id) },
       { label: 'Delete group', onSelect: () => void deleteGroupById(id) },

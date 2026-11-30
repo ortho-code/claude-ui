@@ -6,6 +6,7 @@ What a session's dot says, and what marks it as needing you, is in [Status and w
 ## The session list
 
 - The list is read from `~/.claude`, grouped into collapsible projects, and refreshed live as transcripts change on disk.
+- + New in the header starts a session in the project on show, whichever view the list shows; its ▾ starts a worktree session there or one in another folder, and in All, + New asks for the folder.
 - Custom groups are sub-sections inside a project, made empty from the project's kebab or around a session from its kebab.
   Move a session between them, rename or delete a group (its sessions stay), and start a session, a fork or a worktree session straight into one.
 - Reorder projects and groups from their kebabs, fold every section away and back from one button over the list, and attach a note to any session.
