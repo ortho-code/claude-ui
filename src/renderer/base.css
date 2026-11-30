@@ -36,6 +36,10 @@
   --radius-surface: 8px;
   --radius-pill: 999px;
 
+  /* The height of every bordered control on the sidebar's own rows (its header, the view row and the query row): + New, the field, the view menu and the header actions, so controls side by side line up whatever they hold.
+     28px, as a panel's header (panels/tree.css), so the sidebar's controls stand as tall as the bar beside it. */
+  --control-height: 28px;
+
   /* Type scale.
      Six steps and no half-steps: the sheet had 11.5 and 12.5 sitting beside 11, 12 and 13, which is smaller than the difference between two weights of the same size.
      10 stays because the badge pills' ink is tuned around it; 14 stays because dialog titles need a step above body text without jumping to the 16px heading size. */
@@ -200,7 +204,8 @@ button:where(:not(.icon-btn, :disabled)):is(:hover, .menu-open),
    Roomier, and unlike every other icon button they wear the ORDINARY button skin — surface fill, resting border, full-strength mark — because they stand beside "+ New" and have to read as its peers rather than as bare marks on the header.
    Spelled out here rather than inherited from the `button` rule: `.icon-btn` is a class and wins over it, so leaving these out silently stripped their border and left the icon muted once the pointer moved away. */
 .icon-btn.large {
-  padding: 5px 8px;
+  height: var(--control-height);
+  padding: 0 8px;
   background: var(--surface);
   border-color: var(--border);
   color: var(--text);

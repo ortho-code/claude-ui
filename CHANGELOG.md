@@ -131,6 +131,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A comment a session posts on a PR's conversation by its number, as for an issue, with `gh issue comment` naming the repository or the issue's page, or `gh api` to the issue's comments, now links that PR to the session once GitHub says it is a PR, within 30 days; a comment on an issue still links nothing.
 - A panel's notes show under it only while it is the panel on show in its group, where a panel behind the rail put its notes under the one on show.
   Many notes scroll within part of the group, where they pushed the panel's list up under its header.
+- The controls at the top of the session list, + New, the view menu, the search field and the buttons beside them, all stand 28px tall, where they came in three heights.
 
 ## 0.4.0 — 2026-11-09
 

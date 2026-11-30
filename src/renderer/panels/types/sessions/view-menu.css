@@ -19,7 +19,8 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding: 2px 8px;
+  height: var(--control-height);
+  padding: 0 8px;
   font-size: var(--text-meta);
 }
 

@@ -46,6 +46,24 @@ test('the query row holds the field, the help and the filter button inside a 320
   expect(fit.field).toBeGreaterThanOrEqual(200);
 });
 
+test('every bordered control in the header, the view row and the query row is as tall as a panel header', async ({ app, page }) => {
+  await app.boot();
+  const panelHeader = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.className = 'panel-header';
+    document.body.append(probe);
+    const height = probe.getBoundingClientRect().height;
+    probe.remove();
+    return height;
+  });
+  const heights: Record<string, number> = {};
+  for (const selector of ['#settings-toggle', '#new-session', '#sidebar header .full-screen-toggle', '#view-menu', '#collapse-toggle', '#search', '#filter-toggle']) {
+    heights[selector] = await page.locator(selector).evaluate((control) => control.getBoundingClientRect().height);
+  }
+  expect(panelHeader).toBe(28);
+  expect(heights).toEqual(Object.fromEntries(Object.keys(heights).map((selector) => [selector, panelHeader])));
+});
+
 test('the settings button shows its dialog open in `--active`, and lets it go once the dialog shuts', async ({ app, page }) => {
   await app.boot();
   const settings = page.locator('#settings-toggle');
