@@ -23,7 +23,7 @@ jobs:
     # Pinned, not ubuntu-latest, so moving to the next image is a change Renovate proposes rather than one the label makes under us.
     runs-on: ubuntu-26.04
     # Several times the longest run seen, so a slow runner still passes while a hung step stops long before GitHub's default of six hours.
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
