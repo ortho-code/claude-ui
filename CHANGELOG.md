@@ -8,6 +8,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 
 ## Unreleased
 
+## 0.5.0 — 2026-11-30
+
 ### Added
 
 - A linked PR shows its title beside its number, in its list and on a needs-you line, and search finds a session by words of it.
