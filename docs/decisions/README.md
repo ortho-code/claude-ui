@@ -292,3 +292,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0284](0284-the-sessions-panel-lists-its-views.md) | 2026-11-29 | The sessions panel lists its views | [Recent](../architecture/session-list.md#recent) |
 | [0285](0285-a-file-moves-to-a-window-of-its-own.md) | 2026-11-26 | A file moves to a window of its own | [The `editor` type](../architecture/panels.md#the-editor-type) |
 | [0286](0286-new-starts-in-the-project-on-show.md) | 2026-11-30 | + New starts in the project on show | [Starting a session](../architecture/session-list.md#starting-a-session) |
+| [0287](0287-ci-runs-the-window-checks-in-four-shards.md) | 2026-12-01 | CI runs the window's checks in four shards | [The window's checks](../architecture/build-and-checks.md#the-windows-checks) |

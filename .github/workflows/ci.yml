@@ -19,7 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-test:
+  # The linter, fallow, the build and the unit tests, in a job beside the window's checks rather than before them, since none waits on another.
+  checks:
     # Pinned, not ubuntu-latest, so moving to the next image is a change Renovate proposes rather than one the label makes under us.
     runs-on: ubuntu-26.04
     # Several times the longest run seen, so a slow runner still passes while a hung step stops long before GitHub's default of six hours.
@@ -38,17 +39,36 @@ jobs:
       - run: npm run fallow
       - run: npm run build
       - run: npm test
+
+  # The window's own checks, a quarter each on four runners side by side: on one runner of 4 CPUs they took 12 of a run's 15 minutes, and a public repository's standard runners cost nothing.
+  window:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    strategy:
+      # Every shard runs to its end, so one failure does not hide another shard's.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       # The window's own checks drive the built renderer in a headless Chromium, the build Playwright's version asks for.
       # Not cached: Playwright's own advice is that restoring one takes about as long as downloading it, and --with-deps installs the system libraries every run regardless.
       - run: npx playwright install --with-deps --only-shell chromium
-      # It builds again, as it does for anyone who runs it: about a second, against CI running another command than people do.
+      # It builds first, as it does for anyone who runs it.
       - id: renderer
-        run: npm run test:renderer
+        run: npm run test:renderer -- --shard=${{ matrix.shard }}/4
       # A failed check keeps a trace of what the window did, which is the only way to see a failure nobody watched.
       # Only when the checks themselves failed: an earlier failure skips them, and there is no trace to keep.
       - uses: actions/upload-artifact@v7
         if: failure() && steps.renderer.outcome == 'failure'
         with:
-          name: renderer-check-traces
+          name: renderer-check-traces-${{ matrix.shard }}
           path: test-results/
           retention-days: 7

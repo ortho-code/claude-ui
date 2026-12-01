@@ -53,6 +53,7 @@ The tools the checks are made with have theirs in `test/unit/tools/`, such as th
 It also runs the rules every comment and doc keeps, in `test/text/`, which test no module and so mirror nothing; `npm run test:text` runs them alone, in seconds.
 `npm run test:renderer` checks the window itself: it builds, then Playwright loads the built `dist/renderer` in a headless Chromium, a fresh page per check, with nothing on screen and no main process (`test/renderer/`).
 It is kept out of `npm test` so that one stays fast; CI runs both, and a failed check leaves a trace to download from the run.
+On CI the window's checks run as four shards on four runners side by side, beside a job for the linter, fallow, the build and the unit tests, and each shard uses a worker per CPU, where elsewhere they take half the CPUs ([decided 2026-12-01](../decisions/0287-ci-runs-the-window-checks-in-four-shards.md)).
 A release runs CI's own workflow on its tag before building anything (`release.yml` calls `ci.yml`), so a tag on a commit that fails a check is never built.
 The page is served by answering its requests from `dist/renderer` on a made-up origin rather than from a server, because module scripts do not load from `file://`.
 
