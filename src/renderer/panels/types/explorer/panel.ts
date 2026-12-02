@@ -15,11 +15,12 @@ import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
 import { FileList, type FilesView, type Placed } from './files';
 import { ChangedRows } from './changed-rows';
-import { joined, SessionScope, SHELL_WRITES } from './session-scope';
+import { joined, SessionScope } from './session-scope';
+import { changedNote, sessionNote } from './notes';
 import { openPath } from '../../open-path';
 import { PathLine } from './path-line';
 import { explorerRoots, type ExplorerRoot, type NestedRepository } from './roots';
-import { QUESTION_NAMES, rootMenu } from './questions';
+import { rootMenu } from './questions';
 import { Toolbar } from './toolbar';
 import { pickBase } from './base-picker';
 import './panel.css';
@@ -47,16 +48,6 @@ const VIEWS: PanelView[] = [
 
 /** How long the session on show has to stay as it is before a turn's end reads the list again, so the changes of one moment, its status and what it wrote, are one read. */
 const SETTLE_MS = 2_000;
-
-/** What the list says in place of files, by question, when there are none. */
-const NOTHING: Record<DiffQuestion, (summary: DiffSummary) => string> = {
-  since: (summary) => `Nothing changed since ${summary.base?.ref ?? 'the base'}.`,
-  unpushed: () => 'Nothing to push.',
-  uncommitted: () => 'Nothing uncommitted.',
-};
-
-/** What the list says in place of files when there are none and its checkouts answer different questions. */
-const NOTHING_MIXED = 'Nothing changed for the questions picked.';
 
 export class ExplorerPanel extends Driven implements MountedPanel {
   readonly el = element('div', 'panel-body explorer-panel');
@@ -452,28 +443,18 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       this.drawSessionRows();
       return;
     }
-    const files = this.summary?.files ?? [];
     this.lists.changed.draw(this.changed.sections(this.roots.map((root) => ({ root, read: this.reads.get(root.path) }))), this.view(), this.picked());
-    const failure = this.failure;
     // The note speaks of the checkout the panel looks in, so of the question that one answers.
     const question = this.dir === null ? this.picks.question : questionOf(this.picks, this.dir);
-    if (failure) this.say(`Git could not read the changes here: ${failure.replace(/\.$/, '')}.`);
-    else if (!this.summary) this.say('');
-    else if (question === 'since' && !this.summary.base) this.say(`No base to measure from: neither upstream nor origin has a default branch, or a develop, main or master branch, here. ${QUESTION_NAMES.unpushed} and ${QUESTION_NAMES.uncommitted} still work.`);
-    else if (!files.length && this.listed() === 0) this.say(this.panelQuestion() === 'mixed' ? NOTHING_MIXED : NOTHING[question](this.summary));
-    else this.say(this.summary.untrackedLeftOut ? `And ${this.summary.untrackedLeftOut} more untracked files, not listed.` : '');
+    this.say(changedNote({ failure: this.failure, summary: this.summary, question, mixed: this.panelQuestion() === 'mixed', nothing: this.listed() === 0 }));
   }
 
-  /** This session's rows, grouped under the roots Changed reads, or why it lists nothing and what it never lists. */
+  /** This session's rows, grouped under the roots Changed reads, and its note. */
   private drawSessionRows(): void {
     const readHidden = this.picks.readHidden === true;
     this.session.arrange(this.roots, readHidden);
     this.lists.session.draw(this.session.sections(), this.view(), this.picked());
-    if (this.sessionFailure) this.say(`Could not read what this session did: ${this.sessionFailure.replace(/\.$/, '')}.`);
-    else if (!this.session.any()) this.say(`No file read or changed with claude's file tools yet. ${SHELL_WRITES}`);
-    else if (readHidden && this.session.changed() === 0) this.say(`No file changed with claude's file tools yet, and the files only read are hidden. ${SHELL_WRITES}`);
-    // With files listed, the scope's menu says what is never listed, rather than a line under every list.
-    else this.say('');
+    this.say(sessionNote({ failure: this.sessionFailure, any: this.session.any(), readHidden, changed: this.session.changed() }));
   }
 
   private view(): FilesView {
