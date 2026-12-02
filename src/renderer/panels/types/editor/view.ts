@@ -176,16 +176,16 @@ export class EditorView {
     this.groups.at(-1)!.holdControls(this.controls());
   }
 
-  /** Put a file just opened in sight, hand a line asked to be brought into sight to the tab on show when it is the tab it was asked for, and clear the ask, so it is taken once. */
+  /** Put a file just opened in sight, hand a spot asked to be brought into sight to the tab on show when it is the tab it was asked for, and clear the ask, so it is taken once. */
   private reveal(): void {
     const asked = store.get().editorAsked;
     if (!asked) return;
     store.set({ editorAsked: null });
     this.putInSight();
-    if (asked.line !== null && shownTab(editorTabsOnShow())?.key === asked.key) this.docs.get(asked.key)?.view.revealLine(asked.line);
+    if (asked.spot !== null && shownTab(editorTabsOnShow())?.key === asked.key) this.docs.get(asked.key)?.view.revealSpot(asked.spot);
   }
 
-  /** The view may have come into sight: each file on show brings a line asked for meanwhile into sight. */
+  /** The view may have come into sight: each file on show brings a spot asked for meanwhile into sight. */
   shown(): void {
     for (const group of editorTabsOnShow().groups) if (group.active !== null) this.docs.get(group.active)?.view.shown();
   }

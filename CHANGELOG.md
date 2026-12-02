@@ -12,6 +12,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 
 - A press on claude beside an open history or Editor closes it and also does what it pressed in claude, such as opening a link or starting a selection, where it used to take a second press.
   A link in claude lights under the pointer while they are open, as it does when they are closed.
+- A link claude sends or writes in a reply to a file, such as `docs/guide.md#install`, opens in the Editor at that heading or line, where it said only http and https links open, or did nothing in the history.
+  A link to a file that is not there says so, and so does a link in the history that is neither a file nor a web address, such as an email address.
 
 ## 0.5.0 — 2026-11-30
 

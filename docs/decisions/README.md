@@ -294,3 +294,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0286](0286-new-starts-in-the-project-on-show.md) | 2026-11-30 | + New starts in the project on show | [Starting a session](../architecture/session-list.md#starting-a-session) |
 | [0287](0287-ci-runs-the-window-checks-in-four-shards.md) | 2026-12-01 | CI runs the window's checks in four shards | [The window's checks](../architecture/build-and-checks.md#the-windows-checks) |
 | [0288](0288-a-press-that-closes-the-drawer-goes-on-to-claude.md) | 2026-12-01 | A press that closes the drawer goes on to claude | [Opening it, and getting out](../architecture/history.md#opening-it-and-getting-out) |
+| [0289](0289-a-link-to-a-file-opens-in-the-editor-at-its-heading.md) | 2026-12-01 | A link to a file opens in the Editor, at its heading | [The `terminal` type](../architecture/panels.md#the-terminal-type) |

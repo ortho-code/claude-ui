@@ -1,28 +1,57 @@
-/** A piece of one line of output that looks like a path: where it stands, the path, and the line number after it, if any. */
+import { type Spot, spotOf } from './spots';
+
+/** A piece of one line of output that looks like a path: where it stands, the path, and the spot after it, a `:line` or a `#fragment`, if any. */
 export interface PathMatch {
   start: number;
   end: number;
   path: string;
-  line: number | null;
+  spot: Spot | null;
 }
 
+/** A link's scheme, such as `https:` or `file:`, which a path has none of; a colon before a digit is a path's `:line`, as in `README.md:12`. */
+const SCHEME = /^[a-z][a-z0-9+.-]*:(?!\d)/i;
+
+/** A path's `:line` or `:line:column` at its end. */
+const LINE_AFTER = /:(\d+)(?::\d+)?$/;
+
 /**
- * The file a `file://` link names on this machine, and the line its fragment names when it is exactly `#42` or `#L42`; null for any other link, one naming another host, and one whose escapes are no UTF-8.
+ * The file a link names, as a program sends it or a reply holds it, and the spot its fragment or a `:line` names: a `file://` address on this machine, which a reply's markdown never holds, or a path, absolute, from the home folder (`~/`) or relative, which is the reader's to resolve.
+ * A path's escapes are read where they are UTF-8, and a `%` that starts none is kept as it is written.
+ * Null for a link with another scheme, such as a web address, a `file://` one naming another host or whose escapes are no UTF-8, and a fragment alone.
  */
-export function fileOfUri(uri: string): { path: string; line: number | null } | null {
+export function linkedFile(link: string): { path: string; spot: Spot | null } | null {
+  const hash = link.indexOf('#');
+  const target = hash < 0 ? link : link.slice(0, hash);
+  const fragment = hash < 0 ? '' : link.slice(hash + 1);
+  if (!target) return null;
+  if (SCHEME.test(target)) return fileUrl(target, fragment);
+  const line = fragment ? null : LINE_AFTER.exec(target);
+  const path = line ? target.slice(0, line.index) : target;
+  return { path: decoded(path), spot: line ? { line: Number(line[1]) } : spotOf(fragment) };
+}
+
+/** The file a `file://` address names on this machine, or null for another scheme, another host, or escapes that are no UTF-8. */
+function fileUrl(target: string, fragment: string): { path: string; spot: Spot | null } | null {
   let url: URL;
   try {
-    url = new URL(uri);
+    url = new URL(target);
   } catch {
     return null;
   }
   if (url.protocol !== 'file:' || !['', 'localhost'].includes(url.hostname)) return null;
-  const line = /^#L?(\d+)$/.exec(url.hash);
   try {
-    return { path: decodeURIComponent(url.pathname), line: line ? Number(line[1]) : null };
+    return { path: decodeURIComponent(url.pathname), spot: spotOf(fragment) };
   } catch {
-    // An escape that is no UTF-8 names no file anyone can open.
     return null;
+  }
+}
+
+/** `path` with its escapes read, or as written where they are no UTF-8, as a file named `100%.md` is. */
+function decoded(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
   }
 }
 
@@ -46,8 +75,8 @@ export function cellText(columns: number, cellAt: (x: number) => { chars: string
 /** A URL, which is the web links' to open, and whose path part is no file. */
 const ANY_URL = /\b[a-z][a-z0-9+.-]*:\/\/\S+/gi;
 
-/** A run of the characters a path is written in, with a `:line` or `:line:column` after it. */
-const RUN = /[\w.~@+\-/]+(?::\d+(?::\d+)?)?/g;
+/** A run of the characters a path is written in, with a `:line`, a `:line:column` or a `#fragment` after it. */
+const RUN = /[\w.~@+\-/]+(?::\d+(?::\d+)?|#[\w-]+)?/g;
 
 /** A file's extension, which a name without a folder needs to count as a path. */
 const EXTENSION = /\.[A-Za-z][A-Za-z0-9]{0,9}$/;
@@ -68,10 +97,11 @@ export function pathsIn(text: string): PathMatch[] {
   const found: PathMatch[] = [];
   for (const match of masked.matchAll(RUN)) {
     const whole = match[0];
-    const number = /:(\d+)(?::\d+)?$/.exec(whole);
-    const path = (number ? whole.slice(0, number.index) : whole).replace(/[.-]+$/, '');
+    const after = /:(\d+)(?::\d+)?$|#([\w-]+)$/.exec(whole);
+    const path = (after ? whole.slice(0, after.index) : whole).replace(/[.-]+$/, '');
     if (!pathLike(path)) continue;
-    found.push({ start: match.index, end: match.index + (number ? whole.length : path.length), path, line: number ? Number(number[1]) : null });
+    const spot = after ? (after[1] !== undefined ? { line: Number(after[1]) } : spotOf(after[2]!)) : null;
+    found.push({ start: match.index, end: match.index + (after ? whole.length : path.length), path, spot });
   }
   return found;
 }

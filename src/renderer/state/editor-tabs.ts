@@ -1,5 +1,6 @@
 import type { DiffFile } from '../../shared/diff/types';
 import { keyOf, type CheckoutFileRef, type FileRef, type StepFile } from '../../shared/editor/refs';
+import type { Spot } from '../rules/spots';
 import { tabOnShow } from './views';
 import { store } from './app';
 
@@ -224,8 +225,8 @@ export function editorDocked(view = store.get()): boolean {
   return view.editorUi.docked && view.editorDock;
 }
 
-/** Open a file in the Editor for the tab on show, a preview unless `keep`, and put the Editor in sight: in the drawer while it is not docked; with `line`, that line of it in sight too. */
-export function openInEditor(ref: FileRef, keep: boolean, line: number | null = null): void {
+/** Open a file in the Editor for the tab on show, a preview unless `keep`, and put the Editor in sight: in the drawer while it is not docked; with `spot`, its line in sight too. */
+export function openInEditor(ref: FileRef, keep: boolean, spot: Spot | null = null): void {
   changeEditorTabs((set) => openedIn(set, ref, keep));
-  store.set({ ...(editorDocked() ? {} : { editorDrawer: true }), editorAsked: { key: keyOf(ref), line } });
+  store.set({ ...(editorDocked() ? {} : { editorDrawer: true }), editorAsked: { key: keyOf(ref), spot } });
 }

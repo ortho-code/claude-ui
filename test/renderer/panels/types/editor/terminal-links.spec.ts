@@ -188,7 +188,7 @@ test('a path that names no file on disk stays words', async ({ app, page }) => {
 
 test('a `file://` link claude sends opens its file in the Editor rather than the browser', async ({ app, page }) => {
   const notes = `${HOME}/notes/plan.md`;
-  await bootDiff(app, { since: listed }, { sessionFiles: { [notes]: sessionFile(fileDiff(notes, [], ['the plan']), 'unwritten') } });
+  await bootDiff(app, { since: listed }, { sessionFiles: { [notes]: sessionFile(fileDiff(notes, [], ['the plan']), 'unwritten') }, diskFiles: [notes] });
   await goLive(page, app, tab(page, here.title));
   expect(await app.emit('onTerminalData', 1, `\x1b[2J\x1b[H\x1b]8;;file://${notes}\x07the plan\x1b]8;;\x07`)).toBe(1);
   const screen = (await page.locator('.term.active .xterm-screen').boundingBox())!;

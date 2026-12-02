@@ -152,7 +152,7 @@ In the finished view the mark only says what the copy holds and a press on it op
 
 Claude quotes web pages, files and tool output, so a reply is rendered with raw HTML off (`markdown-it`, `html: false`): markup in it is shown as text ([decided 2026-09-29](../decisions/0038-markdown-it-with-html-off.md)).
 Its link check refuses `javascript:`, `vbscript:`, `file:` and `data:` links, bare URLs included, and images are not rendered, since the CSP would refuse a remote one and leave a broken icon.
-Every link click, middle-click included, goes to `shell:openExternal`, and main refuses any navigation of the window besides (see Processes); the CSP is the last layer.
+Every link click, middle-click included, goes to `shell:openExternal`, except a link to a file, a path with no scheme, which opens in the Editor as one claude sends in the terminal does ([§ The `terminal` type](panels.md#the-terminal-type)); main refuses any navigation of the window besides (see Processes), and the CSP is the last layer.
 
 ### The bar and the loupe
 

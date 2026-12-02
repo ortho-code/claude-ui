@@ -17,6 +17,8 @@ export interface HistoryHost {
   getHistory: ClaudeUiApi['getHistory'];
   toggleHistoryPin: ClaudeUiApi['toggleHistoryPin'];
   openExternal(url: string): void;
+  /** Open a link in a reply that is no web address, such as one to a file. */
+  openLink(link: string): void;
   /** Hand the pane back to the live terminal. */
   leave(): void;
   /** Open the history on the tab on show, the way every other way in does. */
@@ -112,7 +114,11 @@ export class HistoryView implements BarSource {
       event.preventDefault();
       this.leave();
     });
-    routeLinks(this.scroller, (url) => this.host.openExternal(url));
+    routeLinks(
+      this.scroller,
+      (url) => this.host.openExternal(url),
+      (link) => this.host.openLink(link),
+    );
     // Its width is the drawer's over a live tab and the whole pane's on a cold one, and the window's besides: every change rewraps the replies, and so moves the marks.
     new ResizeObserver(() => this.onLayout?.()).observe(this.list.el);
 

@@ -7,6 +7,7 @@ import { menuCaret } from '../../../../ui/menu-caret';
 import { mutedText } from '../../../../ui/muted';
 import { languageOf } from '../../../../ui/syntax';
 import { flash } from '../../../../ui/flash';
+import { lineOfSpot, type Spot } from '../../../../rules/spots';
 import '../../../../ui/decisive-button.css';
 import '../../../../ui/pill.css';
 import { foldHolding, HunkDrawer, type Reveal } from './hunks';
@@ -86,8 +87,8 @@ export class FileView {
   private landing: 'first' | 'last' | null = null;
   /** The latest load, so an earlier one that answers last draws nothing. */
   private loads = 0;
-  /** A line of the file on show to bring into sight once it is drawn, taken by the first draw that has it while the view can be seen, or once it can (`shown`). */
-  private revealAt: number | null = null;
+  /** A spot of the file on show to bring into sight once it is drawn, taken by the first draw that has it while the view can be seen, or once it can (`shown`). */
+  private revealAt: Spot | null = null;
   /** The load the drawn diff came from; behind `loads` while a read is under way, whose draw puts the stepper back on its change. */
   private drawnLoad = 0;
   /** The sentence on show offers a pick to switch off, which would draw the file's lines. */
@@ -225,31 +226,33 @@ export class FileView {
     this.bringIntoSight();
   }
 
-  /** The view may have come into sight, as its tab, its drawer or its panel was shown, or the layout drew it again: bring a line asked for meanwhile into sight. */
+  /** The view may have come into sight, as its tab, its drawer or its panel was shown, or the layout drew it again: bring a spot asked for meanwhile into sight. */
   shown(): void {
     this.bringIntoSight();
   }
 
-  /** Bring line `line` of the file as it is now into sight, marked for a moment: now when the file is drawn, else once it is. */
-  revealLine(line: number): void {
-    this.revealAt = line;
+  /** Bring `spot` of the file as it is now into sight, its line marked for a moment: now when the file is drawn, else once it is; a heading the file does not have leaves the file where opening it put it. */
+  revealSpot(spot: Spot): void {
+    this.revealAt = spot;
     this.bringIntoSight();
   }
 
   /**
-   * The line asked for, in the middle of the view; one inside a fold opens that fold first.
+   * The line of the spot asked for, in the middle of the view; one inside a fold opens that fold first.
    * A file that says a sentence instead of its lines has none to show: the ask waits while its sentence offers a pick to switch off, which draws the lines, and goes otherwise.
    * While the file is read again the ask waits for that read's draw, which would otherwise scroll back to the stepper's change; while the view cannot be seen it waits too, since a line scrolled to there would never be seen, and one inside a hidden element cannot be scrolled to at all.
    */
   private bringIntoSight(): void {
-    const line = this.revealAt;
-    if (line === null || !this.diff || this.drawnLoad !== this.loads || this.lifting) return;
+    const spot = this.revealAt;
+    if (spot === null || !this.diff || this.drawnLoad !== this.loads || this.lifting) return;
     if (this.frame.hidden) {
       this.revealAt = null;
       return;
     }
     if (!this.body.checkVisibility({ visibilityProperty: true })) return;
     this.revealAt = null;
+    const line = lineOfSpot(spot, this.diff.lines);
+    if (line === null) return;
     if (this.host.changesOnly()) {
       const fold = foldHolding(this.diff, line);
       if (fold) {
