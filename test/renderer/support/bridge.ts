@@ -1,5 +1,6 @@
 import { NO_TRANSCRIPT, readFrom } from '../../../src/shared/sessions/history';
-import { createdGroup, movedGroup, movedProject, renamedGroup, seededOrder, withoutGroup, withSessionInGroup } from '../../../src/shared/sessions/grouping';
+import { createdGroup, movedGroup, movedProject, regrouped, renamedGroup, seededOrder, withoutGroup } from '../../../src/shared/sessions/grouping';
+import { attachedToParent, carriedOver, detachedFromParent, madeParent, removedAsParent } from '../../../src/shared/sessions/parents';
 import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
 import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState } from '../../../src/shared/panels';
 import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/helpers/path-check';
@@ -10,7 +11,7 @@ import { withText } from '../../../src/shared/helpers/text';
 import { soundDiffPicks } from '../../../src/shared/diff/picks';
 import { withKeptBase } from '../../../src/shared/diff/kept';
 import type { BaseLayers, KeptLayer } from '../../../src/shared/diff/types';
-import type { ClaudeUiApi } from '../../../src/shared/types';
+import type { ClaudeUiApi, GroupState } from '../../../src/shared/types';
 import { CONFIG_ROOT, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { posix } from './posix';
 
@@ -49,6 +50,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   const unmodelledCalls: (keyof ClaudeUiApi)[] = [];
   const listeners = new Map<BridgeEvent, ((...args: never[]) => void)[]>();
 
+  // A check with no parents need not name them (`GroupsGiven`); main always answers them, so the stand-in does too.
+  const groups = (): GroupState => ({ parents: [], parentOf: {}, ...fixture.groupState });
   // A copy, as IPC hands one: the window must not be able to reach into the fixture through what it was given.
   const answer = <T>(value: T): Promise<T> => Promise.resolve(structuredClone(value));
   const unmodelled =
@@ -144,10 +147,10 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     deleteSession: (id) => {
       if (Object.values(fixture.panelData).some((data) => Object.hasOwn(data.sessions, id))) return unmodelled('deleteSession')();
       fixture.sessions = fixture.sessions.filter((s) => s.id !== id);
-      // The fixture keeps the membership inside the group state, as main answers it, where meta keeps it beside the registry.
-      const { groupOf, ...rest } = purgedSession({ ...fixture, groupOf: fixture.groupState.groupOf }, id);
+      // The fixture keeps the membership and the parents inside the group state, as main answers them, where meta keeps them beside the registry.
+      const { groupOf, parents, parentOf, ...rest } = purgedSession({ ...fixture, groupOf: groups().groupOf, parents: groups().parents, parentOf: groups().parentOf }, id);
       Object.assign(fixture, rest);
-      fixture.groupState = { ...fixture.groupState, groupOf };
+      fixture.groupState = { ...groups(), groupOf, parents, parentOf };
       delete fixture.statuses[id];
       return answer(undefined);
     },
@@ -250,14 +253,19 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     endWindowResize: sent,
     onWindowMaximized: on('onWindowMaximized'),
     getProjectNames: () => answer(fixture.projectNames),
-    // Where sessions sit is main's own rules too (src/shared/sessions/grouping.ts), kept in the fixture the same way; a new group's id is minted here, as main mints it.
+    // Where sessions sit is main's own rules too (src/shared/sessions/grouping.ts, parents.ts), kept in the fixture the same way; a new group's id is minted here, as main mints it.
     setProjectName: (repoRoot, name) => answer((fixture.projectNames = withText(fixture.projectNames, repoRoot, name))),
-    getGroupState: () => answer(fixture.groupState),
-    createGroup: (name, repoRoot, sessionId) => answer((fixture.groupState = createdGroup(fixture.groupState, crypto.randomUUID(), name, repoRoot, sessionId))),
-    renameGroup: (id, name) => answer((fixture.groupState = renamedGroup(fixture.groupState, id, name))),
-    deleteGroup: (id) => answer((fixture.groupState = withoutGroup(fixture.groupState, id))),
-    moveSessionsToGroup: (sessionIds, groupId) => answer((fixture.groupState = sessionIds.reduce((state, id) => withSessionInGroup(state, id, groupId), fixture.groupState))),
-    moveGroup: (id, move) => answer((fixture.groupState = movedGroup(fixture.groupState, id, move))),
+    getGroupState: () => answer(groups()),
+    createGroup: (name, repoRoot, sessionId) => answer((fixture.groupState = createdGroup(groups(), crypto.randomUUID(), name, repoRoot, sessionId))),
+    renameGroup: (id, name) => answer((fixture.groupState = renamedGroup(groups(), id, name))),
+    deleteGroup: (id) => answer((fixture.groupState = withoutGroup(groups(), id))),
+    moveSessionsToGroup: (sessionIds, groupId) => answer((fixture.groupState = regrouped(groups(), sessionIds, groupId))),
+    makeParent: (id) => answer((fixture.groupState = madeParent(groups(), id))),
+    removeAsParent: (id) => answer((fixture.groupState = removedAsParent(groups(), id))),
+    attachToParent: (sessionIds, parentId) => answer((fixture.groupState = attachedToParent(groups(), sessionIds, parentId))),
+    detachFromParent: (sessionIds) => answer((fixture.groupState = detachedFromParent(groups(), sessionIds))),
+    carryOver: (from, to) => answer((fixture.groupState = carriedOver(groups(), from, to))),
+    moveGroup: (id, move) => answer((fixture.groupState = movedGroup(groups(), id, move))),
     getProjectOrder: () => answer(fixture.projectOrder),
     // Main's own rule (`seededOrder`), so a fixture need not place its projects: the listing's roots seed the order as they seed main's, new ones in front.
     seedProjectOrder: (roots) => answer((fixture.projectOrder = seededOrder(fixture.projectOrder, roots) ?? fixture.projectOrder)),

@@ -3,7 +3,7 @@ import { promptText } from '../../../dialogs/dialogs';
 import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { newSession } from '../../../dialogs/new-session';
 import { store } from '../../../state/app';
-import { moveSessionToGroup } from '../../../state/groups';
+import { carryOver, moveSessionToGroup } from '../../../state/groups';
 import { setProjectOnShow } from '../../../state/project';
 import { projName, sessionById, tabOnShow, tabWith } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
@@ -179,9 +179,9 @@ async function forkSession(parent: SessionSummary): Promise<void> {
     isSibling: true,
     siblingIds: [parent.id],
   });
-  // A fork continues its parent's work, so it belongs wherever the parent was filed — and it shows there immediately, like a new session started from the group's "+".
-  const parentGroup = store.get().groupState.groupOf[entityKey(parent)];
-  await startNew(session, parentGroup, { resumeFrom: parent.id, fork: true, name: trimmed || undefined });
+  // A fork continues the work of the session it came from, so it is filed where that one is, its group and piece of work, before its tab is made — so it shows there immediately, like a new session started from the group's "+".
+  await carryOver(entityKey(parent), entityKey(session));
+  await startNew(session, undefined, { resumeFrom: parent.id, fork: true, name: trimmed || undefined });
 }
 
 /** The asks the terminal area answers. */

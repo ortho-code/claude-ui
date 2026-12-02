@@ -57,15 +57,25 @@ A press on a row opens its session, or says why it cannot when its folder is gon
   A tab whose claude the close or the finish ended gets claude started again by the Undo, unless `undoRunning` in [Settings](settings.md) says to bring it back without starting it; one you had stopped before comes back stopped.
 - Ctrl+C over a selection, in a claude tab or a panel's shell, copies it; with nothing selected it reaches the program as before.
 - The tab bar folds to one row, the row of the tab on show where there is one, from a chevron on the line under the tabs, to give the terminal the room; while a tab folded away is waiting for you, is ready and not marked read, or needs you, the chevron turns into its status dot.
-- Sessions are followed the way they actually run: stopping one escalates until it has really ended, a `/clear` carries on in the same tab and group as a new session, and a `/model` switch shows at once.
+- Sessions are followed the way they actually run: stopping one escalates until it has really ended, a `/clear` carries on in the same tab, group and piece of work as a new session, and a `/model` switch shows at once.
 - A running session whose last turn left a task scheduled, a `/loop` wakeup or a cron of the session's own, shows a clock beside it, naming each task on hover with a cron's schedule and what a stop does to it; a tab you stopped keeps it, muted, for the crons that come back, also after a restart.
 
 ## A session's menu
 
-- A session's kebab holds everything about it, one menu on its row, its tab and a panel's row that names it: what the session is, at its top — title, project, group, each state it is in with its dot, such as ready and needing you at once, where its dot shows only the strongest, when it was last active and on what model, when it was finished, worktree, the start of its note — and the actions its row and tab offer, such as open, show in list, pin, mark read, stop, close, besides fork, siblings, PRs, worktrees, what is scheduled, set aside, note, group, copy id and finished.
+- A session's kebab holds everything about it, one menu on its row, its tab and a panel's row that names it: what the session is, at its top — title, project, group, each state it is in with its dot, such as ready and needing you at once, where its dot shows only the strongest, when it was last active and on what model, when it was finished, worktree, the start of its note — and the actions its row and tab offer, such as open, show in list, pin, mark read, stop, close, besides fork, siblings, PRs, worktrees, what is scheduled, set aside, note, group, parent, copy id and finished.
 - Its kebab stops a running session, and closes it or marks it finished, each in one press, also while claude is on its way out, where one pressed changes what its going does; not while it starts.
 - A finished session's row has one too, with what it is, its siblings, PRs, worktrees, what is scheduled and its note, its id, Reopen, unfinished, delete and select.
 - A project's and a group's kebab start a session there, plain or in a worktree, and a project's starts one in any of its groups, a group a filter hides included, and jumps to one of its groups or to its ungrouped sessions.
+
+## Pieces of work
+
+- Several sessions about one thing, such as a research, a plan, an implementation and a review, are one piece of work: one of them is its parent, the session the work hangs from, and the others are its children.
+  Make parent in a session's kebab makes it one, which its row and its tab show with a hub, saying on hover how many sessions are under it; Attach to a parent, in the kebab of a session that is neither, lists the parents of its project that are not finished and puts it under the one you pick.
+- A child sits in its parent's group: attaching moves it there, and moving the parent to another group takes its children along.
+  Moving a child to another group on its own detaches it from its parent, with a message whose Undo puts it back; Detach from parent does it without moving it.
+- A `/clear` or a fork joins the work of the session it came from: the new session becomes a child of that session's parent, or of that session when it is the parent, which stays the parent.
+- Remove as parent leaves its children where they are, each its own session again, with a message whose Undo puts them back under it where it had any; a child cannot be made a parent, so a piece of work is one level deep.
+- `is:parent` and `is:child` find them ([Queries](queries.md)).
 
 ## Forks and worktrees
 

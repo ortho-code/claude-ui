@@ -11,6 +11,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 ### Added
 
 - Under WSL, every menu of the app's with Copy path also offers Copy Windows path, which copies the path in the form a Windows program opens, such as `\\wsl.localhost\Ubuntu\home\you\project`.
+- Sessions about one thing can be one piece of work: Make parent in a session's menu makes it the parent, shown with a hub on its row and tab, and Attach to a parent puts another session under it, in its group.
+  A `/clear` or a fork joins the work of the session it came from, and `is:parent` and `is:child` find them.
 
 ### Fixed
 

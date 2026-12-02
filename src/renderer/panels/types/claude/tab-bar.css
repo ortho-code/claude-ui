@@ -101,11 +101,12 @@
   gap: 2px;
 }
 
-/* Sibling / worktree / scheduled / set-aside markers on a tab, matching the sidebar badges. */
+/* Sibling / worktree / scheduled / set-aside / parent markers on a tab, matching the sidebar badges. */
 .tab-sibling,
 .tab-worktree,
 .tab-scheduled,
-.tab-set-aside {
+.tab-set-aside,
+.tab-parent {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -116,7 +117,8 @@
 .tab-sibling svg,
 .tab-worktree svg,
 .tab-scheduled svg,
-.tab-set-aside svg {
+.tab-set-aside svg,
+.tab-parent svg {
   display: block;
   width: 11px;
   height: 11px;

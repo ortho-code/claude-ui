@@ -125,6 +125,10 @@ export interface Meta {
   groups: SessionGroup[];
   /** Session id -> group id; a session is in at most one group. */
   groupOf: Record<string, string>;
+  /** Sessions made a parent, the session a piece of work hangs from. */
+  parents: string[];
+  /** Child id -> its parent's id; a child is in its parent's group. */
+  parentOf: Record<string, string>;
   /** The Explorer's base for Since branched, kept per project by repoRoot: the project's own, and one per branch, which wins over it. */
   diffBases: Record<string, DiffBases>;
   /** Schema version; 3 = keyed by session id; 2 was conversation-keyed; 1 raw ids. */
@@ -180,17 +184,32 @@ const KNOWN_KEYS = new Set([
   'prSeen',
   'groups',
   'groupOf',
+  'parents',
+  'parentOf',
   'diffBases',
   'version',
   'appVersion',
 ]);
+
+/**
+ * The parents and their children as read, keeping only what holds together: a parent is no child, and a child is in its parent's group, or in none with it, so a hand-edited or half-written file cannot leave a child nested where its parent is not.
+ */
+function parentsOf(rawParents: unknown, rawParentOf: unknown, groupOf: Readonly<Record<string, string>>): { parents: string[]; parentOf: Record<string, string> } {
+  const parents = [...new Set(Array.isArray(rawParents) ? rawParents.filter((id): id is string => typeof id === 'string') : [])];
+  const isParent = new Set(parents);
+  const parentOf: Record<string, string> = {};
+  for (const [child, parent] of Object.entries(rawParentOf && typeof rawParentOf === 'object' ? (rawParentOf as Record<string, unknown>) : {})) {
+    if (typeof parent === 'string' && isParent.has(parent) && !isParent.has(child) && groupOf[child] === groupOf[parent]) parentOf[child] = parent;
+  }
+  return { parents, parentOf };
+}
 
 function metaPath(): string {
   return path.join(app.getPath('userData'), 'meta.json');
 }
 
 function defaults(): Meta {
-  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, prLinks: {}, prSeen: null, groups: [], groupOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, prLinks: {}, prSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -318,6 +337,8 @@ function normalize(parsed: Record<string, unknown>): Meta {
     prSeen: prSeenOf(parsed.prSeen),
     groups,
     groupOf,
+    // The same again: absent means no piece of work; an entry that would break one is dropped.
+    ...parentsOf(parsed.parents, parsed.parentOf, groupOf),
     // The same again: absent means no base was ever kept.
     diffBases: keptBasesOf(parsed.diffBases),
     version: typeof parsed.version === 'number' ? parsed.version : 1,

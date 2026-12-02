@@ -416,8 +416,8 @@ export interface SessionGroup {
 export type OrderMove = 'top' | 'up' | 'down' | 'bottom';
 
 /**
- * Every group and who is in one.
- * Read and returned whole, so the two halves can never disagree.
+ * Every group and who is in one, and every parent and its children.
+ * Read and returned whole, so the halves can never disagree: a child is in its parent's group, or in none with it.
  */
 export interface GroupState {
   /** The registry, in display order: a new group is prepended, so it lands at the top of its project. */
@@ -427,6 +427,10 @@ export interface GroupState {
    * A session is in at most one group, so this map IS the membership.
    */
   groupOf: Record<string, string>;
+  /** Sessions made a parent: the session a piece of work hangs from; none of them is a child. */
+  parents: string[];
+  /** Child id -> its parent's id. */
+  parentOf: Record<string, string>;
 }
 
 /**
@@ -730,8 +734,17 @@ export interface ClaudeUiApi {
   renameGroup(id: string, name: string): Promise<GroupState>;
   /** Delete a group; its members become ungrouped and the sessions themselves are untouched. */
   deleteGroup(id: string): Promise<GroupState>;
-  /** Move sessions into a group, or out of any group with a null groupId, in one write. */
+  /** Move sessions into a group, or out of any group with a null groupId, in one write; a parent takes its children, and a child moved without its parent leaves it. */
   moveSessionsToGroup(sessionIds: string[], groupId: string | null): Promise<GroupState>;
+  /** Make a session a parent, the session a piece of work hangs from; a child cannot be one. */
+  makeParent(id: string): Promise<GroupState>;
+  /** A parent no longer one; its children stay where they are, each its own session again. */
+  removeAsParent(id: string): Promise<GroupState>;
+  /** Attach sessions to a parent as its children, moving them into its group. */
+  attachToParent(sessionIds: string[], parentId: string): Promise<GroupState>;
+  detachFromParent(sessionIds: string[]): Promise<GroupState>;
+  /** File a session that goes on from another, a `/clear`'s successor or a fork, where the other's work is: its group, and its parent. */
+  carryOver(from: string, to: string): Promise<GroupState>;
   /**
    * Reorder a group within its own project.
    * Other projects' groups keep their positions.

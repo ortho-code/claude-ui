@@ -24,9 +24,14 @@ describe('queryFacts', () => {
   });
 
   it("names a session's group and its project as the list does", () => {
-    const facts = queryFacts(view({ groupState: { groups: [{ id: 'g', name: 'Shelf', repoRoot: '/work/claude-ui' }], groupOf: { a: 'g' } }, projectNames: new Map([['/work/claude-ui', 'The app']]) }));
+    const facts = queryFacts(view({ groupState: { parents: [], parentOf: {}, groups: [{ id: 'g', name: 'Shelf', repoRoot: '/work/claude-ui' }], groupOf: { a: 'g' } }, projectNames: new Map([['/work/claude-ui', 'The app']]) }));
     expect([facts.groupName(a), facts.groupName(b)]).toEqual(['Shelf', undefined]);
     expect([facts.projectName(a), facts.projectName(b)]).toEqual(['The app', 'other']);
+  });
+
+  it('tells a parent and its child from the group state', () => {
+    const facts = queryFacts(view({ groupState: { groups: [], groupOf: {}, parents: ['a'], parentOf: { b: 'a' } } }));
+    expect([facts.parent(a), facts.parent(b), facts.child(a), facts.child(b)]).toEqual([true, false, false, true]);
   });
 
   it('reads the worktree mark as the row shows it: a worktree it runs in, one it left, or a checkout it worked in', () => {

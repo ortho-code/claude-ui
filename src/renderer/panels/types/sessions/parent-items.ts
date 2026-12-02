@@ -1,0 +1,73 @@
+import { childrenOf } from '../../../../shared/sessions/parents';
+import type { SessionSummary } from '../../../../shared/types';
+import { entityKey, sessionLabel } from '../../../rules/sessions';
+import { store } from '../../../state/app';
+import { attachToParent, detachFromParent, makeParent, removeAsParent } from '../../../state/groups';
+import { sessionById } from '../../../state/views';
+import type { MenuItem } from '../../../ui/menu';
+import { showToast } from '../../../ui/toast';
+
+/**
+ * A session's items for its piece of work: making it the parent the work hangs from, or attaching it to one, and the way back out of either.
+ * A parent's children sit in its group, which Attach to a parent moves them into.
+ */
+export function parentItems(session: SessionSummary): MenuItem[] {
+  const key = entityKey(session);
+  const { groupState } = store.get();
+  if (groupState.parents.includes(key)) return [{ label: 'Remove as parent', onSelect: () => void removeAsParentFor(session) }];
+  if (key in groupState.parentOf) {
+    return [
+      { label: 'Make parent', disabled: 'Detach it from its parent first: a piece of work is one level deep' },
+      { label: 'Detach from parent', onSelect: () => void detachFromParent([key]) },
+    ];
+  }
+  const parents = parentsFor(session);
+  return [
+    { label: 'Make parent', onSelect: () => void makeParent(key) },
+    parents.length > 0
+      ? { label: 'Attach to a parent', submenu: parents.map((parent) => ({ label: sessionLabel(parent), onSelect: () => void attachToParent([key], entityKey(parent)) })) }
+      : { label: 'Attach to a parent', disabled: 'No parent in this project to attach it to' },
+  ];
+}
+
+/** The parents a session can be attached to: those of its project that are not finished, since a finished parent's work is done. */
+function parentsFor(session: SessionSummary): SessionSummary[] {
+  const { sessions, groupState, finished } = store.get();
+  const parents = new Set(groupState.parents);
+  return sessions.filter((s) => parents.has(entityKey(s)) && s.repoRoot === session.repoRoot && !finished.has(entityKey(s)));
+}
+
+/** A parent no longer one; where that detached children, the toast says how many, with an Undo that puts them back under it. */
+async function removeAsParentFor(session: SessionSummary): Promise<void> {
+  const key = entityKey(session);
+  const children = childrenOf(store.get().groupState, key);
+  await removeAsParent(key);
+  if (children.length === 0) return;
+  const count = children.length === 1 ? '1 session' : `${children.length} sessions`;
+  showToast(`"${sessionLabel(session)}" is no longer a parent; ${count} detached`, false, [
+    {
+      label: 'Undo',
+      run: () => void makeParent(key).then(() => attachToParent(children, key)),
+    },
+  ]);
+}
+
+/**
+ * Run a move of sessions to another group, and where it took children away from their parent, since a child is always in its parent's group, say so in a toast whose Undo attaches them again, which moves them back into the parent's group.
+ * `run` settles once the move is written.
+ */
+export async function movedOutOfWork(keys: readonly string[], run: () => Promise<unknown>): Promise<void> {
+  const before = store.get().groupState.parentOf;
+  await run();
+  const after = store.get().groupState.parentOf;
+  const detached = keys.filter((key) => key in before && !(key in after));
+  if (detached.length === 0) return;
+  const one = detached.length === 1 ? sessionById(detached[0]!) : null;
+  const words = one ? `"${sessionLabel(one)}" was detached from its parent` : `${detached.length} sessions were detached from their parent`;
+  showToast(`${words}, since a child stays in its parent's group`, false, [
+    {
+      label: 'Undo',
+      run: () => void Promise.all(detached.map((key) => attachToParent([key], before[key]!))),
+    },
+  ]);
+}

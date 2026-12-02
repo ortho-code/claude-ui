@@ -366,7 +366,7 @@ export const store = createStore<AppState>(
     listedViews: null,
     notes: new Map(),
     pendingDeletes: new Set(),
-    groupState: { groups: [], groupOf: {} },
+    groupState: { groups: [], groupOf: {}, parents: [], parentOf: {} },
     projectNames: new Map(),
     projectOrder: [],
     activeProject: null,

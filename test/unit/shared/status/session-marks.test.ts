@@ -353,6 +353,9 @@ describe('purgedSession', () => {
       activeSession: 'a',
       activeSessionByProject: { '/p': 'a', '/q': 'b' },
       groupOf: { a: 'g1', b: 'g1' },
+      // a is the parent of b and c; c's own entry stays apart from b's.
+      parents: ['a'],
+      parentOf: { b: 'a', c: 'a' },
     };
     expect(purgedSession(meta, 'a')).toEqual({
       pinned: ['b'],
@@ -369,7 +372,10 @@ describe('purgedSession', () => {
       activeSession: null,
       activeSessionByProject: { '/q': 'b' },
       groupOf: { b: 'g1' },
+      parents: [],
+      parentOf: {},
     });
+    expect(purgedSession(meta, 'b').parentOf).toEqual({ c: 'a' });
     // Another session on show stays on show.
     expect(purgedSession(meta, 'b').activeSession).toBe('a');
     expect(meta.groupOf).toEqual({ a: 'g1', b: 'g1' });

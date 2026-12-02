@@ -33,6 +33,8 @@ describe('is:', () => {
     expect(found('is:worktree', { worktree: only('a') })).toEqual(['a']);
     expect(found('is:gone', { gone: only('a') })).toEqual(['a']);
     expect(found('is:sibling', {}, [session({ id: 'a', isSibling: true }), b])).toEqual(['a']);
+    expect(found('is:parent', { parent: only('a') })).toEqual(['a']);
+    expect(found('is:child', { child: only('b') })).toEqual(['b']);
   });
 
   it('holds finished for a finished session, with a tab or without', () => {

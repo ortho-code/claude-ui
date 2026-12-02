@@ -9,6 +9,7 @@ import { redrawMoment, showMoment, type Moment } from '../../../ui/moments';
 import { notLeftWords } from '../../../rules/claude';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { inkClasses, PR_INKS, prMark, prRulesIn } from '../../../status/pr-status';
+import { parentMark, showParent } from '../../../status/parent-mark';
 import { setAsideMark, showSetAside } from '../../../status/set-aside-mark';
 import { showSuperseded, supersededMark } from '../../../status/superseded-mark';
 import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
@@ -72,6 +73,7 @@ interface RowEls {
   worktreeCount: HTMLElement;
   clock: HTMLElement;
   setAside: HTMLElement;
+  parent: HTMLElement;
   superseded: HTMLElement;
   notLeft: HTMLElement;
   siblingsBadge: HTMLElement;
@@ -219,6 +221,8 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   const clock = scheduledMark('scheduled-badge', true);
   // Set aside, as its tab shows it (set-aside-mark.ts); shown in updateRow.
   const setAside = setAsideMark('set-aside-badge', true);
+  // A parent, as its tab shows it (parent-mark.ts); shown in updateRow.
+  const parent = parentMark('parent-badge', true);
   // An older copy of its transcript that another copy replaced (superseded-mark.ts); shown in updateRow.
   const superseded = supersededMark('superseded-badge', true);
   // A press reads the newest copy in the session's history, and only that: the row's own press would start claude.
@@ -230,7 +234,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
     const newest = session?.supersededCopies.at(-1);
     if (session && newest) hostOf('sessions').openOlderCopy(session.id, newest.stamp);
   });
-  subline.append(meta, badge, clock, setAside, siblingsBadge, prBadge, superseded);
+  subline.append(meta, badge, clock, setAside, parent, siblingsBadge, prBadge, superseded);
   const stateLines = document.createElement('div');
   stateLines.className = 'session-state-lines';
   stateLines.hidden = true;
@@ -242,7 +246,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   item.prepend(tickBox(), dot);
   item.append(pin, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, title, badge, worktreeCount, clock, setAside: setAside, superseded, notLeft, siblingsBadge, siblingCount, prBadge, prCount, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
+  rowEls.set(item, { dot, title, badge, worktreeCount, clock, setAside: setAside, parent, superseded, notLeft, siblingsBadge, siblingCount, prBadge, prCount, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
   item.addEventListener('click', (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the dot, the marks, the pin and the kebab keep their own presses, which stop here.
     if (drawn.sidebar && store.get().bulk) {
@@ -282,7 +286,7 @@ function newest(session: SessionSummary): SessionSummary {
 }
 
 /** What a row draws from the store besides the session it shows. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'prStatus', 'settings', 'needsYouTypes', 'prNames'] as const;
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'prStatus', 'settings', 'needsYouTypes', 'prNames', 'groupState'] as const;
 export type RowView = View<(typeof ROW_SLICES)[number]>;
 
 /** What a row was last brought up to date for. */
@@ -426,6 +430,7 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   showTabMarks(els, session.id, view);
   drawn.tabMarks.set(session.id, els);
   showSetAside(els.setAside, view.setAside.get(entityKey(session)));
+  showParent(els.parent, entityKey(session), view.groupState);
   showSuperseded(els.superseded, session.supersededCopies, !finished);
 
   els.noteSep.hidden = !showNote(els.noteBadge, view.notes.get(entityKey(session)));

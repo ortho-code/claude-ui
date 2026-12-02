@@ -12,6 +12,9 @@ import type { ClaudeUiApi, ClosedHow, DetachedFile, Exchange, GroupState, Histor
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.
  * One field per thing main keeps, named after the call that reads it.
  */
+/** The group state a check gives: the parents and their children may be left out, for a check that has none. */
+export type GroupsGiven = Omit<GroupState, 'parents' | 'parentOf'> & Partial<Pick<GroupState, 'parents' | 'parentOf'>>;
+
 export interface BridgeFixture {
   sessions: SessionSummary[];
   pinned: string[];
@@ -59,7 +62,7 @@ export interface BridgeFixture {
   /** Each path's Windows form, as main turns it under WSL; a path left out is one wslpath failed on. */
   windowsPaths: Record<string, string>;
   projectNames: Record<string, string>;
-  groupState: GroupState;
+  groupState: GroupsGiven;
   projectOrder: string[];
   statuses: Record<string, string>;
   /** What GitHub says of each PR, by its key (`prKey`), as main would answer for it; a PR left out has no status. */
@@ -238,7 +241,7 @@ export function defaultFixture(): BridgeFixture {
     copiedFiles: [],
     windowsPaths: {},
     projectNames: {},
-    groupState: { groups: [], groupOf: {} },
+    groupState: { groups: [], groupOf: {}, parents: [], parentOf: {} },
     projectOrder: [one.repoRoot],
     statuses: {},
     prStatuses: {},

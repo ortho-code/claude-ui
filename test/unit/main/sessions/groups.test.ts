@@ -3,7 +3,7 @@ import { auditLines, useMetaDir, writeMetaFile } from './meta-fixture';
 
 vi.mock('electron', async () => (await import('./meta-fixture')).electronStub);
 
-import { createGroup, deleteGroup, getGroupState, getProjectNames, getProjectOrder, moveGroup, moveProject, moveSessionsToGroup, renameGroup, seedProjectOrder, setProjectName } from '../../../../src/main/sessions/groups';
+import { attachToParent, carryOver, createGroup, deleteGroup, detachFromParent, getGroupState, getProjectNames, getProjectOrder, makeParent, moveGroup, moveProject, moveSessionsToGroup, removeAsParent, renameGroup, seedProjectOrder, setProjectName } from '../../../../src/main/sessions/groups';
 import { getPinned, purgeSession } from '../../../../src/main/sessions/meta';
 
 useMetaDir();
@@ -20,7 +20,7 @@ describe('project names', () => {
 
 describe('session groups', () => {
   it('prepends a new group so it lands at the top of its project', async () => {
-    expect(await getGroupState()).toEqual({ groups: [], groupOf: {} });
+    expect(await getGroupState()).toEqual({ groups: [], groupOf: {}, parents: [], parentOf: {} });
     await createGroup('Perf pass', '/repo');
     const { groups } = await createGroup('Custom groups', '/repo');
     expect(groups.map((g) => g.name)).toEqual(['Custom groups', 'Perf pass']);
@@ -83,7 +83,7 @@ describe('session groups', () => {
 
   it('defaults the fields for a meta.json written before groups existed', async () => {
     await writeMetaFile({ pinned: ['p1'], version: 3 });
-    expect(await getGroupState()).toEqual({ groups: [], groupOf: {} });
+    expect(await getGroupState()).toEqual({ groups: [], groupOf: {}, parents: [], parentOf: {} });
     expect(await getPinned()).toEqual(['p1']);
   });
 
@@ -96,6 +96,52 @@ describe('session groups', () => {
     const { groups, groupOf } = await getGroupState();
     expect(groups.map((g) => g.id)).toEqual(['g1']);
     expect(groupOf).toEqual({ s1: 'g1' });
+  });
+});
+
+describe('parents', () => {
+  it('keeps a parent and its children across a reload, the children in its group', async () => {
+    const g = (await createGroup('Work', '/repo', 'p1')).groups[0];
+    await makeParent('p1');
+    await attachToParent(['c1', 'c2'], 'p1');
+    expect(await getGroupState()).toEqual({ groups: [g], groupOf: { p1: g.id, c1: g.id, c2: g.id }, parents: ['p1'], parentOf: { c1: 'p1', c2: 'p1' } });
+  });
+
+  it('moves a parent with its children, and detaches a child moved alone', async () => {
+    const a = (await createGroup('A', '/repo', 'p1')).groups[0];
+    const b = (await createGroup('B', '/repo')).groups[0];
+    await makeParent('p1');
+    await attachToParent(['c1', 'c2'], 'p1');
+    expect((await moveSessionsToGroup(['p1'], b.id)).groupOf).toEqual({ p1: b.id, c1: b.id, c2: b.id });
+    const moved = await moveSessionsToGroup(['c1'], a.id);
+    expect(moved.groupOf.c1).toBe(a.id);
+    expect(moved.parentOf).toEqual({ c2: 'p1' });
+  });
+
+  it('detaches, removes as parent, and carries a parent\'s work over to what goes on from it', async () => {
+    await makeParent('p1');
+    await attachToParent(['c1', 'c2'], 'p1');
+    expect((await detachFromParent(['c1'])).parentOf).toEqual({ c2: 'p1' });
+    expect((await carryOver('p1', 'n1')).parentOf).toEqual({ c2: 'p1', n1: 'p1' });
+    expect(await removeAsParent('p1')).toMatchObject({ parents: [], parentOf: {} });
+  });
+
+  it('detaches a deleted parent\'s children', async () => {
+    await makeParent('p1');
+    await attachToParent(['c1'], 'p1');
+    await purgeSession('p1');
+    expect(await getGroupState()).toMatchObject({ parents: [], parentOf: {} });
+  });
+
+  it('drops on read what would break a piece of work: a parent named twice, a child that is a parent, one outside its parent\'s group, one whose parent is none', async () => {
+    await writeMetaFile({
+      groups: [{ id: 'g1', name: 'One', repoRoot: '/repo' }],
+      groupOf: { p1: 'g1', c1: 'g1', c2: 'g1' },
+      parents: ['p1', 'p1', 'p2', 7],
+      parentOf: { c1: 'p1', c2: 'nobody', c3: 'p1', p2: 'p1' },
+      version: 3,
+    });
+    expect(await getGroupState()).toMatchObject({ parents: ['p1', 'p2'], parentOf: { c1: 'p1' } });
   });
 });
 

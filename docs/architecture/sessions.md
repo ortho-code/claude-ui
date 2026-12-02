@@ -122,7 +122,7 @@ The row's mark, two pages in the waiting ink (`superseded-mark.ts`), says when e
 
 ## App-side metadata and session groups
 
-Everything the app knows that Claude Code doesn't — pins, finished sessions, open tabs, per-project display names, custom groups, the window's geometry, the sidebar's view state and where the layout was left — lives in a `meta.json` under the app's own user-data directory.
+Everything the app knows that Claude Code doesn't — pins, finished sessions, open tabs, per-project display names, custom groups, the parents of pieces of work and their children ([§ Parents](session-list.md#parents)), the window's geometry, the sidebar's view state and where the layout was left — lives in a `meta.json` under the app's own user-data directory.
 
 The finished sessions are kept in `meta.json` under `finished`, by session id with when each was finished.
 A file an older build wrote holds them as `archived`, which is read into `finished` and dropped at the next write ([decided 2026-11-05](../decisions/0169-finished-sessions-are-kept-under-finished.md)).

@@ -25,6 +25,10 @@ export interface QueryFacts {
   kept(session: SessionSummary): number | undefined;
   note(session: SessionSummary): string | undefined;
   groupName(session: SessionSummary): string | undefined;
+  /** A parent, the session a piece of work hangs from. */
+  parent(session: SessionSummary): boolean;
+  /** A child of a parent, under it in its piece of work. */
+  child(session: SessionSummary): boolean;
   projectName(session: SessionSummary): string;
   /** What its row is called: its title, else its first prompt, else a stand-in. */
   label(session: SessionSummary): string;

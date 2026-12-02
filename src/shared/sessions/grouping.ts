@@ -46,7 +46,7 @@ export function movedProject(order: readonly string[], repoRoot: string, move: O
 }
 
 /**
- * A group created at the top of its project, holding `sessionId` when one is given (a row's "New group…" creates and moves at once; the project heading's creates it empty).
+ * A group created at the top of its project, holding `sessionId` when one is given (a row's "New group…" creates and moves at once; the project heading's creates it empty), moved as `regrouped` moves it.
  * The id is the caller's to mint.
  * A blank name creates nothing — the caller's dialog can be dismissed empty.
  */
@@ -54,7 +54,8 @@ export function createdGroup(state: GroupState, id: string, name: string, repoRo
   const trimmed = name.trim();
   if (!trimmed) return state;
   const group: SessionGroup = { id, name: trimmed, repoRoot };
-  return { groups: [group, ...state.groups], groupOf: sessionId ? { ...state.groupOf, [sessionId]: id } : state.groupOf };
+  const created = { ...state, groups: [group, ...state.groups] };
+  return sessionId ? regrouped(created, [sessionId], id) : created;
 }
 
 /** A group renamed; a blank name is ignored rather than applied, so a group can never become nameless. */
@@ -70,6 +71,7 @@ export function renamedGroup(state: GroupState, id: string, name: string): Group
  */
 export function withoutGroup(state: GroupState, id: string): GroupState {
   return {
+    ...state,
     groups: state.groups.filter((g) => g.id !== id),
     groupOf: Object.fromEntries(Object.entries(state.groupOf).filter(([, groupId]) => groupId !== id)),
   };
@@ -111,4 +113,17 @@ export function withSessionInGroup(state: GroupState, sessionId: string, groupId
   }
   if (!state.groups.some((g) => g.id === groupId)) return state;
   return { ...state, groupOf: { ...state.groupOf, [sessionId]: groupId } };
+}
+
+/**
+ * Sessions moved into a group, or out of every group for null, with each piece of work kept whole: a parent takes its children along, and a child that ends up outside its parent's group leaves it, since a child is always in its parent's group; one moved into the group it is in stays.
+ * An unknown group id moves nothing, as `withSessionInGroup` refuses it.
+ */
+export function regrouped(state: GroupState, ids: readonly string[], groupId: string | null): GroupState {
+  if (groupId !== null && !state.groups.some((g) => g.id === groupId)) return state;
+  const moving = new Set(ids);
+  for (const [child, parent] of Object.entries(state.parentOf)) if (moving.has(parent)) moving.add(child);
+  const moved = [...moving].reduce((next, id) => withSessionInGroup(next, id, groupId), state);
+  const parentOf = Object.fromEntries(Object.entries(moved.parentOf).filter(([child, parent]) => moved.groupOf[child] === moved.groupOf[parent]));
+  return { ...moved, parentOf };
 }

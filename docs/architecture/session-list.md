@@ -7,6 +7,19 @@ What the project's folder allows, a git repository for a worktree and a folder s
 While the folder is gone, + New says why and its ▾ still offers another folder.
 A `session-view` panel has no + New: starting a session is the session list's.
 
+## Parents
+
+A piece of work is a parent, the session it hangs from, and its children ([decided 2026-12-02](../decisions/0292-a-piece-of-work-hangs-from-a-parent.md)).
+Claude Code records nothing that ties one session to another, a fork's family having no direction, so the app keeps them, in `meta.json` beside the groups: `parents`, the sessions made one, and `parentOf`, each child's parent.
+They are part of the group state (`GroupState`), read and written whole with the groups, because a child is always in its parent's group, or in none with it ([decided 2026-12-02](../decisions/0293-a-child-is-in-its-parents-group.md)); main's rules for them are pure (`src/shared/sessions/parents.ts`, `regrouped` in `grouping.ts`), so the window's checks answer them the way main does.
+- **Make parent** and **Remove as parent** in a session's menu, after Move to group; a child cannot be made one, so a piece of work is one level deep, and removing a parent leaves its children where they are, each its own session again, with an Undo in the toast where it had any.
+- **Attach to a parent** lists the parents of the session's project that are not finished, for a session that is neither a parent nor a child, and moves it into the parent's group as it attaches it; **Detach from parent** leaves it in its group.
+- **A move keeps a piece of work whole** (`regrouped`): Move to group on a parent takes its children along, from the menu, the bar of selecting several and New group… alike, the bar's New group… moving everything ticked in one write once the group is made; a child that ends up outside its parent's group leaves it, the toast naming it with an Undo that attaches it again (`movedOutOfWork`), and one picked into the group it is in stays.
+- **A session that goes on from another**, a `/clear`'s successor or a fork, is filed where the other's work is (`carriedOver`): in its group, and a child of its parent, or of it when it is the parent, which stays the parent, so the head of a piece of work does not move to whichever session was cleared last.
+- **A deleted parent** leaves its children, each its own session again; a deleted child leaves its parent.
+- **Reading** keeps only what holds together: a parent named once, a child that is no parent, in its parent's group.
+- **A parent's mark**, a hub, stands on its row and its tab by one rule (`parent-mark.ts`), its tooltip counting its children; `is:parent` and `is:child` find them.
+
 ## Selecting several
 
 The session list has a bulk mode, so that a project's or a group's sessions can be stopped, closed, marked finished, set aside or moved in one go rather than a tab or a row at a time (`sessions/bulk.ts`).
@@ -36,7 +49,7 @@ Where every ticked row on show is finished, or with none ticked every row on sho
 - **Unfinished** makes every ticked session unfinished in one write, with one toast whose Undo marks them finished again in one write, as of the Undo, since main keeps no finish time once a session is unfinished; a finished row's own Unfinished button raises none, as before, since there one row leaves where the press was.
 - **Delete…** asks once for every ticked session, as a row's Delete asks for one (`confirmAndDelete`, which both call), then moves each to the trash, hiding them all at once and reading the list again once every delete has answered; one that fails comes back, and the toast names it, or says how many.
 
-Move to group and Stop raise no toast, as alone; a batch that finishes or closes running sessions raises one toast for those that were not running and one more for each running one as it goes.
+Stop raises no toast, as alone, nor does Move to group, unless it takes a child out of its parent's group (§ Parents); a batch that finishes or closes running sessions raises one toast for those that were not running and one more for each running one as it goes.
 An act that would do nothing for any ticked row is unavailable and says why in its tooltip: Finished while every ticked session has a tab starting, Close tab while none has a tab it can close now, Stop while none runs or each is stopping already.
 Main takes each of these writes as a list (`finish`, `unfinish`, `markSetAside`, `clearSetAside`, `keep`, `unkeep`, `moveSessionsToGroup`), so a batch is one write of `meta.json` and one line of its audit log, not one per session.
 
