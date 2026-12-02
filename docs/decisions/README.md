@@ -296,3 +296,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0288](0288-a-press-that-closes-the-drawer-goes-on-to-claude.md) | 2026-12-01 | A press that closes the drawer goes on to claude | [Opening it, and getting out](../architecture/history.md#opening-it-and-getting-out) |
 | [0289](0289-a-link-to-a-file-opens-in-the-editor-at-its-heading.md) | 2026-12-01 | A link to a file opens in the Editor, at its heading | [The `terminal` type](../architecture/panels.md#the-terminal-type) |
 | [0290](0290-copy-windows-path-under-wsl.md) | 2026-12-02 | Copy Windows path under WSL | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |
+| [0291](0291-a-row-acts-from-one-part.md) | 2026-12-02 | A row acts from one part | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |

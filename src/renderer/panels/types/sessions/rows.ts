@@ -1,6 +1,7 @@
 import type { SessionSummary } from '../../../../shared/types';
 // Its rows are the card a list panel draws too.
 import { listCard } from '../../../ui/card';
+import { informsOnly, pressPart } from '../../../ui/press-part';
 import { setMarkup } from '../../../ui/keyed';
 import { entityKey, rowLine, sessionLabel, unstartableReason, worktreeMarkState } from '../../../rules/sessions';
 import { clockOf } from '../../../status/clock';
@@ -67,6 +68,8 @@ const REOPEN_ICON = strokeIcon(14, '<path d="M.67 2.67v4h4" /><path d="M2.34 10a
 
 interface RowEls {
   dot: HTMLElement;
+  /** The part a press opens the session from (`pressPart`). */
+  content: HTMLElement;
   title: HTMLElement;
   badge: HTMLElement;
   worktreeCount: HTMLElement;
@@ -95,7 +98,7 @@ const rowEls = new WeakMap<HTMLElement, RowEls>();
 /**
  * A mark on a row that counts what a session has and lists it on a click: an icon, a count, and a menu that `open` puts up against the mark.
  * Hidden until the row says otherwise; `className` names which mark it is.
- * `menu-badge` on it is what makes it a control, its pointer and its hover (rows.css), so a mark that has nothing to list for a while, as the worktree mark of a session that worked in one worktree, takes it off, and a press on it is then the row's.
+ * `menu-badge` on it is what makes it a control, its pointer and its hover (rows.css), so a mark that has nothing to list for a while, as the worktree mark of a session that worked in one worktree, takes it off, and `updateRow` marks it as one that only informs (`informsOnly`), so a press on it then does nothing.
  */
 function menuBadge(className: string, icon: string, open: (anchor: HTMLElement) => void): { badge: HTMLElement; count: HTMLElement } {
   const badge = document.createElement('span');
@@ -109,7 +112,7 @@ function menuBadge(className: string, icon: string, open: (anchor: HTMLElement) 
   badge.append(iconEl, count);
   badge.addEventListener('click', (event) => {
     if (!badge.classList.contains('menu-badge')) return;
-    // The row's own click opens the session; a press on the mark is the mark's.
+    // The part's own press opens the session; a press on the mark is the mark's.
     event.stopPropagation();
     open(badge);
   });
@@ -219,9 +222,13 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   const clock = scheduledMark('scheduled-badge', true);
   // Set aside, as its tab shows it (set-aside-mark.ts); shown in updateRow.
   const setAside = setAsideMark('set-aside-badge', true);
+  // These two and the stop claude has not left only inform.
+  informsOnly(clock);
+  informsOnly(setAside);
+  informsOnly(notLeft);
   // An older copy of its transcript that another copy replaced (superseded-mark.ts); shown in updateRow.
   const superseded = supersededMark('superseded-badge', true);
-  // A press reads the newest copy in the session's history, and only that: the row's own press would start claude.
+  // A press reads the newest copy in the session's history, and only that: the part's own press would start claude.
   // Not for a finished session, whose row opens nothing on a press either, so a stray press cannot open it.
   superseded.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -238,13 +245,18 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
 
   const { pin, reopenBtn, deleteBtn, kebab } = rowButtons(drawn, key);
 
-  // Its box in bulk mode, before the dot (bulk.ts); drawn only then, and a press anywhere on the row ticks it then.
-  item.prepend(tickBox(), dot);
+  // Its box in bulk mode, before the dot (bulk.ts); drawn only then, and a press on it, or on the part that opens the row, ticks it then.
+  const box = tickBox();
+  box.addEventListener('click', (event) => {
+    if (drawn.sidebar && store.get().bulk) pressRowInBulk(key, event.shiftKey);
+  });
+  item.prepend(box, dot);
   item.append(pin, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, title, badge, worktreeCount, clock, setAside: setAside, superseded, notLeft, siblingsBadge, siblingCount, prBadge, prCount, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
-  item.addEventListener('click', (event) => {
-    // In the sidebar's bulk mode a press ticks the row rather than opening it; the dot, the marks, the pin and the kebab keep their own presses, which stop here.
+  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, superseded, notLeft, siblingsBadge, siblingCount, prBadge, prCount, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
+  // Only the title and the lines under it open the session; the dot, the pin and the buttons beside them keep their own presses, and the room around them does nothing.
+  pressPart(content, title, (event) => {
+    // In the sidebar's bulk mode a press ticks the row rather than opening it; the marks that act keep their own presses, which stop here.
     if (drawn.sidebar && store.get().bulk) {
       pressRowInBulk(key, event.shiftKey);
       return;
@@ -407,14 +419,17 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   drawn.dots.set(session.id, els.dot);
 
   els.title.textContent = sessionLabel(session);
+  // A press on a finished row's part opens nothing, and on a row that cannot start only says why, so neither underlines its title or shows a hand.
+  els.content.classList.toggle('still', finished || unstartableReason(session) !== null);
   // A session that cannot run says why on the row's own tooltip (`rowTooltip`), rather than only when you try it: the tooltip is the one place with room for the folder's path.
   row.classList.toggle('unstartable', unstartableReason(session) !== null);
 
   const worktree = worktreeMarkState(session);
   els.badge.hidden = worktree === null;
   els.badge.classList.toggle('muted', worktree?.muted === true);
-  // A control only while it has a list (`menuBadge`).
+  // A control only while it has a list (`menuBadge`), and a mark that only informs while it has none.
   els.badge.classList.toggle('menu-badge', (worktree?.count ?? 0) > 0);
+  informsOnly(els.badge, (worktree?.count ?? 0) === 0);
   els.worktreeCount.hidden = (worktree?.count ?? 0) === 0;
   els.worktreeCount.textContent = worktree?.count ? String(worktree.count) : '';
   if (worktree) {

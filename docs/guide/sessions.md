@@ -41,7 +41,8 @@ A `session-view` panel showing Now ([Layout and panels](layout.md#the-panel-type
 Its header switches between All projects, first, and This project, the project on show; a row in All names its project.
 A press on a section's heading folds it, or unfolds it, until the panel goes from the layout, its options change or the app restarts.
 Each row is the session list's own, with its dot, title, menu and marks, but for the pin, the set-aside mark, the worktree mark and the siblings mark, and, outside Elsewhere, a line per state it is in, the first beside its marks where the session list shows the time: a reason in the words its dot's tooltip uses without "Needs you —", since the section's heading says it, and a PR by its number, its title on hover, then its set-aside mark.
-A press on a row opens its session, or says why it cannot when its folder is gone.
+A press on a row's title, or the lines under it, opens its session, or says why it cannot when its folder is gone; the title underlines while the pointer is there.
+The rest of the row, and a mark that only shows something, such as the scheduled clock, do nothing when pressed, and a drag across the title selects its words without opening it.
 
 ## Claude tabs
 

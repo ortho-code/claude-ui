@@ -37,6 +37,26 @@ test("a group's Select sessions… ticks its rows and only them, and a press on 
   expect(await app.calls('startTerminal')).toEqual([]);
 });
 
+test("a press on a row's box ticks it, and another press unticks it", async ({ app, page }) => {
+  await app.boot(fixture);
+  await (await headingMenu(page, groupHeading(page, 'Work'), '.group-kebab', 'Select sessions…')).click();
+  expect(await ticked(page)).toEqual([a.title, b.title]);
+  await box(row(page, c.title)).click();
+  expect(await ticked(page)).toEqual([a.title, b.title, c.title]);
+  await box(row(page, a.title)).click();
+  expect(await ticked(page)).toEqual([b.title, c.title]);
+  expect(await app.calls('startTerminal')).toEqual([]);
+});
+
+test("a Shift+press on a row's title after a press on another row's title ticks the run between them", async ({ app, page }) => {
+  await app.boot(fixture);
+  await (await headingMenu(page, groupHeading(page, 'Work'), '.group-kebab', 'Select sessions…')).click();
+  await row(page, a.title).locator('.card-title').click();
+  expect(await ticked(page)).toEqual([b.title]);
+  await row(page, d.title).locator('.card-title').click({ modifiers: ['Shift'] });
+  expect(await ticked(page)).toEqual([a.title, b.title, c.title, d.title]);
+});
+
 test("a Shift+press ticks the run from the row last pressed, and a heading's box ticks or unticks every row under it", async ({ app, page }) => {
   await app.boot(fixture);
   await row(page, a.title).locator('.session-kebab').click();

@@ -247,10 +247,10 @@ An entry naming a view the list does not offer is a note on the group's note lin
 | `tooltip` | What hovering the row's first line shows, such as all of what that line shortens, its line breaks kept; it shows on hover alone, so it says more about what the row shows, never what the row is there to tell. |
 | `detail` | Lines under the first, smaller: an array of lines, each an array of parts (below), drawn in order with the `separator` between them. |
 | `separator` | What goes between the parts of its own `detail` lines, in place of the list's; a row it holds takes the list's, not this. |
-| `press` | What a press on the row does: a verb (below). |
+| `press` | What a press on the row's text or the lines under it does: a verb (below); the rest of the row, outside its buttons and marks, does nothing. |
 | `tone` | How the row is marked. |
 | `actions` | What the row offers, at its end: the first as many as the list's `buttons` says as buttons, in order, and the rest in a menu behind a ⋮ after them, by their `label`. |
-| `children` | Rows under this one, as items, drawn a step further in, which it folds away and back from a chevron, or from a press on it outside its buttons, its marks and its parts with a `press`, when it has no `press` of its own; a section's count counts the rows that hold none. |
+| `children` | Rows under this one, as items, drawn a step further in, which it folds away and back from a chevron, or from a press on its text or the lines under it, outside its parts with a `press` or a link, when it has no `press` of its own; a section's count counts the rows that hold none. |
 | `shut` | `true` starts the row folded; on a row without `children` it is a mistake, since they are what it folds. |
 
 `tone` is one of: `normal`, `attention`, `positive`, `muted`, `danger`.
@@ -294,7 +294,7 @@ A live value's `field` is one of: `title`.
 ### A row's session
 
 The dot of the session an item's `session` names shows the session's status as the session list's dot does, and hovering it names the session and its state.
-A press on it marks the session read, or unread again, wherever a press on its dot in the session list would: claude waiting, ready, or a needs-you reason; on a dot with nothing to mark, such as a session at work, the press is the row's.
+A press on it marks the session read, or unread again, wherever a press on its dot in the session list would: claude waiting, ready, or a needs-you reason; on a dot with nothing to mark, such as a session at work, a press does nothing.
 For a session the app does not have, the row shows no dot.
 While the session has a note, its note mark shows beside the dot, as on its row in the session list: the note on hover, and a press opens it to edit.
 

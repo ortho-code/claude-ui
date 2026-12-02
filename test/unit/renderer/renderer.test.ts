@@ -64,6 +64,7 @@ const ORDER = [
   'src/renderer/status/pr-status.css',
   'src/renderer/panels/types/sessions/bulk.css',
   'src/renderer/panels/types/sessions/view-menu.css',
+  'src/renderer/ui/press-part.css',
   'src/renderer/status/note-mark.css',
   'src/renderer/panels/types/list.css',
   'src/renderer/panels/tabs.css',

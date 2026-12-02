@@ -1,0 +1,21 @@
+/* The part of a row that a press acts on (press-part.ts): the pointer and the title's underline belong to it, while the row around it keeps its hover fill.
+   A card holding a part gives up its own pointer, since its room beside the part does nothing. */
+.card:has(.press-part) {
+  cursor: default;
+}
+
+.press-part {
+  cursor: pointer;
+}
+
+.press-part.still,
+.still .press-part,
+.press-part .informs {
+  cursor: default;
+}
+
+/* Not while the pointer is on a mark inside the part, which a press there does not reach: one that only informs, or one with a press of its own (a list mark, the note mark, a superseded copy's mark, a button, a list part's link). */
+.press-part:hover:not(.still, .still *, :has(:is(.informs, .menu-badge, .note-badge, .pressable, button, a):hover)) .press-title {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

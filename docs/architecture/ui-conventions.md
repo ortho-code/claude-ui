@@ -98,6 +98,15 @@ A tab at work asks nothing, so it leaves the chevron be: with a few sessions wor
 The fold is one state for the whole bar, the same in every project and in All, and kept for the next launch beside the sidebar's view ([§ Reopening the way you left it](window.md#reopening-the-way-you-left-it)).
 It is not in the layout's `.local.json`, where a group's fold is: that would be a field the layout file could carry too, for a starting state that matters only on a first run, and the layout would learn a concept of the panel's.
 
+**A row acts from one part, and says so under the pointer** ([decided 2026-12-02](../decisions/0291-a-row-acts-from-one-part.md)).
+A session row and a list panel's row do their press from their title and the lines under it, the part `pressPart` (`ui/press-part.ts`) makes of the card's content: the title underlines while the pointer is on that part outside its marks, and the pointer is a hand there only, while the row's hover fill stays as it was.
+The dot, the pin, a mark that acts and the buttons take their own presses; a mark that only informs (`informsOnly`), such as the scheduled clock or the set-aside mark, and the room around them do nothing.
+A press that dragged the pointer and left text selected inside the part does nothing either, so a drag across a title selects its words, while a Shift+press, which extends a selection without moving, still acts.
+A part whose press does nothing outside bulk mode, a finished session's, or only says why, one whose folder is gone, wears `still`: no underline and no hand.
+In bulk mode a row's box ticks it as its part does.
+The Explorer's rows are pressed anywhere on them, as a file tree is.
+The pointer alone could not say which part acts: under WSLg it can stay an arrow everywhere, so the cue is drawn.
+
 **Every menu of the app's own that copies a path offers the same items**: Copy path, and under WSL Copy Windows path after it, the path as a Windows program reaches it, from one helper (`copyPathItems` in `ui/copy-path.ts`); a panel type's `copy` action copies what its type gives, with no Windows form.
 Main turns the path with `wslpath -w` (`windowsPath` in `src/main/platform/clipboard.ts`), which on current WSL prints `\\wsl.localhost\<distro>\…` for a path inside WSL and `C:\…` for one under a mounted drive, a link resolved to where it points; where wslpath cannot be run or prints nothing, the toast says so rather than copying the Linux path in its place.
 Off WSL the item is not there, since the Linux path is the one a program there reaches.

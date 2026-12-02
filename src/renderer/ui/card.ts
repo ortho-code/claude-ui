@@ -56,7 +56,7 @@ interface Card {
 /**
  * A card, an item in a list, with `modifier` for the surface's own rules (`session`, `list-row`).
  * The caller places the meta line, under the title or in a line of its own beside marks, and adds whatever else the card holds around the content.
- * A card is pressed as a whole; one with nothing to press takes `still`, which drops the pointer and the hover.
+ * A card is pressed as a whole unless its caller makes one part of it the part a press acts on (`pressPart`); one with nothing to press takes `still`, which drops the pointer and the hover.
  */
 export function listCard(modifier: string): Card {
   const card = element('article', `card ${modifier}`);
