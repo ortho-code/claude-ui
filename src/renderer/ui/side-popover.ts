@@ -7,6 +7,7 @@ import './side-popover.css';
  * A SIDE POPOVER — a wide surface opened beside the panel that asked for it, toward the side with room, over the panel there, for content too big for a menu: the session list's filters first.
  * One per use, made by `sidePopover`; it holds whatever nodes its opener gives it, so a page of the guide can be one more kind of content rather than a second popover.
  * Shut only deliberately, by its ×, its opener again, or Esc, since it is something to work from: a press outside it, such as in the field it helps with, leaves it open, and a change of the window's size moves it rather than shutting it.
+ * One is open at a time: opening one shuts any other, since they open at the same place beside the panel and would cover each other.
  */
 export interface SidePopover {
   readonly el: HTMLElement;
@@ -55,6 +56,9 @@ function place(el: HTMLElement, anchor: HTMLElement, beside: HTMLElement): void 
   el.style.setProperty('--notch-y', `${notchAt(at.top + at.height / 2, top, parseFloat(getComputedStyle(el).borderTopWidth), el.offsetHeight)}px`);
 }
 
+/** How to shut the side popover that is open, if one is. */
+let shutOpen: (() => void) | null = null;
+
 /** A side popover with its own id and label, attached to the page and shut until opened; `onChange` hears it open and shut, whatever shut it. */
 export function sidePopover(id: string, label: string, onChange?: (open: boolean) => void): SidePopover {
   const el = document.createElement('div');
@@ -85,6 +89,7 @@ export function sidePopover(id: string, label: string, onChange?: (open: boolean
     owner?.classList.remove('menu-open');
     owner = null;
     besideOf = null;
+    if (shutOpen === close) shutOpen = null;
   };
 
   shut.addEventListener('click', close);
@@ -105,6 +110,8 @@ export function sidePopover(id: string, label: string, onChange?: (open: boolean
         return;
       }
       close();
+      shutOpen?.();
+      shutOpen = close;
       body.replaceChildren(...content());
       el.hidden = false;
       place(el, anchor, beside);

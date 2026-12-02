@@ -1,0 +1,60 @@
+/* The view card (view-card.ts): the view on show in words, a line per field, its queries in the field's monospace. */
+.view-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-meta);
+}
+
+/* Clear of the side popover's ×, which sits in the corner over the content. */
+.view-card-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-right: 24px;
+  margin-bottom: 4px;
+}
+
+.view-card-name {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.view-card-origin,
+.view-card-key,
+.view-card-query.empty {
+  color: var(--muted);
+}
+
+.view-card-line {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+.view-card-query {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  overflow-wrap: anywhere;
+}
+
+.view-card-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.view-card-section-name {
+  font-weight: 600;
+}
+
+.view-card-filter {
+  padding-top: 6px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+}

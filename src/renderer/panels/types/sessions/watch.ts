@@ -4,6 +4,7 @@ import { fallBackIfEmptied, refreshSwitcher } from './switcher';
 import { applyDatePickerMinDate, closeFilters, filtersFollow } from './filter';
 import { watchList } from './list';
 import { watchViewMenu } from './view-menu';
+import { watchViewCard } from './view-card';
 import { watchPrStatus } from './pr-status';
 
 /**
@@ -26,6 +27,8 @@ export const sessionsWatch = {
     watchList();
     // The view menu names the view on show, unavailable while what is ticked is (view-menu.ts).
     watchViewMenu();
+    // The view card's button, unavailable with the view menu, and the card, while open, following the view on show (view-card.ts).
+    watchViewCard();
     // The filters opened or shut: Clear and close follows.
     store.watch(['filterPanelOpen'], filtersFollow);
     // What is ticked on show sets the filter aside, so it shuts the filters, which stand outside the sidebar that hides them meanwhile.

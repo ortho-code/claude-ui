@@ -20,6 +20,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - New session from here, in the menu of a session not finished, starts a session under the same parent, making the session a parent first where it is not in a piece of work yet.
 - Finishing a parent finishes the sessions under it too, after a question that names them, which `askBeforeFinishingParent` in Settings can turn off; making the parent unfinished brings them back.
   Its finished children show as a "Finished N" line under it in Unfinished.
+- A button beside the view menu shows the view on show in a card beside the list: its query, how it groups and sorts or each of its sections, where it comes from, and your filter under it.
+  It shows why a filter finds nothing in a view, such as `is:finished` on Unfinished.
 
 ### Changed
 
