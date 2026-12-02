@@ -43,6 +43,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A link to a file that is not there says so, and so does a link in the history that is neither a file nor a web address, such as an email address.
 - A `session-view` panel without `show`, with a `show` that is not text, or with an option it does not have, and an `editor` panel with any option, name the mistake in their place, where they showed Now without a usable `show` and otherwise ignored the mistake.
 - A pinned heading with rounded corners, such as a group's, a list panel's section's or a part's in Settings, turns square along its top while pinned, so the rows scrolling under it no longer show in its top corners.
+- In a narrow Explorer over more than one checkout, Collapse all and the jump to a checkout stay on the line of the two menus, and wrap together where they do not fit, where the jump used to drop to a line of its own.
 
 ## 0.5.0 — 2026-11-30
 

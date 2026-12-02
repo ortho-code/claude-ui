@@ -28,6 +28,11 @@
   text-overflow: ellipsis;
 }
 
+/* With no words, as over more than one checkout, its 8em would wrap the row for nothing. */
+.diff-base:empty {
+  display: none;
+}
+
 /* The base as a word to press (ui/word-button.css), cut at its end as the words it replaces are. */
 .diff-base-words {
   display: block;
@@ -37,12 +42,11 @@
   text-align: left;
 }
 
-/* The collapse-all and the jump to a checkout, together at the row's end. */
-.explorer-fold-all {
+/* The collapse-all and the jump to a checkout, together at the row's end, wrapping as one. */
+.explorer-toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex: none;
   margin-left: auto;
-}
-
-.explorer-jump {
-  flex: none;
 }

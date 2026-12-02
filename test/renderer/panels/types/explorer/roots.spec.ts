@@ -176,3 +176,23 @@ test('collapse all is unavailable, saying why, while there is nothing to fold', 
   await expect(fold).toHaveAttribute('aria-disabled', 'true');
   await expect(fold).toHaveAttribute('data-tooltip', 'Nothing to collapse.');
 });
+
+test('in a narrow panel the collapse-all and the jump stay on the line of the two menus, beside each other', async ({ app, page }) => {
+  await bootDiff(app, { since: main }, inWorktrees);
+  const jump = page.locator('.explorer-jump');
+  await expect(jump).toBeVisible();
+  await page.locator('.diff-toolbar').evaluate((el) => (el.style.width = '360px'));
+  const top = async (selector: string): Promise<number> => page.locator(selector).evaluate((el) => Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2));
+  const line = await top('.diff-question');
+  expect(await top('.explorer-fold-all')).toBe(line);
+  expect(await top('.explorer-jump')).toBe(line);
+});
+
+test('where only one of the two fits beside the menus, the collapse-all and the jump wrap together', async ({ app, page }) => {
+  await bootDiff(app, { since: main }, inWorktrees);
+  await expect(page.locator('.explorer-jump')).toBeVisible();
+  await page.locator('.diff-toolbar').evaluate((el) => (el.style.width = '335px'));
+  const top = async (selector: string): Promise<number> => page.locator(selector).evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  expect(await top('.explorer-fold-all')).toBeGreaterThan(await top('.diff-question'));
+  expect(await top('.explorer-jump')).toBe(await top('.explorer-fold-all'));
+});

@@ -78,7 +78,9 @@ export class Toolbar {
     this.foldButton.addEventListener('click', () => {
       if (!unavailable(this.foldButton)) this.folds.toggle();
     });
-    this.el.append(this.scopeButton, this.button, this.base, this.foldButton, this.jumpButton);
+    const end = element('span', 'explorer-toolbar-end');
+    end.append(this.foldButton, this.jumpButton);
+    this.el.append(this.scopeButton, this.button, this.base, end);
     // Labelled from the start, unavailable until the first read gives it a root to fold.
     this.drawFolds();
   }
