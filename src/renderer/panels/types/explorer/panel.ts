@@ -21,7 +21,7 @@ import { changedNote, sessionNote } from './notes';
 import { openPath } from '../../open-path';
 import { PathLine } from './path-line';
 import type { ExplorerRoot } from './roots';
-import { filesOf, readRoots } from './reading';
+import { filesOf, fits, LastDrawn, readRoots, type Drawn } from './reading';
 import { rootMenu } from './questions';
 import { Toolbar } from './toolbar';
 import { pickBase } from './base-picker';
@@ -81,6 +81,8 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private readonly stopWatchingSessions: () => void;
   private readonly stopWatchingEditor: () => void;
   private readonly looks: Looks;
+  /** The last list read for each session, drawn again at once on a switch back to it. */
+  private readonly lastDrawn = new LastDrawn();
   /** The first root's summary, which the toolbar and the note under the list speak of. */
   private summary: DiffSummary | null = null;
   /** The roots of the latest read, in their order; none before it, and after one git refused in a folder with no repository inside it either. */
@@ -210,26 +212,22 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     if (scope === scopeOf(this.looks.picks)) return;
     this.applyPick(() => this.looks.scope(scope), false);
     this.showList();
-    this.awaitRead();
+    this.blank();
     this.gate.refresh();
   }
 
-  /** Empty the list on show until the next read lands: what it held when last shown may be another session's, or old. */
-  private awaitRead(): void {
-    this.list().draw([], this.view(), null);
-    this.host.setCount(null);
-    this.say(scopeOf(this.looks.picks) === 'session' ? 'Reading what this session did…' : 'Counting the changed files…');
-  }
-
-  /** Show the look of the session on show once it is another than the one shown: hand each list that session's folds, show its scope's list, drawn with them or, when the scope changed, emptied until the read, and say its picks in the toolbar; whether it was another. */
+  /** Show the look of the session on show once it is another than the one shown: hand each list that session's folds, show its scope's list with the last list read for that session and scope, or empty until the read where there is none, and say its picks in the toolbar; whether it was another. */
   private followSession(): boolean {
-    const before = scopeOf(this.looks.picks);
     const { other, first } = this.looks.show(this.host.where().tab?.id ?? '');
     if (!other) return false;
     for (const [scope, list] of Object.entries(this.lists) as [ExplorerScope, FileList][]) list.useFolds(this.looks.folds(scope));
     this.showList();
-    if (!first && before !== scopeOf(this.looks.picks)) this.awaitRead();
-    else if (this.roots.length || this.session.any()) this.drawRows();
+    const session = this.host.where().tab?.id ?? '';
+    const last = this.lastDrawn.get(session);
+    if (first) {
+      if (this.roots.length || this.session.any()) this.drawRows();
+    } else if (last && fits(last, this.looks.picks)) this.show(session, last);
+    else this.blank();
     this.toolbar.draw();
     return true;
   }
@@ -341,6 +339,8 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** Read the list for read `number`, checking first: the checkout the panel looks in and the repositories inside its folder, then the session's other roots; only the latest read draws, and it then follows each root it read. */
   private async read(number: number): Promise<void> {
+    // A switch of session starts this read before the store tells the panel of it, and the read is for that session's look.
+    this.followSession();
     const picks = this.looks.picks;
     // A checkout asked another question stops hearing the old one's reads at once, rather than once its own come back.
     this.follow(picks, false);
@@ -367,18 +367,32 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       return;
     }
     this.host.setBusy(false);
-    if (found !== null) this.keepTouched(session, found);
-    this.roots = roots;
-    this.reads = reads;
-    this.readFor = new Map(roots.map((root) => [root.path, questionOf(picks, root.path)]));
-    this.dir = firstRoot ?? checked.dir;
-    this.answered = firstRoot ? { dir: checked.dir, root: firstRoot } : null;
-    // The toolbar and the note speak of the checkout the panel looks in, and of none where its folder is no checkout.
-    this.summary = first.kind === 'summary' ? first.summary : null;
-    this.follow(picks, true);
-    // Git's refusal is the panel's to say only where nothing inside the folder is a repository either.
-    this.draw(first.kind === 'failed' && !roots.length ? first.error : null);
+    const drawn: Drawn = {
+      scope: scopeOf(picks),
+      roots,
+      reads,
+      readFor: new Map(roots.map((root) => [root.path, questionOf(picks, root.path)])),
+      dir: firstRoot ?? checked.dir,
+      answered: firstRoot ? { dir: checked.dir, root: firstRoot } : null,
+      // The toolbar and the note speak of the checkout the panel looks in, and of none where its folder is no checkout.
+      summary: first.kind === 'summary' ? first.summary : null,
+      // Git's refusal is the panel's to say only where nothing inside the folder is a repository either.
+      failure: first.kind === 'failed' && !roots.length ? first.error : null,
+      touched: found,
+    };
+    this.lastDrawn.set(session, drawn);
+    this.show(session, drawn);
     this.gate.ended(number);
+  }
+
+  /** Draw what a read found for `session`, and follow each of its roots. */
+  private show(session: string, drawn: Drawn): void {
+    if (drawn.touched !== null) this.keepTouched(session, drawn.touched);
+    ({ roots: this.roots, readFor: this.readFor, dir: this.dir, answered: this.answered, summary: this.summary } = drawn);
+    // A copy, which a later read of a root changes, so the kept list stays as it was read.
+    this.reads = new Map(drawn.reads);
+    this.follow(this.looks.picks, true);
+    this.draw(drawn.failure);
   }
 
   /** Keep what main found session `session` touched, or why it could not say. */
@@ -421,16 +435,21 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** A panel that can run with nowhere to run: it says so, as a command panel does. */
   private idle(): void {
+    this.dir = null;
+    this.blank(NO_CONTEXT);
+  }
+
+  /** Forget the roots and reads drawn and stop following them, so nothing draws them again, and show only `words`, by default that the next read is under way, for when what the panel drew last may be another session's, or old. */
+  private blank(words = scopeOf(this.looks.picks) === 'session' ? 'Reading what this session did…' : 'Counting the changed files…'): void {
     this.unfollow();
     this.roots = [];
-    this.reads.clear();
+    this.reads = new Map();
     this.summary = null;
-    this.dir = null;
     this.session.keep('', []);
     this.toolbar.draw();
     for (const list of Object.values(this.lists)) list.draw([], this.view(), null);
     this.host.setCount(null);
-    this.say(NO_CONTEXT);
+    this.say(words);
   }
 
   private draw(failure: string | null): void {

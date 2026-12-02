@@ -13,6 +13,7 @@ A session shown for the first time starts from the last question, scope and hidi
 A root or folder never folded or opened by hand follows how it starts, so a worktree the session changed nothing in yet starts folded and opens once it lists a change.
 A checkout's own question, picked from its row, stays with the panel for every session, since it follows the checkout rather than how the list is looked at, as a base follows its branch; a pick of the question in the row over the list, beside any session, drops every checkout's own question, as it did before.
 Collapse-all opening everything opens each root by hand, so a root that starts folded stays open.
+A switch back to a session read before while the panel stayed open draws its last list at once, where its scope and questions still match, and reads again behind it; otherwise the list is empty and says the read is under way, rather than showing the other session's files, which made a switch look as if it had not happened.
 
 ## Why
 

@@ -5,7 +5,7 @@ import { PROJECT, session } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
 import { tab } from '../../../support/window';
 import { here } from '../../layout/layout';
-import { bootDiff, file, menuRows, pickFromScope, picksData, questionButton, rootRows, scopeButton, summary } from './explorer';
+import { bootDiff, file, menuRows, note, pickFromScope, picksData, questionButton, rootRows, rows, scopeButton, summary } from './explorer';
 
 // Each session has its own look in the Explorer: its folds, its question and its scope, kept with the panel; a session with none starts from the last pick made beside any.
 
@@ -89,4 +89,72 @@ test('a fold made by hand is kept with the session on show', async ({ app, page 
   await boot(app);
   await rootRows(page).filter({ hasText: 'demo' }).click();
   await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.panelData.changes.diff?.looks)).toEqual({ [here.id]: { question: 'since', folds: { changed: { [`${PROJECT}\n`]: true } } } });
+});
+
+test('a switch back to a session draws its last list at once, and reads it again behind it', async ({ app, page }) => {
+  await boot(app);
+  await expect(rows(page)).toHaveText(['Mdevelop.ts+1']);
+  await tab(page, worker.title).click();
+  await expect(rows(page)).toHaveText(['Mfix.ts+1']);
+  await app.hold('diffSummary');
+  const before = (await app.calls('diffSummary')).length;
+  await tab(page, here.title).click();
+  await expect(rows(page)).toHaveText(['Mdevelop.ts+1']);
+  await expect.poll(async () => (await app.calls('diffSummary')).slice(before).map(([dir]) => dir)).toContain(PROJECT);
+  await app.release('diffSummary');
+});
+
+test('a session shown for the first time lists nothing until its read lands, rather than the other session’s files', async ({ app, page }) => {
+  await boot(app);
+  await expect(rows(page)).toHaveText(['Mdevelop.ts+1']);
+  await app.hold('diffSummary');
+  await tab(page, worker.title).click();
+  await expect(rows(page)).toHaveCount(0);
+  await expect(note(page)).toHaveText('Counting the changed files…');
+  await app.release('diffSummary');
+  await expect(rows(page)).toHaveText(['Mfix.ts+1']);
+});
+
+test('a switch reads each root once, for the question of the session switched to', async ({ app, page }) => {
+  await boot(app, picksData({ looks: { [worker.id]: { question: 'uncommitted' } } }));
+  await expect(rows(page)).toHaveText(['Mdevelop.ts+1']);
+  const before = (await app.calls('diffSummary')).length;
+  await tab(page, worker.title).click();
+  await expect(questionButton(page)).toHaveText('Uncommitted');
+  await expect(rows(page)).toHaveText(['Mfix.ts+1']);
+  const asked = (await app.calls('diffSummary')).slice(before);
+  expect(asked.filter(([dir]) => dir === FIX)).toEqual([[FIX, 'uncommitted']]);
+  expect(asked.filter(([, question]) => question !== 'uncommitted')).toEqual([]);
+});
+
+test('a switch asks for the session’s other checkouts beside the one it looks in, not after it', async ({ app, page }) => {
+  await boot(app);
+  await expect(rows(page)).toHaveText(['Mdevelop.ts+1']);
+  await app.hold('diffSummary');
+  const before = (await app.calls('diffSummary')).length;
+  await tab(page, worker.title).click();
+  await expect.poll(async () => (await app.calls('diffSummary')).slice(before).map(([dir]) => dir).sort()).toEqual([FIX, PROJECT].sort());
+  await app.release('diffSummary');
+  await expect(rows(page)).toHaveText(['Mfix.ts+1']);
+});
+
+test('a switch back lists nothing until its read lands where a checkout’s question changed meanwhile, rather than answers to the old one', async ({ app, page }) => {
+  await boot(app);
+  await expect(rows(page)).toHaveText(['Mdevelop.ts+1']);
+  await tab(page, worker.title).click();
+  await expect(rootRows(page).locator('.card-title')).toHaveText(['fix', 'demo']);
+  await rootRows(page).nth(1).locator('.explorer-root-kebab').click();
+  await menuRows(page).filter({ hasText: 'Uncommitted' }).click();
+  await app.hold('diffSummary');
+  await tab(page, here.title).click();
+  await expect(rows(page)).toHaveCount(0);
+  await expect(note(page)).toHaveText('Counting the changed files…');
+  await app.release('diffSummary');
+  await expect(rows(page)).toHaveText(['Mdevelop.ts+1']);
+});
+
+test('a session working in a subfolder of its checkout reads that checkout once', async ({ app, page }) => {
+  await bootDiff(app, answers(PROJECT, 'develop'), { as: { cwd: `${PROJECT}/src` }, checkouts: { [`${PROJECT}/src`]: { diffs: answers(PROJECT, 'develop') } } });
+  await expect(rows(page)).toHaveText(['Mdevelop.ts+1']);
+  expect((await app.calls('diffSummary')).filter(([dir]) => dir === PROJECT || dir === `${PROJECT}/src`)).toHaveLength(1);
 });

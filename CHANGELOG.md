@@ -23,6 +23,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A list panel's section heading, such as Due in the todo panel, stays at the top of the panel while its rows scroll under it, as a section heading in the session list does.
 - The Explorer keeps its look per session: what it lists, its question, Files only read and what you folded or opened, so the main checkout open beside one session can stay folded beside a session in a worktree.
   A session opened again later, also after a restart, comes back as you left it.
+- Switching tabs shows the Explorer's list for a session read earlier at once and reads it again behind it; otherwise the list stays empty until its read lands, rather than showing the other session's files.
+  The Explorer also reads a session's other checkouts at the same time as the one it looks in, rather than after it.
 
 ### Fixed
 
