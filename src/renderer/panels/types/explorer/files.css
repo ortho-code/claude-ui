@@ -17,16 +17,21 @@
   font-weight: 650;
 }
 
+/* Centred rather than on the text's baseline, since the branch mark and the question's outlined mark have none of their own, and on the baseline they sat a pixel above and below the name. */
+.explorer-root .list-line {
+  align-items: center;
+}
+
 /* The count at the row's end, whatever the name and the branch leave. */
 .explorer-root .list-trail {
   margin-left: auto;
 }
 
-/* The branch after a root's name, muted, its mark first: it has only the room the name leaves, so it gives way before the name does, and never more than about half the row. */
+/* The branch after a root's name, muted, its mark first: it has only the room the name leaves, so it gives way before the name does, and never more than its own width or about half the row, so the marks after it follow it rather than the row's middle; never narrower than its mark, which the next mark would otherwise cover. */
 .explorer-branch {
   flex: 1 1 0;
-  min-width: 0;
-  max-width: 45%;
+  min-width: 11px;
+  max-width: calc-size(max-content, min(size, 45%));
   display: inline-flex;
   align-items: center;
   gap: 3px;

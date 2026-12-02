@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { PROJECT, session } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
 import { tab } from '../../../support/window';
@@ -111,6 +112,63 @@ test('a long branch gives way before the root’s name does', async ({ app, page
   const cut = (selector: string): Promise<boolean> => first.locator(selector).evaluate((el) => el.scrollWidth > el.clientWidth + 1);
   expect(await cut('.card-title')).toBe(false);
   expect(await cut('.explorer-branch-name')).toBe(true);
+});
+
+/** A session in a folder named `name` with branch `branch` out, set on its own to Unpushed, its Explorer `width` wide. */
+async function bootOwnRow(app: Parameters<typeof bootDiff>[0], page: Page, name: string, branch: string, width: number): Promise<void> {
+  const root = `${PROJECT}/${name}`;
+  const read = summary({ root, branch, files: [file('readme.txt')] });
+  await bootDiff(app, { since: main }, {
+    as: { cwd: root, checkouts: [{ root, at: AT, gone: false, own: true }] },
+    checkouts: { [root]: { diffs: { since: read, unpushed: read } } },
+    data: picksData({ roots: { [root]: 'unpushed' } }),
+  });
+  await page.locator('.explorer-panel').evaluate((el, wide) => (el.style.width = `${wide}px`), width);
+  await expect(rootRows(page).first().locator('.explorer-question')).toHaveText('Unpushed');
+}
+
+/** The left and right edges of `selector` in the first root's row. */
+const edges = (page: Page, selector: string): Promise<{ left: number; right: number }> =>
+  rootRows(page).first().locator(selector).evaluate((el) => {
+    const { left, right } = el.getBoundingClientRect();
+    return { left, right };
+  });
+
+test('in a wide panel a question set on its own sits right after a short branch, not out in the row', async ({ app, page }) => {
+  await bootOwnRow(app, page, 'plugin', 'base', 700);
+  const branch = await edges(page, '.explorer-branch-name');
+  const question = await edges(page, '.explorer-question');
+  expect(question.left - branch.right).toBeLessThanOrEqual(9);
+});
+
+test('beside a short name a long branch still takes no more than about half the row', async ({ app, page }) => {
+  await bootOwnRow(app, page, 'plugin', 'renovate/prs-at-night-and-a-good-many-more-words-to-cut', 700);
+  const row = await edges(page, '.list-line');
+  const branch = await edges(page, '.explorer-branch');
+  expect(branch.right - branch.left).toBeLessThanOrEqual((row.right - row.left) * 0.45 + 1);
+  expect(await rootRows(page).first().locator('.explorer-branch-name').evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(true);
+});
+
+test('where the name leaves the branch no room, its mark stays whole beside a question set on its own, every part of the row centred on one line', async ({ app, page }) => {
+  const plugin = `${PROJECT}/wp-content-plugins-wp-default-plugin`;
+  const read = summary({ root: plugin, branch: 'base', files: [file('readme.txt')] });
+  await bootDiff(app, { since: main }, {
+    as: { cwd: plugin, checkouts: [{ root: plugin, at: AT, gone: false, own: true }] },
+    checkouts: { [plugin]: { diffs: { since: read, unpushed: read } } },
+    data: picksData({ roots: { [plugin]: 'unpushed' } }),
+  });
+  await page.locator('.explorer-panel').evaluate((el) => (el.style.width = '370px'));
+  const row = rootRows(page).first();
+  await expect(row.locator('.explorer-question')).toHaveText('Unpushed');
+  const box = (selector: string): Promise<{ left: number; right: number; middle: number }> =>
+    row.locator(selector).evaluate((el) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return { left, right, middle: (top + bottom) / 2 };
+    });
+  const [name, icon, question, count] = [await box('.card-title'), await box('.explorer-branch svg'), await box('.explorer-question'), await box('.list-trail')];
+  expect(name.right).toBeLessThan(icon.left);
+  expect(question.left - icon.right).toBeGreaterThanOrEqual(6);
+  for (const [label, part] of [['icon', icon], ['question', question], ['count', count]] as const) expect(Math.abs(part.middle - name.middle), `${label} centred on the name`).toBeLessThanOrEqual(0.5);
 });
 
 test('with nothing to list, the roots stay whole above the note that says so', async ({ app, page }) => {

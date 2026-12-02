@@ -44,6 +44,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A `session-view` panel without `show`, with a `show` that is not text, or with an option it does not have, and an `editor` panel with any option, name the mistake in their place, where they showed Now without a usable `show` and otherwise ignored the mistake.
 - A pinned heading with rounded corners, such as a group's, a list panel's section's or a part's in Settings, turns square along its top while pinned, so the rows scrolling under it no longer show in its top corners.
 - In a narrow Explorer over more than one checkout, Collapse all and the jump to a checkout stay on the line of the two menus, and wrap together where they do not fit, where the jump used to drop to a line of its own.
+- A checkout's row in the Explorer keeps its branch mark whole beside a question set on its own, where the question's mark covered it once the name left the branch no room, and its marks sit level with its name.
+  In a wide Explorer that question follows the branch, where it sat out in the middle of the row.
 
 ## 0.5.0 — 2026-11-30
 
