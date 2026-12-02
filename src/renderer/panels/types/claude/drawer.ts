@@ -9,7 +9,7 @@ export type DrawerState = 'closed' | 'over' | 'whole';
 
 /**
  * The one drawer over the terminal area, which the terminal area owns and what it holds is drawn in: the history, and the Editor while it is not docked.
- * Over a live claude it slides in from the right over about two-thirds of the pane, never narrower than 560px, and claude stays in view on the left, dimmed under the scrim, at its real size, so it never redraws; a press on the scrim is the way back.
+ * Over a live claude it slides in from the right over about two-thirds of the pane, never narrower than 560px, and claude stays in view on the left, dimmed under the scrim, at its real size, so it never redraws; a press on the scrim is the way back, and goes on to what lies under it, as it would have with no drawer over it.
  * It holds one thing on show at a time; whatever takes it closes what was on show, through that one's own way of closing.
  * While it is open with more than one thing listed, a rail on its left edge (panels/rail.ts) switches between them: a press on the one on show closes the drawer, a press on another shows that one.
  * It is KEPT LAID OUT while closed, and so is all it holds, hidden by visibility and never by display, so what it holds can still be measured, which is how the history's bar places its marks.
@@ -27,14 +27,37 @@ export class Drawer {
   private readonly held = new Map<HTMLElement, DrawerEntry>();
   /** What is on show in it, or was last; null before anything was. */
   private onShow: HTMLElement | null = null;
+  /** What lies under the pointer beneath the scrim, which the pointer's moves over the scrim are handed to; null while the pointer is off the scrim. */
+  private beneath: Element | null = null;
 
   constructor() {
     // A press on the rail leaves the keys where they were, so what it closes gives them back to claude as its own way of closing does.
     this.rail.addEventListener('mousedown', (event) => event.preventDefault());
+    // The pointer's moves go on to what lies beneath, so a link there is lit and ready by the time it is pressed: a file path is only known to be one once the app has looked it up.
+    this.scrim.addEventListener('mousemove', (event) => {
+      const under = this.under(event);
+      if (under !== this.beneath) leave(this.beneath, under, event);
+      this.beneath = under;
+      under?.dispatchEvent(new MouseEvent('mousemove', pointerOf(event)));
+    });
+    this.scrim.addEventListener('mouseleave', (event) => {
+      leave(this.beneath, event.relatedTarget instanceof Element ? event.relatedTarget : null, event);
+      this.beneath = null;
+    });
     this.scrim.addEventListener('mousedown', (event) => {
       event.preventDefault();
       if (this.onShow) this.held.get(this.onShow)?.close(false);
+      this.beneath = null;
+      passOn(event);
     });
+  }
+
+  /** What lies under the pointer beneath the scrim, found with the scrim stepped out of the pointer's way for the moment it takes. */
+  private under(event: MouseEvent): Element | null {
+    this.scrim.style.pointerEvents = 'none';
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    this.scrim.style.pointerEvents = '';
+    return under;
   }
 
   /** Hold `el`, laid out and out of sight until it is shown, and listed on the rail as `entry` says; holding it again takes the new `entry`. */
@@ -123,4 +146,25 @@ export class Drawer {
     this.frame.classList.toggle('shown', state !== 'closed');
     this.scrim.classList.toggle('shown', state === 'over');
   }
+}
+
+/**
+ * Hand a press the scrim took to what lies under the pointer once the scrim is out of the way: the pointer reaching it, for a press with no move before it, then the press, so a link there opens and a selection starts.
+ * The press's mousedown has already gone to the scrim, so it is sent again; the rest of the press needs no help, since xterm follows a selection and a mouse report on the whole document, and the mouseup lands on xterm itself once the scrim no longer takes the pointer.
+ */
+function passOn(press: MouseEvent): void {
+  const under = document.elementFromPoint(press.clientX, press.clientY);
+  if (!under) return;
+  under.dispatchEvent(new MouseEvent('mousemove', { ...pointerOf(press), buttons: 0 }));
+  under.dispatchEvent(new MouseEvent('mousedown', pointerOf(press)));
+}
+
+/** Tell `from` and each of its ancestors that does not hold `to` that the pointer left it, as the browser does, so a link lit beneath the scrim goes out. */
+function leave(from: Element | null, to: Element | null, event: MouseEvent): void {
+  for (let el = from; el && !el.contains(to); el = el.parentElement) el.dispatchEvent(new MouseEvent('mouseleave', { ...pointerOf(event), bubbles: false, relatedTarget: to }));
+}
+
+function pointerOf(press: MouseEvent): MouseEventInit {
+  const { clientX, clientY, screenX, screenY, button, buttons, altKey, ctrlKey, metaKey, shiftKey, detail } = press;
+  return { bubbles: true, cancelable: true, composed: true, view: window, clientX, clientY, screenX, screenY, button, buttons, altKey, ctrlKey, metaKey, shiftKey, detail };
 }

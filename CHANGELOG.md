@@ -8,6 +8,11 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 
 ## Unreleased
 
+### Fixed
+
+- A press on claude beside an open history or Editor closes it and also does what it pressed in claude, such as opening a link or starting a selection, where it used to take a second press.
+  A link in claude lights under the pointer while they are open, as it does when they are closed.
+
 ## 0.5.0 — 2026-11-30
 
 ### Added

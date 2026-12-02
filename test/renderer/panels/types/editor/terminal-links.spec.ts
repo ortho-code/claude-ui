@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import type { Exchange } from '../../../../../src/shared/types';
 import { HOME, PROJECT } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { goLive } from '../../../support/live';
@@ -29,6 +30,36 @@ async function pressTopLeft(page: Page): Promise<void> {
   await expect(page.locator('#tooltip')).toContainText('Open in the Editor');
   await page.mouse.click(screen.x + 6, screen.y + 5);
 }
+
+/** One request, so the history has something to open over claude. */
+const asked: Exchange[] = [{ id: 'request-1', time: '2026-12-01T08:00:00.000Z', request: 'Where is it?', kind: 'typed', replaced: false, rewound: false, parts: [] }];
+
+test('with the history open over claude, a path claude prints opens in the Editor on one press on the dimmed claude', async ({ app, page }) => {
+  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`], history: asked });
+  await goLive(page, app, tab(page, here.title));
+  await print(app, 'src/b.ts:150 has it');
+  await page.keyboard.press('Control+Shift+ArrowUp');
+  await expect(page.locator('.history')).toBeVisible();
+  await expect(page.locator('.drawer-scrim')).toHaveClass(/\bshown\b/);
+  await pressTopLeft(page);
+  await expect(page.locator('.history')).toBeHidden();
+  await expect(editorTabs(page)).toHaveText(['b.ts']);
+});
+
+test('with the history open over claude, a path lit through the dimmed claude goes out when the pointer moves onto the history', async ({ app, page }) => {
+  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`], history: asked });
+  await goLive(page, app, tab(page, here.title));
+  await print(app, 'src/b.ts:150 has it');
+  await page.keyboard.press('Control+Shift+ArrowUp');
+  await expect(page.locator('.drawer-scrim')).toHaveClass(/\bshown\b/);
+  const screen = (await page.locator('.term.active .xterm-screen').boundingBox())!;
+  await page.mouse.move(screen.x + 4, screen.y + 4);
+  await page.mouse.move(screen.x + 6, screen.y + 5);
+  await expect(page.locator('#tooltip')).toContainText('Open in the Editor');
+  const history = (await page.locator('.history').boundingBox())!;
+  await page.mouse.move(history.x + history.width / 2, history.y + history.height / 2);
+  await expect(page.locator('#tooltip')).toBeHidden();
+});
 
 test('a path claude prints, read from the session’s folder, opens in the Editor at the line after it', async ({ app, page }) => {
   await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`] });
