@@ -8,6 +8,7 @@ import { listedCheckouts, workOf, type ListingPass, type Worked } from './checko
 import { isDirectory, resolveRepo } from './repo';
 import { copyOf, forgetCopiesBut, supersededCopies } from './superseded-copies';
 import { summarizeFile, type SummaryRead } from './summary';
+import { isFile } from './touched';
 
 const projectsDir = path.join(os.homedir(), '.claude', 'projects');
 
@@ -220,7 +221,7 @@ async function trashIfExists(target: string): Promise<void> {
 }
 
 /**
- * DOES THE FOLDER STILL EXIST, asked fresh on every listing rather than cached beside the summary: a folder can be removed or put back without the transcript changing, and a stale yes is what let a session start somewhere nobody chose.
+ * DOES THE FOLDER STILL EXIST, and an artifact's source file, asked fresh on every listing rather than cached beside the summary: a folder can be removed or put back without the transcript changing, and a stale yes is what let a session start somewhere nobody chose.
  * One stat per distinct path, not per session — hundreds of sessions share a handful of directories.
  */
 async function markWhatIsGone(listed: readonly Summarized[]): Promise<void> {
@@ -235,4 +236,6 @@ async function markWhatIsGone(listed: readonly Summarized[]): Promise<void> {
     s.workCwd = work && exists.get(work) ? work : '';
     s.checkouts = listedCheckouts(worked, exists);
   }
+  // An artifact's source can go, as a scratchpad is cleared, without the transcript changing, so it is asked on every listing as a folder is.
+  await Promise.all(listed.flatMap(({ summary: s }) => s.artifacts.map(async (artifact) => void (artifact.gone = !(await isFile(artifact.source))))));
 }

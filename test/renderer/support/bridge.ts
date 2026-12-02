@@ -377,6 +377,14 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       answer(Object.hasOwn(fixture.sessionFiles, session) && Object.hasOwn(fixture.sessionFiles[session], path) ? fixture.sessionFiles[session][path] : { path, hunks: [], binary: false, mode: null, lines: null, start: 'unwritten' as const, gone: false, identical: false }),
     // What a session's file tools touched is the fixture's, read when asked, so a check can change it mid-run.
     sessionTouched: (session) => answer(fixture.touched[session] ?? []),
+    // An artifact's frame is there for an artifact the session's listing records publishing, while its source is on disk, at an address that changes with the file's time, as main's (src/main/files/artifact-frames.ts).
+    artifactFrame: (session, url) => {
+      const artifact = fixture.sessions.find((each) => each.id === session)?.artifacts.find((each) => each.url === url);
+      if (!artifact) return answer({ src: null, gone: false, changed: false, published: false });
+      if (!fixture.diskFiles.includes(artifact.source)) return answer({ src: null, gone: true, changed: false, published: true });
+      const name = artifact.source.slice(artifact.source.lastIndexOf('/') + 1);
+      return answer({ src: `claude-ui-artifact://fixture/${encodeURIComponent(name)}?at=${fixture.fileTimes[artifact.source] ?? 1}`, gone: false, changed: fixture.changedSources.includes(artifact.source), published: true });
+    },
     // A path a terminal prints names a file when the fixture has it on disk, read as main reads it: from the folder, or from home for `~/`.
     resolvePaths: (dir, candidates) =>
       answer(

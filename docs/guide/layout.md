@@ -263,6 +263,8 @@ In the history, a press on the file a Read, Edit or Write names opens it in the 
 So does a press on a file path claude prints in a session tab's terminal, underlined when you point at it if the file is there; a line number after it, as in `src/app.ts:42`, brings that line into sight.
 A link claude sends or writes in a reply to a file opens in the Editor the same way, at the heading it names, as in `docs/guide.md#install`, or the line, as in `src/app.ts#L42`, and says so when the file is not there.
 A file outside every repository, such as a scratchpad file or a plan, or one its repository ignores, shows what changed since the session first changed it, as its header says; where claude did not record the text from before, a line says so and the file shows as it is, as does a file the session only read; a file no longer on disk, such as a scratchpad file a restart emptied, says so.
+A session's artifacts open in the Editor too, from the badge on its row or its options ([Artifacts](sessions.md#artifacts)), each as a tab of its own showing its page, or its source file by the switch in its bar.
+
 The Editor only reads files, and every file says "Read only".
 
 A file is shown whole, with its changes marked where they are.

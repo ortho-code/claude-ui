@@ -19,11 +19,12 @@ import { tabOnShow, tabWith } from '../../../state/views';
 import { ackOnClick, applyStatus, rowStateLines } from '../../../status/status-dot';
 import type { RowLines, RowMark } from '../../../../shared/views/view';
 import { noteMark, showNote } from '../../../status/note-mark';
-import { PIN_ICON, PINNED_ICON, PR_ICON, SIBLING_ICON, strokeIcon, WORKTREE_ICON } from '../../../ui/svg';
+import { ARTIFACT_ICON, PIN_ICON, PINNED_ICON, PR_ICON, SIBLING_ICON, strokeIcon, WORKTREE_ICON } from '../../../ui/svg';
 import { showToast } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
 import { hostOf } from '../builtin';
 import { confirmAndDelete, editNote, openPrsMenu, openSiblingsMenu, openWorktreesMenu, sessionMenuItems, togglePinFor } from './actions';
+import { openArtifactsMenu } from './artifact-items';
 import { pressRowInBulk, tickBox } from './bulk';
 import { activityMoment, finishedMoment, rowTooltip } from './describe';
 import type { DrawnRows, RowTabMarks } from './drawn';
@@ -87,6 +88,8 @@ interface RowEls {
   siblingCount: HTMLElement;
   prBadge: HTMLElement;
   prCount: HTMLElement;
+  artifactBadge: HTMLElement;
+  artifactCount: HTMLElement;
   noteBadge: HTMLElement;
   noteSep: HTMLElement;
   meta: HTMLElement;
@@ -176,6 +179,12 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
     const session = drawn.current.get(key);
     if (session) openPrsMenu(anchor, session);
   });
+  // The artifacts the session published: the page icon plus a count, which opens a list of them to open in the Editor.
+  // Shown only when it published one (set in updateRow).
+  const { badge: artifactBadge, count: artifactCount } = menuBadge('artifact-badge', ARTIFACT_ICON, (anchor) => {
+    const session = drawn.current.get(key);
+    if (session) openArtifactsMenu(anchor, session);
+  });
   // The card's meta line holds the time and model, plus the note mark riding along at the end of that text.
   // The mark lives HERE rather than beside the title because a sibling box next to a text block has to have its alignment guessed; inside the text row it just centres.
   // The meta is short and single-line, so nothing can clip the mark off the way a two-line title clamp would.
@@ -220,7 +229,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
     const newest = session?.supersededCopies.at(-1);
     if (session && newest) hostOf('sessions').openOlderCopy(session.id, newest.stamp);
   });
-  subline.append(meta, badge, clock, setAside, parent, child, siblingsBadge, prBadge, superseded);
+  subline.append(meta, badge, clock, setAside, parent, child, siblingsBadge, prBadge, artifactBadge, superseded);
   const stateLines = document.createElement('div');
   stateLines.className = 'session-state-lines';
   stateLines.hidden = true;
@@ -236,7 +245,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   item.prepend(box, dot);
   item.append(pin, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, prBadge, prCount, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
+  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, prBadge, prCount, artifactBadge, artifactCount, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
   // Only the title and the lines under it open the session; the dot, the pin and the buttons beside them keep their own presses, and the room around them does nothing.
   pressPart(content, title, (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the marks that act keep their own presses, which stop here.
@@ -439,6 +448,7 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   }
 
   showPrMark(els, session, view);
+  showArtifactMark(els, session);
 
   const firstState = showStateLines(els.stateLines, session.id, view, flat?.lines ?? 'time');
   els.metaText.classList.toggle('read', firstState?.read === true);
@@ -472,10 +482,22 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   hideMarks(els, flat?.hides ?? []);
 }
 
+/** Show a row's artifact mark: how many artifacts the session published, while it published any. */
+function showArtifactMark(els: RowEls, session: SessionSummary): void {
+  const count = session.artifacts.length;
+  els.artifactBadge.hidden = count === 0;
+  if (count === 0) return;
+  els.artifactCount.textContent = String(count);
+  const label = `${count === 1 ? '1 artifact' : `${count} artifacts`} published in this session — click to list them`;
+  setTooltip(els.artifactBadge, label);
+  els.artifactBadge.setAttribute('aria-label', label);
+}
+
 /** Each mark's element on a row, the note's with the separator before it. */
 const MARK_ELS: Record<RowMark, (els: RowEls) => HTMLElement[]> = {
   pin: (els) => [els.pin],
   pr: (els) => [els.prBadge],
+  artifact: (els) => [els.artifactBadge],
   note: (els) => [els.noteBadge, els.noteSep],
   'set-aside': (els) => [els.setAside],
   worktree: (els) => [els.badge],

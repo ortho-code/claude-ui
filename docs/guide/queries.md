@@ -66,7 +66,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | | `parent` | is a parent, the session a piece of work hangs from |
 | | `child` | is under a parent, in its piece of work |
 | | `ready-to-finish` | links a PR, and every PR it links is merged or closed |
-| `has:` | `pr`, `note` | links a PR, or has a note |
+| `has:` | `pr`, `artifact`, `note` | links a PR, published an artifact, or has a note |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |
 | `needs:` | `any` | needs you for any reason, read ones included, or whose claude waits for you, or is ready and not marked read |
 | | a category: `your-turn`, `back-to-work`, `ready-to-merge`, `look-again`, `reminders`, `finish-up` | needs you for a reason in that category |
@@ -85,7 +85,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 
 ## The pills and the date presets
 
-Each pill writes its term into the field: pinned `is:pinned`, open `is:working`, live `is:running`, set aside `is:set-aside`, worktree `is:worktree`, siblings `is:sibling`, linked PR `has:pr`, noted `has:note`, folder gone `is:gone`.
+Each pill writes its term into the field: pinned `is:pinned`, open `is:working`, live `is:running`, set aside `is:set-aside`, worktree `is:worktree`, siblings `is:sibling`, linked PR `has:pr`, artifact `has:artifact`, noted `has:note`, folder gone `is:gone`.
 A pill shows on while its term is in every part of the query, and pressing it adds its term to every part, or takes it out of every part, so on `is:running OR is:set-aside` the pinned pill gives `is:running is:pinned OR is:set-aside is:pinned`.
 The date presets write `active:today`, `active:>=today-7d` and `active:>=today-30d`, and Custom writes the days you pick on the calendar.
 There is no Finished pill: the finished sessions are the Finished view, picked from the view menu.

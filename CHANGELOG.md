@@ -20,6 +20,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - New session from here, in the menu of a session not finished, starts a session under the same parent, making the session a parent first where it is not in a piece of work yet.
 - Finishing a parent finishes the sessions under it too, after a question that names them, which `askBeforeFinishingParent` in Settings can turn off; making the parent unfinished brings them back.
   Its finished children show as a "Finished N" line under it in Everything.
+- The pages claude publishes as artifacts show on the session's row, counted, and in its options, and `has:artifact` finds the sessions with one.
+  Picking one opens it in the Editor, drawn from the file it was published from, or opens its page on claude.ai from the button beside it.
 
 ### Changed
 

@@ -118,3 +118,19 @@
   margin: 4px 2px;
   background: var(--border);
 }
+
+/* A row with a button of its own at its end (MenuItem.trail): the row takes the width, the button its compact box beside it, in the row's hover only while it is the one under the pointer. */
+.menu-row-pair {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.menu-row-pair > .menu-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-trail {
+  flex: 0 0 auto;
+}

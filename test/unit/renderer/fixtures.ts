@@ -24,6 +24,7 @@ export function session(over: Partial<SessionSummary> = {}): SessionSummary {
     siblingIds: [],
     supersededCopies: [],
     prs: [],
+    artifacts: [],
     prCreates: [],
     postedNodes: [],
     postedNumbers: [],

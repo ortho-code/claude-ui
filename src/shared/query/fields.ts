@@ -28,6 +28,7 @@ const is = wordField('is', 'where a session stands', {
 const has = wordField('has', 'what a session carries', {
   pr: { words: 'links a PR', holds: (s) => s.prs.length > 0 },
   note: { words: 'a note', holds: (s, f) => f.note(s) !== undefined },
+  artifact: { words: 'published an artifact', holds: (s) => s.artifacts.length > 0 },
 });
 
 const status = wordField('status', "what its claude is doing, while it runs", {

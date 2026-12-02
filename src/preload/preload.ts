@@ -137,6 +137,7 @@ const api: ClaudeUiApi = {
   pathCheckout: (file) => ipcRenderer.invoke('diff:pathCheckout', file),
   sessionTouched: (session) => ipcRenderer.invoke('diff:sessionTouched', session),
   resolvePaths: (dir, candidates) => ipcRenderer.invoke('files:resolve', dir, candidates),
+  artifactFrame: (session, url) => ipcRenderer.invoke('artifacts:frame', session, url),
   diffCommits: (dir, against) => ipcRenderer.invoke('diff:commits', dir, against),
   diffBaseCandidates: (dir) => ipcRenderer.invoke('diff:baseCandidates', dir),
   diffBaseCount: (dir, ref) => ipcRenderer.invoke('diff:baseCount', dir, ref),

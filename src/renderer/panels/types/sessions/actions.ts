@@ -1,3 +1,4 @@
+import { artifactMenuItems } from './artifact-items';
 import type { OrderMove, SessionSummary } from '../../../../shared/types';
 import { confirmDanger, confirmDelete, promptText } from '../../../dialogs/dialogs';
 import { leaveAction, leaveLabel, type LeaveAction } from '../../../rules/claude';
@@ -310,13 +311,14 @@ function leaveItem(session: SessionSummary, tab: TabState | undefined, action: L
   return item.disabled ? { label: item.label, disabled: item.tooltip } : { label: item.label, onSelect: () => hostOf('sessions').pressLeave(session.id, action, item.mark) };
 }
 
-// A session's siblings, PRs, the checkouts it worked in and what its clock says, each a submenu where it has any; the session's menu has them in both views.
+// A session's siblings, PRs, artifacts, the checkouts it worked in and what its clock says, each a submenu where it has any; the session's menu has them in both views.
 // Here as well as on the row's marks: this list is every kebab's, the tab's and a panel row's too, where the row's marks are not.
 function linkedItems(session: SessionSummary): MenuItem[] {
   const items: MenuItem[] = [];
   const siblings = siblingsOf(session);
   if (siblings.length > 0) items.push({ label: `Siblings (${siblings.length})`, submenu: siblingMenuItems(siblings) });
   if (session.prs.length > 0) items.push({ label: `PRs (${session.prs.length})`, submenu: prMenuItems(session) });
+  if (session.artifacts.length > 0) items.push({ label: `Artifacts (${session.artifacts.length})`, submenu: artifactMenuItems(session) });
   if (session.checkouts.length > 0) items.push({ label: `Worktrees (${session.checkouts.length})`, submenu: worktreeItems(session) });
   // The clock opens nothing, so its tasks are lines to read in its own words (`header`), not items to press.
   const clock = clockLines(clockOf(store.get().scheduledTasks.get(session.id), tabWith(session.id)));

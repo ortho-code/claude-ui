@@ -1,4 +1,4 @@
-import { pathOf } from '../../../../shared/editor/refs';
+import { pathOf, tabNameOf, tabTooltipOf } from '../../../../shared/editor/refs';
 import { store } from '../../../state/app';
 import { changeEditorGroup, changeEditorTabs, closed, closedOthers, kept, movedAcross, NO_GROUP, picked, reordered, type EditorGroup, type EditorTab } from '../../../state/editor-tabs';
 import { element } from '../../../ui/dom';
@@ -53,8 +53,8 @@ function tabsOf(group: EditorGroup, split: boolean): PanelTabs {
     tabs: group.tabs.map(
       (tab): PanelTab => ({
         id: tab.key,
-        text: pathOf(tab.ref).slice(pathOf(tab.ref).lastIndexOf('/') + 1),
-        tooltip: `${pathOf(tab.ref)}${tab.preview ? '\nA preview: the next file opened takes its place. Pin it, or double-click it, to keep it.' : ''}`,
+        text: tabNameOf(tab.ref),
+        tooltip: `${tabTooltipOf(tab.ref)}${tab.preview ? '\nA preview: the next file opened takes its place. Pin it, or double-click it, to keep it.' : ''}`,
         shown: tab.key === group.active,
         cold: false,
         preview: tab.preview,
