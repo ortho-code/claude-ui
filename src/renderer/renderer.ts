@@ -46,7 +46,7 @@ async function refreshFromDisk(): Promise<void> {
 
 // Output and exits reach a tab through the sink it bound when it started (terminal.ts routes them by terminal id, for tabs and panels alike).
 routeTerminals();
-// What Ctrl+V does in every terminal depends on whether this is WSL (`pastesHere` in terminal.ts).
+// Whether this is WSL decides what Ctrl+V does in every terminal (terminal.ts) and whether a path's menu offers its Windows form (copy-path.ts).
 void askPlatform();
 // A link main could not open says so wherever it was pressed, since a press that opens nothing would otherwise look like one that was not felt.
 window.claudeUi.onOpenFailed((url, problem) => showToast(`Couldn't open ${url}: ${problem}`));

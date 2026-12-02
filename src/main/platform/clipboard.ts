@@ -83,10 +83,25 @@ export async function copiedFiles(runner: Run = run): Promise<string[]> {
   return linuxPaths;
 }
 
-/** Whether the app runs under WSL, and the files copied in Windows, which only there are on Windows' side alone. */
+/**
+ * `path` as Windows reaches it (`wslpath -w`): `\\wsl.localhost\<distro>\…` for a path inside WSL, `C:\…` for one under a mounted drive, a link resolved to where it points; a path that does not exist is turned all the same.
+ * Null where wslpath fails, cannot be run or prints nothing, logged, so a copy says so rather than copying the Linux path in its place.
+ */
+export async function windowsPath(path: string, runner: Run = run): Promise<string | null> {
+  try {
+    const [turned] = printedPaths(await runner('wslpath', ['-w', path], LINUX_TIMEOUT_MS));
+    return turned ?? null;
+  } catch (error) {
+    log('warn', 'clipboard', `could not turn ${path} into a Windows path: ${errorText(error)}`);
+    return null;
+  }
+}
+
+/** Whether the app runs under WSL, the files copied in Windows, and a path in its Windows form, which only there have a Windows side. */
 export function registerClipboardIpc(): void {
-  // Decided once: what the window's terminals do with Ctrl+V depends on it (docs/architecture/panels.md § The `terminal` type).
+  // Decided once: what the window's terminals do with Ctrl+V depends on it (docs/architecture/panels.md § The `terminal` type), and whether a path's menu offers its Windows form.
   const wsl = runsOnWsl(process.platform, process.env, readProcVersion);
   ipcMain.handle('app:wsl', () => wsl);
   ipcMain.handle('clipboard:copiedFiles', () => (wsl ? copiedFiles() : []));
+  ipcMain.handle('path:windows', (_event, path: string) => (wsl ? windowsPath(path) : null));
 }

@@ -63,6 +63,7 @@ const api: ClaudeUiApi = {
   getWindowChrome: () => ipcRenderer.invoke('window:chrome'),
   isWsl: () => ipcRenderer.invoke('app:wsl'),
   copiedFiles: () => ipcRenderer.invoke('clipboard:copiedFiles'),
+  windowsPath: (path) => ipcRenderer.invoke('path:windows', path),
   minimizeWindow: () => ipcRenderer.send('window:minimize'),
   toggleMaximizeWindow: () => ipcRenderer.send('window:toggleMaximize'),
   closeWindow: () => ipcRenderer.send('window:close'),

@@ -56,6 +56,8 @@ export interface BridgeFixture {
   wsl: boolean;
   /** The files main finds copied in Windows, as Linux paths; none unless a check copies some. */
   copiedFiles: string[];
+  /** Each path's Windows form, as main turns it under WSL; a path left out is one wslpath failed on. */
+  windowsPaths: Record<string, string>;
   projectNames: Record<string, string>;
   groupState: GroupState;
   projectOrder: string[];
@@ -234,6 +236,7 @@ export function defaultFixture(): BridgeFixture {
     windowChrome: { own: false, maximized: false, title: 'Claude UI (test)', version: '0.0.0-test', dev: true },
     wsl: false,
     copiedFiles: [],
+    windowsPaths: {},
     projectNames: {},
     groupState: { groups: [], groupOf: {} },
     projectOrder: [one.repoRoot],

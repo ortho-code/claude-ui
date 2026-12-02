@@ -98,6 +98,11 @@ A tab at work asks nothing, so it leaves the chevron be: with a few sessions wor
 The fold is one state for the whole bar, the same in every project and in All, and kept for the next launch beside the sidebar's view ([§ Reopening the way you left it](window.md#reopening-the-way-you-left-it)).
 It is not in the layout's `.local.json`, where a group's fold is: that would be a field the layout file could carry too, for a starting state that matters only on a first run, and the layout would learn a concept of the panel's.
 
+**Every menu of the app's own that copies a path offers the same items**: Copy path, and under WSL Copy Windows path after it, the path as a Windows program reaches it, from one helper (`copyPathItems` in `ui/copy-path.ts`); a panel type's `copy` action copies what its type gives, with no Windows form.
+Main turns the path with `wslpath -w` (`windowsPath` in `src/main/platform/clipboard.ts`), which on current WSL prints `\\wsl.localhost\<distro>\…` for a path inside WSL and `C:\…` for one under a mounted drive, a link resolved to where it points; where wslpath cannot be run or prints nothing, the toast says so rather than copying the Linux path in its place.
+Off WSL the item is not there, since the Linux path is the one a program there reaches.
+Both forms are offered because each is wanted at a different moment, a WSL shell taking the one and a Windows program the other, so a setting choosing one form for Copy path, or a modifier key on it that nothing shows, would hide the other ([decided 2026-12-02](../decisions/0290-copy-windows-path-under-wsl.md)).
+
 **A setting is named for what it turns on.**
 Its key and its label say what happens when it is on, never what stops: a key such as `resumeSessions`, not `disableResume`, and never a `no…`, `disable…` or `hide…`.
 So on always reads as yes, and nobody has to undo a negative to know what a box does.

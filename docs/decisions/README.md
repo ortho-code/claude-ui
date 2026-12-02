@@ -295,3 +295,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0287](0287-ci-runs-the-window-checks-in-four-shards.md) | 2026-12-01 | CI runs the window's checks in four shards | [The window's checks](../architecture/build-and-checks.md#the-windows-checks) |
 | [0288](0288-a-press-that-closes-the-drawer-goes-on-to-claude.md) | 2026-12-01 | A press that closes the drawer goes on to claude | [Opening it, and getting out](../architecture/history.md#opening-it-and-getting-out) |
 | [0289](0289-a-link-to-a-file-opens-in-the-editor-at-its-heading.md) | 2026-12-01 | A link to a file opens in the Editor, at its heading | [The `terminal` type](../architecture/panels.md#the-terminal-type) |
+| [0290](0290-copy-windows-path-under-wsl.md) | 2026-12-02 | Copy Windows path under WSL | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |

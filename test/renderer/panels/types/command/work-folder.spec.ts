@@ -233,6 +233,14 @@ test('a press on the folder mark names the folder in full and its path, and offe
   await expect.poll(async () => (await places(app)).at(-1)).toBe(`${OTHER} in ${PROJECT}`);
 });
 
+test('under WSL, the folder mark’s menu offers Copy Windows path after Copy path', async ({ app, page }) => {
+  await app.boot({ ...layout, ...onShow(listing()), wsl: true });
+  await expect.poll(() => places(app)).toEqual([`${WORKTREE} in ${PROJECT}`]);
+  await finish(app);
+  await mark(page).click();
+  await expect(page.locator('.kebab-menu button.menu-row').filter({ hasText: /^Copy/ })).toHaveText(['Copy path', 'Copy Windows path']);
+});
+
 test('with no session on show, the folder mark’s menu names the project’s folder and offers Copy path alone', async ({ app, page }) => {
   const one = listing();
   await app.boot({ ...layout, sessions: [one], activeProject: PROJECT, history: { [one.id]: [] } });

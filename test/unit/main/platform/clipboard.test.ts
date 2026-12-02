@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { copiedFiles, listsImage, printedPaths } from '../../../../src/main/platform/clipboard';
+import { copiedFiles, listsImage, printedPaths, windowsPath } from '../../../../src/main/platform/clipboard';
 import type { Run } from '../../../../src/main/platform/platform';
 
 const POWERSHELL_FALLBACK = '/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe';
@@ -105,5 +105,37 @@ describe('copiedFiles', () => {
       },
     });
     expect(await copiedFiles(run)).toEqual(['/mnt/c/b.png']);
+  });
+});
+
+describe('windowsPath', () => {
+  it('gives the path as wslpath -w prints it', async () => {
+    const asked: string[][] = [];
+    const { run } = machine({
+      wslpath: (args) => {
+        asked.push(args);
+        return '\\\\wsl.localhost\\Ubuntu\\home\\me\\a b.ts\n';
+      },
+    });
+    expect(await windowsPath('/home/me/a b.ts', run)).toBe('\\\\wsl.localhost\\Ubuntu\\home\\me\\a b.ts');
+    expect(asked).toEqual([['-w', '/home/me/a b.ts']]);
+  });
+
+  it('gives null where wslpath fails', async () => {
+    const { run } = machine({
+      wslpath: () => {
+        throw failed(1);
+      },
+    });
+    expect(await windowsPath('/nowhere', run)).toBeNull();
+  });
+
+  it('gives null where wslpath prints nothing', async () => {
+    const { run } = machine({ wslpath: () => '\n' });
+    expect(await windowsPath('/home/me', run)).toBeNull();
+  });
+
+  it('gives null without wslpath', async () => {
+    expect(await windowsPath('/home/me', machine({}).run)).toBeNull();
   });
 });

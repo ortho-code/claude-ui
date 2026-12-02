@@ -7,7 +7,7 @@ import { startBulk } from '../../../state/bulk';
 import { mutedNeedsYou, projName, strengthNow } from '../../../state/views';
 import { pressHeadingBox, rowsUnder, tickBox } from './bulk';
 import { folderIcon, layersIcon } from '../../../ui/svg';
-import { copyText } from '../../../ui/toast';
+import { copyPathItems } from '../../../ui/copy-path';
 import { setTooltip } from '../../../ui/tooltip';
 import { deleteGroupById, groupMoveItems, projectMoveItems, promptNewGroup, renameGroupById, renameProject, withMoves } from './actions';
 import { newSessionInGroupItem, newSessionItems, newSessionSplit } from './controls';
@@ -138,7 +138,7 @@ export function createProjectSection(name: string): ProjectSectionEls {
       { label: '', separator: true },
       selectItem(section),
       { label: 'Rename…', onSelect: () => void renameProject(name) },
-      { label: 'Copy path', onSelect: () => void copyText(name, 'Path copied.') },
+      ...copyPathItems(name),
       { label: '', separator: true },
       jumpTargetsNow(name).length < 2 ? { label: 'Jump to group', disabled: 'Nowhere else to jump to in this project' } : { label: 'Jump to group', submenu: jumpItems(name) },
     ]),

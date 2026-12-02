@@ -3,7 +3,7 @@ import type { DetachedFile, EditorUi } from '../../../../shared/types';
 import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
 import { RETURN_ICON } from '../../../ui/svg';
-import { copyText } from '../../../ui/toast';
+import { copyPathItems } from '../../../ui/copy-path';
 import { setTooltip } from '../../../ui/tooltip';
 import type { PanelTabs } from '../../contract';
 import { tabsHeader } from '../../headers';
@@ -105,10 +105,10 @@ export class DetachedFileView {
     this.tabs.draw(tabs);
   }
 
-  /** The tab's menu: Copy path, Back to the main window, Close, which closes the window. */
+  /** The tab's menu: Copy path (and Copy Windows path under WSL), Back to the main window, Close, which closes the window. */
   private menu(path: string): MenuItem[] {
     return [
-      { label: 'Copy path', onSelect: () => void copyText(path, 'Path copied.') },
+      ...copyPathItems(path),
       { label: BACK, onSelect: () => this.goBack() },
       { label: 'Close', onSelect: () => window.close() },
     ];
