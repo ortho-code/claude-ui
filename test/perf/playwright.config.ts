@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import type { PerfOptions } from './support/fixture';
 
-// The window's performance budgets, held at 1,000 sessions on this machine and at Chromium's 4× CPU throttle (the design's decisions 197 and 198).
+// The window's performance budgets, at 1,000 sessions, measured on this machine and at Chromium's 4× CPU throttle, which holds only those its checks say (the design's decisions 197 and 198, docs/decisions/0294).
 // Run by `npm run test:perf`, which builds first; never in CI, where a shared runner's timings would flake (decision 200).
 const TIME_ZONE = 'Europe/Amsterdam';
 process.env.TZ = TIME_ZONE;

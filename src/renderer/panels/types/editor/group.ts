@@ -67,7 +67,7 @@ function tabsOf(group: EditorGroup, split: boolean): PanelTabs {
     select: (id) => changeEditorGroup(id, (each) => picked(each, id)),
     press: (id) => changeEditorGroup(id, (each) => closed(each, id)),
     menu: (id) => menu(group, id, split),
-    // A double-click on a tab keeps it, as on a preview in an editor.
+    // A double-click on a tab's name keeps it, as on a preview in an editor.
     rename: (id) => changeEditorGroup(id, (each) => kept(each, id)),
     reorder: (ids) => changeEditorGroup(ids[0] ?? '', (each) => reordered(each, ids)),
     moveAcross: (id, at) => changeEditorTabs((set) => movedAcross(set, id, at)),

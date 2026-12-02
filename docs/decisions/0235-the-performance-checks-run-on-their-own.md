@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-18
 - **Area:** [The performance checks](../architecture/build-and-checks.md#the-performance-checks)
+- **Partly replaced** by [0294](0294-a-slowed-live-update-is-measured-not-held.md) on 2026-12-02: slowed four times, a status change and twenty at once are measured and reported, not held to a frame.
 
 ## Decision
 

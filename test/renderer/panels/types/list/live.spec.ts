@@ -62,14 +62,17 @@ test("a press on a named session's dot marks it read and unread again, and is no
   expect(await app.calls('startTerminal')).toHaveLength(0);
 });
 
-test("a press on a named session's dot with nothing to mark is the row's press", async ({ app, page }) => {
+test("a press on a named session's dot with nothing to mark does nothing, the dot being outside the part that does the row's press", async ({ app, page }) => {
   const pressing: PrintedList = { version: 1, sections: [{ items: [{ key: 'named', session: named.id, text: 'Review', press: { 'open-session': named.id } }] }] };
   await bootList(app, page, pressing, { more: { ...more, statuses: { [named.id]: 'busy' } } });
   const nudge = row(page, 'Review').locator('.list-dot .nudge');
   // Forced, since a spinning dot never holds still for the wait Playwright makes before a click.
   await nudge.click({ force: true });
-  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
   await expect(nudge).not.toHaveClass(/\backed\b/);
+  expect(await app.calls('startTerminal')).toHaveLength(0);
+  // The row's own press still opens it, so nothing else held the open back.
+  await row(page, 'Review').locator('.card-title').click();
+  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
 });
 
 test('a row naming a session the app does not have shows no dot', async ({ app, page }) => {

@@ -7,10 +7,19 @@
   padding: 0 8px 8px;
 }
 
-/* A list panel's variants of the bar and the empty line it shares with the session list (card.css), each outweighing the shared rule, which is one class's weight. */
-.list-section .section-heading {
+/* A section's heading pins to the top of the list while its rows scroll under it, as a section's in the session list does; sticky is scoped to its section, so it goes when its section scrolls away.
+   The space above it sits on its section, since a sticky element pins its margin box, which would leave a band of scrolling rows showing above the pinned heading.
+   A real layer, so a row's status dot, which paints in the positioned layer, does not show through it. */
+.list-section > .section-heading {
+  top: 0;
+  z-index: 1;
+}
+
+.list-section:has(> .section-heading) {
   margin-top: 8px;
 }
+
+/* A list panel's variant of the empty line it shares with the session list (card.css), outweighing the shared rule, which is one class's weight. */
 
 /* What an empty section says, level with the text in the rows it stands in for. */
 .list-section .section-empty {

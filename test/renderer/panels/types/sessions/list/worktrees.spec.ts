@@ -50,14 +50,14 @@ test("a session's worktree mark counts the checkouts it worked in, in the accent
   await expect(mark(page, before.title)).toHaveCSS('background-color', await token(page, '--muted'));
 });
 
-test("a worktree mark with nothing to list shows no count and is no control: a press on it is the row's", async ({ app, page }) => {
+test('a worktree mark with nothing to list shows no count and is no control: a press on it does nothing', async ({ app, page }) => {
   await app.boot(fixture);
   await expect(mark(page, inside.title)).toHaveText('');
   await expect(mark(page, inside.title)).toHaveAttribute('data-tooltip', 'Linked git worktree: feature-x');
   await expect(mark(page, inside.title)).not.toHaveClass(/\bmenu-badge\b/);
   await mark(page, inside.title).click();
   await expect(page.locator('.kebab-menu')).toHaveCount(0);
-  await expect(tab(page, inside.title)).toHaveCount(1);
+  await expect(tab(page, inside.title)).toHaveCount(0);
 });
 
 test('the mark lists the checkouts under what a pick does, after Follow the session, in the order main gives, a gone one unavailable, without opening the session', async ({ app, page }) => {

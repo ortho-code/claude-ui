@@ -1,10 +1,11 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
+import type { TouchedFile } from '../../shared/diff/types';
 import { readAppended, type TranscriptCursor } from './transcript';
-import { fileChangeCalls } from './tool-calls';
+import { fileToolCalls } from './tool-calls';
 
 /**
- * WHAT A SESSION'S FILE TOOLS CHANGED, read from its transcript: for each file, its first change that succeeded, and where the text it had before that change is.
+ * WHAT A SESSION'S FILE TOOLS READ AND CHANGED, read from its transcript: the files it read, and for each file it changed, its first change that succeeded, and where the text it had before that change is.
  * Claude Code records that text in the change's result: a Write that created the file had none, and an Edit or a Write that replaced the file keeps it as `originalFile`, which is null in many results.
  * A NotebookEdit's result names it otherwise, and is read as one whose text is not recorded.
  * The text itself is read again from its record when asked for (`textBefore`), rather than held, since a session can change hundreds of files.
@@ -20,16 +21,22 @@ export interface FirstWrite {
   start: StartText;
 }
 
-/** Where a read of one transcript has got to. */
-interface WritesRead extends TranscriptCursor {
-  /** Changes asked for whose result has not come yet, the file each changes by the call's id. */
-  pending: Map<string, string>;
+/** What one transcript's file tools read and changed. */
+interface Touches {
   writes: Map<string, FirstWrite>;
+  /** The files a Read that succeeded read. */
+  reads: Set<string>;
+}
+
+/** Where a read of one transcript has got to. */
+interface TouchesRead extends TranscriptCursor, Touches {
+  /** Calls whose result has not come yet, the file each names and whether it changes it, by the call's id. */
+  pending: Map<string, { file: string; change: boolean }>;
   /** One read at a time per transcript, so two callers never fold the same bytes twice. */
   queue: Promise<unknown>;
 }
 
-const reads = new Map<string, WritesRead>();
+const reads = new Map<string, TouchesRead>();
 /** Transcripts kept read at once, the least recently asked for going first. */
 const MAX_READS = 16;
 
@@ -55,27 +62,28 @@ function startOf(record: Record<string, unknown>, results: number, transcript: s
   return { kind: 'unknown' };
 }
 
-function fold(read: WritesRead, transcript: string, record: Record<string, unknown>, offset: number): void {
+function fold(read: TouchesRead, transcript: string, record: Record<string, unknown>, offset: number): void {
   if (record.type === 'assistant') {
-    for (const { id, file } of fileChangeCalls(record)) read.pending.set(id, file);
+    for (const { id, file, change } of fileToolCalls(record)) read.pending.set(id, { file, change });
     return;
   }
   if (record.type !== 'user') return;
   const results = toolResults(record);
   for (const { id, error } of results) {
-    const file = read.pending.get(id);
-    if (file === undefined) continue;
+    const call = read.pending.get(id);
+    if (call === undefined) continue;
     read.pending.delete(id);
-    if (error || read.writes.has(file)) continue;
-    read.writes.set(file, { at: typeof record.timestamp === 'string' ? record.timestamp : '', start: startOf(record, results.length, transcript, offset) });
+    if (error) continue;
+    if (!call.change) read.reads.add(call.file);
+    else if (!read.writes.has(call.file)) read.writes.set(call.file, { at: typeof record.timestamp === 'string' ? record.timestamp : '', start: startOf(record, results.length, transcript, offset) });
   }
 }
 
-/** The first change of each file the transcript at `transcript` records, reading only what was appended since it was last asked. */
-function writesIn(transcript: string): Promise<ReadonlyMap<string, FirstWrite>> {
+/** What the transcript at `transcript` records its file tools reading and changing, reading only what was appended since it was last asked. */
+function touchesIn(transcript: string): Promise<Readonly<Touches>> {
   let read = reads.get(transcript);
   if (read) reads.delete(transcript);
-  else read = { offset: 0, carry: Buffer.alloc(0), pending: new Map(), writes: new Map(), queue: Promise.resolve() };
+  else read = { offset: 0, carry: Buffer.alloc(0), pending: new Map(), writes: new Map(), reads: new Set(), queue: Promise.resolve() };
   reads.set(transcript, read);
   // A Map iterates in insertion order and the one just asked for was re-inserted last, so the first key is the least recently asked for.
   while (reads.size > MAX_READS) reads.delete(reads.keys().next().value!);
@@ -88,10 +96,11 @@ function writesIn(transcript: string): Promise<ReadonlyMap<string, FirstWrite>> 
       () => {
         at.pending = new Map();
         at.writes = new Map();
+        at.reads = new Set();
       },
       'touched',
     );
-    return at.writes;
+    return { writes: at.writes, reads: at.reads };
   });
   at.queue = done.catch(() => undefined);
   return done;
@@ -104,11 +113,45 @@ async function subagentTranscripts(transcript: string): Promise<string[]> {
   return names.filter((name) => name.endsWith('.jsonl')).map((name) => path.join(dir, name));
 }
 
+/** What the session whose transcript is `transcript` and each of its subagents read and changed, the session's own first. */
+async function allTouches(transcript: string): Promise<Readonly<Touches>[]> {
+  return Promise.all([transcript, ...(await subagentTranscripts(transcript))].map((each) => touchesIn(each)));
+}
+
+/** The earliest of these first changes. */
+const earliest = (writes: (FirstWrite | undefined)[]): FirstWrite | undefined => writes.reduce<FirstWrite | undefined>((first, each) => (each && (!first || each.at < first.at) ? each : first), undefined);
+
 /** The first change of `file` that succeeded by the session whose transcript is `transcript`, or by any of its subagents, whichever came first; undefined for a file none of them changed. */
 export async function firstWrite(transcript: string, file: string): Promise<FirstWrite | undefined> {
-  const all = await Promise.all([transcript, ...(await subagentTranscripts(transcript))].map((each) => writesIn(each)));
-  return all.map((writes) => writes.get(file)).reduce<FirstWrite | undefined>((first, each) => (each && (!first || each.at < first.at) ? each : first), undefined);
+  return earliest((await allTouches(transcript)).map((touches) => touches.writes.get(file)));
 }
+
+/**
+ * Every file the session whose transcript is `transcript`, or any of its subagents, read or changed with a call that succeeded, by its absolute path, and whether it is still a file on disk.
+ * A file is created by the session when its first change made it, whichever of them made that change.
+ */
+export async function touchedFiles(transcript: string): Promise<TouchedFile[]> {
+  const all = await allTouches(transcript);
+  const paths = new Set(all.flatMap((touches) => [...touches.writes.keys(), ...touches.reads]));
+  return Promise.all(
+    [...paths].map(async (file): Promise<TouchedFile> => {
+      const first = earliest(all.map((touches) => touches.writes.get(file)));
+      return {
+        path: file,
+        wrote: first ? (first.start.kind === 'created' ? 'created' : 'edited') : null,
+        read: all.some((touches) => touches.reads.has(file)),
+        gone: !(await isFile(file)),
+      };
+    }),
+  );
+}
+
+/** Whether `file` is a file on disk now. */
+export const isFile = (file: string): Promise<boolean> =>
+  fs.stat(file).then(
+    (stat) => stat.isFile(),
+    () => false,
+  );
 
 /** How much of a transcript is read at a time while looking for the end of one record. */
 const LINE_CHUNK = 1024 * 1024;

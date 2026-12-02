@@ -5,8 +5,8 @@
   contain-intrinsic-size: auto 32px;
 }
 
-/* The default cursor says the row is not the way in; the controls inside keep their own pointer, since those still work.
-   A tab keeps its pointer: clicking it still selects it, and the pane says why it will not start. */
+/* The default cursor says the row is not the way in, as its part's `still` does (press-part.css); the controls inside keep their own pointer, since those still work.
+   A tab's name keeps its pointer: clicking it still selects the tab, and the pane says why it will not start. */
 .session.unstartable {
   cursor: default;
 }

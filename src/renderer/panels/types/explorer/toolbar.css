@@ -1,13 +1,17 @@
-/* THE EXPLORER'S ROW OVER ITS LIST: the question as a button that opens its menu, then what the list is measured from, which gives way first in a narrow panel, and the collapse-all and the jump to a checkout at its end. */
+/* THE EXPLORER'S ROW OVER ITS LIST: what it lists, Changed or This session, as a button that opens its menu, then under Changed the question as another and what the list is measured from, which gives way first in a narrow panel, and the collapse-all and the jump at its end. */
+/* It wraps rather than squeeze the base words away: they keep at least 8em, on a line of their own where the two buttons leave them less. */
 .diff-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   min-width: 0;
   padding: 6px 8px;
   font-size: var(--text-meta);
 }
 
+/* The scope and the question, each a button opening its menu, keep their words whole, so the base words give way first. */
+.explorer-scope,
 .diff-question {
   display: inline-flex;
   align-items: center;
@@ -17,6 +21,7 @@
 }
 
 .diff-base {
+  flex: 1 1 8em;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;

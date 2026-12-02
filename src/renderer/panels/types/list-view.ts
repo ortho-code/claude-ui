@@ -1,5 +1,6 @@
 // Its rows are the session list's cards and its headings the group's bar.
 import { listCard, sectionHeading, setFolded } from '../../ui/card';
+import { pressPart } from '../../ui/press-part';
 import { element } from '../../ui/dom';
 import { routeLinks } from '../../window/external-links';
 import { Keyed, placeChildren } from '../../ui/keyed';
@@ -39,7 +40,7 @@ export interface ListViewContext {
 /**
  * A list document as the app draws it, and what a press on what it drew does.
  * THE SCRIPT DESCRIBES, THE APP ACTS: a press on a row, a part or an action carries out the verb the script named for it (`perform`, save a part's link, which `routeLinks` opens), so a type decides what its rows do and nothing happens that a person did not press.
- * A link opens in the browser, through the same route every link in the app leaves by; a `session` asks the app for a session, which opens the app's dialog first; a row with no press of its own folds the rows it holds, from a press outside its buttons, its marks and its parts with a press.
+ * A link opens in the browser, through the same route every link in the app leaves by; a `session` asks the app for a session, which opens the app's dialog first; a row with no press of its own folds the rows it holds, from a press on its text or the lines under it, outside its parts with a press or a link.
  */
 export class ListView {
   readonly el = element('div', 'list-body');
@@ -96,7 +97,7 @@ export class ListView {
 
   /**
    * What a row shows of a session, at its end, as one of two in the same place: the dot of the session the row names (`session`), or else the mark for the sessions the row started (decided 2026-10-31: the type chose what the place shows).
-   * The named session's dot is its status dot, which a press marks read or unread where it can be marked and is otherwise the row's press, naming the session and its state on hover; nothing for a session the app does not have.
+   * The named session's dot is its status dot, which a press marks read or unread where it can be marked and otherwise does nothing, naming the session and its state on hover; nothing for a session the app does not have.
    * The mark, hidden without one: the latest's status dot, and a press goes to it; with several, their count beside the dot, and a press offers them all.
    * Only sessions the app still has: a link whose session is gone shows nothing.
    * Either dot shows the status as the session list's does, and says it in its words.
@@ -332,7 +333,7 @@ export class ListView {
     const dot = element('span');
     const count = element('span', 'list-session-count');
     const namedDot = element('span');
-    // A press marks it read or unread where it can be marked, as on every session dot; on a dot with nothing to mark it is the row's.
+    // A press marks it read or unread where it can be marked, as on every session dot; on a dot with nothing to mark it does nothing, the dot sitting outside the part a press acts on.
     ackOnClick(namedDot, () => this.items.get(key)?.session ?? null);
     const namedDotBox = element('span', 'list-dot');
     namedDotBox.append(namedDot);
@@ -343,8 +344,9 @@ export class ListView {
       event.stopPropagation();
       this.toggleRow(key);
     });
-    // A part's press wins over the row's, a link in its detail opening itself (`routeLinks`); then the row's own press; a row without one that holds rows folds them.
-    row.addEventListener('click', (event) => {
+    // Only its text and the lines under it take the row's press (`pressPart`); the buttons beside them keep their own, and the room around them does nothing.
+    // Inside, a part's press wins over the row's, a link in its detail opening itself (`routeLinks`); then the row's own press; a row without one that holds rows folds them.
+    pressPart(content, title, (event) => {
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('a[href]')) return;
       const partPress = target?.closest('.list-part');

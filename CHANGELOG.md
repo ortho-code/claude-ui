@@ -11,6 +11,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 ### Added
 
 - Under WSL, every menu of the app's with Copy path also offers Copy Windows path, which copies the path in the form a Windows program opens, such as `\\wsl.localhost\Ubuntu\home\you\project`.
+- The Explorer can list This session: every file the session read or changed with claude's file tools, also outside the project, grouped by the checkouts it shows, the scratchpad and other folders.
+  A file changed through a shell command is not listed.
 - Sessions about one thing can be one piece of work: Make parent in a session's menu makes it the parent, shown with a hub on its row and tab, and Attach to a parent puts another session under it, in its group.
   A `/clear` or a fork joins the work of the session it came from, and `is:parent` and `is:child` find them.
 - In Everything a parent's children sit indented under it, and a press on its hub folds them away.
@@ -18,6 +20,14 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - New session from here, in the menu of a session not finished, starts a session under the same parent, making the session a parent first where it is not in a piece of work yet.
 - Finishing a parent finishes the sessions under it too, after a question that names them, which `askBeforeFinishingParent` in Settings can turn off; making the parent unfinished brings them back.
   Its finished children show as a "Finished N" line under it in Everything.
+
+### Changed
+
+- A session row and a list panel's row act only from their title and the lines under it, and the title underlines while the pointer is there.
+  A mark that only shows something, such as the set-aside mark, and the room around them no longer open the row, and a drag across a title selects its words.
+- A tab selects only from its name, which underlines while the pointer is there; its dot, its marks and the rest of the tab outside its name, its menu and its button no longer select it.
+  A middle-click and a right-click still work anywhere on the tab.
+- A list panel's section heading, such as Due in the todo panel, stays at the top of the panel while its rows scroll under it, as a section heading in the session list does.
 
 ### Fixed
 

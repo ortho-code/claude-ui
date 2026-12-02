@@ -33,6 +33,7 @@ const ORDER = [
   'src/renderer/panels/rail.css',
   'src/renderer/panels/types/claude/index.css',
   'src/renderer/status/not-left.css',
+  'src/renderer/ui/press-part.css',
   'src/renderer/ui/tab.css',
   'node_modules/@xterm/xterm/css/xterm.css',
   'src/renderer/ui/terminal.css',

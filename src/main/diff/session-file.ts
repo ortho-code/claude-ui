@@ -5,7 +5,7 @@ import { parseUnified } from '../../shared/diff/parse';
 import type { SessionFileDiff, SessionStart } from '../../shared/diff/types';
 import { markWords } from '../../shared/diff/words';
 import { findTranscript } from '../sessions/sessions';
-import { firstWrite, textBefore } from '../sessions/touched';
+import { firstWrite, isFile, textBefore } from '../sessions/touched';
 import { fileLines, noIndexDiff } from './read';
 
 /**
@@ -35,12 +35,6 @@ export async function sessionFileDiff(session: string, file: string, context: nu
     await fs.rm(dir, { recursive: true, force: true });
   }
 }
-
-const isFile = (file: string): Promise<boolean> =>
-  fs.stat(file).then(
-    (stat) => stat.isFile(),
-    () => false,
-  );
 
 function diffOf(raw: string, lines: string[] | null, file: string): Omit<SessionFileDiff, 'start' | 'gone' | 'identical'> {
   const parsed = parseUnified(raw);

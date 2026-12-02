@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { firstWrite, textBefore } from '../../../../src/main/sessions/touched';
+import { firstWrite, textBefore, touchedFiles } from '../../../../src/main/sessions/touched';
 
 // Records shaped as Claude Code writes them, reduced to the fields the reading uses.
 const call = (id: string, name: string, input: Record<string, unknown>) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } });
@@ -111,5 +111,52 @@ describe("a file's first change by the session", () => {
     expect(await firstWrite(transcript, '/notes/a.md')).toBeUndefined();
     await fs.appendFile(transcript, lines(call('w', 'Write', { file_path: '/notes/a.md' }), result('w', '2026-11-23T08:00:00Z', { type: 'create', filePath: '/notes/a.md', content: 'x' })));
     expect((await firstWrite(transcript, '/notes/a.md'))?.start.kind).toBe('created');
+  });
+});
+
+describe('every file the session touched', () => {
+  const onDisk = path.join(root, 'on-disk.md');
+
+  it('lists a file only read as read, one created or found there as written so, and says which are no longer on disk', async () => {
+    await fs.writeFile(onDisk, 'here');
+    await write(
+      call('r', 'Read', { file_path: onDisk }),
+      result('r', '2026-11-23T08:00:00Z', { type: 'text', file: { filePath: onDisk, content: 'here' } }),
+      call('w', 'Write', { file_path: '/notes/new.md' }),
+      result('w', '2026-11-23T08:01:00Z', { type: 'create', filePath: '/notes/new.md', content: 'x' }),
+      call('e', 'Edit', { file_path: '/notes/old.md' }),
+      result('e', '2026-11-23T08:02:00Z', { filePath: '/notes/old.md', originalFile: 'one\n', structuredPatch: [] }),
+    );
+    const found = await touchedFiles(transcript);
+    expect(found.sort((a, b) => a.path.localeCompare(b.path))).toEqual([
+      { path: '/notes/new.md', wrote: 'created', read: false, gone: true },
+      { path: '/notes/old.md', wrote: 'edited', read: false, gone: true },
+      { path: onDisk, wrote: null, read: true, gone: false },
+    ]);
+  });
+
+  it('leaves out a call whose result was an error, a read included', async () => {
+    await write(call('r', 'Read', { file_path: '/notes/a.md' }), result('r', '2026-11-23T08:00:00Z', 'File does not exist.', true));
+    expect(await touchedFiles(transcript)).toEqual([]);
+  });
+
+  it("adds what a subagent read to what the session wrote, and a file the subagent created is created", async () => {
+    await write(call('e', 'Edit', { file_path: '/notes/a.md' }), result('e', '2026-11-23T08:05:00Z', { filePath: '/notes/a.md', originalFile: 'x\n', structuredPatch: [] }));
+    const subagents = path.join(root, path.basename(transcript, '.jsonl'), 'subagents');
+    await fs.mkdir(subagents, { recursive: true });
+    await fs.writeFile(
+      path.join(subagents, 'agent-1.jsonl'),
+      lines(
+        call('w', 'Write', { file_path: '/notes/a.md' }),
+        result('w', '2026-11-23T08:00:00Z', { type: 'create', filePath: '/notes/a.md', content: 'x\n' }),
+        call('r', 'Read', { file_path: '/notes/b.md' }),
+        result('r', '2026-11-23T08:01:00Z', { type: 'text', file: { filePath: '/notes/b.md', content: 'b' } }),
+      ),
+    );
+    const found = await touchedFiles(transcript);
+    expect(found.sort((a, b) => a.path.localeCompare(b.path)).map(({ path: file, wrote, read }) => [file, wrote, read])).toEqual([
+      ['/notes/a.md', 'created', false],
+      ['/notes/b.md', null, true],
+    ]);
   });
 });

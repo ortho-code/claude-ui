@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { questionOf, setOnTheirOwn, soundDiffPicks, withRootQuestion } from '../../../../src/shared/diff/picks';
+import { questionOf, scopeOf, setOnTheirOwn, soundDiffPicks, withQuestion, withReadHidden, withRootQuestion, withScope } from '../../../../src/shared/diff/picks';
 
 describe('soundDiffPicks', () => {
   it('keeps the sound questions of single checkouts and drops the rest', () => {
@@ -13,6 +13,26 @@ describe('soundDiffPicks', () => {
 
   it('drops the picks whole when the panel’s question is not sound, whatever its checkouts say', () => {
     expect(soundDiffPicks({ question: 'nope', roots: { '/a': 'since' } })).toBeNull();
+  });
+
+  it('keeps This session and the hiding of files only read, and leaves out a scope or a hiding that is not sound', () => {
+    expect(soundDiffPicks({ question: 'since', scope: 'session', readHidden: true })).toEqual({ question: 'since', scope: 'session', readHidden: true });
+    expect(soundDiffPicks({ question: 'since', scope: 'everything', readHidden: 'yes' })).toEqual({ question: 'since' });
+  });
+});
+
+describe('the scope and the hiding of files only read', () => {
+  const picks = { question: 'unpushed' as const, roots: { '/old': 'uncommitted' as const }, scope: 'session' as const, readHidden: true as const };
+
+  it('stay when a question is picked for every checkout, or for one', () => {
+    expect(withQuestion(picks, 'since')).toEqual({ question: 'since', scope: 'session', readHidden: true });
+    expect(withRootQuestion(picks, '/old', null)).toEqual({ question: 'unpushed', scope: 'session', readHidden: true });
+  });
+
+  it('are each switched without touching the questions, Changed and the files listed leaving their keys out', () => {
+    expect(withScope(picks, 'changed')).toEqual({ question: 'unpushed', roots: { '/old': 'uncommitted' }, readHidden: true });
+    expect(withReadHidden(picks, false)).toEqual({ question: 'unpushed', roots: { '/old': 'uncommitted' }, scope: 'session' });
+    expect(scopeOf({ question: 'since' })).toBe('changed');
   });
 });
 

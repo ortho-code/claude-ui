@@ -375,6 +375,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     // A file's changes since a session first changed it are the fixture's, by session and path; one left out is a file the session never changed, shown as it is.
     sessionFileDiff: (session, path) =>
       answer(Object.hasOwn(fixture.sessionFiles, session) && Object.hasOwn(fixture.sessionFiles[session], path) ? fixture.sessionFiles[session][path] : { path, hunks: [], binary: false, mode: null, lines: null, start: 'unwritten' as const, gone: false, identical: false }),
+    // What a session's file tools touched is the fixture's, read when asked, so a check can change it mid-run.
+    sessionTouched: (session) => answer(fixture.touched[session] ?? []),
     // A path a terminal prints names a file when the fixture has it on disk, read as main reads it: from the folder, or from home for `~/`.
     resolvePaths: (dir, candidates) =>
       answer(

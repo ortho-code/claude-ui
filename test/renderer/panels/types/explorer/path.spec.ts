@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
-import { bootDiff, file, menuRows, rows, summary } from './explorer';
+import { bootDiff, file, menuRows, rows, shownList, summary } from './explorer';
 
 // The path over the Explorer's list says where its topmost row in view sits, its checkout and the folders that hold it, cut in the middle when it does not fit, each part a press away.
 
@@ -26,7 +26,7 @@ test('out of sight while the checkout’s own row is the top one, again once scr
   await expect(path(page)).toBeHidden();
   await scrollTo(page, 'Controller20.php');
   await expect(path(page)).toBeVisible();
-  await page.locator('.explorer-files').evaluate((list) => (list.scrollTop = 0));
+  await shownList(page).evaluate((list) => (list.scrollTop = 0));
   await expect(path(page)).toBeHidden();
 });
 
