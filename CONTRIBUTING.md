@@ -28,6 +28,27 @@ To produce installable builds: `npm run dist:linux`, and `npm run dist:mac` on a
 Artifacts land in `release/`.
 Tagging a version runs CI's checks on it, then builds both on CI and publishes them as a release.
 
+### Working on the app from inside it
+
+Restarting the app ends every session running in it, so a change you are testing should not restart the window you work in.
+Two scripts keep them apart, on Linux and WSL only:
+
+- `scripts/claude-ui-dev.sh` runs the app you work in from a clone of this checkout's local `main`, beside it as `<checkout>-daily`, or wherever `CLAUDE_UI_DAILY` says.
+  Each run moves the clone to `main`, installs dependencies when `package-lock.json` changed, builds, and only then swaps the running app for the new build, so a failed build leaves your app running, though the clone's files are already the new ones.
+  The swap ends the sessions in that window, but only when you run it; it is safe to run from a terminal inside the app.
+- `scripts/claude-ui-preview.sh` builds the checkout you run it in, or the one you name, and opens it in a second window on a fresh copy of your settings and layout and none of your other data, so restarting it ends none of your sessions.
+  Running it again closes that checkout's previous preview first.
+
+Link them onto your `PATH` once, and they run from any folder:
+
+```bash
+ln -s "$PWD/scripts/claude-ui-dev.sh" ~/.local/bin/claude-ui-dev
+ln -s "$PWD/scripts/claude-ui-preview.sh" ~/.local/bin/claude-ui-preview
+```
+
+`claude-ui-dev` refuses to start while the app runs from anywhere else on the same data, a build you installed included, so quit that one first; the first run then makes the clone.
+Both scripts follow the app's startup until its window is up, and the dev one also writes everything to `~/.cache/claude-ui-daily/refresh.log`.
+
 ## Project layout
 
 - `src/main` — the Electron main process: `main.ts` starts the app and `paths.ts` decides where its data lives; the rest is by area, the same areas as the architecture notes: `sessions/` (reading Claude Code's sessions, the app's metadata about them, their PRs), `status/` (the status hooks and the needs-you types), `pty/` (the pseudo-terminals claude and the shells run in), `panels/`, `config/` (the config folder and settings), `logs/` (the log and the usage record), `window/`, `platform/`, `diff/` (what the Explorer reads of a checkout, and the bases it measures from), `views/` (the views the app ships), `git.ts` (git, run read-only), and `files/` (how the app writes its own files).

@@ -18,7 +18,7 @@ import { tracked } from './tracked';
  */
 const ENDS = /[.?!]["'`)*_]*$/;
 /** Not prose to begin with: a list item, a tag, a fence or table, markup, a section marker (`--- X ---`), a shebang, a lint directive, an indented sample. */
-const NOT_PROSE = /^\s*([-*+]\s|\d+\.\s|@|```|\||#|<|\{|\}|\[|-{2,}|!|eslint-)|^ {2,}\S/;
+const NOT_PROSE = /^\s*([-*+]\s|\d+\.\s|@|```|\||#|<|\{|\}|\[|-{2,}|!|eslint-|shellcheck\s)|^ {2,}\S/;
 /** What never carries on a sentence from the line before: a blank line, a list item, a tag, a fence or an indented sample. */
 const BREAKS = /^\s*([-*+]\s|\d+\.\s|@|```|$)|^ {2,}\S/;
 
@@ -148,7 +148,7 @@ function sentenceEnds(text: string): number {
 }
 
 /** Not read for sentences: a table, a heading, markup, a tag, a fence, a lint directive, a shebang, a section marker (`--- X ---`), code (`{`, `}`). */
-const NOT_SENTENCES = /^\s*(\||#|<|@|```|eslint-|!|\{|\}|-{2,}\s)/;
+const NOT_SENTENCES = /^\s*(\||#|<|@|```|eslint-|shellcheck\s|!|\{|\}|-{2,}\s)/;
 /** An indented sample in a comment; in markdown an indented line goes on a list item, so it is read. */
 const SAMPLE = /^ {2,}\S/;
 
