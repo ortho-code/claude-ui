@@ -8,7 +8,7 @@ import { findTranscript } from '../sessions/sessions';
 import { summarizeFile } from '../sessions/summary';
 
 /**
- * AN ARTIFACT'S PAGE IN THE EDITOR, served from the folder of the file it was published from, under an address scheme only the app's windows load (decision 0301).
+ * AN ARTIFACT'S PAGE IN THE EDITOR, served from the folder of the file it was published from, under an address scheme only the app's windows load (decision 0302).
  * The window asks for a frame by session and url, and gets one only for an artifact that session's transcript records publishing; the frame's address names a random token rather than the folder, so a page can reach the files of its own folder and below, and nothing else on disk.
  * Every response carries the page's own content security policy: scripts from the hosts claude.ai lets an artifact load them from, stylesheets and fonts from Google Fonts, and nothing sent anywhere else.
  */
