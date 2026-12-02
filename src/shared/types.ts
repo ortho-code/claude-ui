@@ -564,7 +564,7 @@ export interface UiState {
 import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData, PanelLink, PanelRunEvent, PanelRunRequest, PanelShells, PanelState, PathBase, PathCheck, PathKind, WorkingTree } from './panels';
 import type { FolderName } from './helpers/folders';
 import type { FileRef } from './editor/refs';
-import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, PathCheckout, SessionFileDiff } from './diff/types';
+import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, PathCheckout, SessionFileDiff, TouchedFile } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { ViewChange, ViewDef } from './views/view';
 import type { LogLevel } from './helpers/log';
@@ -864,6 +864,8 @@ export interface ClaudeUiApi {
   resolvePaths(dir: string, candidates: string[]): Promise<(string | null)[]>;
   /** The checkout the absolute path `file` is in; null for a path no repository holds, or one its repository ignores. */
   pathCheckout(file: string): Promise<PathCheckout | null>;
+  /** Every file session `session`'s file tools, its subagents' included, read or changed with a call that succeeded; none for a session with no transcript (src/main/sessions/touched.ts). */
+  sessionTouched(session: string): Promise<TouchedFile[]>;
   /** The commits between the commit a summary named and `HEAD`, newest first. */
   diffCommits(dir: string, against: string): Promise<DiffCommit[]>;
   /** Every local and remote branch that is no symbolic ref, the one `dir` has out included, which the base of Since branched can be set to. */

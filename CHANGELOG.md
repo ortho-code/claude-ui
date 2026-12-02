@@ -8,6 +8,11 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 
 ## Unreleased
 
+### Added
+
+- The Explorer can list This session: every file the session read or changed with claude's file tools, also outside the project, grouped by the checkouts it shows, the scratchpad and other folders.
+  A file changed through a shell command is not listed.
+
 ## 0.5.0 — 2026-11-30
 
 ### Added

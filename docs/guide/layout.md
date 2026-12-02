@@ -222,6 +222,13 @@ A press on a file opens its diff in the [Editor](#the-editor), and the list mark
 The list reads again when a switch of tab or project moves where it looks, within a minute of a file in the checkout changing, and when the session on show starts or finishes a turn.
 Untracked files past the first 500 are counted under the list rather than listed.
 
+The menu at the start of the row over the list, **Changed ▾** or **This session ▾**, picks what it lists, and is kept for the panel.
+**This session** lists every file the session on show, its subagents included, read or changed with claude's file tools, inside the project or outside it: under each checkout, then under **Scratchpad**, the session's own scratchpad folder, then under each other folder by its path.
+A changed file shows `A` when the session created it, `M` when it was there already, and `D` once it is no longer on disk; a file only read shows no letter, greyed, with "read" at its end, and **Files only read** in that menu, ticked while they are listed, leaves them out or lists them again.
+The panel's count is the files the session changed.
+A press on a file opens it in the Editor as a file named in the history opens: a file of a checkout compared as that checkout already is, any other file with its changes since the session first changed it.
+A file changed through a shell command, such as one written by a script, is not listed, as the top of the menu says.
+
 ## The Editor
 
 Files open in the Editor, as a drawer over the terminal area, the one the history opens in: claude stays in view beside it, dimmed, and Esc, a click on claude, or closing the last file, closes it.

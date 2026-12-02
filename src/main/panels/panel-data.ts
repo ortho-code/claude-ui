@@ -6,7 +6,7 @@ import { writeFileAtomic } from '../files/atomic';
 import { errorText, fsFailure, log } from '../logs/log';
 import { inTurn } from '../files/queue';
 import { ID_PATTERN, soundShells, withLink, type PanelData, type PanelLink, type PanelShells } from '../../shared/panels';
-import { soundDiffPicks } from '../../shared/diff/picks';
+import { soundDiffPicks, withRootQuestion } from '../../shared/diff/picks';
 import type { DiffPicks } from '../../shared/diff/types';
 
 /**
@@ -37,8 +37,7 @@ function soundLink(value: unknown): value is PanelLink {
 async function withoutGoneCheckouts(picks: DiffPicks): Promise<DiffPicks> {
   const roots = Object.entries(picks.roots ?? {});
   const here = await Promise.all(roots.map(([root]) => fs.stat(root).then((stat) => stat.isDirectory(), () => false)));
-  const kept = roots.filter((_, at) => here[at]);
-  return kept.length ? { question: picks.question, roots: Object.fromEntries(kept) } : { question: picks.question };
+  return roots.filter((_, at) => !here[at]).reduce((kept, [root]) => withRootQuestion(kept, root, null), picks);
 }
 
 /** A file the app will not overwrite, kept beside itself under a name that says why, so nothing is lost to a bad read. */

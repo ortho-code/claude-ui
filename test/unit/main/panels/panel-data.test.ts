@@ -156,6 +156,12 @@ describe('an Explorer’s picks', () => {
     expect((await readPanelData('roots')).diff).toEqual({ question: 'since', roots: { [panelDataDir]: 'uncommitted' } });
   });
 
+  it('keeps the scope and the hiding of files only read when it forgets a gone checkout’s question', async () => {
+    const gone = path.join(panelDataDir, 'removed-worktree');
+    await keepDiffPicks('scoped', { question: 'since', roots: { [gone]: 'unpushed' }, scope: 'session', readHidden: true });
+    expect((await readPanelData('scoped')).diff).toEqual({ question: 'since', scope: 'session', readHidden: true });
+  });
+
   it('drops picks in the file that are not sound, saying so', async () => {
     await fs.mkdir(panelDataDir, { recursive: true });
     await fs.writeFile(file('odd'), JSON.stringify({ version: 1, sessions: {}, lastGroup: {}, diff: { question: 'nope' } }));

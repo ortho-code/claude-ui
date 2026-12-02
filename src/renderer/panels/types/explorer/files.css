@@ -91,8 +91,10 @@
   padding-left: 0;
 }
 
-/* A root its section marks quiet, such as one holding others' changes, reads quieter than the session's own. */
-.explorer-root.quiet .card-title {
+/* A root or a file marked quiet, such as a root holding others' changes or a file the session only read, reads quieter than the rest. */
+.explorer-root.quiet .card-title,
+.explorer-file.quiet .card-title,
+.explorer-file.quiet .list-trail {
   color: var(--muted);
 }
 

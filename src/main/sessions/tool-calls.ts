@@ -38,11 +38,11 @@ export function fileOfCall(name: string, input: unknown): string | null {
   return typeof file === 'string' && path.isAbsolute(file) ? file : null;
 }
 
-/** An assistant record's calls that change a file, each by its call's id and the absolute path it changes. */
-export function fileChangeCalls(event: Record<string, unknown>): { id: string; file: string }[] {
+/** An assistant record's calls that read or change one file, each by its call's id, the absolute path it names, and whether it changes that file. */
+export function fileToolCalls(event: Record<string, unknown>): { id: string; file: string; change: boolean }[] {
   return toolCalls(event).flatMap(({ id, name, input }) => {
-    const file = FILE_TOOLS.has(name) ? fileOfCall(name, input) : null;
-    return file && id ? [{ id, file }] : [];
+    const file = fileOfCall(name, input);
+    return file && id ? [{ id, file, change: FILE_TOOLS.has(name) }] : [];
   });
 }
 

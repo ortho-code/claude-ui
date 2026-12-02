@@ -18,7 +18,14 @@ export interface DiffPicks {
   question: DiffQuestion;
   /** A question a checkout is set to on its own, by the checkout's root; a checkout not in it answers `question`, and the key is left out while none is set. */
   roots?: Record<string, DiffQuestion>;
+  /** What it lists; the key is left out for Changed. */
+  scope?: 'session';
+  /** This session leaves out the files the session only read; the key is left out while it lists them. */
+  readHidden?: true;
 }
+
+/** What the Explorer lists: what git says changed in its checkouts, or what the session on show read or changed. */
+export type ExplorerScope = 'changed' | 'session';
 
 export const DEFAULT_DIFF_PICKS: DiffPicks = { question: 'since' };
 
@@ -127,6 +134,17 @@ export interface FileDiff {
  * Where a session's changes to a file start: from nothing, since the session created it; from the text it had then, which Claude Code recorded; `unknown` where it did not record that text, so there is nothing to compare with; `unwritten` for a file the session never changed.
  */
 export type SessionStart = 'created' | 'recorded' | 'unknown' | 'unwritten';
+
+/** A file a session's file tools read or changed, as its transcript records them; a change made through a shell command is not recorded. */
+export interface TouchedFile {
+  /** Absolute. */
+  path: string;
+  /** Whether the session's first change that succeeded created the file or found it there; null for a file it only read. */
+  wrote: 'created' | 'edited' | null;
+  read: boolean;
+  /** No longer a file on disk. */
+  gone: boolean;
+}
 
 /** A file's changes since a session first changed it, with where they start; no hunks for `unknown` and `unwritten`, nor for a file that is `gone`. */
 export interface SessionFileDiff extends FileDiff {

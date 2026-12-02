@@ -1,5 +1,5 @@
-import { DEFAULT_DIFF_PICKS, type DiffFile, type DiffPicks, type DiffQuestion, type DiffSummary } from '../../../../shared/diff/types';
-import { questionOf, setOnTheirOwn, withRootQuestion } from '../../../../shared/diff/picks';
+import { DEFAULT_DIFF_PICKS, type DiffFile, type DiffPicks, type DiffQuestion, type DiffSummary, type ExplorerScope, type TouchedFile } from '../../../../shared/diff/types';
+import { questionOf, scopeOf, setOnTheirOwn, withQuestion, withReadHidden, withRootQuestion, withScope } from '../../../../shared/diff/picks';
 import type { SessionSummary } from '../../../../shared/types';
 import { store } from '../../../state/app';
 import { sessionById } from '../../../state/views';
@@ -15,6 +15,8 @@ import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
 import { FileList, type FilesView, type Placed } from './files';
 import { ChangedRows } from './changed-rows';
+import { joined, SessionScope, SHELL_WRITES } from './session-scope';
+import { openPath } from '../../open-path';
 import { PathLine } from './path-line';
 import { explorerRoots, type ExplorerRoot, type NestedRepository } from './roots';
 import { QUESTION_NAMES, rootMenu } from './questions';
@@ -23,8 +25,9 @@ import { pickBase } from './base-picker';
 import './panel.css';
 
 /**
- * The Explorer: the files that changed in the checkouts it shows, as a flat list or a tree, each checkout for one of three questions: the panel's, or one it is set to on its own.
- * A press on a file opens its diff in the Editor, a preview there unless it was a double click, with the list's order to step through; the row of the file the Editor shows is marked.
+ * The Explorer, as a flat list or a tree: under Changed the files that changed in the checkouts it shows, each checkout for one of three questions, the panel's or one it is set to on its own; under This session the files the session on show read or changed with claude's file tools (`SessionScope`).
+ * A press on a file of Changed opens its diff in the Editor, a preview there unless it was a double click, with the list's order to step through; one of This session opens as a path the session names does (`openPath`); the row of the file the Editor shows is marked.
+ * Each scope has a list of its own, so its folds stay as they were left when the other is shown.
  *
  * WHEN IT READS, through the gate every panel that runs something goes through (`RunGate`): on first being shown, on Refresh, on a context change once it has read, shown or not, and when the session on show ends a turn, so the list catches up while you work beside it.
  * It reads through the window's one set of checkout reads (`checkoutReads`), and follows each checkout git answered for there, for that checkout's question: the checkout's working tree changing, or another reader's read of the same checkout and question, redraws it too, unasked.
@@ -58,10 +61,18 @@ const NOTHING_MIXED = 'Nothing changed for the questions picked.';
 export class ExplorerPanel extends Driven implements MountedPanel {
   readonly el = element('div', 'panel-body explorer-panel');
   private readonly note = element('p', 'pane-placeholder explorer-note');
-  private readonly files = new FileList(
-    (file, keep) => this.pickFile(file, keep),
-    () => optionsOf(this.slot.entry).folders === 'combined',
-  );
+  private readonly lists: Record<ExplorerScope, FileList> = {
+    changed: new FileList(
+      (file, keep) => this.pickFile(file, keep),
+      () => optionsOf(this.slot.entry).folders === 'combined',
+    ),
+    session: new FileList(
+      (file, keep) => void openPath(joined(file.root, file.path), keep),
+      () => optionsOf(this.slot.entry).folders === 'combined',
+    ),
+  };
+  /** What the session on show read and changed, as This session lists it. */
+  private readonly session = new SessionScope();
   private readonly changed = new ChangedRows({
     answers: (root) => questionOf(this.picks, root),
     own: (root) => this.picks.roots?.[root] ?? null,
@@ -72,7 +83,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   });
   private readonly toolbar: Toolbar;
   /** Where the topmost row in view sits, over the list. */
-  private readonly path = new PathLine((root, folders) => this.files.scrollToPlace(root, folders));
+  private readonly path = new PathLine((root, folders) => this.list().scrollToPlace(root, folders));
   private readonly gate: RunGate;
   private readonly stopWatchingSessions: () => void;
   private readonly stopWatchingEditor: () => void;
@@ -85,6 +96,8 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private reads = new Map<string, ChangesRead>();
   /** The question each root's latest read answers, by its path, which a file opened from it carries until the next read lands. */
   private readFor = new Map<string, DiffQuestion>();
+  /** Why main could not say what the session on show touched; null otherwise. */
+  private sessionFailure: string | null = null;
   /** Why git refused the folder the panel looks in, as git said it, where nothing inside it is a repository either; null otherwise. */
   private failure: string | null = null;
   /** Whether the panel passed its last check; null until the first has answered. */
@@ -113,31 +126,24 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       (question) => this.pickQuestion(question),
       () => this.jumps(),
       {
-        all: () => this.files.allFolded(),
-        any: () => this.files.hasRoots(),
-        toggle: () => this.files.foldAll(!this.files.allFolded()),
+        all: () => this.list().allFolded(),
+        any: () => this.list().hasRoots(),
+        toggle: () => this.list().foldAll(!this.list().allFolded()),
       },
       () => this.changeBase(this.toolbarSummary()),
+      {
+        current: () => scopeOf(this.picks),
+        pick: (scope) => this.pickScope(scope),
+        readShown: () => this.picks.readHidden !== true,
+        toggleRead: () => this.keepPicks(withReadHidden(this.picks, this.picks.readHidden !== true), false),
+      },
     );
-    this.files.onDraw = () => {
-      this.toolbar.drawFolds();
-      this.placePath();
-    };
-    // Once a frame at most, however fast the list scrolls.
-    let queued = false;
-    this.files.el.addEventListener('scroll', () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        this.placePath();
-      });
-    });
-    // A list drawn while the panel was out of sight measured nothing, and a narrower or wider one fits its path differently.
-    new ResizeObserver(() => this.placePath()).observe(this.files.el);
-    this.el.append(this.toolbar.el, this.path.el, this.files.el, this.note);
+    for (const list of Object.values(this.lists)) this.wireList(list);
+    this.el.append(this.toolbar.el, this.path.el, this.lists.changed.el, this.lists.session.el, this.note);
+    this.lists.session.el.hidden = true;
     this.gate = new RunGate(
-      () => runKey(optionsOf(this.slot.entry).cwd, resolveContext(this.host.where())),
+      // This session lists the session on show's files, so a switch of session is a change of context there even where the folder stays the same.
+      () => `${runKey(optionsOf(this.slot.entry).cwd, resolveContext(this.host.where()))}${scopeOf(this.picks) === 'session' ? `\n${this.host.where().tab?.id ?? ''}` : ''}`,
       (number) => void this.read(number),
     );
     this.driver = new GateDriver(this.gate, { check: () => this.check(), runnable: () => this.runnable });
@@ -159,20 +165,63 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     if (this.settleTimer !== null) clearTimeout(this.settleTimer);
   }
 
-  /** The questions kept for this panel, once its data has been read; a list read before then with other questions is read again. */
+  /** Keep the path over the list and the collapse-all up with `list` as it draws and scrolls. */
+  private wireList(list: FileList): void {
+    list.onDraw = () => {
+      this.toolbar.drawFolds();
+      this.placePath();
+    };
+    // Once a frame at most, however fast the list scrolls.
+    let queued = false;
+    list.el.addEventListener('scroll', () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        this.placePath();
+      });
+    });
+    // A list drawn while the panel was out of sight measured nothing, and a narrower or wider one fits its path differently.
+    new ResizeObserver(() => this.placePath()).observe(list.el);
+  }
+
+  /** The list of the scope on show. */
+  private list(): FileList {
+    return this.lists[scopeOf(this.picks)];
+  }
+
+  /** The picks kept for this panel, once its data has been read; a list read before then with another scope, or other questions, is read again. */
   private async loadPicks(): Promise<void> {
     const kept = (await window.claudeUi.getPanelData(this.slot.key)).diff;
     if (this.disposed || !kept) return;
     const asked = this.picks;
     this.picks = kept;
     this.toolbar.draw();
-    if (this.roots.length && this.roots.some((root) => questionOf(kept, root.path) !== questionOf(asked, root.path))) this.gate.refresh();
+    this.showList();
+    if (scopeOf(kept) !== scopeOf(asked) || (this.roots.length && this.roots.some((root) => questionOf(kept, root.path) !== questionOf(asked, root.path)))) this.gate.refresh();
   }
 
   /** The toolbar's pick: every checkout answers `question`, those set on their own included. */
   private pickQuestion(question: DiffQuestion): void {
     if (question === this.picks.question && !this.picks.roots) return;
-    this.keepPicks({ question });
+    this.keepPicks(withQuestion(this.picks, question));
+  }
+
+  /** The scope menu's pick: list `scope`, read for it at once. */
+  private pickScope(scope: ExplorerScope): void {
+    if (scope === scopeOf(this.picks)) return;
+    this.keepPicks(withScope(this.picks, scope), false);
+    this.showList();
+    // What the list held when last shown may be another session's, or old: it waits empty for the read.
+    this.list().draw([], this.view(), null);
+    this.host.setCount(null);
+    this.say(scope === 'session' ? 'Reading what this session did…' : 'Counting the changed files…');
+    this.gate.refresh();
+  }
+
+  /** Show the list of the scope picked, and only that one. */
+  private showList(): void {
+    for (const [scope, list] of Object.entries(this.lists)) list.el.hidden = scope !== scopeOf(this.picks);
   }
 
   /** A checkout's own pick: `question` for the checkout at `root` alone, or the panel's again for null. */
@@ -181,11 +230,13 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.keepPicks(withRootQuestion(this.picks, root, question));
   }
 
-  private keepPicks(picks: DiffPicks): void {
+  /** Keep `picks`, and read again for them, or with `read` false only draw again, for a pick that asks nothing new of main. */
+  private keepPicks(picks: DiffPicks, read = true): void {
     this.picks = picks;
     void window.claudeUi.setDiffPicks(this.slot.key, picks);
     this.toolbar.draw();
-    this.gate.refresh();
+    if (read) this.gate.refresh();
+    else this.draw(this.failure);
   }
 
   /** Pick the base of the checkout `summary` was read from; once one is kept or cleared, every checkout followed in the window is read again, since a project's base reaches every checkout of its repository and the working trees did not change. */
@@ -211,7 +262,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** Open the file pressed in the Editor, with the list's order, across its roots, to step through. */
   private pickFile(pressed: Placed, keep: boolean): void {
-    const steps = this.files.order().flatMap((placed) => this.stepOf(placed) ?? []);
+    const steps = this.lists.changed.order().flatMap((placed) => this.stepOf(placed) ?? []);
     const step = this.stepOf(pressed);
     if (!step) return;
     openInEditor({ kind: 'checkout', root: step.root, file: step.file, diff: { question: step.question, against: step.against }, files: steps }, keep);
@@ -226,32 +277,35 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     return file ? { root: placed.root, question, against: read.summary.against, file } : null;
   }
 
-  /** The file of a checkout the Editor shows for the tab on show, by its root and path. */
+  /** The file the Editor shows for the tab on show, as the list on show places it: under Changed a checkout's file, by its root and path; under This session any file it lists. */
   private picked(): Placed | null {
     const shown = shownTab(editorTabsOnShow())?.ref;
-    return shown?.kind === 'checkout' ? { root: shown.root, path: shown.file.path } : null;
+    if (scopeOf(this.picks) === 'changed') return shown?.kind === 'checkout' ? { root: shown.root, path: shown.file.path } : null;
+    const file = shown?.kind === 'checkout' ? joined(shown.root, shown.file.path) : shown?.kind === 'session' ? shown.path : null;
+    return file === null ? null : this.session.placed(file);
   }
 
   /** The Editor's tabs changed: mark the row it shows. */
   private editorMoved(): void {
-    if (this.roots.length) this.drawRows();
+    if (this.roots.length || this.session.any()) this.drawRows();
   }
 
-  /** Where the toolbar's jump goes: each root, with how many files changed there, the main checkout the session changed nothing in muted, as a project heading's ungrouped sessions are. */
+  /** Where the toolbar's jump goes: each root, with how many files it lists, under Changed the main checkout the session changed nothing in muted, as a project heading's ungrouped sessions are. */
   private jumps(): MenuItem[] {
+    if (scopeOf(this.picks) === 'session') return this.session.jumps((path) => this.lists.session.reveal(path));
     return this.roots.map((root) => ({
       label: root.name,
       count: filesOf(this.reads.get(root.path)).length,
       muted: root.reason === 'shared',
-      onSelect: () => this.files.reveal(root.path),
+      onSelect: () => this.lists.changed.reveal(root.path),
     }));
   }
 
   /** Say over the list where its topmost row in view sits. */
   private placePath(): void {
-    const top = this.files.topPlace();
-    const root = top ? this.roots.find((each) => each.path === top.root) : undefined;
-    this.path.draw(top && root ? { root: root.path, name: root.name, folders: top.folders } : null);
+    const top = this.list().topPlace();
+    const name = !top ? undefined : scopeOf(this.picks) === 'session' ? this.session.nameOf(top.root) : this.roots.find((each) => each.path === top.root)?.name;
+    this.path.draw(top && name !== undefined ? { root: top.root, name, folders: top.folders } : null);
   }
 
   /** The session whose checkouts are roots: the one on show, unless the panel has a folder of its own. */
@@ -285,6 +339,9 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       return;
     }
     this.host.setBusy(true);
+    // This session groups its files under the roots Changed reads, so it reads them too.
+    const session = this.host.where().tab?.id ?? '';
+    const touched = scopeOf(picks) === 'session' ? SessionScope.read(session).catch((error: unknown) => (error instanceof Error ? error.message : String(error))) : null;
     const ask = (path: string): Promise<ChangesRead> => checkoutReads.read(path, questionOf(picks, path));
     // The folder's checkout as git last named it, so a checkout set on its own is asked its own question at once.
     const named = this.answered?.dir === checked.dir ? this.answered.root : checked.dir;
@@ -299,13 +356,15 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     const roots = explorerRoots(firstRoot, checked.dir, this.rootsSession(), nested);
     const rest = roots.filter((root) => !reads.has(root.path));
     const restReads = await Promise.all(rest.map((root) => ask(root.path)));
+    const found = await touched;
     if (this.disposed || !this.gate.isLatest(number)) return;
-    // The kept picks came in while this read was under way, asking some root another question: read again for them rather than draw answers to the old ones.
-    if (roots.some((root) => questionOf(this.picks, root.path) !== questionOf(picks, root.path))) {
+    // The kept picks came in while this read was under way, asking some root another question or listing the other scope: read again for them rather than draw answers to the old ones.
+    if (scopeOf(this.picks) !== scopeOf(picks) || roots.some((root) => questionOf(this.picks, root.path) !== questionOf(picks, root.path))) {
       this.gate.refresh();
       return;
     }
     this.host.setBusy(false);
+    if (found !== null) this.keepTouched(session, found);
     rest.forEach((root, at) => reads.set(root.path, restReads[at]!));
     this.roots = roots;
     this.reads = reads;
@@ -318,6 +377,12 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     // Git's refusal is the panel's to say only where nothing inside the folder is a repository either.
     this.draw(first.kind === 'failed' && !roots.length ? first.error : null);
     this.gate.ended(number);
+  }
+
+  /** Keep what main found session `session` touched, or why it could not say. */
+  private keepTouched(session: string, found: TouchedFile[] | string): void {
+    this.sessionFailure = typeof found === 'string' ? found : null;
+    this.session.keep(session, typeof found === 'string' ? [] : found);
   }
 
   /** Let go of every root no longer among the roots or asked another question than it is followed for, and, with `start`, follow each root not yet followed, for its question. */
@@ -359,8 +424,9 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.reads.clear();
     this.summary = null;
     this.dir = null;
+    this.session.keep('', []);
     this.toolbar.draw();
-    this.files.draw([], this.view(), null);
+    for (const list of Object.values(this.lists)) list.draw([], this.view(), null);
     this.host.setCount(null);
     this.say(NO_CONTEXT);
   }
@@ -368,8 +434,10 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private draw(failure: string | null): void {
     this.failure = failure;
     this.toolbar.draw();
-    this.host.setStatus(failure ? 'fail' : null);
-    this.host.setCount(this.roots.length ? this.listed() : null);
+    const session = scopeOf(this.picks) === 'session';
+    this.host.setStatus((session ? this.sessionFailure : failure) ? 'fail' : null);
+    // This session counts what the session changed, not what it only read.
+    this.host.setCount(session ? this.session.changed() : this.roots.length ? this.listed() : null);
     this.drawRows();
   }
 
@@ -378,10 +446,14 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     return this.roots.filter((root) => !root.folded).reduce((sum, root) => sum + filesOf(this.reads.get(root.path)).length, 0);
   }
 
-  /** The rows, the one the Editor shows marked, and what the list says under them. */
+  /** The rows of the scope on show, the one the Editor shows marked, and what the list says under them. */
   private drawRows(): void {
+    if (scopeOf(this.picks) === 'session') {
+      this.drawSessionRows();
+      return;
+    }
     const files = this.summary?.files ?? [];
-    this.files.draw(this.changed.sections(this.roots.map((root) => ({ root, read: this.reads.get(root.path) }))), this.view(), this.picked());
+    this.lists.changed.draw(this.changed.sections(this.roots.map((root) => ({ root, read: this.reads.get(root.path) }))), this.view(), this.picked());
     const failure = this.failure;
     // The note speaks of the checkout the panel looks in, so of the question that one answers.
     const question = this.dir === null ? this.picks.question : questionOf(this.picks, this.dir);
@@ -390,6 +462,18 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     else if (question === 'since' && !this.summary.base) this.say(`No base to measure from: neither upstream nor origin has a default branch, or a develop, main or master branch, here. ${QUESTION_NAMES.unpushed} and ${QUESTION_NAMES.uncommitted} still work.`);
     else if (!files.length && this.listed() === 0) this.say(this.panelQuestion() === 'mixed' ? NOTHING_MIXED : NOTHING[question](this.summary));
     else this.say(this.summary.untrackedLeftOut ? `And ${this.summary.untrackedLeftOut} more untracked files, not listed.` : '');
+  }
+
+  /** This session's rows, grouped under the roots Changed reads, or why it lists nothing and what it never lists. */
+  private drawSessionRows(): void {
+    const readHidden = this.picks.readHidden === true;
+    this.session.arrange(this.roots, readHidden);
+    this.lists.session.draw(this.session.sections(), this.view(), this.picked());
+    if (this.sessionFailure) this.say(`Could not read what this session did: ${this.sessionFailure.replace(/\.$/, '')}.`);
+    else if (!this.session.any()) this.say(`No file read or changed with claude's file tools yet. ${SHELL_WRITES}`);
+    else if (readHidden && this.session.changed() === 0) this.say(`No file changed with claude's file tools yet, and the files only read are hidden. ${SHELL_WRITES}`);
+    // With files listed, the scope's menu says what is never listed, rather than a line under every list.
+    else this.say('');
   }
 
   private view(): FilesView {

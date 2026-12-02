@@ -1,7 +1,7 @@
 import { PROJECT, session } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
 import { tab } from '../../../support/window';
-import { bootDiff, editor, file, fileDiff, picksData, position, rootRows, rows, summary } from './explorer';
+import { bootDiff, editor, file, fileDiff, picksData, position, rootRows, rows, shownList, summary } from './explorer';
 
 // The Explorer shows one tree over the session's checkouts: the one it works in first, then the others it changed files in, then the repository's main checkout, folded, when it changed nothing there; each a row with its branch where that is not the folder's name and its count, its files inside an index line, and a jump to each.
 
@@ -78,7 +78,7 @@ test('a root’s branch follows its name only where it is not the folder’s own
 
 test('a root’s files sit inside an index line, right under its row', async ({ app, page }) => {
   await bootDiff(app, { since: main }, inWorktrees);
-  const blocks = page.locator('.explorer-files > .members-rail');
+  const blocks = shownList(page).locator('> .members-rail');
   await expect(blocks).toHaveCount(2);
   await expect(blocks.nth(1).locator('.list-row')).toHaveText(['Msrc/b.ts+1', 'Msrc/c.ts+1']);
   expect(await blocks.nth(1).evaluate((block) => block.previousElementSibling?.querySelector('.card-title')?.textContent)).toBe('old');
@@ -116,7 +116,7 @@ test('a long branch gives way before the root’s name does', async ({ app, page
 test('with nothing to list, the roots stay whole above the note that says so', async ({ app, page }) => {
   await bootDiff(app, { since: summary({ files: [file('src/a.ts')] }), uncommitted: summary({ files: [] }) }, { data: picksData({ question: 'uncommitted' }) });
   await expect(page.locator('.explorer-note')).toHaveText('Nothing uncommitted.');
-  const list = page.locator('.explorer-files');
+  const list = shownList(page);
   expect(await list.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   expect((await rootRows(page).first().boundingBox())!.height).toBeGreaterThan(18);
 });

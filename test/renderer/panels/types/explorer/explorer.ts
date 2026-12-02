@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { DEFAULT_DIFF_PICKS, type DiffFile, type DiffPicks, type DiffQuestion, type DiffRow, type DiffSummary, type FileDiff, type SessionFileDiff, type SessionStart } from '../../../../../src/shared/diff/types';
+import { DEFAULT_DIFF_PICKS, type DiffFile, type DiffPicks, type DiffQuestion, type DiffRow, type DiffSummary, type FileDiff, type SessionFileDiff, type SessionStart, type TouchedFile } from '../../../../../src/shared/diff/types';
 import type { LayoutReport, PanelData } from '../../../../../src/shared/panels';
 import type { EditorUi, Exchange, HistoryUi, SessionSummary } from '../../../../../src/shared/types';
 import { defaultUi } from '../../../../../src/shared/config/defaults';
@@ -50,12 +50,12 @@ export const picksData = (picks: Partial<DiffPicks>): PanelData => ({ sessions: 
 
 /**
  * Boot with the project's session on show, the Editor and the Explorer beside it, and main answering each question from `diffs`.
- * `data` is what the Explorer's own file keeps and `editor` what the window keeps of the Editor (docked, how it draws a diff), `tree` the project's working tree's fingerprint, `files` each file's diff by path, `width` the docked Editor's, null to leave it out of the file, `editorOff` the Editor panel switched off, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `historyUi` what the window keeps of the history (docked, its width), `as` what the session on show has otherwise than the fixture's, `checkouts` the other checkouts main answers for, each with its questions' answers, its files' diffs and its working tree's fingerprint, `nested` the repositories main finds inside a folder, by the folder, `explorerOptions` the Explorer entry's options, `bases` the branches main offers as a base, what each counts, which repository each checkout is in and what is kept, `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `diskFiles` the files on disk a path a terminal prints resolves to, and `together` the Explorer and the docked Editor as two panels of one group, the Explorer on show.
+ * `data` is what the Explorer's own file keeps and `editor` what the window keeps of the Editor (docked, how it draws a diff), `tree` the project's working tree's fingerprint, `files` each file's diff by path, `width` the docked Editor's, null to leave it out of the file, `editorOff` the Editor panel switched off, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `historyUi` what the window keeps of the history (docked, its width), `as` what the session on show has otherwise than the fixture's, `checkouts` the other checkouts main answers for, each with its questions' answers, its files' diffs and its working tree's fingerprint, `nested` the repositories main finds inside a folder, by the folder, `explorerOptions` the Explorer entry's options, `bases` the branches main offers as a base, what each counts, which repository each checkout is in and what is kept, `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `touched` the files main reads the session on show's file tools read or changed, `alsoTouched` those of the second session, `diskFiles` the files on disk a path a terminal prints resolves to, and `together` the Explorer and the docked Editor as two panels of one group, the Explorer on show.
  */
 export async function bootDiff(
   app: App,
   diffs: Partial<Record<DiffQuestion, DiffSummary>>,
-  options: { data?: PanelData; editor?: Partial<EditorUi>; width?: string | null; editorOff?: boolean; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; historyUi?: Partial<HistoryUi>; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; diskFiles?: string[]; together?: boolean } = {},
+  options: { data?: PanelData; editor?: Partial<EditorUi>; width?: string | null; editorOff?: boolean; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; historyUi?: Partial<HistoryUi>; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; together?: boolean } = {},
 ): Promise<void> {
   const also = options.also ? [options.also] : [];
   const shown = { ...here, ...options.as };
@@ -71,6 +71,7 @@ export async function bootDiff(
     panelData: options.data ? { changes: options.data } : {},
     nested: options.nested ?? {},
     sessionFiles: { [shown.id]: options.sessionFiles ?? {} },
+    touched: { [shown.id]: options.touched ?? [], ...Object.fromEntries(also.map((each) => [each.id, options.alsoTouched ?? []])) },
     diskFiles: options.diskFiles ?? [],
     bases: { candidates: {}, counts: {}, repoOf: {}, kept: {}, gone: [], ...options.bases },
     uiState: { ...defaultUi(), editor: { ...defaultUi().editor, ...options.editor }, history: { ...defaultUi().history, ...options.historyUi } },
@@ -126,10 +127,21 @@ export const diffToggle = (page: Page, label: 'Hide whitespace' | 'Changes only'
 export const editorTabs = (page: Page): Locator => page.locator('.editor-view .panel-tabs .tab');
 
 export const panel = (page: Page): Locator => page.locator('.explorer-panel');
+/** The list of the scope on show; the other scope's waits hidden. */
+export const shownList = (page: Page): Locator => panel(page).locator('.explorer-files:not([hidden])');
 /** The rows under the roots: the folders and the files, each root's row left out. */
-export const rows = (page: Page): Locator => panel(page).locator('.list-row:not(.explorer-root)');
+export const rows = (page: Page): Locator => shownList(page).locator('.list-row:not(.explorer-root)');
 /** Each root's row, heading its section. */
-export const rootRows = (page: Page): Locator => panel(page).locator('.list-row.explorer-root');
+export const rootRows = (page: Page): Locator => shownList(page).locator('.list-row.explorer-root');
 export const note = (page: Page): Locator => panel(page).locator('.explorer-note');
 export const questionButton = (page: Page): Locator => panel(page).locator('.diff-question');
 export const menuRows = (page: Page): Locator => page.locator('.kebab-menu button.menu-row');
+/** The button over the list naming what it lists, which opens the scope's menu. */
+export const scopeButton = (page: Page): Locator => panel(page).locator('.explorer-scope');
+/** Pick `label` from the scope's menu: a scope, or Files only read, which shows or leaves out the files This session only read. */
+export async function pickFromScope(page: Page, label: 'Changed' | 'This session' | 'Files only read'): Promise<void> {
+  await scopeButton(page).click();
+  await menuRows(page).filter({ hasText: label }).click();
+}
+/** A file the session on show touched, changed in place and on disk unless a check says otherwise. */
+export const touched = (path: string, over: Partial<TouchedFile> = {}): TouchedFile => ({ path, wrote: 'edited', read: false, gone: false, ...over });

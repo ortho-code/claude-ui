@@ -28,6 +28,8 @@ export interface ListedFile {
   tone: Tone;
   trail: () => Node[];
   tooltip: string;
+  /** Its row reads quieter than the others'. */
+  quiet?: boolean;
 }
 
 /** A root as the list draws it: its row, and its files under it. */
@@ -288,6 +290,7 @@ export class FileList {
     placeRow(row.card, rootPath, parentOf(file.path), null);
     const picked = this.drawn.picked?.root === rootPath && this.drawn.picked.path === file.path;
     row.card.classList.toggle('picked', picked);
+    row.card.classList.toggle('quiet', file.quiet === true);
     row.card.setAttribute('aria-current', String(picked));
     row.card.style.setProperty('--depth', String(depth));
     row.lead.className = `list-lead tone-${file.tone}`;

@@ -3,7 +3,7 @@ import type { FolderName } from '../../../src/shared/helpers/folders';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../../src/shared/status/needs-you';
 import type { LayoutReport, LocalLayoutRead, NodeState, PanelData } from '../../../src/shared/panels';
 import type { Found } from '../../../src/shared/helpers/path-check';
-import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, SessionFileDiff } from '../../../src/shared/diff/types';
+import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, SessionFileDiff, TouchedFile } from '../../../src/shared/diff/types';
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { ClaudeUiApi, ClosedHow, DetachedFile, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, PrSeen, PrStatus, RunningElsewhere, ScheduledTask, SessionPr, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
@@ -112,6 +112,8 @@ export interface BridgeFixture {
   nested: Record<string, string[]>;
   /** What main reads of a file's changes since a session first changed it, by session id and then absolute path; a file left out is one the session never changed. */
   sessionFiles: Record<string, Record<string, SessionFileDiff>>;
+  /** The files main reads a session's file tools read or changed, by session id; a session left out touched none. */
+  touched: Record<string, TouchedFile[]>;
   /** What main says a file's own window was opened to show; null in the main window, which main names no file for. */
   detached: DetachedFile | null;
   /** The files on disk main resolves a path a terminal prints to, by absolute path; any other path names no file. */
@@ -258,6 +260,7 @@ export function defaultFixture(): BridgeFixture {
     fileDiffs: {},
     nested: {},
     sessionFiles: {},
+    touched: {},
     detached: null,
     diskFiles: [],
     bases: { candidates: {}, counts: {}, repoOf: {}, kept: {}, gone: [] },
