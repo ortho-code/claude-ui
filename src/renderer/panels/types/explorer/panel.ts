@@ -1,4 +1,4 @@
-import type { DiffFile, DiffPicks, DiffQuestion, DiffSummary, ExplorerScope, TouchedFile } from '../../../../shared/diff/types';
+import type { DiffPicks, DiffQuestion, DiffSummary, ExplorerScope, TouchedFile } from '../../../../shared/diff/types';
 import { questionOf, scopeOf, setOnTheirOwn } from '../../../../shared/diff/picks';
 import { Looks } from './looks';
 import type { SessionSummary } from '../../../../shared/types';
@@ -20,7 +20,8 @@ import { joined, SessionScope } from './session-scope';
 import { changedNote, sessionNote } from './notes';
 import { openPath } from '../../open-path';
 import { PathLine } from './path-line';
-import { explorerRoots, type ExplorerRoot, type NestedRepository } from './roots';
+import type { ExplorerRoot } from './roots';
+import { filesOf, readRoots } from './reading';
 import { rootMenu } from './questions';
 import { Toolbar } from './toolbar';
 import { pickBase } from './base-picker';
@@ -355,20 +356,9 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     // This session groups its files under the roots Changed reads, so it reads them too.
     const session = this.host.where().tab?.id ?? '';
     const touched = scopeOf(picks) === 'session' ? SessionScope.read(session).catch((error: unknown) => (error instanceof Error ? error.message : String(error))) : null;
-    const ask = (path: string): Promise<ChangesRead> => checkoutReads.read(path, questionOf(picks, path));
     // The folder's checkout as git last named it, so a checkout set on its own is asked its own question at once.
     const named = this.answered?.dir === checked.dir ? this.answered.root : checked.dir;
-    const [firstRead, inside] = await Promise.all([checkoutReads.read(checked.dir, questionOf(picks, named)), window.claudeUi.nestedRepositories(checked.dir)]);
-    const insideReads = await Promise.all(inside.map(ask));
-    const reads = new Map(inside.map((path, at) => [path, insideReads[at]!]));
-    const nested = inside.map((path): NestedRepository => ({ path, changed: filesOf(reads.get(path)).length > 0 }));
-    // A read git refused names no checkout: the repositories inside the folder are then its only roots; the whole checkout otherwise, whatever subfolder the panel looks in.
-    const firstRoot = firstRead.kind === 'summary' ? firstRead.summary.root : null;
-    const first = firstRoot && questionOf(picks, firstRoot) !== questionOf(picks, named) ? await ask(firstRoot) : firstRead;
-    if (firstRoot) reads.set(firstRoot, first);
-    const roots = explorerRoots(firstRoot, checked.dir, this.rootsSession(), nested);
-    const rest = roots.filter((root) => !reads.has(root.path));
-    const restReads = await Promise.all(rest.map((root) => ask(root.path)));
+    const { roots, reads, firstRoot, first } = await readRoots(checked.dir, named, picks, () => this.rootsSession());
     const found = await touched;
     if (this.disposed || !this.gate.isLatest(number)) return;
     // The kept picks came in while this read was under way, asking some root another question or listing the other scope: read again for them rather than draw answers to the old ones.
@@ -378,7 +368,6 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     }
     this.host.setBusy(false);
     if (found !== null) this.keepTouched(session, found);
-    rest.forEach((root, at) => reads.set(root.path, restReads[at]!));
     this.roots = roots;
     this.reads = reads;
     this.readFor = new Map(roots.map((root) => [root.path, questionOf(picks, root.path)]));
@@ -501,11 +490,6 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       if (this.runnable === true && this.dir !== null) this.gate.changed();
     }, SETTLE_MS);
   }
-}
-
-/** The files a read lists; none for one git refused, or none yet. */
-function filesOf(read: ChangesRead | undefined): readonly DiffFile[] {
-  return summaryOf(read)?.files ?? [];
 }
 
 /** A read's summary; none for one git refused, or none yet. */
