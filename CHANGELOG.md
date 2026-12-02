@@ -18,6 +18,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A mark that only shows something, such as the set-aside mark, and the room around them no longer open the row, and a drag across a title selects its words.
 - A tab selects only from its name, which underlines while the pointer is there; its dot, its marks and the rest of the tab outside its name, its menu and its button no longer select it.
   A middle-click and a right-click still work anywhere on the tab.
+- A list panel's section heading, such as Due in the todo panel, stays at the top of the panel while its rows scroll under it, as a section heading in the session list does.
 
 ### Fixed
 
