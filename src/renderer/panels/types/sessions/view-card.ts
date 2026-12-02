@@ -1,0 +1,117 @@
+import type { SortName } from '../../../../shared/query/sorts';
+import type { GroupBy, RowLines, RowMark, ViewDef, ViewSection } from '../../../../shared/views/view';
+import { store, type View } from '../../../state/app';
+import { listViewOf } from '../../../state/list-view';
+import { element, fromMarkup } from '../../../ui/dom';
+import { sidePopover } from '../../../ui/side-popover';
+import { strokeIcon } from '../../../ui/svg';
+import { setUnavailable, unavailable } from '../../../ui/unavailable';
+import { listRow, TICKED_REFUSAL } from './view-menu';
+import './view-card.css';
+
+/**
+ * THE VIEW CARD (docs/architecture/session-list.md § Recent): a button beside the view menu that opens, beside the list, the view on show in words, its queries as written, and the filter as typed under them, so why a filter finds nothing in it can be read off.
+ * Nothing of the view but the name the view menu says shows until it is pressed, so the query field keeps its room for filtering (decided 2026-12-02).
+ */
+
+const GROUP_WORDS = { project: 'By project and group', none: 'One flat list' } satisfies Record<GroupBy, string>;
+const SORT_WORDS = {
+  activity: 'Last worked on first',
+  'activity-oldest': 'Oldest activity first',
+  strength: 'Set aside last, then by the strength order',
+  project: 'By project, then name',
+  due: 'Set aside soonest first, then the newest reason',
+  'asking-then-project': 'What asks for you first, then by project',
+} satisfies Record<SortName, string>;
+const LINE_WORDS = { time: 'When it was last active, its model and marks', state: 'A line per state it is in', compact: 'Only where it sits' } satisfies Record<RowLines, string>;
+const MARK_WORDS = { pin: 'pin', pr: 'PRs', note: 'note', 'set-aside': 'set aside', worktree: 'worktree', siblings: 'siblings', clock: 'scheduled clock', superseded: 'superseded', artifact: 'artifacts' } satisfies Record<RowMark, string>;
+
+const infoIcon = (size: number): string => strokeIcon(size, '<circle cx="8" cy="8" r="5.6" /><path d="M8 7.2v3.6" /><path d="M8 5.1v.1" />');
+
+export const viewCardToggle = fromMarkup(`<button id="view-card-toggle" class="icon-btn large" data-tooltip="Show this view" aria-label="Show this view" aria-expanded="false"></button>`, HTMLButtonElement);
+viewCardToggle.innerHTML = infoIcon(14);
+
+const card = element('div', 'view-card');
+let open = false;
+const popover = sidePopover('view-card', 'This view', (isOpen) => {
+  open = isOpen;
+});
+
+/** One line of the card: what the field is, and what the view says of it, a query in the field's monospace, "none" for an empty one. */
+function line(label: string, value: string, query = false): HTMLElement {
+  const row = element('div', 'view-card-line');
+  const key = element('span', 'view-card-key');
+  key.textContent = label;
+  const said = element('span', query ? 'view-card-query' : 'view-card-value');
+  said.textContent = query && value.trim() === '' ? 'none' : value;
+  if (query && value.trim() === '') said.classList.add('empty');
+  row.append(key, said);
+  return row;
+}
+
+/** Where the view comes from: a file of yours, or the app's, changed by `views` in settings.json or as shipped. */
+function originOf(view: ViewDef, state: View<'settings'>): string {
+  if (state.settings?.yourViews.ids.includes(view.id)) return 'yours, in views/';
+  const changed = state.settings?.idChanges.views[view.id] ?? [];
+  return changed.length === 0 ? "the app's" : `the app's, ${changed.join(', ')} changed in settings.json`;
+}
+
+function sectionBlock(section: ViewSection): HTMLElement {
+  const block = element('div', 'view-card-section');
+  const name = element('div', 'view-card-section-name');
+  name.textContent = section.name;
+  block.append(name, line('Query', section.query, true), line('Sort', SORT_WORDS[section.sort]), line('Lines', LINE_WORDS[section.lines]));
+  if (section.hides !== undefined && section.hides.length > 0) block.append(line('Leaves out', section.hides.map((mark) => MARK_WORDS[mark]).join(', ')));
+  if (section.inProject === true) block.append(line('Shows', 'Only while one project is on show'));
+  if (section.folds === true) block.append(line('Folds', 'From its heading'));
+  if (section.empty !== undefined) block.append(line('When empty', section.empty));
+  return block;
+}
+
+/** The card for the view on show, as it stands. */
+function drawCard(state: View<'views' | 'listView' | 'listedViews' | 'filter' | 'settings'>): void {
+  const view = listViewOf(state);
+  if (view === null) {
+    card.replaceChildren();
+    return;
+  }
+  const heading = element('div', 'view-card-heading');
+  const name = element('span', 'view-card-name');
+  name.textContent = view.name;
+  const where = element('span', 'view-card-origin');
+  where.textContent = `${view.id} · ${originOf(view, state)}`;
+  heading.append(name, where);
+  const parts: HTMLElement[] = [heading, line('Query', view.query, true)];
+  if (view.sections === undefined) {
+    parts.push(line('Group by', GROUP_WORDS[view.groupBy]), line('Sort', SORT_WORDS[view.sort]));
+    if (view.groupBy === 'project') parts.push(line('Nesting', view.nestUnderParents === true ? "Each parent's children under it" : 'None'));
+  } else {
+    parts.push(...view.sections.map(sectionBlock));
+  }
+  const typed = state.filter.query.trim();
+  if (typed !== '') {
+    const foot = line('Your filter', typed, true);
+    foot.classList.add('view-card-filter');
+    parts.push(foot);
+  }
+  card.replaceChildren(...parts);
+}
+
+viewCardToggle.addEventListener('click', () => {
+  if (unavailable(viewCardToggle)) return;
+  popover.toggle(viewCardToggle, listRow.closest<HTMLElement>('.panel-group') ?? listRow, () => {
+    drawCard(store.get());
+    return [card];
+  });
+});
+
+/** The button, unavailable while what is ticked is on show, as the view menu is, which also shuts the card; and the card, while open, following the view, the views and the filter. */
+export function watchViewCard(): void {
+  store.watch(['showingTicked'], (view) => {
+    setUnavailable(viewCardToggle, view.showingTicked !== null ? TICKED_REFUSAL : null, 'Show this view');
+    if (view.showingTicked !== null) popover.close();
+  });
+  store.watch(['views', 'listView', 'listedViews', 'filter', 'settings'], (view) => {
+    if (open) drawCard(view);
+  });
+}

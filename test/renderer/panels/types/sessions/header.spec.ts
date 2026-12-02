@@ -8,17 +8,18 @@ test('every header button, and the filter and collapse-all under them, hovers to
   await app.boot({ activeProject: null });
   await expect(page.locator('#collapse-toggle')).toBeEnabled();
   const hover = { background: await token(page, '--surface-hover'), border: await token(page, '--accent'), color: await token(page, '--text') };
-  for (const id of ['#settings-toggle', '#collapse-toggle', '#filter-toggle', '#new-session', '#new-session-caret']) {
+  for (const id of ['#settings-toggle', '#collapse-toggle', '#filter-toggle', '#view-card-toggle', '#new-session', '#new-session-caret']) {
     const button = page.locator(id);
     await button.hover();
     expect(await lookOf(button), id).toEqual(hover);
   }
 });
 
-test('the row under the header holds its view menu and collapse-all inside a 320px sidebar', async ({ app, page }) => {
+test("the row under the header holds its view menu, the view card's button and collapse-all inside a 320px sidebar", async ({ app, page }) => {
   await app.boot();
   const row = page.locator('#list-row');
   await expect(row.locator('#view-menu')).toBeVisible();
+  await expect(row.locator('#view-card-toggle')).toBeVisible();
   await expect(row.locator('#collapse-toggle')).toBeVisible();
   const fit = await row.evaluate((box) => {
     const edge = box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight);
@@ -57,7 +58,7 @@ test('every bordered control in the header, the view row and the query row is as
     return height;
   });
   const heights: Record<string, number> = {};
-  for (const selector of ['#settings-toggle', '#new-session', '#new-session-caret', '#sidebar header .full-screen-toggle', '#view-menu', '#collapse-toggle', '#search', '#filter-toggle']) {
+  for (const selector of ['#settings-toggle', '#new-session', '#new-session-caret', '#sidebar header .full-screen-toggle', '#view-menu', '#view-card-toggle', '#collapse-toggle', '#search', '#filter-toggle']) {
     heights[selector] = await page.locator(selector).evaluate((control) => control.getBoundingClientRect().height);
   }
   expect(panelHeader).toBe(28);

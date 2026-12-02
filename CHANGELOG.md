@@ -15,13 +15,15 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A file changed through a shell command is not listed.
 - Sessions about one thing can be one piece of work: Make parent in a session's menu makes it the parent, shown with a hub on its row and tab, and Attach to a parent puts another session under it, in its group.
   A `/clear` or a fork joins the work of the session it came from, and `is:parent` and `is:child` find them.
-- In Everything a parent's children sit indented under it, and a press on its hub folds them away.
+- In Unfinished and Everything a parent's children sit indented under it, and a press on its hub folds them away.
   A child's row and tab carry a mark naming its parent, in every view.
 - New session from here, in the menu of a session not finished, starts a session under the same parent, making the session a parent first where it is not in a piece of work yet.
 - Finishing a parent finishes the sessions under it too, after a question that names them, which `askBeforeFinishingParent` in Settings can turn off; making the parent unfinished brings them back.
-  Its finished children show as a "Finished N" line under it in Everything.
+  Its finished children show as a "Finished N" line under it in Unfinished.
 - The pages claude publishes as artifacts show on the session's row, counted, and in its options, and `has:artifact` finds the sessions with one.
   Picking one opens it in the Editor, drawn from the file it was published from, or opens its page on claude.ai from the button beside it.
+- A button beside the view menu shows the view on show in a card beside the list: its query, how it groups and sorts or each of its sections, where it comes from, and your filter under it.
+  It shows why a filter finds nothing in a view, such as `is:finished` on Unfinished.
 
 ### Changed
 
@@ -34,6 +36,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A session opened again later, also after a restart, comes back as you left it.
 - Switching tabs shows the Explorer's list for a session read earlier at once and reads it again behind it; otherwise the list stays empty until its read lands, rather than showing the other session's files.
   The Explorer also reads a session's other checkouts at the same time as the one it looks in, rather than after it.
+- The view that held the sessions you have not finished is called Unfinished, and a list that started on it still does; Everything now holds every session, finished ones among them, so a filter there reaches any session.
+  If your layout or `settings.json` names `everything`, see [UPGRADING.md](UPGRADING.md).
 - A pick in the Explorer's question menu over the list leaves a checkout set to a question of its own from its ⋮ as it is, beside every session, where it put every checkout back on the panel's question; Follow the panel in the checkout's ⋮ puts it back.
   The menu over the list always names the panel's question, rather than Mixed.
 

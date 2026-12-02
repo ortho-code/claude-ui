@@ -26,10 +26,10 @@ describe('filterQuery', () => {
 });
 
 describe('queryReads', () => {
-  const reads = (query: string, listView = 'everything'): ReturnType<typeof queryReads> => queryReads({ needsYouTypes, filter: { ...store.get().filter, query }, views: bundledViews(), listView, listedViews: null });
+  const reads = (query: string, listView = 'unfinished'): ReturnType<typeof queryReads> => queryReads({ needsYouTypes, filter: { ...store.get().filter, query }, views: bundledViews(), listView, listedViews: null });
 
   it('reads the view on show too, its sections included', () => {
-    expect(reads('', 'everything')).toEqual({ tabs: false, running: false, statuses: false });
+    expect(reads('', 'unfinished')).toEqual({ tabs: false, running: false, statuses: false });
     expect(reads('', 'review')).toEqual({ tabs: true, running: false, statuses: false });
     expect(reads('', 'now')).toEqual({ tabs: false, running: true, statuses: true });
   });

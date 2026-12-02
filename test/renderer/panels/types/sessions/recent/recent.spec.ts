@@ -33,7 +33,7 @@ async function boot(app: App, page: Page, more: object = {}): Promise<void> {
 
 test('the switch shows Grouped on show; Recent draws every session in scope flat, newest first, pins not floated, each row led by its group', async ({ app, page }) => {
   await boot(app, page);
-  await expect(viewMenu(page)).toHaveText('Everything');
+  await expect(viewMenu(page)).toHaveText('Unfinished');
   // Grouped: the group's rows first, then the loose ones, the pin floated among those.
   await expect.poll(() => order(page)).toEqual([grouped.title, pinnedOld.title, loose.title]);
 
@@ -88,7 +88,7 @@ test('selecting several in Recent: Select… then a Shift+press ticks a run, and
   await page.locator('.kebab-menu').getByText('Select…').click();
   await row(page, pinnedOld.title).click({ modifiers: ['Shift'] });
   await expect(page.locator('#sessions .session .tick[aria-checked="true"]')).toHaveCount(3);
-  await pickView(page, 'Everything');
+  await pickView(page, 'Unfinished');
   await expect(page.locator('#sessions .session .tick[aria-checked="true"]')).toHaveCount(3);
 });
 
@@ -99,8 +99,8 @@ test('a pick is kept as the sessions panel’s view, and a layout entry naming R
   await expect(viewMenu(page)).toHaveText('Recent');
   await expect.poll(() => order(page)).toEqual([grouped.title, loose.title, pinnedOld.title]);
 
-  await pickView(page, 'Everything');
-  await expect.poll(() => keptChanges(app)).toContainEqual({ id: 'sessions', field: 'view', value: 'everything' });
+  await pickView(page, 'Unfinished');
+  await expect.poll(() => keptChanges(app)).toContainEqual({ id: 'sessions', field: 'view', value: 'unfinished' });
 });
 
 const SIDEBAR_LAYOUT = (entry: object = {}): object => ({ version: 2, root: { id: 'window', columns: [{ id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions', ...entry }] }, { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] }] } });
@@ -112,25 +112,25 @@ test('a pick kept in the app’s file beside the layout starts the next launch o
   await expect.poll(() => order(page)).toEqual([grouped.title, loose.title, pinnedOld.title]);
 });
 
-test('a layout entry naming a view the session list does not offer shows Everything, and its group says why', async ({ app, page }) => {
+test('a layout entry naming a view the session list does not offer shows Unfinished, and its group says why', async ({ app, page }) => {
   await page.clock.install({ time: NOW });
   await app.boot({ ...withLayout(SIDEBAR_LAYOUT({ view: 'newest' })), ...fixture });
-  await expect(viewMenu(page)).toHaveText('Everything');
-  await expect(page.getByText('view "newest" on sessions is not one of the views its list offers (everything, recent, finished, review, now); its first is shown until another is picked.')).toBeVisible();
+  await expect(viewMenu(page)).toHaveText('Unfinished');
+  await expect(page.getByText('view "newest" on sessions is not one of the views its list offers (unfinished, everything, recent, finished, review, now); its first is shown until another is picked.')).toBeVisible();
 });
 
-test('a layout entry naming Grouped shows Everything with its note, and keeps no pick in its place, so a later edit of the entry still counts', async ({ app, page }) => {
+test('a layout entry naming Grouped shows Unfinished with its note, and keeps no pick in its place, so a later edit of the entry still counts', async ({ app, page }) => {
   await page.clock.install({ time: NOW });
   await app.boot({ ...withLayout(SIDEBAR_LAYOUT({ view: 'grouped' })), ...fixture });
-  await expect(viewMenu(page)).toHaveText('Everything');
+  await expect(viewMenu(page)).toHaveText('Unfinished');
   await expect(page.getByText('view "grouped" on sessions is not one of the views its list offers')).toBeVisible();
   expect((await keptChanges(app)).filter((change) => change.id === 'sessions' && change.field === 'view')).toEqual([]);
 });
 
-test('a pick of Grouped kept from before views is read as Everything', async ({ app, page }) => {
+test('a pick of Grouped kept from before views is read as Unfinished', async ({ app, page }) => {
   await page.clock.install({ time: NOW });
   await app.boot({ ...withLayout(SIDEBAR_LAYOUT(), { sessions: { view: 'grouped' } }), ...fixture });
-  await expect(viewMenu(page)).toHaveText('Everything');
+  await expect(viewMenu(page)).toHaveText('Unfinished');
   await expect(page.getByText('is not one of the views its list offers')).toHaveCount(0);
 });
 
@@ -138,8 +138,8 @@ test('the same note when the session list mounts afresh, under an id the default
   await page.clock.install({ time: NOW });
   const layout = { version: 2, root: { id: 'window', columns: [{ id: 'sidebar', size: '320px', panels: [{ id: 'list', type: 'sessions', view: 'newest' }] }, { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] }] } };
   await app.boot({ ...withLayout(layout), ...fixture });
-  await expect(viewMenu(page)).toHaveText('Everything');
-  await expect(page.getByText('view "newest" on list is not one of the views its list offers (everything, recent, finished, review, now); its first is shown until another is picked.')).toBeVisible();
+  await expect(viewMenu(page)).toHaveText('Unfinished');
+  await expect(page.getByText('view "newest" on list is not one of the views its list offers (unfinished, everything, recent, finished, review, now); its first is shown until another is picked.')).toBeVisible();
 });
 
 /** Press a tab-bar name and read, in the same step, the titles of the rows it flashed: the flash comes off on a timer. */

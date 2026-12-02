@@ -1,4 +1,5 @@
-import { EVERYTHING, store, type View } from '../../../state/app';
+import { FIRST_VIEW } from '../../../../shared/views/view';
+import { store, type View } from '../../../state/app';
 import { listViewOf, offeredViews } from '../../../state/list-view';
 import { element } from '../../../ui/dom';
 import { openMenu, type MenuItem } from '../../../ui/menu';
@@ -14,8 +15,8 @@ import './view-menu.css';
  * The pick is the sessions panel's, kept as any panel's picked view is (`PanelHost.pickView`), with its layout entry's `view` where it starts; the store's `listView` follows it, for the list to draw from.
  */
 
-/** Picks kept from before views, by what they now are: Grouped is the Everything view. */
-const KEPT_BEFORE_VIEWS: Readonly<Record<string, string>> = { grouped: EVERYTHING };
+/** Picks kept from before views, by what they now are: Grouped is the Unfinished view. */
+const KEPT_BEFORE_VIEWS: Readonly<Record<string, string>> = { grouped: 'unfinished' };
 
 const label = element('span', 'view-menu-label');
 const menuButton = element('button', 'view-menu');
@@ -24,12 +25,18 @@ menuButton.type = 'button';
 menuButton.append(label);
 menuButton.insertAdjacentHTML('beforeend', chevronIcon('down', 12));
 
+/** Why the view's controls are unavailable while what is ticked is on show. */
+export const TICKED_REFUSAL = 'What is ticked shows in its own order; Back returns to the list';
+
+/** The left end of the row under the header, the view menu first, which the sidebar fills after it (index.ts). */
+export const listRowStart = element('div', 'list-row-start');
+listRowStart.append(menuButton);
 /** The right end of the row under the header, which the sidebar fills (index.ts). */
 export const listRowEnd = element('div', 'list-row-end');
-/** The row under the header: the view menu on the left, collapse-all at the right end. */
+/** The row under the header: the view menu and what is about the view on the left, collapse-all at the right end. */
 export const listRow = element('div');
 listRow.id = 'list-row';
-listRow.append(menuButton, listRowEnd);
+listRow.append(listRowStart, listRowEnd);
 
 /** The sessions panel's `views`: the ids of the views its menu offers, in that order. */
 export const VIEWS_OPTION: OptionDecl = { name: 'views', kind: 'list' };
@@ -69,7 +76,7 @@ function offer({ host: mounted, note }: { host: PanelHost; note: (lines: string[
   note(unknownIds(view).map(({ why }) => why));
   mounted.setViews(offered.map((one) => ({ id: one.id, label: one.name, icon: 'list' })));
   const picked = mounted.view();
-  store.set({ listView: picked === null ? (offered[0]?.id ?? EVERYTHING) : (KEPT_BEFORE_VIEWS[picked] ?? picked) });
+  store.set({ listView: picked === null ? (offered[0]?.id ?? FIRST_VIEW) : (KEPT_BEFORE_VIEWS[picked] ?? picked) });
 }
 
 /** What the sessions panel's every mount, and every change of its pick without one, tells and reads of its host: the views its `views` option lists, and its pick. */
@@ -109,7 +116,7 @@ menuButton.addEventListener('click', () => {
 /** The button follows the view on show; unavailable while what is ticked is on show, in its own order. */
 function showViewMenu(view: View<'views' | 'listView' | 'listedViews' | 'filter' | 'showingTicked'>): void {
   label.textContent = listViewOf(view)?.name ?? '';
-  const refusal = view.showingTicked !== null ? 'What is ticked shows in its own order; Back returns to the list' : null;
+  const refusal = view.showingTicked !== null ? TICKED_REFUSAL : null;
   setUnavailable(menuButton, refusal, 'Pick the view the list shows');
 }
 

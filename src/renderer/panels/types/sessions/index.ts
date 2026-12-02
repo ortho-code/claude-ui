@@ -17,7 +17,8 @@ import { container, type ProjectFacts } from './drawn';
 import { newSessionItems } from './controls';
 import { loadingEl } from './read';
 import { bulkBar, bulkLine } from './bulk';
-import { listRow, listRowEnd, VIEWS_OPTION, viewsMounted } from './view-menu';
+import { listRow, listRowEnd, listRowStart, VIEWS_OPTION, viewsMounted } from './view-menu';
+import { viewCardToggle } from './view-card';
 
 /**
  * THE SIDEBAR as a panel type: the project switcher and the header's actions over the filter panel and the session list.
@@ -39,6 +40,8 @@ const header = element('header');
 header.append(switcherEl, actions);
 // Collapse-all is the list's, so it sits at the end of the list's row, after the view menu; the header keeps its room for the switcher, and the full-screen button its corner, as on every panel.
 listRowEnd.append(collapseToggle);
+// The view card's button beside the view menu, since it is about the view the menu names.
+listRowStart.append(viewCardToggle);
 const sidebar = element('aside');
 sidebar.id = 'sidebar';
 // The query on a row of its own under the list's, always on screen, with what does not read in it under it; the filters its toggle opens stand beside the list, outside the sidebar.

@@ -38,7 +38,7 @@ export function listShape(view: ShapeView): ListShape {
   // It used to be exempt, from when finished was a rarely-visited global bin — but the scope is an explicit statement of what you are looking at, and one view quietly overriding it reads as a leak.
   // Switch to All to find a finished session whose project you have forgotten.
   const inScope = (list: readonly SessionSummary[]): SessionSummary[] => (activeProject ? list.filter((s) => s.repoRoot === activeProject) : [...list]);
-  // What the view holds in scope, before what is typed: the total the filter's count compares with, so the count only ever compares a set with part of itself, and in Everything the total is the number the switcher shows.
+  // What the view holds in scope, before what is typed: the total the filter's count compares with, so the count only ever compares a set with part of itself, and in Unfinished the total is the number the switcher shows.
   const held = shown === null ? [] : inScope(offeredBy(shown, viewableSessions(view), queryFields(view), queryFacts(view)));
   const total = held.length;
   const scoped = held.filter(passesQuery(view));
@@ -63,8 +63,9 @@ export function listShape(view: ShapeView): ListShape {
   // While filtering, groups whose sessions all fell out are dropped rather than left as empty headings.
   const tree = buildProjectTree(scoped, view.groupState, view.pinned, isFiltering(view), view.projectOrder, finishedOnly, all, shown.nestUnderParents === true);
   if (shown.nestUnderParents !== true) return { tree, all, matches: scoped.length, total };
-  // A parent's finished children the view leaves out, for the line under it that says how many and shows them (decided 2026-12-02).
-  const finishedChildren = viewableSessions(view).filter((s) => view.finished.has(entityKey(s)));
+  // A parent's finished children the view's own query leaves out, for the line under it that says how many and shows them (decided 2026-12-02); a view that holds them leaves them to its rows and the filter, as any of its sessions.
+  const inView = new Set(held.map(entityKey));
+  const finishedChildren = viewableSessions(view).filter((s) => view.finished.has(entityKey(s)) && !inView.has(entityKey(s)));
   return { tree: withFinishedChildren(tree, view.groupState, finishedChildren, (s) => view.finished.get(entityKey(s)) ?? 0), all, matches: scoped.length, total };
 }
 

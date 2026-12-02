@@ -1,0 +1,2 @@
+// The sessions you have not finished, by project and group, last worked on first, each parent's children under it.
+{ "id": "unfinished", "name": "Unfinished", "query": "-is:finished", "groupBy": "project", "sort": "activity", "nestUnderParents": true }

@@ -78,7 +78,7 @@ test('finishing closes the session\'s tab and moves its row to the finished view
   await row(page, older.title).locator('.session-kebab').click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Unfinished$/ }).click();
   await expect(titles(page)).toHaveText([]);
-  await pickView(page, 'Everything');
+  await pickView(page, 'Unfinished');
   await expect(titles(page)).toHaveText([newer.title, older.title]);
   await expect(tabLabel(page, older.title)).toHaveCount(0);
   expect(await app.calls('finish')).toEqual([[[older.id]]]);

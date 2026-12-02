@@ -68,7 +68,7 @@ test('a child finishes on its own, and unfinishing the parent brings back only w
   await pickView(page, 'Finished');
   await row(page, research.title).locator('.session-kebab').click();
   await menuItem(page, 'Unfinished').click();
-  await pickView(page, 'Everything');
+  await pickView(page, 'Unfinished');
   await expect(row(page, plan.title)).toBeVisible();
   await expect(row(page, review.title)).toHaveCount(0);
 });
@@ -82,6 +82,17 @@ test("a parent's finished children are a line under it, which shows them as chil
   await expect(row(page, review.title)).toHaveClass(/\bchild\b/);
   await line.click();
   await expect(row(page, review.title)).toHaveCount(0);
+});
+
+test('Everything draws a finished child as a child, with no line, also when the filter leaves the child out', async ({ app, page }) => {
+  await app.boot({ ...fixture, finished: { [review.id]: 1 } });
+  await pickView(page, 'Everything');
+  await expect(row(page, review.title)).toHaveClass(/\bchild\b/);
+  await expect(page.locator('.finished-children')).toHaveCount(0);
+  await page.locator('#search').fill(research.title);
+  await expect(row(page, review.title)).toHaveCount(0);
+  await expect(row(page, research.title)).toBeVisible();
+  await expect(page.locator('.finished-children')).toHaveCount(0);
 });
 
 test('a parent whose children are all finished keeps its line in sight, a fold left from before included', async ({ app, page }) => {

@@ -13,7 +13,7 @@ const viewRow = (dialog: Locator, id: string): Locator => dialog.locator(`#setti
 test("lists the views in force, the app's in its order, each with its id and what was changed", async ({ app, page }) => {
   await app.boot({ settings: file({ views: { finished: { name: 'Done' }, recent: { name: 'Lately' } } }) });
   const dialog = await openSettings(page, 'Sessions');
-  await expect(dialog.locator('#settings-views-list .settings-row-name')).toHaveText(['Everything', 'Lately', 'Done', 'Review', 'Now']);
+  await expect(dialog.locator('#settings-views-list .settings-row-name')).toHaveText(['Unfinished', 'Everything', 'Lately', 'Done', 'Review', 'Now']);
   await expect(viewRow(dialog, 'finished').locator('.settings-tag')).toHaveText(['changed: name']);
   await expect(viewRow(dialog, 'recent').locator('.settings-tag')).toHaveText(['changed: name']);
   await expect(viewRow(dialog, 'review').locator('.settings-tag')).toHaveCount(0);
@@ -48,15 +48,15 @@ test('lists a view of yours after the shipped ones, marked yours, and says what 
   const pinned = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
   await app.boot({ yourViews: [{ name: 'pinned.jsonc', json: pinned }, { name: 'wrong.jsonc', json: { ...pinned, id: 'wrong', sort: 'size' } }] });
   const dialog = await openSettings(page, 'Sessions');
-  await expect(dialog.locator('#settings-views-list .settings-row-name')).toHaveText(['Everything', 'Recent', 'Finished', 'Review', 'Now', 'Pinned']);
+  await expect(dialog.locator('#settings-views-list .settings-row-name')).toHaveText(['Unfinished', 'Everything', 'Recent', 'Finished', 'Review', 'Now', 'Pinned']);
   await expect(viewRow(dialog, 'pinned').locator('.settings-tag')).toHaveText(['yours']);
   await expect(dialog.locator('#settings-views-problems')).toContainText('wrong.jsonc: "sort" is "size"');
 });
 
-test('the session list draws Everything and Recent as views changes them', async ({ app, page }) => {
+test('the session list draws Unfinished and Recent as views changes them', async ({ app, page }) => {
   const pinned = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Pinned one' });
   const other = session({ id: '00000000-0000-4000-8000-0000000000f3', title: 'Not pinned' });
-  await app.boot({ sessions: [pinned, other], history: { [pinned.id]: [], [other.id]: [] }, pinned: [pinned.id], settings: file({ views: { everything: { query: '-is:finished is:pinned' } } }) });
+  await app.boot({ sessions: [pinned, other], history: { [pinned.id]: [], [other.id]: [] }, pinned: [pinned.id], settings: file({ views: { unfinished: { query: '-is:finished is:pinned' } } }) });
   await expect(page.locator('#sessions .session .card-title')).toHaveText([pinned.title]);
   // Recent, left as shipped, holds both.
   await pickView(page, 'Recent');

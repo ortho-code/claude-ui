@@ -1,4 +1,4 @@
-/* The row under the sidebar's header (view-menu.ts): the view menu on the left, collapse-all at the right end. */
+/* The row under the sidebar's header (view-menu.ts): the view menu and the view card's button on the left, collapse-all at the right end. */
 #list-row {
   display: flex;
   align-items: center;
@@ -6,6 +6,12 @@
   padding: 0 16px 8px;
 }
 
+/* It gives way to a long view name, which the view menu cuts short, rather than to collapse-all. */
+.list-row-start {
+  min-width: 0;
+}
+
+.list-row-start,
 .list-row-end {
   display: flex;
   align-items: center;

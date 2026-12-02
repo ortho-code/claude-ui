@@ -96,7 +96,7 @@ test("the bar's New group… moves a parent and its child ticked together as one
   await expect(menuItem(page, 'Detach from parent')).toBeVisible();
 });
 
-test('Everything puts a parent first in its group with its children indented under it, and its hub folds them', async ({ app, page }) => {
+test('Unfinished puts a parent first in its group with its children indented under it, and its hub folds them', async ({ app, page }) => {
   // Plan, the child, was worked on last, so without nesting it would come first.
   const later = session({ id: plan.id, title: plan.title, lastActivity: '2026-12-02T10:00:00.000Z' });
   await app.boot({ ...fixture, sessions: [research, later, loose] });

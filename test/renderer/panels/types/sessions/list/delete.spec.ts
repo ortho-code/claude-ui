@@ -106,7 +106,7 @@ test('a pin made while the read after a delete is out is not taken back by it', 
   await deleteWithListingHeld(app, page);
 
   // Out of the finished view, where a row has its pin.
-  await pickView(page, 'Everything');
+  await pickView(page, 'Unfinished');
   const pin = row(page, worker.title).locator('.pin');
   await pin.click();
   await expect(pin).toHaveAttribute('data-tooltip', 'Unpin');

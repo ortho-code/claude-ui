@@ -2,7 +2,7 @@ import { defaultUi } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { PanelData } from '../../shared/panels';
 import type { SettingsView } from '../../shared/config/settings';
-import type { ViewDef } from '../../shared/views/view';
+import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
 import type { EditorUi, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrStatusRead, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
 import type { Spot } from '../rules/spots';
@@ -153,9 +153,6 @@ export interface AppState {
   /** The history's part of the view kept for the next launch: docked beside a running claude or not, and the docked column's width. */
   historyUi: HistoryUi;
 }
-
-/** The view the session list shows where nothing else is picked, or what is picked is not in force: the first the app ships. */
-export const EVERYTHING = 'everything';
 
 /** The list's bulk mode while it is on: the sessions ticked, by key, and the one a Shift+press ticks from, the row last pressed or else the last row bulk mode started with ticked, null when it started with none. */
 export interface BulkState {
@@ -364,7 +361,7 @@ export const store = createStore<AppState>(
     views: [],
     setAside: new Map(),
     kept: new Map(),
-    listView: EVERYTHING,
+    listView: FIRST_VIEW,
     listedViews: null,
     notes: new Map(),
     pendingDeletes: new Set(),
