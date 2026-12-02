@@ -53,7 +53,7 @@ export async function createWindow(): Promise<void> {
     // Without it that clamp reads [0, 0] and does nothing: dragging an edge past its opposite collapsed the window to nothing and left it in the screen corner, recoverable only because placeWindow repairs the stored size on the next launch.
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
-    title: appTitle,
+    title: appTitle(),
     icon: windowIcon(),
     // The renderer draws the title bar wherever this is frameless.
     // macOS keeps its own — see OWN_CHROME.
@@ -91,7 +91,7 @@ export async function createWindow(): Promise<void> {
   mainWindow.webContents.on('did-finish-load', () => {
     // index.html carries its own <title>, which wins over the BrowserWindow option, so set it here instead.
     // Without auto-update the version has to be visible somewhere, and the title bar is where someone asked "which version are you on?" will actually look.
-    mainWindow?.setTitle(appTitle);
+    mainWindow?.setTitle(appTitle());
     void claudeIsInstalled().then((installed) => {
       if (installed || !mainWindow || mainWindow.isDestroyed()) return;
       mainWindow.webContents.send('app:claude-missing');
@@ -110,7 +110,7 @@ export function registerWindowIpc(): void {
   ipcMain.handle('window:chrome', () => ({
     own: OWN_CHROME,
     maximized: isOwnMaximized(),
-    title: appTitle,
+    title: appTitle(),
     version: app.getVersion(),
     dev: !app.isPackaged,
   }));

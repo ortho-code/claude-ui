@@ -22,7 +22,7 @@ interface Detached {
 /** Each file's own window, while it is open. */
 const open = new Set<Detached>();
 
-const titleOf = (ref: FileRef): string => `${pathOf(ref).slice(pathOf(ref).lastIndexOf('/') + 1)} — ${appTitle}`;
+const titleOf = (ref: FileRef): string => `${pathOf(ref).slice(pathOf(ref).lastIndexOf('/') + 1)} — ${appTitle()}`;
 
 const bySender = (sender: WebContents): Detached | undefined => [...open].find((each) => !each.win.isDestroyed() && each.win.webContents === sender);
 

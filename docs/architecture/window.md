@@ -35,7 +35,7 @@ So the choice is a drag that steps and lands correctly, or a maximized window wh
 The gesture itself is one helper shared by moving and by all eight resize handles: it measures in screen coordinates, because the window moves under the pointer; it reports the total offset from where it began rather than per-move deltas, which would each be measured against the previous move's result; it starts only after a few pixels of travel, so a plain click on the bar of a maximized window does not restore it; and it sends at most one change per animation frame.
 
 Two smaller things follow from having no OS title bar.
-The version and the "dev" marker live in the app's bar, because the window title was the only place they were shown.
+The version, the "dev" marker and a run from source's branch live in the app's bar, because the window title was the only place they were shown.
 And WSLg's window manager wraps every window in a 32px invisible frame of its own, which offers a resize affordance it does not honour — nothing in the app can remove it.
 
 ## Reopening the way you left it

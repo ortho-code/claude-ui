@@ -51,7 +51,7 @@ vi.mock('electron', () => ({
 }));
 vi.mock('../../../../src/main/config/settings', () => ({ settingsNow: () => Promise.resolve({ locale: '' }) }));
 vi.mock('../../../../src/main/logs/diagnostics', () => ({ watchWindow: () => {} }));
-vi.mock('../../../../src/main/window/identity', () => ({ appTitle: 'Claude UI', windowIcon: () => undefined }));
+vi.mock('../../../../src/main/window/identity', () => ({ appTitle: () => 'Claude UI', windowIcon: () => undefined }));
 vi.mock('../../../../src/main/logs/log', () => ({ log: () => {} }));
 
 const { closeEditorWindows, openEditorWindow, registerEditorWindowIpc } = await import('../../../../src/main/window/editor-windows');

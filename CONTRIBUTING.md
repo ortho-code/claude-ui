@@ -19,6 +19,7 @@ npm start
 
 `npm start` builds and launches the app.
 It runs with `--no-sandbox`, which WSL requires.
+Its window title says `dev` and the checkout's branch, or its commit when HEAD is detached, read once when the window first opens, so a run from a worktree can be told apart from one from the main checkout.
 
 `npm test` runs the unit tests, and `npm run test:renderer` checks the window itself in a headless browser, which `npx playwright install --only-shell chromium` fetches the first time.
 The commit hook runs the unit tests and the other fast checks itself; which window checks a change needs beyond them is in [the architecture notes](docs/architecture/build-and-checks.md#which-checks-a-change-needs).
