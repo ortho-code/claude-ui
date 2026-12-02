@@ -337,7 +337,11 @@ function renderGroup(group: ResolvedGroup, place: Place): HTMLElement {
   }
   if (shown.problems.length > 0) {
     content.prepend(header(shown.title), problemList(shown.problems));
-  } else if (!types[shown.type!]!.bare) {
+  } else if (types[shown.type!]!.bare) {
+    // A bare panel's head is its own, so one that cannot run gets the tree's in its place, over its problems.
+    const { problems } = mountedFor(shown);
+    if (problems.length > 0) content.prepend(header(shown.title), problemList(problems));
+  } else {
     const { count, folder, busy, end, refreshed, refreshedAt, views, action, problems, tabs, fullScreenButton } = mountedFor(shown);
     const controls = [busy, end, refreshed, views, ...(action ? [action] : []), fullScreenButton];
     // Tabs take the title's place, and its count and folder with it: the tabs are there to count, and each shell names its own folder.
