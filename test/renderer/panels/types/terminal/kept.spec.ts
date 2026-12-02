@@ -62,7 +62,7 @@ test('kept shells come back as tabs: the one on show starts where it was, the ot
   await expect.poll(() => starts(app)).toEqual([[API, { entryId: 'shell', shellId: 'b' }]]);
   await expect(panelTab(page, 'demo')).toHaveClass(/\bcold\b/);
 
-  await panelTab(page, 'demo').click();
+  await panelTab(page, 'demo').locator('.tab-label').click();
   await expect.poll(() => starts(app)).toEqual([
     [API, { entryId: 'shell', shellId: 'b' }],
     [PROJECT, { entryId: 'shell', shellId: 'a' }],
@@ -98,7 +98,7 @@ test('nothing is kept once the app is quitting, so the quit cannot write over wh
   await app.boot(withKept(KEPT));
   await expect(panelTabLabels(page)).toHaveText(['demo', 'api']);
   // A pick is kept, which shows the panel keeping at all before the quit.
-  await panelTab(page, 'demo').click();
+  await panelTab(page, 'demo').locator('.tab-label').click();
   await expect.poll(async () => (await lastKept(app))?.shown[PROJECT]).toBe('a');
   const kept = (await app.calls('setPanelShells')).length;
 
@@ -122,7 +122,7 @@ test("a shell started in All has its own project's variables, not those of the t
   await expect(panelTabLabels(page)).toHaveText(['demo', 'other']);
   await expect.poll(() => contexts(app)).toEqual([{ projectRoot: PROJECT, cwd: PROJECT, sessionId: here.id }]);
 
-  await panelTab(page, 'other').click();
+  await panelTab(page, 'other').locator('.tab-label').click();
   await expect.poll(() => contexts(app)).toEqual([
     { projectRoot: PROJECT, cwd: PROJECT, sessionId: here.id },
     { projectRoot: OTHER, cwd: OTHER, sessionId: '' },

@@ -15,7 +15,9 @@
 }
 
 /* Not while the pointer is on a mark inside the part, which a press there does not reach: one that only informs, or one with a press of its own (a list mark, the note mark, a superseded copy's mark, a button, a list part's link). */
-.press-part:hover:not(.still, .still *, :has(:is(.informs, .menu-badge, .note-badge, .pressable, button, a):hover)) .press-title {
+/* The title is inside the part on a row, and is the part itself on a tab. */
+.press-part:hover:not(.still, .still *, :has(:is(.informs, .menu-badge, .note-badge, .pressable, button, a):hover)) .press-title,
+.press-part.press-title:hover:not(.still, .still *) {
   text-decoration: underline;
   text-underline-offset: 2px;
 }

@@ -249,7 +249,7 @@ function buildGroupRow(cluster: string): GroupRow {
 
 /** A session's tab, built once: what it does acts on the tab by its token when pressed, since a `/clear` can hand the tab another session; what it shows each draw writes (`drawSessionTab`). */
 function buildSessionTab(token: string): SessionTabEls {
-  // A click on the tab on show while the keyboard is in its terminal asks to see the session in the list; any other click selects the tab, which gives its terminal the keyboard once it runs, and the list follows.
+  // A click on the name of the tab on show while the keyboard is in its terminal asks to see the session in the list; any other click on a tab's name selects the tab, which gives its terminal the keyboard once it runs, and the list follows.
   // Read at the press, since the press takes the focus out of the terminal before the click; the second press of a double-click is never one, or a double-click on a tab not on show would select it and then show the list.
   let typingHere = false;
   const tab = buildTab({

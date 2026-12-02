@@ -104,6 +104,7 @@ The dot, the pin, a mark that acts and the buttons take their own presses; a mar
 A press that dragged the pointer and left text selected inside the part does nothing either, so a drag across a title selects its words, while a Shift+press, which extends a selection without moving, still acts.
 A part whose press does nothing outside bulk mode, a finished session's, or only says why, one whose folder is gone, wears `still`: no underline and no hand.
 In bulk mode a row's box ticks it as its part does.
+A tab selects from its name alone, which is its part (`buildTab`, `ui/tab.ts`): its dot and marks sit beside it, as a row's dot does, and a panel's tab takes its double-click there too; its middle-click and right-click reach the whole tab, and a drag starts anywhere on it but its kebab and its button ([decided 2026-12-02](../decisions/0292-a-tab-selects-from-its-name.md)).
 The Explorer's rows are pressed anywhere on them, as a file tree is.
 The pointer alone could not say which part acts: under WSLg it can stay an arrow everywhere, so the cue is drawn.
 

@@ -48,6 +48,8 @@ The rest of the row, and a mark that only shows something, such as the scheduled
 
 - Each open session has a tab with an embedded terminal running the real `claude` CLI: a click resumes it (`claude --resume`), and new sessions start there too, named when you fork one or create a worktree.
 - Several sessions are open at once; drag a tab to reorder, and open tabs cluster by group in the tab bar, where a group's name takes you to the group in the list.
+- A tab selects from its name, which underlines while the pointer is there; its dot marks the session read, or unread again, while there is something to mark, and otherwise, like the rest of the tab outside its name, its menu and its button, selects nothing, and a mark on it only shows something.
+  A middle-click anywhere on a tab presses its button, and a right-click opens its menu.
 - On Linux, a session that already runs somewhere else, in a terminal, the Claude desktop app, another tab or another copy of the app, is not resumed in its tab, since two claudes on one session each write their own copy of it, and the copies drift apart.
   The tab says where it runs and when that claude started, and offers Start a copy, a new session that goes on from it, or Start anyway.
 - The tabs are restored on the next launch, where the sessions that were running come back marked as needing you, started again too if you choose, and the rest wait.

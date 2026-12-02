@@ -7,7 +7,7 @@ const INFORMS = 'informs';
 const DRAG_PX = 4;
 
 /**
- * The part of a row that a press acts on, `part`, holding `title`: the title underlines while the pointer is on this part outside its marks, and only a press here calls `onPress`.
+ * The part of a row or a tab that a press acts on, `part`, holding `title` or, on a tab, being it: the title underlines while the pointer is on this part outside its marks, and only a press here calls `onPress`.
  * A press does nothing when it lands on a mark that only informs (`informsOnly`), or when the pointer was dragged while down and left text selected inside the part, so a drag across the title selects its words; a Shift+press, which extends a selection without moving, still acts.
  * A part with nothing to do for a while wears `still`, which drops the underline and the pointer.
  */

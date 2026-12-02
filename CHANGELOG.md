@@ -16,6 +16,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 
 - A session row and a list panel's row act only from their title and the lines under it, and the title underlines while the pointer is there.
   A mark that only shows something, such as the set-aside mark, and the room around them no longer open the row, and a drag across a title selects its words.
+- A tab selects only from its name, which underlines while the pointer is there; its dot, its marks and the rest of the tab outside its name, its menu and its button no longer select it.
+  A middle-click and a right-click still work anywhere on the tab.
 
 ### Fixed
 

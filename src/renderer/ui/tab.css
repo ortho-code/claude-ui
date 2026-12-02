@@ -46,7 +46,6 @@
   padding: 5px 8px;
   background: var(--surface);
   border-radius: var(--radius-surface) var(--radius-surface) 0 0;
-  cursor: pointer;
 }
 
 .tab.active {

@@ -3,6 +3,7 @@ import { element } from './dom';
 import { placeChildren, setMarkup } from './keyed';
 import type { TabButtonMark } from '../rules/claude';
 import { kebabButton, openMenu, type MenuItem } from './menu';
+import { pressPart } from './press-part';
 import { tabButtonIcon } from './svg';
 import { setTooltip } from './tooltip';
 import { setUnavailable, unavailable } from './unavailable';
@@ -17,6 +18,7 @@ import './tab.css';
 /** A tab's elements, built once. */
 export interface TabEls {
   el: HTMLElement;
+  /** Its name, the part a press selects the tab from (`pressPart`). */
   label: HTMLElement;
   kebab: HTMLButtonElement;
   button: HTMLButtonElement;
@@ -24,7 +26,7 @@ export interface TabEls {
 
 /** What a tab does, which its owner answers for whatever the tab holds at the press. */
 export interface TabActions {
-  /** A click on the tab. */
+  /** A click on the tab's name. */
   select(): void;
   /**
    * Its button, and a middle-click on the tab, so that a middle-click takes no quicker way out than the button.
@@ -37,10 +39,14 @@ export interface TabActions {
   kebabLabel: string;
 }
 
-/** A tab, built once: a click on its button never selects the tab, and a right-click on the tab opens its kebab's menu, anchored on the kebab. */
+/**
+ * A tab, built once: a press selects it only from its name, never from what leads it, such as a status dot, nor from its kebab, its button or the room around them.
+ * A middle-click and a right-click reach the whole tab: a right-click opens its kebab's menu, anchored on the kebab.
+ */
 export function buildTab(actions: TabActions): TabEls {
   const el = element('div');
   const label = element('span', 'tab-label');
+  pressPart(label, label, () => actions.select());
   const kebab = kebabButton('compact tab-kebab abuts', actions.kebabLabel, () => actions.menu());
   const button = element('button', 'icon-btn compact tab-close');
   button.addEventListener('click', (event) => {
@@ -48,7 +54,6 @@ export function buildTab(actions: TabActions): TabEls {
     if (unavailable(button)) return;
     actions.press();
   });
-  el.addEventListener('click', () => actions.select());
   el.addEventListener('contextmenu', (event) => {
     event.preventDefault();
     const items = actions.menu();
