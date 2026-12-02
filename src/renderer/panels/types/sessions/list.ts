@@ -18,7 +18,7 @@ import { applyFolds, foldsFollow, updateCollapseToggle } from './folding';
 import { createGroupSection, createProjectSection } from './headings';
 import { allFinishedLine, keysOf, listShape } from './shape';
 import { syncStickyOffsetSoon } from './reveal';
-import { drawRow, markTabs, ROW_SLICES, showTabMarks, updateRow, type RowView } from './rows';
+import { drawRow, markTabs, ROW_SLICES, showNesting, showTabMarks, updateRow, type RowView } from './rows';
 import './list.css';
 
 /**
@@ -211,6 +211,7 @@ function drawList(view: ListView): void {
 
   renderedSections.projects = tree.map((p) => p.repoRoot);
   renderedSections.groups = tree.flatMap((p) => p.groups.map((g) => g.group.id));
+  renderedSections.parents = new Map();
   reconcileProjectSections(tree, view);
 
   updateSidebarHighlight(view);
@@ -228,6 +229,9 @@ function renderSections(sections: readonly FlatSection[], view: ListView, lead: 
   drawFlat(sidebarRows, container, sections, view, lead);
   renderedSections.projects = [];
   renderedSections.groups = [];
+  renderedSections.parents = new Map();
+  // A flat list nests nothing, and its rows may have been drawn nested by project before.
+  for (const row of sidebarRows.rows.values()) showNesting(row, false, 0);
   projectSections.sweep();
   groupSections.sweep();
   updateSidebarHighlight(view);
@@ -246,6 +250,7 @@ function showEmpty(text: string, view: ListView): void {
   // Nothing on screen to fold away: this early return would otherwise leave the toggle live with the previous render's sections.
   renderedSections.projects = [];
   renderedSections.groups = [];
+  renderedSections.parents = new Map();
   updateCollapseToggle(view);
   showBulk(view);
 }
@@ -288,6 +293,8 @@ function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'
     setUnavailable(els.addCaret, goneReason, 'New session options');
     markProjectGone(project.repoRoot, rootGone, els.label, els.icon, 14, els.label, folderIcon(14));
     const groups: HTMLElement[] = [];
+    const nested = new Set([...project.children.values()].flat());
+    for (const [parent, children] of project.children) renderedSections.parents.set(parent, children);
     for (const { group, sessions } of project.groups) {
       const groupEls = groupSections.draw(group.id, createGroupSection);
       groupEls.label.textContent = group.name;
@@ -304,6 +311,7 @@ function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'
       const members = sessions.map((session) => {
         const row = drawRow(sidebarRows, entityKey(session));
         updateRow(sidebarRows, row, session, view);
+        nestingOf(row, entityKey(session), project.children, nested);
         row.classList.remove('after-groups'); // rows are reused: it may have been a loose row before
         return row;
       });
@@ -314,6 +322,7 @@ function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'
     const loose = project.loose.map((session, index) => {
       const row = drawRow(sidebarRows, entityKey(session));
       updateRow(sidebarRows, row, session, view);
+      nestingOf(row, entityKey(session), project.children, nested);
       // Extra breathing room between the last group and the loose rows, but not when there are no groups at all (then this is just the project's first row).
       row.classList.toggle('after-groups', index === 0 && project.groups.length > 0);
       return row;
@@ -330,4 +339,9 @@ function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'
   sidebarRows.flat.sweep();
   sidebarRows.rows.sweep(inListing);
   applyFolds(view);
+}
+
+/** Tell a row drawn by project whether it is a child drawn under its parent, and how many children are drawn under it (`showNesting`). */
+function nestingOf(row: HTMLElement, key: string, children: ReadonlyMap<string, readonly string[]>, nested: ReadonlySet<string>): void {
+  showNesting(row, nested.has(key), children.get(key)?.length ?? 0);
 }

@@ -298,3 +298,5 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0290](0290-copy-windows-path-under-wsl.md) | 2026-12-02 | Copy Windows path under WSL | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |
 | [0292](0292-a-piece-of-work-hangs-from-a-parent.md) | 2026-12-02 | A piece of work hangs from a parent | [Parents](../architecture/session-list.md#parents) |
 | [0293](0293-a-child-is-in-its-parents-group.md) | 2026-12-02 | A child is in its parent's group | [Parents](../architecture/session-list.md#parents) |
+| [0294](0294-a-parents-children-nest-under-it.md) | 2026-12-02 | A parent's children nest under it | [Parents](../architecture/session-list.md#parents) |
+| [0295](0295-new-session-from-here-starts-a-child.md) | 2026-12-02 | New session from here starts a child | [Parents](../architecture/session-list.md#parents) |

@@ -550,13 +550,16 @@ export interface UiState {
   collapsedProjects: string[];
   /** Folded-away groups, by group id. */
   collapsedGroups: string[];
+  /** Parents whose children are folded away, by session id. */
+  collapsedParents: string[];
   /**
-   * The folds made WHILE filtering, which are a separate state from the two above.
-   * Filtering opens the whole tree so a match is never hidden, and folding from there is a way through the results rather than a statement about how the sidebar should look — so it applies only while a filter is on, and the pair is emptied the moment you change the filter or end it.
+   * The folds made WHILE filtering, which are a separate state from the three above.
+   * Filtering opens the whole tree so a match is never hidden, and folding from there is a way through the results rather than a statement about how the sidebar should look — so it applies only while a filter is on, and the three are emptied the moment you change the filter or end it.
    * Stored all the same, because the filter itself is restored: coming back to the same results and not the same view would be the very thing this exists to prevent.
    */
   filterCollapsedProjects: string[];
   filterCollapsedGroups: string[];
+  filterCollapsedParents: string[];
   /** Sidebar width in px; null until it has been dragged. */
   sidebarWidth: number | null;
   /** How far the session list was scrolled, in px. */

@@ -2,10 +2,11 @@ import { childrenOf } from '../../../../shared/sessions/parents';
 import type { SessionSummary } from '../../../../shared/types';
 import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { store } from '../../../state/app';
-import { attachToParent, detachFromParent, makeParent, removeAsParent } from '../../../state/groups';
+import { attachToParent, carryOver, detachFromParent, makeParent, removeAsParent } from '../../../state/groups';
 import { sessionById } from '../../../state/views';
 import type { MenuItem } from '../../../ui/menu';
 import { showToast } from '../../../ui/toast';
+import { hostOf } from '../builtin';
 
 /**
  * A session's items for its piece of work: making it the parent the work hangs from, or attaching it to one, and the way back out of either.
@@ -70,4 +71,22 @@ export async function movedOutOfWork(keys: readonly string[], run: () => Promise
       run: () => void Promise.all(detached.map((key) => attachToParent([key], before[key]!))),
     },
   ]);
+}
+
+/**
+ * New session from here: a session started in the session's project, in its piece of work: a child of it when it is a parent, of its parent when it is a child, and of it made a parent first when it is neither, so a piece of work starts from any session in one press.
+ * Filed before its tab is made, as a fork is, so it shows under its parent at once; unavailable where the session's folder is gone, `cannotRun` saying why.
+ */
+export function newSessionFromHereItem(session: SessionSummary, cannotRun: string | null): MenuItem {
+  if (cannotRun) return { label: 'New session from here', disabled: cannotRun };
+  return { label: 'New session from here', onSelect: () => void newSessionFromHere(session) };
+}
+
+async function newSessionFromHere(session: SessionSummary): Promise<void> {
+  const key = entityKey(session);
+  const { groupState } = store.get();
+  if (!groupState.parents.includes(key) && !(key in groupState.parentOf)) await makeParent(key);
+  const id = crypto.randomUUID();
+  await carryOver(key, id);
+  await hostOf('sessions').openNewSession(session.repoRoot, undefined, {}, id);
 }

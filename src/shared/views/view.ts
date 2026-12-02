@@ -44,7 +44,7 @@ export interface ViewSection {
  * A view: its id and name, the query every row it holds meets, and how it lays them out; where it shows among the views is the panel's that lists it.
  * With `sections`, a session goes in the first whose query holds, each section in its own order; without, its rows are in `sort`'s order, grouped by `groupBy`, which a view with sections has no use for.
  */
-export type ViewDef = { id: string; name: string; query: string } & ({ groupBy: GroupBy; sort: SortName; sections?: undefined } | { sections: readonly ViewSection[]; groupBy?: undefined; sort?: undefined });
+export type ViewDef = { id: string; name: string; query: string } & ({ groupBy: GroupBy; sort: SortName; nestUnderParents?: boolean; sections?: undefined } | { sections: readonly ViewSection[]; groupBy?: undefined; sort?: undefined });
 
 /** One file's object, by the file's name, for the mistakes to name it. */
 export interface ViewFile {
@@ -93,6 +93,7 @@ function viewChecks(fields: FieldRegistry): Record<string, FieldCheck> {
     query: queryCheck(fields),
     groupBy: oneOf(GROUP_BYS),
     sort,
+    nestUnderParents: flag,
   };
 }
 

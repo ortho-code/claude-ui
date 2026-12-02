@@ -74,6 +74,8 @@ export interface ProjectTree {
   loose: SessionSummary[];
   /** Sessions shown under this project, grouped and loose together (the heading's count). */
   count: number;
+  /** Each parent drawn here with children drawn right under it, by its key, with theirs; empty where the view does not nest (`nestUnderParents`). */
+  children: ReadonlyMap<string, readonly string[]>;
   /** Whether the project's folder is a git repository, as any session the app knows there says, not only the ones shown (gates the worktree option). */
   isRepo: boolean;
   /**
@@ -96,7 +98,7 @@ function pinnedFirst(sessions: SessionSummary[], pinned: ReadonlySet<string>): S
 
 /**
  * Arrange the visible sessions into project sections.
- * Projects follow the order you set (`projectOrder`, `orderProjects`), a project with no place in it yet going last; inside a project the groups come first in registry order, then the ungrouped remainder, each with its pinned sessions first and the rest in the order they came in (recency, since the caller sorts that way).
+ * Projects follow the order you set (`projectOrder`, `orderProjects`), a project with no place in it yet going last; inside a project the groups come first in registry order, then the ungrouped remainder, each with its pinned sessions first and the rest in the order they came in (recency, since the caller sorts that way); with `nestUnderParents`, each parent comes before them with its children under it (`underParents`), so a pinned child stays under its parent.
  *
  * `hideEmptyGroups` is for filtering: a group whose sessions were all filtered out is noise in a search, but an empty group must stay visible normally — that is how a freshly created one is seen.
  * A root in `finishedOnly` is a project with no rows, its `finished` saying how many sessions it has finished (`finishedOnlyProjects`).
@@ -110,6 +112,7 @@ export function buildProjectTree(
   projectOrder: readonly string[] = [],
   finishedOnly: ReadonlyMap<string, SessionSummary[]> = new Map(),
   known: readonly SessionSummary[] = sessions,
+  nestUnderParents = false,
 ): ProjectTree[] {
   const groupsByProject = new Map<string, SessionGroup[]>();
   for (const group of state.groups) {
@@ -124,20 +127,49 @@ export function buildProjectTree(
     const ordered = pinnedFirst(entry.shown, pinned);
     const projectGroups = groupsByProject.get(repoRoot) ?? [];
     const ids = new Set(projectGroups.map((g) => g.id));
+    const children = new Map<string, string[]>();
+    const nest = (list: SessionSummary[]): SessionSummary[] => {
+      if (!nestUnderParents) return list;
+      const nested = underParents(list, state);
+      for (const [parent, kids] of nested.children) children.set(parent, kids);
+      return nested.sessions;
+    };
     const groups = projectGroups
-      .map((group) => ({ group, sessions: ordered.filter((s) => state.groupOf[entityKey(s)] === group.id) }))
+      .map((group) => ({ group, sessions: nest(ordered.filter((s) => state.groupOf[entityKey(s)] === group.id)) }))
       .filter((g) => !hideEmptyGroups || g.sessions.length > 0);
     // A session whose group belongs to ANOTHER project (it moved cwd, say) is loose here rather than invisible: a row must always show up under the project it actually belongs to.
-    const loose = ordered.filter((s) => !ids.has(state.groupOf[entityKey(s)] ?? ''));
+    const loose = nest(ordered.filter((s) => !ids.has(state.groupOf[entityKey(s)] ?? '')));
     return {
       repoRoot,
       groups,
       loose,
       count: ordered.length,
+      children,
       ...folderFacts(repoRoot, entry, known),
       finished: entry.shown.length > 0 ? 0 : entry.finished.length,
     };
   });
+}
+
+/**
+ * One group's or the loose sessions' rows with each parent among them first, its children among them right under it, then every other session in the order given, so a piece of work sits together at the top of its group.
+ * A child whose parent is not among them, as when a search leaves the parent out, stays where it was, with nothing to nest under.
+ */
+export function underParents(sessions: readonly SessionSummary[], state: GroupState): { sessions: SessionSummary[]; children: Map<string, string[]> } {
+  const shown = new Set(sessions.map(entityKey));
+  const parents = new Set(state.parents);
+  const children = new Map<string, SessionSummary[]>();
+  for (const session of sessions) {
+    const parent = state.parentOf[entityKey(session)];
+    if (parent !== undefined && shown.has(parent)) children.set(parent, [...(children.get(parent) ?? []), session]);
+  }
+  const nested = new Set([...children.values()].flat().map(entityKey));
+  const heads = sessions.filter((s) => parents.has(entityKey(s)));
+  const rest = sessions.filter((s) => !parents.has(entityKey(s)) && !nested.has(entityKey(s)));
+  return {
+    sessions: [...heads.flatMap((head) => [head, ...(children.get(entityKey(head)) ?? [])]), ...rest],
+    children: new Map([...children].map(([parent, kids]) => [parent, kids.map(entityKey)])),
+  };
 }
 
 export interface GroupJumpTarget {

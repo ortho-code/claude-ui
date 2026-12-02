@@ -19,15 +19,17 @@ export function sidebarSnapshot(view: StoredView = store.get()): Omit<UiState, '
     queryHelpOpen: view.queryHelpOpen,
     collapsedProjects: [...folds.projects],
     collapsedGroups: [...folds.groups],
+    collapsedParents: [...folds.parents],
     filterCollapsedProjects: [...folds.filterProjects],
     filterCollapsedGroups: [...folds.filterGroups],
+    filterCollapsedParents: [...folds.filterParents],
     scrollTop: container.scrollTop,
   };
 }
 
 /**
  * Put the sidebar back as it was stored: the filter's controls now (`restoreFilter`), and hand back the view the start-up read sets in the store with the listing, and the scroll to apply once there is a list to scroll.
- * A deleted group's fold comes back too, and goes once the groups have been read (`forgetDeletedGroupFolds`).
+ * A deleted group's fold comes back too, and goes once the groups have been read at start-up (`forgetDeletedGroupFolds`), as does the fold of a session no longer a parent.
  */
 export async function restoreSidebar(state: UiState): Promise<{ scrollTop: number; view: Omit<StoredView, 'tabBarExpanded' | 'editorUi' | 'historyUi'> }> {
   const filter = await restoreFilter(state);
@@ -40,8 +42,10 @@ export async function restoreSidebar(state: UiState): Promise<{ scrollTop: numbe
     folds: {
       projects: new Set(state.collapsedProjects),
       groups: new Set(state.collapsedGroups),
+      parents: new Set(state.collapsedParents),
       filterProjects: new Set(underFilter ? state.filterCollapsedProjects : []),
       filterGroups: new Set(underFilter ? state.filterCollapsedGroups : []),
+      filterParents: new Set(underFilter ? state.filterCollapsedParents : []),
     },
     queryHelpOpen: state.queryHelpOpen,
   };
@@ -59,11 +63,13 @@ export function followListScroll(persist: () => void): void {
 }
 
 /**
- * A project keeps its fold even while it has no sessions to show (same reasoning as the project order), but a DELETED group is gone for good.
+ * A project keeps its fold even while it has no sessions to show (same reasoning as the project order), but a DELETED group is gone for good, and so is the fold of a session no longer a parent, both dropped at the next start-up.
  * The folds come back with the groups' first read, so the list's first draw is already the one you left; a fold of a group that is gone draws nothing meanwhile.
  */
 export function forgetDeletedGroupFolds({ groupState, folds }: View<'groupState' | 'folds'>): void {
   const live = new Set(groupState.groups.map((g) => g.id));
   const alive = (ids: ReadonlySet<string>): ReadonlySet<string> => new Set([...ids].filter((id) => live.has(id)));
-  store.set({ folds: { ...folds, groups: alive(folds.groups), filterGroups: alive(folds.filterGroups) } });
+  const parents = new Set(groupState.parents);
+  const parentAlive = (ids: ReadonlySet<string>): ReadonlySet<string> => new Set([...ids].filter((id) => parents.has(id)));
+  store.set({ folds: { ...folds, groups: alive(folds.groups), filterGroups: alive(folds.filterGroups), parents: parentAlive(folds.parents), filterParents: parentAlive(folds.filterParents) } });
 }

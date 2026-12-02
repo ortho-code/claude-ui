@@ -9,7 +9,7 @@ import { redrawMoment, showMoment, type Moment } from '../../../ui/moments';
 import { notLeftWords } from '../../../rules/claude';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { inkClasses, PR_INKS, prMark, prRulesIn } from '../../../status/pr-status';
-import { parentMark, showParent } from '../../../status/parent-mark';
+import { childMark, labelFrom, parentMark, showChild, showParent } from '../../../status/parent-mark';
 import { setAsideMark, showSetAside } from '../../../status/set-aside-mark';
 import { showSuperseded, supersededMark } from '../../../status/superseded-mark';
 import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
@@ -29,6 +29,7 @@ import type { DrawnRows, RowTabMarks } from './drawn';
 import '../../../ui/tone.css';
 import '../../../status/pr-status.css';
 import '../../../ui/badge.css';
+import { foldChildrenOnPress } from './folding';
 import './rows.css';
 
 /**
@@ -74,6 +75,8 @@ interface RowEls {
   clock: HTMLElement;
   setAside: HTMLElement;
   parent: HTMLElement;
+  parentCount: HTMLElement;
+  child: HTMLElement;
   superseded: HTMLElement;
   notLeft: HTMLElement;
   siblingsBadge: HTMLElement;
@@ -221,8 +224,14 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   const clock = scheduledMark('scheduled-badge', true);
   // Set aside, as its tab shows it (set-aside-mark.ts); shown in updateRow.
   const setAside = setAsideMark('set-aside-badge', true);
-  // A parent, as its tab shows it (parent-mark.ts); shown in updateRow.
+  // A parent, as its tab shows it (parent-mark.ts); shown in updateRow; where its children are drawn under it, it counts them and a press folds them (`showNesting`).
   const parent = parentMark('parent-badge', true);
+  const parentCount = document.createElement('span');
+  parentCount.className = 'badge-text';
+  parent.append(parentCount);
+  foldChildrenOnPress(parent, key);
+  // A child, as its tab shows it (parent-mark.ts); shown in updateRow.
+  const child = childMark('child-badge', true);
   // An older copy of its transcript that another copy replaced (superseded-mark.ts); shown in updateRow.
   const superseded = supersededMark('superseded-badge', true);
   // A press reads the newest copy in the session's history, and only that: the row's own press would start claude.
@@ -234,7 +243,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
     const newest = session?.supersededCopies.at(-1);
     if (session && newest) hostOf('sessions').openOlderCopy(session.id, newest.stamp);
   });
-  subline.append(meta, badge, clock, setAside, parent, siblingsBadge, prBadge, superseded);
+  subline.append(meta, badge, clock, setAside, parent, child, siblingsBadge, prBadge, superseded);
   const stateLines = document.createElement('div');
   stateLines.className = 'session-state-lines';
   stateLines.hidden = true;
@@ -246,7 +255,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   item.prepend(tickBox(), dot);
   item.append(pin, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, title, badge, worktreeCount, clock, setAside: setAside, parent, superseded, notLeft, siblingsBadge, siblingCount, prBadge, prCount, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
+  rowEls.set(item, { dot, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, prBadge, prCount, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
   item.addEventListener('click', (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the dot, the marks, the pin and the kebab keep their own presses, which stop here.
     if (drawn.sidebar && store.get().bulk) {
@@ -431,6 +440,7 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   drawn.tabMarks.set(session.id, els);
   showSetAside(els.setAside, view.setAside.get(entityKey(session)));
   showParent(els.parent, entityKey(session), view.groupState);
+  showChild(els.child, entityKey(session), view.groupState, labelFrom((id) => drawn.current.get(id) ?? null));
   showSuperseded(els.superseded, session.supersededCopies, !finished);
 
   els.noteSep.hidden = !showNote(els.noteBadge, view.notes.get(entityKey(session)));
@@ -492,4 +502,18 @@ const MARK_ELS: Record<RowMark, (els: RowEls) => HTMLElement[]> = {
 /** Take off a row the marks its section leaves out, after the row has drawn each as its session says. */
 function hideMarks(els: RowEls, hides: readonly RowMark[]): void {
   for (const mark of hides) for (const el of MARK_ELS[mark](els)) el.hidden = true;
+}
+
+/**
+ * Where a view nests a piece of work (`nestUnderParents`), a child drawn under its parent is indented, and a parent with children drawn under it counts them on its hub, which then folds them on a press.
+ * Rows are reused, so every row is told, a nesting it no longer has included.
+ */
+export function showNesting(row: HTMLElement, child: boolean, children: number): void {
+  const els = rowEls.get(row);
+  if (!els) return;
+  row.classList.toggle('child', child);
+  // The folds put these back on the rows of the parents drawn with children (`applyFolds`).
+  row.classList.remove('folded-away', 'children-folded');
+  els.parent.classList.toggle('foldable', children > 0);
+  els.parentCount.textContent = children > 0 ? String(children) : '';
 }

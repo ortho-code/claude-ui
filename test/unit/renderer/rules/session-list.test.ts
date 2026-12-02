@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildProjectTree, groupByRepo, groupJumpTargets, orderProjects } from '../../../../src/renderer/rules/session-list';
+import { buildProjectTree, groupByRepo, groupJumpTargets, orderProjects, underParents } from '../../../../src/renderer/rules/session-list';
 import { session, wasRunning } from '../fixtures';
 
 describe('groupByRepo', () => {
@@ -162,5 +162,37 @@ describe('groupJumpTargets', () => {
     const statuses = new Map([['a', 'waiting']]);
     const out = groupJumpTargets(tree({ a: 'g1' }), statuses, new Set(['a']), new Map());
     expect(out[0].badge).toBeNull();
+  });
+});
+
+describe('underParents', () => {
+  const s = (id: string) => session({ id, conversationId: id, repoRoot: '/repo' });
+  // Recency order as given: a, then p's child c, then the parent p, then b.
+  const state = { groups: [], groupOf: {}, parents: ['p'], parentOf: { c: 'p' } };
+
+  it('puts each parent first with its children right under it, then the rest in the order given', () => {
+    const nested = underParents([s('a'), s('c'), s('p'), s('b')], state);
+    expect(nested.sessions.map((x) => x.id)).toEqual(['p', 'c', 'a', 'b']);
+    expect([...nested.children]).toEqual([['p', ['c']]]);
+  });
+
+  it('leaves a child where it was when its parent is not among the rows', () => {
+    const nested = underParents([s('a'), s('c'), s('b')], state);
+    expect(nested.sessions.map((x) => x.id)).toEqual(['a', 'c', 'b']);
+    expect(nested.children.size).toBe(0);
+  });
+});
+
+describe('buildProjectTree nesting under parents', () => {
+  const s = (id: string) => session({ id, conversationId: id, repoRoot: '/repo' });
+  const state = { groups: [{ id: 'g', name: 'Work', repoRoot: '/repo' }], groupOf: { p: 'g', c: 'g', x: 'g' }, parents: ['p'], parentOf: { c: 'p' } };
+
+  it("nests a group's children under their parent only where the view asks for it", () => {
+    const nested = buildProjectTree([s('x'), s('c'), s('p')], state, new Set(), false, [], new Map(), undefined, true)[0];
+    expect(nested.groups[0].sessions.map((x) => x.id)).toEqual(['p', 'c', 'x']);
+    expect([...nested.children]).toEqual([['p', ['c']]]);
+    const flat = buildProjectTree([s('x'), s('c'), s('p')], state, new Set())[0];
+    expect(flat.groups[0].sessions.map((x) => x.id)).toEqual(['x', 'c', 'p']);
+    expect(flat.children.size).toBe(0);
   });
 });

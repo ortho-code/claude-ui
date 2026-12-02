@@ -21,7 +21,7 @@ import type { SessionSurface } from '../../contract';
 import { hostOf } from '../builtin';
 import { prItemWords, sessionHeader } from './describe';
 import { renderedSections, sidebarRows } from './drawn';
-import { movedOutOfWork, parentItems } from './parent-items';
+import { movedOutOfWork, newSessionFromHereItem, parentItems } from './parent-items';
 import { fullRead } from './read';
 import { revealGroup, revealSession } from './reveal';
 import '../../../ui/tone.css';
@@ -263,6 +263,7 @@ export function sessionMenuItems(session: SessionSummary, from: SessionSurface, 
       ? { label: 'Fork this session', disabled: cannotRun }
       : { label: 'Fork this session', onSelect: () => { void hostOf('sessions').forkSession(session.id); } },
   );
+  items.push(newSessionFromHereItem(session, cannotRun));
   items.push(...linkedItems(session));
   // "in list" on every surface, the row's too: a pin says where a session sits in the list, which the tab bar does not honour.
   const pinned = store.get().pinned.has(entityKey(session));
