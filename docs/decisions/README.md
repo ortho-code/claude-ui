@@ -240,7 +240,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0232](0232-the-sessions-file-gives-each-sessions-rank.md) | 2026-11-17 | The sessions file gives each session's rank | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
 | [0233](0233-a-review-posted-through-graphql-is-found-by-its-id.md) | 2026-11-18 | A review posted through GraphQL is found by its id | [Reading sessions](../architecture/sessions.md#reading-sessions) |
 | [0234](0234-a-finished-session-reopens-in-one-press.md) | 2026-11-18 | A finished session reopens in one press | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |
-| [0235](0235-the-performance-checks-run-on-their-own.md) | 2026-11-18 | The performance checks run on their own | [The performance checks](../architecture/build-and-checks.md#the-performance-checks) |
+| [0235](0235-the-performance-checks-run-on-their-own.md) | 2026-11-18 | The performance checks run on their own — **Partly replaced** by [0294](0294-a-slowed-live-update-is-measured-not-held.md): slowed four times, a live update is measured, not held | [The performance checks](../architecture/build-and-checks.md#the-performance-checks) |
 | [0236](0236-rows-out-of-sight-are-not-drawn.md) | 2026-11-18 | Session rows out of sight are not drawn | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |
 | [0237](0237-repaints-a-status-makes-wait-for-the-frame.md) | 2026-11-18 | The repaints a status makes wait for the frame | [The store](../architecture/processes.md#the-store) |
 | [0238](0238-a-row-out-of-sight-is-updated-when-it-comes-into-sight.md) | 2026-11-19 | A row out of sight is updated when it comes into sight | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |
@@ -299,4 +299,10 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0291](0291-a-row-acts-from-one-part.md) | 2026-12-02 | A row acts from one part | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |
 | [0292](0292-a-tab-selects-from-its-name.md) | 2026-12-02 | A tab selects from its name | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |
 | [0293](0293-the-explorer-lists-what-the-session-touched.md) | 2026-12-02 | The Explorer lists what the session touched — **Partly replaced** by [0300](0300-the-explorer-looks-per-session.md): the scope and Files only read are kept per session, the panel keeping the last pick a session starts from | [The `explorer` type](../architecture/panels.md#the-explorer-type) |
+| [0294](0294-a-slowed-live-update-is-measured-not-held.md) | 2026-12-02 | A slowed live update is measured, not held | [The performance checks](../architecture/build-and-checks.md#the-performance-checks) |
+| [0295](0295-a-piece-of-work-hangs-from-a-parent.md) | 2026-12-02 | A piece of work hangs from a parent | [Parents](../architecture/session-list.md#parents) |
+| [0296](0296-a-child-is-in-its-parents-group.md) | 2026-12-02 | A child is in its parent's group | [Parents](../architecture/session-list.md#parents) |
+| [0297](0297-a-parents-children-nest-under-it.md) | 2026-12-02 | A parent's children nest under it | [Parents](../architecture/session-list.md#parents) |
+| [0298](0298-new-session-from-here-starts-a-child.md) | 2026-12-02 | New session from here starts a child | [Parents](../architecture/session-list.md#parents) |
+| [0299](0299-finishing-a-parent-finishes-its-work.md) | 2026-12-02 | Finishing a parent finishes its work | [Parents](../architecture/session-list.md#parents) |
 | [0300](0300-the-explorer-looks-per-session.md) | 2026-12-02 | The Explorer looks per session | [The `explorer` type](../architecture/panels.md#the-explorer-type) |

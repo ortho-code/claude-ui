@@ -162,7 +162,7 @@ function setDatePopover(open: boolean): void {
  */
 function putFilter(next: FilterState): void {
   const { folds } = store.get();
-  store.set({ filter: next, folds: { ...folds, filterProjects: new Set(), filterGroups: new Set() } });
+  store.set({ filter: next, folds: { ...folds, filterProjects: new Set(), filterGroups: new Set(), filterParents: new Set() } });
 }
 
 /** Change part of the filter. */

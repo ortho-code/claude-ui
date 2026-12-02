@@ -6,7 +6,7 @@ import type { Settings, UiState } from '../types';
  * Under the settings file (shared/config/settings.ts); meta's `settings` falls back to the launch flags here.
  */
 export function defaultSettings(): Settings {
-  return { launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: [...DEFAULT_STRENGTH], looks: {}, needsYou: {}, views: {}, approvals: {}, unavailableItems: 'hide' };
+  return { launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: [...DEFAULT_STRENGTH], looks: {}, needsYou: {}, views: {}, approvals: {}, unavailableItems: 'hide' };
 }
 
 /**
@@ -22,8 +22,10 @@ export function defaultUi(): UiState {
     history: { docked: false, width: null },
     collapsedProjects: [],
     collapsedGroups: [],
+    collapsedParents: [],
     filterCollapsedProjects: [],
     filterCollapsedGroups: [],
+    filterCollapsedParents: [],
     sidebarWidth: null,
     scrollTop: 0,
     panelState: { sizes: {}, collapsed: [], active: {} },

@@ -91,3 +91,44 @@
 .superseded-badge.pressable {
   cursor: pointer;
 }
+
+/* A piece of work, where the view nests it (`showNesting`): a child sits indented under its parent, and a parent's hub, counting its children, folds them on a press. */
+.session.child {
+  margin-left: 14px;
+}
+
+.session.folded-away {
+  display: none;
+}
+
+.parent-badge.foldable {
+  cursor: pointer;
+}
+
+.session.children-folded .parent-badge.foldable {
+  color: var(--surface);
+  background: var(--accent);
+}
+
+/* A parent's finished children: the line under its last child that shows and hides them, muted as finished rows are, at a child's indent. */
+/* The row gap above it, as above a row (card.css), and its chevron in the column of the children's dots: a child's indent, then a card's own padding. */
+.finished-children {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 0 14px;
+  padding: 2px 14px;
+  font-size: var(--text-badge);
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.finished-children:hover {
+  color: var(--text);
+}
+
+.finished-children.folded-away {
+  display: none;
+}

@@ -1,11 +1,11 @@
 import { setFolded } from '../../../ui/card';
 import { fromMarkup } from '../../../ui/dom';
 import { store, type View } from '../../../state/app';
-import { foldedGroups, foldedProjects, foldsWith } from '../../../state/folds';
+import { foldedGroups, foldedOf, foldedParents, foldedProjects, foldsWith, type FoldKind } from '../../../state/folds';
 import { listViewOf } from '../../../state/list-view';
 import { unavailable } from '../../../ui/unavailable';
 import { drawCollapseAll } from '../../../ui/collapse-all';
-import { groupSections, projectSections, renderedSections } from './drawn';
+import { finishedLines, groupSections, projectSections, renderedSections, sidebarRows } from './drawn';
 import './folding.css';
 
 /**
@@ -17,21 +17,21 @@ import './folding.css';
 export const collapseToggle = fromMarkup(`<button id="collapse-toggle" class="icon-btn large" data-tooltip="Collapse all" aria-label="Collapse all"></button>`, HTMLButtonElement);
 
 /**
- * Open a folded project or group, for a reveal or a jump, which then measure where it is.
+ * Open a folded project, group or parent's children, for a reveal or a jump, which then measure where it is.
  * The folds' watcher opens it as it is told (`foldsFollow`), so neither may run inside a batch, which would tell it only afterwards.
  */
-export function unfold(kind: 'projects' | 'groups', key: string): void {
+export function unfold(kind: FoldKind, key: string): void {
   const state = store.get();
-  if ((kind === 'projects' ? foldedProjects(state) : foldedGroups(state)).has(key)) store.set({ folds: foldsWith(state, kind, [key], false) });
+  if (foldedOf(kind, state).has(key)) store.set({ folds: foldsWith(state, kind, [key], false) });
 }
 
 /**
  * Fold or unfold a section: the folds' watcher hides its rows and turns its caret in place (`foldsFollow`), and saving follows the folds.
  * Neither heading's click draws the list — no flicker, no scroll jump.
  */
-export function toggleFold(kind: 'projects' | 'groups', key: string): void {
+export function toggleFold(kind: FoldKind, key: string): void {
   const state = store.get();
-  const collapsed = !(kind === 'projects' ? foldedProjects(state) : foldedGroups(state)).has(key);
+  const collapsed = !foldedOf(kind, state).has(key);
   store.set({ folds: foldsWith(state, kind, [key], collapsed) });
 }
 
@@ -52,6 +52,22 @@ export function applyFolds(view: View<'folds' | 'filter' | 'activeProject'>): vo
     els.section.classList.toggle('collapsed', collapsed);
     setFolded(els.caret, collapsed);
   }
+  // A parent's children are rows of its group, so its fold hides those rows rather than a section of its own.
+  for (const [parent, children] of renderedSections.parents) {
+    const collapsed = foldedParents(view).has(parent);
+    sidebarRows.rows.find(parent)?.classList.toggle('children-folded', collapsed);
+    for (const child of children) sidebarRows.rows.find(child)?.classList.toggle('folded-away', collapsed);
+    finishedLines.get(parent)?.classList.toggle('folded-away', collapsed);
+  }
+}
+
+/** A parent's hub folds its children on a press, while it has some drawn under it (`showNesting`); otherwise the press is the row's. */
+export function foldChildrenOnPress(hub: HTMLElement, key: string): void {
+  hub.addEventListener('click', (event) => {
+    if (!hub.classList.contains('foldable')) return;
+    event.stopPropagation();
+    toggleFold('parents', key);
+  });
 }
 
 /**

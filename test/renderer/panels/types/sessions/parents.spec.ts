@@ -1,0 +1,150 @@
+import type { Page } from '@playwright/test';
+import type { TerminalLaunch } from '../../../../../src/shared/types';
+import { DIMMED, PROJECT, session } from '../../../support/fixture';
+import { expect, test } from '../../../support/harness';
+import { group, menuItem, pickView, row, tab, titlesIn, toastButton } from '../../../support/window';
+
+// A piece of work: a parent, the session it hangs from, and its children, which sit in its group (docs/architecture/session-list.md § Parents).
+const research = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Research' });
+const plan = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Plan' });
+const loose = session({ id: '00000000-0000-4000-8000-0000000000f3', title: 'Loose' });
+const groups = [
+  { id: 'g-work', name: 'Work', repoRoot: PROJECT },
+  { id: 'g-other', name: 'Other', repoRoot: PROJECT },
+];
+const fixture = {
+  sessions: [research, plan, loose],
+  history: { [research.id]: [], [plan.id]: [], [loose.id]: [] },
+  openSessions: [research.id],
+  groupState: { groups, groupOf: { [research.id]: 'g-work', [plan.id]: 'g-work' }, parents: [research.id], parentOf: { [plan.id]: research.id } },
+};
+
+const openMenu = (page: Page, title: string): Promise<void> => row(page, title).locator('.session-kebab').click();
+
+test('a parent wears the hub on its row and its tab, saying how many sessions are under it', async ({ app, page }) => {
+  await app.boot(fixture);
+  await expect(row(page, research.title).locator('.parent-mark')).toBeVisible();
+  await expect(row(page, research.title).locator('.parent-mark')).toHaveAttribute('aria-label', 'Parent of 1 session');
+  await expect(tab(page, research.title).locator('.tab-parent')).toBeVisible();
+  await expect(row(page, plan.title).locator('.parent-mark')).toBeHidden();
+  // A child's tab says so too.
+  await row(page, plan.title).click();
+  await expect(tab(page, plan.title).locator('.tab-child')).toHaveAttribute('aria-label', `Under "${research.title}"`);
+});
+
+test('Make parent puts the hub on the row; a child cannot be made one', async ({ app, page }) => {
+  // Every item listed, so the one a child cannot take shows, dimmed with why.
+  await app.boot({ ...fixture, settings: DIMMED });
+  await openMenu(page, loose.title);
+  await menuItem(page, 'Make parent').click();
+  await expect.poll(() => app.calls('makeParent')).toEqual([[loose.id]]);
+  await expect(row(page, loose.title).locator('.parent-mark')).toBeVisible();
+
+  await openMenu(page, plan.title);
+  await expect(menuItem(page, 'Make parent')).toHaveClass(/\bunavailable\b/);
+});
+
+test("Attach to a parent moves the session into the parent's group as its child", async ({ app, page }) => {
+  await app.boot(fixture);
+  await openMenu(page, loose.title);
+  await menuItem(page, 'Attach to a parent').hover();
+  await page.locator('.kebab-menu.submenu button', { hasText: research.title }).click();
+  await expect.poll(() => app.calls('attachToParent')).toEqual([[[loose.id], research.id]]);
+  await expect(titlesIn(group(page, 'Work'))).toHaveText([research.title, plan.title, loose.title]);
+  await openMenu(page, loose.title);
+  await expect(menuItem(page, 'Detach from parent')).toBeVisible();
+});
+
+test("moving a child to another group detaches it, and the toast's Undo puts it back under its parent", async ({ app, page }) => {
+  await app.boot(fixture);
+  await openMenu(page, plan.title);
+  await menuItem(page, 'Move to group').hover();
+  await page.locator('.kebab-menu.submenu button', { hasText: 'Other' }).click();
+  await expect(titlesIn(group(page, 'Other'))).toHaveText([plan.title]);
+  await expect(page.locator('#toast')).toContainText(`"${plan.title}" was detached from its parent`);
+
+  await toastButton(page, 'Undo').click();
+  await expect.poll(() => app.calls('attachToParent')).toEqual([[[plan.id], research.id]]);
+  await expect(titlesIn(group(page, 'Work'))).toContainText([plan.title]);
+});
+
+test("removing a parent with children detaches them, and the toast's Undo makes it their parent again", async ({ app, page }) => {
+  await app.boot(fixture);
+  await openMenu(page, research.title);
+  await menuItem(page, 'Remove as parent').click();
+  await expect(page.locator('#toast')).toContainText(`"${research.title}" is no longer a parent; 1 session detached`);
+  await expect(row(page, research.title).locator('.parent-mark')).toBeHidden();
+
+  await toastButton(page, 'Undo').click();
+  await expect.poll(() => app.calls('attachToParent')).toEqual([[[plan.id], research.id]]);
+  await expect(row(page, research.title).locator('.parent-mark')).toHaveAttribute('aria-label', 'Parent of 1 session');
+});
+
+test("the bar's New group… moves a parent and its child ticked together as one piece of work", async ({ app, page }) => {
+  await app.boot(fixture);
+  await group(page, 'Work').locator('> .section-heading .group-kebab').click();
+  await page.locator('.kebab-menu:not(.submenu) button.menu-row', { hasText: /^Select sessions…$/ }).click();
+  await page.locator('#bulk-bar [data-act="move"]').click();
+  await page.locator('.kebab-menu button.menu-row', { hasText: /^New group…$/ }).click();
+  await page.locator('#rename-input').fill('Next');
+  await page.locator('#rename-ok').click();
+
+  await expect(titlesIn(group(page, 'Next'))).toHaveCount(2);
+  await expect(page.locator('#toast')).not.toContainText('detached');
+  await page.keyboard.press('Escape');
+  await openMenu(page, plan.title);
+  await expect(menuItem(page, 'Detach from parent')).toBeVisible();
+});
+
+test('Everything puts a parent first in its group with its children indented under it, and its hub folds them', async ({ app, page }) => {
+  // Plan, the child, was worked on last, so without nesting it would come first.
+  const later = session({ id: plan.id, title: plan.title, lastActivity: '2026-12-02T10:00:00.000Z' });
+  await app.boot({ ...fixture, sessions: [research, later, loose] });
+  await expect(titlesIn(group(page, 'Work'))).toHaveText([research.title, plan.title]);
+  await expect(row(page, plan.title)).toHaveClass(/\bchild\b/);
+  await expect(row(page, research.title)).not.toHaveClass(/\bchild\b/);
+  await expect(row(page, research.title).locator('.parent-mark .badge-text')).toHaveText('1');
+
+  await row(page, research.title).locator('.parent-mark').click();
+  await expect(row(page, plan.title)).toBeHidden();
+  await expect.poll(async () => (await app.saved())?.collapsedParents).toEqual([research.id]);
+  // The hub's press is its own: it folds, and opens no tab.
+  expect(await app.calls('startTerminal')).toEqual([]);
+  await row(page, research.title).locator('.parent-mark').click();
+  await expect(row(page, plan.title)).toBeVisible();
+});
+
+test('a flat view nests nothing: the child is a row of its own, wherever it sorts', async ({ app, page }) => {
+  await app.boot(fixture);
+  await expect(row(page, plan.title)).toHaveClass(/\bchild\b/);
+  await pickView(page, 'Recent');
+  await expect(row(page, plan.title)).not.toHaveClass(/\bchild\b/);
+  // Not indented here, so its own mark says it is a child, and of which parent.
+  await expect(row(page, plan.title).locator('.child-mark')).toHaveAttribute('aria-label', `Under "${research.title}"`);
+  await expect(row(page, research.title).locator('.child-mark')).toBeHidden();
+  await expect(row(page, research.title).locator('.parent-mark .badge-text')).toHaveText('');
+});
+
+test('New session from here on a session of its own makes it a parent, and the new session its child, under it', async ({ app, page }) => {
+  await app.boot(fixture);
+  await openMenu(page, loose.title);
+  await menuItem(page, 'New session from here').click();
+  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
+  const [[cwd, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
+  expect(cwd).toBe(PROJECT);
+  expect(await app.calls('makeParent')).toEqual([[loose.id]]);
+  expect(await app.calls('carryOver')).toEqual([[loose.id, launch.sessionId]]);
+  await expect(row(page, loose.title).locator('.parent-mark .badge-text')).toHaveText('1');
+  await expect(row(page, 'New: demo')).toHaveClass(/\bchild\b/);
+});
+
+test('New session from here on a child starts the new session under the same parent', async ({ app, page }) => {
+  await app.boot(fixture);
+  await openMenu(page, plan.title);
+  await menuItem(page, 'New session from here').click();
+  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
+  const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
+  expect(await app.calls('makeParent')).toEqual([]);
+  expect(await app.calls('carryOver')).toEqual([[plan.id, launch.sessionId]]);
+  await expect(row(page, research.title).locator('.parent-mark .badge-text')).toHaveText('2');
+});

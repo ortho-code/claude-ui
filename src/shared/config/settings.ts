@@ -25,7 +25,7 @@ const BY_ID_KEYS = ['needsYou', 'views'] as const satisfies readonly SettingKey[
 export type ByIdKey = (typeof BY_ID_KEYS)[number];
 const isByIdKey = (key: SettingKey): key is ByIdKey => (BY_ID_KEYS as readonly SettingKey[]).includes(key);
 
-export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'prStatus', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'needsYou', 'views', 'approvals'];
+export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'prStatus', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'needsYou', 'views', 'approvals'];
 
 /**
  * The choices for the sessions that were running when the app closed (`Settings.runningSessionsAtLaunch`), in the order Settings offers them: start them again, or bring their tabs back cold.
@@ -129,6 +129,7 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
   // `mark`, `pause` (what `mark` was called while those sessions came back paused) and `leave` were the choices while the setting also said whether they were marked, and read as `cold`, which brings the tabs back as all three did; whether they are marked is now the type's (decided 2026-11-06), and none was released.
   runningSessionsAtLaunch: (value) => oneOf(RUNNING_AT_LAUNCH)(value === 'mark' || value === 'pause' || value === 'leave' ? 'cold' : value),
   prStatus: (value) => (typeof value === 'boolean' ? { ok: true, value } : { ok: false, why: 'It has to be true or false.' }),
+  askBeforeFinishingParent: (value) => (typeof value === 'boolean' ? { ok: true, value } : { ok: false, why: 'It has to be true or false.' }),
   leaveButton: oneOf(LEAVE_BUTTON),
   undoRunning: oneOf(UNDO_RUNNING),
   setAsideRunning: oneOf(SET_ASIDE_RUNNING),
@@ -269,6 +270,7 @@ export function settingsView(
     launchFlags: viewOf('launchFlags'),
     runningSessionsAtLaunch: viewOf('runningSessionsAtLaunch'),
     prStatus: viewOf('prStatus'),
+    askBeforeFinishingParent: viewOf('askBeforeFinishingParent'),
     leaveButton: viewOf('leaveButton'),
     undoRunning: viewOf('undoRunning'),
     setAsideRunning: viewOf('setAsideRunning'),
@@ -307,7 +309,7 @@ function changedFields(changes: Readonly<Record<string, object>>, shipped: (id: 
 
 /** The settings in force, as a session is started with them. */
 export function settingsInForce(view: SettingsView): Settings {
-  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, prStatus: view.prStatus.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, setAsideRunning: view.setAsideRunning.value, setAsideNews: view.setAsideNews.value, setAside: view.setAside.value, setAsideTime: view.setAsideTime.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, approvals: view.approvals.value, unavailableItems: view.unavailableItems.value };
+  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, prStatus: view.prStatus.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, setAsideRunning: view.setAsideRunning.value, setAsideNews: view.setAsideNews.value, setAside: view.setAside.value, setAsideTime: view.setAsideTime.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, approvals: view.approvals.value, unavailableItems: view.unavailableItems.value };
 }
 
 /**

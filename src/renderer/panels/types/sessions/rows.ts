@@ -10,6 +10,7 @@ import { redrawMoment, showMoment, type Moment } from '../../../ui/moments';
 import { notLeftWords } from '../../../rules/claude';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { inkClasses, PR_INKS, prMark, prRulesIn } from '../../../status/pr-status';
+import { childMark, labelFrom, parentMark, showChild, showParent } from '../../../status/parent-mark';
 import { setAsideMark, showSetAside } from '../../../status/set-aside-mark';
 import { showSuperseded, supersededMark } from '../../../status/superseded-mark';
 import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
@@ -29,6 +30,7 @@ import type { DrawnRows, RowTabMarks } from './drawn';
 import '../../../ui/tone.css';
 import '../../../status/pr-status.css';
 import '../../../ui/badge.css';
+import { foldChildrenOnPress } from './folding';
 import './rows.css';
 
 /**
@@ -75,6 +77,9 @@ interface RowEls {
   worktreeCount: HTMLElement;
   clock: HTMLElement;
   setAside: HTMLElement;
+  parent: HTMLElement;
+  parentCount: HTMLElement;
+  child: HTMLElement;
   superseded: HTMLElement;
   notLeft: HTMLElement;
   siblingsBadge: HTMLElement;
@@ -222,6 +227,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   const clock = scheduledMark('scheduled-badge', true);
   // Set aside, as its tab shows it (set-aside-mark.ts); shown in updateRow.
   const setAside = setAsideMark('set-aside-badge', true);
+  const { parent, parentCount, child } = pieceOfWorkMarks(key);
   // These two and the stop claude has not left only inform.
   informsOnly(clock);
   informsOnly(setAside);
@@ -237,7 +243,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
     const newest = session?.supersededCopies.at(-1);
     if (session && newest) hostOf('sessions').openOlderCopy(session.id, newest.stamp);
   });
-  subline.append(meta, badge, clock, setAside, siblingsBadge, prBadge, superseded);
+  subline.append(meta, badge, clock, setAside, parent, child, siblingsBadge, prBadge, superseded);
   const stateLines = document.createElement('div');
   stateLines.className = 'session-state-lines';
   stateLines.hidden = true;
@@ -253,7 +259,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   item.prepend(box, dot);
   item.append(pin, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, superseded, notLeft, siblingsBadge, siblingCount, prBadge, prCount, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
+  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, prBadge, prCount, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
   // Only the title and the lines under it open the session; the dot, the pin and the buttons beside them keep their own presses, and the room around them does nothing.
   pressPart(content, title, (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the marks that act keep their own presses, which stop here.
@@ -294,7 +300,7 @@ function newest(session: SessionSummary): SessionSummary {
 }
 
 /** What a row draws from the store besides the session it shows. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'prStatus', 'settings', 'needsYouTypes', 'prNames'] as const;
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'prStatus', 'settings', 'needsYouTypes', 'prNames', 'groupState'] as const;
 export type RowView = View<(typeof ROW_SLICES)[number]>;
 
 /** What a row was last brought up to date for. */
@@ -441,6 +447,8 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   showTabMarks(els, session.id, view);
   drawn.tabMarks.set(session.id, els);
   showSetAside(els.setAside, view.setAside.get(entityKey(session)));
+  showParent(els.parent, entityKey(session), view.groupState);
+  showChild(els.child, entityKey(session), view.groupState, labelFrom((id) => drawn.current.get(id) ?? null));
   showSuperseded(els.superseded, session.supersededCopies, !finished);
 
   els.noteSep.hidden = !showNote(els.noteBadge, view.notes.get(entityKey(session)));
@@ -502,4 +510,33 @@ const MARK_ELS: Record<RowMark, (els: RowEls) => HTMLElement[]> = {
 /** Take off a row the marks its section leaves out, after the row has drawn each as its session says. */
 function hideMarks(els: RowEls, hides: readonly RowMark[]): void {
   for (const mark of hides) for (const el of MARK_ELS[mark](els)) el.hidden = true;
+}
+
+/**
+ * A row's marks of a piece of work, as its tab shows them (parent-mark.ts), shown in updateRow: the parent's hub, which counts the children drawn under it and folds them on a press, and otherwise only informs (`showNesting`), and the child's mark, which only informs.
+ */
+function pieceOfWorkMarks(key: string): { parent: HTMLElement; parentCount: HTMLElement; child: HTMLElement } {
+  const parent = parentMark('parent-badge', true);
+  const parentCount = document.createElement('span');
+  parentCount.className = 'badge-text';
+  parent.append(parentCount);
+  foldChildrenOnPress(parent, key);
+  const child = childMark('child-badge', true);
+  informsOnly(child);
+  return { parent, parentCount, child };
+}
+
+/**
+ * Where a view nests a piece of work (`nestUnderParents`), a child drawn under its parent is indented, and a parent with children drawn under it counts them on its hub, which then folds them on a press.
+ * Rows are reused, so every row is told, a nesting it no longer has included.
+ */
+export function showNesting(row: HTMLElement, child: boolean, children: number): void {
+  const els = rowEls.get(row);
+  if (!els) return;
+  row.classList.toggle('child', child);
+  // The folds put these back on the rows of the parents drawn with children (`applyFolds`).
+  row.classList.remove('folded-away', 'children-folded');
+  els.parent.classList.toggle('foldable', children > 0);
+  informsOnly(els.parent, children === 0);
+  els.parentCount.textContent = children > 0 ? String(children) : '';
 }

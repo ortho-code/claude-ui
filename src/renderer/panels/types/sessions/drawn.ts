@@ -51,7 +51,12 @@ export const sidebarRows = new DrawnRows(true);
 
 // Every section currently rendered, so collapse-all/expand-all acts on precisely what is on screen rather than on everything that has ever existed.
 // Each render replaces its two lists rather than the object, since a module cannot assign to a binding another module exports.
-export const renderedSections: { projects: string[]; groups: string[] } = { projects: [], groups: [] };
+export const renderedSections: { projects: string[]; groups: string[]; parents: Map<string, readonly string[]> } = { projects: [], groups: [], parents: new Map() };
+
+/** The "Finished N" line under each parent drawn with finished children, by the parent's key, kept across renders as the rows are; folding the parent hides it with its children. */
+export const finishedLines = new Map<string, HTMLButtonElement>();
+/** The parents whose finished children are shown under them, for as long as the window runs. */
+export const finishedShown = new Set<string>();
 
 export interface ProjectSectionEls {
   section: HTMLElement;

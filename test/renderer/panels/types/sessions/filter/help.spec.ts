@@ -32,7 +32,7 @@ test('the help starts folded at the foot of the filters, and unfolds to the synt
   await expect(page.locator(help)).not.toHaveAttribute('open');
   await page.locator(`${help} > summary`).click();
   await expect(page.locator(`${help} h3`)).toHaveText(['Syntax', 'Fields']);
-  await expect(field(page, 'is').locator('.query-help-value')).toHaveText(['working', 'running', 'asking', 'finished', 'set-aside', 'pinned', 'worktree', 'gone', 'sibling', 'ready-to-finish']);
+  await expect(field(page, 'is').locator('.query-help-value')).toHaveText(['working', 'running', 'asking', 'finished', 'set-aside', 'pinned', 'worktree', 'gone', 'sibling', 'parent', 'child', 'ready-to-finish']);
   await expect(field(page, 'needs').locator('.query-help-value').filter({ hasText: /^finish-up$/ })).toHaveCount(1);
   await expect(field(page, 'active').locator('.query-help-value')).toHaveText(['today', '>=today-7d', '<today-30d']);
   await expect(field(page, 'pr')).toContainText('or a number, owner/repo#12');

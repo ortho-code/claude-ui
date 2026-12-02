@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { defaultUi } from '../../../src/shared/config/defaults';
 import type { Exchange, UiState } from '../../../src/shared/types';
 import { LAYOUT, runs, withLayout } from '../panels/layout/layout';
-import { type BridgeFixture, CONFIG_ROOT, HOME, PROJECT, session, settingsFileWith, onFinished } from '../support/fixture';
+import { type BridgeFixture, CONFIG_ROOT, DIMMED, HOME, PROJECT, session, settingsFileWith, onFinished } from '../support/fixture';
 import { type App, expect, test } from '../support/harness';
 import { row, rows, tabLabel } from '../support/window';
 import { snapshot } from './capture';
@@ -111,7 +111,7 @@ test("a session's menu with its submenu open", async ({ app, page }) => {
 });
 
 test('the menu of a session whose folder is gone, its fork there but unavailable', async ({ app, page }) => {
-  await app.boot({ ...busy, openSessions: [] });
+  await app.boot({ ...busy, openSessions: [], settings: DIMMED });
   await row(page, dead.title).locator('.session-kebab').click();
   await expect(page.locator('.kebab-menu button.unavailable', { hasText: 'Fork this session' })).toBeVisible();
   await snapshot(page, DIR!, 'menu-unavailable');

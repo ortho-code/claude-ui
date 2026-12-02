@@ -21,6 +21,7 @@ import type { SessionSurface } from '../../contract';
 import { hostOf } from '../builtin';
 import { prItemWords, sessionHeader } from './describe';
 import { renderedSections, sidebarRows } from './drawn';
+import { movedOutOfWork, newSessionFromHereItem, parentItems } from './parent-items';
 import { fullRead } from './read';
 import { revealGroup, revealSession } from './reveal';
 import '../../../ui/tone.css';
@@ -99,17 +100,17 @@ export function worktreeItems(session: SessionSummary): MenuItem[] {
 // From a row it moves that session in at the same time, so the group is never briefly empty and the user never has to find it again to fill it; from the project heading it starts empty, to be filled from its own "+" or a row's "Move to group".
 // A new group lands at the top of its project, which can be well away from the row or heading it was made from, so the jump — unfolding the project if it is folded — and its flash show where it went.
 // A filter hides empty groups, so one made empty under a filter is not drawn, and the toast says where it went instead.
-// From the bar of selecting several, it moves every ticked session in: the first as the group is made, the rest in one more write.
+// From the bar of selecting several, it moves every ticked session in, in one write once the group is made, so a parent and a child ticked together move as one piece of work.
 /** Make a group from what is typed, `sessionIds` moved into it; resolves to whether one was made, false when the question was called off. */
 export async function promptNewGroup(repoRoot: string, sessionIds: readonly string[] = []): Promise<boolean> {
   const name = await promptText('New group', projName(repoRoot, store.get()), '', 'Create');
   if (!name?.trim()) return false;
   const known = new Set(store.get().groupState.groups.map((g) => g.id));
-  applyGroupState(await window.claudeUi.createGroup(name, repoRoot, sessionIds[0]));
+  applyGroupState(await window.claudeUi.createGroup(name, repoRoot, sessionIds.length === 1 ? sessionIds[0] : undefined));
   // The list has drawn the answer by now: the store tells as it is set.
   const group = store.get().groupState.groups.find((g) => !known.has(g.id));
   if (!group) return true;
-  if (sessionIds.length > 1) await moveSessionsToGroup(sessionIds.slice(1), group.id);
+  if (sessionIds.length > 1) await moveSessionsToGroup(sessionIds, group.id);
   if (renderedSections.groups.includes(group.id)) revealGroup(repoRoot, group.id);
   else if (isFiltering(store.get())) showToast(`Group "${group.name}" created. Empty groups are hidden while a filter is on, so it shows once you clear it.`);
   return true;
@@ -174,11 +175,11 @@ export function moveToGroupItems(sessions: readonly SessionSummary[], moved: () 
   const items: MenuItem[] = projectGroups(repoRoot, state).map((group) => ({
     label: group.name,
     checked: group.id === current,
-    onSelect: () => void moveSessionsToGroup(keys, group.id).then(moved),
+    onSelect: () => void movedOutOfWork(keys, () => moveSessionsToGroup(keys, group.id)).then(moved),
   }));
   if (items.length > 0) items.push({ label: '', separator: true });
-  items.push({ label: 'None', checked: current === null, onSelect: () => void moveSessionsToGroup(keys, null).then(moved) });
-  items.push({ label: 'New group…', onSelect: () => void promptNewGroup(repoRoot, keys).then((made) => made && moved()) });
+  items.push({ label: 'None', checked: current === null, onSelect: () => void movedOutOfWork(keys, () => moveSessionsToGroup(keys, null)).then(moved) });
+  items.push({ label: 'New group…', onSelect: () => void movedOutOfWork(keys, () => promptNewGroup(repoRoot, keys).then((made) => made && moved())) });
   return items;
 }
 
@@ -262,6 +263,7 @@ export function sessionMenuItems(session: SessionSummary, from: SessionSurface, 
       ? { label: 'Fork this session', disabled: cannotRun }
       : { label: 'Fork this session', onSelect: () => { void hostOf('sessions').forkSession(session.id); } },
   );
+  items.push(newSessionFromHereItem(session, cannotRun));
   items.push(...linkedItems(session));
   // "in list" on every surface, the row's too: a pin says where a session sits in the list, which the tab bar does not honour.
   const pinned = store.get().pinned.has(entityKey(session));
@@ -283,6 +285,7 @@ export function sessionMenuItems(session: SessionSummary, from: SessionSurface, 
   items.push(...setAsideItems(session));
   items.push(noteItem(session));
   items.push({ label: 'Move to group', submenu: moveToGroupItems([session]) });
+  items.push(...parentItems(session));
   items.push(copyIdItem(session));
   // Selecting several starts in the list, so only its row offers it, with that row ticked (docs/architecture/session-list.md § Selecting several).
   if (from === 'row') items.push({ label: 'Select…', onSelect: () => startBulk([entityKey(session)]) });
@@ -295,7 +298,7 @@ export function sessionMenuItems(session: SessionSummary, from: SessionSurface, 
   const key = entityKey(session);
   if (tab) items.push(leaveItem(session, tab, 'finish'));
   else if (sessionStarting(key)) items.push({ label: leaveLabel('finish'), disabled: 'Starting…' });
-  else items.push({ label: leaveLabel('finish'), onSelect: () => hostOf('sessions').finishSessions([key]) });
+  else items.push({ label: leaveLabel('finish'), onSelect: () => void hostOf('sessions').finishSessions([key]) });
   return items;
 }
 

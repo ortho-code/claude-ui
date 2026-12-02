@@ -1,6 +1,8 @@
 import type { SetAside, NeedsYou, SessionSummary } from '../../../../shared/types';
 import { leaveAction, leaveLabel, type LeaveAction, type TabButtonMark } from '../../../rules/claude';
 import { defaultSettings } from '../../../../shared/config/defaults';
+import { withChildren } from '../../../../shared/sessions/parents';
+import { confirmDanger } from '../../../dialogs/dialogs';
 import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { store, type TabState } from '../../../state/app';
 import { clearSetAside, markSetAside } from '../../../state/set-aside';
@@ -10,6 +12,7 @@ import { setAsideUntil } from '../../../status/state-lines';
 import { showToast } from '../../../ui/toast';
 import { isQuitting } from '../../../window/quitting';
 import { hostOf } from '../builtin';
+import { finishBatches } from './finish-batch';
 import { askToLeave, forceStop, stopSession } from './leave';
 import { persistOpenTabs } from './open-tabs';
 import { isOnShow, keptWhenGone, setTab, tabOf } from './tab-state';
@@ -31,7 +34,7 @@ export function pressLeave(token: string, action: LeaveAction, mark?: TabButtonM
   if (now.mark === `force-${action}`) forceStop(token);
   else if (action === 'stop') stopSession(token);
   else if (action === 'close') closeTab(token, true);
-  else finishSessions([entityKey(tab.session)]);
+  else void finishWork([entityKey(tab.session)]);
 }
 
 /**
@@ -120,7 +123,7 @@ function offerUndoClose(removed: readonly RemovedTab[]): void {
   const marked = keys.filter((key) => setAside.has(key));
   showToast(said, false, [
     { label: 'Undo', run: () => putBack(removed) },
-    { label: leaveLabel('finish'), run: () => finishSessions(keys, removed) },
+    { label: leaveLabel('finish'), run: () => void finishWork(keys, undefined, removed) },
     { label: 'Set aside…', run: () => void setAsideClosed(keys, removed) },
     ...(marked.length > 0 ? [{ label: 'Clear set aside', run: () => clearSetAside(marked) }] : []),
   ]);
@@ -153,6 +156,9 @@ const restartAtExit = new Set<string>();
 
 /** A tab's leave called off, by a prompt, a `/resume` or a `/clear`: what was noted for its exit goes with it, so the tab's next exit is its own. */
 export function leaveCalledOff(token: string): void {
+  // A finish called off leaves its parent's batch, whose toast then waits for the rest only; a session in no batch is left alone.
+  const session = tabOf(token)?.session;
+  if (session) workBatches.leave(entityKey(session));
   leavingForSetAside.delete(token);
   restartAtExit.delete(token);
   stoppedFirst.delete(token);
@@ -268,9 +274,18 @@ const stoppedFirst = new Set<string>();
  * Going on working meanwhile, a prompt or a `/resume` or `/clear`, calls the finish off with the stop (`stopCalledOff`), a prompt saying so (`promptSubmitted`), and a quit finishes nothing (`finishAtExit`).
  * Not a session with a tab starting, which has no claude yet to ask; the menu's Finished is unavailable then, and a batch leaves it out.
  * `closed` are tabs a close removed already, whose toast's Finished this is: its Undo puts them back with the rest.
+ * `withParent` names the parent each child among them is finished with (`withChildren`), kept until its mark is written, at once or at its claude's exit.
+ * It asks nothing: a finish a press asks for goes through `finishWork`, and an Undo comes here.
  */
-export function finishSessions(keys: readonly string[], closed: readonly RemovedTab[] = []): void {
+export function finishSessions(keys: readonly string[], closed: readonly RemovedTab[] = [], withParent: Readonly<Record<string, string>> = {}, asOne = false): void {
+  // A finish that was called off leaves no parent behind for a later one of the same session.
+  for (const key of keys) {
+    if (withParent[key] === undefined) finishingWith.delete(key);
+    else finishingWith.set(key, withParent[key]);
+  }
   const now: string[] = [];
+  // A tab still starting has no claude to ask yet, so it is left out, of a batch too.
+  if (asOne) workBatches.start(keys.filter((key) => !store.get().tabs.some((t) => entityKey(t.session) === key && t.starting)));
   for (const key of keys) {
     const held = store.get().tabs.filter((t) => entityKey(t.session) === key);
     if (held.some((t) => t.starting)) continue;
@@ -298,6 +313,12 @@ export function finishSessions(keys: readonly string[], closed: readonly Removed
   if (now.length > 0) void finishNow(now);
 }
 
+/** Per child being finished with its parent, that parent, until the child's mark is written (`finishNow`). */
+const finishingWith = new Map<string, string>();
+
+/** A parent's finish held together, so its toast comes once every session of it is written (`finishWork`). */
+const workBatches = finishBatches<FinishedMarks, RemovedTab>((marks, removed) => offerUndoFinish(marks, removed));
+
 /** Per session being finished, the tabs its finish has removed so far, for its Undo to put back; taken when the mark is written. */
 const finishRemoved = new Map<string, RemovedTab[]>();
 
@@ -323,7 +344,8 @@ function titleOf(key: string, removed: readonly RemovedTab[]): string {
 /** The toast a finish raises once its marks are written, one for a batch, with Undo making them unfinished in one write, putting back the tabs the finish closed (decided 2026-10-28), and each one's set-aside and needs-you marks as they were, a session with no tab too. */
 function offerUndoFinish(marks: readonly FinishedMarks[], removed: readonly RemovedTab[]): void {
   const keys = marks.map((m) => m.key);
-  const what = keys.length === 1 ? titleOf(keys[0]!, removed) : `${keys.length} sessions`;
+  const parents = keys.filter((key) => store.get().groupState.parents.includes(key));
+  const what = keys.length === 1 ? titleOf(keys[0]!, removed) : parents.length === 1 ? `${titleOf(parents[0]!, removed)} and ${keys.length === 2 ? '1 session' : `${keys.length - 1} sessions`}` : `${keys.length} sessions`;
   showToast(`Finished ${what}`, false, [
     {
       label: 'Undo',
@@ -352,10 +374,15 @@ async function finishNow(keys: readonly string[]): Promise<void> {
   let finished: Map<string, number>;
   // Read before the write, as the tabs are, for Undo: with or without a tab, a session was set aside, or needed you.
   const marks: FinishedMarks[] = keys.map((key) => ({ key, setAside: store.get().setAside.get(key) ?? null, needsYou: store.get().needsYou.get(key) ?? null }));
+  const withParent = Object.fromEntries(keys.flatMap((key) => (finishingWith.has(key) ? [[key, finishingWith.get(key)!]] : [])));
+  for (const key of keys) finishingWith.delete(key);
   try {
-    finished = new Map(Object.entries(await window.claudeUi.finish([...keys])));
+    finished = new Map(Object.entries(await window.claudeUi.finish([...keys], ...(Object.keys(withParent).length > 0 ? [withParent] : []))));
   } catch {
-    for (const key of keys) finishRemoved.delete(key);
+    for (const key of keys) {
+      finishRemoved.delete(key);
+      workBatches.leave(key);
+    }
     showToast(`Couldn't finish ${keys.length === 1 ? `${titleOf(keys[0]!, [])}. It's` : `${keys.length} sessions. They're`} still here.`);
     return;
   }
@@ -376,7 +403,7 @@ async function finishNow(keys: readonly string[]): Promise<void> {
     for (const key of keys) clearNeedsYou(key, 'finished');
     clearSetAside(keys);
   });
-  offerUndoFinish(marks, removed);
+  if (!workBatches.settle(keys, marks, removed)) offerUndoFinish(marks, removed);
 }
 
 /**
@@ -422,4 +449,42 @@ export function leftAtExit(token: string, tab: TabState, onShow = false): void {
   finishRemoved.delete(key);
   // One a finish closed, opened while it wrote its mark, offers nothing: the finish's own toast is the Undo.
   if (!store.get().finished.has(key)) offerUndoClose(removed);
+}
+
+/**
+ * Finish what a press asked for, each parent among it with every unfinished child of it (decided 2026-12-02).
+ * Where that takes a parent's children, it asks first while `askBeforeFinishingParent` is on, and whatever the setting where `ticked`, the rows the bar of selecting several acts on, leaves out a child it would finish; called off, it finishes nothing.
+ * Answers whether it went ahead.
+ */
+export async function finishWork(keys: readonly string[], ticked?: ReadonlySet<string>, closed: readonly RemovedTab[] = []): Promise<boolean> {
+  const state = store.get();
+  const widened = withChildren(keys, state.groupState, state.finished);
+  const children = Object.keys(widened.withParent);
+  if (children.length > 0) {
+    const unticked = ticked === undefined ? [] : children.filter((child) => !ticked.has(child));
+    const asks = state.settings?.askBeforeFinishingParent.value ?? defaultSettings().askBeforeFinishingParent;
+    if ((asks || unticked.length > 0) && !(await askToFinishWork(widened.keys, children, unticked))) return false;
+  }
+  finishSessions(widened.keys, closed, widened.withParent, children.length > 0);
+  return true;
+}
+
+/** The question a finish that takes a parent's children asks: which sessions go with it, how many of what goes have a tab, which close, or a claude working, and which children were not ticked. */
+function askToFinishWork(all: readonly string[], children: readonly string[], unticked: readonly string[]): Promise<boolean> {
+  const { groupState, tabs } = store.get();
+  const parents = all.filter((key) => groupState.parents.includes(key));
+  const sessions = children.length === 1 ? '1 session' : `${children.length} sessions`;
+  const question = parents.length === 1 ? `Finish ${titleOf(parents[0]!, [])} and its ${sessions}?` : `Finish ${parents.length} parents and their ${sessions}?`;
+  // A tab still starting is left out of a finish (`finishSessions`), so it is not counted as closing.
+  const held = tabs.filter((tab) => all.includes(entityKey(tab.session)) && !tab.starting);
+  const tabbed = new Set(held.map((tab) => entityKey(tab.session))).size;
+  const working = new Set(held.filter((tab) => tab.terminalId !== null).map((tab) => entityKey(tab.session))).size;
+  const ticked = children.filter((child) => !unticked.includes(child));
+  const detail = [
+    ticked.length === 0 ? '' : `With it: ${ticked.map((key) => titleOf(key, [])).join(', ')}.`,
+    unticked.length === 0 ? '' : `Not ticked, and finished with its parent all the same: ${unticked.map((key) => titleOf(key, [])).join(', ')}.`,
+    tabbed === 0 ? '' : `${tabbed === 1 ? '1 has a tab, which closes' : `${tabbed} have tabs, which close`}${working === 0 ? '' : `; claude is asked to leave in ${working}`}.`,
+    'Unfinishing the parent brings them back.',
+  ].filter((line) => line !== '');
+  return confirmDanger(question, detail.join(' '), 'Finish all');
 }

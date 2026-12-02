@@ -2,7 +2,7 @@ import type { SessionSummary } from '../../../../shared/types';
 import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { newSession } from '../../../dialogs/new-session';
 import { store, type TabState } from '../../../state/app';
-import { moveSessionToGroupById } from '../../../state/groups';
+import { carryOver } from '../../../state/groups';
 import { clearNeedsYou } from '../../../state/needs-you';
 import { setScheduled } from '../../../state/statuses';
 import { sessionById } from '../../../state/views';
@@ -45,12 +45,10 @@ export function adoptReplacement(tabToken: string, id: string, source: string): 
   // The pairing is recorded because nothing else can observe it: neither transcript points at the other, and the connection exists only in this moment.
   void window.claudeUi.recordClear(replaced, id, previous.title);
   persistOpenTabs();
-  // A group says where this WORK lives, and clearing a session does not move the work — so the replacement joins the group its predecessor was in, rather than the tab visibly dropping out of its section.
-  // The predecessor keeps its own membership: it is still a real session, and still that group's history.
-  // Only the group carries over.
+  // A group and a parent say where this WORK lives, and clearing a session does not move the work — so the replacement joins its predecessor's group and piece of work, rather than the tab visibly dropping out of its section.
+  // The predecessor keeps its own place: it is still a real session, and still that work's history, a parent staying the parent.
   // A pin and a note are about one CONVERSATION, and that conversation still has its own row to hold them.
-  const group = store.get().groupState.groupOf[replaced];
-  if (group) void moveSessionToGroupById(id, group);
+  void carryOver(replaced, id);
   return null;
 }
 

@@ -63,6 +63,8 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | | `worktree` | shows the worktree mark |
 | | `gone` | cannot run because its folder is gone |
 | | `sibling` | shares its conversation with other sessions |
+| | `parent` | is a parent, the session a piece of work hangs from |
+| | `child` | is under a parent, in its piece of work |
 | | `ready-to-finish` | links a PR, and every PR it links is merged or closed |
 | `has:` | `pr`, `note` | links a PR, or has a note |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |

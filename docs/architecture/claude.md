@@ -36,7 +36,7 @@ The token names the **terminal**, not the session, which is exactly why the tab'
 
 `/clear` is "start again here", so the app treats what comes out of it as a session with nothing in it: the folder is all that carries over, and the tab reads `New: <project>` until the session has something of its own, exactly as one started from the "+" does ([decided 2026-09-22](../decisions/0003-a-cleared-session-starts-empty.md)).
 Its predecessor keeps everything of its own and stays in the list: it is a real session with a real transcript, and still resumable.
-Only the **group** follows the tab across, because a group says where the work lives and clearing does not move the work.
+Only the **group and the piece of work** follow the tab across, because they say where the work lives and clearing does not move the work: the new session joins its predecessor's group, and becomes a child of its parent, or of it where it is the parent, which stays the parent ([§ Parents](session-list.md#parents)).
 A pin and a note are about one conversation, and that conversation still has its row to hold them.
 
 **The title on disk is left exactly as Claude Code writes it**, and that is a deliberate limit on the above ([decided 2026-09-22](../decisions/0008-the-title-on-disk-stays-as-claude-code-writes-it.md)).
@@ -240,7 +240,7 @@ Its moments are given in full, "Last active: Tue 3 Nov, 09:00 · Opus 5.5" and "
 The states are what its tab says, then its status as its hooks last reported it and its needs-you reasons, in the strength order, the one its dot shows first (`statusLines`, `stateLines`, [decided 2026-11-06](../decisions/0174-a-dots-tooltip-lists-every-state-the-session-is-in.md)): its one dot shows only that one (`dotStatus`), so a session ready and needing you says both here, and the read mark dims the line of the state the dot shows ([decided 2026-10-28](../decisions/0132-the-menu-header-lists-each-state.md)).
 Every menu is capped at 300px (`popover.css`) ([decided 2026-10-27](../decisions/0115-menus-are-capped-at-300px.md)): every line of the header wraps, the session's name too, a path too long for a line breaking wherever the line runs out, and so does every item's label ([decided 2026-11-15](../decisions/0225-a-tooltip-only-repeats.md)).
 
-**One order on every surface**: Open, Show in list, Fork, Siblings, PRs, Worktrees and Scheduled; Pin in list, Mark as read, Clear needs you, Set aside… and Clear set aside, the note, Move to group and Copy id; a rule; then Stop session, Close tab and Finished.
+**One order on every surface**: Open, Show in list, Fork, New session from here, Siblings, PRs, Worktrees and Scheduled; Pin in list, Mark as read, Clear needs you, Set aside… and Clear set aside, the note, Move to group, Make parent or Remove as parent, Attach to a parent or Detach from parent, and Copy id; a rule; then Stop session, Close tab and Finished.
 An item that applies but cannot be taken now is unavailable with its reason, as Close tab is with no tab ("Not open in a tab"), which the menu leaves out or shows dimmed as `unavailableItems` says (§ A session whose folder is gone).
 One that would be the surface itself is left out — Show in list on the row, Open on a tab that is running, starting or stopping.
 **Open** is what a press on the surface does: on the row it opens the tab where you are, on a panel's row it takes you to it, and on a cold tab it starts it.
@@ -258,6 +258,7 @@ An item does what it says or nothing: a press carries the mark it was drawn with
 A list panel's kebab item asks for its action the same way, only while its row still offers it ([§ Types from the config folder](panels.md#types-from-the-config-folder)); the tab's button and its middle-click are drawn from the tab as it is at the press, and go through the same check.
 
 **Finished is one press, and the mark waits for claude to go** ([decided 2026-10-28](../decisions/0126-finished-is-one-press-and-waits-for-claude.md); `finishSessions`, `claude/closing.ts`).
+Finishing a parent takes its unfinished children with it, asking first, by `finishWork` before `finishSessions` ([§ Parents](session-list.md#parents)).
 A running session's claude is asked to leave as a close asks it, and its tab stays, stopping, so a question claude asks on its way out is answered in a tab that is still there; its exit removes the tab and marks the session finished (`onExit: 'finish'`).
 A tab that is open but not running closes as the session is marked finished, at once.
 The mark is written at the exit, so the claudes the app asked do not run a finished session, and one opened in the moment main writes the mark is asked to leave after it, or closed at its exit if it was leaving already, or ended as it arrives if it is still starting.

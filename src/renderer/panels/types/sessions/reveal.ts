@@ -14,11 +14,13 @@ import { unfold } from './folding';
 // Reveal a session's row in the sidebar (expanding its project if collapsed), so clicking a tab scrolls to where it lives and shows which project it belongs to.
 // Answers whether the list has drawn the row: it has not while the list is on another project, a filter leaves the session out, or the session is finished or being deleted.
 export function revealSession(session: SessionSummary): boolean {
-  // Its group can be collapsed too, and then the row is hidden even with the project open.
+  // Its group can be collapsed too, and then the row is hidden even with the project open, and so can its parent's children.
   // A view not by project folds nothing, so it leaves the folds as they are for one that is.
   const state = store.get();
   const groupId = state.groupState.groupOf[entityKey(session)];
+  const parentId = state.groupState.parentOf[entityKey(session)];
   if (listViewOf(state)?.groupBy === 'project') {
+    if (parentId) unfold('parents', parentId);
     if (groupId) unfold('groups', groupId);
     unfold('projects', session.repoRoot);
   }

@@ -47,6 +47,7 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
   const tabbed = new Set(view.tabs.map((t) => entityKey(t.session)));
   const running = new Set(view.tabs.filter((t) => t.terminalId !== null).map((t) => entityKey(t.session)));
   const groups = groupNameByKey(view);
+  const parents = new Set(view.groupState.parents);
   const approvals = approvalsIn(view.settings);
   const states = new Map<string, Set<PrState>>();
   const statesOf = (pr: SessionPr): Set<PrState> => {
@@ -67,6 +68,8 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
     kept: (s) => view.kept.get(entityKey(s)),
     note: (s) => view.notes.get(entityKey(s)),
     groupName: (s) => groups.get(entityKey(s)),
+    parent: (s) => parents.has(entityKey(s)),
+    child: (s) => entityKey(s) in view.groupState.parentOf,
     projectName: (s) => projName(s.repoRoot, view),
     label: sessionLabel,
     reasons: (s) => view.needsYou.get(entityKey(s)) ?? [],

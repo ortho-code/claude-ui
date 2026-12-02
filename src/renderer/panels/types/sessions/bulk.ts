@@ -1,3 +1,4 @@
+import { cameBack } from '../../../../shared/sessions/parents';
 import type { SessionSummary } from '../../../../shared/types';
 import { fromMarkup, byId } from '../../../ui/dom';
 import { leaveAction } from '../../../rules/claude';
@@ -207,10 +208,7 @@ function onAct(name: string, run: (keys: string[], done: () => void, button: HTM
   });
 }
 
-onAct('finish', (keys, done) => {
-  hostOf('sessions').finishSessions(keys);
-  done();
-});
+onAct('finish', (keys, done) => void hostOf('sessions').finishSessions(keys, new Set(keys)).then((acted) => acted && done()));
 // The dialog for every ticked session, one with its note, several without (decided 2026-11-05), each marked in one write, and the toast whose Undo puts it all back.
 onAct('set-aside', (keys, done) => void setAsideFromList(keys).then((acted) => acted && done()));
 onAct('keep', (keys, done) => {
@@ -235,11 +233,16 @@ onAct('delete', (keys, done) => void confirmAndDelete(keys, done));
  */
 async function unfinishSessions(keys: readonly string[]): Promise<void> {
   const what = named(keys);
+  const before = store.get().finished;
   store.set({ finished: new Map(Object.entries(await window.claudeUi.unfinish([...keys]))) });
+  // A parent brings back the children finished with it, and the Undo finishes them with it again.
+  const back = cameBack(keys, before, store.get().finished);
+  const { parentOf } = store.get().groupState;
+  const withParent = Object.fromEntries(back.flatMap((child) => (parentOf[child] === undefined ? [] : [[child, parentOf[child]]])));
   showToast(`Unfinished ${what}`, false, [
     {
       label: 'Undo',
-      run: () => void window.claudeUi.finish([...keys]).then((finished) => store.set({ finished: new Map(Object.entries(finished)) })),
+      run: () => void window.claudeUi.finish([...keys, ...back], ...(back.length > 0 ? [withParent] : [])).then((finished) => store.set({ finished: new Map(Object.entries(finished)) })),
     },
   ]);
 }

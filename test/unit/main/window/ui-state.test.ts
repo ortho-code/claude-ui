@@ -84,8 +84,10 @@ describe('ui state', () => {
     history: { docked: true, width: 520 },
     collapsedProjects: ['/home/me/work'],
     collapsedGroups: ['g1'],
+    collapsedParents: ['p1'],
     filterCollapsedProjects: ['/home/me/other'],
     filterCollapsedGroups: ['g2'],
+    filterCollapsedParents: ['p2'],
     sidebarWidth: 380,
     scrollTop: 240,
     panelState: {
@@ -104,8 +106,10 @@ describe('ui state', () => {
       history: { docked: false, width: null },
       collapsedProjects: [],
       collapsedGroups: [],
+      collapsedParents: [],
       filterCollapsedProjects: [],
       filterCollapsedGroups: [],
+      filterCollapsedParents: [],
       sidebarWidth: null,
       scrollTop: 0,
       panelState: { sizes: {}, collapsed: [], active: {} },
@@ -176,6 +180,7 @@ describe('ui state', () => {
     expect(ui.filterCollapsedProjects).toEqual(['/home/me/other']);
     expect(ui.collapsedGroups).toEqual(['g1']);
     expect(ui.filterCollapsedGroups).toEqual(['g2']);
+    expect([ui.collapsedParents, ui.filterCollapsedParents]).toEqual([['p1'], ['p2']]);
   });
 
   it('treats a zero width as never set, since it could not be dragged back', async () => {

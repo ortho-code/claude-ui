@@ -163,12 +163,13 @@ export interface BulkState {
   anchor: string | null;
 }
 
-/** The sections folded away: projects by repo root, groups by their own id. */
+/** The sections folded away: projects by repo root, groups by their own id, and the parents whose children are folded away, by session id. */
 export interface Folds {
   projects: ReadonlySet<string>;
   groups: ReadonlySet<string>;
+  parents: ReadonlySet<string>;
   /**
-   * The same two, for while a filter is on — and a separate pair rather than a flag, because they answer a different question.
+   * The same three, for while a filter is on — and separate sets rather than a flag, because they answer a different question.
    *
    * Filtering opens the whole tree, so that a match inside something you had folded away is not hidden from you.
    * Folding from there is a way THROUGH the results — shut a project you have already looked at — rather than a statement about how you like the sidebar arranged.
@@ -178,6 +179,7 @@ export interface Folds {
    */
   filterProjects: ReadonlySet<string>;
   filterGroups: ReadonlySet<string>;
+  filterParents: ReadonlySet<string>;
 }
 
 /** The filter, in the shape it is stored in, so the two cannot come apart: the query as typed. */
@@ -331,7 +333,7 @@ function sameBulk(a: BulkState | null, b: BulkState | null): boolean {
 
 /** Whether two fold states fold the same sections. */
 function sameFolds(a: Folds, b: Folds): boolean {
-  return a === b || (sameMembers(a.projects, b.projects) && sameMembers(a.groups, b.groups) && sameMembers(a.filterProjects, b.filterProjects) && sameMembers(a.filterGroups, b.filterGroups));
+  return a === b || (sameMembers(a.projects, b.projects) && sameMembers(a.groups, b.groups) && sameMembers(a.filterProjects, b.filterProjects) && sameMembers(a.filterGroups, b.filterGroups) && sameMembers(a.parents, b.parents) && sameMembers(a.filterParents, b.filterParents));
 }
 
 /**
@@ -366,7 +368,7 @@ export const store = createStore<AppState>(
     listedViews: null,
     notes: new Map(),
     pendingDeletes: new Set(),
-    groupState: { groups: [], groupOf: {} },
+    groupState: { groups: [], groupOf: {}, parents: [], parentOf: {} },
     projectNames: new Map(),
     projectOrder: [],
     activeProject: null,
@@ -375,7 +377,7 @@ export const store = createStore<AppState>(
     picks: new Map(),
     panelData: new Map(),
     filter: noFilter(),
-    folds: { projects: new Set(), groups: new Set(), filterProjects: new Set(), filterGroups: new Set() },
+    folds: { projects: new Set(), groups: new Set(), parents: new Set(), filterProjects: new Set(), filterGroups: new Set(), filterParents: new Set() },
     filterPanelOpen: false,
     queryHelpOpen: defaultUi().queryHelpOpen,
     tabBarExpanded: defaultUi().tabBarExpanded,

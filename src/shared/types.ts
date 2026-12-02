@@ -416,8 +416,8 @@ export interface SessionGroup {
 export type OrderMove = 'top' | 'up' | 'down' | 'bottom';
 
 /**
- * Every group and who is in one.
- * Read and returned whole, so the two halves can never disagree.
+ * Every group and who is in one, and every parent and its children.
+ * Read and returned whole, so the halves can never disagree: a child is in its parent's group, or in none with it.
  */
 export interface GroupState {
   /** The registry, in display order: a new group is prepended, so it lands at the top of its project. */
@@ -427,6 +427,10 @@ export interface GroupState {
    * A session is in at most one group, so this map IS the membership.
    */
   groupOf: Record<string, string>;
+  /** Sessions made a parent: the session a piece of work hangs from; none of them is a child. */
+  parents: string[];
+  /** Child id -> its parent's id. */
+  parentOf: Record<string, string>;
 }
 
 /**
@@ -475,6 +479,8 @@ export interface Settings {
   runningSessionsAtLaunch: RunningAtLaunch;
   /** Whether the app asks GitHub, with `gh`, what it says of the PRs the sessions link, which colours their marks and marks a session as needing you when one changes; off, it asks nothing, every mark keeps the accent and nothing is marked. */
   prStatus: boolean;
+  /** Whether finishing a parent asks first, naming the sessions under it that finish with it; a finish from the bar of selecting several asks anyway where it would finish a child that was not ticked. */
+  askBeforeFinishingParent: boolean;
   /** What a tab's button does: stop a running session and then close the tab or mark its session finished, close or finish in one press, claude asked to leave first, or no button at all, leaving it to the tab's menu. */
   leaveButton: LeaveButton;
   /** What Undo of a close or a finish does with a tab whose claude that close or finish ended: start claude again in it, or bring it back cold; any other tab comes back cold either way. */
@@ -546,13 +552,16 @@ export interface UiState {
   collapsedProjects: string[];
   /** Folded-away groups, by group id. */
   collapsedGroups: string[];
+  /** Parents whose children are folded away, by session id. */
+  collapsedParents: string[];
   /**
-   * The folds made WHILE filtering, which are a separate state from the two above.
-   * Filtering opens the whole tree so a match is never hidden, and folding from there is a way through the results rather than a statement about how the sidebar should look — so it applies only while a filter is on, and the pair is emptied the moment you change the filter or end it.
+   * The folds made WHILE filtering, which are a separate state from the three above.
+   * Filtering opens the whole tree so a match is never hidden, and folding from there is a way through the results rather than a statement about how the sidebar should look — so it applies only while a filter is on, and the three are emptied the moment you change the filter or end it.
    * Stored all the same, because the filter itself is restored: coming back to the same results and not the same view would be the very thing this exists to prevent.
    */
   filterCollapsedProjects: string[];
   filterCollapsedGroups: string[];
+  filterCollapsedParents: string[];
   /** Sidebar width in px; null until it has been dragged. */
   sidebarWidth: number | null;
   /** How far the session list was scrolled, in px. */
@@ -597,9 +606,9 @@ export interface ClaudeUiApi {
   toggleHistoryPin(id: string, pin: Pick<HistoryPin, 'kind' | 'session' | 'text' | 'time'>): Promise<Record<string, HistoryPin>>;
   /** Finished session ids mapped to when they were finished (epoch ms; 0 = unknown). */
   getFinished(): Promise<Record<string, number>>;
-  /** Mark sessions finished in one write, each keeping when it was finished if it already is, so a second call leaves the finished map as it is; resolves to the updated finished map. */
-  finish(ids: string[]): Promise<Record<string, number>>;
-  /** Make sessions unfinished in one write, whatever their state, so a second call leaves the finished map as it is; resolves to the updated finished map; `by` says a session resumed in claude did, rather than you. */
+  /** Mark sessions finished in one write, each keeping when it was finished if it already is, so a second call leaves the finished map as it is; resolves to the updated finished map; `withParent` names the parent each child among them was finished with. */
+  finish(ids: string[], withParent?: Record<string, string>): Promise<Record<string, number>>;
+  /** Make sessions unfinished in one write, whatever their state, and every child finished with a parent among them, so a second call leaves the finished map as it is; resolves to the updated finished map; `by` says a session resumed in claude did, rather than you. */
   unfinish(ids: string[], by?: 'resume'): Promise<Record<string, number>>;
   /**
    * Delete a session: move its transcript file to the trash and drop it from metadata.
@@ -730,8 +739,17 @@ export interface ClaudeUiApi {
   renameGroup(id: string, name: string): Promise<GroupState>;
   /** Delete a group; its members become ungrouped and the sessions themselves are untouched. */
   deleteGroup(id: string): Promise<GroupState>;
-  /** Move sessions into a group, or out of any group with a null groupId, in one write. */
+  /** Move sessions into a group, or out of any group with a null groupId, in one write; a parent takes its children, and a child moved without its parent leaves it. */
   moveSessionsToGroup(sessionIds: string[], groupId: string | null): Promise<GroupState>;
+  /** Make a session a parent, the session a piece of work hangs from; a child cannot be one. */
+  makeParent(id: string): Promise<GroupState>;
+  /** A parent no longer one; its children stay where they are, each its own session again. */
+  removeAsParent(id: string): Promise<GroupState>;
+  /** Attach sessions to a parent as its children, moving them into its group. */
+  attachToParent(sessionIds: string[], parentId: string): Promise<GroupState>;
+  detachFromParent(sessionIds: string[]): Promise<GroupState>;
+  /** File a session that goes on from another, a `/clear`'s successor or a fork, where the other's work is: its group, and its parent. */
+  carryOver(from: string, to: string): Promise<GroupState>;
   /**
    * Reorder a group within its own project.
    * Other projects' groups keep their positions.
