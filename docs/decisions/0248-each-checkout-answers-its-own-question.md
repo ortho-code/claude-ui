@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-20
 - **Area:** [The `explorer` type](../architecture/panels.md#the-explorer-type)
-- **Partly replaced** by [0294](0294-the-explorer-looks-per-session.md) on 2026-12-02: the question for every checkout is kept per session; a checkout's own question stays with the panel.
+- **Partly replaced** by [0300](0300-the-explorer-looks-per-session.md) on 2026-12-02: the question for every checkout is kept per session; a checkout's own question stays with the panel.
 
 ## Decision
 
