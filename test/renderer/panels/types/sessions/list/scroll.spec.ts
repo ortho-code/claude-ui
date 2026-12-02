@@ -130,3 +130,11 @@ test("a group's heading is rounded at rest and square along its top while pinned
   await scrollTo(page, 400);
   await expect.poll(() => topCornerFilled(heading)).toBe(true);
 });
+
+test("a pinned group's heading meets the project heading's bottom edge, with no gap between them", async ({ app, page }) => {
+  await app.boot(grouped);
+  await scrollTo(page, 400);
+  const projectBottom = (): Promise<number> => page.locator('#sessions .project > .section-heading').evaluate((el) => el.getBoundingClientRect().bottom);
+  const groupTop = (): Promise<number> => groupHeading(page, 'Many').evaluate((el) => el.getBoundingClientRect().top);
+  await expect.poll(async () => (await groupTop()) - (await projectBottom())).toBe(0);
+});
