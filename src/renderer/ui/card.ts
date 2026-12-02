@@ -2,6 +2,7 @@ import { element } from './dom';
 import { setMarkup } from './keyed';
 import { caretIcon } from './svg';
 import './card.css';
+import './pinned-bar.css';
 
 /**
  * What the sidebar's session list and a list panel draw alike, built in one place so the two cannot drift: the collapsible section heading, and the card an item in a list sits on.
@@ -26,7 +27,7 @@ interface SectionHeading {
 export function sectionHeading(level: HeadingLevel, iconHtml: string): SectionHeading & { icon: HTMLElement };
 export function sectionHeading(level: HeadingLevel): SectionHeading;
 export function sectionHeading(level: HeadingLevel, iconHtml?: string): SectionHeading & { icon?: HTMLElement } {
-  const heading = level === 'project' ? element('h2', 'section-heading') : element('h3', 'section-heading bar');
+  const heading = level === 'project' ? element('h2', 'section-heading') : element('h3', 'section-heading bar pinned-bar');
   const caret = element('span', 'caret');
   const label = element('span', 'label');
   const count = element('span', 'heading-count');

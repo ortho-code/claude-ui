@@ -306,4 +306,5 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0298](0298-new-session-from-here-starts-a-child.md) | 2026-12-02 | New session from here starts a child | [Parents](../architecture/session-list.md#parents) |
 | [0299](0299-finishing-a-parent-finishes-its-work.md) | 2026-12-02 | Finishing a parent finishes its work | [Parents](../architecture/session-list.md#parents) |
 | [0300](0300-the-explorer-looks-per-session.md) | 2026-12-02 | The Explorer looks per session | [The `explorer` type](../architecture/panels.md#the-explorer-type) |
+| [0301](0301-a-pinned-bar-is-square-along-its-top.md) | 2026-12-02 | A pinned bar is square along its top | [Traps worth knowing](../architecture/ui-conventions.md#traps-worth-knowing) |
 | [0302](0302-an-artifact-shows-from-its-source-in-a-sandboxed-frame.md) | 2026-12-02 | An artifact shows from its source in a sandboxed frame | [The `editor` type](../architecture/panels.md#the-editor-type) |

@@ -2,6 +2,7 @@ import { changedSettings, LEAVE_BUTTON, RUNNING_AT_LAUNCH, SET_ASIDE_NEWS, SET_A
 import { store } from '../../state/app';
 // The section list's entries are menu rows.
 import '../../ui/menu-row.css';
+import '../../ui/pinned-bar.css';
 
 /** Each choice for the sessions that were running when the app closed, in words: the dropdown's options. */
 const RUNNING_LABELS: Record<RunningAtLaunch, string> = {
@@ -212,7 +213,7 @@ export const SECTIONS: Section[] = [
     keys: ['prStatus', 'approvals'],
     body: `
       <div class="settings-part">
-        <h3 class="settings-part-heading">GitHub</h3>
+        <h3 class="settings-part-heading pinned-bar">GitHub</h3>
         <div class="dialog-group">
           <span class="dialog-label">Pull requests</span>
           <p class="dialog-detail">A session's PR badge takes the colour of what GitHub says of its PRs, such as changes requested, failing checks or merged, and a PR changing like that marks the session as needing you. The app asks with gh, on your own login. Turned on, it starts from the PRs as they are then.</p>

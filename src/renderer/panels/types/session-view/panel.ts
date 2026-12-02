@@ -8,7 +8,7 @@ import { element } from '../../../ui/dom';
 import { onMinute } from '../../../ui/moments';
 import type { MountedPanel, PanelHost, PanelView } from '../../contract';
 import type { PanelSlot } from '../../layout';
-import { optionsOf, type OptionsDecl } from '../../options';
+import { optionProblems, optionsOf, type OptionsDecl } from '../../options';
 import { DrawnRows, type FlatSection } from '../sessions/drawn';
 import { drawFlat, sectionsDrawn, type FlatLead } from '../sessions/flat';
 import { markTabs, ROW_SLICES } from '../sessions/rows';
@@ -34,11 +34,13 @@ const DRAWN_FROM = [...new Set([...ROW_SLICES, 'sessions', 'tabs', 'pinned', 'fi
 /** What a section says in place of rows while This project is picked with no project on show. */
 const NO_PROJECT = 'No project selected.';
 
-/** The view an entry's `show` names, Now where it names none, as the option's check refuses before a panel mounts. */
-const showOf = (slot: PanelSlot): string => {
-  const show = optionsOf(slot.entry).show;
-  return typeof show === 'string' ? show : NOW_ID;
-};
+/** The view an entry's `show` names, or null with its options' problems said in the panel's place, so a panel with a mistake in its entry draws nothing. */
+function showOf(slot: PanelSlot, host: PanelHost): string | null {
+  const options = optionsOf(slot.entry);
+  const problems = optionProblems(options, SESSION_VIEW_OPTIONS);
+  if (problems.length > 0) host.setProblems(problems);
+  return problems.length === 0 && typeof options.show === 'string' ? options.show : null;
+}
 
 /** A view's sections while This project is picked with no project on show: each saying so, but those only shown while a project is, which are not there. */
 function noProject(view: SectionedView): FlatSection[] {
@@ -53,11 +55,13 @@ export class SessionViewPanel implements MountedPanel {
   private visible = false;
   /** The sections folded by a press on their heading, by id, for as long as the panel is mounted, as a list panel keeps its sections' folds. */
   private readonly folded = new Set<string>();
+  private readonly show: string | null;
 
   constructor(
-    private readonly slot: PanelSlot,
+    slot: PanelSlot,
     private readonly host: PanelHost,
   ) {
+    this.show = showOf(slot, host);
     this.el.append(this.list);
     host.setViews(VIEWS);
     const stopStore = store.watch(DRAWN_FROM, () => this.draw(), { frame: true });
@@ -81,7 +85,7 @@ export class SessionViewPanel implements MountedPanel {
   private draw(): void {
     const view = store.get();
     const current = this.current();
-    const shown = this.shown(view.views);
+    const shown = this.show === null ? null : this.shown(view.views, this.show);
     const sections: FlatSection[] = shown === null ? [] : current === undefined ? noProject(shown.view) : this.sectionsOf(shown, current);
     this.host.setCount(shown?.view.id === NOW_ID ? (sections.find((section) => section.id === NOW_COUNTS)?.rows.length ?? 0) : null);
     if (!this.visible) return;
@@ -96,8 +100,7 @@ export class SessionViewPanel implements MountedPanel {
    * The view `show` names, while it is in force: one without sections as a single section of its rows under no heading.
    * None, and its problem said on the panel, while no view in force has that id; none and nothing said before main has told the views.
    */
-  private shown(views: readonly ViewDef[]): { view: SectionedView; flat: boolean } | null {
-    const id = showOf(this.slot);
+  private shown(views: readonly ViewDef[], id: string): { view: SectionedView; flat: boolean } | null {
     const found = views.find((one) => one.id === id);
     const problem = views.length > 0 && found === undefined ? `No view has the id "${id}": Settings → Sessions lists the views.` : '';
     if (problem !== this.said) this.host.setProblems(problem === '' ? [] : [problem]);

@@ -1,6 +1,7 @@
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
+import { topCornerFilled } from '../support/looks';
 import { openSettings } from '../support/settings';
 
 // Settings in sections (decided 2026-11-08): a list of sections on the left, the one on show beside it, one Save for them all.
@@ -101,6 +102,18 @@ test("a section's name stays in view while its settings scroll under it", async 
   expect(await panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   const [panelBox, headingBox] = [await panel.boundingBox(), await heading.boundingBox()];
   expect(headingBox!.y).toBe(panelBox!.y);
+});
+
+test("a part's heading is rounded at rest and square along its top while pinned under the section's name, so no setting shows in its top corners", async ({ app, page }) => {
+  await page.setViewportSize({ width: 1000, height: 360 });
+  await app.boot();
+  const dialog = await openSettings(page, 'Version control');
+  const panel = dialog.getByRole('tabpanel', { name: 'Version control' });
+  const heading = panel.getByRole('heading', { name: 'GitHub' });
+  await expect.poll(() => topCornerFilled(heading)).toBe(false);
+  await panel.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  expect(await panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => topCornerFilled(heading)).toBe(true);
 });
 
 test("the parts set only by hand open the config folder, by its name", async ({ app, page }) => {
