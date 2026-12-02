@@ -162,6 +162,22 @@ describe('an Explorer’s picks', () => {
     expect((await readPanelData('scoped')).diff).toEqual({ question: 'since', scope: 'session', readHidden: true });
   });
 
+  it('forgets, at the next write, the look beside a session that no longer exists, and keeps the others', async () => {
+    const looks = { gone: { question: 'uncommitted' }, here: { question: 'unpushed', folds: { changed: { '/r\n': true } } } };
+    await keepDiffPicks('looks', { question: 'since', looks });
+    expect((await readPanelData('looks')).diff?.looks).toEqual(looks);
+    alive = (ids) => Promise.resolve(new Set(ids.filter((id) => id === 'here')));
+    await keepDiffPicks('looks', { question: 'unpushed', looks });
+    expect((await readPanelData('looks')).diff).toEqual({ question: 'unpushed', looks: { here: looks.here } });
+    expect(logged).toEqual([expect.stringMatching(/^info panel-data .+looks\.json: forgot 1 session that no longer exists$/)]);
+  });
+
+  it('forgets a deleted session’s look at once, in a panel that holds no link to it', async () => {
+    await keepDiffPicks('looks', { question: 'since', looks: { s1: { question: 'uncommitted' }, s2: { question: 'unpushed' } } });
+    await forgetSessions(['s1']);
+    expect((await readPanelData('looks')).diff).toEqual({ question: 'since', looks: { s2: { question: 'unpushed' } } });
+  });
+
   it('drops picks in the file that are not sound, saying so', async () => {
     await fs.mkdir(panelDataDir, { recursive: true });
     await fs.writeFile(file('odd'), JSON.stringify({ version: 1, sessions: {}, lastGroup: {}, diff: { question: 'nope' } }));

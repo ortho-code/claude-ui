@@ -10,9 +10,9 @@ import './files.css';
 
 /**
  * The Explorer's list of files, a section per root, flat or as a tree, in the compact row a list panel of changed files draws (list.css), so the two read alike.
- * Each root is a row of its own, its name, then the marks its section gives it, what its row says at its end, such as a count, and its kebab, where it has one, its files under it inside an index line, as a custom group's sessions sit in the session list; a root its section says starts folded does so the first time it is seen so.
+ * Each root is a row of its own, its name, then the marks its section gives it, what its row says at its end, such as a count, and its kebab, where it has one, its files under it inside an index line, as a custom group's sessions sit in the session list; a root is folded or open as its section says it starts until it is folded or opened by hand, and a folder open until then.
  * A row is kept by its root and path, so a press on one survives a read that changes only its counts.
- * A root or a folder of the tree folds as a list panel's row holding rows does: from its chevron, or a press anywhere on it, kept by its path in memory while the panel stays mounted.
+ * A root or a folder of the tree folds as a list panel's row holding rows does: from its chevron, or a press anywhere on it; what is folded or opened by hand is kept by its path, and handed in and told back (`useFolds`, `onFolds`), so the panel keeps it where it likes.
  */
 
 /** How soon a second press on the same row counts as a double click, about what a desktop's own setting defaults to. */
@@ -37,7 +37,7 @@ export interface ListSection {
   /** Its folder, which keys its row, its folds and the files in it, and is its row's tooltip. */
   path: string;
   name: string;
-  /** It starts folded, the first time it is seen so. */
+  /** It starts folded: it is folded until it is opened by hand, while it is not folded by hand. */
   folded: boolean;
   /** Its row reads quieter than the others'. */
   quiet: boolean;
@@ -76,10 +76,10 @@ export class FileList {
   private readonly rows = new Keyed<Row>((row) => row.card);
   /** Each root's block of rows, inside its index line, by the root's path. */
   private readonly blocks = new Keyed<HTMLElement>((block) => block);
-  /** The folded roots and folders of the tree, by root and path, a root's own path empty. */
-  private readonly folded = new Set<string>();
-  /** The roots seen so far, each with whether it starts folded, so a root is folded or opened as it starts only when first seen so: a checkout listed open for one session and as the folded main checkout for another starts as each says. */
-  private readonly seen = new Set<string>();
+  /** The roots and folders folded (true) or opened (false) by hand, by root and path, a root's own path empty; one not in it is as it starts. */
+  private folds: Record<string, boolean> = {};
+  /** Whether each root and folder drawn last starts folded, by its key, which a press on its row reads, since the row outlives a draw. */
+  private readonly starts = new Map<string, boolean>();
   /** What was drawn last, which a fold draws again. */
   private drawn: { sections: readonly ListSection[]; view: FilesView; picked: Placed | null } = { sections: [], view: 'flat', picked: null };
   /** The files in the order their rows stand, folded ones left out. */
@@ -87,6 +87,9 @@ export class FileList {
 
   /** Told after every draw, so what speaks of the folds, such as a collapse-all, keeps up with a fold made on a row. */
   onDraw: (() => void) | null = null;
+
+  /** Told what is folded and opened by hand whenever a press changes it. */
+  onFolds: ((folds: Readonly<Record<string, boolean>>) => void) | null = null;
 
   /** The last press on a file's row, so a second one on it soon after counts as a double click. */
   private lastPress: { key: string; at: number } | null = null;
@@ -114,17 +117,12 @@ export class FileList {
   draw(sections: readonly ListSection[], view: FilesView, picked: Placed | null): void {
     this.drawn = { sections, view, picked };
     this.shown = [];
+    this.starts.clear();
     const placed: HTMLElement[] = [];
     for (const root of sections) {
-      const sighting = `${root.path}\n${root.folded}`;
-      if (!this.seen.has(sighting)) {
-        this.seen.add(sighting);
-        if (root.folded) this.folded.add(foldKey(root.path, ''));
-        else this.folded.delete(foldKey(root.path, ''));
-      }
       const { files } = root;
       placed.push(this.rootRow(root));
-      if (this.folded.has(foldKey(root.path, ''))) continue;
+      if (this.rootFolded(root)) continue;
       const block = this.blocks.draw(root.path, () => element('div', 'members-rail explorer-members'));
       placeChildren(block, view === 'flat' ? files.map((file) => this.fileRow(root.path, file, 0, true)) : this.treeRows(root.path, files));
       placed.push(block);
@@ -143,7 +141,8 @@ export class FileList {
   /** Bring a root's row to the top of the list, unfolded, and flash it, as a jump to a group does in the session list. */
   reveal(rootPath: string): void {
     const key = foldKey(rootPath, '');
-    if (this.folded.delete(key)) this.draw(this.drawn.sections, this.drawn.view, this.drawn.picked);
+    const root = this.drawn.sections.find((each) => each.path === rootPath);
+    if (root && this.rootFolded(root)) this.setFolds({ ...this.folds, [key]: false });
     const row = this.rows.find(`explorer-root\n${key}`);
     if (!row) return;
     // Only the list scrolls, as the session list's jump scrolls only the list.
@@ -183,14 +182,36 @@ export class FileList {
     flash(card);
   }
 
+  /** Take `folds` as what is folded and opened by hand, without telling `onFolds` or drawing: for the panel to hand in what it keeps. */
+  useFolds(folds: Readonly<Record<string, boolean>>): void {
+    this.folds = { ...folds };
+  }
+
+  /** Whether `root` is folded: as folded or opened by hand, else as it starts. */
+  private rootFolded(root: ListSection): boolean {
+    return this.folds[foldKey(root.path, '')] ?? root.folded;
+  }
+
+  /** Whether the folder at `key` is folded: as folded or opened by hand, else open. */
+  private folderFolded(key: string): boolean {
+    return this.folds[key] ?? false;
+  }
+
+  /** Fold `key` if it is open, else open it. */
   private toggle(key: string): void {
-    if (!this.folded.delete(key)) this.folded.add(key);
+    this.setFolds({ ...this.folds, [key]: !(this.folds[key] ?? this.starts.get(key) ?? false) });
+  }
+
+  /** Keep `folds` as what is folded and opened by hand, tell `onFolds`, and draw again. */
+  private setFolds(folds: Record<string, boolean>): void {
+    this.folds = folds;
+    this.onFolds?.(folds);
     this.draw(this.drawn.sections, this.drawn.view, this.drawn.picked);
   }
 
   /** A root's row: its name, its marks, its trail, and its kebab at the end. */
   private rootRow(root: ListSection): HTMLElement {
-    const row = this.foldingRow('explorer-root', foldKey(root.path, ''), root.name, 0);
+    const row = this.foldingRow('explorer-root', foldKey(root.path, ''), root.name, 0, root.folded);
     row.card.dataset.root = root.path;
     row.card.classList.toggle('quiet', root.quiet);
     row.title.replaceChildren(span('list-text', root.name));
@@ -206,7 +227,7 @@ export class FileList {
     const walk = (folder: Folder, path: string, depth: number): void => {
       for (const { full, label, inner } of foldersIn(folder, path, this.combined())) {
         out.push(this.folderRow(rootPath, full, label, count(inner), depth));
-        if (!this.folded.has(foldKey(rootPath, full))) walk(inner, full, depth + 1);
+        if (!this.folderFolded(foldKey(rootPath, full))) walk(inner, full, depth + 1);
       }
       for (const file of [...folder.files].sort((a, b) => a.path.localeCompare(b.path))) out.push(this.fileRow(rootPath, file, depth, false));
     };
@@ -217,7 +238,7 @@ export class FileList {
   /** Whether every root is folded, so a collapse-all offers to open them again. */
   allFolded(): boolean {
     const { sections } = this.drawn;
-    return sections.length > 0 && sections.every((root) => this.folded.has(foldKey(root.path, '')));
+    return sections.length > 0 && sections.every((root) => this.rootFolded(root));
   }
 
   /** Whether there is a root to fold. */
@@ -230,25 +251,28 @@ export class FileList {
    * As the session list's collapse-all, in All, folds the groups with their projects.
    */
   foldAll(fold: boolean): void {
-    if (!fold) this.folded.clear();
-    else {
-      for (const root of this.drawn.sections) {
-        this.folded.add(foldKey(root.path, ''));
-        if (this.drawn.view !== 'tree') continue;
-        const walk = (folder: Folder, path: string): void => {
-          for (const { full, inner } of foldersIn(folder, path, this.combined())) {
-            this.folded.add(foldKey(root.path, full));
-            walk(inner, full);
-          }
-        };
-        walk(treeOf(root.files), '');
-      }
+    // Opened, every root is opened by hand, so one that starts folded stays open, and every folder is as it starts, open.
+    if (!fold) {
+      this.setFolds(Object.fromEntries(this.drawn.sections.map((root) => [foldKey(root.path, ''), false])));
+      return;
     }
-    this.draw(this.drawn.sections, this.drawn.view, this.drawn.picked);
+    const folds = { ...this.folds };
+    for (const root of this.drawn.sections) {
+      folds[foldKey(root.path, '')] = true;
+      if (this.drawn.view !== 'tree') continue;
+      const walk = (folder: Folder, path: string): void => {
+        for (const { full, inner } of foldersIn(folder, path, this.combined())) {
+          folds[foldKey(root.path, full)] = true;
+          walk(inner, full);
+        }
+      };
+      walk(treeOf(root.files), '');
+    }
+    this.setFolds(folds);
   }
 
   private folderRow(rootPath: string, path: string, label: string, files: number, depth: number): HTMLElement {
-    const row = this.foldingRow('explorer-folder', foldKey(rootPath, path), label, depth);
+    const row = this.foldingRow('explorer-folder', foldKey(rootPath, path), label, depth, false);
     placeRow(row.card, rootPath, parentOf(path), path);
     // In the isolated span a file's name sits in too, or the row's right-to-left cut moves a leading dot, `.claude`, to its end.
     row.title.replaceChildren(span('list-text', label));
@@ -258,8 +282,8 @@ export class FileList {
     return row.card;
   }
 
-  /** A row that folds what it holds, a root's or a folder's, kept by `key`: its chevron and a press anywhere on it fold and unfold it, and it says which it would do. */
-  private foldingRow(kind: string, key: string, label: string, depth: number): Row {
+  /** A row that folds what it holds, a root's or a folder's, kept by `key`, `starts` saying whether it starts folded: its chevron and a press anywhere on it fold and unfold it, and it says which it would do. */
+  private foldingRow(kind: string, key: string, label: string, depth: number, starts: boolean): Row {
     const row = this.rows.draw(`${kind}\n${key}`, () => {
       const built = this.build(kind);
       built.card.classList.remove('still');
@@ -270,7 +294,8 @@ export class FileList {
       built.card.addEventListener('click', () => this.toggle(key));
       return built;
     });
-    const open = !this.folded.has(key);
+    this.starts.set(key, starts);
+    const open = !(this.folds[key] ?? starts);
     setFolded(row.fold, !open);
     row.fold.setAttribute('aria-expanded', String(open));
     row.fold.setAttribute('aria-label', open ? `Fold ${label}` : `Unfold ${label}`);

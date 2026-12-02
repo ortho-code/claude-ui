@@ -6,7 +6,7 @@ import { writeFileAtomic } from '../files/atomic';
 import { errorText, fsFailure, log } from '../logs/log';
 import { inTurn } from '../files/queue';
 import { ID_PATTERN, soundShells, withLink, type PanelData, type PanelLink, type PanelShells } from '../../shared/panels';
-import { soundDiffPicks, withRootQuestion } from '../../shared/diff/picks';
+import { soundDiffPicks, withoutLooks, withRootQuestion } from '../../shared/diff/picks';
 import type { DiffPicks } from '../../shared/diff/types';
 
 /**
@@ -110,13 +110,13 @@ type Existing = (ids: string[]) => Promise<Set<string>>;
 let existing: Existing = (ids) => Promise.resolve(new Set(ids));
 
 /**
- * Drop the links to sessions that are gone for good, whatever removed them — the app's own delete, Claude Code's transcript retention (`cleanupPeriodDays`), or a hand.
+ * Drop the links to sessions, and an Explorer's looks beside them, that are gone for good, whatever removed them — the app's own delete, Claude Code's transcript retention (`cleanupPeriodDays`), or a hand.
  * Asked on every write rather than on a read, as agreed with the user (2026-09-30), and never by the link's age: a session started long ago may be resumed yesterday.
  * `keep` is a session being linked now, which has neither a transcript nor a tab yet.
  * A check that fails keeps everything, since a link dropped by mistake cannot be had back.
  */
 async function prune(file: string, data: PanelData, keep: string[]): Promise<void> {
-  const ids = Object.keys(data.sessions).filter((id) => !keep.includes(id));
+  const ids = [...new Set([...Object.keys(data.sessions), ...Object.keys(data.diff?.looks ?? {})])].filter((id) => !keep.includes(id));
   if (ids.length === 0) return;
   let alive: Set<string>;
   try {
@@ -127,6 +127,7 @@ async function prune(file: string, data: PanelData, keep: string[]): Promise<voi
   }
   const gone = ids.filter((id) => !alive.has(id));
   for (const id of gone) delete data.sessions[id];
+  if (data.diff && gone.length > 0) data.diff = withoutLooks(data.diff, gone);
   if (gone.length > 0) log('info', 'panel-data', `${file}: forgot ${gone.length} ${gone.length === 1 ? 'session that no longer exists' : 'sessions that no longer exist'}`);
 }
 
@@ -254,8 +255,9 @@ export async function forgetSessions(ids: string[]): Promise<void> {
     const entryId = name.endsWith('.json') ? name.slice(0, -'.json'.length) : '';
     if (!fileOf(entryId)) continue;
     const { data, wrote } = await update(entryId, (current) => {
-      const linked = ids.filter((id) => Object.hasOwn(current.sessions, id));
+      const linked = ids.filter((id) => Object.hasOwn(current.sessions, id) || Object.hasOwn(current.diff?.looks ?? {}, id));
       for (const id of linked) delete current.sessions[id];
+      if (current.diff && linked.length > 0) current.diff = withoutLooks(current.diff, linked);
       return linked.length > 0;
     });
     if (wrote) tell(entryId, data);

@@ -13,15 +13,26 @@ export type DiffView = 'fit' | 'split' | 'unified';
 
 export const DIFF_VIEWS: readonly DiffView[] = ['fit', 'split', 'unified'];
 
-/** What an Explorer keeps of what was picked in it, in its own data file; how a file's diff is drawn is the Editor's (`EditorUi`). */
-export interface DiffPicks {
+/** How an Explorer looks: the question its checkouts answer unless set on their own, what it lists, and whether This session leaves out the files only read. */
+export interface ExplorerLook {
   question: DiffQuestion;
-  /** A question a checkout is set to on its own, by the checkout's root; a checkout not in it answers `question`, and the key is left out while none is set. */
-  roots?: Record<string, DiffQuestion>;
   /** What it lists; the key is left out for Changed. */
   scope?: 'session';
   /** This session leaves out the files the session only read; the key is left out while it lists them. */
   readHidden?: true;
+  /** The roots and folders folded or opened by hand, by the list's key for each, per scope, one not in it as it starts; the key is left out while none is. */
+  folds?: Partial<Record<ExplorerScope, Record<string, boolean>>>;
+}
+
+/**
+ * What an Explorer keeps of what was picked in it, in its own data file; how a file's diff is drawn is the Editor's (`EditorUi`).
+ * Its own question, scope and hiding are the last ones picked beside any session, which a session with no look of its own starts from; it keeps no folds of its own.
+ */
+export interface DiffPicks extends Omit<ExplorerLook, 'folds'> {
+  /** A question a checkout is set to on its own, by the checkout's root; a checkout not in it answers the look's question, and the key is left out while none is set. */
+  roots?: Record<string, DiffQuestion>;
+  /** How it looks beside each session it was looked at beside, by the session's id; the key is left out while there is none. */
+  looks?: Record<string, ExplorerLook>;
 }
 
 /** What the Explorer lists: what git says changed in its checkouts, or what the session on show read or changed. */

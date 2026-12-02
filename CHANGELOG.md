@@ -21,6 +21,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A tab selects only from its name, which underlines while the pointer is there; its dot, its marks and the rest of the tab outside its name, its menu and its button no longer select it.
   A middle-click and a right-click still work anywhere on the tab.
 - A list panel's section heading, such as Due in the todo panel, stays at the top of the panel while its rows scroll under it, as a section heading in the session list does.
+- The Explorer keeps its look per session: what it lists, its question, Files only read and what you folded or opened, so the main checkout open beside one session can stay folded beside a session in a worktree.
+  A session opened again later, also after a restart, comes back as you left it.
 
 ### Fixed
 

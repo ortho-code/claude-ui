@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { DiffPicks, DiffQuestion } from '../../../../../src/shared/diff/types';
 import { PROJECT } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
+import { here } from '../../layout/layout';
 import { bootDiff, editor, file, fileDiff, menuRows, panel, picksData, questionButton, rootRows, rows, summary } from './explorer';
 
 // Each checkout in the Explorer answers the panel's question, or one it is set to on its own from its kebab; the toolbar's question sets every checkout, and reads Mixed while any answers another.
@@ -70,7 +71,7 @@ test('a checkout set on its own lists that question’s files, says so on its ro
   await expect(mark(page, 1)).toHaveText('Uncommitted');
   await expect(mark(page, 0)).toHaveCount(0);
   await expect(questionButton(page)).toHaveText('Mixed');
-  expect(await kept(page)).toEqual({ question: 'since', roots: { [OLD]: 'uncommitted' } });
+  expect(await kept(page)).toEqual({ question: 'since', roots: { [OLD]: 'uncommitted' }, looks: { [here.id]: { question: 'since' } } });
 });
 
 test('a checkout’s own question is kept for the panel, and its menu ticks it', async ({ app, page }) => {
@@ -96,7 +97,7 @@ test('Follow the panel puts a checkout back on the panel’s question', async ({
   await expect(rows(page)).toHaveText(['Msrc/a.ts+1', 'Msrc/b.ts+1', 'Msrc/c.ts+1']);
   await expect(mark(page, 1)).toHaveCount(0);
   await expect(questionButton(page)).toHaveText('Since branched');
-  expect(await kept(page)).toEqual({ question: 'since' });
+  expect(await kept(page)).toEqual({ question: 'since', looks: { [here.id]: { question: 'since' } } });
 });
 
 test('the toolbar’s question sets every checkout, those set on their own included', async ({ app, page }) => {
@@ -110,7 +111,7 @@ test('the toolbar’s question sets every checkout, those set on their own inclu
   await expect(rows(page)).toHaveText(['Msrc/a.ts+1', 'Msrc/b.ts+1']);
   await expect(mark(page, 1)).toHaveCount(0);
   await expect(questionButton(page)).toHaveText('Unpushed');
-  expect(await kept(page)).toEqual({ question: 'unpushed' });
+  expect(await kept(page)).toEqual({ question: 'unpushed', looks: { [here.id]: { question: 'unpushed' } } });
 });
 
 test('with more than one checkout the toolbar names no base and counts no commits, since its pick sets them all', async ({ app, page }) => {

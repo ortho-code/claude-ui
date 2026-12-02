@@ -1,5 +1,6 @@
-import { DEFAULT_DIFF_PICKS, type DiffFile, type DiffPicks, type DiffQuestion, type DiffSummary, type ExplorerScope, type TouchedFile } from '../../../../shared/diff/types';
-import { questionOf, scopeOf, setOnTheirOwn, withQuestion, withReadHidden, withRootQuestion, withScope } from '../../../../shared/diff/picks';
+import type { DiffFile, DiffPicks, DiffQuestion, DiffSummary, ExplorerScope, TouchedFile } from '../../../../shared/diff/types';
+import { questionOf, scopeOf, setOnTheirOwn } from '../../../../shared/diff/picks';
+import { Looks } from './looks';
 import type { SessionSummary } from '../../../../shared/types';
 import { store } from '../../../state/app';
 import { sessionById } from '../../../state/views';
@@ -65,11 +66,11 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   /** What the session on show read and changed, as This session lists it. */
   private readonly session = new SessionScope();
   private readonly changed = new ChangedRows({
-    answers: (root) => questionOf(this.picks, root),
-    own: (root) => this.picks.roots?.[root] ?? null,
+    answers: (root) => questionOf(this.looks.picks, root),
+    own: (root) => this.looks.picks.roots?.[root] ?? null,
     items: (root) => {
       const summary = summaryOf(this.reads.get(root));
-      return rootMenu(this.picks.question, this.picks.roots?.[root] ?? null, summary, (question) => this.pickRootQuestion(root, question), () => this.changeBase(summary));
+      return rootMenu(this.looks.picks.question, this.looks.picks.roots?.[root] ?? null, summary, (question) => this.pickRootQuestion(root, question), () => this.changeBase(summary));
     },
   });
   private readonly toolbar: Toolbar;
@@ -78,7 +79,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private readonly gate: RunGate;
   private readonly stopWatchingSessions: () => void;
   private readonly stopWatchingEditor: () => void;
-  private picks: DiffPicks = DEFAULT_DIFF_PICKS;
+  private readonly looks: Looks;
   /** The first root's summary, which the toolbar and the note under the list speak of. */
   private summary: DiffSummary | null = null;
   /** The roots of the latest read, in their order; none before it, and after one git refused in a folder with no repository inside it either. */
@@ -110,6 +111,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     private readonly host: PanelHost,
   ) {
     super();
+    this.looks = new Looks(slot.key);
     this.toolbar = new Toolbar(
       () => this.panelQuestion(),
       () => this.toolbarSummary(),
@@ -123,18 +125,21 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       },
       () => this.changeBase(this.toolbarSummary()),
       {
-        current: () => scopeOf(this.picks),
+        current: () => scopeOf(this.looks.picks),
         pick: (scope) => this.pickScope(scope),
-        readShown: () => this.picks.readHidden !== true,
-        toggleRead: () => this.keepPicks(withReadHidden(this.picks, this.picks.readHidden !== true), false),
+        readShown: () => this.looks.picks.readHidden !== true,
+        toggleRead: () => this.applyPick(() => this.looks.readHidden(this.looks.picks.readHidden !== true), false),
       },
     );
-    for (const list of Object.values(this.lists)) this.wireList(list);
+    for (const [scope, list] of Object.entries(this.lists) as [ExplorerScope, FileList][]) {
+      this.wireList(list);
+      list.onFolds = (folds) => this.looks.keepFolds(scope, folds);
+    }
     this.el.append(this.toolbar.el, this.path.el, this.lists.changed.el, this.lists.session.el, this.note);
     this.lists.session.el.hidden = true;
     this.gate = new RunGate(
-      // This session lists the session on show's files, so a switch of session is a change of context there even where the folder stays the same.
-      () => `${runKey(optionsOf(this.slot.entry).cwd, resolveContext(this.host.where()))}${scopeOf(this.picks) === 'session' ? `\n${this.host.where().tab?.id ?? ''}` : ''}`,
+      // Each session has its own look, and This session lists its own files, so a switch of session is a change of context even where the folder stays the same.
+      () => `${runKey(optionsOf(this.slot.entry).cwd, resolveContext(this.host.where()))}\n${this.host.where().tab?.id ?? ''}`,
       (number) => void this.read(number),
     );
     this.driver = new GateDriver(this.gate, { check: () => this.check(), runnable: () => this.runnable });
@@ -142,6 +147,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.stopWatchingEditor = store.watch(['editorTabs', 'tabs', 'activeTab'], () => this.editorMoved());
     host.setViews(VIEWS);
     this.say('Counting the changed files…');
+    this.followSession();
     void this.loadPicks();
     // Checked at once rather than on first show, so a panel behind another already wears `alert` on its rail.
     void this.check();
@@ -178,53 +184,69 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** The list of the scope on show. */
   private list(): FileList {
-    return this.lists[scopeOf(this.picks)];
+    return this.lists[scopeOf(this.looks.picks)];
   }
 
   /** The picks kept for this panel, once its data has been read; a list read before then with another scope, or other questions, is read again. */
   private async loadPicks(): Promise<void> {
     const kept = (await window.claudeUi.getPanelData(this.slot.key)).diff;
-    if (this.disposed || !kept) return;
-    const asked = this.picks;
-    this.picks = kept;
-    this.toolbar.draw();
-    this.showList();
-    if (scopeOf(kept) !== scopeOf(asked) || (this.roots.length && this.roots.some((root) => questionOf(kept, root.path) !== questionOf(asked, root.path)))) this.gate.refresh();
+    if (this.disposed) return;
+    const asked = this.looks.picks;
+    this.looks.load(kept);
+    this.followSession();
+    const picks = this.looks.picks;
+    if (scopeOf(picks) !== scopeOf(asked) || (this.roots.length && this.roots.some((root) => questionOf(picks, root.path) !== questionOf(asked, root.path)))) this.gate.refresh();
   }
 
   /** The toolbar's pick: every checkout answers `question`, those set on their own included. */
   private pickQuestion(question: DiffQuestion): void {
-    if (question === this.picks.question && !this.picks.roots) return;
-    this.keepPicks(withQuestion(this.picks, question));
+    if (question === this.looks.picks.question && !this.looks.picks.roots) return;
+    this.applyPick(() => this.looks.question(question));
   }
 
   /** The scope menu's pick: list `scope`, read for it at once. */
   private pickScope(scope: ExplorerScope): void {
-    if (scope === scopeOf(this.picks)) return;
-    this.keepPicks(withScope(this.picks, scope), false);
+    if (scope === scopeOf(this.looks.picks)) return;
+    this.applyPick(() => this.looks.scope(scope), false);
     this.showList();
-    // What the list held when last shown may be another session's, or old: it waits empty for the read.
+    this.awaitRead();
+    this.gate.refresh();
+  }
+
+  /** Empty the list on show until the next read lands: what it held when last shown may be another session's, or old. */
+  private awaitRead(): void {
     this.list().draw([], this.view(), null);
     this.host.setCount(null);
-    this.say(scope === 'session' ? 'Reading what this session did…' : 'Counting the changed files…');
-    this.gate.refresh();
+    this.say(scopeOf(this.looks.picks) === 'session' ? 'Reading what this session did…' : 'Counting the changed files…');
+  }
+
+  /** Show the look of the session on show once it is another than the one shown: hand each list that session's folds, show its scope's list, drawn with them or, when the scope changed, emptied until the read, and say its picks in the toolbar; whether it was another. */
+  private followSession(): boolean {
+    const before = scopeOf(this.looks.picks);
+    const { other, first } = this.looks.show(this.host.where().tab?.id ?? '');
+    if (!other) return false;
+    for (const [scope, list] of Object.entries(this.lists) as [ExplorerScope, FileList][]) list.useFolds(this.looks.folds(scope));
+    this.showList();
+    if (!first && before !== scopeOf(this.looks.picks)) this.awaitRead();
+    else if (this.roots.length || this.session.any()) this.drawRows();
+    this.toolbar.draw();
+    return true;
   }
 
   /** Show the list of the scope picked, and only that one. */
   private showList(): void {
-    for (const [scope, list] of Object.entries(this.lists)) list.el.hidden = scope !== scopeOf(this.picks);
+    for (const [scope, list] of Object.entries(this.lists)) list.el.hidden = scope !== scopeOf(this.looks.picks);
   }
 
   /** A checkout's own pick: `question` for the checkout at `root` alone, or the panel's again for null. */
   private pickRootQuestion(root: string, question: DiffQuestion | null): void {
-    if ((this.picks.roots?.[root] ?? null) === question) return;
-    this.keepPicks(withRootQuestion(this.picks, root, question));
+    if ((this.looks.picks.roots?.[root] ?? null) === question) return;
+    this.applyPick(() => this.looks.rootQuestion(root, question));
   }
 
-  /** Keep `picks`, and read again for them, or with `read` false only draw again, for a pick that asks nothing new of main. */
-  private keepPicks(picks: DiffPicks, read = true): void {
-    this.picks = picks;
-    void window.claudeUi.setDiffPicks(this.slot.key, picks);
+  /** Make a pick through `pick`, which keeps it, and read again for it, or with `read` false only draw again, for a pick that asks nothing new of main. */
+  private applyPick(pick: () => void, read = true): void {
+    pick();
     this.toolbar.draw();
     if (read) this.gate.refresh();
     else this.draw(this.failure);
@@ -238,12 +260,12 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** The panel's question as the toolbar says it: Mixed while any checkout it shows is set to a question of its own, as its row then says. */
   private panelQuestion(): DiffQuestion | 'mixed' {
-    return this.ownRoots().length ? 'mixed' : this.picks.question;
+    return this.ownRoots().length ? 'mixed' : this.looks.picks.question;
   }
 
   /** The checkouts it shows that are set to a question of their own. */
   private ownRoots(): string[] {
-    return setOnTheirOwn(this.picks, this.roots.map((root) => root.path));
+    return setOnTheirOwn(this.looks.picks, this.roots.map((root) => root.path));
   }
 
   /** What the toolbar measures from and counts: the checkout the panel looks in, while it is the only one; with more, each checkout's own menu says it, since the toolbar's pick sets them all. */
@@ -271,19 +293,19 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   /** The file the Editor shows for the tab on show, as the list on show places it: under Changed a checkout's file, by its root and path; under This session any file it lists. */
   private picked(): Placed | null {
     const shown = shownTab(editorTabsOnShow())?.ref;
-    if (scopeOf(this.picks) === 'changed') return shown?.kind === 'checkout' ? { root: shown.root, path: shown.file.path } : null;
+    if (scopeOf(this.looks.picks) === 'changed') return shown?.kind === 'checkout' ? { root: shown.root, path: shown.file.path } : null;
     const file = shown?.kind === 'checkout' ? joined(shown.root, shown.file.path) : shown?.kind === 'session' ? shown.path : null;
     return file === null ? null : this.session.placed(file);
   }
 
-  /** The Editor's tabs changed: mark the row it shows. */
+  /** The Editor's tabs or the tab on show changed: show the look of the session on show, and mark the row the Editor shows. */
   private editorMoved(): void {
-    if (this.roots.length || this.session.any()) this.drawRows();
+    if (!this.followSession() && (this.roots.length || this.session.any())) this.drawRows();
   }
 
   /** Where the toolbar's jump goes: each root, with how many files it lists, under Changed the main checkout the session changed nothing in muted, as a project heading's ungrouped sessions are. */
   private jumps(): MenuItem[] {
-    if (scopeOf(this.picks) === 'session') return this.session.jumps((path) => this.lists.session.reveal(path));
+    if (scopeOf(this.looks.picks) === 'session') return this.session.jumps((path) => this.lists.session.reveal(path));
     return this.roots.map((root) => ({
       label: root.name,
       count: filesOf(this.reads.get(root.path)).length,
@@ -295,7 +317,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   /** Say over the list where its topmost row in view sits. */
   private placePath(): void {
     const top = this.list().topPlace();
-    const name = !top ? undefined : scopeOf(this.picks) === 'session' ? this.session.nameOf(top.root) : this.roots.find((each) => each.path === top.root)?.name;
+    const name = !top ? undefined : scopeOf(this.looks.picks) === 'session' ? this.session.nameOf(top.root) : this.roots.find((each) => each.path === top.root)?.name;
     this.path.draw(top && name !== undefined ? { root: top.root, name, folders: top.folders } : null);
   }
 
@@ -318,7 +340,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** Read the list for read `number`, checking first: the checkout the panel looks in and the repositories inside its folder, then the session's other roots; only the latest read draws, and it then follows each root it read. */
   private async read(number: number): Promise<void> {
-    const picks = this.picks;
+    const picks = this.looks.picks;
     // A checkout asked another question stops hearing the old one's reads at once, rather than once its own come back.
     this.follow(picks, false);
     const checked = await this.check();
@@ -350,7 +372,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     const found = await touched;
     if (this.disposed || !this.gate.isLatest(number)) return;
     // The kept picks came in while this read was under way, asking some root another question or listing the other scope: read again for them rather than draw answers to the old ones.
-    if (scopeOf(this.picks) !== scopeOf(picks) || roots.some((root) => questionOf(this.picks, root.path) !== questionOf(picks, root.path))) {
+    if (scopeOf(this.looks.picks) !== scopeOf(picks) || roots.some((root) => questionOf(this.looks.picks, root.path) !== questionOf(picks, root.path))) {
       this.gate.refresh();
       return;
     }
@@ -425,7 +447,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private draw(failure: string | null): void {
     this.failure = failure;
     this.toolbar.draw();
-    const session = scopeOf(this.picks) === 'session';
+    const session = scopeOf(this.looks.picks) === 'session';
     this.host.setStatus((session ? this.sessionFailure : failure) ? 'fail' : null);
     // This session counts what the session changed, not what it only read.
     this.host.setCount(session ? this.session.changed() : this.roots.length ? this.listed() : null);
@@ -439,19 +461,19 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** The rows of the scope on show, the one the Editor shows marked, and what the list says under them. */
   private drawRows(): void {
-    if (scopeOf(this.picks) === 'session') {
+    if (scopeOf(this.looks.picks) === 'session') {
       this.drawSessionRows();
       return;
     }
     this.lists.changed.draw(this.changed.sections(this.roots.map((root) => ({ root, read: this.reads.get(root.path) }))), this.view(), this.picked());
     // The note speaks of the checkout the panel looks in, so of the question that one answers.
-    const question = this.dir === null ? this.picks.question : questionOf(this.picks, this.dir);
+    const question = this.dir === null ? this.looks.picks.question : questionOf(this.looks.picks, this.dir);
     this.say(changedNote({ failure: this.failure, summary: this.summary, question, mixed: this.panelQuestion() === 'mixed', nothing: this.listed() === 0 }));
   }
 
   /** This session's rows, grouped under the roots Changed reads, and its note. */
   private drawSessionRows(): void {
-    const readHidden = this.picks.readHidden === true;
+    const readHidden = this.looks.picks.readHidden === true;
     this.session.arrange(this.roots, readHidden);
     this.lists.session.draw(this.session.sections(), this.view(), this.picked());
     this.say(sessionNote({ failure: this.sessionFailure, any: this.session.any(), readHidden, changed: this.session.changed() }));

@@ -1,5 +1,6 @@
 import { PROJECT } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
+import { here } from '../../layout/layout';
 import { bootDiff, file, menuRows, note, panel, picksData, questionButton, rows, summary } from './explorer';
 
 // The Explorer lists the files that changed in the checkout it looks in, for one of three questions, flat or as a tree.
@@ -83,14 +84,14 @@ test('the question menu offers the three, the one on show ticked, saying how man
   await expect(menuRows(page).nth(0).locator('.menu-tick svg')).toHaveCount(1);
 });
 
-test('picking another question lists its files, and keeps the pick for the panel', async ({ app, page }) => {
+test('picking another question lists its files, and keeps the pick for the session on show and as the panel’s last', async ({ app, page }) => {
   await bootDiff(app, { since: changed, uncommitted: summary({ files: [file('only.txt')] }) });
   await expect(rows(page)).toHaveCount(4);
   await questionButton(page).click();
   await menuRows(page).filter({ hasText: 'Uncommitted' }).click();
   await expect(rows(page)).toHaveText(['Monly.txt+1']);
   await expect(questionButton(page)).toHaveText('Uncommitted');
-  expect(await app.calls('setDiffPicks')).toEqual([['changes', { question: 'uncommitted' }]]);
+  expect((await app.calls('setDiffPicks')).at(-1)).toEqual(['changes', { question: 'uncommitted', looks: { [here.id]: { question: 'uncommitted' } } }]);
   expect((await app.calls('diffSummary')).at(-1)).toEqual([PROJECT, 'uncommitted']);
 });
 

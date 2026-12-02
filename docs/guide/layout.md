@@ -198,7 +198,7 @@ The double chevron at the end of that row collapses every checkout and, in the t
 In the tree, `"folders": "combined"` puts a chain of folders that each hold only the next on one row, `src/app/http`, where the default, `separate`, gives each folder a row of its own.
 Once you scroll past a checkout's row, a line over the list names the checkout you are in and, in the tree, the folders that hold the top row, `demo › src / app / http`, and a press on a part scrolls back to its row; a press on a `…` lists the folders it stands for.
 In the tree, the checkout's name takes at most 40% of that line; when the line is still too long, the folders nearest the checkout give way to `…`, and then the checkout's name is cut further, so the folder you are in stays whole.
-The menu over its list picks what it lists, and is kept for the panel:
+The menu over its list picks what it lists, and is kept for the session on show:
 
 - **Since branched**: everything the branch did since it left its base, committed or not.
 - **Unpushed**: what the next push would send, plus what is not committed yet.
@@ -222,7 +222,11 @@ A press on a file opens its diff in the [Editor](#the-editor), and the list mark
 The list reads again when a switch of tab or project moves where it looks, within a minute of a file in the checkout changing, and when the session on show starts or finishes a turn.
 Untracked files past the first 500 are counted under the list rather than listed.
 
-The menu at the start of the row over the list, **Changed ▾** or **This session ▾**, picks what it lists, and is kept for the panel.
+Each session has its own look in the panel: what it lists, the question in the menu over the list, **Files only read**, and what you folded or opened.
+A switch to another session's tab shows that session's look, and a session you open again later, also after a restart, comes back as you left it.
+A session you have not looked at yet starts from the last picks you made, with each checkout folded or open as it starts; a checkout's own question from its ⋮ is the same beside every session, and a pick in the menu over the list drops those beside every session.
+
+The menu at the start of the row over the list, **Changed ▾** or **This session ▾**, picks what it lists, and is kept for the session on show.
 **This session** lists every file the session on show, its subagents included, read or changed with claude's file tools, inside the project or outside it: under each checkout, then under **Scratchpad**, the session's own scratchpad folder, then under each other folder by its path.
 A changed file shows `A` when the session created it, `M` when it was there already, and `D` once it is no longer on disk; a file only read shows no letter, greyed, with "read" at its end, and **Files only read** in that menu, ticked while they are listed, leaves them out or lists them again.
 The panel's count is the files the session changed.

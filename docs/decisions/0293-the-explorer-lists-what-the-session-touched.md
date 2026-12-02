@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-02
 - **Area:** [The `explorer` type](../architecture/panels.md#the-explorer-type)
+- **Partly replaced** by [0294](0294-the-explorer-looks-per-session.md) on 2026-12-02: the scope and Files only read are kept per session, the panel keeping the last pick a session starts from.
 
 ## Decision
 

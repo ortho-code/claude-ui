@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { questionOf, scopeOf, setOnTheirOwn, soundDiffPicks, withQuestion, withReadHidden, withRootQuestion, withScope } from '../../../../src/shared/diff/picks';
+import { foldsFor, lookFor, picksFor, withLookOf, questionOf, scopeOf, setOnTheirOwn, soundDiffPicks, withFolds, withQuestion, withReadHidden, withRootQuestion, withScope } from '../../../../src/shared/diff/picks';
 
 describe('soundDiffPicks', () => {
   it('keeps the sound questions of single checkouts and drops the rest', () => {
@@ -19,19 +19,30 @@ describe('soundDiffPicks', () => {
     expect(soundDiffPicks({ question: 'since', scope: 'session', readHidden: true })).toEqual({ question: 'since', scope: 'session', readHidden: true });
     expect(soundDiffPicks({ question: 'since', scope: 'everything', readHidden: 'yes' })).toEqual({ question: 'since' });
   });
+
+  it('keeps each session’s sound look, drops one whose question is not sound, and keeps only the folds that say folded or open', () => {
+    const value = {
+      question: 'since',
+      looks: {
+        a: { question: 'uncommitted', scope: 'session', folds: { changed: { '/r\n': true, '/r\nsrc': 'yes' }, session: 'nope', other: { x: true } } },
+        b: { question: 'everything' },
+      },
+    };
+    expect(soundDiffPicks(value)).toEqual({ question: 'since', looks: { a: { question: 'uncommitted', scope: 'session', folds: { changed: { '/r\n': true } } } } });
+  });
 });
 
 describe('the scope and the hiding of files only read', () => {
   const picks = { question: 'unpushed' as const, roots: { '/old': 'uncommitted' as const }, scope: 'session' as const, readHidden: true as const };
 
   it('stay when a question is picked for every checkout, or for one', () => {
-    expect(withQuestion(picks, 'since')).toEqual({ question: 'since', scope: 'session', readHidden: true });
+    expect(withQuestion(picks, '', 'since')).toEqual({ question: 'since', scope: 'session', readHidden: true });
     expect(withRootQuestion(picks, '/old', null)).toEqual({ question: 'unpushed', scope: 'session', readHidden: true });
   });
 
   it('are each switched without touching the questions, Changed and the files listed leaving their keys out', () => {
-    expect(withScope(picks, 'changed')).toEqual({ question: 'unpushed', roots: { '/old': 'uncommitted' }, readHidden: true });
-    expect(withReadHidden(picks, false)).toEqual({ question: 'unpushed', roots: { '/old': 'uncommitted' }, scope: 'session' });
+    expect(withScope(picks, '', 'changed')).toEqual({ question: 'unpushed', roots: { '/old': 'uncommitted' }, readHidden: true });
+    expect(withReadHidden(picks, '', false)).toEqual({ question: 'unpushed', roots: { '/old': 'uncommitted' }, scope: 'session' });
     expect(scopeOf({ question: 'since' })).toBe('changed');
   });
 });
@@ -55,5 +66,48 @@ describe('a checkout’s question', () => {
     expect(set).toEqual({ question: 'since', roots: { '/fix': 'unpushed' } });
     expect(withRootQuestion(withRootQuestion(set, '/old', 'uncommitted'), '/fix', null)).toEqual({ question: 'since', roots: { '/old': 'uncommitted' } });
     expect(withRootQuestion(set, '/fix', null)).toEqual({ question: 'since' });
+  });
+});
+
+describe('a session’s look', () => {
+  const kept = { question: 'unpushed' as const, roots: { '/old': 'since' as const } };
+
+  it('starts from the last pick, with nothing folded, for a session that has none and for no session', () => {
+    expect(lookFor(kept, 'a')).toEqual({ question: 'unpushed' });
+    expect(lookFor(kept, '')).toEqual({ question: 'unpushed' });
+    expect(foldsFor(kept, 'a', 'changed')).toEqual({});
+  });
+
+  it('keeps what is picked beside one session for that session, and makes it the last pick another without a look starts from', () => {
+    const picked = withScope(withQuestion(kept, 'a', 'uncommitted'), 'a', 'session');
+    expect(lookFor(picked, 'a')).toEqual({ question: 'uncommitted', scope: 'session' });
+    expect(lookFor(picked, 'b')).toEqual({ question: 'uncommitted', scope: 'session' });
+    const other = withQuestion(picked, 'b', 'since');
+    expect(lookFor(other, 'a')).toEqual({ question: 'uncommitted', scope: 'session' });
+    expect(lookFor(other, 'b')).toEqual({ question: 'since', scope: 'session' });
+  });
+
+  it('is what the picks in force answer, each checkout’s own question kept', () => {
+    const picks = withQuestion({ ...kept, looks: { b: { question: 'since' } } }, 'a', 'uncommitted');
+    const own = withRootQuestion(picks, '/old', 'unpushed');
+    expect(questionOf(picksFor(own, 'b'), '/new')).toBe('since');
+    expect(questionOf(picksFor(own, 'b'), '/old')).toBe('unpushed');
+    expect(questionOf(picksFor(own, 'a'), '/new')).toBe('uncommitted');
+  });
+
+  it('once kept as it shows, stays as it is when a pick beside another session changes the last pick', () => {
+    const shown = withLookOf(kept, 'a');
+    expect(lookFor(withQuestion(shown, 'b', 'since'), 'a')).toEqual({ question: 'unpushed' });
+    expect(lookFor(withQuestion(kept, 'b', 'since'), 'a')).toEqual({ question: 'since' });
+    expect(withLookOf(kept, '')).toEqual(kept);
+  });
+
+  it('keeps the folds per session and per scope, leaves them out of the last pick, and keeps none with no session', () => {
+    const folded = withFolds(withQuestion(kept, 'b', 'since'), 'a', 'changed', { '/r\n': false });
+    expect(foldsFor(folded, 'a', 'changed')).toEqual({ '/r\n': false });
+    expect(foldsFor(folded, 'a', 'session')).toEqual({});
+    expect(foldsFor(folded, 'b', 'changed')).toEqual({});
+    expect(lookFor(folded, 'c')).toEqual({ question: 'since' });
+    expect(withFolds(kept, '', 'changed', { '/r\n': true })).toEqual(kept);
   });
 });

@@ -54,7 +54,7 @@ test('the scope picked is kept, so the panel opens on it again, and Changed’s 
   await expect(questionButton(page)).toBeVisible();
   await scopeButton(page).click();
   await expect(menuRows(page).filter({ hasText: 'Files only read' })).toHaveCount(0);
-  await expect.poll(() => app.calls('setDiffPicks').then((calls) => calls.at(-1)?.[1])).toEqual({ question: 'since', readHidden: true });
+  await expect.poll(() => app.calls('setDiffPicks').then((calls) => calls.at(-1)?.[1])).toEqual({ question: 'since', readHidden: true, looks: { [here.id]: { question: 'since', readHidden: true } } });
 });
 
 test("a press on a file outside every checkout opens it in the Editor, and its row is the one marked", async ({ app, page }) => {
