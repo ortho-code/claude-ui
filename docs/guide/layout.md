@@ -207,8 +207,8 @@ The menu over its list picks what it lists, and is kept for the session on show:
 Beside the first two, the menu says how many commits each covers.
 Since branched measures from a base branch: the default branch of the remote named `upstream`, or else of `origin`, which the row over the list names, marked as guessed, with how many commits on it the branch does not have yet.
 A checkout can answer a question of its own: the ⋮ at the end of its row names its branch and base, and picks one of the three for that checkout alone, with how many commits each covers there, or **Follow the panel** to follow the menu over the list again.
-A checkout set on its own says its question on its row, and the menu over the list then reads **Mixed**; a pick there sets every checkout again.
-With more than one checkout, the row over the list names no base and its menu counts no commits, since each checkout's ⋮ says both for itself.
+A checkout set on its own says its question on its row and keeps it when you pick in the menu over the list, which sets only the checkouts that follow the panel.
+With more than one checkout, or with one set on its own, the row over the list names no base and its menu counts no commits, since each checkout's ⋮ says both for itself.
 **Change the base…** in a checkout's ⋮ while it shows Since branched, or a press on the base the row over the list names, picks what Since branched measures from: any other branch, local or remote, searched by name, each with how many commits it would count.
 A press selects a branch and **Save** keeps it; a double click on a branch does both, and Enter saves what is selected.
 It is kept for the branch the checkout has out; with **Use for the whole project** ticked under the list, it is kept for every checkout of the repository without one of its own, and this branch's own pick is dropped, so this checkout follows it too.
@@ -224,7 +224,7 @@ Untracked files past the first 500 are counted under the list rather than listed
 
 Each session has its own look in the panel: what it lists, the question in the menu over the list, **Files only read**, and what you folded or opened.
 A switch to another session's tab shows that session's look, and a session you open again later, also after a restart, comes back as you left it.
-A session you have not looked at yet starts from the last picks you made, with each checkout folded or open as it starts; a checkout's own question from its ⋮ is the same beside every session, and a pick in the menu over the list drops those beside every session.
+A session you have not looked at yet starts from the last picks you made, with each checkout folded or open as it starts; a checkout's own question from its ⋮ is the same beside every session.
 
 The menu at the start of the row over the list, **Changed ▾** or **This session ▾**, picks what it lists, and is kept for the session on show.
 **This session** lists every file the session on show, its subagents included, read or changed with claude's file tools, inside the project or outside it: under each checkout, then under **Scratchpad**, the session's own scratchpad folder, then under each other folder by its path.

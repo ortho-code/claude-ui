@@ -34,6 +34,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A session opened again later, also after a restart, comes back as you left it.
 - Switching tabs shows the Explorer's list for a session read earlier at once and reads it again behind it; otherwise the list stays empty until its read lands, rather than showing the other session's files.
   The Explorer also reads a session's other checkouts at the same time as the one it looks in, rather than after it.
+- A pick in the Explorer's question menu over the list leaves a checkout set to a question of its own from its ⋮ as it is, beside every session, where it put every checkout back on the panel's question; Follow the panel in the checkout's ⋮ puts it back.
+  The menu over the list always names the panel's question, rather than Mixed.
 
 ### Fixed
 

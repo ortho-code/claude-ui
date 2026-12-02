@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-02
 - **Area:** [The `explorer` type](../architecture/panels.md#the-explorer-type)
+- **Partly replaced** by [0305](0305-a-question-pick-leaves-a-checkouts-own-question.md) on 2026-12-02: a pick of the question in the row over the list leaves every checkout's own question as it is.
 
 ## Decision
 

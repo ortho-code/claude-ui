@@ -5,7 +5,7 @@ import { type App, expect, test } from '../../../support/harness';
 import { here } from '../../layout/layout';
 import { bootDiff, editor, file, fileDiff, menuRows, panel, picksData, questionButton, rootRows, rows, summary } from './explorer';
 
-// Each checkout in the Explorer answers the panel's question, or one it is set to on its own from its kebab; the toolbar's question sets every checkout, and reads Mixed while any answers another.
+// Each checkout in the Explorer answers the panel's question, or one it is set to on its own from its kebab; the toolbar's question is what every checkout not set on its own answers, and a pick there leaves those set on their own as they are.
 
 const FIX = `${PROJECT}/.claude/worktrees/fix`;
 const OLD = `${PROJECT}/.claude/worktrees/old`;
@@ -60,7 +60,7 @@ test('a checkout’s menu names its branch and base, and ticks Follow the panel 
   await expect(ticked(page)).toHaveText(['Follow the panel · Since branched']);
 });
 
-test('a checkout set on its own lists that question’s files, says so on its row, and the toolbar reads Mixed', async ({ app, page }) => {
+test('a checkout set on its own lists that question’s files, says so on its row, and the toolbar still says the panel’s question', async ({ app, page }) => {
   await bootDiff(app, main, inWorktrees());
   await expect(rows(page)).toHaveText(['Msrc/a.ts+1', 'Msrc/b.ts+1', 'Msrc/c.ts+1']);
   await expect(mark(page, 1)).toHaveCount(0);
@@ -70,7 +70,7 @@ test('a checkout set on its own lists that question’s files, says so on its ro
   await expect(rows(page)).toHaveText(['Msrc/a.ts+1', 'Msrc/c.ts+1']);
   await expect(mark(page, 1)).toHaveText('Uncommitted');
   await expect(mark(page, 0)).toHaveCount(0);
-  await expect(questionButton(page)).toHaveText('Mixed');
+  await expect(questionButton(page)).toHaveText('Since branched');
   expect(await kept(page)).toEqual({ question: 'since', roots: { [OLD]: 'uncommitted' }, looks: { [here.id]: { question: 'since' } } });
 });
 
@@ -82,16 +82,15 @@ test('a checkout’s own question is kept for the panel, and its menu ticks it',
   await expect(ticked(page)).toHaveText(['Uncommitted']);
 });
 
-test('a checkout set on its own to the panel’s question still says so, and the toolbar reads Mixed', async ({ app, page }) => {
+test('a checkout set on its own to the panel’s question still says so', async ({ app, page }) => {
   await bootDiff(app, main, inWorktrees({ roots: { [OLD]: 'since' } }));
   await expect(rows(page)).toHaveText(['Msrc/a.ts+1', 'Msrc/b.ts+1', 'Msrc/c.ts+1']);
   await expect(mark(page, 1)).toHaveText('Since branched');
-  await expect(questionButton(page)).toHaveText('Mixed');
 });
 
 test('Follow the panel puts a checkout back on the panel’s question', async ({ app, page }) => {
   await bootDiff(app, main, inWorktrees({ roots: { [OLD]: 'uncommitted' } }));
-  await expect(questionButton(page)).toHaveText('Mixed');
+  await expect(mark(page, 1)).toHaveText('Uncommitted');
   await kebab(page, 1).click();
   await menuRows(page).filter({ hasText: 'Follow the panel' }).click();
   await expect(rows(page)).toHaveText(['Msrc/a.ts+1', 'Msrc/b.ts+1', 'Msrc/c.ts+1']);
@@ -100,21 +99,43 @@ test('Follow the panel puts a checkout back on the panel’s question', async ({
   expect(await kept(page)).toEqual({ question: 'since', looks: { [here.id]: { question: 'since' } } });
 });
 
-test('the toolbar’s question sets every checkout, those set on their own included', async ({ app, page }) => {
+test('the toolbar’s question sets the checkouts that follow the panel, and leaves one set on its own as it is', async ({ app, page }) => {
   await bootDiff(app, main, inWorktrees({ roots: { [OLD]: 'uncommitted' } }));
-  await expect(questionButton(page)).toHaveText('Mixed');
+  await expect(questionButton(page)).toHaveText('Since branched');
   await questionButton(page).click();
-  await expect(page.locator('.kebab-menu .menu-header')).toHaveText('1 checkout set on its ownA pick here sets every checkout.');
-  await expect(ticked(page)).toHaveCount(0);
+  await expect(page.locator('.kebab-menu .menu-header')).toHaveCount(0);
+  await expect(ticked(page)).toHaveText(['Since branched']);
 
   await menuRows(page).filter({ hasText: 'Unpushed' }).click();
-  await expect(rows(page)).toHaveText(['Msrc/a.ts+1', 'Msrc/b.ts+1']);
-  await expect(mark(page, 1)).toHaveCount(0);
   await expect(questionButton(page)).toHaveText('Unpushed');
-  expect(await kept(page)).toEqual({ question: 'unpushed', looks: { [here.id]: { question: 'unpushed' } } });
+  await expect(mark(page, 1)).toHaveText('Uncommitted');
+  await expect(rows(page)).toHaveText(['Msrc/a.ts+1', 'Msrc/c.ts+1']);
+  await expect.poll(async () => askedOf(app, FIX)).toContain('unpushed');
+  expect(await kept(page)).toEqual({ question: 'unpushed', roots: { [OLD]: 'uncommitted' }, looks: { [here.id]: { question: 'unpushed' } } });
 });
 
-test('with more than one checkout the toolbar names no base and counts no commits, since its pick sets them all', async ({ app, page }) => {
+test('picking the question the toolbar already names, with a checkout set on its own, reads nothing again', async ({ app, page }) => {
+  await bootDiff(app, main, inWorktrees({ roots: { [OLD]: 'uncommitted' } }));
+  await expect(rows(page)).toHaveText(['Msrc/a.ts+1', 'Msrc/c.ts+1']);
+  const before = (await askedOf(app, FIX)).length;
+  await questionButton(page).click();
+  await menuRows(page).filter({ hasText: 'Since branched' }).click();
+  await questionButton(page).click();
+  await menuRows(page).filter({ hasText: 'Unpushed' }).click();
+  await expect.poll(async () => askedOf(app, FIX)).toContain('unpushed');
+  expect((await askedOf(app, FIX)).slice(before)).toEqual(['unpushed']);
+});
+
+test('with one checkout set on its own, the toolbar names no base and counts no commits, since its own question is not the toolbar’s', async ({ app, page }) => {
+  await bootDiff(app, { since: summary({ files: [file('a.ts')], counts: { ahead: 4, behind: 2, unpushed: 1 } }), uncommitted: summary({ files: [file('a.ts')] }) }, { data: picksData({ roots: { [PROJECT]: 'uncommitted' } }) });
+  await expect(mark(page, 0)).toHaveText('Uncommitted');
+  await expect(questionButton(page)).toHaveText('Since branched');
+  await expect(panel(page).locator('.diff-base')).toHaveText('');
+  await questionButton(page).click();
+  await expect(menuRows(page)).toHaveText(['Since branched', 'Unpushed', 'Uncommitted']);
+});
+
+test('with more than one checkout the toolbar names no base and counts no commits, since each checkout’s menu says both for itself', async ({ app, page }) => {
   await bootDiff(app, main, inWorktrees());
   await expect(rootRows(page)).toHaveCount(3);
   await expect(panel(page).locator('.diff-base')).toHaveText('');

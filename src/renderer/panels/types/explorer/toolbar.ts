@@ -47,12 +47,11 @@ export class Toolbar {
   private readonly jumpButton = element('button', 'icon-btn compact explorer-jump');
 
   /**
-   * `current` is the panel's question, or `mixed` while a checkout answers another; `summary` what it is measured from and counts, null where the toolbar says neither; `own` how many checkouts are set to a question of their own.
+   * `current` is the panel's question, which a checkout set on its own does not answer; `summary` what it is measured from and counts, null where the toolbar says neither.
    */
   constructor(
-    private readonly current: () => DiffQuestion | 'mixed',
+    private readonly current: () => DiffQuestion,
     private readonly summary: () => DiffSummary | null,
-    private readonly own: () => number,
     private readonly pick: (question: DiffQuestion) => void,
     private readonly jumps: () => MenuItem[],
     private readonly folds: { all(): boolean; any(): boolean; toggle(): void },
@@ -92,10 +91,9 @@ export class Toolbar {
     this.button.hidden = scope !== 'changed';
     this.base.hidden = scope !== 'changed';
     const question = this.current();
-    this.label.textContent = question === 'mixed' ? MIXED : QUESTION_NAMES[question];
-    this.button.classList.toggle('mixed', question === 'mixed');
-    const summary = question === 'mixed' ? null : this.summary();
-    const words = question === 'mixed' ? [] : basePhrases(question, summary).map((phrase) => (phrase.muted ? mutedText(phrase.text) : text(phrase.text)));
+    this.label.textContent = QUESTION_NAMES[question];
+    const summary = this.summary();
+    const words = basePhrases(question, summary).map((phrase) => (phrase.muted ? mutedText(phrase.text) : text(phrase.text)));
     if (question === 'since' && summary !== null) {
       this.baseWords.replaceChildren(...words);
       this.baseWords.title = `${summary.base ? `${BASE_SOURCE_WORDS[summary.base.source]} ` : ''}Press to change the base.`;
@@ -123,17 +121,11 @@ export class Toolbar {
     ];
   }
 
-  /** The three questions, the one on show ticked, none while Mixed, then, while Mixed, how many checkouts are set on their own; each question with the commits it counts where the toolbar counts any. */
+  /** The three questions, the panel's ticked, each with the commits it counts where the toolbar counts any. */
   private items(): MenuItem[] {
     const current = this.current();
-    const own = this.own();
-    const questions = questionItems(this.summary(), (question) => question === current, this.pick);
-    if (current !== 'mixed') return questions;
-    return [{ label: `${own} checkout${own === 1 ? '' : 's'} set on ${own === 1 ? 'its' : 'their'} own`, header: ['A pick here sets every checkout.'] }, ...questions];
+    return questionItems(this.summary(), (question) => question === current, this.pick);
   }
 }
-
-/** What the toolbar says while its checkouts answer different questions. */
-const MIXED = 'Mixed';
 
 const text = (words: string): Text => document.createTextNode(words);

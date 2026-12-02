@@ -35,8 +35,8 @@ describe('soundDiffPicks', () => {
 describe('the scope and the hiding of files only read', () => {
   const picks = { question: 'unpushed' as const, roots: { '/old': 'uncommitted' as const }, scope: 'session' as const, readHidden: true as const };
 
-  it('stay when a question is picked for every checkout, or for one', () => {
-    expect(withQuestion(picks, '', 'since')).toEqual({ question: 'since', scope: 'session', readHidden: true });
+  it('stay when the panel’s question is picked, or a checkout’s', () => {
+    expect(withQuestion(picks, '', 'since')).toEqual({ question: 'since', roots: { '/old': 'uncommitted' }, scope: 'session', readHidden: true });
     expect(withRootQuestion(picks, '/old', null)).toEqual({ question: 'unpushed', scope: 'session', readHidden: true });
   });
 
@@ -59,6 +59,11 @@ describe('a checkout’s question', () => {
     expect(setOnTheirOwn(picks, ['/fix', '/old'])).toEqual(['/old']);
     expect(setOnTheirOwn(picks, ['/fix'])).toEqual([]);
     expect(setOnTheirOwn({ question: 'since', roots: { '/fix': 'since' } }, ['/fix'])).toEqual(['/fix']);
+  });
+
+  it('stays as it is when the panel’s question is picked, beside any session', () => {
+    expect(withQuestion(picks, 'a', 'unpushed').roots).toEqual({ '/old': 'uncommitted' });
+    expect(questionOf(picksFor(withQuestion(picks, 'a', 'unpushed'), 'b'), '/old')).toBe('uncommitted');
   });
 
   it('is set on its own, and back to the panel’s, the checkouts left out once none is set', () => {

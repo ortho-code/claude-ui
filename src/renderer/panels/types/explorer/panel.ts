@@ -116,9 +116,8 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     super();
     this.looks = new Looks(slot.key);
     this.toolbar = new Toolbar(
-      () => this.panelQuestion(),
+      () => this.looks.picks.question,
       () => this.toolbarSummary(),
-      () => this.ownRoots().length,
       (question) => this.pickQuestion(question),
       () => this.jumps(),
       {
@@ -201,9 +200,9 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     if (scopeOf(picks) !== scopeOf(asked) || (this.roots.length && this.roots.some((root) => questionOf(picks, root.path) !== questionOf(asked, root.path)))) this.gate.refresh();
   }
 
-  /** The toolbar's pick: every checkout answers `question`, those set on their own included. */
+  /** The toolbar's pick: every checkout that follows the panel answers `question`. */
   private pickQuestion(question: DiffQuestion): void {
-    if (question === this.looks.picks.question && !this.looks.picks.roots) return;
+    if (question === this.looks.picks.question) return;
     this.applyPick(() => this.looks.question(question));
   }
 
@@ -257,19 +256,14 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     void pickBase(summary).then((kept) => (kept ? checkoutReads.readAgain() : undefined));
   }
 
-  /** The panel's question as the toolbar says it: Mixed while any checkout it shows is set to a question of its own, as its row then says. */
-  private panelQuestion(): DiffQuestion | 'mixed' {
-    return this.ownRoots().length ? 'mixed' : this.looks.picks.question;
-  }
-
   /** The checkouts it shows that are set to a question of their own. */
   private ownRoots(): string[] {
     return setOnTheirOwn(this.looks.picks, this.roots.map((root) => root.path));
   }
 
-  /** What the toolbar measures from and counts: the checkout the panel looks in, while it is the only one; with more, each checkout's own menu says it, since the toolbar's pick sets them all. */
+  /** What the toolbar measures from and counts: the checkout the panel looks in, while it is the only one and follows the panel's question; otherwise each checkout's own menu says it. */
   private toolbarSummary(): DiffSummary | null {
-    return this.roots.length > 1 ? null : this.summary;
+    return this.roots.length > 1 || this.ownRoots().length ? null : this.summary;
   }
 
   /** Open the file pressed in the Editor, with the list's order, across its roots, to step through. */
@@ -476,7 +470,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.lists.changed.draw(this.changed.sections(this.roots.map((root) => ({ root, read: this.reads.get(root.path) }))), this.view(), this.picked());
     // The note speaks of the checkout the panel looks in, so of the question that one answers.
     const question = this.dir === null ? this.looks.picks.question : questionOf(this.looks.picks, this.dir);
-    this.say(changedNote({ failure: this.failure, summary: this.summary, question, mixed: this.panelQuestion() === 'mixed', nothing: this.listed() === 0 }));
+    this.say(changedNote({ failure: this.failure, summary: this.summary, question, mixed: this.ownRoots().length > 0, nothing: this.listed() === 0 }));
   }
 
   /** This session's rows, grouped under the roots Changed reads, and its note. */

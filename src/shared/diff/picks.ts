@@ -74,10 +74,10 @@ export const foldsFor = (picks: DiffPicks, session: string, scope: ExplorerScope
  * `picks` with session `session`'s look as `change` makes it, and with `picked` that look's question, scope and hiding also the last pick, which a session without a look starts from.
  * With no session (empty) only the last pick changes, and then only with `picked`.
  */
-function changed(picks: DiffPicks, session: string, change: (look: ExplorerLook) => ExplorerLook, picked: boolean, roots = picks.roots ?? {}): DiffPicks {
+function changed(picks: DiffPicks, session: string, change: (look: ExplorerLook) => ExplorerLook, picked: boolean): DiffPicks {
   const look = change(lookFor(picks, session));
   const looks = session ? { ...picks.looks, [session]: lookOf(look.question, scopeOf(look), look.readHidden === true, look.folds ?? {}) } : (picks.looks ?? {});
-  return picksOf(picked ? look : picks, roots, looks);
+  return picksOf(picked ? look : picks, picks.roots ?? {}, looks);
 }
 
 /** The picks with the looks of sessions `ids` forgotten. */
@@ -95,8 +95,8 @@ export function withRootQuestion(picks: DiffPicks, root: string, question: DiffQ
   return picksOf(picks, roots, picks.looks ?? {});
 }
 
-/** The picks with every checkout answering `question` beside session `session`, every checkout's own question dropped. */
-export const withQuestion = (picks: DiffPicks, session: string, question: DiffQuestion): DiffPicks => changed(picks, session, (look) => ({ ...look, question }), true, {});
+/** The picks with every checkout that follows the panel answering `question` beside session `session`; a checkout set on its own keeps its question. */
+export const withQuestion = (picks: DiffPicks, session: string, question: DiffQuestion): DiffPicks => changed(picks, session, (look) => ({ ...look, question }), true);
 
 /** The picks listing `scope` beside session `session`. */
 export const withScope = (picks: DiffPicks, session: string, scope: ExplorerScope): DiffPicks => changed(picks, session, (look) => ({ ...look, scope: scope === 'session' ? scope : undefined }), true);
