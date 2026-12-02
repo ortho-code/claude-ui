@@ -37,13 +37,9 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
   let customTitle: unknown = null;
   let aiTitle: unknown = null;
   let model = '';
-  const postCompactHeads: string[] = [];
-  // Set right after a compaction boundary so the next user/assistant message is captured as a head.
-  let awaitingCompactHead = false;
+  const heads = new CompactHeads();
   const trail = new WorktreeTrail();
-  // Where the session changed files, against where it last moved by a worktree tool, so a move after its last change wins and a change after a move does.
-  // Positions, not times, order the two: a `worktree-state` record carries no timestamp.
-  const changes = new Map<string, FileChange>();
+  const changes = new FileChanges();
   let position = 0;
   // lastActivity = the last user/assistant MESSAGE timestamp, not the file mtime: a background/system append (a Remote Control notice) or a resume bumps mtime without being real activity.
   // Captured with a cheap regex below.
@@ -85,7 +81,7 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
       const maybePost = isAssistant && line.includes('gh ') && SHELL_TOOL_CALL.test(line);
       // Read before the lines below are skipped unparsed, as a user record mostly is.
       if (isUser) trail.userRecord();
-      if (!isTitle && !maybeBoundary && !maybeWorktree && !maybePrLink && !maybeExitCall && !maybeChange && !maybePost && !awaitingCompactHead && cwd && firstMessage && conversationId) continue;
+      if (!isTitle && !maybeBoundary && !maybeWorktree && !maybePrLink && !maybeExitCall && !maybeChange && !maybePost && !heads.awaiting && cwd && firstMessage && conversationId) continue;
 
       let event: Record<string, unknown>;
       try {
@@ -107,24 +103,12 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
       if (maybeExitCall && event.type === 'assistant' && callsTool(event, 'ExitWorktree')) trail.exitCall();
 
       // Only claude's own records: a transcript's `api-request-blob` records replay earlier calls, with no timestamp, wherever they are written.
-      if (maybeChange && event.type === 'assistant') {
-        for (const changed of changedFiles(event)) {
-          // Moved to the end, so the map runs oldest to newest change.
-          changes.delete(changed);
-          changes.set(changed, { file: changed, position, at: typeof event.timestamp === 'string' ? event.timestamp : '' });
-        }
-      }
+      if (maybeChange && event.type === 'assistant') changes.changed(event, position);
 
       if (event.type === 'pr-link') prs.linked(event);
       if (maybePost && event.type === 'assistant') prs.posted(event);
 
-      // Real compaction boundary; the following user/assistant message is the post-compaction head.
-      if (event.type === 'system' && event.subtype === 'compact_boundary') {
-        awaitingCompactHead = true;
-      } else if (awaitingCompactHead && (event.type === 'user' || event.type === 'assistant') && typeof event.uuid === 'string') {
-        postCompactHeads.push(event.uuid);
-        awaitingCompactHead = false;
-      }
+      heads.record(event);
     }
   } finally {
     rl.close();
@@ -138,8 +122,45 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
   // The worktree-state override beats the first-latched cwd; resolveRepo then maps a worktree path to its repo + badge through the same path it uses for `claude -w` sessions.
   const resolvedCwd = trail.cwd || cwd || decodeProjectDir(path.basename(path.dirname(file)));
   const lastActivity = lastMsgTs || stat.mtime.toISOString();
-  const summary = summaryFrom({ id, conversationId, cwd: resolvedCwd, title, firstMessage, model, lastActivity, prs: prs.all, prCreates: prs.prCreates, postedNodes: prs.postedNodes, postedNumbers: prs.postedNumbers, postCompactHeads });
-  return { summary, leftWorktreePath: trail.left, movedOut: trail.movedOut, changes: [...changes.values()].reverse(), movedAt: trail.movedAt };
+  const summary = summaryFrom({ id, conversationId, cwd: resolvedCwd, title, firstMessage, model, lastActivity, prs: prs.all, prCreates: prs.prCreates, postedNodes: prs.postedNodes, postedNumbers: prs.postedNumbers, postCompactHeads: heads.all });
+  return { summary, leftWorktreePath: trail.left, movedOut: trail.movedOut, changes: changes.newestFirst, movedAt: trail.movedAt };
+}
+
+/** The first user or assistant message after each real compaction boundary, a structured `system` record of subtype `compact_boundary`. */
+class CompactHeads {
+  readonly all: string[] = [];
+  /** A boundary was read and the message after it was not yet, so every line is parsed until it is. */
+  awaiting = false;
+
+  record(event: Record<string, unknown>): void {
+    if (event.type === 'system' && event.subtype === 'compact_boundary') {
+      this.awaiting = true;
+    } else if (this.awaiting && (event.type === 'user' || event.type === 'assistant') && typeof event.uuid === 'string') {
+      this.all.push(event.uuid);
+      this.awaiting = false;
+    }
+  }
+}
+
+/**
+ * Each file claude changed with a file tool, at its newest change.
+ * Where the session changed files is weighed against where it last moved by a worktree tool, so a move after its last change wins and a change after a move does; positions, not times, order the two, since a `worktree-state` record carries no timestamp.
+ */
+class FileChanges {
+  private readonly byFile = new Map<string, FileChange>();
+
+  /** An assistant record at line `position`, and the files its calls change. */
+  changed(event: Record<string, unknown>, position: number): void {
+    for (const file of changedFiles(event)) {
+      // Moved to the end, so the map runs oldest to newest change.
+      this.byFile.delete(file);
+      this.byFile.set(file, { file, position, at: typeof event.timestamp === 'string' ? event.timestamp : '' });
+    }
+  }
+
+  get newestFirst(): FileChange[] {
+    return [...this.byFile.values()].reverse();
+  }
 }
 
 /** What a transcript alone says of a session. */

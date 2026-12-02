@@ -95,19 +95,7 @@ export async function listSessions(): Promise<SessionSummary[]> {
   const listed = read.filter((s): s is Summarized => s !== null);
   const summaries = listed.map((s) => s.summary);
 
-  // DOES THE FOLDER STILL EXIST, asked fresh on every listing rather than cached beside the summary: a folder can be removed or put back without the transcript changing, and a stale yes is what let a session start somewhere nobody chose.
-  // One stat per distinct path, not per session — hundreds of sessions share a handful of directories.
-  const dirs = new Set(listed.flatMap(({ summary: s, work, checkouts, own }) => [s.cwd, s.repoRoot, ...(work ? [work] : []), ...checkouts.map(({ root }) => root), ...(own ? [own] : [])]));
-  const exists = new Map(
-    await Promise.all([...dirs].map(async (dir) => [dir, await isDirectory(dir)] as const)),
-  );
-  for (const { summary: s, work, ...worked } of listed) {
-    s.cwdExists = exists.get(s.cwd) ?? false;
-    s.repoRootExists = exists.get(s.repoRoot) ?? false;
-    // A checkout removed since leaves the session where it runs, not in an older checkout.
-    s.workCwd = work && exists.get(work) ? work : '';
-    s.checkouts = listedCheckouts(worked, exists);
-  }
+  await markWhatIsGone(listed);
 
   // A summary is cached while its transcript is unchanged, and a copy can appear or be deleted beside it meanwhile, so the copies are asked on every listing; nearly every session has none.
   await Promise.all(
@@ -228,5 +216,23 @@ async function trashIfExists(target: string): Promise<void> {
     // Still rejected to the caller, which says so on screen; the log is where the reason stays.
     log('warn', 'sessions', `could not move ${target} to the trash: ${errorText(error)}`);
     throw error;
+  }
+}
+
+/**
+ * DOES THE FOLDER STILL EXIST, asked fresh on every listing rather than cached beside the summary: a folder can be removed or put back without the transcript changing, and a stale yes is what let a session start somewhere nobody chose.
+ * One stat per distinct path, not per session — hundreds of sessions share a handful of directories.
+ */
+async function markWhatIsGone(listed: readonly Summarized[]): Promise<void> {
+  const dirs = new Set(listed.flatMap(({ summary: s, work, checkouts, own }) => [s.cwd, s.repoRoot, ...(work ? [work] : []), ...checkouts.map(({ root }) => root), ...(own ? [own] : [])]));
+  const exists = new Map(
+    await Promise.all([...dirs].map(async (dir) => [dir, await isDirectory(dir)] as const)),
+  );
+  for (const { summary: s, work, ...worked } of listed) {
+    s.cwdExists = exists.get(s.cwd) ?? false;
+    s.repoRootExists = exists.get(s.repoRoot) ?? false;
+    // A checkout removed since leaves the session where it runs, not in an older checkout.
+    s.workCwd = work && exists.get(work) ? work : '';
+    s.checkouts = listedCheckouts(worked, exists);
   }
 }
