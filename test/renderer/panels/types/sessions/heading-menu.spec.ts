@@ -26,6 +26,12 @@ test("a project's menu opens with its name and its folder's path", async ({ page
   await expect(headerLines(page)).toHaveText(['demo', PROJECT]);
 });
 
+test("under WSL, a project's menu offers Copy Windows path after Copy path", async ({ page, app }) => {
+  await app.boot({ ...fixture, wsl: true });
+  await projectHeading(page, 'demo').locator('.project-kebab').click();
+  expect(await menuLines(page)).toEqual(['New session', 'New worktree session…', 'New session in group', 'New group…', '─', 'Select sessions…', 'Rename…', 'Copy path', 'Copy Windows path', '─', 'Jump to group']);
+});
+
 test("a group's menu opens with its name and its project's", async ({ page, app }) => {
   await app.boot(fixture);
   await groupHeading(page, 'Work').locator('.group-kebab').click();

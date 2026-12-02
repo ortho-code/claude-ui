@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { defaultUi } from '../../../../../src/shared/config/defaults';
 import type { CheckoutFileRef, StepFile } from '../../../../../src/shared/editor/refs';
 import type { DetachedFile } from '../../../../../src/shared/types';
+import { allowClipboard, clipboardText } from '../../../support/clipboard';
 import { PROJECT } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
 import { bootDiff, diffToggle, editor, editorTabs, file, fileDiff, menuRows, rows, summary } from '../explorer/explorer';
@@ -59,6 +60,35 @@ test("Copy path in a file's own window copies the path and says so", async ({ ap
   await expect(page.locator('#toast-message')).toHaveText('Path copied.');
   await expect(page.locator('#toast-message')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${PROJECT}/src/a.ts`);
+});
+
+// Under WSL a path's menu offers its Windows form after Copy path, as main turns it, and says so where main cannot turn it rather than copying the Linux path.
+test("under WSL, Copy Windows path in a file's own window copies the path as main turns it", async ({ app, page }) => {
+  await allowClipboard(page);
+  const windows = '\\\\wsl.localhost\\Ubuntu\\work\\demo\\src\\a.ts';
+  await app.bootFileWindow(detached('a'), { fileDiffs: { [PROJECT]: files }, wsl: true, windowsPaths: { [`${PROJECT}/src/a.ts`]: windows } });
+  await fileWindow(page).locator('.panel-tabs .tab').click({ button: 'right' });
+  await expect(menuRows(page)).toHaveText(['Copy path', 'Copy Windows path', 'Back to the main window', 'Close']);
+  await menuRows(page).filter({ hasText: 'Copy Windows path' }).click();
+  await expect(page.locator('#toast-message')).toHaveText('Windows path copied.');
+  expect(await clipboardText(page)).toBe(windows);
+});
+
+test("under WSL, Copy Windows path of a path main cannot turn says so and copies nothing", async ({ app, page }) => {
+  await allowClipboard(page);
+  await app.bootFileWindow(detached('a'), { fileDiffs: { [PROJECT]: files }, wsl: true });
+  await page.evaluate(() => navigator.clipboard.writeText('before'));
+  await fileWindow(page).locator('.panel-tabs .tab').click({ button: 'right' });
+  await menuRows(page).filter({ hasText: 'Copy Windows path' }).click();
+  await expect(page.locator('#toast-message')).toHaveText("Couldn't turn this path into a Windows path.");
+  expect(await clipboardText(page)).toBe('before');
+});
+
+test("under WSL, an Editor tab's menu offers Copy Windows path after Copy path", async ({ app, page }) => {
+  await bootDiff(app, { since: listed }, { files, editor: { docked: true }, wsl: true });
+  await rows(page).nth(0).dblclick();
+  await editorTabs(page).filter({ hasText: 'a.ts' }).click({ button: 'right' });
+  await expect(menuRows(page).filter({ hasText: /^Copy/ })).toHaveText(['Copy path', 'Copy Windows path']);
 });
 
 test("a step in a file's own window shows the next file of its opener's order there, and tells main", async ({ app, page }) => {

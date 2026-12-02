@@ -4,6 +4,7 @@ import { badgeClass } from '../status/status-dot';
 import { element } from '../ui/dom';
 import { PINNED_BADGE_ICON, WORKTREE_ICON } from '../ui/svg';
 import { copyText } from '../ui/toast';
+import { copyPathItems } from '../ui/copy-path';
 import { setTooltip } from '../ui/tooltip';
 import { openMenu } from '../ui/menu';
 import type { Asks, MountedPanel, PanelFolder, PanelHost, PanelType, PanelView, Refreshed } from './contract';
@@ -78,7 +79,7 @@ export interface MountContext {
 
 /**
  * The folder a panel looks in, beside its title: the worktree mark and the checkout's name, in the badge a session row wears, and the star of a pin while that checkout was picked for the session rather than followed.
- * A press on it opens a menu naming the folder in full with its path, which the header cuts at its width, then the session's list of where the panels look to pick from, and Copy path.
+ * A press on it opens a menu naming the folder in full with its path, which the header cuts at its width, then the session's list of where the panels look to pick from, and Copy path (and Copy Windows path under WSL).
  */
 function folderMark(asks: Pick<Asks, 'checkoutMenu'>): { element: HTMLElement; set: PanelHost['setFolder'] } {
   const folder = element('span', 'panel-folder');
@@ -97,7 +98,7 @@ function folderMark(asks: Pick<Asks, 'checkoutMenu'>): { element: HTMLElement; s
     if (!shown) return;
     const { name, path, session } = shown;
     const checkouts = session === null ? null : asks.checkoutMenu(session);
-    openMenu(folder, [{ label: name, header: [path] }, { label: '', separator: true }, ...(checkouts ? [...checkouts, { label: '', separator: true }] : []), { label: 'Copy path', onSelect: () => void copyText(path, 'Path copied.') }]);
+    openMenu(folder, [{ label: name, header: [path] }, { label: '', separator: true }, ...(checkouts ? [...checkouts, { label: '', separator: true }] : []), ...copyPathItems(path)]);
   };
   folder.addEventListener('click', (event) => {
     event.stopPropagation();

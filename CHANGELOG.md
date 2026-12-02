@@ -10,8 +10,24 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 
 ### Added
 
+- Under WSL, every menu of the app's with Copy path also offers Copy Windows path, which copies the path in the form a Windows program opens, such as `\\wsl.localhost\Ubuntu\home\you\project`.
 - The Explorer can list This session: every file the session read or changed with claude's file tools, also outside the project, grouped by the checkouts it shows, the scratchpad and other folders.
   A file changed through a shell command is not listed.
+
+### Changed
+
+- A session row and a list panel's row act only from their title and the lines under it, and the title underlines while the pointer is there.
+  A mark that only shows something, such as the set-aside mark, and the room around them no longer open the row, and a drag across a title selects its words.
+- A tab selects only from its name, which underlines while the pointer is there; its dot, its marks and the rest of the tab outside its name, its menu and its button no longer select it.
+  A middle-click and a right-click still work anywhere on the tab.
+- A list panel's section heading, such as Due in the todo panel, stays at the top of the panel while its rows scroll under it, as a section heading in the session list does.
+
+### Fixed
+
+- A press on claude beside an open history or Editor closes it and also does what it pressed in claude, such as opening a link or starting a selection, where it used to take a second press.
+  A link in claude lights under the pointer while they are open, as it does when they are closed.
+- A link claude sends or writes in a reply to a file, such as `docs/guide.md#install`, opens in the Editor at that heading or line, where it said only http and https links open, or did nothing in the history.
+  A link to a file that is not there says so, and so does a link in the history that is neither a file nor a web address, such as an email address.
 
 ## 0.5.0 — 2026-11-30
 

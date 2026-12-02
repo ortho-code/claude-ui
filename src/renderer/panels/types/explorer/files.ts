@@ -283,6 +283,7 @@ export class FileList {
     const row = this.rows.draw(`file\n${foldKey(rootPath, file.path)}`, () => {
       const built = this.build('explorer-file');
       built.card.classList.remove('still');
+      // Pressed anywhere on the row, as a file tree is, rather than on one part as a session row or a list panel's row is (decided 2026-12-02).
       built.card.addEventListener('click', (event) => this.press(placed, event));
       return built;
     });

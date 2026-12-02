@@ -54,7 +54,7 @@ test('All folds to the row of the tab on show from the chevron, and unfolds from
 
 test('folded, the row kept is the one of the tab on show', async ({ app, page }) => {
   await inAllWithTwoRows(app, page);
-  await panelTabRows(page).nth(1).locator('.tab').click();
+  await panelTabRows(page).nth(1).locator('.tab .tab-label').click();
   await fold(page).click();
   await expect(panelTabLabels(page)).toHaveText(['other']);
 });

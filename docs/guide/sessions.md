@@ -41,12 +41,15 @@ A `session-view` panel showing Now ([Layout and panels](layout.md#the-panel-type
 Its header switches between All projects, first, and This project, the project on show; a row in All names its project.
 A press on a section's heading folds it, or unfolds it, until the panel goes from the layout, its options change or the app restarts.
 Each row is the session list's own, with its dot, title, menu and marks, but for the pin, the set-aside mark, the worktree mark and the siblings mark, and, outside Elsewhere, a line per state it is in, the first beside its marks where the session list shows the time: a reason in the words its dot's tooltip uses without "Needs you —", since the section's heading says it, and a PR by its number, its title on hover, then its set-aside mark.
-A press on a row opens its session, or says why it cannot when its folder is gone.
+A press on a row's title, or the lines under it, opens its session, or says why it cannot when its folder is gone; the title underlines while the pointer is there.
+The rest of the row, and a mark that only shows something, such as the scheduled clock, do nothing when pressed, and a drag across the title selects its words without opening it.
 
 ## Claude tabs
 
 - Each open session has a tab with an embedded terminal running the real `claude` CLI: a click resumes it (`claude --resume`), and new sessions start there too, named when you fork one or create a worktree.
 - Several sessions are open at once; drag a tab to reorder, and open tabs cluster by group in the tab bar, where a group's name takes you to the group in the list.
+- A tab selects from its name, which underlines while the pointer is there; its dot marks the session read, or unread again, while there is something to mark, and otherwise, like the rest of the tab outside its name, its menu and its button, selects nothing, and a mark on it only shows something.
+  A middle-click anywhere on a tab presses its button, and a right-click opens its menu.
 - On Linux, a session that already runs somewhere else, in a terminal, the Claude desktop app, another tab or another copy of the app, is not resumed in its tab, since two claudes on one session each write their own copy of it, and the copies drift apart.
   The tab says where it runs and when that claude started, and offers Start a copy, a new session that goes on from it, or Start anyway.
 - The tabs are restored on the next launch, where the sessions that were running come back marked as needing you, started again too if you choose, and the rest wait.
@@ -103,7 +106,7 @@ A press on a row opens its session, or says why it cannot when its folder is gon
 
 - A history of each session, from its transcript and laid out as claude shows it: every request, message, tool call and subagent's report since the session began, compactions included, with pins for the ones to come back to.
 - A bar beside the terminal marks them all and works as the history's scrollbar, pressed or dragged, a loupe on it steps through a long session one entry at a time, and Ctrl+Shift+↑ and ↓ step between your requests.
-- It opens as a drawer over the terminal; Dock in its head puts it in a column beside claude instead, so you can read back while you type, with a divider to drag its width, and Undock puts it back.
+- It opens as a drawer over the terminal, and a click on claude beside it closes it and does what it clicked there; Dock in its head puts it in a column beside claude instead, so you can read back while you type, with a divider to drag its width, and Undock puts it back.
   The window remembers which, and Close hides the docked column until the bar opens it again.
 - A session with an older copy of its transcript has a switch in its history's head between Current and that copy, which it shows read-only, the requests the current one lacks edged; a press on the copy's mark on the row opens it there, without starting claude.
 

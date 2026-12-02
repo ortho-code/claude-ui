@@ -159,11 +159,8 @@ export class HeaderTabs {
       kebabLabel: this.said?.kebabLabel ?? 'Options',
     });
     els.el.dataset.tab = id;
-    els.el.addEventListener('dblclick', (event) => {
-      // A double-click on its buttons is two presses of them, not a rename.
-      if ((event.target as Element).closest('button')) return;
-      this.said?.rename(id);
-    });
+    // From its name, as its single press is: a double-click on its buttons is two presses of them, and one on the room around them does nothing.
+    els.label.addEventListener('dblclick', () => this.said?.rename(id));
     return els;
   }
 

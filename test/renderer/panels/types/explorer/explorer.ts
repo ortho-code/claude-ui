@@ -55,7 +55,7 @@ export const picksData = (picks: Partial<DiffPicks>): PanelData => ({ sessions: 
 export async function bootDiff(
   app: App,
   diffs: Partial<Record<DiffQuestion, DiffSummary>>,
-  options: { data?: PanelData; editor?: Partial<EditorUi>; width?: string | null; editorOff?: boolean; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; historyUi?: Partial<HistoryUi>; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; together?: boolean } = {},
+  options: { data?: PanelData; editor?: Partial<EditorUi>; width?: string | null; editorOff?: boolean; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; historyUi?: Partial<HistoryUi>; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; together?: boolean; wsl?: boolean } = {},
 ): Promise<void> {
   const also = options.also ? [options.also] : [];
   const shown = { ...here, ...options.as };
@@ -76,6 +76,7 @@ export async function bootDiff(
     bases: { candidates: {}, counts: {}, repoOf: {}, kept: {}, gone: [], ...options.bases },
     uiState: { ...defaultUi(), editor: { ...defaultUi().editor, ...options.editor }, history: { ...defaultUi().history, ...options.historyUi } },
     trees: { ...(options.tree ? { [PROJECT]: options.tree } : {}), ...Object.fromEntries(checkouts.flatMap(([root, checkout]) => (checkout.tree ? [[root, checkout.tree]] : []))) },
+    wsl: options.wsl === true,
   });
 }
 

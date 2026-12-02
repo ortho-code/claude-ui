@@ -6,6 +6,7 @@ import '@xterm/xterm/css/xterm.css';
 import './terminal.css';
 import { errorText } from '../../shared/helpers/log';
 import { pastedPaths } from '../../shared/helpers/paste';
+import { onWsl } from './platform';
 import { copyText } from './toast';
 import { hideTooltip, showTooltipAt } from './tooltip';
 
@@ -43,14 +44,6 @@ export function fitTerminal({ term, fitAddon }: TerminalView): void {
 
 let canvasLogged = false;
 
-// Whether this is WSL, which main answers once (`askPlatform`); until it has, every key goes on as it does elsewhere.
-let wsl = false;
-
-/** Ask main, once at startup, whether the app runs under WSL, which decides what Ctrl+V does (`pastesHere`). */
-export async function askPlatform(): Promise<void> {
-  wsl = await window.claudeUi.isWsl();
-}
-
 /**
  * Whether `event` is a Ctrl+V the terminal pastes from the clipboard, rather than sending it on to what runs in it.
  * Only under WSL, where claude reads Ctrl+V as "paste an image" and looks for one before it falls back to text, through xclip or wl-paste where there is one and then powershell.exe, whose call took ten seconds the first time it was measured.
@@ -59,7 +52,7 @@ export async function askPlatform(): Promise<void> {
  * Matched by the letter the key types, so on a layout whose V key types another letter, such as a Cyrillic one, the key goes on as before.
  */
 function pastesHere(event: KeyboardEvent): boolean {
-  return wsl && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === 'v';
+  return onWsl() && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === 'v';
 }
 
 /**
@@ -164,7 +157,7 @@ export function createTerminal(container: HTMLElement, keys?: (event: KeyboardEv
   container.addEventListener(
     'paste',
     (event) => {
-      if (!wsl || event.timeStamp - pasteKeyAt > PASTE_KEY_MS) return;
+      if (!onWsl() || event.timeStamp - pasteKeyAt > PASTE_KEY_MS) return;
       pasteKeyAt = -Infinity;
       if (event.clipboardData?.getData('text/plain')) return;
       event.preventDefault();

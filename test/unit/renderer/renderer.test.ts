@@ -33,6 +33,7 @@ const ORDER = [
   'src/renderer/panels/rail.css',
   'src/renderer/panels/types/claude/index.css',
   'src/renderer/status/not-left.css',
+  'src/renderer/ui/press-part.css',
   'src/renderer/ui/tab.css',
   'node_modules/@xterm/xterm/css/xterm.css',
   'src/renderer/ui/terminal.css',
@@ -102,7 +103,8 @@ async function bundledStylesheets(): Promise<string[]> {
     logLevel: 'silent',
   });
   const css = result.outputFiles.find((file) => file.path.endsWith('.css'));
-  return [...(css?.text ?? '').matchAll(/^\/\* (.+\.css) \*\/$/gm)].map((match) => match[1]);
+  // esbuild labels a file relative to the working folder, so a package resolved from a parent folder's node_modules, as in a worktree without packages of its own, carries a `../` prefix.
+  return [...(css?.text ?? '').matchAll(/^\/\* (.+\.css) \*\/$/gm)].map((match) => match[1].replace(/^(?:\.\.\/)+node_modules\//, 'node_modules/'));
 }
 
 describe('the bundle', () => {

@@ -5,6 +5,7 @@ import type { SettingsView } from '../../shared/config/settings';
 import type { ViewDef } from '../../shared/views/view';
 import type { EditorUi, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrStatusRead, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
+import type { Spot } from '../rules/spots';
 import { NO_PR_STATUS } from '../status/pr-status';
 import type { EditorTabs } from './editor-tabs';
 import { createStore } from './store';
@@ -145,8 +146,8 @@ export interface AppState {
   editorDock: boolean;
   /** Whether the drawer over the terminal area shows the Editor, while it is not docked; in memory only. */
   editorDrawer: boolean;
-  /** A file just opened in the Editor, in the tab `key`, to put in sight, with the line to bring into sight once it is drawn where a link with a line number asks one; taken by the Editor's view, which then clears it. */
-  editorAsked: { key: string; line: number | null } | null;
+  /** A file just opened in the Editor, in the tab `key`, to put in sight, with the spot to bring into sight once it is drawn where a link with a line number or a heading asks one; taken by the Editor's view, which then clears it. */
+  editorAsked: { key: string; spot: Spot | null } | null;
   /** The Editor's part of the view kept for the next launch: docked or not, and how it draws a file's diff. */
   editorUi: EditorUi;
   /** The history's part of the view kept for the next launch: docked beside a running claude or not, and the docked column's width. */

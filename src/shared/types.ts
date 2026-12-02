@@ -702,6 +702,8 @@ export interface ClaudeUiApi {
    * None where the clipboard holds an image, which is left to claude, where nothing was copied, without wl-clipboard, and where Windows cannot be asked.
    */
   copiedFiles(): Promise<string[]>;
+  /** `path` as Windows reaches it, under WSL (`windowsPath`, src/main/platform/clipboard.ts); null off WSL and where it cannot be turned. */
+  windowsPath(path: string): Promise<string | null>;
   minimizeWindow(): void;
   toggleMaximizeWindow(): void;
   closeWindow(): void;

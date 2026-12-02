@@ -4,7 +4,7 @@ import { changeEditorGroup, changeEditorTabs, closed, closedOthers, kept, movedA
 import { element } from '../../../ui/dom';
 import { placeChildren } from '../../../ui/keyed';
 import type { MenuItem } from '../../../ui/menu';
-import { copyText } from '../../../ui/toast';
+import { copyPathItems } from '../../../ui/copy-path';
 import type { PanelTab, PanelTabs } from '../../contract';
 import { tabsHeader } from '../../headers';
 import { HeaderTabs } from '../../tabs';
@@ -67,7 +67,7 @@ function tabsOf(group: EditorGroup, split: boolean): PanelTabs {
     select: (id) => changeEditorGroup(id, (each) => picked(each, id)),
     press: (id) => changeEditorGroup(id, (each) => closed(each, id)),
     menu: (id) => menu(group, id, split),
-    // A double-click on a tab keeps it, as on a preview in an editor.
+    // A double-click on a tab's name keeps it, as on a preview in an editor.
     rename: (id) => changeEditorGroup(id, (each) => kept(each, id)),
     reorder: (ids) => changeEditorGroup(ids[0] ?? '', (each) => reordered(each, ids)),
     moveAcross: (id, at) => changeEditorTabs((set) => movedAcross(set, id, at)),
@@ -84,7 +84,7 @@ function moveToWindow(tab: EditorTab): void {
 }
 
 /**
- * A tab's menu: Pin while it is a preview, Copy path, Move to the other side unless it is alone in an Editor that is not split (a side's only tab moved ends the split), Move to new window, Close other tabs while its group has others, Close, and Close all, which closes its group, while there are others.
+ * A tab's menu: Pin while it is a preview, Copy path (and Copy Windows path under WSL), Move to the other side unless it is alone in an Editor that is not split (a side's only tab moved ends the split), Move to new window, Close other tabs while its group has others, Close, and Close all, which closes its group, while there are others.
  * `split` says whether another group stands beside its group.
  */
 function menu(group: EditorGroup, id: string, split: boolean): MenuItem[] | null {
@@ -93,7 +93,7 @@ function menu(group: EditorGroup, id: string, split: boolean): MenuItem[] | null
   const path = pathOf(tab.ref);
   return [
     ...(tab.preview ? [{ label: 'Pin', onSelect: () => changeEditorGroup(id, (each) => kept(each, id)) }] : []),
-    { label: 'Copy path', onSelect: () => void copyText(path, 'Path copied.') },
+    ...copyPathItems(path),
     ...(split || group.tabs.length > 1 ? [{ label: 'Move to the other side', onSelect: () => changeEditorTabs((set) => movedAcross(set, id)) }] : []),
     { label: 'Move to new window', onSelect: () => moveToWindow(tab) },
     ...(group.tabs.length > 1 ? [{ label: 'Close other tabs', onSelect: () => changeEditorGroup(id, (each) => closedOthers(each, id)) }] : []),

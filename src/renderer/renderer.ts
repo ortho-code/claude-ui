@@ -31,7 +31,8 @@ import type { NeedsYouRegistry } from '../shared/status/needs-you';
 import { setScheduled, setStatus } from './state/statuses';
 import { installTooltips } from './ui/tooltip';
 import { startLooks } from './status/looks';
-import { askPlatform, routeTerminals } from './ui/terminal';
+import { routeTerminals } from './ui/terminal';
+import { askPlatform } from './ui/platform';
 
 // A disk change fired: re-read sessions; the store tells the list and the tabs only when the structure actually changed (a new/removed session, a rename, or a new branch becoming the tip).
 // Statuses and pins arrive on their own channels, so we don't refetch them here.
@@ -45,7 +46,7 @@ async function refreshFromDisk(): Promise<void> {
 
 // Output and exits reach a tab through the sink it bound when it started (terminal.ts routes them by terminal id, for tabs and panels alike).
 routeTerminals();
-// What Ctrl+V does in every terminal depends on whether this is WSL (terminal.ts).
+// Whether this is WSL decides what Ctrl+V does in every terminal (terminal.ts) and whether a path's menu offers its Windows form (copy-path.ts).
 void askPlatform();
 // A link main could not open says so wherever it was pressed, since a press that opens nothing would otherwise look like one that was not felt.
 window.claudeUi.onOpenFailed((url, problem) => showToast(`Couldn't open ${url}: ${problem}`));

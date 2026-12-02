@@ -241,6 +241,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     getWindowChrome: () => answer(fixture.windowChrome),
     isWsl: () => answer(fixture.wsl),
     copiedFiles: () => answer(fixture.copiedFiles),
+    windowsPath: (path) => answer(fixture.wsl ? (fixture.windowsPaths[path] ?? null) : null),
     minimizeWindow: sent,
     toggleMaximizeWindow: sent,
     closeWindow: sent,

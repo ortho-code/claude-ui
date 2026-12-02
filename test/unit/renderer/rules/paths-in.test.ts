@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cellText, fileOfUri, pathsIn } from '../../../../src/renderer/rules/paths-in';
+import { cellText, linkedFile, pathsIn } from '../../../../src/renderer/rules/paths-in';
+import type { Spot } from '../../../../src/renderer/rules/spots';
 
 /** A row as xterm holds it: each cell's characters, a wide one's second half as `''` of width 0. */
 const cellsOf = (chars: string[], widths: Record<number, number> = {}) => (x: number) => ({ chars: chars[x] ?? '', width: widths[x] ?? 1 });
@@ -20,18 +21,30 @@ describe('cellText', () => {
   });
 });
 
-/** Each piece as the path and line it names, and the text it covers. */
-const said = (text: string): [string, number | null, string][] => pathsIn(text).map((match) => [match.path, match.line, text.slice(match.start, match.end)]);
+/** Each piece as the path and spot it names, and the text it covers. */
+const said = (text: string): [string, Spot | null, string][] => pathsIn(text).map((match) => [match.path, match.spot, text.slice(match.start, match.end)]);
 
-describe('fileOfUri', () => {
+describe('linkedFile', () => {
   it('names the file of a `file://` link on this machine, its line from the fragment, an escaped name decoded', () => {
-    expect(fileOfUri('file:///home/me/my%20notes.md')).toEqual({ path: '/home/me/my notes.md', line: null });
-    expect(fileOfUri('file://localhost/home/me/a.ts#L42')).toEqual({ path: '/home/me/a.ts', line: 42 });
-    expect(fileOfUri('file:///home/me/a.ts#7')).toEqual({ path: '/home/me/a.ts', line: 7 });
+    expect(linkedFile('file:///home/me/my%20notes.md')).toEqual({ path: '/home/me/my notes.md', spot: null });
+    expect(linkedFile('file://localhost/home/me/a.ts#L42')).toEqual({ path: '/home/me/a.ts', spot: { line: 42 } });
+    expect(linkedFile('file:///home/me/a.ts#7')).toEqual({ path: '/home/me/a.ts', spot: { line: 7 } });
   });
 
-  it('names none for a web link, another host, a broken escape, or no link at all', () => {
-    expect([fileOfUri('https://example.com/a.ts'), fileOfUri('file://server/share/a.ts'), fileOfUri('file:///a/%E0%A4%A.ts'), fileOfUri('not a link')]).toEqual([null, null, null, null]);
+  it('names the path of a link with no scheme as it is written, and a heading from any other fragment', () => {
+    expect(linkedFile('.claude/rules/php-quality.md#best-practices-not-enforced-by-tools')).toEqual({ path: '.claude/rules/php-quality.md', spot: { heading: 'best-practices-not-enforced-by-tools' } });
+    expect(linkedFile('/home/me/my%20notes.md')).toEqual({ path: '/home/me/my notes.md', spot: null });
+    expect(linkedFile('~/notes/todo.md#L3')).toEqual({ path: '~/notes/todo.md', spot: { line: 3 } });
+  });
+
+  it('reads a `:line` after a path with no fragment, a bare name before it included, and keeps a `%` that starts no escape', () => {
+    expect(linkedFile('src/app.ts:42')).toEqual({ path: 'src/app.ts', spot: { line: 42 } });
+    expect(linkedFile('README.md:12:3')).toEqual({ path: 'README.md', spot: { line: 12 } });
+    expect(linkedFile('docs/100%.md')).toEqual({ path: 'docs/100%.md', spot: null });
+  });
+
+  it('names none for a web link, another scheme, another host, a fragment alone, or a `file://` address with a broken escape', () => {
+    expect([linkedFile('https://example.com/a.ts'), linkedFile('mailto:me@example.com'), linkedFile('file://server/share/a.ts'), linkedFile('#a-heading'), linkedFile('file:///a/%E0%A4%A.ts')]).toEqual([null, null, null, null, null]);
   });
 });
 
@@ -47,8 +60,15 @@ describe('pathsIn', () => {
 
   it('takes a line number, and a column after it, into the piece', () => {
     expect(said('see src/a.ts:42 and src/b.ts:7:3.')).toEqual([
-      ['src/a.ts', 42, 'src/a.ts:42'],
-      ['src/b.ts', 7, 'src/b.ts:7:3'],
+      ['src/a.ts', { line: 42 }, 'src/a.ts:42'],
+      ['src/b.ts', { line: 7 }, 'src/b.ts:7:3'],
+    ]);
+  });
+
+  it('takes a heading or line fragment into the piece', () => {
+    expect(said('see docs/guide.md#a-heading and src/a.ts#L12.')).toEqual([
+      ['docs/guide.md', { heading: 'a-heading' }, 'docs/guide.md#a-heading'],
+      ['src/a.ts', { line: 12 }, 'src/a.ts#L12'],
     ]);
   });
 

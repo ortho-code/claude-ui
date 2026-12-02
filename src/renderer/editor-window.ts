@@ -2,9 +2,12 @@
 import './base.css';
 import './ui/menu';
 import { installTooltips } from './ui/tooltip';
+import { askPlatform } from './ui/platform';
 import { DetachedFileView, noFileNote } from './panels/types/editor/detached';
 
 installTooltips();
+// Whether a path's menu offers its Windows form (copy-path.ts).
+void askPlatform();
 
 void (async () => {
   const file = await window.claudeUi.detachedFile();

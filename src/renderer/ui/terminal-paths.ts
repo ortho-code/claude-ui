@@ -1,34 +1,37 @@
 import type { IDisposable, ILink, Terminal } from '@xterm/xterm';
-import { cellText, fileOfUri, pathsIn } from '../rules/paths-in';
+import { cellText, pathsIn } from '../rules/paths-in';
+import type { Spot } from '../rules/spots';
 import { showLinkTarget } from './terminal';
 import { hideTooltip } from './tooltip';
 
 /**
- * Open a `file://` link a program sends `term` (OSC 8) with `open`, where the terminal's own links open only web addresses; any other link goes where it went before.
- * xterm passes on a link that is not a web address only when asked to (`allowNonHttpProtocols`), and then underlines every such link, a `mailto:` one included; one that is no file goes to the handler before, whose refusal says only web addresses open.
+ * Hand every link a program sends `term` (OSC 8) to `open`, with `web` to call for one that is no file, where the terminal's own links open only web addresses.
+ * xterm passes on a link that is not a web address only when asked to (`allowNonHttpProtocols`), and then underlines every such link, a `mailto:` one included; `web` sends a link to the handler before, whose refusal says only web addresses open.
  */
-export function fileUriLinks(term: Terminal, open: (path: string, line: number | null) => void): void {
+export function sentLinks(term: Terminal, open: (link: string, web: () => void) => void): void {
   const before = term.options.linkHandler;
   if (!before) return;
   term.options.linkHandler = {
     ...before,
     allowNonHttpProtocols: true,
-    activate: (event, uri, range) => {
-      const file = fileOfUri(uri);
-      if (file) open(file.path, file.line);
-      else before.activate(event, uri, range);
-    },
+    activate: (event, uri, range) => open(uri, () => before.activate(event, uri, range)),
   };
+}
+
+/** Where a press on a path link puts the Editor, said in its tooltip. */
+function placeSaid(spot: Spot | null): string {
+  if (spot === null) return '';
+  return 'line' in spot ? `, at line ${spot.line}` : `, at heading #${spot.heading}`;
 }
 
 /** How long main's answer about a path is kept, since xterm asks again for each line the mouse crosses. */
 const RESOLVED_MS = 5_000;
 
 /**
- * Make the file paths `term` prints links: over a line, its pieces that read as paths (`pathsIn`) are resolved by main from `folder()`, and those naming a file on disk are links, a press calling `open` with the file's absolute path and the line number after it.
+ * Make the file paths `term` prints links: over a line, its pieces that read as paths (`pathsIn`) are resolved by main from `folder()`, and those naming a file on disk are links, a press calling `open` with the file's absolute path and the spot after it.
  * A path broken over two rows is two pieces, since a program such as claude ends its lines itself and the terminal cannot tell they belong together.
  */
-export function filePathLinks(term: Terminal, folder: () => string, open: (path: string, line: number | null) => void): IDisposable {
+export function filePathLinks(term: Terminal, folder: () => string, open: (path: string, spot: Spot | null) => void): IDisposable {
   const resolved = new Map<string, { at: number; path: Promise<string | null> }>();
   const resolve = (dir: string, candidates: string[]): Promise<(string | null)[]> => {
     const now = Date.now();
@@ -68,12 +71,12 @@ export function filePathLinks(term: Terminal, folder: () => string, open: (path:
         const links = matches.flatMap((match, at): ILink[] => {
           const path = paths[at];
           if (!path) return [];
-          const tip = `Open in the Editor${match.line === null ? '' : `, at line ${match.line}`}`;
+          const tip = `Open in the Editor${placeSaid(match.spot)}`;
           return [
             {
               range: { start: { x: cells[match.start]! + 1, y: row }, end: { x: cells[match.end - 1]! + 1, y: row } },
               text: text.slice(match.start, match.end),
-              activate: () => open(path, match.line),
+              activate: () => open(path, match.spot),
               hover: (event) => showLinkTarget(term, event, tip),
               leave: hideTooltip,
             },

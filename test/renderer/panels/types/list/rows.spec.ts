@@ -197,3 +197,25 @@ test("a row's text shows its tooltip, and the rest of a row with a link shows no
   // Where the link goes is the type's to say (decided 2026-10-30).
   await expect(fqdn).not.toHaveAttribute('data-tooltip');
 });
+
+// A row does its press from one part, its text and the lines under it, whose text underlines while the pointer is on that part; the room beside them does nothing (decided 2026-12-02).
+test("a press on a row's text does its press, and one on the room beside it does nothing", async ({ app, page }) => {
+  await bootList(app, page);
+  const fqdn = row(page, 'FQDN.php');
+  await fqdn.click({ position: { x: 3, y: 10 } });
+  await expect(fqdn.locator('.card-title')).toBeVisible();
+  expect(await app.calls('openExternal')).toEqual([]);
+  await fqdn.locator('.card-title').click();
+  await expect.poll(() => app.calls('openExternal')).toEqual([['https://example.com/FQDN.php']]);
+});
+
+test("a row's text underlines while the pointer is on the part that does its press, and a row with no press never underlines", async ({ app, page }) => {
+  await bootList(app, page);
+  const underlined = (text: string): Promise<boolean> => row(page, text).locator('.card-title').evaluate((el) => getComputedStyle(el).textDecorationLine.includes('underline'));
+  await row(page, 'FQDN.php').locator('.card-meta').hover();
+  await expect.poll(() => underlined('FQDN.php')).toBe(true);
+  await row(page, 'FQDN.php').hover({ position: { x: 3, y: 10 } });
+  await expect.poll(() => underlined('FQDN.php')).toBe(false);
+  await row(page, 'LongerThanAnyRowIsWide').locator('.card-title').hover();
+  expect(await underlined('LongerThanAnyRowIsWide')).toBe(false);
+});

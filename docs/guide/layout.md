@@ -231,7 +231,7 @@ A file changed through a shell command, such as one written by a script, is not 
 
 ## The Editor
 
-Files open in the Editor, as a drawer over the terminal area, the one the history opens in: claude stays in view beside it, dimmed, and Esc, a click on claude, or closing the last file, closes it.
+Files open in the Editor, as a drawer over the terminal area, the one the history opens in: claude stays in view beside it, dimmed, and Esc, a click on claude, or closing the last file, closes it; a click on claude also does what it clicked there.
 Over a tab with no claude, one you have not resumed, the Editor takes the whole pane, as the history does there.
 **Dock** in its head puts it beside the terminal instead, so you can read while the session goes on working, and **Undock** puts it back; the app remembers which.
 Docked, it takes no room while nothing is open in it, and comes back at the size you last gave it when a file opens; in the default layout it first takes two-thirds of what it shares with the terminal.
@@ -257,6 +257,7 @@ The window steps through the same files as the tab did, with `j` and `k`, and it
 The windows close when the main window closes, and do not come back after a restart.
 In the history, a press on the file a Read, Edit or Write names opens it in the Editor as a preview, which Pin keeps.
 So does a press on a file path claude prints in a session tab's terminal, underlined when you point at it if the file is there; a line number after it, as in `src/app.ts:42`, brings that line into sight.
+A link claude sends or writes in a reply to a file opens in the Editor the same way, at the heading it names, as in `docs/guide.md#install`, or the line, as in `src/app.ts#L42`, and says so when the file is not there.
 A file outside every repository, such as a scratchpad file or a plan, or one its repository ignores, shows what changed since the session first changed it, as its header says; where claude did not record the text from before, a line says so and the file shows as it is, as does a file the session only read; a file no longer on disk, such as a scratchpad file a restart emptied, says so.
 The Editor only reads files, and every file says "Read only".
 
