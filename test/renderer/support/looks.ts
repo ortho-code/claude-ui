@@ -7,6 +7,13 @@ export interface Look {
   color: string;
 }
 
+/** Whether the point one pixel inside a bar's top-left corner hits the bar, rather than what lies or scrolls under it: false where the corner is rounded off. */
+export const topCornerFilled = (bar: Locator): Promise<boolean> =>
+  bar.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.left + 1, box.top + 1));
+  });
+
 export const lookOf = (control: Locator): Promise<Look> =>
   control.evaluate((el) => {
     const style = getComputedStyle(el);

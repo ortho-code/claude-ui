@@ -200,6 +200,12 @@ The group headings pin below the project heading; while the `h3` still carried i
 The space above a group lives on the `.group` section instead, so the heading has no margin to offset it.
 The offset itself is the project heading's *measured* height, published as `--project-heading-height` — the same number the jump uses, so the two cannot drift apart, and neither goes stale when the type scale moves.
 
+**A rounded bar that pins is square along its top while pinned** ([decided 2026-12-02](../decisions/0301-a-pinned-bar-is-square-along-its-top.md)).
+A group's heading, a list panel's or a flat view's section heading, and a part's heading in Settings are filled bars with the card's rounded corner, and a row scrolling under one showed in the cut-outs of its top corners.
+Each wears `pinned-bar` (`pinned-bar.css`): a `scroll-state` container whose fill is its `::before`, since the container query that knows it is pinned styles the container's descendants and pseudo-elements, never the container's own box; the bar gives the fill as `--bar-fill`, its hover changes that, and a jump's flash runs on the fill too.
+Its bottom corners stay rounded while pinned, and what scrolls under it shows there.
+A square sticky part, such as the project heading or the diff's file heading, needs none of it.
+
 **A row out of sight is not drawn, so a jump lands again as the rows around it are** ([decided 2026-11-18](../decisions/0236-rows-out-of-sight-are-not-drawn.md)).
 The browser skips styling, laying out and painting a session row out of sight (`content-visibility: auto`, `rows.css`), and holds the place of one it never drew at a one-line row's height.
 A row that turns out taller moves everything below it once it is drawn, a few frames after the jump that brought it into sight, so every reveal (a row, a project, a group) scrolls to its target and keeps it there for the next 8 frames (`landOn`, `reveal.ts`); a scroll by hand in those frames is overridden.

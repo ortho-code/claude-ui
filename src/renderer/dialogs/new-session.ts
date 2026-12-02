@@ -27,6 +27,7 @@ export function newSession(id: string, over: Partial<SessionSummary> & Pick<Sess
     siblingIds: [],
     supersededCopies: [],
     prs: [],
+    artifacts: [],
     prCreates: [],
     postedNodes: [],
     postedNumbers: [],

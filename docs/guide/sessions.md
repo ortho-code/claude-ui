@@ -19,7 +19,7 @@ What a session's dot says, and what marks it as needing you, is in [Status and w
   In every view, a session worked on again moves to its place within a minute, never while the pointer or the focus is in the list or a menu from it is open.
 - A query field, always on screen under the view menu, that searches and filters in one: words find a session by its title, first prompt, folder, note, group or a PR's number or title, each word anywhere and a quoted phrase whole, and by its id from the id's start or end, so a pasted id or a short form of it finds it; terms such as `is:pinned`, `has:pr` or `active:>=today-7d` filter, terms side by side must all hold, `OR` between them for either and `-` before one for not, so `is:pinned OR is:running` and `-is:pinned` say what the pills alone could not.
   A word with a colon or a parenthesis in it, such as `TODO:`, reads as a term, and one starting with `-` as not, so put it in quotes to search for it: `"TODO:"`, `"-text"`.
-  The funnel at the field's end opens the filters beside the session list, over the panel next to it, or over the list when it fills the window: the pills by what they ask about, Working, Running and Set aside, PR, Siblings, Pinned and Noted, Worktree and Folder gone, and the date presets, which write their terms into the field and show on while their term is in every part of the query.
+  The funnel at the field's end opens the filters beside the session list, over the panel next to it, or over the list when it fills the window: the pills by what they ask about, Working, Running and Set aside, PR and Artifact, Siblings, Pinned and Noted, Worktree and Folder gone, and the date presets, which write their terms into the field and show on while their term is in every part of the query.
   They stay open while you type in the field or press in the list, and shut on the funnel, their × or Esc.
   A term that does not read is underlined, with why under the field, and the list is dimmed while it keeps what the last query that did showed; a query left that did not read shows nothing at the next launch until it does.
   [Queries](queries.md) has every field and value, and "Every field and the syntax", folded at the foot of the filters, a short card of them, which stays unfolded once you unfold it.
@@ -104,6 +104,13 @@ The rest of the row, and a mark that only shows something, such as the scheduled
 - The badge takes the colour of what GitHub says of them where it is your turn — changes requested, failing checks or a merge conflict, ready to merge, new commits since your review or your review asked, all merged or closed — asked with `gh`, and each PR GitHub has answered for is listed with its state, its approvals, when it merged or closed or since when it is open, and, where it is not yours, who opened it and whether you review it.
 - Whose turn follows the roles of the needs-you types ([Status](status.md#what-needs-you)): as shipped, a conflict, failing checks, changes requested and approved colour only your own PRs, and on someone else's PR the state says who it waits on instead, "waiting on the author"; a PR you review with new commits or your review asked takes the colour of that type's needs-you mark.
 - Ready to merge waits for the approvals a repository needs where you set a number ([Settings](settings.md)); your own PR needs you for its checks, conflicts, change requests and approvals, and one you review for new commits since your review and your review asked again.
+
+## Artifacts
+
+- The pages claude published with its Artifact tool: a badge on the session's row that counts and lists them, by title and version, the one published last first, and Artifacts in its options; a filter finds the sessions with one (`has:artifact`).
+- Picking one opens it in the Editor as a tab of its own, showing the page as the file it was published from is now, in a frame that runs its scripts with no way to the app; the switch in its bar shows that file instead, with its changes since the session first changed it where it did, and Reload reads it again.
+  A link on the page opens only a file beside it, in the same frame; the button at the end of its item, and Open in browser in its bar, open its page on claude.ai.
+- A page whose file changed after it was published says it may differ from the one on claude.ai, and one whose file is gone, as a session's scratchpad is cleared after a while, says so with Open in browser; such an item reads quieter in the list.
 
 ## Finishing, setting aside and the review
 

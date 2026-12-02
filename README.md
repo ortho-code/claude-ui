@@ -23,7 +23,7 @@ What it holds to, and what a change to it is checked against, is in [docs/princi
 - **A status dot per session**: working, at its prompt, waiting for you or working in the background, and a mark when a session needs you, such as a PR of yours merged or a reminder you set ([Status and what needs you](docs/guide/status.md)).
 - **Pieces of work**: sessions about one thing under a parent session, such as a research with its plan and implementation ([Pieces of work](docs/guide/sessions.md#pieces-of-work)).
 - **Forks and worktrees**, started from the app and followed when a session moves into one ([Forks and worktrees](docs/guide/sessions.md#forks-and-worktrees)).
-- **The PRs a session links**, coloured by what GitHub says of them ([Pull requests](docs/guide/sessions.md#pull-requests)).
+- **The PRs a session links**, coloured by what GitHub says of them ([Pull requests](docs/guide/sessions.md#pull-requests)), and **the artifacts it published**, opened in the Editor ([Artifacts](docs/guide/sessions.md#artifacts)).
 - **Finishing, setting aside and a review** to clear out what is done or can wait ([Finishing, setting aside and the review](docs/guide/sessions.md#finishing-setting-aside-and-the-review)).
 - **A history of each session**, laid out as claude shows it, with pins, over the terminal or docked beside it ([The history](docs/guide/sessions.md#the-history)).
 - **A layout of your own**: panels beside the sidebar and the terminal, such as a command's output, shells, the files a branch changed or the session read and changed, or a panel type of your own, and an Editor that opens their diffs in tabs, over the terminal or docked beside it, and any one of them in a window of its own ([Layout and panels](docs/guide/layout.md)).

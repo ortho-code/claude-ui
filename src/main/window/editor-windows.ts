@@ -1,7 +1,7 @@
 import { BrowserWindow, ipcMain } from 'electron';
 import type { WebContents } from 'electron';
 import * as path from 'node:path';
-import { keyOf, pathOf, type FileRef } from '../../shared/editor/refs';
+import { keyOf, tabNameOf, type FileRef } from '../../shared/editor/refs';
 import type { DetachedFile } from '../../shared/types';
 import { settingsNow } from '../config/settings';
 import { watchWindow } from '../logs/diagnostics';
@@ -22,7 +22,7 @@ interface Detached {
 /** Each file's own window, while it is open. */
 const open = new Set<Detached>();
 
-const titleOf = (ref: FileRef): string => `${pathOf(ref).slice(pathOf(ref).lastIndexOf('/') + 1)} — ${appTitle()}`;
+const titleOf = (ref: FileRef): string => `${tabNameOf(ref)} — ${appTitle()}`;
 
 const bySender = (sender: WebContents): Detached | undefined => [...open].find((each) => !each.win.isDestroyed() && each.win.webContents === sender);
 

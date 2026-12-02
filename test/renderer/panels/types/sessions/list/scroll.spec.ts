@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test';
 import { defaultUi } from '../../../../../../src/shared/config/defaults';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
-import { chooseProject, menuItem, rows } from '../../../../support/window';
+import { topCornerFilled } from '../../../../support/looks';
+import { chooseProject, groupHeading, menuItem, rows } from '../../../../support/window';
 
 // The list keeps where you scrolled it, across a repaint and across a restart; a new filter or another project starts it at its top, since the rows it scrolled through are gone.
 const NOW = new Date('2026-09-30T12:00:00.000Z');
@@ -21,6 +22,8 @@ const others = Array.from({ length: 40 }, (_, i) =>
 );
 const fixture = { sessions: many };
 const twoProjects = { sessions: [...many, ...others], projectOrder: [PROJECT, OTHER] };
+
+const grouped = { sessions: many, groupState: { groups: [{ id: 'g-many', name: 'Many', repoRoot: PROJECT }], groupOf: Object.fromEntries(many.map((one) => [one.id, 'g-many'])) } };
 
 const scrolled = (page: Page): Promise<number> => page.locator('#sessions').evaluate((list) => list.scrollTop);
 const scrollTo = (page: Page, top: number): Promise<void> =>
@@ -118,4 +121,20 @@ test('a scroll stored last time is where the list opens', async ({ app, page }) 
   await app.boot({ ...fixture, uiState: { ...defaultUi(), scrollTop: 300 } });
   await expect(rows(page)).toHaveCount(many.length);
   await expect.poll(() => scrolled(page)).toBe(300);
+});
+
+test("a group's heading is rounded at rest and square along its top while pinned, so no row shows in its top corners", async ({ app, page }) => {
+  await app.boot(grouped);
+  const heading = groupHeading(page, 'Many');
+  await expect.poll(() => topCornerFilled(heading)).toBe(false);
+  await scrollTo(page, 400);
+  await expect.poll(() => topCornerFilled(heading)).toBe(true);
+});
+
+test("a pinned group's heading meets the project heading's bottom edge, with no gap between them", async ({ app, page }) => {
+  await app.boot(grouped);
+  await scrollTo(page, 400);
+  const projectBottom = (): Promise<number> => page.locator('#sessions .project > .section-heading').evaluate((el) => el.getBoundingClientRect().bottom);
+  const groupTop = (): Promise<number> => groupHeading(page, 'Many').evaluate((el) => el.getBoundingClientRect().top);
+  await expect.poll(async () => (await groupTop()) - (await projectBottom())).toBe(0);
 });

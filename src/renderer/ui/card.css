@@ -15,10 +15,16 @@
   position: sticky;
 }
 
-/* :has(.menu-open) alongside :hover, as on the card below: a heading whose kebab menu is open stays lit while the pointer is down inside the menu. */
-.section-heading:hover,
-.section-heading:has(.menu-open) {
+/* :has(.menu-open) alongside :hover, as on the card below: a heading whose kebab menu is open stays lit while the pointer is down inside the menu.
+   A bar lights its fill rather than its box (pinned-bar.css). */
+.section-heading:not(.bar):hover,
+.section-heading:not(.bar):has(.menu-open) {
   background: var(--surface-hover);
+}
+
+.section-heading.bar:hover,
+.section-heading.bar:has(.menu-open) {
+  --bar-fill: var(--surface-hover);
 }
 
 .section-heading .caret {
@@ -66,8 +72,8 @@
   margin: 0;
   /* The same padding as a card (.card), so the heading's controls line up vertically with the rows' and the bar doesn't read as tighter than the rows under it. */
   padding: 7px 14px;
-  background: var(--surface);
-  border-radius: var(--radius-surface); /* a filled bar like .card, so the same corner */
+  /* A filled bar like .card, with its corner; the fill is drawn as a pinned bar's (pinned-bar.css). */
+  --bar-fill: var(--surface);
   font-size: var(--text-body);
   font-weight: 650;
 }

@@ -11,7 +11,7 @@ import { followFieldScroll, queryMirror, showQueryProblems } from './query-probl
 import { queryHelpSection } from './query-help';
 import { sidePopover } from '../../../ui/side-popover';
 import { isFiltering } from '../../../state/views';
-import { closeIcon, folderGoneIcon, SET_ASIDE_ICON, NOTE_ICON, PINNED_ICON, PR_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
+import { ARTIFACT_ICON, closeIcon, folderGoneIcon, SET_ASIDE_ICON, NOTE_ICON, PINNED_ICON, PR_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
 // The filter pill its pills and presets wear, shared with the history's All · Pinned.
 import '../../../ui/pill.css';
 import '../../../ui/popover.css';
@@ -43,6 +43,7 @@ const filtersContent = fromMarkup(`
       <span class="facet-name">Links</span>
       <span class="facet-pills">
         <button id="pr-filter" type="button" class="pill" data-tooltip="Show only sessions with a PR" aria-pressed="false"></button>
+        <button id="artifact-filter" type="button" class="pill" data-tooltip="Show only sessions that published an artifact" aria-pressed="false"></button>
       </span>
       <span class="facet-name">Relations</span>
       <span class="facet-pills">
@@ -91,6 +92,7 @@ const setAsideFilter = byId(filtersContent, 'set-aside-filter', HTMLButtonElemen
 const worktreeFilter = byId(filtersContent, 'worktree-filter', HTMLButtonElement);
 const siblingFilter = byId(filtersContent, 'sibling-filter', HTMLButtonElement);
 const prFilter = byId(filtersContent, 'pr-filter', HTMLButtonElement);
+const artifactFilter = byId(filtersContent, 'artifact-filter', HTMLButtonElement);
 const noteFilter = byId(filtersContent, 'note-filter', HTMLButtonElement);
 const goneFilter = byId(filtersContent, 'gone-filter', HTMLButtonElement);
 const datePresets = byId(filtersContent, 'date-presets');
@@ -359,6 +361,7 @@ const FILTER_PILLS: FilterPill[] = [
   { button: liveFilter, icon: LIVE_ICON, words: 'Running', key: 'live' },
   { button: setAsideFilter, icon: SET_ASIDE_ICON, words: 'Set aside', key: 'setAside' },
   { button: prFilter, icon: PR_ICON, words: 'PR', key: 'prs' },
+  { button: artifactFilter, icon: ARTIFACT_ICON, words: 'Artifact', key: 'artifacts' },
   { button: siblingFilter, icon: SIBLING_ICON, words: 'Siblings', key: 'siblings' },
   { button: pinnedFilter, icon: PINNED_ICON, words: 'Pinned', key: 'pinned' },
   { button: noteFilter, icon: NOTE_ICON, words: 'Noted', key: 'noted' },

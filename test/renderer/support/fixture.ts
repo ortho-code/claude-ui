@@ -125,6 +125,10 @@ export interface BridgeFixture {
   detached: DetachedFile | null;
   /** The files on disk main resolves a path a terminal prints to, by absolute path; any other path names no file. */
   diskFiles: string[];
+  /** The time each file on disk was last changed, as main puts it in an artifact's frame address, by absolute path; a file left out has the time 1. */
+  fileTimes: Record<string, number>;
+  /** The artifact sources changed after their publish, by absolute path. */
+  changedSources: string[];
   /**
    * The bases main keeps and offers: the branches it lists and the commits each would count, by checkout root, a branch left out of `counts` failing to count; the repository each checkout is in, by its root, a root left out being its own; what is kept, by repository, which main's reads then measure from; the refs that no longer resolve, a kept one of which gives way to the next layer; and, while `holding`, a keep main has not written yet, which a check lets through by setting it false.
    */
@@ -174,6 +178,7 @@ export function session(overrides: Partial<SessionSummary> = {}): SessionSummary
     siblingIds: [],
     supersededCopies: [],
     prs: [],
+    artifacts: [],
     prCreates: [],
     postedNodes: [],
     postedNumbers: [],
@@ -272,6 +277,8 @@ export function defaultFixture(): BridgeFixture {
     touched: {},
     detached: null,
     diskFiles: [],
+    fileTimes: {},
+    changedSources: [],
     bases: { candidates: {}, counts: {}, repoOf: {}, kept: {}, gone: [] },
   };
 }

@@ -1,4 +1,4 @@
-import { pathOf, type FileRef } from '../../../../shared/editor/refs';
+import { pathOf, tabNameOf, tabTooltipOf, type FileRef } from '../../../../shared/editor/refs';
 import type { DetachedFile, EditorUi } from '../../../../shared/types';
 import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
@@ -90,7 +90,7 @@ export class DetachedFileView {
   private drawHead(): void {
     const path = pathOf(this.ref);
     const tabs: PanelTabs = {
-      tabs: [{ id: path, text: path.slice(path.lastIndexOf('/') + 1), tooltip: path, shown: true, cold: false, preview: false, button: { mark: 'close', tooltip: 'Close' }, cluster: null }],
+      tabs: [{ id: path, text: tabNameOf(this.ref), tooltip: tabTooltipOf(this.ref), shown: true, cold: false, preview: false, button: { mark: 'close', tooltip: 'Close' }, cluster: null }],
       add: null,
       kebabLabel: 'File options',
       select: () => {},

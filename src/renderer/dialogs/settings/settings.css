@@ -192,8 +192,7 @@
   z-index: 1;
   margin: 0 0 12px;
   padding: 7px 14px;
-  background: var(--bg);
-  border-radius: var(--radius-surface);
+  --bar-fill: var(--bg);
   font-size: var(--text-body);
   font-weight: 650;
 }

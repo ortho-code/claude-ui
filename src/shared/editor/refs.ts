@@ -1,7 +1,7 @@
 import type { DiffFile, DiffQuestion } from '../diff/types';
 
-/** A file opened in the Editor, and what it is compared with: a file of a checkout, against a commit, or any other file, against the text it had when a session first changed it. */
-export type FileRef = CheckoutFileRef | SessionFileRef;
+/** What a tab of the Editor shows: a file of a checkout, against a commit; any other file, against the text it had when a session first changed it; or an artifact a session published, from the file it was published from. */
+export type FileRef = CheckoutFileRef | SessionFileRef | ArtifactRef;
 
 /** A file of a checkout, compared with the commit a question names. */
 export interface CheckoutFileRef {
@@ -22,6 +22,17 @@ export interface SessionFileRef {
   path: string;
 }
 
+/** An artifact session `session` published, as its latest publish left it (`SessionArtifact`), shown from the file it was published from. */
+export interface ArtifactRef {
+  kind: 'artifact';
+  session: string;
+  url: string;
+  title: string;
+  seq: number | null;
+  /** The absolute path of the file it was published from. */
+  source: string;
+}
+
 /** A file a tab steps through: the checkout it is in, the question that checkout was read for and the commit it was read against, and the file. */
 export interface StepFile {
   root: string;
@@ -31,7 +42,16 @@ export interface StepFile {
 }
 
 /** The absolute path of the file `ref` shows. */
-export const pathOf = (ref: FileRef): string => (ref.kind === 'checkout' ? `${ref.root}/${ref.file.path}` : ref.path);
+export const pathOf = (ref: FileRef): string => (ref.kind === 'checkout' ? `${ref.root}/${ref.file.path}` : ref.kind === 'artifact' ? ref.source : ref.path);
 
-/** A file's tab is one per file, whatever it is compared with. */
-export const keyOf = (ref: FileRef): string => `file:${pathOf(ref)}`;
+/** A file's tab is one per file, whatever it is compared with; an artifact's is one per artifact, apart from its source file's. */
+export const keyOf = (ref: FileRef): string => (ref.kind === 'artifact' ? `artifact:${ref.url}` : `file:${pathOf(ref)}`);
+
+/** What a tab is called: a file by its name, an artifact by its title and version. */
+export const tabNameOf = (ref: FileRef): string => (ref.kind === 'artifact' ? artifactName(ref) : pathOf(ref).slice(pathOf(ref).lastIndexOf('/') + 1));
+
+/** What a tab's tooltip says it shows: a file by its path, an artifact by its page and the file it was published from. */
+export const tabTooltipOf = (ref: FileRef): string => (ref.kind === 'artifact' ? `${ref.url}\nPublished from ${ref.source}` : pathOf(ref));
+
+/** An artifact by its title, and its version number where the publish recorded one. */
+export const artifactName = (artifact: { title: string; seq: number | null }): string => (artifact.seq === null ? artifact.title : `${artifact.title} · v${artifact.seq}`);

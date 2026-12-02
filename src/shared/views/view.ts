@@ -16,8 +16,8 @@ export type RowLines = 'time' | 'state' | 'compact';
 const ROW_LINES: readonly RowLines[] = ['time', 'state', 'compact'];
 
 /** A mark a session row can show, beside its dot, its title and its menu, which every row keeps. */
-export type RowMark = 'pin' | 'pr' | 'note' | 'set-aside' | 'worktree' | 'siblings' | 'clock' | 'superseded';
-const ROW_MARKS: readonly RowMark[] = ['pin', 'pr', 'note', 'set-aside', 'worktree', 'siblings', 'clock', 'superseded'];
+export type RowMark = 'pin' | 'pr' | 'artifact' | 'note' | 'set-aside' | 'worktree' | 'siblings' | 'clock' | 'superseded';
+const ROW_MARKS: readonly RowMark[] = ['pin', 'pr', 'artifact', 'note', 'set-aside', 'worktree', 'siblings', 'clock', 'superseded'];
 
 /** How a view lays its rows out where it has no sections: by project and group, or flat. */
 export type GroupBy = 'project' | 'none';

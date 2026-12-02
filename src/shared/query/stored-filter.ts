@@ -1,5 +1,5 @@
 /** A filter pill, by the key the stored filter kept it under. */
-export type PillKey = 'pinned' | 'open' | 'live' | 'setAside' | 'worktree' | 'gone' | 'siblings' | 'prs' | 'noted';
+export type PillKey = 'pinned' | 'open' | 'live' | 'setAside' | 'worktree' | 'gone' | 'siblings' | 'prs' | 'artifacts' | 'noted';
 
 /** The term each pill writes into the query, and wrote for the stored filter it replaces. */
 export const PILL_TERMS: Readonly<Record<PillKey, string>> = {
@@ -11,6 +11,7 @@ export const PILL_TERMS: Readonly<Record<PillKey, string>> = {
   gone: 'is:gone',
   siblings: 'is:sibling',
   prs: 'has:pr',
+  artifacts: 'has:artifact',
   noted: 'has:note',
 };
 

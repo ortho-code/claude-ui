@@ -20,6 +20,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - New session from here, in the menu of a session not finished, starts a session under the same parent, making the session a parent first where it is not in a piece of work yet.
 - Finishing a parent finishes the sessions under it too, after a question that names them, which `askBeforeFinishingParent` in Settings can turn off; making the parent unfinished brings them back.
   Its finished children show as a "Finished N" line under it in Unfinished.
+- The pages claude publishes as artifacts show on the session's row, counted, and in its options, and `has:artifact` finds the sessions with one.
+  Picking one opens it in the Editor, drawn from the file it was published from, or opens its page on claude.ai from the button beside it.
 - A button beside the view menu shows the view on show in a card beside the list: its query, how it groups and sorts or each of its sections, where it comes from, and your filter under it.
   It shows why a filter finds nothing in a view, such as `is:finished` on Unfinished.
 
@@ -43,6 +45,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A link in claude lights under the pointer while they are open, as it does when they are closed.
 - A link claude sends or writes in a reply to a file, such as `docs/guide.md#install`, opens in the Editor at that heading or line, where it said only http and https links open, or did nothing in the history.
   A link to a file that is not there says so, and so does a link in the history that is neither a file nor a web address, such as an email address.
+- A `session-view` panel without `show`, with a `show` that is not text, or with an option it does not have, and an `editor` panel with any option, name the mistake in their place, where they showed Now without a usable `show` and otherwise ignored the mistake.
+- A pinned heading with rounded corners, such as a group's, a list panel's section's or a part's in Settings, turns square along its top while pinned, so the rows scrolling under it no longer show in its top corners.
 
 ## 0.5.0 — 2026-11-30
 

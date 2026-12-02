@@ -41,11 +41,14 @@ export function drawnAsPicked(host: DocHost): Pick<FileViewHost, 'view' | 'split
   };
 }
 
+/** What the Editor asks of a tab's view, whatever the tab shows. */
+export type DocView = Pick<FileView, 'el' | 'focus' | 'shown' | 'redraw' | 'reload' | 'revealSpot'>;
+
 /** A tab of the Editor, whatever kind of file it shows: what the Editor's view holds of it. */
 export interface Doc {
   /** The kind of file it shows, which a ref must have for `showRef` to show it. */
   readonly kind: FileRef['kind'];
-  readonly view: FileView;
+  readonly view: DocView;
   /** Show `ref`, the tab's file as its opener or a step now names it. */
   showRef(ref: FileRef): Promise<void>;
   /** The tab is closed: stop whatever it follows. */

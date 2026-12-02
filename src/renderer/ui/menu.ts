@@ -55,6 +55,15 @@ export interface MenuItem {
    * A line can lead with a dot, classed by whoever lists it, such as each state a session is in.
    */
   header?: HeaderLine[];
+  /** A button at the row's end for a second thing to do with what the row names, such as opening it outside the app; not on a submenu's parent or an item that cannot be taken. */
+  trail?: MenuTrail;
+}
+
+/** A menu row's button at its end: its icon, what it does in words, its tooltip and its name for a screen reader, and what a press does, after which the menu closes. */
+export interface MenuTrail {
+  icon: string;
+  label: string;
+  onSelect: () => void;
 }
 
 /** A line under a menu's name: its words, or its words after a dot of the class given. */
@@ -164,8 +173,27 @@ function fillMenu(menu: HTMLElement, items: MenuItem[], isRoot: boolean): void {
         item.onSelect?.();
       });
     }
-    menu.append(button);
+    menu.append(item.trail && !item.submenu ? withTrail(button, item.trail, isRoot) : button);
   }
+}
+
+/** A row and its button at the end, side by side, each a button of its own, since a button cannot hold another. */
+function withTrail(row: HTMLButtonElement, trail: MenuTrail, isRoot: boolean): HTMLElement {
+  const pair = document.createElement('div');
+  pair.className = 'menu-row-pair';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'icon-btn compact menu-trail';
+  button.innerHTML = trail.icon;
+  button.setAttribute('aria-label', trail.label);
+  setTooltip(button, trail.label);
+  if (isRoot) button.addEventListener('mouseenter', closeSubmenu);
+  button.addEventListener('click', () => {
+    closeMenu();
+    trail.onSelect();
+  });
+  pair.append(row, button);
+  return pair;
 }
 
 /** A menu's header: its label, then each line it says, a line with a dot drawn as the session's own dots are. */
