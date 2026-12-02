@@ -1,7 +1,7 @@
 import { SORTS } from '../../../../shared/query/sorts';
 import type { SessionSummary } from '../../../../shared/types';
 import { offeredBy, sectionsOf, type ShownSection } from '../../../rules/sectioned-view';
-import { buildProjectTree, type ProjectTree } from '../../../rules/session-list';
+import { buildProjectTree, withFinishedChildren, type ProjectTree } from '../../../rules/session-list';
 import { entityKey } from '../../../rules/sessions';
 import type { View } from '../../../state/app';
 import { passesQuery } from '../../../state/filter-query';
@@ -61,7 +61,11 @@ export function listShape(view: ShapeView): ListShape {
   // One section per repo, each holding its groups and then the sessions in no group.
   // Every ordering rule (groups first, pins floated inside their own section) lives in the pure builder.
   // While filtering, groups whose sessions all fell out are dropped rather than left as empty headings.
-  return { tree: buildProjectTree(scoped, view.groupState, view.pinned, isFiltering(view), view.projectOrder, finishedOnly, all, shown.nestUnderParents === true), all, matches: scoped.length, total };
+  const tree = buildProjectTree(scoped, view.groupState, view.pinned, isFiltering(view), view.projectOrder, finishedOnly, all, shown.nestUnderParents === true);
+  if (shown.nestUnderParents !== true) return { tree, all, matches: scoped.length, total };
+  // A parent's finished children the view leaves out, for the line under it that says how many and shows them (decided 2026-12-02).
+  const finishedChildren = viewableSessions(view).filter((s) => view.finished.has(entityKey(s)));
+  return { tree: withFinishedChildren(tree, view.groupState, finishedChildren, (s) => view.finished.get(entityKey(s)) ?? 0), all, matches: scoped.length, total };
 }
 
 /** The keys of the rows a shape draws, in the order it draws them: a project's groups' rows, then its loose rows (`reconcileProjectSections`), each set's or section's rows in turn, or a flat list's. */

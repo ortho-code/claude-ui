@@ -7,6 +7,7 @@ import { normalizeUi } from '../window/ui-state';
 import { scheduledBySession } from '../status/stored-marks';
 import { needsYouUsage } from '../logs/usage';
 import { decided, readMeta, recordClear, serialize, update, type MetaSettings } from './meta-store';
+import { finishedWithAfter, unfinishing } from '../../shared/sessions/parents';
 import { prSeenOf } from './stored-prs';
 
 export function getPinned(): Promise<string[]> {
@@ -48,10 +49,14 @@ export function getFinished(): Promise<Record<string, number>> {
   return serialize(async () => (await readMeta()).finished);
 }
 
-/** Mark sessions finished, in one write, which settles anything each needed you for, and what you set it aside for: a finished session is put away. */
-export function finish(ids: string[]): Promise<Record<string, number>> {
+/**
+ * Mark sessions finished, in one write, which settles anything each needed you for, and what you set it aside for: a finished session is put away.
+ * `withParent` names the parent each child among them was finished with, for unfinishing that parent to bring it back.
+ */
+export function finish(ids: string[], withParent: Record<string, string> = {}): Promise<Record<string, number>> {
   return update('finish', (meta, usage) => {
     const now = Date.now();
+    meta.finishedWith = finishedWithAfter(meta.finishedWith, ids, withParent);
     const needsYouBefore = meta.needsYou;
     usage.push(...decided('finish', ids.filter((id) => !(id in meta.finished))));
     for (const id of ids) {
@@ -64,9 +69,11 @@ export function finish(ids: string[]): Promise<Record<string, number>> {
   });
 }
 
-/** Make sessions unfinished, in one write; `by` says a session resumed in claude did, rather than you. */
-export function unfinish(ids: string[], by?: 'resume'): Promise<Record<string, number>> {
+/** Make sessions unfinished, in one write, and with a parent every child finished with it (`unfinishing`); `by` says a session resumed in claude did, rather than you. */
+export function unfinish(asked: string[], by?: 'resume'): Promise<Record<string, number>> {
   return update('unfinish', (meta, usage) => {
+    const { ids, finishedWith } = unfinishing(meta.finishedWith, asked);
+    meta.finishedWith = finishedWith;
     usage.push(...decided('unfinish', ids.filter((id) => id in meta.finished), by));
     for (const id of ids) meta.finished = clearedFinished(meta.finished, id);
     return meta.finished;
@@ -80,6 +87,7 @@ export function unfinish(ids: string[], by?: 'resume'): Promise<Record<string, n
 export function purgeSession(id: string): Promise<void> {
   return update('purgeSession', (meta) => {
     Object.assign(meta, purgedSession(meta, id));
+    meta.finishedWith = Object.fromEntries(Object.entries(meta.finishedWith).filter(([child, parent]) => child !== id && parent !== id));
   });
 }
 
@@ -238,7 +246,7 @@ export function registerMetaIpc(): void {
   ipcMain.handle('meta:getHistoryPins', () => getHistoryPins());
   ipcMain.handle('meta:toggleHistoryPin', (_event, id: string, pin: Pick<HistoryPin, 'kind' | 'session' | 'text' | 'time'>) => toggleHistoryPin(id, pin));
   ipcMain.handle('meta:getFinished', () => getFinished());
-  ipcMain.handle('meta:finish', (_event, ids: string[]) => finish(ids));
+  ipcMain.handle('meta:finish', (_event, ids: string[], withParent?: Record<string, string>) => finish(ids, withParent));
   ipcMain.handle('meta:unfinish', (_event, ids: string[], by: unknown) => unfinish(ids, by === 'resume' ? by : undefined));
   ipcMain.handle('meta:getOpenSessions', () => getOpenSessions());
   ipcMain.handle('meta:getActiveSession', () => getActiveSession());

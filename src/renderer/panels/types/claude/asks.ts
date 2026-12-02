@@ -1,5 +1,6 @@
 import type { SessionSummary } from '../../../../shared/types';
 import { promptText } from '../../../dialogs/dialogs';
+import { cameBack } from '../../../../shared/sessions/parents';
 import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { newSession } from '../../../dialogs/new-session';
 import { store } from '../../../state/app';
@@ -9,7 +10,7 @@ import { projName, sessionById, tabOnShow, tabWith } from '../../../state/views'
 import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';
 import type { Asks } from '../../contract';
-import { closeTabs, finishSessions, pressLeave, setAsideTabs } from './closing';
+import { closeTabs, finishSessions, finishWork, pressLeave, setAsideTabs } from './closing';
 import { drawer, drawerStanding, showOlderCopy } from './pane';
 import { activateTab, buildTab, createTab, startTab, switchWorkspaceTerminal } from './terminals';
 import { persistOpenTabs } from './open-tabs';
@@ -116,9 +117,14 @@ function openAsked(session: SessionSummary, open: () => Promise<void>): void {
  */
 async function reopen(session: SessionSummary, open: () => Promise<void>): Promise<void> {
   const key = entityKey(session);
+  const before = store.get().finished;
   store.set({ finished: new Map(Object.entries(await window.claudeUi.unfinish([key]))) });
+  // A parent brings back the children finished with it, and the Undo finishes them with it again.
+  const back = cameBack([key], before, store.get().finished);
   const started = open();
-  showToast(`Reopened "${sessionLabel(session)}"; it is no longer finished`, false, [{ label: 'Undo', run: () => void started.then(() => finishSessions([key])) }]);
+  showToast(`Reopened "${sessionLabel(session)}"; it is no longer finished`, false, [
+    { label: 'Undo', run: () => void started.then(() => finishSessions([key, ...back], [], Object.fromEntries(back.map((child) => [child, key])))) },
+  ]);
 }
 
 // Start a new session in a fresh git worktree of `repoRoot`: `claude -w [name]`.
@@ -205,7 +211,7 @@ export const claudeAnswers: Pick<Asks, 'openSession' | 'openTab' | 'openOlderCop
     const tab = tabWith(id);
     if (tab) pressLeave(tab.token, action, mark);
   },
-  finishSessions,
+  finishSessions: (ids, ticked) => finishWork(ids, ticked),
   closeTabs,
   setAsideTabs: (ids, done) => setAsideTabs(ids, done),
   showProject: (repoRoot) => switchWorkspaceTerminal(repoRoot),

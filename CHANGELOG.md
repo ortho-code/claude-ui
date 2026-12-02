@@ -16,6 +16,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - In Everything a parent's children sit indented under it, and a press on its hub folds them away.
   A child's row and tab carry a mark naming its parent, in every view.
 - New session from here, in the menu of a session not finished, starts a session under the same parent, making the session a parent first where it is not in a piece of work yet.
+- Finishing a parent finishes the sessions under it too, after a question that names them, which `askBeforeFinishingParent` in Settings can turn off; making the parent unfinished brings them back.
+  Its finished children show as a "Finished N" line under it in Everything.
 
 ### Fixed
 

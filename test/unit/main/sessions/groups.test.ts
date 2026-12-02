@@ -4,7 +4,7 @@ import { auditLines, useMetaDir, writeMetaFile } from './meta-fixture';
 vi.mock('electron', async () => (await import('./meta-fixture')).electronStub);
 
 import { attachToParent, carryOver, createGroup, deleteGroup, detachFromParent, getGroupState, getProjectNames, getProjectOrder, makeParent, moveGroup, moveProject, moveSessionsToGroup, removeAsParent, renameGroup, seedProjectOrder, setProjectName } from '../../../../src/main/sessions/groups';
-import { getPinned, purgeSession } from '../../../../src/main/sessions/meta';
+import { finish, getPinned, purgeSession, unfinish } from '../../../../src/main/sessions/meta';
 
 useMetaDir();
 
@@ -124,6 +124,14 @@ describe('parents', () => {
     expect((await detachFromParent(['c1'])).parentOf).toEqual({ c2: 'p1' });
     expect((await carryOver('p1', 'n1')).parentOf).toEqual({ c2: 'p1', n1: 'p1' });
     expect(await removeAsParent('p1')).toMatchObject({ parents: [], parentOf: {} });
+  });
+
+  it('unfinishes a parent with the children finished with it, and leaves one finished on its own', async () => {
+    await finish(['alone']);
+    await finish(['p1', 'c1'], { c1: 'p1' });
+    const finished = await unfinish(['p1']);
+    expect(Object.keys(finished)).toEqual(['alone']);
+    expect(Object.keys(await unfinish(['p1']))).toEqual(['alone']);
   });
 
   it('detaches a deleted parent\'s children', async () => {

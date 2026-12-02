@@ -258,6 +258,7 @@ An item does what it says or nothing: a press carries the mark it was drawn with
 A list panel's kebab item asks for its action the same way, only while its row still offers it ([§ Types from the config folder](panels.md#types-from-the-config-folder)); the tab's button and its middle-click are drawn from the tab as it is at the press, and go through the same check.
 
 **Finished is one press, and the mark waits for claude to go** ([decided 2026-10-28](../decisions/0126-finished-is-one-press-and-waits-for-claude.md); `finishSessions`, `claude/closing.ts`).
+Finishing a parent takes its unfinished children with it, asking first, by `finishWork` before `finishSessions` ([§ Parents](session-list.md#parents)).
 A running session's claude is asked to leave as a close asks it, and its tab stays, stopping, so a question claude asks on its way out is answered in a tab that is still there; its exit removes the tab and marks the session finished (`onExit: 'finish'`).
 A tab that is open but not running closes as the session is marked finished, at once.
 The mark is written at the exit, so the claudes the app asked do not run a finished session, and one opened in the moment main writes the mark is asked to leave after it, or closed at its exit if it was leaving already, or ended as it arrives if it is still starting.

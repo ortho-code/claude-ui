@@ -18,6 +18,7 @@ const settingsOverlay = document.getElementById('settings-overlay')!;
 const settingsFlags = document.getElementById('settings-flags') as HTMLInputElement;
 const settingsRunning = document.getElementById('settings-running') as HTMLSelectElement;
 const settingsPrStatus = document.getElementById('settings-pr-status') as HTMLInputElement;
+const settingsAskBeforeFinishingParent = document.getElementById('settings-ask-before-finishing-parent') as HTMLInputElement;
 const settingsLeaveButton = document.getElementById('settings-leave-button') as HTMLSelectElement;
 const settingsUndoRunning = document.getElementById('settings-undo-running') as HTMLSelectElement;
 const settingsSetAsideRunning = document.getElementById('settings-set-aside-running') as HTMLSelectElement;
@@ -68,18 +69,24 @@ const runningField = new SettingField(
   (file, why) => `The choice in ${file} is not used: ${why}`,
 );
 
-const prStatusField = new SettingField(
-  'prStatus',
-  {
-    element: settingsPrStatus,
-    after: document.getElementById('settings-pr-status-row')!,
-    read: () => settingsPrStatus.checked,
-    write: (value) => {
-      settingsPrStatus.checked = value;
+/** A setting that is on or off, drawn as a switch, its problems said after the row `rowId` names. */
+function switchField<K extends 'prStatus' | 'askBeforeFinishingParent'>(key: K, input: HTMLInputElement, rowId: string): SettingField<K> {
+  return new SettingField(
+    key,
+    {
+      element: input,
+      after: document.getElementById(rowId)!,
+      read: () => input.checked,
+      write: (value) => {
+        input.checked = value;
+      },
     },
-  },
-  (file, why) => `The choice in ${file} is not used: ${why}`,
-);
+    (file, why) => `The choice in ${file} is not used: ${why}`,
+  );
+}
+
+const prStatusField = switchField('prStatus', settingsPrStatus, 'settings-pr-status-row');
+const askBeforeFinishingParentField = switchField('askBeforeFinishingParent', settingsAskBeforeFinishingParent, 'settings-ask-before-finishing-parent-row');
 
 const leaveButtonField = new SettingField(
   'leaveButton',
@@ -189,14 +196,15 @@ const localeField = new SettingField(
 );
 
 /** Every setting's field. */
-const fields = [flagsField, runningField, prStatusField, leaveButtonField, undoRunningField, setAsideRunningField, setAsideNewsField, setAsideField, setAsideTimeField, localeField, unavailableItemsField];
+const fields = [flagsField, runningField, prStatusField, askBeforeFinishingParentField, leaveButtonField, undoRunningField, setAsideRunningField, setAsideNewsField, setAsideField, setAsideTimeField, localeField, unavailableItemsField];
 
 /** What a save sends: every field's value as it stands. */
-function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunch' | 'prStatus' | 'leaveButton' | 'undoRunning' | 'setAsideRunning' | 'setAsideNews' | 'setAside' | 'setAsideTime' | 'locale' | 'unavailableItems'> {
+function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunch' | 'prStatus' | 'askBeforeFinishingParent' | 'leaveButton' | 'undoRunning' | 'setAsideRunning' | 'setAsideNews' | 'setAside' | 'setAsideTime' | 'locale' | 'unavailableItems'> {
   return {
     launchFlags: flagsField.value(),
     runningSessionsAtLaunch: runningField.value(),
     prStatus: prStatusField.value(),
+    askBeforeFinishingParent: askBeforeFinishingParentField.value(),
     leaveButton: leaveButtonField.value(),
     undoRunning: undoRunningField.value(),
     setAsideRunning: setAsideRunningField.value(),

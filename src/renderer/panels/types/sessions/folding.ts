@@ -5,7 +5,7 @@ import { foldedGroups, foldedOf, foldedParents, foldedProjects, foldsWith, type 
 import { listViewOf } from '../../../state/list-view';
 import { unavailable } from '../../../ui/unavailable';
 import { drawCollapseAll } from '../../../ui/collapse-all';
-import { groupSections, projectSections, renderedSections, sidebarRows } from './drawn';
+import { finishedLines, groupSections, projectSections, renderedSections, sidebarRows } from './drawn';
 import './folding.css';
 
 /**
@@ -57,6 +57,7 @@ export function applyFolds(view: View<'folds' | 'filter' | 'activeProject'>): vo
     const collapsed = foldedParents(view).has(parent);
     sidebarRows.rows.find(parent)?.classList.toggle('children-folded', collapsed);
     for (const child of children) sidebarRows.rows.find(child)?.classList.toggle('folded-away', collapsed);
+    finishedLines.get(parent)?.classList.toggle('folded-away', collapsed);
   }
 }
 

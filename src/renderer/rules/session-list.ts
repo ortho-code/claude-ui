@@ -76,6 +76,8 @@ export interface ProjectTree {
   count: number;
   /** Each parent drawn here with children drawn right under it, by its key, with theirs; empty where the view does not nest (`nestUnderParents`). */
   children: ReadonlyMap<string, readonly string[]>;
+  /** Each parent drawn here whose finished children the view leaves out, by its key, with them, last finished first; empty where the view does not nest (`withFinishedChildren`). */
+  finishedChildren: ReadonlyMap<string, readonly SessionSummary[]>;
   /** Whether the project's folder is a git repository, as any session the app knows there says, not only the ones shown (gates the worktree option). */
   isRepo: boolean;
   /**
@@ -145,6 +147,7 @@ export function buildProjectTree(
       loose,
       count: ordered.length,
       children,
+      finishedChildren: new Map(),
       ...folderFacts(repoRoot, entry, known),
       finished: entry.shown.length > 0 ? 0 : entry.finished.length,
     };
@@ -170,6 +173,23 @@ export function underParents(sessions: readonly SessionSummary[], state: GroupSt
     sessions: [...heads.flatMap((head) => [head, ...(children.get(entityKey(head)) ?? [])]), ...rest],
     children: new Map([...children].map(([parent, kids]) => [parent, kids.map(entityKey)])),
   };
+}
+
+/**
+ * The tree with each parent it draws given its finished children that it does not draw, from `finished`, those of every session the app can show that are finished, last finished first, so a nesting view can say how many there are under the parent.
+ */
+export function withFinishedChildren(tree: readonly ProjectTree[], state: GroupState, finished: readonly SessionSummary[], when: (session: SessionSummary) => number): ProjectTree[] {
+  return tree.map((project) => {
+    const drawn = new Set([...project.groups.flatMap((g) => g.sessions), ...project.loose].map(entityKey));
+    const byParent = new Map<string, SessionSummary[]>();
+    for (const session of finished) {
+      const parent = state.parentOf[entityKey(session)];
+      if (parent === undefined || !drawn.has(parent) || drawn.has(entityKey(session))) continue;
+      byParent.set(parent, [...(byParent.get(parent) ?? []), session]);
+    }
+    for (const list of byParent.values()) list.sort((a, b) => when(b) - when(a));
+    return { ...project, finishedChildren: byParent };
+  });
 }
 
 export interface GroupJumpTarget {

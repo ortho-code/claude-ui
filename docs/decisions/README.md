@@ -300,3 +300,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0293](0293-a-child-is-in-its-parents-group.md) | 2026-12-02 | A child is in its parent's group | [Parents](../architecture/session-list.md#parents) |
 | [0294](0294-a-parents-children-nest-under-it.md) | 2026-12-02 | A parent's children nest under it | [Parents](../architecture/session-list.md#parents) |
 | [0295](0295-new-session-from-here-starts-a-child.md) | 2026-12-02 | New session from here starts a child | [Parents](../architecture/session-list.md#parents) |
+| [0296](0296-finishing-a-parent-finishes-its-work.md) | 2026-12-02 | Finishing a parent finishes its work | [Parents](../architecture/session-list.md#parents) |

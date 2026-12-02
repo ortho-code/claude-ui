@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { attachedToParent, carriedOver, childrenOf, detachedFromParent, madeParent, removedAsParent } from '../../../../src/shared/sessions/parents';
+import { attachedToParent, carriedOver, childrenOf, detachedFromParent, finishedWithAfter, madeParent, removedAsParent, unfinishing } from '../../../../src/shared/sessions/parents';
 import type { GroupState } from '../../../../src/shared/types';
 
 // p1 is a parent in group g1 with c1 as its child there; s1 is a session of its own in g2, and s2 one in no group.
@@ -88,5 +88,18 @@ describe('carriedOver', () => {
     const next = carriedOver(state(), 's1', 'n1');
     expect(next.groupOf.n1).toBe('g2');
     expect(next.parentOf).toEqual({ c1: 'p1' });
+  });
+});
+
+describe('finishedWithAfter and unfinishing', () => {
+  it('records what finished with its parent, and forgets one finished again on its own', () => {
+    expect(finishedWithAfter({ old: 'p1' }, ['p1', 'c1', 'old'], { c1: 'p1' })).toEqual({ c1: 'p1' });
+  });
+
+  it('unfinishes a parent with what finished with it, and leaves a child finished on its own', () => {
+    // c1 went with p1; a child of p1 finished alone has no entry, so it stays finished.
+    const { ids, finishedWith } = unfinishing({ c1: 'p1', x: 'p9' }, ['p1']);
+    expect(ids).toEqual(['p1', 'c1']);
+    expect(finishedWith).toEqual({ x: 'p9' });
   });
 });

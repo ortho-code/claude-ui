@@ -79,6 +79,9 @@ A press on a row opens its session, or says why it cannot when its folder is gon
   Moving a child to another group on its own detaches it from its parent, with a message whose Undo puts it back; Detach from parent does it without moving it.
 - A `/clear` or a fork joins the work of the session it came from: the new session becomes a child of that session's parent, or of that session when it is the parent, which stays the parent.
 - Remove as parent leaves its children where they are, each its own session again, with a message whose Undo puts them back under it where it had any; a child cannot be made a parent, so a piece of work is one level deep.
+- Finishing a parent finishes the sessions under it that are not finished yet, from its kebab, its tab's button, a close's message or selecting several alike: it asks first, naming them and saying how many have a tab, which close, unless `askBeforeFinishingParent` in [Settings](settings.md) is off; selecting several asks anyway where a child you did not tick would finish.
+  Its message comes once every claude among them has gone, with one Undo that brings them all back; one where you go on working, by typing in it, stays unfinished and is left out; making the parent unfinished later, in any way, brings back the children that finished with it, while one you had finished on its own stays finished.
+- In Everything a parent's finished children are a "Finished N" line under it, which shows them in place, as children, and hides them again.
 - `is:parent` and `is:child` find them ([Queries](queries.md)).
 
 ## Forks and worktrees

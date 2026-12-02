@@ -19,6 +19,7 @@ import { createGroupSection, createProjectSection } from './headings';
 import { allFinishedLine, keysOf, listShape } from './shape';
 import { syncStickyOffsetSoon } from './reveal';
 import { drawRow, markTabs, ROW_SLICES, showNesting, showTabMarks, updateRow, type RowView } from './rows';
+import { withFinishedLines } from './finished-children';
 import './list.css';
 
 /**
@@ -315,7 +316,7 @@ function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'
         row.classList.remove('after-groups'); // rows are reused: it may have been a loose row before
         return row;
       });
-      placeRows(groupEls.members, [groupEls.empty, ...members]);
+      placeRows(groupEls.members, [groupEls.empty, ...withFinishedLines(members, sessions, project, view, redrawList)]);
       groups.push(groupEls.section);
     }
     // Ungrouped sessions sit directly under the project heading, at full width — there is no "Ungrouped" heading, so the indent alone says whether a row is in a group.
@@ -329,7 +330,7 @@ function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'
     });
     // Its groups stay with it, so they can be filled again; the line goes above them, under the heading it explains.
     els.allFinishedLine.textContent = allFinishedLine(project.finished);
-    placeRows(els.section, [els.heading, ...(project.finished > 0 ? [els.allFinishedLine] : []), ...groups, ...loose]);
+    placeRows(els.section, [els.heading, ...(project.finished > 0 ? [els.allFinishedLine] : []), ...groups, ...withFinishedLines(loose, project.loose, project, view, redrawList)]);
     sections.push(els.section);
   }
   placeChildren(container, sections);
@@ -344,4 +345,9 @@ function reconcileProjectSections(desired: ProjectTree[], view: RowView & View<'
 /** Tell a row drawn by project whether it is a child drawn under its parent, and how many children are drawn under it (`showNesting`). */
 function nestingOf(row: HTMLElement, key: string, children: ReadonlyMap<string, readonly string[]>, nested: ReadonlySet<string>): void {
   showNesting(row, nested.has(key), children.get(key)?.length ?? 0);
+}
+
+/** Draw the list again from the store, for a control of the list's own that holds no state in the store, such as a parent's "Finished N" line. */
+function redrawList(): void {
+  renderList(store.get());
 }

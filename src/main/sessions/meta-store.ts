@@ -92,6 +92,8 @@ export interface Meta {
    * Finishing leaves it, since a finished session is out of the review anyway.
    */
   kept: Record<string, number>;
+  /** Child id -> the parent it was finished with, so unfinishing that parent brings it back; gone once it is unfinished. */
+  finishedWith: Record<string, string>;
   /**
    * The PRs the app linked each session to, by session id, in the order linked: the one a panel's row started it for, which no transcript names until the session acts on it.
    * Finishing leaves them, and they go with the session's delete.
@@ -180,6 +182,7 @@ const KNOWN_KEYS = new Set([
   'setAside',
   'later', // the pre-rename spelling of setAside; read, never written
   'kept',
+  'finishedWith',
   'prLinks',
   'prSeen',
   'groups',
@@ -209,7 +212,7 @@ function metaPath(): string {
 }
 
 function defaults(): Meta {
-  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, prLinks: {}, prSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, prLinks: {}, prSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -331,6 +334,8 @@ function normalize(parsed: Record<string, unknown>): Meta {
     setAside: setAsideWithPaused(setAsideOf(parsed.setAside ?? parsed.later), parsed.pausedSessions, Date.now()),
     // The same again: absent means nothing kept out of the review; a stamp that is no moment is dropped.
     kept: Object.fromEntries(Object.entries((parsed.kept ?? {}) as Record<string, unknown>).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1]))),
+    // The same again: absent means nothing was finished with a parent.
+    finishedWith: Object.fromEntries(Object.entries(parsed.finishedWith && typeof parsed.finishedWith === 'object' ? (parsed.finishedWith as Record<string, unknown>) : {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string')),
     // The same again: absent means no session linked; a link is read back from its page, so one that is no GitHub pull request page is dropped.
     prLinks: prLinksOf(parsed.prLinks),
     // The same again: absent means never kept, the first run.

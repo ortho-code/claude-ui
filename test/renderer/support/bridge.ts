@@ -1,6 +1,6 @@
 import { NO_TRANSCRIPT, readFrom } from '../../../src/shared/sessions/history';
 import { createdGroup, movedGroup, movedProject, regrouped, renamedGroup, seededOrder, withoutGroup } from '../../../src/shared/sessions/grouping';
-import { attachedToParent, carriedOver, detachedFromParent, madeParent, removedAsParent } from '../../../src/shared/sessions/parents';
+import { attachedToParent, carriedOver, detachedFromParent, finishedWithAfter, madeParent, removedAsParent, unfinishing } from '../../../src/shared/sessions/parents';
 import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
 import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState } from '../../../src/shared/panels';
 import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/helpers/path-check';
@@ -128,9 +128,10 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     },
     getFinished: () => answer(fixture.finished),
     // Main's finish takes each session's needs-you and set-aside marks off in the same write, its reasons going to its history as finished.
-    finish: (ids) => {
+    finish: (ids, withParent) => {
       if (fixture.finishFails !== null) return Promise.reject(new Error(fixture.finishFails));
       const now = Date.now();
+      fixture.finishedWith = finishedWithAfter(fixture.finishedWith, ids, withParent);
       for (const id of ids) {
         Object.assign(fixture, settledNeedsYou(fixture, id, 'finished', now));
         fixture.setAside = clearedSetAside(fixture.setAside, id);
@@ -138,7 +139,9 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       }
       return answer(fixture.finished);
     },
-    unfinish: (ids) => {
+    unfinish: (asked) => {
+      const { ids, finishedWith } = unfinishing(fixture.finishedWith, asked);
+      fixture.finishedWith = finishedWith;
       for (const id of ids) fixture.finished = clearedFinished(fixture.finished, id);
       return answer(fixture.finished);
     },

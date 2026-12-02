@@ -146,8 +146,11 @@ export interface Asks {
    * `mark` is what the item was drawn as, and the press does that or nothing: one drawn before the tab moved on, such as a Force stop pressed after claude has gone, would otherwise do what the tab does by then, closing it.
    */
   pressLeave(id: string, action: LeaveAction, mark: TabButtonMark): void;
-  /** Mark sessions finished and close every tab each is open in: a claude running in one is asked to leave first, and its session is finished once it has gone; the rest in one write, with one toast. */
-  finishSessions(ids: readonly string[]): void;
+  /**
+   * Mark sessions finished and close every tab each is open in: a claude running in one is asked to leave first, and its session is finished once it has gone; the rest in one write, with one toast.
+   * A parent among them takes its unfinished children with it, asking first as `askBeforeFinishingParent` says, and whatever it says where `ticked`, the rows the bar of selecting several acts on, leaves out a child it would finish; answers whether it went ahead.
+   */
+  finishSessions(ids: readonly string[], ticked?: ReadonlySet<string>): Promise<boolean>;
   /** Close the tabs of sessions, as each one's Close tab would, never forcing one already closing; the cold ones at once, with one toast. */
   closeTabs(ids: readonly string[]): void;
   /** What setting sessions aside does to their tabs, by `setAsideRunning`, once `done` has marked them: a running claude asked to leave and its tab closed or kept, or left running; then the toast saying `done.said`, whose Undo runs `done.undo` and puts back what was done to the tabs. */

@@ -19,6 +19,8 @@ export interface BridgeFixture {
   sessions: SessionSummary[];
   pinned: string[];
   finished: Record<string, number>;
+  /** Each child finished with a parent, as main keeps it, so unfinishing the parent brings it back. */
+  finishedWith: Record<string, string>;
   /** Why main's write of a finished mark fails, as its error would say, such as `meta.json` that cannot be written; null for one that succeeds. */
   finishFails: string | null;
   notes: Record<string, string>;
@@ -214,6 +216,7 @@ export function defaultFixture(): BridgeFixture {
     sessions: [one],
     pinned: [],
     finished: {},
+    finishedWith: {},
     finishFails: null,
     notes: {},
     needsYou: {},

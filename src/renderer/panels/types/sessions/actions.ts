@@ -298,7 +298,7 @@ export function sessionMenuItems(session: SessionSummary, from: SessionSurface, 
   const key = entityKey(session);
   if (tab) items.push(leaveItem(session, tab, 'finish'));
   else if (sessionStarting(key)) items.push({ label: leaveLabel('finish'), disabled: 'Starting…' });
-  else items.push({ label: leaveLabel('finish'), onSelect: () => hostOf('sessions').finishSessions([key]) });
+  else items.push({ label: leaveLabel('finish'), onSelect: () => void hostOf('sessions').finishSessions([key]) });
   return items;
 }
 
