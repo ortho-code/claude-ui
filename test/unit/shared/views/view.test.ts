@@ -50,7 +50,8 @@ describe('views in settings.json', () => {
   it('changes a view field by field, every other field as shipped, in its place', () => {
     const { views, problems } = applied({ recent: { name: 'Lately' } });
     expect(problems).toEqual([]);
-    expect(views[1]).toEqual({ ...shipped().find((view) => view.id === 'recent'), name: 'Lately' });
+    const place = shipped().findIndex((view) => view.id === 'recent');
+    expect(views[place]).toEqual({ ...shipped()[place], name: 'Lately' });
   });
 
   it("changes a section by its id, field by field, the view's other sections as shipped", () => {

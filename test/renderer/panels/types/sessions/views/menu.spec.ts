@@ -15,9 +15,9 @@ const sidebarWith = (entry: object): object => ({ version: 2, root: { id: 'windo
 
 test("without its panel's views option it lists every view, the app's then yours, then Open views folder; the button names the view on show", async ({ app, page }) => {
   await app.boot({ ...fixture, yourViews: [{ name: 'pinned.jsonc', json: pinned }] });
-  await expect(viewMenu(page)).toHaveText('Everything');
+  await expect(viewMenu(page)).toHaveText('Unfinished');
   await viewMenu(page).click();
-  await expect(items(page)).toHaveText(['Everything', 'Recent', 'Finished', 'Review', 'Now', 'Pinned', 'Open views folder']);
+  await expect(items(page)).toHaveText(['Unfinished', 'Everything', 'Recent', 'Finished', 'Review', 'Now', 'Pinned', 'Open views folder']);
 });
 
 test("with its panel's views option it lists those views in that order, starts on the first, and names an id no view has", async ({ app, page }) => {
@@ -58,10 +58,10 @@ test('Open views folder opens the config folder’s views/', async ({ app, page 
 test("a views option that lists no view in force, or none at all, offers every view, so the list is never empty", async ({ app, page }) => {
   await app.boot({ ...withLayout(sidebarWith({ options: { views: ['newest'] } })), ...fixture });
   await viewMenu(page).click();
-  await expect(items(page)).toHaveText(['Everything', 'Recent', 'Finished', 'Review', 'Now', 'newest', 'Open views folder']);
+  await expect(items(page)).toHaveText(['Unfinished', 'Everything', 'Recent', 'Finished', 'Review', 'Now', 'newest', 'Open views folder']);
   await page.keyboard.press('Escape');
   await app.boot({ ...withLayout(sidebarWith({ options: { views: [] } })), ...fixture });
   await viewMenu(page).click();
-  await expect(items(page)).toHaveText(['Everything', 'Recent', 'Finished', 'Review', 'Now', 'views', 'Open views folder']);
+  await expect(items(page)).toHaveText(['Unfinished', 'Everything', 'Recent', 'Finished', 'Review', 'Now', 'views', 'Open views folder']);
   await expect(menuItem(page, 'views')).toHaveAttribute('data-tooltip', 'views is empty.');
 });

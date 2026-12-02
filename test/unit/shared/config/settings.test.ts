@@ -367,7 +367,7 @@ describe('views of yours', () => {
 
   it('come after the views the app ships, by id, and are listed as yours', () => {
     const view = read([{ name: 'pinned.jsonc', json: mine }]);
-    expect(view.viewsInForce?.map((one) => one.id)).toEqual(['everything', 'recent', 'finished', 'review', 'now', 'pinned']);
+    expect(view.viewsInForce?.map((one) => one.id)).toEqual(['unfinished', 'everything', 'recent', 'finished', 'review', 'now', 'pinned']);
     expect(view.yourViews).toEqual({ ids: ['pinned'], problems: [] });
   });
 

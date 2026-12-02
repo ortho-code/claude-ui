@@ -141,8 +141,11 @@ function readView(json: unknown, fields: FieldRegistry): { problem: string } | {
   return { view: { ...view, sections: read } as ViewDef };
 }
 
+/** The view a session list shows where nothing else is picked, or what is picked is not in force. */
+export const FIRST_VIEW = 'unfinished';
+
 /** The ids of the views the app ships, in the order a sessions panel lists them where its entry names none of its own (`views`). */
-export const APP_VIEW_ORDER: readonly string[] = ['everything', 'recent', 'finished', 'review', 'now'];
+export const APP_VIEW_ORDER: readonly string[] = [FIRST_VIEW, 'everything', 'recent', 'finished', 'review', 'now'];
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 /** The app's place for `id`, after every view it ships for one it does not. */

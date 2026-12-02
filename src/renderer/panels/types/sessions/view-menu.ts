@@ -1,4 +1,5 @@
-import { EVERYTHING, store, type View } from '../../../state/app';
+import { FIRST_VIEW } from '../../../../shared/views/view';
+import { store, type View } from '../../../state/app';
 import { listViewOf, offeredViews } from '../../../state/list-view';
 import { element } from '../../../ui/dom';
 import { openMenu, type MenuItem } from '../../../ui/menu';
@@ -14,8 +15,8 @@ import './view-menu.css';
  * The pick is the sessions panel's, kept as any panel's picked view is (`PanelHost.pickView`), with its layout entry's `view` where it starts; the store's `listView` follows it, for the list to draw from.
  */
 
-/** Picks kept from before views, by what they now are: Grouped is the Everything view. */
-const KEPT_BEFORE_VIEWS: Readonly<Record<string, string>> = { grouped: EVERYTHING };
+/** Picks kept from before views, by what they now are: Grouped is the Unfinished view. */
+const KEPT_BEFORE_VIEWS: Readonly<Record<string, string>> = { grouped: 'unfinished' };
 
 const label = element('span', 'view-menu-label');
 const menuButton = element('button', 'view-menu');
@@ -69,7 +70,7 @@ function offer({ host: mounted, note }: { host: PanelHost; note: (lines: string[
   note(unknownIds(view).map(({ why }) => why));
   mounted.setViews(offered.map((one) => ({ id: one.id, label: one.name, icon: 'list' })));
   const picked = mounted.view();
-  store.set({ listView: picked === null ? (offered[0]?.id ?? EVERYTHING) : (KEPT_BEFORE_VIEWS[picked] ?? picked) });
+  store.set({ listView: picked === null ? (offered[0]?.id ?? FIRST_VIEW) : (KEPT_BEFORE_VIEWS[picked] ?? picked) });
 }
 
 /** What the sessions panel's every mount, and every change of its pick without one, tells and reads of its host: the views its `views` option lists, and its pick. */

@@ -63,7 +63,7 @@ Whether the filters are open is not kept: a launch starts with them shut, the qu
 The count and Clear sit on a line under the field while a filter is on, whether the filters are open or shut.
 While the filters are open, Clear and close beside Clear empties the filter and shuts them in one press, so ending a filter is not two; with them shut there is nothing to close, so the line keeps only Clear ([decided 2026-11-12](../decisions/0219-clear-and-close-ends-the-filter-in-one-press.md)).
 The count's total is the set the matches were taken from: the same project scope and the same view before the other filters, so the count only ever compares a set with part of itself.
-The view's own query picks that set, so in Finished the total is the finished sessions, and in Everything as the app ships it the number the switcher shows.
+The view's own query picks that set, so in Finished the total is the finished sessions, and in Unfinished as the app ships it the number the switcher shows.
 
 Folds come in two states, and they are deliberately separate.
 Filtering opens the whole tree so a match inside a folded section is never hidden, and folding from there is a way through the results — shut a project you have already been through — rather than a statement about how the sidebar should look.

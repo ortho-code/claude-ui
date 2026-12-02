@@ -1,2 +1,3 @@
-// The sessions you have not finished, by project and group, last worked on first, each parent's children under it.
-{ "id": "everything", "name": "Everything", "query": "-is:finished", "groupBy": "project", "sort": "activity", "nestUnderParents": true }
+// Every session, finished ones among them, by project and group, last worked on first, each parent's children under it.
+// It has no query of its own, so a filter on it reaches any session.
+{ "id": "everything", "name": "Everything", "query": "", "groupBy": "project", "sort": "activity", "nestUnderParents": true }

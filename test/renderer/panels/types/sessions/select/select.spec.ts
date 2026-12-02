@@ -126,7 +126,7 @@ test('picking the Finished view and going back keeps bulk mode and its ticks, th
   await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Unfinished', 'Delete…']);
   await row(page, d.title).click();
   await expect(line(page).locator('.bulk-count')).toHaveText('3 ticked');
-  await pickView(page, 'Everything');
+  await pickView(page, 'Unfinished');
   await expect(line(page).locator('.bulk-count')).toHaveText('3 ticked');
   await expect(hidden(page)).toHaveText('1 not on show');
   expect(await ticked(page)).toEqual([a.title, b.title]);
@@ -136,12 +136,12 @@ test('picking the Finished view and going back keeps bulk mode and its ticks, th
 const titles = (page: Page): Promise<string[]> => page.locator('#sessions .session .card-title').allTextContents();
 const back = (page: Page): Locator => line(page).getByRole('button', { name: 'Back' });
 
-/** Two finished sessions ticked, then Everything picked, so both are ticked and not on show. */
+/** Two finished sessions ticked, then Unfinished picked, so both are ticked and not on show. */
 async function tickedOutOfSight(app: App, page: Page): Promise<void> {
   await app.boot({ ...fixture, finished: { [c.id]: 1, [d.id]: 2 } });
   await pickView(page, 'Finished');
   await (await headingMenu(page, projectHeading(page, 'demo'), '.project-kebab', 'Select sessions…')).click();
-  await pickView(page, 'Everything');
+  await pickView(page, 'Unfinished');
   await expect(hidden(page)).toHaveText('2 not on show');
 }
 
