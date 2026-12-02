@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -112,7 +113,7 @@ beforeAll(() => {
     lines.set(file, [...(lines.get(file) ?? []), `import '${specifier}';`]);
   });
   for (const [file, imports] of lines) write(file, `${imports.join('\n')}\n`);
-  const run = spawnSync(join(root, 'node_modules/.bin/fallow'), ['architecture', '--boundaries', '--root', project, '--format', 'json'], { cwd: root, encoding: 'utf8' });
+  const run = spawnSync(createRequire(import.meta.url).resolve('fallow/bin/fallow'),['architecture', '--boundaries', '--root', project, '--format', 'json'], { cwd: root, encoding: 'utf8' });
   const report = JSON.parse(run.stdout) as { boundary_violations: { from_path: string; line: number; from_zone: string; to_zone: string }[]; boundary_coverage_violations: unknown[] };
   unplaced = report.boundary_coverage_violations;
   for (const violation of report.boundary_violations) crossings.set(`${violation.from_path}:${violation.line}`, `${violation.from_zone} → ${violation.to_zone}`);

@@ -102,7 +102,8 @@ async function bundledStylesheets(): Promise<string[]> {
     logLevel: 'silent',
   });
   const css = result.outputFiles.find((file) => file.path.endsWith('.css'));
-  return [...(css?.text ?? '').matchAll(/^\/\* (.+\.css) \*\/$/gm)].map((match) => match[1]);
+  // esbuild labels a file relative to the working folder, so a package resolved from a parent folder's node_modules, as in a worktree without packages of its own, carries a `../` prefix.
+  return [...(css?.text ?? '').matchAll(/^\/\* (.+\.css) \*\/$/gm)].map((match) => match[1].replace(/^(?:\.\.\/)+node_modules\//, 'node_modules/'));
 }
 
 describe('the bundle', () => {
