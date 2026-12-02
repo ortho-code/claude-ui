@@ -1,10 +1,4 @@
-import type { DiffFile, DiffQuestion } from '../../../../shared/diff/types';
-import type { ChangesRead } from '../../checkout-reads';
-import type { ExplorerRoot } from './roots';
-import { QUESTION_NAMES } from './questions';
-import { kebabButton, type MenuItem } from '../../../ui/menu';
 import { listCard, setFolded } from '../../../ui/card';
-import { WORKTREE_ICON } from '../../../ui/svg';
 import { element } from '../../../ui/dom';
 import { flash } from '../../../ui/flash';
 import { placeChildren, Keyed } from '../../../ui/keyed';
@@ -15,8 +9,8 @@ import '../list.css';
 import './files.css';
 
 /**
- * The Explorer's list of changed files, a section per root, flat or as a tree, in the compact row a list panel of changed files draws (list.css), so the two read alike.
- * Each root is a row of its own, its folder's name, then the branch it has out where that is not the folder's own name, the base its branch keeps, where it keeps one, the question it is set to on its own, where it is, its count, and a kebab to pick that question and its base, its files under it inside an index line, as a custom group's sessions sit in the session list; a root its roots say starts folded does so the first time it is seen so.
+ * The Explorer's list of files, a section per root, flat or as a tree, in the compact row a list panel of changed files draws (list.css), so the two read alike.
+ * Each root is a row of its own, its name, then the marks its section gives it, what its row says at its end, such as a count, and its kebab, where it has one, its files under it inside an index line, as a custom group's sessions sit in the session list; a root its section says starts folded does so the first time it is seen so.
  * A row is kept by its root and path, so a press on one survives a read that changes only its counts.
  * A root or a folder of the tree folds as a list panel's row holding rows does: from its chevron, or a press anywhere on it, kept by its path in memory while the panel stays mounted.
  */
@@ -27,10 +21,30 @@ const DOUBLE_CLICK_MS = 500;
 /** How the list is drawn, as the panel's views name them. */
 export type FilesView = 'flat' | 'tree';
 
-/** One root as the list draws it: the root, and its latest read, none before the first. */
-export interface RootSection {
-  root: ExplorerRoot;
-  read: ChangesRead | undefined;
+/** A file as the list draws it: its path from its root, the letter that leads its row in its tone, what its row says at its end, asked only for a row drawn, and its tooltip. */
+export interface ListedFile {
+  path: string;
+  letter: string;
+  tone: Tone;
+  trail: () => Node[];
+  tooltip: string;
+}
+
+/** A root as the list draws it: its row, and its files under it. */
+export interface ListSection {
+  /** Its folder, which keys its row, its folds and the files in it, and is its row's tooltip. */
+  path: string;
+  name: string;
+  /** It starts folded, the first time it is seen so. */
+  folded: boolean;
+  /** Its row reads quieter than the others'. */
+  quiet: boolean;
+  /** What its row says between its name and its trail. */
+  marks: HTMLElement[];
+  trail: Node[];
+  /** The button at its row's end; none for a root with nothing to pick. */
+  kebab: HTMLButtonElement | null;
+  files: readonly ListedFile[];
 }
 
 /** A file of the list, by the root it is in and its path there. */
@@ -38,9 +52,6 @@ export interface Placed {
   root: string;
   path: string;
 }
-
-/** The colour a file's letter takes, from the words every lead takes (tone.css): changed, new, gone, moved. */
-const TONE: Record<DiffFile['status'], Tone> = { M: 'attention', A: 'positive', U: 'positive', D: 'danger', R: 'normal' };
 
 interface Row {
   card: HTMLElement;
@@ -55,7 +66,7 @@ interface Row {
 /** A folder of the tree: the folders and files directly in it. */
 interface Folder {
   folders: Map<string, Folder>;
-  files: DiffFile[];
+  files: ListedFile[];
 }
 
 export class FileList {
@@ -68,7 +79,7 @@ export class FileList {
   /** The roots seen so far, each with whether it starts folded, so a root is folded or opened as it starts only when first seen so: a checkout listed open for one session and as the folded main checkout for another starts as each says. */
   private readonly seen = new Set<string>();
   /** What was drawn last, which a fold draws again. */
-  private drawn: { sections: readonly RootSection[]; view: FilesView; picked: Placed | null } = { sections: [], view: 'flat', picked: null };
+  private drawn: { sections: readonly ListSection[]; view: FilesView; picked: Placed | null } = { sections: [], view: 'flat', picked: null };
   /** The files in the order their rows stand, folded ones left out. */
   private shown: Placed[] = [];
 
@@ -78,14 +89,10 @@ export class FileList {
   /** The last press on a file's row, so a second one on it soon after counts as a double click. */
   private lastPress: { key: string; at: number } | null = null;
 
-  /** Each root's kebab, by the root's path, built once. */
-  private readonly kebabs = new Map<string, HTMLButtonElement>();
-
-  /** `pick` is a press on a file's row, `keep` set for a double click; `combined` says whether the tree puts a chain of single folders on one row; `questions` says which question a root answers, which one it is set to on its own, null while it follows the panel's, and lists its kebab's menu. */
+  /** `pick` is a press on a file's row, `keep` set for a double click; `combined` says whether the tree puts a chain of single folders on one row. */
   constructor(
     private readonly pick: (file: Placed, keep: boolean) => void,
     private readonly combined: () => boolean,
-    private readonly questions: { answers(root: string): DiffQuestion; own(root: string): DiffQuestion | null; items(root: string): MenuItem[] },
   ) {}
 
   /**
@@ -102,19 +109,19 @@ export class FileList {
   }
 
   /** Draw `sections` as `view` says, `picked` marked as the one on show, each row's place and words set again and nothing else rebuilt. */
-  draw(sections: readonly RootSection[], view: FilesView, picked: Placed | null): void {
+  draw(sections: readonly ListSection[], view: FilesView, picked: Placed | null): void {
     this.drawn = { sections, view, picked };
     this.shown = [];
     const placed: HTMLElement[] = [];
-    for (const { root, read } of sections) {
+    for (const root of sections) {
       const sighting = `${root.path}\n${root.folded}`;
       if (!this.seen.has(sighting)) {
         this.seen.add(sighting);
         if (root.folded) this.folded.add(foldKey(root.path, ''));
         else this.folded.delete(foldKey(root.path, ''));
       }
-      const files = read?.kind === 'summary' ? read.summary.files : [];
-      placed.push(this.rootRow(root, read));
+      const { files } = root;
+      placed.push(this.rootRow(root));
       if (this.folded.has(foldKey(root.path, ''))) continue;
       const block = this.blocks.draw(root.path, () => element('div', 'members-rail explorer-members'));
       placeChildren(block, view === 'flat' ? files.map((file) => this.fileRow(root.path, file, 0, true)) : this.treeRows(root.path, files));
@@ -179,35 +186,20 @@ export class FileList {
     this.draw(this.drawn.sections, this.drawn.view, this.drawn.picked);
   }
 
-  /** A root's row: its folder's name, then its branch where that is not the folder's own name, the question it is set to on its own, its count, and its kebab at the end; a read git refused says so in place of the count. */
-  private rootRow(root: ExplorerRoot, read: ChangesRead | undefined): HTMLElement {
-    const { name } = root;
-    const row = this.foldingRow('explorer-root', foldKey(root.path, ''), name, 0);
+  /** A root's row: its name, its marks, its trail, and its kebab at the end. */
+  private rootRow(root: ListSection): HTMLElement {
+    const row = this.foldingRow('explorer-root', foldKey(root.path, ''), root.name, 0);
     row.card.dataset.root = root.path;
-    row.card.classList.toggle('shared', root.reason === 'shared');
-    row.title.replaceChildren(span('list-text', name));
+    row.card.classList.toggle('quiet', root.quiet);
+    row.title.replaceChildren(span('list-text', root.name));
     row.title.title = root.path;
-    row.trail.replaceChildren(...rootTrail(read));
-    const mark = branchMark(read, name);
-    const base = this.questions.answers(root.path) === 'since' ? branchBaseMark(read) : null;
-    const own = this.questions.own(root.path);
-    const question = own === null ? null : questionMark(own);
-    placeChildren(row.line, [row.fold, row.title, ...[mark, base, question].filter((each) => each !== null), row.trail, this.kebabOf(root.path)]);
+    row.trail.replaceChildren(...root.trail);
+    placeChildren(row.line, [row.fold, row.title, ...root.marks, row.trail, ...(root.kebab ? [root.kebab] : [])]);
     return row.card;
   }
 
-  /** The kebab a root's question is picked from. */
-  private kebabOf(rootPath: string): HTMLButtonElement {
-    let kebab = this.kebabs.get(rootPath);
-    if (!kebab) {
-      kebab = kebabButton('compact explorer-root-kebab', 'Pick what this checkout shows', () => this.questions.items(rootPath));
-      this.kebabs.set(rootPath, kebab);
-    }
-    return kebab;
-  }
-
   /** A root's tree: each folder before what it holds, then the files; with the folders option `combined`, a chain of folders that each hold only the next one on one row, as a file tree compacts them. */
-  private treeRows(rootPath: string, files: readonly DiffFile[]): HTMLElement[] {
+  private treeRows(rootPath: string, files: readonly ListedFile[]): HTMLElement[] {
     const out: HTMLElement[] = [];
     const walk = (folder: Folder, path: string, depth: number): void => {
       for (const { full, label, inner } of foldersIn(folder, path, this.combined())) {
@@ -223,7 +215,7 @@ export class FileList {
   /** Whether every root is folded, so a collapse-all offers to open them again. */
   allFolded(): boolean {
     const { sections } = this.drawn;
-    return sections.length > 0 && sections.every(({ root }) => this.folded.has(foldKey(root.path, '')));
+    return sections.length > 0 && sections.every((root) => this.folded.has(foldKey(root.path, '')));
   }
 
   /** Whether there is a root to fold. */
@@ -238,7 +230,7 @@ export class FileList {
   foldAll(fold: boolean): void {
     if (!fold) this.folded.clear();
     else {
-      for (const { root, read } of this.drawn.sections) {
+      for (const root of this.drawn.sections) {
         this.folded.add(foldKey(root.path, ''));
         if (this.drawn.view !== 'tree') continue;
         const walk = (folder: Folder, path: string): void => {
@@ -247,7 +239,7 @@ export class FileList {
             walk(inner, full);
           }
         };
-        walk(treeOf(read?.kind === 'summary' ? read.summary.files : []), '');
+        walk(treeOf(root.files), '');
       }
     }
     this.draw(this.drawn.sections, this.drawn.view, this.drawn.picked);
@@ -284,7 +276,7 @@ export class FileList {
     return row;
   }
 
-  private fileRow(rootPath: string, file: DiffFile, depth: number, flat: boolean): HTMLElement {
+  private fileRow(rootPath: string, file: ListedFile, depth: number, flat: boolean): HTMLElement {
     const placed: Placed = { root: rootPath, path: file.path };
     const row = this.rows.draw(`file\n${foldKey(rootPath, file.path)}`, () => {
       const built = this.build('explorer-file');
@@ -298,11 +290,11 @@ export class FileList {
     row.card.classList.toggle('picked', picked);
     row.card.setAttribute('aria-current', String(picked));
     row.card.style.setProperty('--depth', String(depth));
-    row.lead.className = `list-lead tone-${TONE[file.status]}`;
-    row.lead.textContent = file.status;
+    row.lead.className = `list-lead tone-${file.tone}`;
+    row.lead.textContent = file.letter;
     row.title.replaceChildren(pathText(file.path, flat));
-    row.title.title = file.from ? `${file.from} → ${file.path}` : file.path;
-    row.trail.replaceChildren(...trailOf(file));
+    row.title.title = file.tooltip;
+    row.trail.replaceChildren(...file.trail());
     placeChildren(row.line, [row.lead, row.title, row.trail]);
     return row.card;
   }
@@ -334,45 +326,8 @@ function placeRow(card: HTMLElement, root: string, within: string, path: string 
 /** A root's or folder's key among the folded ones: the root, then the path in it, empty for the root itself. */
 const foldKey = (root: string, path: string): string => `${root}\n${path}`;
 
-/** What a root's row says at its end: how many files changed there, or that git would not say. */
-function rootTrail(read: ChangesRead | undefined): Node[] {
-  if (!read) return [];
-  if (read.kind === 'failed') return [span('explorer-root-failed', 'unreadable')];
-  return [document.createTextNode(String(read.summary.files.length))];
-}
-
-/** The branch a root has out, after its name: the branch mark a worktree session's tab wears, then the branch, none where it is the folder's own name, as for a worktree made for one branch, or where there is none. */
-function branchMark(read: ChangesRead | undefined, name: string): HTMLElement | null {
-  const branch = read?.kind === 'summary' ? read.summary.branch : null;
-  if (!branch || branch === name) return null;
-  const mark = element('span', 'explorer-branch');
-  mark.innerHTML = WORKTREE_ICON;
-  mark.append(span('explorer-branch-name', branch));
-  mark.title = branch;
-  return mark;
-}
-
-/**
- * The base a root's own branch keeps, after its branch, so a count that differs from its neighbours' says why; none for a guessed base or the project's, which every checkout of the repository shares.
- * Drawn only while the root answers Since branched, the one question a base changes.
- */
-function branchBaseMark(read: ChangesRead | undefined): HTMLElement | null {
-  const base = read?.kind === 'summary' ? read.summary.base : null;
-  if (base?.source !== 'branch') return null;
-  const mark = span('explorer-mark explorer-base', `from ${base.ref}`);
-  mark.title = `Since branched is measured from ${base.ref}, kept for this branch.`;
-  return mark;
-}
-
-/** The question a root is set to on its own, before its count, so a count that differs from its neighbours' says why. */
-function questionMark(question: DiffQuestion): HTMLElement {
-  const mark = span('explorer-mark explorer-question', QUESTION_NAMES[question]);
-  mark.title = `This checkout shows ${QUESTION_NAMES[question]}, set on its own.`;
-  return mark;
-}
-
 /** The folders and files of `files`, as a tree by their paths. */
-function treeOf(files: readonly DiffFile[]): Folder {
+function treeOf(files: readonly ListedFile[]): Folder {
   const root: Folder = { folders: new Map(), files: [] };
   for (const file of files) {
     let at = root;
@@ -413,7 +368,7 @@ function count(folder: Folder): number {
 }
 
 /** A span of `text` in the class given. */
-function span(className: string, text: string): HTMLElement {
+export function span(className: string, text: string): HTMLElement {
   const el = element('span', className);
   el.textContent = text;
   return el;
@@ -426,12 +381,4 @@ function pathText(path: string, flat: boolean): HTMLElement {
   if (flat && cut >= 0) text.append(span('explorer-folder-part', path.slice(0, cut + 1)), path.slice(cut + 1));
   else text.textContent = path.slice(cut + 1);
   return text;
-}
-
-/** What a row says at its end: the lines it adds and those it removes, each only when there are any, `new` for an untracked file, whose every line is new, or `binary` for a file with no lines to count. */
-function trailOf(file: DiffFile): Node[] {
-  if (file.binary) return [document.createTextNode('binary')];
-  if (file.status === 'U') return [span('diff-added', 'new')];
-  const parts = [...(file.added ? [span('diff-added', `+${file.added}`)] : []), ...(file.deleted ? [span('diff-deleted', `−${file.deleted}`)] : [])];
-  return parts.flatMap((part, at) => (at ? [document.createTextNode(' '), part] : [part]));
 }

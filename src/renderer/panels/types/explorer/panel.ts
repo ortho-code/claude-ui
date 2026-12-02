@@ -14,6 +14,7 @@ import { Driven, GateDriver } from '../../gate-driver';
 import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
 import { FileList, type FilesView, type Placed } from './files';
+import { ChangedRows } from './changed-rows';
 import { PathLine } from './path-line';
 import { explorerRoots, type ExplorerRoot, type NestedRepository } from './roots';
 import { QUESTION_NAMES, rootMenu } from './questions';
@@ -60,15 +61,15 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private readonly files = new FileList(
     (file, keep) => this.pickFile(file, keep),
     () => optionsOf(this.slot.entry).folders === 'combined',
-    {
-      answers: (root) => questionOf(this.picks, root),
-      own: (root) => this.picks.roots?.[root] ?? null,
-      items: (root) => {
-        const summary = summaryOf(this.reads.get(root));
-        return rootMenu(this.picks.question, this.picks.roots?.[root] ?? null, summary, (question) => this.pickRootQuestion(root, question), () => this.changeBase(summary));
-      },
-    },
   );
+  private readonly changed = new ChangedRows({
+    answers: (root) => questionOf(this.picks, root),
+    own: (root) => this.picks.roots?.[root] ?? null,
+    items: (root) => {
+      const summary = summaryOf(this.reads.get(root));
+      return rootMenu(this.picks.question, this.picks.roots?.[root] ?? null, summary, (question) => this.pickRootQuestion(root, question), () => this.changeBase(summary));
+    },
+  });
   private readonly toolbar: Toolbar;
   /** Where the topmost row in view sits, over the list. */
   private readonly path = new PathLine((root, folders) => this.files.scrollToPlace(root, folders));
@@ -380,7 +381,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   /** The rows, the one the Editor shows marked, and what the list says under them. */
   private drawRows(): void {
     const files = this.summary?.files ?? [];
-    this.files.draw(this.roots.map((root) => ({ root, read: this.reads.get(root.path) })), this.view(), this.picked());
+    this.files.draw(this.changed.sections(this.roots.map((root) => ({ root, read: this.reads.get(root.path) }))), this.view(), this.picked());
     const failure = this.failure;
     // The note speaks of the checkout the panel looks in, so of the question that one answers.
     const question = this.dir === null ? this.picks.question : questionOf(this.picks, this.dir);

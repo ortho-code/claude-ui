@@ -91,8 +91,8 @@
   padding-left: 0;
 }
 
-/* The repository's main checkout, a root because the session's record lists no change there, holds others' changes, so its row reads quieter than the session's own. */
-.explorer-root.shared .card-title {
+/* A root its section marks quiet, such as one holding others' changes, reads quieter than the session's own. */
+.explorer-root.quiet .card-title {
   color: var(--muted);
 }
 
