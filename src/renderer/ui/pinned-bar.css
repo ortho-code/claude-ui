@@ -1,0 +1,32 @@
+/* A FILLED BAR THAT PINS while what is under it scrolls, such as a group's heading in the session list, a list panel's section heading, or a part's heading in Settings: rounded like a card at rest, and square along its top while pinned, so it meets the edge or the heading it pins against and nothing scrolling under it shows in its top corners.
+   Its bottom corners stay rounded while pinned, and what scrolls under it shows in them (decided 2026-12-02).
+   Only a scroll-state container query knows a bar is pinned, and it styles the container's descendants and pseudo-elements, never the container's own box, so the fill is the bar's ::before rather than its background.
+   The bar's own rule gives the fill as --bar-fill, and its hover changes that rather than the background. */
+.pinned-bar {
+  container-type: scroll-state;
+  /* Its own layer, so the fill under its content is still over whatever scrolls beneath it. */
+  isolation: isolate;
+  /* Its own box keeps the rounded corner, so a corner its fill leaves open is not the bar's to a press either. */
+  border-radius: var(--radius-surface);
+}
+
+.pinned-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-surface);
+  background: var(--bar-fill);
+}
+
+/* A jump's flash (flash.css) runs on the bar's box, which the fill covers, so the fill runs the same one. */
+.pinned-bar.flash::before {
+  animation: inherit;
+}
+
+@container scroll-state(stuck: top) {
+  .pinned-bar::before {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}

@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from '../../../support/harness';
+import { token, topCornerFilled } from '../../../support/looks';
 import { bootList } from './list';
 
 // What a list section's heading shows of what the script printed.
@@ -39,4 +40,22 @@ test("a section's heading stays at the top of the list while its rows scroll und
     return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
   });
   expect(onTop).toBe(true);
+});
+
+test("a section's heading is rounded at rest and square along its top while pinned, so no row shows in its top corners", async ({ app, page }) => {
+  const rows = Array.from({ length: 40 }, (_, at) => ({ key: `due${at}`, text: `due ${at}` }));
+  await bootList(app, page, { version: 1, sections: [{ title: 'Due', items: rows }] });
+  const heading = page.locator('.list-section .section-heading', { hasText: 'Due' });
+  await expect.poll(() => topCornerFilled(heading)).toBe(false);
+  await page.locator('.list-body').evaluate((el) => (el.scrollTop = 400));
+  await expect.poll(() => topCornerFilled(heading)).toBe(true);
+});
+
+test("a section's heading is filled in the surface colour, and in the hover colour under the pointer", async ({ app, page }) => {
+  await bootList(app, page, { version: 1, sections: [{ title: 'Due', items: [{ key: 'a', text: 'main' }] }] });
+  const heading = page.locator('.list-section .section-heading', { hasText: 'Due' });
+  const fill = (): Promise<string> => heading.evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
+  expect(await fill()).toBe(await token(page, '--surface'));
+  await heading.locator('.label').hover();
+  await expect.poll(fill).toBe(await token(page, '--surface-hover'));
 });

@@ -37,13 +37,15 @@ const jumpAndRead = (label: Locator, kind: 'project' | 'group', name: string): P
       const heading = [...document.querySelectorAll<HTMLElement>(selector)].find((each) => each.querySelector('.label')?.textContent === name);
       if (!heading) return 'no heading';
       const flashed = heading.classList.contains('flash');
-      const animation = heading.getAnimations().find((a) => (a as CSSAnimation).animationName === 'jump-flash');
+      // A group's heading is a bar whose fill is its ::before, so the flash that shows is the one running there.
+      const pseudo = kind === 'group' ? '::before' : null;
+      const animation = heading.getAnimations({ subtree: true }).find((a) => (a as CSSAnimation).animationName === 'jump-flash' && ((a.effect as KeyframeEffect).pseudoElement ?? null) === pseudo);
       if (!animation) return 'no flash running';
       animation.pause();
       animation.currentTime = 899;
-      const end = getComputedStyle(heading).backgroundColor;
+      const end = getComputedStyle(heading, pseudo).backgroundColor;
       heading.classList.remove('flash');
-      return { flashed, end, own: getComputedStyle(heading).backgroundColor };
+      return { flashed, end, own: getComputedStyle(heading, pseudo).backgroundColor };
     },
     { kind, name },
   );
