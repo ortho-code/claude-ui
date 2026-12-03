@@ -10,6 +10,7 @@ The drawer it opens in is the terminal area's own (`src/renderer/panels/types/cl
 The Editor opens in the same drawer while it is not docked ([§ The `editor` type](panels.md#the-editor-type)): the two take turns, each closing when the other takes the drawer, the history then closing whether it stood for a cold tab or was open over a live one, and leaving the keys to the Editor, and the history stays laid out in it, out of sight, while the Editor is on show, so the bar can go on measuring it.
 Closed by the Editor taking the drawer, the history keeps its place, and its next opening on that tab comes back there rather than at the end; a switch of tabs forgets it.
 While the drawer is open with both to show, a rail on its left edge, drawn with a panel group's rail (`src/renderer/panels/rail.ts`), lists them, the history while the tab on show has a request, with the one on show lit and the Editor's count in its label: a press on it closes the drawer, giving the keys back to claude over a live tab, and a press on the other shows that one; each thing the drawer holds says how it is listed, opened and closed (`DrawerEntry`), and the rail joins the drawer only while it is shown.
+Its head holds the drawer's Full screen button while it is in the drawer, as the Editor's does, and none while it is docked ([§ Full screen](panels.md#full-screen)).
 
 ### Opening it, and getting out
 

@@ -25,6 +25,13 @@
   clip-path: inset(0);
 }
 
+/* While the drawer stands over the whole window (drawer.ts `fitOverCover`) it reaches out of this over the whole terminal area, the tab bar and the history's bar included, so this neither clips it nor lies under them.
+   Above the tab bar's fold chevron (fold-chevron.css, z-index 10), which shares the stacking context, as the history's bar (z-index 3) does. */
+.terminal-stage.drawer-full {
+  clip-path: none;
+  z-index: 11;
+}
+
 #terminals {
   position: relative;
   flex: 1;

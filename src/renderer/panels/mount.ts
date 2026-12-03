@@ -8,7 +8,7 @@ import { copyPathItems } from '../ui/copy-path';
 import { setTooltip } from '../ui/tooltip';
 import { openMenu } from '../ui/menu';
 import type { Asks, MountedPanel, PanelFolder, PanelHost, PanelType, PanelView, Refreshed } from './contract';
-import { actionButton, drawFullScreenButton, drawRefreshed, showStatus } from './headers';
+import { actionButton, drawRefreshed, fullScreenButton, showStatus } from './headers';
 import type { PanelSlot } from './layout';
 import { linkedSessions, pickSession, sessionNamed, startSession } from './links';
 import { optionsOf } from './options';
@@ -55,6 +55,8 @@ export interface Mounted {
   vacant: boolean;
   /** Its full-screen button, in the header the tree draws, or in a bare panel's own bar (`PanelHost.fullScreenButton`). */
   fullScreenButton: HTMLButtonElement;
+  /** Whether it was last told it fills the window (`MountedPanel.fullScreenChanged`). */
+  fullScreenTold: boolean;
   /** How long ago what it shows came from a run, beside its button, hidden until it says (`setRefreshed`). */
   refreshed: HTMLElement;
   /** What it last said of that, which the tree draws again in each header it builds, since the clock lets go of a time once its header has gone. */
@@ -74,6 +76,8 @@ export interface MountContext {
   queueRender(): void;
   /** Put the panel `key` full screen, or back to the layout when it is. */
   toggleFullScreen(key: string): void;
+  /** Put the panel `key` full screen, or give the layout back for false while it is the one filling the window. */
+  setFullScreen(key: string, on: boolean): void;
   bringIntoView(key: string): void;
 }
 
@@ -188,12 +192,10 @@ function reportMarks(): { busy: HTMLElement; end: HTMLElement; refreshed: HTMLEl
 
 /** The panel's full-screen button, in its header or its own bar. */
 function fullScreenToggle(slot: PanelSlot, type: PanelType, context: MountContext): HTMLButtonElement {
-  const button = element('button', 'icon-btn full-screen-toggle');
-  button.type = 'button';
+  const button = fullScreenButton();
   // A bare panel's own bar sizes it with its other buttons; the tree's header takes the compact box its Refresh has.
   if (!type.bare) button.classList.add('compact');
   button.addEventListener('click', () => context.toggleFullScreen(slot.key));
-  drawFullScreenButton(button, false);
   return button;
 }
 
@@ -272,11 +274,12 @@ export function mountPanel(slot: PanelSlot, context: MountContext): Mounted {
     sessionsSnapshot: snapshotText,
     watchSessions: (listener) => store.watch(SNAPSHOT_SLICES, listener),
     fullScreenButton,
+    setFullScreen: (on) => context.setFullScreen(slot.key, on),
     bringIntoView: () => context.bringIntoView(slot.key),
     ...context.host.asks,
   };
   const panel = type.mount(slot, panelHost);
   action?.addEventListener('click', () => panel.refresh());
   // A panel that said its tabs while it was mounting has them from the start.
-  return { panel, slot, viewNotes: views.notes(), view: views.picked, viewTold: views.picked(), signature: context.signatureOf(slot), busy, end, views: views.element, tabs: tabsOn, action, badge, count, railCount, countValue: null, folder: folder.element, fullScreenButton, refreshed, refreshedAt: null, ...said };
+  return { panel, slot, viewNotes: views.notes(), view: views.picked, viewTold: views.picked(), signature: context.signatureOf(slot), busy, end, views: views.element, tabs: tabsOn, action, badge, count, railCount, countValue: null, folder: folder.element, fullScreenButton, fullScreenTold: false, refreshed, refreshedAt: null, ...said };
 }

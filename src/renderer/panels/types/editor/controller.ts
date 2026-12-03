@@ -9,7 +9,7 @@ import { EditorView } from './view';
  * Started with the window (renderer.ts), so the drawer works whatever the layout places; the Editor panel only lends its body to dock in (`dockIn`).
  */
 
-type DrawerAsks = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer'>;
+type DrawerAsks = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'>;
 
 let view: EditorView | null = null;
 /** What the Editor panel lends while one is mounted to dock in: its body, its full-screen button, and its way to bring itself into view. */
@@ -21,6 +21,8 @@ interface Dock {
 
 let dock: Dock | null = null;
 let drawer: DrawerAsks | null = null;
+/** The drawer's full-screen button, for the view's head while it is not docked. */
+let drawerFullScreen: HTMLButtonElement | null = null;
 /** Whether the drawer shows the view, as `place` last put it. */
 let inDrawer = false;
 
@@ -36,6 +38,7 @@ const entry: DrawerEntry = {
 /** Build the view and keep it where the store says, asking the terminal area for its drawer. */
 export function startEditor(asks: DrawerAsks): void {
   drawer = asks;
+  drawerFullScreen = asks.drawerFullScreenButton();
   // Docked, the Editor panel is brought into view; in the drawer, opening a file opens the drawer itself (`editorDrawer`), and the terminal area it stands in is brought into view.
   view = new EditorView(() => {
     if (editorDocked()) dock?.bringIntoView();
@@ -74,7 +77,7 @@ function place(): void {
     view.setFullScreenButton(docked.fullScreen);
     return;
   }
-  view.setFullScreenButton(null);
+  view.setFullScreenButton(drawerFullScreen);
   if (!open) return;
   if (store.get().editorDrawer) {
     drawer.showInDrawer(view.el);

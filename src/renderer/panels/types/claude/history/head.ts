@@ -31,6 +31,11 @@ export class HistoryHead {
   /** The switch between the session's transcript and its older copies, there only while it has one. */
   private readonly copies = document.createElement('span');
   private onlyPinned = false;
+  /** The drawer's full-screen button, once held. */
+  private fullScreenButton: HTMLButtonElement | null = null;
+  /** As `setDocked` was last told. */
+  private docked = false;
+  private canDock = true;
 
   constructor(private readonly actions: HeadActions) {
     this.el.className = 'history-head';
@@ -72,6 +77,13 @@ export class HistoryHead {
     this.setDocked(false, true);
   }
 
+  /** Place the drawer's full-screen button between Dock and the way out, there while the history is in the drawer (`setDocked`). */
+  holdFullScreenButton(button: HTMLButtonElement): void {
+    this.fullScreenButton = button;
+    this.leaveButton.before(button);
+    this.setDocked(this.docked, this.canDock);
+  }
+
   /** Draw the switch for the session's older copies, the one with stamp `shown` on, or the transcript for null; none for a session without one. */
   setCopies(copies: readonly SupersededCopy[], shown: string | null): void {
     this.copies.hidden = copies.length === 0;
@@ -99,9 +111,12 @@ export class HistoryHead {
    * Docked, the way out is Close, since the tab's terminal is in view beside it.
    */
   setDocked(docked: boolean, canDock: boolean): void {
+    this.docked = docked;
+    this.canDock = canDock;
     this.dockButton.hidden = !canDock;
     drawDockButton(this.dockButton, docked);
     const closes = docked && canDock;
+    if (this.fullScreenButton) this.fullScreenButton.hidden = closes;
     this.leaveButton.innerHTML = closes ? 'Close' : 'Back to live <kbd>Esc</kbd>';
     setTooltip(this.leaveButton, closes ? 'Close the history' : 'Back to the live session');
   }

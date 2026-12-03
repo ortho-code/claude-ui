@@ -171,6 +171,8 @@ export interface Asks {
   hideFromDrawer(el: HTMLElement): void;
   /** Let go of `el`, closing the drawer first while it is what it shows, as `hideFromDrawer` does; it leaves the rail, and can be placed elsewhere. */
   releaseFromDrawer(el: HTMLElement): void;
+  /** A full-screen button of the drawer's own, for the head of what it shows: a press puts the drawer's content over the whole window, and the same button, or the drawer closing, puts it back; drawn by the drawer as it stands. */
+  drawerFullScreenButton(): HTMLButtonElement;
   // Answered by the session list.
   /** Select a project, or All for null, as the switcher does. */
   selectProject(repoRoot: string | null): void;
@@ -330,6 +332,11 @@ export interface PanelHost extends Asks {
    */
   readonly fullScreenButton: HTMLButtonElement;
   /**
+   * Put the panel full screen, as its full-screen button does, or give the layout back for false while it is the one filling the window; false for a panel that is not changes nothing.
+   * For a panel that fills the window with a part of itself from a button of its own, as the terminal area does with its drawer.
+   */
+  setFullScreen(on: boolean): void;
+  /**
    * Bring the panel into view: the layout back when another panel fills the window, its group unfolded, and the panel shown in its group, the fold and the pick kept as a rail click keeps them.
    * For a press that shows something here from outside the panel, such as a toast over the window.
    */
@@ -361,6 +368,8 @@ export interface MountedPanel {
    * For a type that shows a view without a run of its own, as the session list does; a list shows its pick from its next run.
    */
   viewChanged?(): void;
+  /** The panel started or stopped filling the window, by its full-screen button, `PanelHost.setFullScreen`, or anything that gives the layout back, such as another panel brought into view. */
+  fullScreenChanged?(on: boolean): void;
   /** The panel is leaving the layout: stop its run and forget it. */
   unmount(): void;
 }

@@ -27,6 +27,8 @@ export interface HistoryHost {
   place(state: DrawerState): void;
   /** Dock it beside the live claude, or put it back in the drawer, for the window. */
   toggleDock(): void;
+  /** The drawer's full-screen button, for the head while it is in the drawer. */
+  readonly fullScreenButton: HTMLButtonElement;
 }
 
 /** Where in a history to come back to: the exchange at the top of the view and how far past its request line, or null for the end. */
@@ -102,6 +104,7 @@ export class HistoryView implements BarSource {
   constructor(private readonly host: HistoryHost) {
     this.el.className = 'history';
     this.el.setAttribute('aria-label', 'History of this session');
+    this.head.holdFullScreenButton(host.fullScreenButton);
 
     this.scroller.className = 'history-scroll';
     this.scroller.append(this.list.el);

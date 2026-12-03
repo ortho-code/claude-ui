@@ -191,7 +191,7 @@ async function forkSession(parent: SessionSummary): Promise<void> {
 }
 
 /** The asks the terminal area answers. */
-export const claudeAnswers: Pick<Asks, 'openSession' | 'openTab' | 'openOlderCopy' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'pressLeave' | 'finishSessions' | 'closeTabs' | 'setAsideTabs' | 'showProject' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer'> = {
+export const claudeAnswers: Pick<Asks, 'openSession' | 'openTab' | 'openOlderCopy' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'pressLeave' | 'finishSessions' | 'closeTabs' | 'setAsideTabs' | 'showProject' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> = {
   openSession: (id, prompt) => openLinkedSession(id, { prompt }),
   openTab: (id) => {
     const session = sessionById(id);
@@ -219,6 +219,7 @@ export const claudeAnswers: Pick<Asks, 'openSession' | 'openTab' | 'openOlderCop
   showInDrawer: (el) => drawer.set(el, drawerStanding()),
   hideFromDrawer: (el) => keysBackFrom(el, () => drawer.set(el, 'closed')),
   releaseFromDrawer: (el) => keysBackFrom(el, () => drawer.release(el)),
+  drawerFullScreenButton: () => drawer.fullScreenButton(),
 };
 
 /** Do `close` to `el` in the drawer, and give the keys back to the live terminal when they were in it there, as they go back when the history closes; `el` placed elsewhere, such as the Editor docked, keeps them. */

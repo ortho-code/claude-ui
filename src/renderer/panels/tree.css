@@ -58,7 +58,7 @@
   font-weight: 650;
 }
 
-/* The full-screen button while its panel fills the window, in the accent, in whichever bar holds it: the tree's header, the sidebar's actions or the tab bar's end. */
+/* The full-screen button while what it is for fills the window, in the accent, in whichever bar holds it: the tree's header, the sidebar's actions, the tab bar's end, or the head of what the drawer shows. */
 .icon-btn.full-screen-toggle[aria-pressed='true'] {
   color: var(--accent);
 }

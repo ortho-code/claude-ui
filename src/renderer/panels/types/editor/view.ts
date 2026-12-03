@@ -39,7 +39,7 @@ export class EditorView {
   private readonly dockButton = element('button', 'icon-btn compact editor-dock');
   /** Closes every file of the tab on show at once, docked or in the drawer, where Esc and a press on claude only close the drawer and keep them. */
   private readonly closeButton = element('button', 'icon-btn compact editor-close');
-  /** The docked Editor panel's full-screen button, placed before Close all files while it is docked; null otherwise. */
+  /** The full-screen button placed before Close all files: the docked Editor panel's while it is docked, else the drawer's. */
   private fullScreen: HTMLButtonElement | null = null;
   private readonly docs = new Map<string, Doc>();
   /** What each file's tab was last told about its group's width, so one drawn for the other side of `WIDE_PX` is drawn again. */
@@ -73,7 +73,7 @@ export class EditorView {
     this.draw();
   }
 
-  /** Place the docked Editor panel's full-screen button before Close all files, or take it out with null; the same button again leaves it where it is, so a press on it survives the draw its own press starts. */
+  /** Place a full-screen button before Close all files, the docked panel's or the drawer's, or take it out with null; the same button again leaves it where it is, so a press on it survives the draw its own press starts. */
   setFullScreenButton(button: HTMLButtonElement | null): void {
     if (button === this.fullScreen) return;
     this.fullScreen?.remove();

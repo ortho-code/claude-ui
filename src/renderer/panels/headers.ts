@@ -98,9 +98,17 @@ export function watchHeaderFit(row: HTMLElement): void {
   }
 }
 
-/** The full-screen button as it stands: pressed, saying the way back, while its panel fills the window. */
-export function drawFullScreenButton(button: HTMLButtonElement, on: boolean): void {
-  const label = on ? 'Back to the layout' : 'Full screen';
+/** A full-screen button, unpressed, for the press its holder gives it: every one in the app, a panel's and the drawer's, is made here, so each looks and lights alike. */
+export function fullScreenButton(back?: string): HTMLButtonElement {
+  const button = element('button', 'icon-btn full-screen-toggle');
+  button.type = 'button';
+  drawFullScreenButton(button, false, back);
+  return button;
+}
+
+/** The full-screen button as it stands: pressed, saying the way back as `back` names it, while what it is for fills the window. */
+export function drawFullScreenButton(button: HTMLButtonElement, on: boolean, back = 'Back to the layout'): void {
+  const label = on ? back : 'Full screen';
   if (button.getAttribute('aria-label') === label) return;
   button.innerHTML = on ? BACK_TO_LAYOUT_ICON : FULL_SCREEN_ICON;
   button.setAttribute('aria-label', label);

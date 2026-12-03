@@ -241,6 +241,7 @@ Over a tab with no claude, one you have not resumed, the Editor takes the whole 
 Docked, it takes no room while nothing is open in it, and comes back at the size you last gave it when a file opens; in the default layout it first takes two-thirds of what it shares with the terminal.
 Opening a file puts the Editor in sight, docked or in the drawer over the terminal: the Editor, or the terminal, comes in front of the other panels of its group, its group unfolds, and the layout comes back if another panel fills the window.
 The **×** at the end of its head closes all its files at once, docked or not, on both sides while it is split.
+**Full screen** beside it puts the drawer over the whole window, and **Back to the drawer** puts it back, as a panel's full screen does; closing the drawer, or going to another panel, ends it too, and the history's head has the same button while it is in the drawer.
 The Editor and the history take turns in the drawer; with the Editor docked, the history opens over the terminal and the file stays in view.
 With the history docked beside claude, a file's drawer slides in over both, from the right.
 With both open, a rail on the drawer's left edge switches between them: History, and Files with how many are open; a click on the lit one closes the drawer, a click on the other shows that one, and the history comes back where it was when the files took its place.

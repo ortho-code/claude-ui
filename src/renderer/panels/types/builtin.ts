@@ -37,14 +37,14 @@ export function tellRail(host: PanelHost, nudge: NudgeStatus): void {
  * A built-in's type, around the one element it is for the run: every mount puts that element back, so a remount — a new id, an option — keeps whatever runs in it.
  * Its rail icon's status is its own to say: a watcher of its own hands each change to its host (`hostOf`), and a mount, which is a new host, takes it as it is now (`railStatus`).
  * `own` declares the options the built-in reads, and its `mounted` is handed each new host with the entry's options, and again whenever the view picked for the panel changes without a mount (`viewChanged`), for what else the built-in tells or reads of it, such as the session list's views (sessions/view-menu.ts); `note` says lines of its own on the panel after what is wrong with the options, each named by the entry as those are.
- * Its bar is its own, so its full-screen button goes at the end of `fullScreenSlot` with each mount, in the size `buttonSize` gives the bar's other buttons, and leaves with the mount.
+ * Its bar is its own, so its full-screen button goes at the end of `fullScreenSlot` with each mount, in the size `buttonSize` gives the bar's other buttons, and leaves with the mount; `fullScreenChanged` hears the panel start and stop filling the window.
  */
 export function builtinType(
   name: BuiltinName,
   el: HTMLElement,
   title: string,
   icon: IconName,
-  bar: { fullScreenSlot: HTMLElement; buttonSize: 'compact' | 'large' },
+  bar: { fullScreenSlot: HTMLElement; buttonSize: 'compact' | 'large'; fullScreenChanged?: (on: boolean) => void },
   railStatus: () => NudgeStatus,
   own?: { options: OptionDecl[]; mounted: (host: PanelHost, options: Record<string, unknown>, note: (lines: string[]) => void) => void },
 ): PanelType {
@@ -78,6 +78,7 @@ export function builtinType(
         // Nothing in the config folder is the built-ins' to read.
         recheck: () => {},
         viewChanged: () => own?.mounted(host, options, note),
+        fullScreenChanged: (on) => bar.fullScreenChanged?.(on),
         unmount: () => {
           if (hosts.get(name) === host) hosts.delete(name);
           host.fullScreenButton.remove();

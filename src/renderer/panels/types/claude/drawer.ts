@@ -1,8 +1,11 @@
 import { element } from '../../../ui/dom';
 import type { DrawerEntry } from '../../contract';
+import { drawFullScreenButton, fullScreenButton } from '../../headers';
 import { iconSvg } from '../../icons';
 import { railCount, railItem, railStrip, showRailCount } from '../../rail';
 import './drawer.css';
+
+const BACK_TO_THE_DRAWER = 'Back to the drawer';
 
 /** How the drawer stands: closed; over a live claude, slid in beside it with claude dimmed; or over the whole pane, standing in for a tab with no claude behind it. */
 export type DrawerState = 'closed' | 'over' | 'whole';
@@ -13,6 +16,7 @@ export type DrawerState = 'closed' | 'over' | 'whole';
  * It holds one thing on show at a time; whatever takes it closes what was on show, through that one's own way of closing.
  * While it is open with more than one thing listed, a rail on its left edge (panels/rail.ts) switches between them: a press on the one on show closes the drawer, a press on another shows that one.
  * It is KEPT LAID OUT while closed, and so is all it holds, hidden by visibility and never by display, so what it holds can still be measured, which is how the history's bar places its marks.
+ * Its full-screen buttons, one in the head of each thing it holds, put it over the whole window as a panel's full screen does: it covers the whole terminal area, which `fillWindow` puts full screen, until a button is pressed again, the drawer closes, or the terminal area stops filling the window (`endFull`).
  */
 export class Drawer {
   /** The drawer itself, which what it holds goes into. */
@@ -29,8 +33,16 @@ export class Drawer {
   private onShow: HTMLElement | null = null;
   /** What lies under the pointer beneath the scrim, which the pointer's moves over the scrim are handed to; null while the pointer is off the scrim. */
   private beneath: Element | null = null;
+  /** Every full-screen button handed out, each in the head of what it is for, drawn as the drawer stands. */
+  private readonly fullScreenButtons = new Set<HTMLButtonElement>();
+  /** Whether it stands over the whole window. */
+  private full = false;
+  /** What it covers while it stands over the whole window: the whole terminal area, its tab bar and the history's bar included, which stay laid out beneath it. */
+  private cover: HTMLElement | null = null;
+  private readonly coverResized = new ResizeObserver(() => this.fitOverCover());
 
-  constructor() {
+  /** `fillWindow` puts the terminal area full screen for true, and gives back what it took for false. */
+  constructor(private readonly fillWindow: (on: boolean) => void) {
     // A press on the rail leaves the keys where they were, so what it closes gives them back to claude as its own way of closing does.
     this.rail.addEventListener('mousedown', (event) => event.preventDefault());
     // The pointer's moves go on to what lies beneath, so a link there is lit and ready by the time it is pressed: a file path is only known to be one once the app has looked it up.
@@ -133,18 +145,78 @@ export class Drawer {
     this.relist();
   }
 
+  /** A full-screen button for the head of something it holds, which that head places, drawn as the drawer stands from here on. */
+  fullScreenButton(): HTMLButtonElement {
+    const button = fullScreenButton(BACK_TO_THE_DRAWER);
+    button.classList.add('compact');
+    button.addEventListener('click', () => this.setFull(!this.full));
+    drawFullScreenButton(button, this.full, BACK_TO_THE_DRAWER);
+    this.fullScreenButtons.add(button);
+    return button;
+  }
+
+  /** Cover `el` while it stands over the whole window: the terminal area, which fills the window then. */
+  coverWhenFull(el: HTMLElement): void {
+    this.cover = el;
+  }
+
+  /** Stop standing over the whole window, for the terminal area no longer filling it, such as for another panel brought into view. */
+  endFull(): void {
+    this.setFull(false);
+  }
+
+  private setFull(on: boolean): void {
+    if (on === this.full || (on && this.state === 'closed')) return;
+    this.full = on;
+    this.fillWindow(on);
+    this.draw();
+  }
+
   private place(state: DrawerState): void {
     if (state === this.state) return;
-    const was = this.state;
+    const wasWhole = this.looksWhole();
     this.state = state;
-    // Hidden before it stops standing over the whole pane, so closing it from there does not slide a drawer out; reading its style makes the browser take the hiding first, where it would otherwise take both changes at once and slide.
-    if (was === 'whole' && state !== 'whole') {
+    // Closing ends the full screen, as a panel with nothing left to show gives the layout back.
+    if (state === 'closed' && this.full) {
+      this.full = false;
+      this.fillWindow(false);
+    }
+    // Hidden before it stops standing over the whole pane or window, so closing it from there does not slide a drawer out; reading its style makes the browser take the hiding first, where it would otherwise take both changes at once and slide.
+    if (wasWhole && !this.looksWhole()) {
       this.frame.classList.remove('shown');
       getComputedStyle(this.frame).getPropertyValue('visibility');
     }
-    this.frame.classList.toggle('whole', state === 'whole');
-    this.frame.classList.toggle('shown', state !== 'closed');
-    this.scrim.classList.toggle('shown', state === 'over');
+    this.draw();
+  }
+
+  /** Whether it stands over all it can cover, the whole pane for a cold tab or the whole window, rather than beside claude. */
+  private looksWhole(): boolean {
+    return this.state === 'whole' || (this.full && this.state !== 'closed');
+  }
+
+  private draw(): void {
+    this.frame.classList.toggle('whole', this.looksWhole());
+    this.frame.classList.toggle('full', this.full);
+    this.frame.classList.toggle('shown', this.state !== 'closed');
+    this.scrim.classList.toggle('shown', this.state === 'over' && !this.full);
+    this.frame.parentElement?.classList.toggle('drawer-full', this.full);
+    for (const button of this.fullScreenButtons) drawFullScreenButton(button, this.full, BACK_TO_THE_DRAWER);
+    this.fitOverCover();
+  }
+
+  /** Over the whole window, reach out from the pane it sits in to the edges of `cover`, measured again whenever either changes size; else back in the pane. */
+  private fitOverCover(): void {
+    const pane = this.frame.parentElement;
+    if (!this.full || !this.cover || !pane) {
+      this.coverResized.disconnect();
+      this.frame.style.inset = '';
+      return;
+    }
+    this.coverResized.observe(this.cover);
+    this.coverResized.observe(pane);
+    const outer = this.cover.getBoundingClientRect();
+    const inner = pane.getBoundingClientRect();
+    this.frame.style.inset = `${outer.top - inner.top}px ${inner.right - outer.right}px ${inner.bottom - outer.bottom}px ${outer.left - inner.left}px`;
   }
 }
 

@@ -24,6 +24,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   Picking one opens it in the Editor, drawn from the file it was published from, or opens its page on claude.ai from the button beside it.
 - A button beside the view menu shows the view on show in a card beside the list: its query, how it groups and sorts or each of its sections, where it comes from, and your filter under it.
   It shows why a filter finds nothing in a view, such as `is:finished` on Unfinished.
+- The drawer the history and the Editor open in has a Full screen button in its head, which puts it over the whole window as a panel's full screen does, until you press it again, close the drawer, or go to another panel.
 
 ### Changed
 

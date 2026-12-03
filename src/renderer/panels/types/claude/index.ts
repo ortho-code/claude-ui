@@ -5,7 +5,7 @@ import { strongestNudge, type NudgeStatus } from '../../../status/rollup';
 import { builtinType, hostOf, tellRail } from '../builtin';
 import './index.css';
 import { tabbar, tabbarEdge } from './tab-bar';
-import { paneEl, stepHistory } from './pane';
+import { areaFullScreen, drawer, paneEl, stepHistory } from './pane';
 
 /**
  * THE TERMINAL AREA as a panel type: the tab bar over the terminals, on a line that folds it, with the history's bar beside them.
@@ -20,8 +20,9 @@ const tabbarRow = element('div', 'tabbar-row');
 tabbarRow.append(tabbar, tabbarEnd);
 terminalPane.append(tabbarRow, tabbarEdge, paneEl);
 document.getElementById('parked')!.append(terminalPane);
+drawer.coverWhenFull(terminalPane);
 
-export const claudeType = builtinType('claude', terminalPane, 'Claude', 'claude', { fullScreenSlot: tabbarEnd, buttonSize: 'compact' }, () => railStatus(store.get()));
+export const claudeType = builtinType('claude', terminalPane, 'Claude', 'claude', { fullScreenSlot: tabbarEnd, buttonSize: 'compact', fullScreenChanged: areaFullScreen }, () => railStatus(store.get()));
 
 // Ctrl+Shift+↑ / ↓ step through the history (`stepHistory`) while anything in the terminal area has focus, the tab bar included.
 // Caught on the window, before xterm, which would otherwise send them to claude as keys.

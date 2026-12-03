@@ -23,8 +23,21 @@ import './pane.css';
 
 const placeholder = fromMarkup(`<div id="term-placeholder" class="pane-placeholder">Pick a tab above, or a session in the sidebar, to resume it.</div>`);
 terminalsEl.prepend(placeholder);
-/** The one drawer over the terminal area (drawer.ts), which the history and, while it is not docked, the Editor are shown in. */
-export const drawer = new Drawer();
+/** Whether the terminal area fills the window, as the layout last said (`areaFullScreen`). */
+let areaFull = false;
+/** Whether it already filled the window when the drawer went over the whole window, so the drawer coming back leaves it so. */
+let areaFullBefore = false;
+/** The one drawer over the terminal area (drawer.ts), which the history and, while it is not docked, the Editor are shown in; over the whole window, it puts the terminal area full screen. */
+export const drawer = new Drawer((on) => {
+  if (on) areaFullBefore = areaFull;
+  if (on || !areaFullBefore) hostOf('claude').setFullScreen(on);
+});
+
+/** The terminal area started or stopped filling the window: stopping ends the drawer's stand over the whole window, which needs it. */
+export function areaFullScreen(on: boolean): void {
+  areaFull = on;
+  if (!on) drawer.endFull();
+}
 // The active tab's history, in that drawer (history/view.ts): one view, pointed at whichever session the pane shows.
 export const history = new HistoryView({
   getHistory: (id, known, generation, copy) => window.claudeUi.getHistory(id, known, generation, copy),
@@ -42,6 +55,7 @@ export const history = new HistoryView({
     const ui = store.get().historyUi;
     store.set({ historyUi: { ...ui, docked: !ui.docked } });
   },
+  fullScreenButton: drawer.fullScreenButton(),
 });
 // A press on the scrim or its rail icon gives the pane back to the live terminal, with the keys, or, standing for a cold tab, back to the pane's sentence; the Editor taking the drawer only closes the history, standing or not, keeping its place and the keys for itself.
 // Listed on the drawer's rail while the tab on show has requests to show.

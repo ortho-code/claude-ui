@@ -265,6 +265,13 @@ function render(): void {
     entry.viewTold = now;
     entry.panel.viewChanged?.();
   }
+  // Last, so a panel that answers by asking for the layout back (`PanelHost.setFullScreen`) asks once this render is done.
+  for (const [key, entry] of mounted) {
+    const on = key === fullScreen;
+    if (on === entry.fullScreenTold) continue;
+    entry.fullScreenTold = on;
+    entry.panel.fullScreenChanged?.(on);
+  }
 }
 
 /** Every panel the tree holds: the entries that can run and are not hidden, by key, with what they are mounted as. */
@@ -432,5 +439,9 @@ const mounting: MountContext = {
   entry: (key) => mounted.get(key),
   queueRender,
   toggleFullScreen: (key) => setFullScreen(fullScreen === key ? null : key),
+  setFullScreen: (key, on) => {
+    const next = on ? key : fullScreen === key ? null : fullScreen;
+    if (next !== fullScreen) setFullScreen(next);
+  },
   bringIntoView,
 };
