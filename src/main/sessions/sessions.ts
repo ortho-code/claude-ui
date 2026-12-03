@@ -134,9 +134,20 @@ export async function listSessions(): Promise<SessionSummary[]> {
     }),
   );
   forgetCopiesBut(new Set(copies.keys()));
+  markSiblings(summaries);
 
-  // Sibling grouping: sessions sharing a conversationId are one family.
-  // No direction is derived — fork direction is not reliably recoverable from transcript data (see the plan) — so a multi-file family is marked as SIBLINGS.
+  // Drop cache entries for files that no longer exist (bounded memory; readdir is authoritative).
+  const present = new Set(files);
+  for (const cachedPath of summaryCache.keys()) if (!present.has(cachedPath)) summaryCache.delete(cachedPath);
+
+  return summaries.sort((a, b) => b.lastActivity.localeCompare(a.lastActivity));
+}
+
+/**
+ * Sibling grouping: sessions sharing a conversationId are one family.
+ * No direction is derived — fork direction is not reliably recoverable from transcript data (see the plan) — so a multi-file family is marked as SIBLINGS.
+ */
+function markSiblings(summaries: readonly SessionSummary[]): void {
   // Summaries are cached objects, so reset before re-deriving: a family that shrank must lose its stale marks.
   for (const s of summaries) {
     s.isSibling = false;
@@ -183,12 +194,6 @@ export async function listSessions(): Promise<SessionSummary[]> {
       s.siblingIds = family.filter((other) => other.id !== s.id).map((other) => other.id);
     }
   }
-
-  // Drop cache entries for files that no longer exist (bounded memory; readdir is authoritative).
-  const present = new Set(files);
-  for (const cachedPath of summaryCache.keys()) if (!present.has(cachedPath)) summaryCache.delete(cachedPath);
-
-  return summaries.sort((a, b) => b.lastActivity.localeCompare(a.lastActivity));
 }
 
 // Whether a worktree of this name already exists for the repo (claude puts them at <repo>/.claude/worktrees/<name>), so the app can refuse to "create" a duplicate.
