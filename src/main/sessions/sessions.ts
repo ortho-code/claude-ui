@@ -6,6 +6,7 @@ import type { SessionSummary } from '../../shared/types';
 import { errorText, fsFailure, log, logOnce } from '../logs/log';
 import { listedCheckouts, workOf, type ListingPass, type Worked } from './checkouts';
 import { isDirectory, resolveRepo } from './repo';
+import { keepReads, storedReads } from './stored-reads';
 import { copyOf, forgetCopiesBut, supersededCopies } from './superseded-copies';
 import { summarizeFile, type SummaryRead } from './summary';
 import { isFile } from './touched';
@@ -51,11 +52,28 @@ async function summarizeCached(file: string, pass: ListingPass): Promise<Summari
   }
 }
 
+/** Whether a listing since the last hand-over to `keepReads` read a transcript or dropped one gone. */
+let readsChanged = false;
+
+/**
+ * What a transcript says, from an earlier run's read while the file is unchanged (stored-reads.ts), else read now and kept.
+ * A copy either way: the listing writes where the session sits in git into the summary it is given.
+ */
+async function readTranscript(file: string, key: string): Promise<SummaryRead | null> {
+  const reads = await storedReads();
+  const stored = reads.get(file);
+  if (stored?.key === key) return structuredClone(stored.read);
+  const read = await summarizeFile(file);
+  reads.set(file, { key, read: structuredClone(read) });
+  readsChanged = true;
+  return read;
+}
+
 /** Read and summarize a file whose cache entry, `previous` when it has one, is stale, and cache the result under `key`. */
 async function summarizeUncached(file: string, key: string, previous: Summarized | null, pass: ListingPass): Promise<Summarized | null> {
   let read: SummaryRead | null;
   try {
-    read = await summarizeFile(file);
+    read = await readTranscript(file, key);
   } catch (error) {
     // Gone since the stat is a race; anything else keeps that session out of the list, or stale in it, on every listing.
     const failure = fsFailure(error);
@@ -80,16 +98,17 @@ async function summarizeUncached(file: string, key: string, previous: Summarized
   return summarized;
 }
 
-/** The per-project directories under ~/.claude/projects ([] when the root is missing). */
-async function projectDirs(): Promise<string[]> {
+/** The per-project directories under ~/.claude/projects: [] when the root is missing, null when it is there but cannot be read. */
+async function projectDirs(): Promise<string[] | null> {
   try {
     const entries = await fs.readdir(projectsDir, { withFileTypes: true });
     return entries.filter((e) => e.isDirectory()).map((e) => path.join(projectsDir, e.name));
   } catch (error) {
     // Missing is a machine with no sessions yet; unreadable is a list that stays empty with nothing on screen to say why.
     const failure = fsFailure(error);
-    if (failure) logOnce('warn', 'sessions', `cannot list ${projectsDir}: ${failure}`);
-    return [];
+    if (!failure) return [];
+    logOnce('warn', 'sessions', `cannot list ${projectsDir}: ${failure}`);
+    return null;
   }
 }
 
@@ -98,14 +117,20 @@ export async function listSessions(): Promise<SessionSummary[]> {
   const files: string[] = [];
   // The stamps of the superseded copies beside each transcript, by the transcript's path.
   const copies = new Map<string, string[]>();
-  for (const dir of await projectDirs()) {
+  const dirs = await projectDirs();
+  // The project folders that are there but could not be listed this time.
+  const unlisted = new Set<string>();
+  for (const dir of dirs ?? []) {
     let entries: string[];
     try {
       entries = await fs.readdir(dir);
     } catch (error) {
       // One folder that cannot be read costs its own sessions, never the whole list, which the window would otherwise wait for without end.
       const failure = fsFailure(error);
-      if (failure) logOnce('warn', 'sessions', `cannot list ${dir}: ${failure}`);
+      if (failure) {
+        logOnce('warn', 'sessions', `cannot list ${dir}: ${failure}`);
+        unlisted.add(dir);
+      }
       continue;
     }
     for (const name of entries) {
@@ -135,12 +160,28 @@ export async function listSessions(): Promise<SessionSummary[]> {
   );
   forgetCopiesBut(new Set(copies.keys()));
   markSiblings(summaries);
-
-  // Drop cache entries for files that no longer exist (bounded memory; readdir is authoritative).
-  const present = new Set(files);
-  for (const cachedPath of summaryCache.keys()) if (!present.has(cachedPath)) summaryCache.delete(cachedPath);
+  await forgetGone(new Set(files), dirs === null ? null : unlisted);
 
   return summaries.sort((a, b) => b.lastActivity.localeCompare(a.lastActivity));
+}
+
+/**
+ * Forget what is kept of each transcript a listing did not find (`present` is what it did), and hand the reads to keep across restarts over when they changed.
+ * Across restarts, not of a transcript in a folder the listing could not list (`unlisted`), nor of any when it could not list the projects at all (null): those are likely still there, and dropping them would have the next launch read them all again.
+ */
+async function forgetGone(present: ReadonlySet<string>, unlisted: ReadonlySet<string> | null): Promise<void> {
+  // Memory stays bounded, and readdir is authoritative for what is listed now.
+  for (const cachedPath of summaryCache.keys()) if (!present.has(cachedPath)) summaryCache.delete(cachedPath);
+  const reads = await storedReads();
+  for (const storedPath of unlisted ? reads.keys() : []) {
+    if (present.has(storedPath) || unlisted!.has(path.dirname(storedPath))) continue;
+    reads.delete(storedPath);
+    readsChanged = true;
+  }
+  if (readsChanged) {
+    readsChanged = false;
+    keepReads(reads);
+  }
 }
 
 /**
@@ -212,7 +253,7 @@ export async function worktreeExists(repoRoot: string, name: string): Promise<bo
 export async function findTranscript(id: string): Promise<string | null> {
   if (!/^[\w-]+$/.test(id)) return null;
   for (const file of summaryCache.keys()) if (path.basename(file, '.jsonl') === id) return file;
-  for (const dir of await projectDirs()) {
+  for (const dir of (await projectDirs()) ?? []) {
     const file = path.join(dir, `${id}.jsonl`);
     try {
       await fs.access(file);
@@ -229,7 +270,7 @@ export async function findTranscript(id: string): Promise<string | null> {
  * This is the only place the app mutates the Claude session store.
  */
 export async function trashSessions(ids: string[]): Promise<void> {
-  for (const dir of await projectDirs()) {
+  for (const dir of (await projectDirs()) ?? []) {
     for (const id of ids) {
       await trashIfExists(path.join(dir, `${id}.jsonl`));
       await trashIfExists(path.join(dir, id));

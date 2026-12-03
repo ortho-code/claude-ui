@@ -1,4 +1,5 @@
 import { app } from 'electron';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { PANEL_TYPES_FOLDER } from '../shared/panels';
 
@@ -26,6 +27,12 @@ export const configDir = app.getPath('userData');
  * On macOS it follows the app's name rather than `userData`, so the pin does not move it.
  */
 export const logsDir = app.getPath('logs');
+
+/**
+ * What the app keeps only to start faster, and rebuilds when it is gone: `$XDG_CACHE_HOME/claude-ui`, else `~/.cache/claude-ui`, on Linux, and `~/Library/Caches/claude-ui` on macOS.
+ * Electron has no name for the platform's cache folder, so it is the platform's own rule here.
+ */
+export const cacheDir = path.join(process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Caches') : process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'claude-ui');
 
 /** One file per session, written by the hook script and watched by the app. */
 export const statusDir = path.join(configDir, 'status');

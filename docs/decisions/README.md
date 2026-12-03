@@ -314,3 +314,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0306](0306-what-a-session-touches-is-a-link-of-a-kind-outside-the-app.md) | 2026-12-03 | What a session touches is a link, of a kind outside the app | [Links](../architecture/sessions.md#links) |
 | [0307](0307-the-drawer-fills-the-window-as-a-panel-does.md) | 2026-12-03 | The drawer fills the window, as a panel does | [Full screen](../architecture/panels.md#full-screen) |
 | [0308](0308-opening-a-session-shows-its-project-and-leaves-the-list.md) | 2026-12-03 | Opening a session shows its project and leaves the list where it is | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |
+| [0309](0309-what-each-transcript-says-is-kept-across-restarts.md) | 2026-12-03 | What each transcript says is kept across restarts | [Reading sessions](../architecture/sessions.md#reading-sessions) |

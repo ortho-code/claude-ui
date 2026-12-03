@@ -61,6 +61,7 @@ The app offers ways of working and prescribes none.
 - A panel type you were sent runs as you, so read it before you add it; anything a panel does beyond running its script, such as opening a link or starting a session, is something you press.
 - The log records what the app did, not your prompts or conversations, apart from the last few lines a session printed when it failed to start.
 - The usage record notes when sessions were finished, set aside or kept, and what marked a session as needing you, as moments, session ids, types and counts, and stays on this machine.
+- What the app read from each transcript is kept in its cache folder, so a launch need not read again a transcript that did not change; it is rebuilt from the transcripts, and deleting it loses nothing ([decided 2026-12-03](decisions/0309-what-each-transcript-says-is-kept-across-restarts.md)).
 
 ## Failures show
 

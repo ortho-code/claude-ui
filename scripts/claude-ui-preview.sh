@@ -34,5 +34,6 @@ if [[ -d "$DEFAULT_CONFIG_HOME/git" ]]; then
 fi
 
 # gh keeps its login under the config home too, and without it every repository's pull requests fail to load.
-launch_app "$checkout" "$STATE/app.log" XDG_CONFIG_HOME="$PREVIEW_HOME" GH_CONFIG_DIR="${GH_CONFIG_DIR:-$DEFAULT_CONFIG_HOME/gh}"
+# A cache of its own as well: the app keeps what it read of the sessions there for one build, and a preview sharing yours would leave each of you to read them all again after the other.
+launch_app "$checkout" "$STATE/app.log" XDG_CONFIG_HOME="$PREVIEW_HOME" XDG_CACHE_HOME="$STATE/cache-home" GH_CONFIG_DIR="${GH_CONFIG_DIR:-$DEFAULT_CONFIG_HOME/gh}"
 wait_for_window "$LAUNCHED_PID" "$PREVIEW_HOME/claude-ui/logs"

@@ -8,21 +8,10 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   ...(await import('./sessions-home')).logStub,
 }));
 vi.mock('node:os', async () => (await import('./sessions-home')).osStub);
-// The real reader, with each file it is asked to read written down.
-const { summarized } = vi.hoisted(() => ({ summarized: [] as string[] }));
-vi.mock('../../../../src/main/sessions/summary', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../../../src/main/sessions/summary')>();
-  return {
-    ...real,
-    summarizeFile: (file: string) => {
-      summarized.push(file);
-      return real.summarizeFile(file);
-    },
-  };
-});
+vi.mock('../../../../src/main/sessions/summary', async (importOriginal) => (await import('./sessions-home')).countingSummary(importOriginal));
 
 import { findTranscript, listSessions } from '../../../../src/main/sessions/sessions';
-import { jsonl, logged, projectsDir, testHome } from './sessions-home';
+import { jsonl, logged, projectsDir, summarized, testHome } from './sessions-home';
 
 beforeAll(async () => {
   const dir = path.join(projectsDir, '-tmp-proj');

@@ -45,6 +45,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   Show in list, or a click on the tab on show while you type in it, still finds the row.
 - A session started in another project than the one on show, a fork or a worktree session included, and an older copy read from one, shows that project, where it switched the list to All.
 - The window opens at once rather than after every session has been read, which took most of a minute with hundreds of sessions; the session list and the terminal area say "Reading sessions…" until the read lands.
+- A restart reads again only the sessions that changed since the last run, rather than all of them; the first start after an update may read them all again.
 
 ### Fixed
 

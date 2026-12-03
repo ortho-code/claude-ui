@@ -7,8 +7,12 @@ Each `.jsonl` is one session transcript with one JSON event per line.
 For each file `summary.ts` streams the lines to pull the working directory and the first prompt without loading the whole file, and takes last activity from the newest message's time, or the file's mtime when no message has one.
 The renderer groups the results by working directory.
 
+**A transcript is read again only when it changed**, by its mtime and size: while the app runs, a summary is kept per file in memory, and across restarts what the transcript says is kept in the cache folder (`stored-reads.ts`, [decided 2026-12-03](../decisions/0309-what-each-transcript-says-is-kept-across-restarts.md)).
+What the disk and git say of a session, its repository, worktree, checkouts and whether its folders are there, is asked again at each launch rather than kept.
+A transcript a listing does not find is dropped from them, except in a project folder it could not list.
+The kept reads belong to one build of the code the main process runs (`src/main`, `src/preload`, `src/shared`, `src/kinds` as built), named by a hash of all of it, so the first launch after an update that changes any of it reads every transcript, which takes most of a minute with hundreds (about 900 transcripts, 4.3 GB, took 45 s on 2026-12-03, nearly all of it parsing).
+
 **The window does not wait for the first read.**
-A summary is kept per file while its mtime and size stay the same, so a later listing re-reads only what changed, but the first one parses every transcript, and with hundreds it takes most of a minute (about 900 transcripts, 4.3 GB, took 45 s on 2026-12-03, nearly all of it parsing).
 Main opens the window without listing; only a `meta.json` from before session ids, which a one-time upgrade rewrites, is listed first.
 A listing asked while a file's read is under way shares that read, so one a disk change asks during start-up's listing parses no transcript a second time.
 Until start-up's read lands, the session list and the terminal area say "Reading sessions…" rather than that there are none, and the switcher gives All no count (`AppState.sessionsRead`).
