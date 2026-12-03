@@ -19,7 +19,7 @@ import { switchWorkspaceTerminal } from './panels/types/claude/terminals';
 import { restoreOpenTabs } from './panels/types/claude/restore';
 import { claudeWatch } from './panels/types/claude/watch';
 import { sessionsWatch } from './panels/types/sessions/watch';
-import { fullRead } from './panels/types/sessions/read';
+import { fullRead, orderForListing } from './panels/types/sessions/read';
 import { forgetDeletedGroupFolds, restoreListScroll } from './panels/types/sessions/stored-view';
 import { claudeAnswers } from './panels/types/claude/asks';
 import { sessionsAnswers } from './panels/types/sessions/asks';
@@ -38,10 +38,13 @@ import { askPlatform } from './ui/platform';
 
 // A disk change fired: re-read sessions; the store tells the list and the tabs only when the structure actually changed (a new/removed session, a rename, or a new branch becoming the tip).
 // Statuses and pins arrive on their own channels, so we don't refetch them here.
+// A project the listing brings for the first time gets its place in the project order in the same change, so it can be moved at once.
 // As of when it asked: changes close together send reads that can land out of order, and the listing asked first must not land over one asked after it.
 async function refreshFromDisk(): Promise<void> {
   const readAt = store.stamp();
-  store.set({ sessions: await window.claudeUi.listSessions() }, { readAt });
+  const sessions = await window.claudeUi.listSessions();
+  const projectOrder = await orderForListing(sessions);
+  store.set({ sessions, ...(projectOrder ? { projectOrder } : {}) }, { readAt });
 }
 
 // --- Wiring ---

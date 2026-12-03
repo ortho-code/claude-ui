@@ -1,5 +1,6 @@
 import { fromMarkup } from '../../../ui/dom';
 import { store, type StoredView } from '../../../state/app';
+import type { SessionSummary } from '../../../../shared/types';
 import './read.css';
 
 /**
@@ -9,6 +10,21 @@ import './read.css';
 
 /** The loading bar, built here and placed by the sidebar (index.ts) above the list. */
 export const loadingEl = fromMarkup(`<div id="loading"></div>`);
+
+/** The projects a listing holds, in its order, which is recency: the order a project order is seeded in. */
+function listedRoots(sessions: readonly SessionSummary[]): string[] {
+  return [...new Set(sessions.map((s) => s.repoRoot))];
+}
+
+/**
+ * The project order once every project in `sessions` has a place, put in front, or undefined when each already had one.
+ * Main is asked only when a project is new to the order in the store, so a listing that brings none costs no read of what main keeps.
+ */
+export async function orderForListing(sessions: readonly SessionSummary[]): Promise<string[] | undefined> {
+  const known = new Set(store.get().projectOrder);
+  const roots = listedRoots(sessions);
+  return roots.some((root) => !known.has(root)) ? window.claudeUi.seedProjectOrder(roots) : undefined;
+}
 
 function setLoading(on: boolean): void {
   loadingEl.classList.toggle('active', on);
@@ -48,7 +64,7 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
     // Seed from the RAW list (finished included — the transcript still exists), so a project whose sessions are all finished still holds a slot.
     // Writes only when a root is genuinely new, so the common case costs one read.
     // Recency order is what seeds the very first run.
-    const projectOrder = await window.claudeUi.seedProjectOrder([...new Set(sessions.map((s) => s.repoRoot))]);
+    const projectOrder = await window.claudeUi.seedProjectOrder(listedRoots(sessions));
     store.batch(() => {
       store.set(
         {

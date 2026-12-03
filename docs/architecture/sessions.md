@@ -154,9 +154,8 @@ One whose sessions are all finished stays in the session list and the switcher, 
 Deleting its sessions is what takes it away ([decided 2026-10-15](../decisions/0072-a-project-is-listed-while-it-has-sessions.md)), and the project on show then falls back to All.
 A filter leaves it out, as it leaves out any project with no match, and the finished view lists it with its sessions.
 
-A project gets its place in the project order, in front, at the next full read of the sessions (at launch, or after a session is deleted), and keeps it, since no write takes a place away (`seedProjectOrder`).
+A project gets its place in the project order, in front, with the first listing of the sessions that holds it, at launch or while the app runs, and keeps it, since no write takes a place away (`seedProjectOrder`).
 So the order holds projects the unfiltered list does not show, those whose sessions are being deleted or deleted, and roots a session no longer resolves to, and a move from a project's options steps over them: it passes the next project on screen and leaves the rest in their slots (`movedProject`, [decided 2026-10-14](../decisions/0067-a-project-move-passes-the-next-project-on-screen.md)).
-A project that turns up while the app runs is drawn last, with no place until the next full read, so until then it offers no move, and the project above it no move down.
 
 Writes are serialized through one queue and land via a temp file renamed over the target, with the previous good copy kept as a backup, so a crash mid-write can't leave the file half-written.
 Reads are tolerant by design: unknown or malformed entries are dropped rather than trusted, and older field names are still understood, so an older `meta.json` upgrades in place without a migration step.

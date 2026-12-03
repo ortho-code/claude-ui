@@ -432,8 +432,7 @@ export function projectMoveItems(repoRoot: string): MenuItem[] {
   if (state.activeProject !== null) return [];
   // Not while filtering either: where it would land among the projects the filter hides is arbitrary, so moves wait until the filter is cleared.
   if (isFiltering(state)) return [];
-  // The projects the list has drawn that have a place in the order.
-  // One that turned up since the last full read has none until that read gives it one, and is drawn last meanwhile wherever it is moved, so it offers no move, and the project above it no move down.
+  // The projects the list has drawn that have a place in the order: one the listing has just brought is drawn before the order that gives it a place arrives, and offers no move until then.
   const shown = renderedSections.projects.filter((root) => state.projectOrder.includes(root));
   return orderMoveItems(shown.indexOf(repoRoot), shown.length, (move) => moveProjectBy(repoRoot, move, shown));
 }

@@ -53,6 +53,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - In a narrow Explorer over more than one checkout, Collapse all and the jump to a checkout stay on the line of the two menus, and wrap together where they do not fit, where the jump used to drop to a line of its own.
 - A checkout's row in the Explorer keeps its branch mark whole beside a question set on its own, where the question's mark covered it once the name left the branch no room, and its marks sit level with its name.
   In a wide Explorer that question follows the branch, where it sat out in the middle of the row.
+- A project whose first session starts while the app runs goes to the top of the list and offers Move down and Move to bottom at once, where it offered no moves until the app was started again or a session was deleted.
 
 ## 0.5.0 — 2026-11-30
 
