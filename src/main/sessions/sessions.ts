@@ -9,6 +9,8 @@ import { isDirectory, resolveRepo } from './repo';
 import { keepReads, storedReads } from './stored-reads';
 import { copyOf, forgetCopiesBut, supersededCopies } from './superseded-copies';
 import { summarizeFile, type SummaryRead } from './summary';
+import { recordsSignature } from './plugin-records';
+import type { HandedRecord } from '../../shared/plugins/contract';
 import { isFile } from './touched';
 
 const projectsDir = path.join(os.homedir(), '.claude', 'projects');
@@ -16,9 +18,12 @@ const projectsDir = path.join(os.homedir(), '.claude', 'projects');
 /** A summary as the listing caches it: the session, and the checkouts it changed files in, which its work folder is chosen from. */
 interface Summarized extends Worked {
   summary: SessionSummary;
+  /** The records each plugin asks for (`SummaryRead.records`): main's alone, never sent to the window. */
+  records: Record<string, HandedRecord[]>;
 }
 
 // Per-file summary cache keyed by mtime+size, so a disk change only re-reads the files that actually changed instead of all of them every time.
+// The plugins' record filters are part of the key, so a plugin added or changed reads each transcript once more for what it asks.
 // In-memory only — a restart rebuilds it.
 const summaryCache = new Map<string, { key: string; summarized: Summarized | null }>();
 
@@ -37,7 +42,7 @@ async function summarizeCached(file: string, pass: ListingPass): Promise<Summari
   } catch {
     return null;
   }
-  const key = `${stat.mtimeMs}:${stat.size}`;
+  const key = `${stat.mtimeMs}:${stat.size}:${recordsSignature()}`;
   const cached = summaryCache.get(file);
   if (cached?.key === key) return cached.summarized;
   const underWay = reading.get(file);
@@ -102,7 +107,7 @@ async function summarizeUncached(file: string, key: string, previous: Summarized
   }
   let summarized: Summarized | null = null;
   if (read) {
-    const { summary, leftWorktreePath, movedOut } = read;
+    const { summary, leftWorktreePath, movedOut, records } = read;
     const repo = await resolveRepo(summary.cwd);
     summary.repoRoot = repo.repoRoot;
     summary.worktree = repo.worktree;
@@ -112,7 +117,7 @@ async function summarizeUncached(file: string, key: string, previous: Summarized
     summary.movedOutOfWorktree = summary.leftWorktree !== '' && movedOut;
     // The folder of the worktree its mark names, by the path it was entered at for one it left.
     const marked = summary.worktree ? summary.cwd : summary.leftWorktree ? leftWorktreePath : '';
-    summarized = { summary, ...(repo.isRepo ? await workOf(read, repo.repoRoot, marked, pass) : { checkouts: [], work: '', own: '', alone: '' }) };
+    summarized = { summary, records, ...(repo.isRepo ? await workOf(read, repo.repoRoot, marked, pass) : { checkouts: [], work: '', own: '', alone: '' }) };
   }
   summaryCache.set(file, { key, summarized });
   return summarized;
@@ -255,6 +260,16 @@ function markSiblings(summaries: readonly SessionSummary[]): void {
       s.siblingIds = family.filter((other) => other.id !== s.id).map((other) => other.id);
     }
   }
+}
+
+/**
+ * Each listed session's records for each plugin, by session id, as the last listing read them.
+ * The cache holds the transcripts that listing found and no other, so a session gone from disk is gone from here too.
+ */
+export function listedRecords(): Map<string, Record<string, HandedRecord[]>> {
+  const bySession = new Map<string, Record<string, HandedRecord[]>>();
+  for (const { summarized } of summaryCache.values()) if (summarized) bySession.set(summarized.summary.id, summarized.records);
+  return bySession;
 }
 
 // Whether a worktree of this name already exists for the repo (claude puts them at <repo>/.claude/worktrees/<name>), so the app can refuse to "create" a duplicate.

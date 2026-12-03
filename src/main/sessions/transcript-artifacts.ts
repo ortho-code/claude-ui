@@ -1,4 +1,5 @@
 import type { SessionArtifact } from '../../shared/types';
+import { toolCalls, toolResults } from './tool-calls';
 
 /** The name of Claude Code's tool that publishes, reads and lists artifacts. */
 const ARTIFACT_TOOL = 'Artifact';
@@ -24,17 +25,14 @@ export class TranscriptArtifacts {
 
   /** An assistant record: the calls in it that publish a page. */
   called(event: Record<string, unknown>): void {
-    for (const part of contentOf(event)) {
-      const { type, id, name, input } = part as { type?: unknown; id?: unknown; name?: unknown; input?: unknown };
-      if (type === 'tool_use' && name === ARTIFACT_TOOL && typeof id === 'string' && publishes(input)) this.pending.add(id);
-    }
+    for (const { id, name, input } of toolCalls(event)) if (name === ARTIFACT_TOOL && id !== '' && publishes(input)) this.pending.add(id);
   }
 
   /** A user record: a publish it answers, when it answers that one call alone and without an error. */
   answered(event: Record<string, unknown>): void {
-    const results = contentOf(event).filter((part) => (part as { type?: unknown } | null)?.type === 'tool_result') as { tool_use_id?: unknown; is_error?: unknown }[];
-    const answers = results.filter((result) => typeof result.tool_use_id === 'string' && this.pending.delete(result.tool_use_id));
-    if (answers.length === 0 || results.length !== 1 || results[0]!.is_error === true) return;
+    const results = toolResults(event);
+    const answers = results.filter((result) => result.id !== '' && this.pending.delete(result.id));
+    if (answers.length === 0 || results.length !== 1 || results[0]!.error) return;
     const published = event.toolUseResult as { url?: unknown; path?: unknown; title?: unknown; seq?: unknown } | null | undefined;
     if (typeof published?.url !== 'string' || typeof published.path !== 'string') return;
     // Moved to the end, so the map runs from the artifact published least recently to the one published last.
@@ -61,9 +59,4 @@ function publishes(input: unknown): boolean {
   if (typeof input !== 'object' || input === null) return false;
   const { action, asset, type_url: typeUrl } = input as { action?: unknown; asset?: unknown; type_url?: unknown };
   return (action === undefined || action === 'publish') && asset !== true && typeUrl === undefined;
-}
-
-function contentOf(event: Record<string, unknown>): unknown[] {
-  const content = (event.message as { content?: unknown } | undefined)?.content;
-  return Array.isArray(content) ? content : [];
 }

@@ -1,0 +1,46 @@
+import { promises as fs } from 'node:fs';
+import * as path from 'node:path';
+import { pluginLinksDir } from '../paths';
+import { writeFileAtomic } from '../files/atomic';
+import { inTurn } from '../files/queue';
+import { fsFailure, log } from '../logs/log';
+import { emptyLinks, LINKS_VERSION, type LinksFile } from './delivery';
+
+/**
+ * Each plugin's last good links, a file per plugin in the app's data folder, written by the app alone.
+ * Read tolerantly: a file that does not parse, or is of another version, reads as empty, and the plugin's next run is handed every session and makes it again, since nothing in it is anything but that plugin's output.
+ */
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const fileOf = (plugin: string): string => path.join(pluginLinksDir, `${plugin}.json`);
+
+/** A plugin's stored links; empty for one that has none yet, or whose file cannot be read. */
+export async function readLinks(plugin: string): Promise<LinksFile> {
+  const file = fileOf(plugin);
+  let text: string;
+  try {
+    text = await fs.readFile(file, 'utf8');
+  } catch (error) {
+    const failure = fsFailure(error);
+    if (failure) log('warn', 'plugin', `${file} unreadable: ${failure}`);
+    return emptyLinks();
+  }
+  try {
+    const json: unknown = JSON.parse(text);
+    if (isObject(json) && json.version === LINKS_VERSION && typeof json.revision === 'string' && isObject(json.delivered) && isObject(json.sessions)) return json as unknown as LinksFile;
+  } catch {
+    // Said below, as a file of another shape is.
+  }
+  log('warn', 'plugin', `${file} is not a links file this build reads; ${plugin}'s next run makes it again`);
+  return emptyLinks();
+}
+
+/** Write a plugin's links whole, one write at a time per file. */
+export function writeLinks(plugin: string, links: LinksFile): Promise<void> {
+  const file = fileOf(plugin);
+  return inTurn(file, async () => {
+    await fs.mkdir(pluginLinksDir, { recursive: true });
+    await writeFileAtomic(file, `${JSON.stringify(links)}\n`);
+  });
+}

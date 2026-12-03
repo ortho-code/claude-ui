@@ -3,7 +3,8 @@
 import './paths';
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import { existsSync } from 'node:fs';
-import { findTranscript, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
+import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
+import { pluginsListed, startPlugins } from './plugins/runs';
 import { readHistory } from './sessions/transcript';
 import { readCopy } from './sessions/superseded-copies';
 import { closeTerminals, liveTerminals, registerTerminalIpc, shellFolders, terminateAll } from './pty/terminal';
@@ -97,7 +98,12 @@ function installAppMenu(): void {
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
 }
 
-ipcMain.handle('sessions:list', async () => withPrLinks(await listSessions(), await getPrLinks()));
+ipcMain.handle('sessions:list', async () => {
+  const sessions = await listSessions();
+  // The plugins that read records hear of each listing, which is when main has read what changed.
+  pluginsListed(listedRecords());
+  return withPrLinks(sessions, await getPrLinks());
+});
 ipcMain.handle('history:get', async (_event, id: string, known: number, generation: number, copy?: unknown): Promise<HistorySlice> => {
   const file = await findTranscript(id);
   // No transcript yet is a session nothing has been sent in: an empty history, not an error.
@@ -170,6 +176,8 @@ void app.whenReady().then(async () => {
   registerFolders();
   registerPrStatus();
   registerPrFind();
+  // No plugin is loaded yet: the app's kinds of link are still its own.
+  startPlugins([]);
   // Before the window, so the answer is in hand by the time anyone can reach the maximize button.
   learnMaximizeInset();
   await createWindow();

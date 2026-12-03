@@ -25,11 +25,11 @@ export type RunArea = 'panel' | 'plugin';
 type OwnStop = 'timeout' | 'truncated' | 'quit';
 
 /** The files a run is given, by what each is called in the log and in its name. */
-type RunFileKind = 'control' | 'sessions';
+type RunFileKind = 'control' | 'sessions' | 'records';
 
 export interface RunSpec {
   area: RunArea;
-  /** Names it in the log: a panel's entry id. */
+  /** Names it in the log: a panel's entry id, a plugin's name. */
   name: string;
   file: string;
   args: string[];
@@ -41,8 +41,9 @@ export interface RunSpec {
   /**
    * Files made for this run alone, each named to it in its variable, in this order, and removed at its end.
    * A `control` file is read back first, and its first bytes reach the end event.
+   * One that cannot be made is left out and the run goes ahead, unless it is `required`, when the run does not start and its end says why.
    */
-  files: readonly { kind: RunFileKind; variable: string; content: string }[];
+  files: readonly { kind: RunFileKind; variable: string; content: string; required?: boolean }[];
   capBytes: number;
   timeoutMs: number;
 }
@@ -223,13 +224,20 @@ function forward(current: Run): void {
 
 /**
  * Start a run with its files and its environment.
- * Null when the spawn refused before there was a process, such as a value Node will not put in an environment: its files are gone, and `on.end` has heard it as a run that could not start, rather than nothing and a busy mark for good.
+ * Null when it could not start, a required file missing or the spawn refusing before there was a process, such as a value Node will not put in an environment: its files are gone, and `on.end` has heard it as a run that could not start, rather than nothing and a busy mark for good.
  */
 export function startRun<R extends string>(spec: RunSpec, on: RunHandlers<R>): ScriptRun<R> | null {
   const files: Run['files'] = [];
   const env = { ...spec.env };
-  for (const { kind, variable, content } of spec.files) {
+  for (const { kind, variable, content, required } of spec.files) {
     const file = makeRunFile(spec, kind, content);
+    if (file === null && required === true) {
+      for (const made of files) dropRunFile(spec, made.file, made.kind);
+      const message = `its ${kind} file could not be made`;
+      log('warn', spec.area, `${spec.name} not run: ${message}`);
+      on.end({ kind: 'exit', code: null, signal: null, error: message });
+      return null;
+    }
     if (file === null) continue;
     files.push({ kind, file });
     env[variable] = file;

@@ -1,0 +1,133 @@
+import { describe, it, expect } from 'vitest';
+import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
+
+const AT = 'plugins/pages/plugin.json: ';
+
+const KIND = { id: 'page', icon: 'file', one: 'page', many: 'pages', how: 'published here', menu: 'Pages' };
+const sound = (links: Record<string, unknown> = {}, rest: Record<string, unknown> = {}): Record<string, unknown> => ({
+  version: 1,
+  title: 'Pages',
+  links: { kinds: [KIND], records: [{ tool: 'Artifact', results: true }], run: 'links.js', ...links },
+  ...rest,
+});
+const check = (json: unknown, taken: string[] = ['pr', 'artifact']): ReturnType<typeof checkPluginManifest> => checkPluginManifest('pages', '/plugins/pages', json, new Set(taken));
+const problems = (json: unknown, taken?: string[]): string[] => check(json, taken).problems;
+
+describe('checkPluginManifest', () => {
+  it('reads a sound manifest, each left-out field at its default', () => {
+    expect(check(sound())).toEqual({
+      name: 'pages',
+      dir: '/plugins/pages',
+      manifest: {
+        name: 'pages',
+        title: 'Pages',
+        links: {
+          kinds: [{ ...KIND, has: null, pill: null, inTooltip: false, settles: null }],
+          records: [{ tool: 'Artifact', results: true }],
+          run: 'links.js',
+          interval: null,
+        },
+      },
+      problems: [],
+      notes: [],
+    });
+  });
+
+  it('reads a plugin that adds no links as one with nothing to run', () => {
+    expect(check({ version: 1, title: 'Later' }).manifest).toEqual({ name: 'pages', title: 'Later', links: null });
+  });
+
+  it('refuses a folder whose name could not be a plugin’s', () => {
+    expect(checkPluginManifest('Pages!', '/x', sound(), new Set()).problems).toEqual(['plugins/Pages! is not read: a plugin is named after its folder, and the name has to be lowercase letters, digits, dashes and underscores.']);
+  });
+
+  it('refuses what is not a JSON object', () => {
+    expect(problems([])).toEqual([`${AT}it is not a JSON object.`]);
+  });
+
+  it('names a version missing or one this build does not read', () => {
+    expect(problems(sound({}, { version: undefined }))).toEqual([`${AT}version is missing (this build reads 1).`]);
+    expect(problems(sound({}, { version: 2 }))).toEqual([`${AT}version 2 is not one this build reads (it reads 1).`]);
+  });
+
+  it('names a title missing, of another type, or blank', () => {
+    expect(problems(sound({}, { title: undefined }))).toEqual([`${AT}title is missing.`]);
+    expect(problems(sound({}, { title: 3 }))).toEqual([`${AT}title is not a string.`]);
+    expect(problems(sound({}, { title: ' ' }))).toEqual([`${AT}title is empty.`]);
+  });
+
+  it('names links that are not an object, and kinds missing or empty', () => {
+    expect(problems(sound({}, { links: [] }))).toEqual([`${AT}links is not an object.`]);
+    expect(problems(sound({ kinds: undefined }))).toEqual([`${AT}links.kinds is missing.`]);
+    expect(problems(sound({ kinds: [] }))).toEqual([`${AT}links.kinds is empty: a plugin that adds links adds at least one kind.`]);
+  });
+
+  it('names a kind id that could not be a query value, and one there is already, in the app, another plugin or this one', () => {
+    expect(problems(sound({ kinds: [{ ...KIND, id: 'Page' }] }))).toEqual([`${AT}links.kinds[0].id Page is not lowercase letters, digits, dashes and underscores, starting with a letter or digit.`]);
+    expect(problems(sound({ kinds: [{ ...KIND, id: 'artifact' }] }))).toEqual([`${AT}links.kinds[0].id artifact is a kind of link there is already; call it something else.`]);
+    expect(problems(sound({ kinds: [KIND, KIND] }))).toEqual([`${AT}links.kinds[1].id page is a kind of link there is already; call it something else.`]);
+  });
+
+  it('names each word a kind is drawn by that is missing', () => {
+    expect(problems(sound({ kinds: [{ ...KIND, one: undefined, menu: undefined }] }))).toEqual([`${AT}links.kinds[0].one is missing.`, `${AT}links.kinds[0].menu is missing.`]);
+  });
+
+  it('draws a kind whose icon this build lacks with the list icon, and says so without refusing it', () => {
+    const checked = check(sound({ kinds: [{ ...KIND, icon: 'rocket' }] }));
+    expect(checked.manifest?.links?.kinds[0]?.icon).toBe('list');
+    expect(checked.notes).toEqual([expect.stringMatching(/^plugins\/pages\/plugin\.json: links\.kinds\[0\]\.icon "rocket" is not an icon this build has \(it has: .*\); the list icon is used\.$/)]);
+  });
+
+  it('reads a pill as words and a tooltip, and names one without both', () => {
+    expect(check(sound({ kinds: [{ ...KIND, has: 'has a page', pill: { words: 'Page', tooltip: 'Only pages' } }] })).manifest?.links?.kinds[0]?.pill).toEqual({ words: 'Page', tooltip: 'Only pages' });
+    expect(problems(sound({ kinds: [{ ...KIND, has: 'has a page', pill: { words: 'Page' } }] }))).toEqual([`${AT}links.kinds[0].pill.tooltip is missing.`]);
+  });
+
+  it('names a pill on a kind without has, since the pill writes has: for it', () => {
+    expect(problems(sound({ kinds: [{ ...KIND, pill: { words: 'Page', tooltip: 'Only pages' } }] }))).toEqual([`${AT}links.kinds[0].pill needs has, since the pill writes has:page.`]);
+  });
+
+  it('names an inTooltip that is not true or false', () => {
+    expect(problems(sound({ kinds: [{ ...KIND, inTooltip: 'yes' }] }))).toEqual([`${AT}links.kinds[0].inTooltip is not true or false.`]);
+  });
+
+  it('reads a filter of a record type and one of a tool, and names one that is neither, both, or a record asking a tool’s questions', () => {
+    expect(check(sound({ records: [{ record: 'pr-link' }, { tool: 'Bash', contains: 'gh ' }] })).manifest?.links?.records).toEqual([{ record: 'pr-link' }, { tool: 'Bash', contains: 'gh ' }]);
+    expect(problems(sound({ records: [{}] }))).toEqual([`${AT}links.records[0] names neither or both of record and tool; give one.`]);
+    expect(problems(sound({ records: [{ record: 'x', tool: 'y' }] }))).toEqual([`${AT}links.records[0] names neither or both of record and tool; give one.`]);
+    expect(problems(sound({ records: [{ record: 'x', results: true }] }))).toEqual([`${AT}links.records[0]: contains and results are for a tool.`]);
+    expect(problems(sound({ records: [{ tool: 'Bash', results: 'yes' }] }))).toEqual([`${AT}links.records[0].results is not true or false.`]);
+  });
+
+  it('reads a plugin with no records, which reads no transcript', () => {
+    expect(check(sound({ records: undefined })).manifest?.links?.records).toEqual([]);
+  });
+
+  it('names a script missing, and one outside the plugin’s folder', () => {
+    expect(problems(sound({ run: undefined }))).toEqual([`${AT}links.run is missing.`]);
+    expect(problems(sound({ run: '../other/links.js' }))).toEqual([`${AT}links.run ../other/links.js is not inside the plugin's folder; give a path relative to it.`]);
+    expect(problems(sound({ run: '/usr/bin/links' }))).toEqual([`${AT}links.run /usr/bin/links is not inside the plugin's folder; give a path relative to it.`]);
+  });
+
+  it('reads an interval of a minute to a day, in ms, and names one outside that or not a duration', () => {
+    expect(check(sound({ interval: '5m' })).manifest?.links?.interval).toBe(300_000);
+    expect(problems(sound({ interval: '30s' }))).toEqual([`${AT}links.interval 30s is shorter than the 1m it can be at the least.`]);
+    expect(problems(sound({ interval: '25h' }))).toEqual([`${AT}links.interval 25h is longer than the 24h it can be at the most.`]);
+    expect(problems(sound({ interval: 5 }))).toEqual([`${AT}links.interval 5 is not a duration like 5m or 1h.`]);
+  });
+
+  it('notes a field this build does not read, at every level, and still reads the plugin', () => {
+    const checked = check(sound({ later: 1, kinds: [{ ...KIND, colour: 'red' }], records: [{ tool: 'Bash', when: 'now' }] }, { panels: [] }));
+    expect(checked.manifest).not.toBeNull();
+    expect(checked.notes).toEqual([
+      `${AT}links.kinds[0]: colour is not a field this build reads; it is ignored.`,
+      `${AT}links.records[0]: when is not a field this build reads; it is ignored.`,
+      `${AT}links: later is not a field this build reads; it is ignored.`,
+      `${AT}panels is not a field this build reads; it is ignored.`,
+    ]);
+  });
+
+  it('reads no manifest from a plugin with any problem, so it adds nothing', () => {
+    expect(check(sound({ run: undefined })).manifest).toBeNull();
+  });
+});

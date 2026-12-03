@@ -20,14 +20,26 @@ export const SHELL_TOOL_CALL = new RegExp(`"name":"(?:${SHELL_TOOLS.join('|')})"
 /** Claude's tools that read or change one file, each with the input that names it. */
 const ONE_FILE_TOOLS = new Map([...FILE_TOOLS, ['Read', 'file_path']]);
 
-/** The tool calls in an assistant record, each by its id, its tool's name and its input. */
-function toolCalls(event: Record<string, unknown>): { id: string; name: string; input: unknown }[] {
+function contentOf(event: Record<string, unknown>): unknown[] {
   const content = (event.message as { content?: unknown } | undefined)?.content;
-  if (!Array.isArray(content)) return [];
-  return content.flatMap((part: unknown) => {
+  return Array.isArray(content) ? content : [];
+}
+
+/** The tool calls in an assistant record, each by its id, its tool's name and its input. */
+export function toolCalls(event: Record<string, unknown>): { id: string; name: string; input: unknown }[] {
+  return contentOf(event).flatMap((part: unknown) => {
     if (typeof part !== 'object' || part === null) return [];
     const { type, id, name, input } = part as { type?: unknown; id?: unknown; name?: unknown; input?: unknown };
     return type === 'tool_use' && typeof name === 'string' ? [{ id: typeof id === 'string' ? id : '', name, input }] : [];
+  });
+}
+
+/** The tool results in a user record, each by the id of the call it answers, '' where it names none, and whether it says the call failed. */
+export function toolResults(event: Record<string, unknown>): { id: string; error: boolean }[] {
+  return contentOf(event).flatMap((part: unknown) => {
+    if (typeof part !== 'object' || part === null) return [];
+    const { type, tool_use_id: id, is_error: error } = part as { type?: unknown; tool_use_id?: unknown; is_error?: unknown };
+    return type === 'tool_result' ? [{ id: typeof id === 'string' ? id : '', error: error === true }] : [];
   });
 }
 

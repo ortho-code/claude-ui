@@ -1,0 +1,203 @@
+import { durationLabel, parseDuration } from '../helpers/durations';
+import type { NextBounds } from '../helpers/control-file';
+import { fieldsOf, unknownFields } from '../helpers/fields';
+import { ICON_NAMES, isIconName, type IconName } from '../helpers/icons';
+import { escapes, isFixedPath } from '../helpers/path-check';
+import { ID_PATTERN } from '../panels';
+import {
+  FILTER_FIELDS,
+  KIND_FIELDS,
+  LINKS_FIELDS,
+  MANIFEST_FIELDS,
+  PILL_FIELDS,
+  PLUGIN_VERSION,
+  type KindManifest,
+  type LinksPart,
+  type PluginManifest,
+  type RecordFilter,
+} from './contract';
+
+/**
+ * A plugin's `plugin.json`, checked the way a panel type's manifest is: every mistake named, and nothing dropped.
+ * A plugin whose manifest is wrong adds nothing, and says why; a field this build does not read is noted rather than refused, so a manifest written for a later build still loads here, and a typo is still seen.
+ */
+
+/** How often a plugin may run on its own, its `interval` and a run's `next`: at least a minute, since every run of every plugin costs a process. */
+export const PLUGIN_INTERVAL: NextBounds = { atLeast: 60_000, atMost: 24 * 3_600_000 };
+
+/** The icon a kind whose `icon` this build does not have is drawn with. */
+const FALLBACK_ICON: IconName = 'list';
+
+/** One plugin folder, checked: the manifest when it is sound, and what to say about the folder either way. */
+export interface CheckedPlugin {
+  name: string;
+  dir: string;
+  manifest: PluginManifest | null;
+  /** What stops the plugin adding anything, one sentence each. */
+  problems: string[];
+  /** What does not. */
+  notes: string[];
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Where a check's sentences go. */
+interface Said {
+  problems: string[];
+  notes: string[];
+}
+
+/** A text field that has to be there and not blank: the value, or null with the problem said. */
+function requiredText(value: unknown, name: string, said: Said): string | null {
+  if (value === undefined) said.problems.push(`${name} is missing.`);
+  else if (typeof value !== 'string') said.problems.push(`${name} is not a string.`);
+  else if (value.trim() === '') said.problems.push(`${name} is empty.`);
+  else return value;
+  return null;
+}
+
+/** A text field that may be left out or null for none. */
+function optionalText(value: unknown, name: string, said: Said): string | null {
+  if (value === undefined || value === null) return null;
+  return requiredText(value, name, said);
+}
+
+function checkPill(value: unknown, at: string, said: Said): KindManifest['pill'] {
+  if (value === undefined || value === null) return null;
+  if (!isObject(value)) {
+    said.problems.push(`${at}.pill is not an object.`);
+    return null;
+  }
+  const field = fieldsOf(value, PILL_FIELDS);
+  const words = requiredText(field('words'), `${at}.pill.words`, said);
+  const tooltip = requiredText(field('tooltip'), `${at}.pill.tooltip`, said);
+  for (const other of unknownFields(value, PILL_FIELDS)) said.notes.push(`${at}.pill: ${other} is not a field this build reads; it is ignored.`);
+  return words !== null && tooltip !== null ? { words, tooltip } : null;
+}
+
+/** One kind, its id checked against the ids already taken, by the app or by a plugin read before it, and by the kinds before it in this one. */
+function checkKind(raw: unknown, at: string, taken: ReadonlySet<string>, said: Said): KindManifest | null {
+  if (!isObject(raw)) {
+    said.problems.push(`${at} is not an object.`);
+    return null;
+  }
+  const before = said.problems.length;
+  const field = fieldsOf(raw, KIND_FIELDS);
+  const id = requiredText(field('id'), `${at}.id`, said);
+  if (id !== null && !ID_PATTERN.test(id)) said.problems.push(`${at}.id ${id} is not lowercase letters, digits, dashes and underscores, starting with a letter or digit.`);
+  else if (id !== null && taken.has(id)) said.problems.push(`${at}.id ${id} is a kind of link there is already; call it something else.`);
+  const rawIcon = field('icon');
+  let icon = FALLBACK_ICON;
+  if (isIconName(rawIcon)) icon = rawIcon;
+  else said.notes.push(`${at}.icon ${JSON.stringify(rawIcon)} is not an icon this build has (it has: ${ICON_NAMES.join(', ')}); the ${FALLBACK_ICON} icon is used.`);
+  const one = requiredText(field('one'), `${at}.one`, said);
+  const many = requiredText(field('many'), `${at}.many`, said);
+  const how = requiredText(field('how'), `${at}.how`, said);
+  const menu = requiredText(field('menu'), `${at}.menu`, said);
+  const has = optionalText(field('has'), `${at}.has`, said);
+  const pill = checkPill(field('pill'), at, said);
+  if (pill !== null && has === null && id !== null) said.problems.push(`${at}.pill needs has, since the pill writes has:${id}.`);
+  const inTooltip = field('inTooltip') ?? false;
+  if (typeof inTooltip !== 'boolean') said.problems.push(`${at}.inTooltip is not true or false.`);
+  const settles = optionalText(field('settles'), `${at}.settles`, said);
+  for (const other of unknownFields(raw, KIND_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
+  if (said.problems.length > before || id === null || one === null || many === null || how === null || menu === null) return null;
+  return { id, icon, one, many, how, menu, has, pill, inTooltip: inTooltip === true, settles };
+}
+
+function checkFilter(raw: unknown, at: string, said: Said): RecordFilter | null {
+  if (!isObject(raw)) {
+    said.problems.push(`${at} is not an object.`);
+    return null;
+  }
+  const field = fieldsOf(raw, FILTER_FIELDS);
+  for (const other of unknownFields(raw, FILTER_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
+  const record = field('record');
+  const tool = field('tool');
+  if ((record === undefined) === (tool === undefined)) {
+    said.problems.push(`${at} names neither or both of record and tool; give one.`);
+    return null;
+  }
+  if (record !== undefined) {
+    if (field('contains') !== undefined || field('results') !== undefined) said.problems.push(`${at}: contains and results are for a tool.`);
+    const type = requiredText(record, `${at}.record`, said);
+    return type === null ? null : { record: type };
+  }
+  const name = requiredText(tool, `${at}.tool`, said);
+  const contains = optionalText(field('contains'), `${at}.contains`, said);
+  const results = field('results') ?? false;
+  if (typeof results !== 'boolean') said.problems.push(`${at}.results is not true or false.`);
+  if (name === null) return null;
+  return { tool: name, ...(contains === null ? {} : { contains }), ...(results === true ? { results: true } : {}) };
+}
+
+/** A list field that has to be an array: its entries, each checked by `check` under `at[index]`. */
+function checkList<T>(raw: unknown, at: string, said: Said, check: (entry: unknown, at: string) => T | null): T[] {
+  if (!Array.isArray(raw)) {
+    said.problems.push(raw === undefined ? `${at} is missing.` : `${at} is not an array.`);
+    return [];
+  }
+  return raw.map((entry: unknown, index) => check(entry, `${at}[${index}]`)).filter((checked): checked is T => checked !== null);
+}
+
+function checkRun(raw: unknown, said: Said): string | null {
+  const run = requiredText(raw, 'links.run', said);
+  // Inside the folder, so a plugin is whole when its folder is copied and nobody's script is reached through somebody else's plugin.
+  if (run !== null && (isFixedPath(run) || escapes(run))) {
+    said.problems.push(`links.run ${run} is not inside the plugin's folder; give a path relative to it.`);
+    return null;
+  }
+  return run;
+}
+
+function checkInterval(raw: unknown, said: Said): number | null {
+  if (raw === undefined || raw === null) return null;
+  const ms = typeof raw === 'string' ? parseDuration(raw) : null;
+  if (typeof raw !== 'string' || ms === null) said.problems.push(`links.interval ${JSON.stringify(raw)} is not a duration like 5m or 1h.`);
+  else if (ms < PLUGIN_INTERVAL.atLeast) said.problems.push(`links.interval ${raw} is shorter than the ${durationLabel(PLUGIN_INTERVAL.atLeast)} it can be at the least.`);
+  else if (ms > PLUGIN_INTERVAL.atMost) said.problems.push(`links.interval ${raw} is longer than the ${durationLabel(PLUGIN_INTERVAL.atMost)} it can be at the most.`);
+  else return ms;
+  return null;
+}
+
+function checkLinks(raw: unknown, taken: ReadonlySet<string>, said: Said): LinksPart | null {
+  if (raw === undefined) return null;
+  if (!isObject(raw)) {
+    said.problems.push('links is not an object.');
+    return null;
+  }
+  const field = fieldsOf(raw, LINKS_FIELDS);
+  const ids = new Set(taken);
+  const kinds = checkList(field('kinds'), 'links.kinds', said, (entry, at) => {
+    const kind = checkKind(entry, at, ids, said);
+    if (kind) ids.add(kind.id);
+    return kind;
+  });
+  if (Array.isArray(field('kinds')) && (field('kinds') as unknown[]).length === 0) said.problems.push('links.kinds is empty: a plugin that adds links adds at least one kind.');
+  const records = field('records') === undefined ? [] : checkList(field('records'), 'links.records', said, (entry, at) => checkFilter(entry, at, said));
+  const run = checkRun(field('run'), said);
+  const interval = checkInterval(field('interval'), said);
+  for (const other of unknownFields(raw, LINKS_FIELDS)) said.notes.push(`links: ${other} is not a field this build reads; it is ignored.`);
+  return run === null ? null : { kinds, records, run, interval };
+}
+
+/**
+ * One plugin folder's manifest, checked; `taken` holds the ids of the kinds of link there are already, the app's and those of the plugins read before this one.
+ * Pure, and tested per rule.
+ */
+export function checkPluginManifest(name: string, dir: string, json: unknown, taken: ReadonlySet<string>): CheckedPlugin {
+  const at = `plugins/${name}/plugin.json`;
+  const said: Said = { problems: [], notes: [] };
+  const named = (lines: string[]): string[] => lines.map((line) => `${at}: ${line}`);
+  if (!ID_PATTERN.test(name)) return { name, dir, manifest: null, problems: [`plugins/${name} is not read: a plugin is named after its folder, and the name has to be lowercase letters, digits, dashes and underscores.`], notes: [] };
+  if (!isObject(json)) return { name, dir, manifest: null, problems: named(['it is not a JSON object.']), notes: [] };
+  const field = fieldsOf(json, MANIFEST_FIELDS);
+  const version = field('version');
+  if (version === undefined) said.problems.push(`version is missing (this build reads ${PLUGIN_VERSION}).`);
+  else if (version !== PLUGIN_VERSION) said.problems.push(`version ${JSON.stringify(version)} is not one this build reads (it reads ${PLUGIN_VERSION}).`);
+  const title = requiredText(field('title'), 'title', said);
+  const links = checkLinks(field('links'), taken, said);
+  for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
+  const sound = said.problems.length === 0 && title !== null;
+  return { name, dir, manifest: sound ? { name, title, links } : null, problems: named(said.problems), notes: named(said.notes) };
+}

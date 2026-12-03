@@ -53,6 +53,14 @@ export const statusSettingsFile = path.join(configDir, 'claude-settings.json');
 export const panelDataDir = path.join(configDir, 'panel-data');
 
 /**
+ * Each plugin's last good links, a file per plugin named after it, with what each session was last handed: written by the app alone, so a plugin's output cannot damage the app's own data, and read at launch so the links show before the first run ends.
+ */
+export const pluginLinksDir = path.join(configDir, 'plugin-links');
+
+/** A folder per plugin, named after it, for whatever the plugin keeps between runs: the app makes it, names it to the run, and never writes into it. */
+export const pluginDataDir = path.join(configDir, 'plugin-data');
+
+/**
  * The folder for everything a person may EDIT or SHARE — the settings, the layout file and the scripts it points at — and nothing else.
  * One folder apart from `meta.json` and the status files, which are the app's own and never meant for an editor, so "copy this folder" hands a colleague exactly the customisation and none of the machine state.
  * The app creates it, reads it and watches it, and writes only its own `.local.json` files in it (app-files.ts), never a file a person writes.

@@ -4,7 +4,9 @@ import * as readline from 'node:readline';
 import { createReadStream } from 'node:fs';
 import type { SessionSummary } from '../../shared/types';
 import { callsTool, changedFiles, FILE_TOOL_CALL, SHELL_TOOL_CALL } from './tool-calls';
+import type { HandedRecord } from '../../shared/plugins/contract';
 import { ARTIFACT_CALL, TranscriptArtifacts } from './transcript-artifacts';
+import { PluginRecords } from './plugin-records';
 import { TranscriptPrs } from './transcript-prs';
 import { promptOf } from './transcript';
 import { WorktreeTrail } from './worktree-trail';
@@ -20,6 +22,8 @@ export interface SummaryRead {
   changes: FileChange[];
   /** Where in the transcript the session last entered or left a worktree, by `worktree-state`; -1 for never. */
   movedAt: number;
+  /** The records each plugin asks for, by the plugin's name; a plugin with none is left out. */
+  records: Record<string, HandedRecord[]>;
 }
 
 /** A file claude changed: where in the transcript, by line, and when, as its record says. */
@@ -47,6 +51,7 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
   let lastMsgTs = '';
   const prs = new TranscriptPrs();
   const artifacts = new TranscriptArtifacts();
+  const plugins = new PluginRecords();
 
   const rl = readline.createInterface({ input: createReadStream(file), crlfDelay: Infinity });
   try {
@@ -83,9 +88,10 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
       const maybePost = isAssistant && line.includes('gh ') && SHELL_TOOL_CALL.test(line);
       const maybePublish = isAssistant && line.includes(ARTIFACT_CALL);
       const maybePublished = isUser && artifacts.awaited(line);
+      const maybePluginRecord = plugins.wants(line, isUser, isAssistant);
       // Read before the lines below are skipped unparsed, as a user record mostly is.
       if (isUser) trail.userRecord();
-      if (!isTitle && !maybeBoundary && !maybeWorktree && !maybePrLink && !maybeExitCall && !maybeChange && !maybePost && !maybePublish && !maybePublished && !heads.awaiting && cwd && firstMessage && conversationId) continue;
+      if (!isTitle && !maybeBoundary && !maybeWorktree && !maybePrLink && !maybeExitCall && !maybeChange && !maybePost && !maybePublish && !maybePublished && !maybePluginRecord && !heads.awaiting && cwd && firstMessage && conversationId) continue;
 
       let event: Record<string, unknown>;
       try {
@@ -113,6 +119,7 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
       if (maybePost && event.type === 'assistant') prs.posted(event);
       if (maybePublish && event.type === 'assistant') artifacts.called(event);
       if (maybePublished && event.type === 'user') artifacts.answered(event);
+      if (maybePluginRecord) plugins.record(event);
 
       heads.record(event);
     }
@@ -129,7 +136,7 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
   const resolvedCwd = trail.cwd || cwd || decodeProjectDir(path.basename(path.dirname(file)));
   const lastActivity = lastMsgTs || stat.mtime.toISOString();
   const summary = summaryFrom({ id, conversationId, cwd: resolvedCwd, title, firstMessage, model, lastActivity, prs: prs.all, artifacts: artifacts.all, prCreates: prs.prCreates, postedNodes: prs.postedNodes, postedNumbers: prs.postedNumbers, postCompactHeads: heads.all });
-  return { summary, leftWorktreePath: trail.left, movedOut: trail.movedOut, changes: changes.newestFirst, movedAt: trail.movedAt };
+  return { summary, leftWorktreePath: trail.left, movedOut: trail.movedOut, changes: changes.newestFirst, movedAt: trail.movedAt, records: plugins.all };
 }
 
 /** The first user or assistant message after each real compaction boundary, a structured `system` record of subtype `compact_boundary`. */

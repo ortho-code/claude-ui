@@ -1,0 +1,241 @@
+import { mkdirSync } from 'node:fs';
+import * as path from 'node:path';
+import { configRoot, pluginDataDir } from '../paths';
+import { inheritedEnv, shellCommand } from '../pty/shell';
+import { log } from '../logs/log';
+import { runsClosed, startRun, type RunEnd, type RunSpec } from '../runs/runs';
+import { setRecordFilters } from '../sessions/plugin-records';
+import { readControl } from '../../shared/helpers/control-file';
+import { PANEL_CONTROL_VARIABLE } from '../../shared/panels';
+import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, type LinksPart, type PluginManifest } from '../../shared/plugins/contract';
+import { PLUGIN_INTERVAL } from '../../shared/plugins/manifest';
+import { afterRun, deliveryFor, type Delivery, type LinksFile, type ListedRecords } from './delivery';
+import { readLinks, writeLinks } from './links-store';
+import { checkLinksOutput } from './output';
+
+/**
+ * Runs each plugin's script when it has something to hear: once it is started, when the records it reads change, on its interval, and when its last run said when.
+ * Main runs them, since main holds the records and knows when they change; the window draws what they printed.
+ * A run that fails keeps the plugin's last links, and the same sessions are handed again next time.
+ */
+
+/** A plugin that adds links, its manifest checked, and what it is now, so a changed plugin is handed every session again. */
+export interface LoadedPlugin {
+  name: string;
+  dir: string;
+  manifest: PluginManifest & { links: LinksPart };
+  revision: string;
+}
+
+/** At most this many plugin runs at once, whatever triggers them. */
+const MAX_AT_ONCE = 2;
+/** A run still going after this is stopped, and its plugin keeps its last links. */
+const PLUGIN_TIMEOUT_MS = 60_000;
+/** Output beyond this stops the run: a plugin prints links, not a log. */
+const PLUGIN_OUTPUT_CAP = 1024 * 1024;
+
+/** `$0` for the shell: names the process in any error the shell itself prints. */
+const ARG0 = 'claude-ui-plugin';
+/** As a panel that parses what it prints runs: the script's stdout and stderr on pipes of their own, so nothing an rc file prints lands in front of its output (panels.ts). */
+const APART = 'exec 1>&3 2>&4 3>&- 4>&-; exec "$1"';
+
+interface PluginState {
+  plugin: LoadedPlugin;
+  stored: Promise<LinksFile>;
+  running: boolean;
+  queued: boolean;
+  /** What asked for the run waiting: a change of records only, or something that runs it whatever changed. */
+  forced: boolean;
+  timer: NodeJS.Timeout | null;
+}
+
+const states = new Map<string, PluginState>();
+const waiting: PluginState[] = [];
+let active = 0;
+/** The plugins with a run going, by name: a plugin started again while its last run goes on waits for that run to end. */
+const runningNames = new Set<string>();
+/** The records of the last listing, or null before the first. */
+let listed: ListedRecords | null = null;
+
+const readsRecords = (plugin: LoadedPlugin): boolean => plugin.manifest.links.records.length > 0;
+
+/** The plugins there are, from now on; each runs once now, or once the first listing is in when none is yet, since before it no session is known. */
+export function startPlugins(plugins: readonly LoadedPlugin[]): void {
+  for (const state of states.values()) if (state.timer) clearTimeout(state.timer);
+  states.clear();
+  waiting.length = 0;
+  setRecordFilters(new Map(plugins.filter(readsRecords).map((plugin) => [plugin.name, plugin.manifest.links.records])));
+  for (const plugin of plugins) {
+    const state: PluginState = { plugin, stored: readLinks(plugin.name), running: false, queued: false, forced: false, timer: null };
+    states.set(plugin.name, state);
+    want(state, true);
+  }
+}
+
+/** A listing is in: each plugin that reads records hears of it, and runs if what it reads changed; one whose start waited for it runs now. */
+export function pluginsListed(records: ListedRecords): void {
+  listed = records;
+  for (const state of states.values()) if (readsRecords(state.plugin) || state.forced) want(state, false);
+}
+
+/** Ask for a run of a plugin: at once if there is room, else once one ends; asked again while it runs, it runs again after. */
+function want(state: PluginState, forced: boolean): void {
+  state.forced ||= forced;
+  if (state.queued) return;
+  state.queued = true;
+  if (!state.running) waiting.push(state);
+  pump();
+}
+
+function pump(): void {
+  let at = 0;
+  while (active < MAX_AT_ONCE && at < waiting.length && !runsClosed()) {
+    const state = waiting[at]!;
+    const { name } = state.plugin;
+    if (states.get(name) !== state) {
+      waiting.splice(at, 1);
+      continue;
+    }
+    if (runningNames.has(name)) {
+      at++;
+      continue;
+    }
+    waiting.splice(at, 1);
+    start(state);
+  }
+}
+
+function start(state: PluginState): void {
+  const { name } = state.plugin;
+  active++;
+  runningNames.add(name);
+  state.running = true;
+  state.queued = false;
+  // Before the first listing no session is known, and a run handed none would read as every session having none of its links: the run waits for the listing, still forced.
+  if (listed === null) {
+    state.forced = true;
+    finished(state);
+    return;
+  }
+  const forced = state.forced;
+  state.forced = false;
+  void runOnce(state, forced).finally(() => finished(state));
+}
+
+function finished(state: PluginState): void {
+  active--;
+  runningNames.delete(state.plugin.name);
+  state.running = false;
+  if (state.queued && states.get(state.plugin.name) === state) waiting.push(state);
+  pump();
+}
+
+/** One run of a plugin, when it has something to be handed: what it prints kept, its next run set. */
+async function runOnce(state: PluginState, forced: boolean): Promise<void> {
+  const { plugin } = state;
+  const stored = await state.stored;
+  const records = listed;
+  const delivery = deliveryFor(plugin.name, readsRecords(plugin), plugin.revision, stored, records, forced);
+  if (delivery === null) return;
+  const { end, output, truncated } = await spawnPlugin(plugin, delivery);
+  // A plugin switched off, or changed, while its run went on is no longer this one: what the run printed is not kept, nor its next run set.
+  if (states.get(plugin.name) !== state) return;
+  const control = readControl(end.control, PLUGIN_INTERVAL);
+  for (const note of control.notes) log('info', 'plugin', `${plugin.name}: ${note}`);
+  schedule(state, control.next);
+  if (!wentWell(end, truncated)) return;
+  const checked = checkLinksOutput(output, plugin.manifest.links.kinds.map((kind) => kind.id));
+  if ('problem' in checked) {
+    log('warn', 'plugin', `${plugin.name} printed links this build cannot keep, so it keeps its last: ${checked.problem}`);
+    return;
+  }
+  const { next, unknown } = afterRun(stored, delivery, checked.sessions, plugin.revision, readsRecords(plugin), records);
+  if (unknown.length > 0) log('info', 'plugin', `${plugin.name} printed links for ${unknown.length} session(s) the app does not list; they are left out`);
+  state.stored = writeLinks(plugin.name, next).then(
+    () => next,
+    (error: unknown) => {
+      log('warn', 'plugin', `${plugin.name}'s links could not be kept: ${error instanceof Error ? error.message : String(error)}`);
+      return stored;
+    },
+  );
+  await state.stored;
+}
+
+/**
+ * Whether what a run printed may be kept: it exited by itself, cleanly, and nothing it printed was cut.
+ * Output cut at the cap is no list even where the process had already exited, so its end reads as an exit rather than as stopped.
+ */
+export function wentWell(end: RunEnd<never>, truncated: boolean): boolean {
+  return end.kind === 'exit' && end.code === 0 && end.error === undefined && !truncated;
+}
+
+/** Its next run: in what its control file said, else its interval, else none until its records change. */
+function schedule(state: PluginState, next: number | 'off' | null): void {
+  if (state.timer) clearTimeout(state.timer);
+  state.timer = null;
+  const ms = next === 'off' ? null : (next ?? state.plugin.manifest.links.interval);
+  if (ms !== null) state.timer = setTimeout(() => want(state, true), ms);
+}
+
+/** The run for a plugin's script: a JavaScript file on the app's own Node, so no Node need be installed; anything else through the login shell, as a panel type's script. */
+export function pluginSpec(plugin: LoadedPlugin, records: string): RunSpec {
+  const script = path.join(plugin.dir, plugin.manifest.links.run);
+  const data = path.join(pluginDataDir, plugin.name);
+  const env = inheritedEnv();
+  delete env.COLORTERM;
+  Object.assign(env, { NO_COLOR: '1', TERM: 'dumb', [PLUGIN_DATA_VARIABLE]: data, CLAUDE_UI_CONFIG_ROOT: configRoot });
+  const onNode = /\.m?js$/.test(script);
+  if (onNode) env.ELECTRON_RUN_AS_NODE = '1';
+  const shell = shellCommand(APART, [script], ARG0);
+  return {
+    area: 'plugin',
+    name: plugin.name,
+    file: onNode ? process.execPath : shell.file,
+    args: onNode ? [script] : shell.args,
+    // Its own data folder: a bundled plugin's folder can sit inside the app's archive, which is no folder to run in.
+    cwd: data,
+    env,
+    stdio: onNode ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
+    pipes: onNode
+      ? [
+          [1, 'output'],
+          [2, 'stderr'],
+        ]
+      : [
+          [3, 'output'],
+          [4, 'stderr'],
+        ],
+    files: [
+      { kind: 'control', variable: PANEL_CONTROL_VARIABLE, content: '' },
+      // Required: a run without it would be stored as having been handed sessions it never saw.
+      { kind: 'records', variable: PLUGIN_RECORDS_VARIABLE, content: records, required: true },
+    ],
+    capBytes: PLUGIN_OUTPUT_CAP,
+    timeoutMs: PLUGIN_TIMEOUT_MS,
+  };
+}
+
+/** Run a plugin's script once, handed `delivery`, and collect what it printed on stdout. */
+function spawnPlugin(plugin: LoadedPlugin, delivery: Delivery): Promise<{ end: RunEnd<never>; output: string; truncated: boolean }> {
+  return new Promise((resolve) => {
+    try {
+      mkdirSync(path.join(pluginDataDir, plugin.name), { recursive: true });
+    } catch (error) {
+      const message = `its data folder could not be made: ${error instanceof Error ? error.message : String(error)}`;
+      log('warn', 'plugin', `${plugin.name} not run: ${message}`);
+      resolve({ end: { kind: 'exit', code: null, signal: null, error: message }, output: '', truncated: false });
+      return;
+    }
+    let output = '';
+    let truncated = false;
+    startRun<never>(pluginSpec(plugin, JSON.stringify(delivery.file)), {
+      output: (kind, text) => {
+        if (kind === 'output') output += text;
+      },
+      truncated: () => {
+        truncated = true;
+      },
+      end: (end) => resolve({ end, output, truncated }),
+    });
+  });
+}
