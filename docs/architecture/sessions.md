@@ -114,6 +114,17 @@ Approved is GitHub's review decision and, where `approvals` in the settings name
 The repository's own number is not asked of GitHub.
 An open PR with no review decision stays the accent even with its checks passed, since GitHub's schema describes the decision only as "the current status of this pull request with respect to code review", and says nothing of what a missing one means.
 
+### Links
+
+**What a session touches is a link, and each kind of link is code of its own outside the app's** ([decided 2026-12-03](../decisions/0306-what-a-session-touches-is-a-link-of-a-kind-outside-the-app.md)): a PR and an artifact are two kinds of one shape (`Link`, `src/shared/links/link.ts`), a kind, a key that tells two apart across sessions, a label, what a list says of it, whether it reads quieter there, where a press on it goes, the session's role on it and what is known of it now, settled or not.
+A link is read, never stored: each kind reads its links from what the app holds, a PR from the session's `prs` and what GitHub last said, an artifact from its `artifacts`, so what GitHub says next shows without the session being listed again.
+Each kind is a folder in `src/kinds/` (`github/`, `artifacts/`): `kind.ts`, which main and the main window read, gives its `has:` value, its query fields, its free words and whether Ready to finish asks its links to be settled (`LinkKind`); `window.ts` gives how the window reads and draws them (`LinkReading`): its mark's look and words, its menu item, its pill, its colouring, its dots, and why a section reading its state cannot answer.
+The start-ups give them (`registerAppKinds` in `src/main/main.ts`; in `renderer.ts`, `src/kinds/in-window.ts`, its first import after `base.css`, so before the filters build their pills), and the app's own code reads them only through the two registries (`linkKinds`, `linkReadings`), never a kind's folder: fallow's layers let only the start-ups import one ([§ Processes](processes.md#processes)).
+So the row's marks, their lists, the menu's items, the row's tooltip, the pills, `has:`, `is:ready-to-finish`, the free words and a section's `hides` are one implementation for every kind: a mark per kind counting its links, in the order the start-up gives the kinds, `pr` before `artifact`; a press lists them, each opening where it opens, the Editor with the browser at its end for an artifact, the browser for a PR; the menu holds the same list under "PRs (n)" and "Artifacts (n)".
+`has:` and `is:ready-to-finish` read a session's links without what a list says of each, its dates and approvals, which only a drawn list needs, and once per session for each evaluation (`QueryFacts.links`); `pr:`, `pr.state:` and a PR's free words read the session's PRs and what the GitHub kind gives a query of them (`QueryFacts.kindFacts`).
+Ready to finish asks every link of a kind that settles, which today is the PR: an artifact neither makes a session ready to finish nor holds one back.
+What GitHub says of a PR is still asked, compared and marked by the app's own code above (§ Reading sessions), as is the artifact's reading in main; those move to the kinds' folders when a kind can be added from outside the app.
+
 ### Superseded copies
 
 **A session whose transcript replaced an older copy of it says so on its row** ([decided 2026-11-24](../decisions/0253-a-superseded-copy-is-marked-on-its-row.md)).

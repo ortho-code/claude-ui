@@ -311,3 +311,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0303](0303-everything-holds-every-session.md) | 2026-12-02 | Everything holds every session, and the unfinished ones are Unfinished | [Recent](../architecture/session-list.md#recent) |
 | [0304](0304-the-view-shows-on-demand-beside-the-list.md) | 2026-12-02 | The view shows on demand, beside the list | [Recent](../architecture/session-list.md#recent) |
 | [0305](0305-a-question-pick-leaves-a-checkouts-own-question.md) | 2026-12-02 | A question pick leaves a checkout's own question | [The `explorer` type](../architecture/panels.md#the-explorer-type) |
+| [0306](0306-what-a-session-touches-is-a-link-of-a-kind-outside-the-app.md) | 2026-12-03 | What a session touches is a link, of a kind outside the app | [Links](../architecture/sessions.md#links) |
