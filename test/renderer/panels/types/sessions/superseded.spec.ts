@@ -1,6 +1,7 @@
 import type { Exchange } from '../../../../../src/shared/types';
-import { session, onFinished } from '../../../support/fixture';
+import { PROJECT, session, onFinished } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
+import { OTHER, withLayout } from '../../layout/layout';
 import { row, tab, tabs } from '../../../support/window';
 
 // A session with an older copy of its transcript, one another copy replaced, carries a mark on its row saying what that copy holds that the session's history lacks, until Claude Code's cleanup deletes it (docs/architecture/sessions.md § Superseded copies).
@@ -35,6 +36,31 @@ test("a press on the mark reads the copy in the session's history, without start
   await expect(page.locator('.history .exchange-request-text')).toHaveText(['Request then']);
   await expect(page.locator('.history-copies .pill[aria-pressed="true"]')).toHaveText(/^Older copy/);
   expect(await app.calls('startTerminal')).toEqual([]);
+});
+
+test("a press on the mark on a panel's row, with another project on show, shows the session's project and its tab", async ({ app, page }) => {
+  const elsewhere = session({ id: '00000000-0000-4000-8000-0000000000e3', title: 'Elsewhere', cwd: OTHER, repoRoot: OTHER });
+  await app.boot({
+    ...withLayout({
+      version: 2,
+      root: {
+        id: 'window',
+        columns: [
+          { id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions' }] },
+          { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] },
+          { id: 'right', size: '360px', panels: [{ id: 'all', type: 'session-view', options: { show: 'everything' } }] },
+        ],
+      },
+    }),
+    sessions: [split, elsewhere],
+    projectOrder: [PROJECT, OTHER],
+    activeProject: OTHER,
+    history: { [split.id]: [] },
+    copies: { [`${split.id}:${COPY.stamp}`]: { exchanges: [], notInCurrent: [] } },
+  });
+  await page.locator('.session-view .session', { hasText: split.title }).locator('.superseded-mark').click();
+  await expect(tab(page, split.title)).toHaveClass(/\bactive\b/);
+  await expect(page.locator('#switcher-name')).toHaveText('demo');
 });
 
 test('in the finished view the mark only says what the copy holds, and a press on it opens nothing, as a press on the row does not', async ({ app, page }) => {

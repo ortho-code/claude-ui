@@ -113,7 +113,7 @@ test('a project left with no sessions falls back to All with the list at its top
   await expect.poll(() => scrolled(page)).toBe(0);
 });
 
-test('a new session in another project drops the list to All, at its top', async ({ app, page }) => {
+test('a new session in another project shows that project, the list at its top', async ({ app, page }) => {
   await app.boot({ ...twoProjects, activeProject: OTHER, pickFolder: PROJECT });
   await expect(rows(page)).toHaveCount(others.length);
   await scrollTo(page, 400);
@@ -121,10 +121,19 @@ test('a new session in another project drops the list to All, at its top', async
   await page.locator('#new-session-caret').click();
   await menuItem(page, 'In another folder…').click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
-  await expect(page.locator('#switcher-name')).toHaveText('All');
+  await expect(page.locator('#switcher-name')).toHaveText('demo');
   // And main keeps it, as it keeps a choice made in the switcher.
-  expect(await app.calls('setActiveProject')).toEqual([[null]]);
+  expect(await app.calls('setActiveProject')).toEqual([[PROJECT]]);
   await expect.poll(() => scrolled(page)).toBe(0);
+});
+
+test('a new session in another project with All on show stays in All', async ({ app, page }) => {
+  await app.boot({ ...twoProjects, activeProject: null, pickFolder: PROJECT });
+  await page.locator('#new-session-caret').click();
+  await menuItem(page, 'In another folder…').click();
+  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
+  await expect(page.locator('#switcher-name')).toHaveText('All');
+  expect(await app.calls('setActiveProject')).toEqual([]);
 });
 
 test('where the list was scrolled to is saved', async ({ app, page }) => {

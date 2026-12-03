@@ -5,7 +5,6 @@ import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessi
 import { newSession } from '../../../dialogs/new-session';
 import { store } from '../../../state/app';
 import { carryOver, moveSessionToGroup } from '../../../state/groups';
-import { setProjectOnShow } from '../../../state/project';
 import { projName, sessionById, tabOnShow, tabWith } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';
@@ -60,28 +59,21 @@ async function openSession(session: SessionSummary, launch: Pick<TabLaunch, 'pro
  * Reading a copy needs no claude, so a session with no tab gets one that is not started, as one restored at launch is, and one whose folder is gone is read all the same.
  */
 function openOlderCopy(session: SessionSummary, stamp: string): void {
-  ensureProjectVisible(session.repoRoot);
+  showProjectOf(session.repoRoot);
   const token = tabWith(session.id)?.token ?? buildTab(session);
   activateTab(token, false);
   persistOpenTabs();
   showOlderCopy(stamp);
 }
 
-// Land where a new tab will be visible: stay in its own project, else drop the scope to All.
-// Only the scope: the new tab, which its caller creates next, is the one that comes on show.
-function ensureProjectVisible(repoRoot: string): void {
-  const { activeProject } = store.get();
-  if (activeProject !== null && repoRoot !== activeProject) setProjectOnShow(null);
-}
-
 /**
- * What every new session does once it is made — a fresh one, a worktree one and a fork alike: filed in its group, when it has one; the scope widened so its tab will be on show; and its tab, which brings its row.
+ * What every new session does once it is made — a fresh one, a worktree one and a fork alike: filed in its group, when it has one; its project on show (`showProjectOf`); and its tab.
  * Filed BEFORE the tab exists, so the row's first paint is already inside the group.
  * An ordinary membership write: the id is the session's real one, so there is nothing to correct afterwards.
  */
 async function startNew(session: SessionSummary, groupId: string | undefined, launch: TabLaunch): Promise<void> {
   if (groupId) await moveSessionToGroup(session, groupId);
-  ensureProjectVisible(session.repoRoot);
+  showProjectOf(session.repoRoot);
   await createTab(session, launch);
 }
 
