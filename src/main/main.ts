@@ -11,7 +11,8 @@ import { KILL_GRACE_MS, untilGone } from './pty/shell';
 import { sweepLeftovers } from './pty/leftovers';
 import { registerConfig } from './config/config';
 import { registerFolders } from './window/folders';
-import { closePanels, liveRuns, registerPanelsIpc, stopAllPanels } from './panels/panels';
+import { registerPanelsIpc, stopAllPanels } from './panels/panels';
+import { closeRuns, liveRuns } from './runs/runs';
 import { forgetSessions, keepShellFolders, registerPanelData } from './panels/panel-data';
 import { logsDir } from './paths';
 import { startLog, closeLog, lastClosed } from './logs/log';
@@ -230,7 +231,7 @@ app.on('before-quit', (event) => {
   // Where each panel's shell is, read before the sweep ends them, and kept as where its next shell starts.
   const folders = keepShellFolders(shellFolders());
   closeTerminals();
-  closePanels();
+  closeRuns();
   // Until everything stopped has gone and the shells' folders are kept, and never longer than the kill grace and a moment for its SIGKILL: a fixed wait would have to be that long every time, where claude sessions alone have gone within about 1.5 s.
   // A folder write that has not landed by then costs its shells their last `cd`, and holds up nothing.
   // Then whatever the stops left behind in the app's own sessions is ended (`leftovers.ts`).

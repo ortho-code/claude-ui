@@ -291,11 +291,12 @@ describe('a run', () => {
   it('once the app is quitting, starts no run the window asks for, and tells the panel the quit stopped it; a window closed on macOS does not refuse', async () => {
     vi.resetModules();
     const fresh = await import('../../../../src/main/panels/panels');
+    const freshRuns = await import('../../../../src/main/runs/runs');
     fresh.registerPanelsIpc();
     fresh.stopAllPanels();
     expect(start({ entryId: 'after-close' }).child.options.cwd).toBe(process.cwd());
     const before = spawned.length;
-    fresh.closePanels();
+    freshRuns.closeRuns();
     const { token } = start({ entryId: 'after-quit' });
     expect(spawned).toHaveLength(before);
     expect(events(token)).toEqual([{ kind: 'stopped', reason: 'quit' }]);
@@ -307,13 +308,14 @@ describe('a run', () => {
     vi.resetModules();
     const { execFile } = await import('node:child_process');
     const fresh = await import('../../../../src/main/panels/panels');
+    const freshRuns = await import('../../../../src/main/runs/runs');
     fresh.registerPanelsIpc();
     const tree = (): Promise<unknown> => handlers.get('panel:tree')!({}, process.cwd()) as Promise<unknown>;
     vi.mocked(execFile).mockClear();
     void tree();
     expect(execFile).toHaveBeenCalled();
     vi.mocked(execFile).mockClear();
-    fresh.closePanels();
+    freshRuns.closeRuns();
     expect(await tree()).toEqual({ kind: 'failed', error: 'the app is quitting' });
     expect(execFile).not.toHaveBeenCalled();
   });

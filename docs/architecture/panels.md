@@ -264,6 +264,7 @@ The command is a positional parameter of a fixed script of the app's, never inte
 Both are handled by shape rather than by filtering text: the spawn discards the SHELL's stderr, the script's first act is `exec 2>&1` so the COMMAND's stderr joins the one pipe — which is also what puts the two streams in true arrival order — and the command is `exec`ed in the shell's place, so nothing is left to say `logout` ([decided 2026-09-23](../decisions/0013-keep-interactive-login-shell.md)).
 
 **Non-interactive, spawn and read.**
+The spawn, its files, the cap, the timeout and the stop are `src/main/runs/runs.ts`; `panels.ts` adds what is a panel's: the shell's lines, the context, the token and a re-run.
 No pty: stdout and stderr in one pipe, output capped at 1 MB and the run at 30 seconds, after which the process is stopped and the panel says so.
 A process that never exits by design — a dev server, a watcher — is not this panel type.
 Plain text is asked for with `NO_COLOR=1` and `TERM=dumb`, and escape sequences are stripped on top for the tools that do not listen, with a sequence cut at a chunk boundary held back until the next chunk completes it.
@@ -271,7 +272,7 @@ Plain text is asked for with `NO_COLOR=1` and `TERM=dumb`, and escape sequences 
 **Stopping is the group.**
 The child is spawned `detached`, so its pid is a group id, and a stop is the same SIGTERM-then-SIGKILL escalation a session gets, shared from `shell.ts`, reading whether it worked from the child's own exit.
 A re-run stops the run before it, removing the panel from the file stops it, and quitting sweeps every live run down the same path; hiding it does not.
-A quit asked for while the window is open leaves the window running while the quit waits for the sweep to land, and it can still ask for a run then, so once the app is quitting main starts none, and the panel hears it as a run the quit stopped (`closePanels`), and asks git about no working tree for a panel that watches it; a window closed on macOS sweeps without refusing, since a window opened again runs its panels afresh.
+A quit asked for while the window is open leaves the window running while the quit waits for the sweep to land, and it can still ask for a run then, so once the app is quitting main starts none, and the panel hears it as a run the quit stopped (`closeRuns`), and asks git about no working tree for a panel that watches it; a window closed on macOS sweeps without refusing, since a window opened again runs its panels afresh.
 The end of the OUTPUT (`close`) and the end of the PROCESS (`exit`) are read separately: something the command started can outlive it holding the pipe, and once the leader is gone nothing may be signalled, since its pid may already belong to somebody else.
 
 **`CLAUDE_UI` is deliberately not set.**
