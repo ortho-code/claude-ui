@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { defaultUi } from '../../../../../../src/shared/config/defaults';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
-import { group, row, switcherRollUp, tab } from '../../../../support/window';
+import { group, headings, row, switcherRollUp, tab } from '../../../../support/window';
 
 // A tab you are not looking at that turns waiting or finished says so in a toast, naming it and its project; a click on the toast takes you there (docs/architecture/status-cues.md § Status cues).
 // Never for busy, a repeat of the same state, or the tab on show.
@@ -62,8 +62,8 @@ test('a tab not on show that turns waiting or ready is toasted once, and the toa
   await expect(toasts(page).first().locator('.notif-title')).toHaveText(here.title);
 });
 
-// A toast's click goes to the session: its project, its tab and its row, since the project and the tab are not enough to see the session when its row is folded away inside a group.
-test("the toast takes you to the session's row too, unfolding the group it is filed in", async ({ app, page }) => {
+// A toast's click opens the session as every surface does: its project and its tab, the list left as it stands.
+test("the toast takes you to the session's project and tab, leaving the group it is filed in folded", async ({ app, page }) => {
   const filed = { groupState: { groups: [{ id: 'g-later', name: 'Later', repoRoot: OTHER }], groupOf: { [there.id]: 'g-later' } } };
   await app.boot({ ...fixture, ...filed, uiState: { ...defaultUi(), collapsedGroups: ['g-later'] } });
   await expect(tab(page, here.title)).toHaveClass(/\bactive\b/);
@@ -71,7 +71,7 @@ test("the toast takes you to the session's row too, unfolding the group it is fi
   expect(await app.emit('onSessionStatus', there.id, 'waiting', '', 'Notification')).toBe(1);
   await toasts(page).first().click();
   await expect(tab(page, there.title)).toHaveClass(/\bactive\b/);
-  await expect(group(page, 'Later')).not.toHaveClass(/\bcollapsed\b/);
-  await expect(row(page, there.title)).toBeVisible();
-  await expect(row(page, there.title)).toHaveClass(/\bactive-session\b/);
+  await expect(headings(page)).toHaveText(['other']);
+  await expect(group(page, 'Later')).toHaveClass(/\bcollapsed\b/);
+  await expect(row(page, there.title)).toBeHidden();
 });

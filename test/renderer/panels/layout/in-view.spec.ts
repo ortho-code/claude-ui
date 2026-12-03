@@ -5,7 +5,7 @@ import { type App, expect, test } from '../../support/harness';
 import { groupHeading, projectHeading, row, tab, tabBarGroup, tabBarProject, tabLabel } from '../../support/window';
 import { here, keptChanges, LAYOUT, OTHER, railItem, there, withLayout } from './layout';
 
-// A press that asks to see the session list brings it into view, from a folded group, from behind another panel and from another panel's full screen; following a session from a tab leaves the layout as it is.
+// A press that asks to see the session list brings it into view, from a folded group, from behind another panel and from another panel's full screen; opening a session from a tab leaves the layout and the list as they are.
 const sidebar = (page: Page): Locator => page.locator('#sidebar');
 const terminalArea = (page: Page): Locator => page.locator('#terminal-pane');
 const unfoldSidebar = (page: Page): Locator => page.getByRole('button', { name: 'Unfold sidebar' });
@@ -83,13 +83,14 @@ test("a tab's click leaves a folded sidebar folded", async ({ app, page }) => {
   expect(await keptChanges(app)).toEqual([]);
 });
 
-test("a tab's click with the sidebar folded has its row in view once the sidebar is unfolded", async ({ app, page }) => {
+test("a tab's click with the sidebar folded leaves the list where it stood once the sidebar is unfolded", async ({ app, page }) => {
   await app.boot(booted(LAYOUT, { sidebar: { folded: true } }));
   await tabLabel(page, there.title).click();
   await expect(tab(page, there.title)).toHaveClass(/\bactive\b/);
 
   await unfoldSidebar(page).click();
-  await expect(row(page, there.title)).toBeInViewport();
+  await expect(row(page, 'Filler 0')).toBeInViewport();
+  await expect(row(page, there.title)).not.toBeInViewport();
 });
 
 // A second tab in `here`'s project, so both share the tab bar's row while it is folded to the one on show.

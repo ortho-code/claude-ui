@@ -41,6 +41,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   If your layout or `settings.json` names `everything`, see [UPGRADING.md](UPGRADING.md).
 - A pick in the Explorer's question menu over the list leaves a checkout set to a question of its own from its ⋮ as it is, beside every session, where it put every checkout back on the panel's question; Follow the panel in the checkout's ⋮ puts it back.
   The menu over the list always names the panel's question, rather than Mixed.
+- A click on a tab, a toast, a sibling, a link to a session in a list panel, or Open in a panel row's menu no longer scrolls the session list to the session's row or unfolds its group, so the list stays where you left it within the project.
+  Show in list, or a click on the tab on show while you type in it, still finds the row.
 
 ### Fixed
 
@@ -54,6 +56,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A checkout's row in the Explorer keeps its branch mark whole beside a question set on its own, where the question's mark covered it once the name left the branch no room, and its marks sit level with its name.
   In a wide Explorer that question follows the branch, where it sat out in the middle of the row.
 - A project whose first session starts while the app runs goes to the top of the list and offers Move down and Move to bottom at once, where it offered no moves until the app was started again or a session was deleted.
+- A press on a session's row in a panel such as Now, and its Reopen, for a session of another project than the one on show, goes to that project and the session's tab, where it showed the session in the terminal while the list and the tab bar stayed on the other project.
 
 ## 0.5.0 — 2026-11-30
 

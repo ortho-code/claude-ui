@@ -129,10 +129,11 @@ export interface DrawerEntry {
  */
 export interface Asks {
   // Answered by the terminal area.
-  /** Go to a session, wherever it is: its project, its tab (resumed when it is not running, with `prompt` as its first when given), its row. */
+  /**
+   * Open a session, the one way a panel can: its project on show unless All is, and its tab, resumed when it is not running, with `prompt` as its first when given.
+   * It does not scroll the list to the session's row; `showInList` is the ask that does.
+   */
   openSession(id: string, prompt?: string): void;
-  /** Open a session's tab, started when it is not running, and nothing else: what a click on its row does, which moves neither the list nor the project. */
-  openTab(id: string): void;
   /** Show the older copy `stamp` of a session's transcript in its tab's history, opening the tab without starting claude when it has none. */
   openOlderCopy(id: string, stamp: string): void;
   /** Start a brand-new session in `cwd`, filed in `groupId` when given, under `id` when the caller minted one to remember it by. */
@@ -176,8 +177,6 @@ export interface Asks {
   // Answered by the session list.
   /** Select a project, or All for null, as the switcher does. */
   selectProject(repoRoot: string | null): void;
-  /** Keep the list in step with a session gone to elsewhere, such as by a tab's click: its row unfolded and scrolled to, wherever the list itself stands. */
-  followSession(id: string): void;
   /** Bring the list into view (`PanelHost.bringIntoView`) and a session's row in it, saying why in a toast when the list leaves it out: for a press that asks to see the session in the list, as Show in list does; nothing for an id the app has no session for. */
   showInList(id: string): void;
   /** Bring the list into view (`PanelHost.bringIntoView`) and a project's heading in it, unfolding it: for a press that asks to see the project in the list. */

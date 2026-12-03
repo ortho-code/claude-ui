@@ -107,7 +107,7 @@ Having no run, it is told when its pick changes without a mount (`viewChanged`),
 While what is ticked is on show the menu is unavailable, saying it shows in its own order.
 
 **What holds across it**: the pick holds in every project and in All; switching keeps bulk mode and what is ticked, the rows on show being the same, only laid out otherwise.
-A view not by project has no project or group heading, so a run is ticked from a row's Select… and a Shift+press, and collapse-all is unavailable, saying the view has no projects or groups to fold; neither it nor a press on a tab unfolds anything there, so the folds stay as they were for a view by project.
+A view not by project has no project or group heading, so a run is ticked from a row's Select… and a Shift+press, and collapse-all is unavailable, saying the view has no projects or groups to fold; neither it nor Show in list unfolds anything there, so the folds stay as they were for a view by project.
 Where every session in scope is finished and no filter is on, a flat view says so in place of its rows, as one by project says it under each such project's heading.
 
 **Pins are not floated in Recent** ([decided 2026-11-04](../decisions/0159-pins-are-not-floated-in-recent.md)), as the tab bar does not float them either ([§ Traps worth knowing](ui-conventions.md#traps-worth-knowing)).

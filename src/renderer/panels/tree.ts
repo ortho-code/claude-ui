@@ -97,7 +97,7 @@ export function initTree(treeHost: TreeHost): void {
 
 /**
  * The asks that open a session: each brings the terminal area into view first (`bringIntoView`), so the session's tab is on screen.
- * Inside a full-screen terminal area they keep it full screen, as following a session does: the session list keeps in step behind it, the way it does behind a folded sidebar.
+ * Inside a full-screen terminal area they keep it full screen.
  */
 function leavingFullScreen(asks: Asks): Asks {
   const leave = (): void => bringTypeIntoView('claude');
@@ -106,10 +106,6 @@ function leavingFullScreen(asks: Asks): Asks {
     openSession: (...args) => {
       leave();
       asks.openSession(...args);
-    },
-    openTab: (...args) => {
-      leave();
-      asks.openTab(...args);
     },
     openOlderCopy: (...args) => {
       leave();

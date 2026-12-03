@@ -62,15 +62,15 @@ test("a project's tab-bar label scrolls the sidebar to its heading and flashes i
   await expect(heading).toBeInViewport();
 });
 
-test("a tab's click shows where its session lives: its project and group unfolded, its row scrolled into view", async ({ app, page }) => {
+test("a tab's click is no jump: its project and group stay folded, so the list stays as it was", async ({ app, page }) => {
   await app.boot({ ...fixture, history: { [grouped.id]: [] }, uiState: { ...defaultUi(), collapsedProjects: [TARGET], collapsedGroups: ['g-work'] } });
   const itsRow = row(page, grouped.title);
   await expect(itsRow).toBeHidden();
 
   await tabLabel(page, grouped.title).click();
-  await expect(itsRow).toBeVisible();
-  await expect(itsRow).toBeInViewport();
-  await expect(project(page, 'target')).not.toHaveClass(/\bcollapsed\b/);
+  await expect(page.locator('#tabbar .tab.active')).toContainText(grouped.title);
+  await expect(project(page, 'target')).toHaveClass(/\bcollapsed\b/);
+  await expect(itsRow).toBeHidden();
 });
 
 test("a group's tab-bar label unfolds its project and group, scrolls to the group's heading and flashes it", async ({ app, page }) => {

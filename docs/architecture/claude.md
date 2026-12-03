@@ -228,11 +228,11 @@ It reads `/proc`, so on macOS a quit ends what its stops reach and no more.
 ### A session's menu holds everything about it
 
 A session's kebab is one menu on its row in the list, its tab and a panel's row that names it, built by one function (`sessionMenuItems`, `sessions/actions.ts`) and told which of the three opened it (`SessionSurface`); the tab bar and a list panel ask the session list for it (`sessionMenu`).
-A panel's row goes to the session from Open, project and row too, and its own actions beyond its buttons sit under the menu's header, before the session's items, so the row has one ⋮ ([decided 2026-11-08](../decisions/0188-a-panel-row-has-one-kebab.md)).
+A panel's row goes to the session from Open, its project too, and its own actions beyond its buttons sit under the menu's header, before the session's items, so the row has one ⋮ ([decided 2026-11-08](../decisions/0188-a-panel-row-has-one-kebab.md)).
 **The kebab is complete; a button is a shortcut** ([decided 2026-10-19](../decisions/0087-the-kebab-is-complete.md)).
 Every button, control dot and mark that opens something on those surfaces has its item in the menu, and so does a press on the row, on a panel's row and on a cold tab, so a session in another project can be dealt with from a panel's row, and one whose tab is all you see from the tab.
 A window check holds the rule (`kebab-complete.spec.ts`): it finds each surface's controls in the page and fails on one with no item, naming it.
-Outside the rule, by decision: a running tab's own press, which brings it on show and shows its row; its drag, which places it rather than acting on the session; its right-click, which is its menu; and its middle-click, which is its button.
+Outside the rule, by decision: a running tab's own press, which brings it on show; its drag, which places it rather than acting on the session; its right-click, which is its menu; and its middle-click, which is its button.
 The clock, which opens nothing, has its place in the menu too ([decided 2026-10-27](../decisions/0116-the-clock-has-its-place-in-the-menu.md)): Scheduled, a submenu of its tasks in the clock's own words, as lines to read rather than items to press (`clockLines`).
 
 **What the session is comes first**: a header that is not an item (`MenuItem.header`) — its title, project · group, each state it is in on a line of its own with its dot, a stop claude has not left in the words of its toast (`notLeftSentence`), its set-aside mark, last activity · model, when it was finished, worktree, the first line of its note, and why it cannot run — drawn from the helpers its row uses (`sessions/describe.ts`), since the tab and a panel's row show little of it themselves.
@@ -298,10 +298,13 @@ The caret is on every heading, and the worktree item is unavailable outside a gi
 Whether a project is a git repository is a fact about its folder, so every session the app knows there answers it (`buildProjectTree`'s `known`), not only the ones a filter shows ([decided 2026-10-20](../decisions/0089-a-git-repository-is-a-fact-about-its-folder.md)): git can file a session's folder as no repository for the rest of a run when it took too long there; a session started at the repository's root then still sits under the project, and the project's other sessions, its worktree ones among them, say the folder is a repository.
 The completeness check covers every button on the two headings, in the state its fixture sets up: the "+", its caret and the project's jump button; a press on a heading, which folds it, has no item.
 
-**A press that asks to see the list brings it into view; following a session keeps it in step** ([decided 2026-11-08](../decisions/0189-a-press-to-see-the-list-brings-it-into-view.md)).
+**Opening a session shows its project and its tab, and leaves the list where it is** ([decided 2026-12-03](../decisions/0308-opening-a-session-shows-its-project-and-leaves-the-list.md)).
+Every way to open one ends in `jumpToSession` (`claude/asks.ts`), the `openSession` ask's answer: a press on its row in the list or on a panel's row, Open and Reopen, a sibling and a link through the ask, and a toast and a tab's claude moving to a session another tab runs directly.
+It shows the session's project unless All is on show (`showProjectOf`, `claude/asks.ts`), then its tab, and never scrolls to the session's row, unfolds its group or parent, or brings the list into view; a switch to its project starts the list at its top with that project unfolded, as any switch of project does.
+
+**A press that asks to see the list brings it into view** ([decided 2026-11-08](../decisions/0189-a-press-to-see-the-list-brings-it-into-view.md)).
 Show in list, a click on the tab on show while the keyboard is in its terminal (the `showInList` ask), the tab bar's project and group names and a terminal panel's project names first bring the list into view (`PanelHost.bringIntoView`, [§ Full screen](panels.md#full-screen)): its group unfolded, the list shown in its group, another panel's full screen left; then they land where they point.
-Following a session (the `followSession` ask: a tab's click, opening a session from a panel, a toast or a sibling, and a tab's claude moving to a session another tab runs) unfolds only inside the list and never touches the layout, so a folded sidebar stays folded while you switch tabs.
-A follow made while the list is out of sight, where nothing can be scrolled, lands on its row once the list takes up room again (`following` in `sessions/reveal.ts`).
+One made while the list is out of sight, where nothing can be scrolled, lands on its row once the list takes up room again (`following` in `sessions/reveal.ts`).
 The tab's click counts only with the keyboard already in that tab's terminal, read at the press since the press takes the focus away, and never as the second press of a double-click: any other click that selects a tab gives its terminal the keyboard once it runs, which is a click's job too, and the tab on show's tooltip says "Click again to show it in the session list", where a tab whose folder is gone says why instead.
 
 ### A session whose folder is gone

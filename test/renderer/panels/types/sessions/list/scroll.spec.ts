@@ -55,6 +55,23 @@ test('a repaint keeps the scroll, and a new filter starts the list at its top', 
   await expect.poll(() => scrolled(page)).toBe(0);
 });
 
+test("a press on a row opens its session and leaves the list where it was scrolled", async ({ app, page }) => {
+  await app.boot({ ...fixture, history: { [many[20].id]: [] } });
+  await expect(rows(page)).toHaveCount(many.length);
+  const pressed = rows(page).filter({ hasText: many[20].title });
+  // The row in the middle of the list, where a reveal would have moved it up under the project's heading.
+  await page.locator('#sessions').evaluate((list, title) => {
+    const row = [...list.querySelectorAll<HTMLElement>('.session')].find((one) => one.textContent.includes(title))!;
+    list.scrollTop = row.offsetTop - list.clientHeight / 2;
+  }, many[20].title);
+  const before = await scrolled(page);
+  expect(before).toBeGreaterThan(0);
+  await expect(pressed).toBeInViewport();
+  await pressed.locator('.card-title').click();
+  await expect(page.locator('#tabbar .tab.active')).toContainText(many[20].title);
+  expect(await scrolled(page)).toBe(before);
+});
+
 test('choosing the filter that is already on is not a new filter, so a later repaint keeps the scroll', async ({ app, page }) => {
   await app.boot(fixture);
   await expect(rows(page)).toHaveCount(many.length);

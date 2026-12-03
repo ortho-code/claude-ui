@@ -21,17 +21,19 @@ import { terminalOf, type TabLaunch } from './tab-state';
  * renderer.ts hands them to the tree with the sidebar's (sessions/asks.ts), and every panel's host carries them as they are.
  */
 
-// Jump to a specific session from outside the list — a panel's row, an attention toast: scope to its project if needed, then open/focus its tab.
-// Settles as its open does, once a start it made has ended.
-export function jumpToSession(session: SessionSummary, launch: Pick<TabLaunch, 'prompt'> = {}): Promise<void> {
+/** Show the project a session is in: All stays All, and any other project gives way to the session's, so its tab is in the tab bar. */
+function showProjectOf(repoRoot: string): void {
   const { activeProject } = store.get();
-  const host = hostOf('claude');
-  if (activeProject !== null && activeProject !== session.repoRoot) host.selectProject(session.repoRoot);
-  const opened = openSession(session, launch);
-  // Scope alone isn't enough to SEE it: the row can sit inside a collapsed group or project.
-  // Reveal the same way clicking a tab does — jumping to a sibling filed in another group is exactly the case where scoping to the project still leaves the row hidden.
-  host.followSession(session.id);
-  return opened;
+  if (activeProject !== null && activeProject !== repoRoot) hostOf('claude').selectProject(repoRoot);
+}
+
+/**
+ * Go to a session, from wherever it is asked: its project (`showProjectOf`), then its tab; the list is left where it stands (docs/decisions/0308-opening-a-session-shows-its-project-and-leaves-the-list.md).
+ * Settles as its open does, once a start it made has ended.
+ */
+export function jumpToSession(session: SessionSummary, launch: Pick<TabLaunch, 'prompt'> = {}): Promise<void> {
+  showProjectOf(session.repoRoot);
+  return openSession(session, launch);
 }
 
 /**
@@ -90,7 +92,7 @@ async function openNewSession(cwd: string, joinGroupId?: string, launch: Pick<Ta
   await startNew(session, joinGroupId, { name: launch.name || undefined, prompt: launch.prompt || undefined });
 }
 
-/** Go to a session by its id, switching to its project when another is on show, as `openAsked` opens it; an id the app has no session for, which a panel's row may name, says so instead. */
+/** Go to a session by its id (`jumpToSession`), as `openAsked` opens it; an id the app has no session for, which a panel's row may name, says so instead. */
 function openLinkedSession(id: string, launch: Pick<TabLaunch, 'prompt'> = {}): void {
   const session = sessionById(id);
   if (!session) {
@@ -101,7 +103,7 @@ function openLinkedSession(id: string, launch: Pick<TabLaunch, 'prompt'> = {}): 
 }
 
 /**
- * The one rule for every ask that opens a session (`openSession`, `openTab`): one whose folder is gone says why in a toast and opens nothing, a finished one is reopened (`reopen`), and any other is opened by `open`.
+ * The one rule for opening a session (`openSession`): one whose folder is gone says why in a toast and opens nothing, a finished one is reopened (`reopen`), and any other is opened by `open`.
  * `open` settles once a start it made has ended.
  */
 function openAsked(session: SessionSummary, open: () => Promise<void>): void {
@@ -191,12 +193,8 @@ async function forkSession(parent: SessionSummary): Promise<void> {
 }
 
 /** The asks the terminal area answers. */
-export const claudeAnswers: Pick<Asks, 'openSession' | 'openTab' | 'openOlderCopy' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'pressLeave' | 'finishSessions' | 'closeTabs' | 'setAsideTabs' | 'showProject' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> = {
+export const claudeAnswers: Pick<Asks, 'openSession' | 'openOlderCopy' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'pressLeave' | 'finishSessions' | 'closeTabs' | 'setAsideTabs' | 'showProject' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> = {
   openSession: (id, prompt) => openLinkedSession(id, { prompt }),
-  openTab: (id) => {
-    const session = sessionById(id);
-    if (session) openAsked(session, () => openSession(session));
-  },
   openOlderCopy: (id, stamp) => {
     const session = sessionById(id);
     if (session) openOlderCopy(session, stamp);

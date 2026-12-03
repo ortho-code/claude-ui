@@ -162,7 +162,45 @@ test('a press on a row opens its session, whose row then wears the edge of a ses
   await expect(header(page).getByRole('button', { name: 'Refresh' })).toHaveCount(0);
 });
 
+for (const [name, more] of [
+  ['with its tab open', { openSessions: [asking.id, askingThere.id] }],
+  ['with no tab', { openSessions: [askingThere.id] }],
+] as const) {
+  test(`a press on a row of another project than the one on show, ${name}, shows its project, its tab and its row`, async ({ app, page }) => {
+    await boot(app, { activeProject: OTHER, activeSession: askingThere.id, history: { [asking.id]: [], [askingThere.id]: [] }, ...more });
+    await expect(page.locator('#tabbar .tab.active')).toHaveText(new RegExp(askingThere.title));
+    await panel(page).locator('.session', { hasText: asking.title }).click();
+    await expect(page.locator('#tabbar .tab.active')).toHaveText(new RegExp(asking.title));
+    await expect(page.locator('#sessions .project > .section-heading .label')).toHaveText(['demo']);
+    await expect(page.locator('#sessions .session.active-session')).toHaveText(new RegExp(asking.title));
+  });
+}
+
+for (const [name, reopen] of [
+  ['its Reopen button', (row: Locator) => row.locator('.reopen-btn').click()],
+  ['its menu\'s Reopen', async (row: Locator, page: Page) => {
+    await row.locator('.session-kebab').click();
+    await page.locator('.kebab-menu button.menu-row', { hasText: /^Reopen$/ }).click();
+  }],
+] as const) {
+  test(`a finished session of another project reopened by ${name} on a panel's row shows its project and its tab`, async ({ app, page }) => {
+    await boot(app, {
+      ...placing({ show: 'finished' }),
+      sessions: [asking, asideHere, askingThere, quiet],
+      activeProject: OTHER,
+      openSessions: [askingThere.id],
+      activeSession: askingThere.id,
+      history: { [asking.id]: [], [askingThere.id]: [] },
+      finished: { [asking.id]: Date.parse('2026-10-01T08:00:00.000Z') },
+    });
+    await reopen(panel(page).locator('.session', { hasText: asking.title }), page);
+    await expect(page.locator('#tabbar .tab.active')).toContainText(asking.title);
+    await expect(page.locator('#sessions .project > .section-heading .label')).toHaveText(['demo']);
+  });
+}
+
 /** The layout with one `session-view` panel on the right, its entry's options `options`. */
+
 const placing = (options: Record<string, unknown>): ReturnType<typeof withLayout> =>
   withLayout({
     version: 2,

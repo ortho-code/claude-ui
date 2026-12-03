@@ -670,7 +670,7 @@ Start goes down the same path as any new session (`openNewSession`), with the na
 
 **A row leads back to its sessions.**
 The row asks its host for the sessions its item started that the app still has, latest first, and draws the latest's status dot with the session list's own classes, a count beside it when there are several.
-A press goes to the session — its project, its tab, its row — since the session is often in another project than the one on screen; with several, the app's menu offers them, each led by its own dot as the mark draws it, since a menu item that is a session takes a session's dot rather than a roll-up's.
+A press goes to the session — its project and its tab, as every opening does ([§ A session's menu holds everything about it](claude.md#a-sessions-menu-holds-everything-about-it)) — since the session is often in another project than the one on screen; with several, the app's menu offers them, each led by its own dot as the mark draws it, since a menu item that is a session takes a session's dot rather than a roll-up's.
 A row that names a session (`session`) draws that session's dot in the mark's place, and beside it the session's note mark while it has a note, the one the session list draws (`note-mark.ts`), whose press asks the session list to edit the note (`editNote`); the type has no field to switch it off ([decided 2026-11-11](../decisions/0213-a-panel-row-shows-its-sessions-note-mark.md)).
 The marks are repainted IN PLACE whenever the renderer repaints sessions itself (the switcher's roll-ups, the tab bar, the list), batched to once a task, so a status event never rebuilds the list under the pointer.
 A link whose session the app no longer has is simply not drawn, whether or not main has forgotten it yet.

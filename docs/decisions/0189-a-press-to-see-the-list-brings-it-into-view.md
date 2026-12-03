@@ -1,6 +1,7 @@
 # A press that asks to see the list brings it into view
 
 - **Date:** 2026-11-08
+- **Partly replaced** by [0308](0308-opening-a-session-shows-its-project-and-leaves-the-list.md) on 2026-12-03: opening a session no longer follows it in the list; only a press that asks to see the list moves it.
 - **Area:** [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it)
 
 ## Decision

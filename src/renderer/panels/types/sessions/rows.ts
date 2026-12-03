@@ -126,7 +126,7 @@ function rowButtons(drawn: DrawnRows, key: string): { pin: HTMLButtonElement; re
   setTooltip(reopenBtn, 'Reopen: make it unfinished and open it');
   reopenBtn.addEventListener('click', (event) => {
     event.stopPropagation();
-    hostOf('sessions').openTab(key);
+    hostOf('sessions').openSession(key);
   });
 
   // Delete lives only on a finished session's row (shown/hidden in updateRow); trash-based + confirmed.
@@ -251,7 +251,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
       showToast(reason);
       return;
     }
-    hostOf('sessions').openTab(session.id);
+    hostOf('sessions').openSession(session.id);
   });
   return item;
 }

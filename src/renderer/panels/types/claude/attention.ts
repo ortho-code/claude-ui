@@ -53,7 +53,7 @@ export function toastNotLeft(view: View<'tabs' | 'activeTab' | 'scheduledTasks' 
   }
 }
 
-// Jump to a tab from a toast: its project, its tab, and its row in the list.
+// Jump to a tab from a toast: its project and its tab (`jumpToSession`).
 // The toast floats over the whole window, so it brings the terminal area into view, as opening a session from outside it does.
 function jumpToTab(token: string): void {
   const tab = tabOf(token);

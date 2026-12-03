@@ -225,19 +225,18 @@ export function sessionMenuItems(session: SessionSummary, from: SessionSurface, 
       noteItem(session),
       copyIdItem(session),
       { label: '', separator: true },
-      cannotRun ? { label: 'Reopen', disabled: cannotRun } : { label: 'Reopen', onSelect: () => hostOf('sessions').openTab(session.id) },
+      cannotRun ? { label: 'Reopen', disabled: cannotRun } : { label: 'Reopen', onSelect: () => hostOf('sessions').openSession(session.id) },
       { label: 'Unfinished', onSelect: () => void unfinishFor(entityKey(session)) },
       { label: 'Delete session…', onSelect: () => void confirmAndDelete([entityKey(session)]) },
       // Selecting several starts in the list, so only its row offers it (docs/architecture/session-list.md § Selecting several).
       ...(from === 'row' ? [{ label: 'Select…', onSelect: () => startBulk([entityKey(session)]) }] : []),
     ];
   }
-  // What a press on the row or a panel's row does: the row opens the tab where you are, a panel's row takes you to it, project and row too.
+  // What a press on the row or a panel's row does.
   // On the tab only while nothing runs behind it and nothing is starting, cold, where selecting it is what starts it; a running tab is already the session, a press away.
   const tab = tabWith(session.id);
   if (from !== 'tab' || (tab?.terminalId === null && !tab.starting)) {
-    const open = from === 'panel' ?() => hostOf('sessions').openSession(session.id) : () => hostOf('sessions').openTab(session.id);
-    items.push(cannotRun ? { label: 'Open', disabled: cannotRun } : { label: 'Open', onSelect: open });
+    items.push(cannotRun ? { label: 'Open', disabled: cannotRun } : { label: 'Open', onSelect: () => hostOf('sessions').openSession(session.id) });
   }
   // Not on the row, which is what it shows.
   if (from !== 'row') items.push({ label: 'Show in list', onSelect: () => showInList(session) });
