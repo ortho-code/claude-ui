@@ -4,6 +4,17 @@ import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const OPENS_A_TAB = {
+  group: ['**/claude/terminals', '**/claude/asks'],
+  importNames: ['activateTab', 'createTab', 'buildTab', 'startTab', 'jumpToSession'],
+  message: 'Open a session through the openSession ask, which shows its project first; only the terminal area reaches its tabs directly.',
+};
+const WRITES_THE_PROJECT = {
+  group: ['**/state/project'],
+  importNames: ['setProjectOnShow'],
+  message: 'Choose a project through the selectProject ask, which moves the terminal area with it; only the switcher writes the project on show.',
+};
+
 export default defineConfig(
   // test-results/ is Playwright's output, which a run of the window's checks deletes at its start, so a lint walking the tree beside one failed on the folder gone under it.
   // .claude/worktrees/ holds other checkouts of this repository, each linted in its own checkout; read from here, their work in progress failed this checkout's lint.
@@ -40,6 +51,11 @@ export default defineConfig(
   // A function past this many lines of code is split along the steps it takes, or says above it why it belongs together (`eslint-disable-next-line max-lines-per-function -- <why>`); tests are left out, since a `describe` holds all its tests in one function (decision 0207).
   { files: ['src/**/*.ts'], rules: { 'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }] } },
   { files: ['test/**/*.ts'], rules: { 'max-lines': ['error', { max: 700, skipBlankLines: true, skipComments: true }] } },
+  // A session is opened one way, through the `openSession` ask, which shows its project and then its tab (decision 0308): only the terminal area reaches its tabs directly, and only the switcher writes the project on show, so no surface can open a tab without its project.
+  // A file matching a later block takes that block's list instead of this one, so each later block repeats the restriction it still owes.
+  { files: ['src/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB, WRITES_THE_PROJECT] }] } },
+  { files: ['src/renderer/panels/types/claude/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [WRITES_THE_PROJECT] }] } },
+  { files: ['src/renderer/panels/types/sessions/switcher.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB] }] } },
   {
     files: ['**/*.test.ts'],
     extends: [vitest.configs.recommended],
