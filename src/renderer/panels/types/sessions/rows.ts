@@ -347,6 +347,23 @@ function showStateLines(el: HTMLElement, id: string, view: RowView, lines: RowLi
   return first;
 }
 
+/** The worktree mark: shown while the session has one, counting the checkouts it worked in and listing them on a press while it has any. */
+function showWorktreeMark(els: RowEls, session: SessionSummary): void {
+  const worktree = worktreeMarkState(session);
+  els.badge.hidden = worktree === null;
+  els.badge.classList.toggle('muted', worktree?.muted === true);
+  // A control only while it has a list (`menuBadge`), and a mark that only informs while it has none.
+  els.badge.classList.toggle('menu-badge', (worktree?.count ?? 0) > 0);
+  informsOnly(els.badge, (worktree?.count ?? 0) === 0);
+  els.worktreeCount.hidden = (worktree?.count ?? 0) === 0;
+  els.worktreeCount.textContent = worktree?.count ? String(worktree.count) : '';
+  if (worktree) {
+    const tooltip = worktree.count > 0 ? `${worktree.tooltip} — click to list them` : worktree.tooltip;
+    setTooltip(els.badge, tooltip);
+    els.badge.setAttribute('aria-label', tooltip);
+  }
+}
+
 /**
  * Bring `row`, one of `drawn`'s, up to date for `session`; `flat` for a row drawn flat (flat.ts), which leads its line with where it sits.
  * A row on the page already drawn for the same session at the same count of changes (`DrawnRows.inputs`) is left as it is, its dot and tab marks only counted in again for this draw; one drawn flat is always brought up to date, since where it sits is not in the count.
@@ -387,19 +404,7 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   // A session that cannot run says why on the row's own tooltip (`rowTooltip`), rather than only when you try it: the tooltip is the one place with room for the folder's path.
   row.classList.toggle('unstartable', unstartableReason(session) !== null);
 
-  const worktree = worktreeMarkState(session);
-  els.badge.hidden = worktree === null;
-  els.badge.classList.toggle('muted', worktree?.muted === true);
-  // A control only while it has a list (`menuBadge`), and a mark that only informs while it has none.
-  els.badge.classList.toggle('menu-badge', (worktree?.count ?? 0) > 0);
-  informsOnly(els.badge, (worktree?.count ?? 0) === 0);
-  els.worktreeCount.hidden = (worktree?.count ?? 0) === 0;
-  els.worktreeCount.textContent = worktree?.count ? String(worktree.count) : '';
-  if (worktree) {
-    const tooltip = worktree.count > 0 ? `${worktree.tooltip} — click to list them` : worktree.tooltip;
-    setTooltip(els.badge, tooltip);
-    els.badge.setAttribute('aria-label', tooltip);
-  }
+  showWorktreeMark(els, session);
 
   showTabMarks(els, session.id, view);
   drawn.tabMarks.set(session.id, els);
