@@ -43,6 +43,10 @@ import type { HistorySlice } from '../shared/types';
 import { createWindow, currentWindow, registerWindowIpc } from './window/main-window';
 import { registerEditorWindowIpc } from './window/editor-windows';
 import { learnMaximizeInset, registerGeometry } from './window/geometry';
+import { registerAppKinds } from '../kinds';
+
+// Before anything reads a query's fields, the bundled views first among them.
+registerAppKinds();
 
 // `--no-sandbox` cannot be set from inside the app.
 // Do NOT try `app.commandLine.appendSwitch('no-sandbox')`: it was tried and reverted, because it runs too late for the renderer, which then dies with a FATAL about /dev/shm permissions (misleading — /dev/shm is fine) and leaves an empty window painted in the background colour.

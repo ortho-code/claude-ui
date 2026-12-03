@@ -1,4 +1,5 @@
-import type { NeedsYou, PrRole, SessionPr, SessionSummary, SetAside } from '../types';
+import type { Link } from '../links/link';
+import type { NeedsYou, SessionSummary, SetAside } from '../types';
 
 /** A state a PR is in, as `pr.state:` names it; an open PR can be in several at once. */
 export type PrState = 'open' | 'draft' | 'merged' | 'closed' | 'changes-requested' | 'approved' | 'checks-failed' | 'checks-running' | 'conflict';
@@ -8,7 +9,7 @@ export type ClaudeAsk = 'claude.asks' | 'claude.ready';
 
 /**
  * What a query's fields ask of a session beyond the session itself, answered by whoever holds that state: the window from its store, the main process from its own.
- * A PR's answers are null or empty while it is not known, as its mark reads it.
+ * A link's answers are what its kind knows now, as its mark reads them.
  */
 export interface QueryFacts {
   now: number;
@@ -44,7 +45,8 @@ export interface QueryFacts {
   worktree(session: SessionSummary): boolean;
   /** It cannot run because its folder is gone. */
   gone(session: SessionSummary): boolean;
-  prRole(pr: SessionPr): PrRole | null;
-  prStates(pr: SessionPr): ReadonlySet<PrState>;
-  prTitle(pr: SessionPr): string | undefined;
+  /** What the session touches, every registered kind's links. */
+  links(session: SessionSummary): readonly Link[];
+  /** What a kind's own query fields ask beyond its links, in the shape that kind gives it; undefined for a kind that asks nothing more. */
+  kindFacts(kind: string): unknown;
 }

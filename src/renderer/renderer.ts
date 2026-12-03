@@ -33,6 +33,12 @@ import { installTooltips } from './ui/tooltip';
 import { startLooks } from './status/looks';
 import { routeTerminals } from './ui/terminal';
 import { askPlatform } from './ui/platform';
+import { registerAppKinds } from '../kinds';
+import { registerAppReadings } from '../kinds/window';
+
+// Before anything reads a query's fields or a session's links.
+registerAppKinds();
+registerAppReadings();
 
 // A disk change fired: re-read sessions; the store tells the list and the tabs only when the structure actually changed (a new/removed session, a rename, or a new branch becoming the tip).
 // Statuses and pins arrive on their own channels, so we don't refetch them here.

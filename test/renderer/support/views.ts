@@ -1,7 +1,11 @@
 import { bundledFiles } from './bundled';
+import { registerAppKinds } from '../../../src/kinds';
 import { coreFields } from '../../../src/shared/query/fields';
 import { viewsOf, type ViewDef } from '../../../src/shared/views/view';
 import { bundledNeedsYou } from './needs-you';
+
+// The checks' own process reads the views as main does, so it is given the kinds of link as main's start-up gives them.
+registerAppKinds();
 
 /**
  * The views the app ships, read from `bundled/views/` as main reads them, by the same check (`viewsOf`), their queries by the fields of the needs-you types the app ships, so the checks see the real ones rather than a copy kept in step by hand.

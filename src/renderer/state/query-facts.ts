@@ -1,24 +1,22 @@
-import type { ClaudeAsk, PrState, QueryFacts } from '../../shared/query/facts';
+import type { Link } from '../../shared/links/link';
+import type { ClaudeAsk, QueryFacts } from '../../shared/query/facts';
 import type { FieldRegistry } from '../../shared/query/field';
 import { coreFields } from '../../shared/query/fields';
-import { prKey } from '../../shared/sessions/prs';
 import type { NeedsYouRegistry } from '../../shared/status/needs-you';
-import type { SessionPr } from '../../shared/types';
-import type { PrStatusFacts } from '../rules/sectioned-view';
+import type { SessionSummary } from '../../shared/types';
+import { linkReadings } from '../links/reading';
+import type { StateNote } from '../rules/sectioned-view';
 import { entityKey, sessionLabel, unstartableReason, worktreeMarkState } from '../rules/sessions';
-import { approvalsIn, prRoleOf, prStatesOf } from '../status/pr-status';
 import type { View } from './app';
 import { projName, sessionAsks, sessionRank } from './views';
 
 /** What a query's facts read of the store. */
 export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'notes' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'prStatus' | 'prNames' | 'settings' | 'activeProject'>;
 
-/**
- * What a section's note on GitHub's answer reads of the store (`prStatusNote`).
- * PR status is on until the settings are read, as it is by default; nothing has been asked by then, so a note says it is asking.
- */
-export function prStatusFacts(view: View<'prStatus' | 'settings'>): PrStatusFacts {
-  return { prStatus: view.prStatus, prStatusOn: view.settings?.prStatus.value ?? true };
+/** Why a section reading a kind of link's state cannot answer, as that kind's reading says it from the store (`LinkReading.cannotAnswer`). */
+export function stateNotes(view: View<'prStatus' | 'prNames' | 'settings'>): StateNote {
+  const readings = linkReadings();
+  return (kind, offered) => readings.find((reading) => reading.kind === kind)?.cannotAnswer?.(offered, view) ?? null;
 }
 
 /** Session key -> its group's name. */
@@ -48,14 +46,9 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
   const running = new Set(view.tabs.filter((t) => t.terminalId !== null).map((t) => entityKey(t.session)));
   const groups = groupNameByKey(view);
   const parents = new Set(view.groupState.parents);
-  const approvals = approvalsIn(view.settings);
-  const states = new Map<string, Set<PrState>>();
-  const statesOf = (pr: SessionPr): Set<PrState> => {
-    const key = prKey(pr);
-    const known = states.get(key) ?? prStatesOf(pr, view.prStatus, approvals);
-    states.set(key, known);
-    return known;
-  };
+  const readings = linkReadings();
+  const links = new Map<SessionSummary, readonly Link[]>();
+  const kindFacts = new Map<string, unknown>();
   return {
     now,
     current,
@@ -78,9 +71,15 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
     rank: (s) => sessionRank(entityKey(s), view),
     worktree: (s) => worktreeMarkState(s) !== null,
     gone: (s) => unstartableReason(s) !== null,
-    prRole: (pr) => prRoleOf(pr, view.prStatus),
-    prStates: statesOf,
-    prTitle: (pr) => view.prNames.get(prKey(pr))?.title,
+    links: (s) => {
+      const known = links.get(s) ?? readings.flatMap((reading) => reading.read(s, view));
+      links.set(s, known);
+      return known;
+    },
+    kindFacts: (kind) => {
+      if (!kindFacts.has(kind)) kindFacts.set(kind, readings.find((reading) => reading.kind === kind)?.facts?.(view));
+      return kindFacts.get(kind);
+    },
   };
 }
 

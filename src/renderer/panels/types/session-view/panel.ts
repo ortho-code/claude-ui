@@ -2,7 +2,7 @@ import type { ViewDef } from '../../../../shared/views/view';
 import { NOW_COUNTS, NOW_ID } from '../../../rules/now';
 import { sectionsOf, type SectionedView } from '../../../rules/sectioned-view';
 import { store } from '../../../state/app';
-import { prStatusFacts, queryFacts, queryFields } from '../../../state/query-facts';
+import { queryFacts, queryFields, stateNotes } from '../../../state/query-facts';
 import { projName, viewableSessions } from '../../../state/views';
 import { element } from '../../../ui/dom';
 import { onMinute } from '../../../ui/moments';
@@ -114,7 +114,7 @@ export class SessionViewPanel implements MountedPanel {
   /** The view's sections as drawn, in the scope `current` names; a view without sections its one section of rows under no heading. */
   private sectionsOf({ view: shown, flat }: { view: SectionedView; flat: boolean }, current: string | null): FlatSection[] {
     const view = store.get();
-    const shownSections = sectionsOf(shown, viewableSessions(view), queryFields(view), queryFacts(view, Date.now(), current), prStatusFacts(view)).filter((section) => !section.inProject || current !== null);
+    const shownSections = sectionsOf(shown, viewableSessions(view), queryFields(view), queryFacts(view, Date.now(), current), stateNotes(view)).filter((section) => !section.inProject || current !== null);
     const drawn = sectionsDrawn(shownSections, this.folded, (id) => this.toggle(id));
     return flat ? drawn.map((section) => ({ ...section, heading: null })) : drawn;
   }

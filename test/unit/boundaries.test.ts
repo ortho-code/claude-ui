@@ -78,6 +78,19 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['src/renderer/panels/types/sessions/x.ts', '../../contract', null],
   ['src/renderer/panels/types/sessions/x.ts', '../../../state/claude', null],
   ['src/renderer/panels/types/sessions/x.ts', '../../../rules/claude', null],
+
+  // A kind of link is the start-ups' to import, never the app's own code's.
+  ['src/main/main.ts', '../kinds/index', null],
+  ['src/main/x.ts', '../kinds/index', 'main → kinds'],
+  ['src/shared/x.ts', '../kinds/github/kind', 'shared → kinds'],
+  ['src/renderer/renderer.ts', '../kinds/window', null],
+  ['src/renderer/x.ts', '../kinds/window', 'services → kinds'],
+  ['src/renderer/state/x.ts', '../../kinds/github/window', 'state → kinds'],
+  ['src/renderer/panels/types/sessions/x.ts', '../../../../kinds/github/window', 'sessions → kinds'],
+  ['src/kinds/github/x.ts', '../../shared/links/link', null],
+  ['src/kinds/github/x.ts', '../../renderer/status/pr-status', null],
+  ['src/kinds/github/x.ts', '../../renderer/panels/types/sessions/rows', 'kinds → sessions'],
+  ['src/kinds/github/x.ts', '../../main/sessions/pr-status', 'kinds → main'],
 ];
 
 /** Where each case's import sits: a file of its own for the `x.ts` stand-ins, and a line each in a file the zones name. */

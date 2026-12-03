@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { PrState, QueryFacts } from '../../../../src/shared/query/facts';
 import { coreFields } from '../../../../src/shared/query/fields';
 import type { SessionSummary } from '../../../../src/shared/types';
-import { sectionsOf, type PrStatusFacts, type SectionedView } from '../../../../src/renderer/rules/sectioned-view';
+import { sectionsOf, type SectionedView } from '../../../../src/renderer/rules/sectioned-view';
+import { githubNotes, githubView } from '../../kinds/github/note';
 import { bundledView } from '../../../renderer/support/views';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { ago, facts, NOW, only } from '../../shared/query/facts';
@@ -18,8 +19,8 @@ function session(id: string, days: number, prs: number[] = []): SessionSummary {
 }
 
 const STATES: Record<number, PrState[]> = { 1: ['merged'], 2: ['closed'], 3: ['open'] };
-const known = (over: Partial<QueryFacts> = {}): QueryFacts => facts({ prStates: (pr) => new Set(STATES[pr.number] ?? []), ...over });
-const ready: PrStatusFacts = { prStatus: { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: null }, prStatusOn: true };
+const known = (over: Partial<QueryFacts> = {}): QueryFacts => facts({ github: { states: (pr) => new Set(STATES[pr.number] ?? []) }, ...over });
+const ready = githubNotes(githubView(true, { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: null }));
 
 const sections = (sessions: SessionSummary[], over: Partial<QueryFacts> = {}): ReturnType<typeof sectionsOf> => sectionsOf(REVIEW, sessions, fields, known(over), ready);
 const ids = (shown: ReturnType<typeof sectionsOf>): string[][] => shown.map((section) => section.rows.map((row) => row.id));
@@ -51,7 +52,7 @@ describe('the sections', () => {
 
 describe("the sections' lines", () => {
   it('Ready to finish says why it cannot answer, as any section reading what GitHub says, and Untouched says nothing', () => {
-    const shown = sectionsOf(REVIEW, [session('a', 40, [1])], fields, known(), { prStatusOn: false, prStatus: { statuses: {}, problem: null } });
+    const shown = sectionsOf(REVIEW, [session('a', 40, [1])], fields, known(), githubNotes(githubView(false)));
     expect(shown.map((set) => set.note)).toEqual(["PR status is off in Settings, so what GitHub says of these sessions' PRs is not known.", null]);
   });
 });

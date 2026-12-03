@@ -1,3 +1,4 @@
+import { registerAppKinds } from '../../src/kinds';
 import { matches } from '../../src/shared/query/evaluate';
 import { coreFields } from '../../src/shared/query/fields';
 import { parseQuery } from '../../src/shared/query/parse';
@@ -39,8 +40,9 @@ const sessions: SessionSummary[] = Array.from({ length: 1000 }, (_, i) =>
 test('a query with every field over 1,000 sessions evaluates within its budget', ({ throttle }) => {
   // A pure function in the test's own Node process, which the browser's CPU throttle does not reach.
   test.skip(throttle > 1, 'measured at the machine speed only');
+  registerAppKinds();
   const fields = coreFields(bundledNeedsYou());
-  const known = facts({ now: Date.now(), pinned: only('s3', 's30'), groupName: (s) => (Number(s.id.slice(1)) % 5 === 0 ? 'Shelf' : undefined), prRole: () => 'own' });
+  const known = facts({ now: Date.now(), pinned: only('s3', 's30'), groupName: (s) => (Number(s.id.slice(1)) % 5 === 0 ? 'Shelf' : undefined), github: { role: () => 'own' } });
   const times: number[] = [];
   for (let run = 0; run < WARM_UP + RUNS; run++) {
     const start = performance.now();

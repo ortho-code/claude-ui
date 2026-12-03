@@ -38,9 +38,15 @@ const text = (file: string): Promise<string> => fs.readFile(file, 'utf8');
 const gone = (file: string): Promise<void> => expect(fs.access(file)).rejects.toThrow();
 const moves = async (): Promise<unknown> => ((await json(metaFile)) as { moved: unknown }).moved;
 
+/** Every module afresh, the kinds of link given again as main's start-up gives them. */
+async function resetModules(): Promise<void> {
+  vi.resetModules();
+  (await import('../../../../src/kinds')).registerAppKinds();
+}
+
 /** The module afresh, as a launch has it: nothing read yet, nothing moved this run. */
 const fresh = async (): Promise<typeof import('../../../../src/main/config/settings')> => {
-  vi.resetModules();
+  await resetModules();
   return import('../../../../src/main/config/settings');
 };
 
@@ -376,7 +382,7 @@ describe('the move from settings.local.json', () => {
 
 describe('telling the window', () => {
   it('pushes the settings when a person edits settings.json, and not after Settings’ own save', async () => {
-    vi.resetModules();
+    await resetModules();
     const config = await import('../../../../src/main/config/config');
     const settings = await import('../../../../src/main/config/settings');
     const sent: [string, unknown][] = [];
@@ -403,7 +409,7 @@ describe('telling the window', () => {
   });
 
   it('pushes the views in force when a view file of yours is added to views/', async () => {
-    vi.resetModules();
+    await resetModules();
     const config = await import('../../../../src/main/config/config');
     const settings = await import('../../../../src/main/config/settings');
     const sent: [string, unknown][] = [];

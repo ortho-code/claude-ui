@@ -3,7 +3,7 @@ import type { QueryFacts } from '../../shared/query/facts';
 import type { FieldRegistry } from '../../shared/query/field';
 import { parseQuery, type Query } from '../../shared/query/parse';
 import { SORTS } from '../../shared/query/sorts';
-import type { PrStatusRead, SessionSummary } from '../../shared/types';
+import type { SessionSummary } from '../../shared/types';
 import type { ViewDef, ViewSection } from '../../shared/views/view';
 import { entityKey } from './sessions';
 
@@ -14,33 +14,19 @@ import { entityKey } from './sessions';
 /** A view that has sections. */
 export type SectionedView = ViewDef & { sections: readonly ViewSection[] };
 
-/** A section as shown: its rows, under what its definition says, and why it cannot answer, null while it can (`prStatusNote`). */
+/** A section as shown: its rows, under what its definition says, and why it cannot answer, null while it can (`StateNote`). */
 export interface ShownSection extends Omit<ViewSection, 'query' | 'sort'> {
   rows: SessionSummary[];
   note: string | null;
 }
 
-/** What a note on GitHub's answer reads: its answer, and whether the setting lets the app ask. */
-export interface PrStatusFacts {
-  prStatus: PrStatusRead;
-  prStatusOn: boolean;
-}
+/** Why a section whose query reads the state of `kind`'s links cannot answer for `offered`, the sessions the view looks at; null while it can. */
+export type StateNote = (kind: string, offered: readonly SessionSummary[]) => string | null;
 
-/**
- * Why a section reading what GitHub says of a PR cannot say which sessions it holds, null while it can, or while no session the view looks at, `offered`, links a PR: PR status off in Settings, GitHub's ask failed, or its first answer not in yet.
- * Said on the section rather than leaving it empty as if nothing held (docs/principles.md, Failures show).
- */
-export function prStatusNote(offered: readonly SessionSummary[], pr: PrStatusFacts): string | null {
-  if (!offered.some((session) => session.prs.length > 0)) return null;
-  if (!pr.prStatusOn) return "PR status is off in Settings, so what GitHub says of these sessions' PRs is not known.";
-  if (pr.prStatus.problem !== null) return `GitHub could not be asked: ${pr.prStatus.problem}`;
-  if (Object.keys(pr.prStatus.statuses).length === 0) return 'Asking GitHub…';
-  return null;
-}
-
-/** Whether any term of `query` is answered by what GitHub says of a PR (`Field.readsPrStatus`), negated or not. */
-function readsPrStatus(query: Query, fields: FieldRegistry): boolean {
-  return query.parts.some((part) => part.some((term) => term.field !== null && term.values.some((value) => fields.fields.get(term.field!)?.readsPrStatus?.(value) === true)));
+/** The kinds of link whose state any term of `query` reads (`Field.readsStateOf`), negated or not, in the order the terms name them. */
+function statesRead(query: Query, fields: FieldRegistry): string[] {
+  const kinds = query.parts.flatMap((part) => part.flatMap((term) => (term.field === null ? [] : term.values.flatMap((value) => fields.fields.get(term.field!)?.readsStateOf?.(value) ?? []))));
+  return [...new Set(kinds)];
 }
 
 /** One of a view's own queries, read; every view is checked as it is read (`viewsOf`, `viewsWithChanges`), so one that does not read here is a mistake in the app, and it throws rather than showing nothing. */
@@ -58,16 +44,16 @@ export function offeredBy(view: ViewDef, sessions: readonly SessionSummary[], fi
 
 /**
  * Each section's rows out of `sessions`, a session in the first section whose query holds, each section in its own order; a section with none is still there.
- * With `pr`, a section whose query reads what GitHub says of a PR carries why it cannot answer (`prStatusNote`), read over every session the view looks at, in a section or not; without, no section does.
+ * With `notes`, a section whose query reads a kind of link's state carries why it cannot answer, the first kind's that cannot, read over every session the view looks at, in a section or not; without, no section does.
  */
-export function sectionsOf(view: SectionedView, sessions: readonly SessionSummary[], fields: FieldRegistry, facts: QueryFacts, pr: PrStatusFacts | null = null): ShownSection[] {
+export function sectionsOf(view: SectionedView, sessions: readonly SessionSummary[], fields: FieldRegistry, facts: QueryFacts, notes: StateNote | null = null): ShownSection[] {
   const offered = offeredBy(view, sessions, fields, facts);
   const shown = new Set<string>();
   return view.sections.map((section) => {
     const query = viewQuery(view, section.query, fields);
     const rows = offered.filter((session) => !shown.has(entityKey(session)) && matches(session, query, fields, facts)).sort((a, b) => SORTS[section.sort](a, b, facts));
     for (const session of rows) shown.add(entityKey(session));
-    const note = pr !== null && readsPrStatus(query, fields) ? prStatusNote(offered, pr) : null;
+    const note = notes === null ? null : statesRead(query, fields).reduce<string | null>((said, kind) => said ?? notes(kind, offered), null);
     return { id: section.id, name: section.name, lines: section.lines, empty: section.empty, inProject: section.inProject, folds: section.folds, hides: section.hides, rows, note };
   });
 }

@@ -21,7 +21,11 @@
   // test/unit/boundaries.test.ts crosses each line on purpose.
   "boundaries": {
     "zones": [
+      // Main's start-up, which gives its process the kinds of link.
+      { "name": "main-start", "patterns": ["src/main/main.ts"] },
       { "name": "main", "patterns": ["src/main/**"] },
+      // Each kind of link's own code, outside the app's: only the start-ups import it.
+      { "name": "kinds", "patterns": ["src/kinds/**"] },
       { "name": "preload", "patterns": ["src/preload/**"] },
       { "name": "shared", "patterns": ["src/shared/**"] },
       // The renderer's start-ups, the main window's and a file's own window's, and the saving of the view, which reads what each panel holds.
@@ -40,10 +44,13 @@
     ],
     "rules": [
       // Each process reaches another only over IPC; code both sides need goes in src/shared.
+      { "from": "main-start", "allow": ["main", "shared", "kinds"] },
       { "from": "main", "allow": ["main", "shared"] },
       { "from": "preload", "allow": ["preload", "shared"] },
       { "from": "shared", "allow": ["shared"] },
-      { "from": "start", "allow": ["shared", "start", "services", "state", "tree", "panels", "claude", "sessions", "types"] },
+      // A kind builds on the app's shared code and the window's services and store, and the app never on a kind.
+      { "from": "kinds", "allow": ["kinds", "shared", "services", "state"] },
+      { "from": "start", "allow": ["shared", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds"] },
       // A service sits below the panels, which draw on it, and so does the store, which they read.
       { "from": "services", "allow": ["shared", "start", "services", "state"] },
       { "from": "state", "allow": ["shared", "start", "services", "state"] },

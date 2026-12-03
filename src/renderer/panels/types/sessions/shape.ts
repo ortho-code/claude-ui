@@ -6,7 +6,7 @@ import { entityKey } from '../../../rules/sessions';
 import type { View } from '../../../state/app';
 import { passesQuery } from '../../../state/filter-query';
 import { listViewOf } from '../../../state/list-view';
-import { prStatusFacts, queryFacts, queryFields, type QueryView } from '../../../state/query-facts';
+import { queryFacts, queryFields, stateNotes, type QueryView } from '../../../state/query-facts';
 import { finishedOnlyProjects, isFiltering, viewableSessions, visibleSessions } from '../../../state/views';
 
 /**
@@ -44,7 +44,7 @@ export function listShape(view: ShapeView): ListShape {
   const scoped = held.filter(passesQuery(view));
   // A view with sections draws them, each a session in the first whose query holds, `project:current` the project on show; a section shown only while one project is on show (`inProject`) is left out in All.
   if (shown?.sections !== undefined) {
-    const sections = sectionsOf(shown, scoped, queryFields(view), queryFacts(view, Date.now(), activeProject), prStatusFacts(view)).filter((section) => !section.inProject || activeProject !== null);
+    const sections = sectionsOf(shown, scoped, queryFields(view), queryFacts(view, Date.now(), activeProject), stateNotes(view)).filter((section) => !section.inProject || activeProject !== null);
     return { sections, view: shown.id, all, matches: scoped.length, total };
   }
   // A project whose sessions are all finished stays, empty and saying so, as it does in the switcher; a filter leaves it out, as it leaves out any project with no match, and a view holding its finished sessions, such as Finished, lists it with them.

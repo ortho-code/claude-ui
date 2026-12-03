@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { matches } from '../../../../src/shared/query/evaluate';
-import type { PrState, QueryFacts } from '../../../../src/shared/query/facts';
+import type { PrState } from '../../../../src/shared/query/facts';
 import { coreFields } from '../../../../src/shared/query/fields';
 import { parseQuery } from '../../../../src/shared/query/parse';
 import type { SessionSummary } from '../../../../src/shared/types';
@@ -15,13 +15,14 @@ const a = session({ id: 'a', title: 'a' });
 const b = session({ id: 'b', title: 'b' });
 
 /** The ids of the sessions a query holds, of `sessions`, which every query here reads. */
-function found(text: string, known: Partial<QueryFacts> = {}, sessions: readonly SessionSummary[] = [a, b]): string[] {
+function found(text: string, known: Parameters<typeof facts>[0] = {}, sessions: readonly SessionSummary[] = [a, b]): string[] {
   const query = parseQuery(text, fields.fields);
   expect(query.problems).toEqual([]);
   return sessions.filter((each) => matches(each, query, fields, facts(known))).map((each) => each.id);
 }
 
 const pr = (number: number, repository = 'acme/app'): SessionSummary['prs'][number] => ({ repository, number, url: `https://github.com/${repository}/pull/${number}` });
+const artifact: SessionSummary['artifacts'][number] = { url: 'https://claude.ai/artifact/x', title: 'Mockup', seq: 1, source: '/pad/x.html', at: '', gone: false };
 const statesBy = (byNumber: Record<number, PrState[]>) => (each: SessionSummary['prs'][number]): ReadonlySet<PrState> => new Set(byNumber[each.number] ?? []);
 
 describe('is:', () => {
@@ -47,14 +48,26 @@ describe('is:', () => {
     const open = session({ id: 'open', prs: [pr(1), pr(3)] });
     const unknown = session({ id: 'unknown', prs: [pr(1), pr(9)] });
     const none = session({ id: 'none' });
-    expect(found('is:ready-to-finish', { prStates: statesBy({ 1: ['merged'], 2: ['closed'], 3: ['open'] }) }, [settled, open, unknown, none])).toEqual(['settled']);
+    expect(found('is:ready-to-finish', { github: { states: statesBy({ 1: ['merged'], 2: ['closed'], 3: ['open'] }) } }, [settled, open, unknown, none])).toEqual(['settled']);
+  });
+
+  it('holds ready-to-finish whatever artifacts a session published, which neither settle it nor hold it back', () => {
+    const merged = { github: { states: statesBy({ 1: ['merged'] }) } };
+    const settledWithArtifact = session({ id: 'settled', prs: [pr(1)], artifacts: [artifact] });
+    const artifactOnly = session({ id: 'artifact', artifacts: [artifact] });
+    expect(found('is:ready-to-finish', merged, [settledWithArtifact, artifactOnly])).toEqual(['settled']);
   });
 });
 
 describe('has:, status: and needs:', () => {
-  it('holds has: for a PR linked and a note kept', () => {
+  it('holds has: for a PR linked, an artifact published and a note kept', () => {
     expect(found('has:pr', {}, [session({ id: 'a', prs: [pr(1)] }), b])).toEqual(['a']);
+    expect(found('has:artifact', {}, [a, session({ id: 'b', artifacts: [artifact] })])).toEqual(['b']);
     expect(found('has:note', { note: (s) => (s.id === 'a' ? 'why' : undefined) })).toEqual(['a']);
+  });
+
+  it("lists has:'s values as the kinds of link were given, then the note", () => {
+    expect(fields.fields.get('has')?.values?.map((value) => value.value)).toEqual(['pr', 'artifact', 'note']);
   });
 
   it("holds status: for what the session's claude is doing", () => {
@@ -129,7 +142,7 @@ describe('moments', () => {
 describe('pr: and pr.state:', () => {
   const mine = session({ id: 'a', prs: [pr(12, 'Acme/App')] });
   const theirs = session({ id: 'b', prs: [pr(34)] });
-  const known = { prRole: (each: SessionSummary['prs'][number]) => (each.number === 12 ? ('own' as const) : ('reviewing' as const)), prStates: statesBy({ 12: ['open', 'approved'], 34: ['open', 'checks-failed'] }) };
+  const known = { github: { role: (each: SessionSummary['prs'][number]) => (each.number === 12 ? ('own' as const) : ('reviewing' as const)), states: statesBy({ 12: ['open', 'approved'], 34: ['open', 'checks-failed'] }) } };
 
   it('holds pr: by your role, by number, and by reference without regard to the capitals of its repository', () => {
     expect(found('pr:own', known, [mine, theirs])).toEqual(['a']);
@@ -166,7 +179,7 @@ describe('free words', () => {
 
   it("holds a phrase never across a PR's reference and its title, which are texts of their own", () => {
     const linked = session({ id: 'a', prs: [pr(12)] });
-    const titled = { prTitle: () => 'Fix the tick' };
+    const titled = { github: { title: () => 'Fix the tick' } };
     expect(found('"#12 Fix"', titled, [linked, b])).toEqual([]);
     expect(found('"Fix the"', titled, [linked, b])).toEqual(['a']);
   });
@@ -177,7 +190,7 @@ describe('free words', () => {
     expect(found('work/app', {}, [titled, joined])).toEqual(['a']);
     const linked = session({ id: 'a', prs: [pr(36773)] });
     expect(found('36773', {}, [linked, b])).toEqual(['a']);
-    expect(found('scheduler', { prTitle: (each) => (each.number === 36773 ? 'Scheduler tick' : undefined) }, [linked, b])).toEqual(['a']);
+    expect(found('scheduler', { github: { title: (each) => (each.number === 36773 ? 'Scheduler tick' : undefined) } }, [linked, b])).toEqual(['a']);
   });
 });
 

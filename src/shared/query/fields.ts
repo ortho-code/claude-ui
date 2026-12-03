@@ -1,35 +1,47 @@
-import { prReference } from '../sessions/prs';
+import type { LinkKind } from '../links/link';
+import { linkKinds } from '../links/registry';
 import { categoryOf, type NeedsYouRegistry } from '../status/needs-you';
 import type { SessionSummary } from '../types';
 import { containsIgnoringCase } from './contains';
 import type { QueryFacts } from './facts';
-import { wordField, type Field, type FieldRegistry, type FieldValue, type WordSource } from './field';
+import { wordField, type Field, type FieldRegistry, type FieldValue, type WordSource, type WordValue } from './field';
 import { atDay, dayOf, readMoment, type Day } from './moment';
-import { PR_FIELDS } from './pr-fields';
 
-const settled = (session: SessionSummary, facts: QueryFacts): boolean =>
-  session.prs.length > 0 && session.prs.every((pr) => facts.prStates(pr).has('merged') || facts.prStates(pr).has('closed'));
+/** Ready to finish: at least one link of a kind that counts, and every such link settled. */
+function readyToFinish(kinds: readonly LinkKind[]): WordValue {
+  const counting = kinds.filter((kind) => kind.settles !== undefined).map((kind) => kind.id);
+  return {
+    words: kinds.flatMap((kind) => kind.settles ?? []).join(', or ') || 'no kind of link settles',
+    holds: (session, facts) => {
+      const settling = facts.links(session).filter((link) => counting.includes(link.kind));
+      return settling.length > 0 && settling.every((link) => link.state?.settled === true);
+    },
+    readsStateOf: () => counting,
+  };
+}
 
-const is = wordField('is', 'where a session stands', {
-  working: { words: 'has a tab', holds: (s, f) => f.tabbed(s) },
-  running: { words: 'claude runs in its tab', holds: (s, f) => f.running(s) },
-  asking: { words: 'asks for you now, as its dot counts it', holds: (s, f) => f.asking(s) },
-  finished: { words: 'finished', holds: (s, f) => f.finished(s) },
-  'set-aside': { words: 'set aside, with a day or whenever', holds: (s, f) => f.setAside(s) !== undefined },
-  pinned: { words: 'pinned', holds: (s, f) => f.pinned(s) },
-  worktree: { words: 'shows the worktree mark', holds: (s, f) => f.worktree(s) },
-  gone: { words: 'cannot run, its folder is gone', holds: (s, f) => f.gone(s) },
-  sibling: { words: 'shares its conversation with other sessions', holds: (s) => s.isSibling },
-  parent: { words: 'a parent, the session a piece of work hangs from', holds: (s, f) => f.parent(s) },
-  child: { words: 'under a parent, in its piece of work', holds: (s, f) => f.child(s) },
-  'ready-to-finish': { words: 'links a PR, and every PR it links is merged or closed', holds: settled, readsPrStatus: true },
-});
+const isField = (kinds: readonly LinkKind[]): Field =>
+  wordField('is', 'where a session stands', {
+    working: { words: 'has a tab', holds: (s, f) => f.tabbed(s) },
+    running: { words: 'claude runs in its tab', holds: (s, f) => f.running(s) },
+    asking: { words: 'asks for you now, as its dot counts it', holds: (s, f) => f.asking(s) },
+    finished: { words: 'finished', holds: (s, f) => f.finished(s) },
+    'set-aside': { words: 'set aside, with a day or whenever', holds: (s, f) => f.setAside(s) !== undefined },
+    pinned: { words: 'pinned', holds: (s, f) => f.pinned(s) },
+    worktree: { words: 'shows the worktree mark', holds: (s, f) => f.worktree(s) },
+    gone: { words: 'cannot run, its folder is gone', holds: (s, f) => f.gone(s) },
+    sibling: { words: 'shares its conversation with other sessions', holds: (s) => s.isSibling },
+    parent: { words: 'a parent, the session a piece of work hangs from', holds: (s, f) => f.parent(s) },
+    child: { words: 'under a parent, in its piece of work', holds: (s, f) => f.child(s) },
+    'ready-to-finish': readyToFinish(kinds),
+  });
 
-const has = wordField('has', 'what a session carries', {
-  pr: { words: 'links a PR', holds: (s) => s.prs.length > 0 },
-  note: { words: 'a note', holds: (s, f) => f.note(s) !== undefined },
-  artifact: { words: 'published an artifact', holds: (s) => s.artifacts.length > 0 },
-});
+/** `has:`, the kinds of link `has:` names, in the order they were given, then the app's own note. */
+const hasField = (kinds: readonly LinkKind[]): Field =>
+  wordField('has', 'what a session carries', {
+    ...Object.fromEntries(kinds.flatMap(({ id, has }): [string, WordValue][] => (has === null ? [] : [[id, { words: has.words, holds: (s, f) => f.links(s).some((link) => link.kind === id) }]]))),
+    note: { words: 'a note', holds: (s, f) => f.note(s) !== undefined },
+  });
 
 const status = wordField('status', "what its claude is doing, while it runs", {
   busy: { words: 'working', holds: (s, f) => f.status(s) === 'busy' },
@@ -103,8 +115,10 @@ const WORDS: readonly WordSource[] = [
   { id: 'id', texts: (s) => [s.id], matches: (text, word) => text.toLowerCase().startsWith(word.toLowerCase()) || text.toLowerCase().endsWith(word.toLowerCase()) },
   { id: 'note', texts: (s, f) => [f.note(s) ?? ''] },
   { id: 'group', texts: (s, f) => [f.groupName(s) ?? ''] },
-  { id: 'pr', texts: (s, f) => s.prs.flatMap((pr) => [prReference(pr), f.prTitle(pr) ?? '']) },
 ];
+
+/** The app's texts, then each kind's that searches any. */
+const wordsOf = (kinds: readonly LinkKind[]): WordSource[] => [...WORDS, ...kinds.flatMap((kind) => (kind.words === undefined ? [] : [{ id: kind.id, texts: (session: SessionSummary, facts: QueryFacts) => kind.words?.(session, facts) ?? [] }]))];
 
 /** The value of `project:` that names the project on show where the query is asked, rather than text in a project's name. */
 const CURRENT = 'current';
@@ -119,11 +133,12 @@ function projectField(): Field {
   };
 }
 
-/** Every field the app has, the needs-you categories and types as they stand among `needs:`'s values. */
+/** Every field the app has, the needs-you categories and types as they stand among `needs:`'s values, then each registered kind of link's own. */
 export function coreFields(needsYou: NeedsYouRegistry): FieldRegistry {
+  const kinds = linkKinds();
   const fields: Field[] = [
-    is,
-    has,
+    isField(kinds),
+    hasField(kinds),
     status,
     needsField(needsYou),
     projectField(),
@@ -132,7 +147,7 @@ export function coreFields(needsYou: NeedsYouRegistry): FieldRegistry {
     momentField('active', 'when it was last active', (s) => Date.parse(s.lastActivity)),
     momentField('kept', 'when Keep last kept it out of the review', (s, f) => f.kept(s)),
     momentField('due', 'when it comes back from being set aside', (s, f) => f.setAside(s)?.due),
-    ...PR_FIELDS,
+    ...kinds.flatMap((kind) => kind.fields),
   ];
-  return { fields: new Map(fields.map((field) => [field.name, field])), words: WORDS };
+  return { fields: new Map(fields.map((field) => [field.name, field])), words: wordsOf(kinds) };
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { githubFacts } from '../../../../src/kinds/github/kind';
 import { store, type TabState } from '../../../../src/renderer/state/app';
 import { queryFacts, queryFields, type QueryView } from '../../../../src/renderer/state/query-facts';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
@@ -76,12 +77,16 @@ describe('queryFacts', () => {
     expect(queryFacts(view({ activeProject: '/work/claude-ui' }), Date.now(), null).current).toBeNull();
   });
 
-  it("reads a PR's states, role and title from main's answer", () => {
-    const pr = { repository: 'acme/app', number: 1, url: '' };
+  it("reads a session's links through each kind's reading, and GitHub's facts of a PR from main's answer", () => {
+    const pr = { repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' };
+    const linked = session({ id: 'linked', prs: [pr], artifacts: [{ url: 'https://claude.ai/artifact/x', title: 'X', seq: 1, source: '/pad/x.html', at: '', gone: false }] });
     const facts = queryFacts(view({ prStatus: { statuses: { 'acme/app#1': { state: 'merged', role: 'reviewing' } }, problem: null }, prNames: new Map([['acme/app#1', { title: 'Tick per host' }]]) }));
-    expect([...facts.prStates(pr)]).toEqual(['merged']);
-    expect(facts.prRole(pr)).toBe('reviewing');
-    expect(facts.prTitle(pr)).toBe('Tick per host');
+    expect(facts.links(linked).map(({ kind, key, state }) => ({ kind, key, state }))).toEqual([
+      { kind: 'pr', key: 'acme/app#1', state: { settled: true } },
+      { kind: 'artifact', key: 'https://claude.ai/artifact/x', state: null },
+    ]);
+    const github = githubFacts(facts);
+    expect([[...github.states(pr)], github.role(pr), github.title(pr)]).toEqual([['merged'], 'reviewing', 'Tick per host']);
   });
 });
 

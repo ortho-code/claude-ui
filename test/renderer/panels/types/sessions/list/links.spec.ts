@@ -145,7 +145,7 @@ test("the query's help lists has:'s values and the PR fields among the fields, i
   const pills = await page.locator('.facet-pills button').allTextContents();
   expect({ fields, has, pills }).toEqual({
     fields: ['is:', 'has:', 'status:', 'needs:', 'project:', 'group:', 'title:', 'active:', 'kept:', 'due:', 'pr:', 'pr.state:'],
-    has: ['pr', 'note', 'artifact'],
+    has: ['pr', 'artifact', 'note'],
     pills: ['Working', 'Running', 'Set aside', 'PR', 'Artifact', 'Siblings', 'Pinned', 'Noted', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
   });
 });

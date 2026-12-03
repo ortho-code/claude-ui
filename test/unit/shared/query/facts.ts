@@ -1,3 +1,6 @@
+import { artifactLinks } from '../../../../src/kinds/artifacts/window';
+import { PR, type GithubFacts } from '../../../../src/kinds/github/kind';
+import { prLinks } from '../../../../src/kinds/github/window';
 import type { QueryFacts } from '../../../../src/shared/query/facts';
 import type { SessionSummary } from '../../../../src/shared/types';
 
@@ -15,8 +18,12 @@ export const only =
   (session: SessionSummary): boolean =>
     ids.includes(session.id);
 
-/** Facts of a session that is nothing but itself: no tab, not pinned, no marks, no reasons, no PR known; each case overrides what it is about. */
-export function facts(over: Partial<QueryFacts> = {}): QueryFacts {
+/**
+ * Facts of a session that is nothing but itself: no tab, not pinned, no marks, no reasons, nothing GitHub says of a PR known; each case overrides what it is about.
+ * Its links are read by the kinds' own readers from its PRs and artifacts and `github`, what GitHub says of its PRs.
+ */
+export function facts({ github: given = {}, ...over }: Partial<QueryFacts> & { github?: Partial<GithubFacts> } = {}): QueryFacts {
+  const github: GithubFacts = { role: () => null, states: () => new Set(), title: () => undefined, ...given };
   return {
     now: NOW,
     current: null,
@@ -39,9 +46,8 @@ export function facts(over: Partial<QueryFacts> = {}): QueryFacts {
     rank: () => null,
     worktree: () => false,
     gone: () => false,
-    prRole: () => null,
-    prStates: () => new Set(),
-    prTitle: () => undefined,
+    links: (session) => [...prLinks(session, github), ...artifactLinks(session)],
+    kindFacts: (kind) => (kind === PR ? github : undefined),
     ...over,
   };
 }
