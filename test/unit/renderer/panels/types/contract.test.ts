@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { FIELD_KINDS, KINDS, MANIFEST_FIELDS, MANIFEST_OPTION_KINDS, OPTION_FIELDS, checkManifest } from '../../../../../src/renderer/panels/types/folder';
 import { CUTS, LIST_FIELDS, LIVE_FIELDS, readListDocument } from '../../../../../src/renderer/panels/types/list-doc';
 import { TONES } from '../../../../../src/renderer/ui/tone';
-import { CONTROL_NAMES } from '../../../../../src/renderer/panels/run';
+import { CONTROL_NAMES } from '../../../../../src/shared/helpers/control-file';
 import { SNAPSHOT_FIELDS } from '../../../../../src/renderer/panels/snapshot';
 
 // docs/panel-types.md is the contract a type is written against, and these are the checkers that read it: a field one names that the other does not is the drift this holds shut.

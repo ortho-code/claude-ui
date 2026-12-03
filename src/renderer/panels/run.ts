@@ -1,11 +1,13 @@
 import type { PanelContext, PanelRunEvent } from '../../shared/panels';
-import { PANEL_CONTROL_VARIABLE, PANEL_TIMEOUT_MS } from '../../shared/panels';
+import { PANEL_TIMEOUT_MS } from '../../shared/panels';
+import type { NextBounds, NextRun } from '../../shared/helpers/control-file';
+import { isFixedPath } from '../../shared/helpers/path-check';
 import { folderName, worktreeAt } from '../rules/sessions';
 import type { View } from '../state/app';
 import { pickedFor } from '../state/picks';
 import { tabOnShow } from '../state/views';
 import type { PanelFolder, Where } from './contract';
-import { INTERVAL_OPTION, checkOptions, durationLabel, isFixedPath, parseDuration, watchesGit, type OptionsDecl } from './options';
+import { INTERVAL_OPTION, checkOptions, watchesGit, type OptionsDecl } from './options';
 
 /**
  * What the types that run something share — `command`, `terminal`, and the `list` kind behind the config folder's types: where a panel runs, when it runs again, and how a run's end is worded.
@@ -176,66 +178,8 @@ export function runFailed(event: PanelRunEvent): boolean {
   }
 }
 
-/** When a run said its next run is: in ms, `off` for none, or null for nothing said, which leaves it to the interval. */
-export type NextRun = number | 'off' | null;
-
-/** What a run's control file said, as the app reads it: when the next run is, and a note for each thing in it that was not understood. */
-export interface Control {
-  next: NextRun;
-  notes: string[];
-}
-
-/** The names a control file may use, which `docs/panel-types.md` lists and a test holds it to. */
-export const CONTROL_NAMES: readonly string[] = ['next'];
-
-/** How much of a line a note quotes: enough to find it, and no more of a script's text than that. */
-const QUOTED_MAX = 60;
-
-/**
- * Read what a run wrote to its control file (`PANEL_CONTROL_VARIABLE`): `name=value` lines, the last `next` winning, blank lines skipped.
- * `next` is a duration within an interval's bounds (`INTERVAL_OPTION`), or `off`; one under them is raised to the shortest and one over them lowered to the longest, where an interval outside them is refused.
- * Each line that is not `name=value`, each name this build does not read, and a last `next` it cannot read is a note, and none of them changes anything.
- * Not read: a `next` before the last, and anything past the cap main reads to.
- * Pure, and tested per rule.
- */
-export function readControl(text: string | undefined): Control {
-  const notes = new Set<string>();
-  const values = new Map<string, string>();
-  for (const raw of (text ?? '').split('\n')) {
-    const line = raw.replace(/\r$/, '');
-    if (line.trim() === '') continue;
-    const at = line.indexOf('=');
-    const name = at < 0 ? '' : line.slice(0, at).trim();
-    if (name === '') notes.add(`${PANEL_CONTROL_VARIABLE}: "${line.length > QUOTED_MAX ? `${line.slice(0, QUOTED_MAX - 1)}…` : line}" is not name=value.`);
-    else if (!CONTROL_NAMES.includes(name)) notes.add(`${PANEL_CONTROL_VARIABLE}: ${name} is not a name this build reads; it is ignored.`);
-    else values.set(name, line.slice(at + 1).trim());
-  }
-  const next = values.get('next');
-  return { next: next === undefined ? null : readNext(next, notes), notes: [...notes] };
-}
-
-function readNext(value: string, notes: Set<string>): NextRun {
-  if (value === 'off') return 'off';
-  const ms = parseDuration(value);
-  const floor = INTERVAL_OPTION.atLeast!;
-  const ceiling = INTERVAL_OPTION.atMost!;
-  if (ms === null) {
-    notes.add(`${PANEL_CONTROL_VARIABLE}: next "${value}" is not a duration like 30s, 5m or 1h, nor off; it is ignored.`);
-    return null;
-  }
-  if (ms < floor) {
-    notes.add(`${PANEL_CONTROL_VARIABLE}: next ${value} is shorter than the ${durationLabel(floor)} it can be at the least, so the next run is in ${durationLabel(floor)}.`);
-    return floor;
-  }
-  if (ms > ceiling) {
-    notes.add(`${PANEL_CONTROL_VARIABLE}: next ${value} is longer than the ${durationLabel(ceiling)} it can be at the most, so the next run is in ${durationLabel(ceiling)}.`);
-    return ceiling;
-  }
-  return ms;
-}
-
-/** What a run that wrote nothing said: nothing, which leaves the next run to the interval. */
-export const NO_CONTROL: Control = { next: null, notes: [] };
+/** A panel's `next` is held to its interval's bounds (`INTERVAL_OPTION`). */
+export const PANEL_NEXT: NextBounds = { atLeast: INTERVAL_OPTION.atLeast!, atMost: INTERVAL_OPTION.atMost! };
 
 /**
  * WHEN a panel that runs something runs, apart from what running does: on first being shown, on Refresh, on a context change once it has run, shown or not, and on its interval if it has one.

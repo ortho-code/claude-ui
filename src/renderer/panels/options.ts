@@ -1,4 +1,6 @@
 import type { PanelEntry, PathBase, PathKind } from '../../shared/panels';
+import { durationLabel, parseDuration } from '../../shared/helpers/durations';
+import { isFixedPath } from '../../shared/helpers/path-check';
 
 /**
  * A panel type's own settings, the entry's `options`: declared by the type, checked by the type, read by nobody else.
@@ -65,34 +67,12 @@ export function watchesSessions(options: Record<string, unknown>): boolean {
   return options.watch === 'sessions';
 }
 
-const DURATION = /^(\d+)(s|m|h)$/;
-const UNIT_MS = { s: 1000, m: 60_000, h: 3_600_000 } as const;
-
-/** A duration as the file writes it, in ms; null for anything that is not one. */
-export function parseDuration(value: string): number | null {
-  const match = DURATION.exec(value);
-  if (!match) return null;
-  const ms = Number(match[1]) * UNIT_MS[match[2] as keyof typeof UNIT_MS];
-  return ms > 0 ? ms : null;
-}
-
 /** How often an entry's panel runs on its own, in ms: its own `interval`, else `fallback` (a type's default, as the file writes it); null for neither, or for one that is not a duration. */
 export function intervalOf(options: Record<string, unknown>, fallback: string | null = null): number | null {
   const value = typeof options.interval === 'string' ? options.interval : fallback;
   return value === null ? null : parseDuration(value);
 }
 
-/** "10s", "5m": a length in ms in the unit the file would write it in. */
-export function durationLabel(ms: number): string {
-  if (ms % UNIT_MS.h === 0) return `${ms / UNIT_MS.h}h`;
-  if (ms % UNIT_MS.m === 0) return `${ms / UNIT_MS.m}m`;
-  return `${ms / UNIT_MS.s}s`;
-}
-
-/** Whether a path value names one place whatever is selected: absolute, or under the home directory. */
-export function isFixedPath(value: string): boolean {
-  return value.startsWith('/') || value === '~' || value.startsWith('~/');
-}
 
 /** What a type declares about its options. */
 export interface OptionsDecl {

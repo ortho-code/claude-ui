@@ -1,8 +1,9 @@
 import { OPTION_NAME, typeFolder, type TypeReport } from '../../../shared/panels';
 import { ICON_NAMES, isIconName, type IconName } from '../../../shared/helpers/icons';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
-import { CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION, isFixedPath, valueProblem, type OptionDecl } from '../options';
-import { fieldsOf, unknownFields } from '../fields';
+import { CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION, valueProblem, type OptionDecl } from '../options';
+import { fieldsOf, unknownFields } from '../../../shared/helpers/fields';
+import { escapes, isFixedPath } from '../../../shared/helpers/path-check';
 import type { PanelType } from '../contract';
 import { mountList } from './list';
 
@@ -63,17 +64,6 @@ export interface FolderType {
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** Whether a relative path climbs out of the folder it is relative to, `a/../../b` included. */
-export function escapes(value: string): boolean {
-  let depth = 0;
-  for (const part of value.split('/')) {
-    if (part === '..') depth -= 1;
-    else if (part !== '' && part !== '.') depth += 1;
-    if (depth < 0) return true;
-  }
-  return false;
-}
 
 /** How a list of declarations is checked: a manifest's `options`, or a list option's `fields`, which the one function checks alike. */
 interface Declarations {

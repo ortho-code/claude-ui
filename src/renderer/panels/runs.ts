@@ -2,7 +2,8 @@ import type { PanelRunEvent, PanelRunRequest } from '../../shared/panels';
 import type { MountedPanel, PanelHost } from './contract';
 import type { PanelSlot } from './layout';
 import { optionsOf, watchesGit, watchesSessions } from './options';
-import { NO_CONTROL, RunGate, readControl, resolveContext, runFailed, runKey, type Watched } from './run';
+import { PANEL_NEXT, RunGate, resolveContext, runFailed, runKey, type Watched } from './run';
+import { NO_CONTROL, readControl } from '../../shared/helpers/control-file';
 import { listenForRuns } from './run-events';
 import { POLL_MS, TreeWatch } from './tree-watch';
 import { Driven, GateDriver } from './gate-driver';
@@ -244,7 +245,7 @@ export class PanelRuns<Ready> extends Driven implements Pick<MountedPanel, 'unmo
     this.host.setBusy(false);
     // Each end of the current run says afresh what its control file got wrong, so a run that wrote nothing clears what the last one said.
     // A stop the app asked for itself, the quit's, says nothing about the script, as the list kind already reads it.
-    const control = event.kind === 'stopped' && !runFailed(event) ? NO_CONTROL : readControl(event.control);
+    const control = event.kind === 'stopped' && !runFailed(event) ? NO_CONTROL : readControl(event.control, PANEL_NEXT);
     this.setControlNotes(control.notes);
     this.hooks.ended(event);
     this.gate.ended(this.runNumber, control.next);

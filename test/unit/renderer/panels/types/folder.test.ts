@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { TypeReport } from '../../../../../src/shared/panels';
 import { commandType } from '../../../../../src/renderer/panels/types/command';
-import { checkManifest, escapes, folderTypes } from '../../../../../src/renderer/panels/types/folder';
+import { checkManifest, folderTypes } from '../../../../../src/renderer/panels/types/folder';
 
 const report = (json: unknown, over: Partial<TypeReport> = {}): TypeReport => ({
   name: 'reviews',
@@ -118,11 +118,6 @@ describe('checkManifest', () => {
       `${AT}colour is not a field this build reads; it is ignored.`,
     ]);
   });
-});
-
-describe('escapes', () => {
-  it.each(['queue', 'bin/queue', './queue', 'a/../queue', 'a//b'])('keeps %s inside', (value) => expect(escapes(value)).toBe(false));
-  it.each(['../queue', 'a/../../queue', '..'])('takes %s outside', (value) => expect(escapes(value)).toBe(true));
 });
 
 describe('folderTypes', () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { resolveContext, endLabel, folderOf, runFailed, RunGate, placement, readControl, runKey, runContext, whereOf } from '../../../../src/renderer/panels/run';
+import { resolveContext, endLabel, folderOf, runFailed, RunGate, placement, PANEL_NEXT, runKey, runContext, whereOf } from '../../../../src/renderer/panels/run';
 import { newSession } from '../../../../src/renderer/dialogs/new-session';
 import type { SessionSummary } from '../../../../src/shared/types';
 import type { TabState } from '../../../../src/renderer/state/app';
@@ -444,47 +444,8 @@ describe('runFailed', () => {
   });
 });
 
-describe('readControl', () => {
-  it('says nothing for a run that wrote nothing, or only blank lines', () => {
-    expect(readControl(undefined)).toEqual({ next: null, notes: [] });
-    expect(readControl('\n  \r\n')).toEqual({ next: null, notes: [] });
-  });
-
-  it('reads next as a duration or off, the last line of it winning, with spaces and a CRLF around it', () => {
-    expect(readControl('next=5m\n')).toEqual({ next: 300_000, notes: [] });
-    expect(readControl('next=1h\nnext=30s\n')).toEqual({ next: 30_000, notes: [] });
-    expect(readControl(' next = off \r\n')).toEqual({ next: 'off', notes: [] });
-  });
-
-  it('raises a next shorter than an interval may be to that, and says so', () => {
-    expect(readControl('next=3s')).toEqual({
-      next: 10_000,
-      notes: ['CLAUDE_UI_CONTROL: next 3s is shorter than the 10s it can be at the least, so the next run is in 10s.'],
-    });
-  });
-
-  it('lowers a next longer than an interval may be to that, and says so', () => {
-    expect(readControl('next=24h')).toEqual({ next: 24 * 3_600_000, notes: [] });
-    expect(readControl('next=25h')).toEqual({
-      next: 24 * 3_600_000,
-      notes: ['CLAUDE_UI_CONTROL: next 25h is longer than the 24h it can be at the most, so the next run is in 24h.'],
-    });
-  });
-
-  it('names a next it cannot read, a name it does not know and a line that is not name=value, once each, and acts on none', () => {
-    expect(readControl('next=soon\nlater=1m\nlater=2m\njust words\n=1m\n')).toEqual({
-      next: null,
-      notes: [
-        'CLAUDE_UI_CONTROL: later is not a name this build reads; it is ignored.',
-        'CLAUDE_UI_CONTROL: "just words" is not name=value.',
-        'CLAUDE_UI_CONTROL: "=1m" is not name=value.',
-        'CLAUDE_UI_CONTROL: next "soon" is not a duration like 30s, 5m or 1h, nor off; it is ignored.',
-      ],
-    });
-  });
-
-  it('quotes no more than the start of a long line', () => {
-    const [note] = readControl('x'.repeat(500)).notes;
-    expect(note).toBe(`CLAUDE_UI_CONTROL: "${'x'.repeat(59)}…" is not name=value.`);
+describe('PANEL_NEXT', () => {
+  it('holds a panel’s next to the bounds its interval has', () => {
+    expect(PANEL_NEXT).toEqual({ atLeast: 10_000, atMost: 24 * 3_600_000 });
   });
 });

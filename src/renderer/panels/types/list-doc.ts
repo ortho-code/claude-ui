@@ -1,5 +1,5 @@
 import type { PanelView } from '../contract';
-import { fieldsOf } from '../fields';
+import { fieldsOf } from '../../../shared/helpers/fields';
 import { ICON_NAMES, isIconName } from '../../../shared/helpers/icons';
 import { prFromUrl } from '../../../shared/sessions/prs';
 import type { SessionPr } from '../../../shared/types';

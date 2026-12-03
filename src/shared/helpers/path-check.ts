@@ -34,3 +34,19 @@ export function pathProblem(value: string, must: PathKind, found: Found): string
   if (found !== 'file' && found !== 'executable') return `${value} is not a file`;
   return found === 'executable' ? null : `${value} is not executable`;
 }
+
+/** Whether a path value names one place whatever is selected: absolute, or under the home directory. */
+export function isFixedPath(value: string): boolean {
+  return value.startsWith('/') || value === '~' || value.startsWith('~/');
+}
+
+/** Whether a relative path climbs out of the folder it is relative to, `a/../../b` included. */
+export function escapes(value: string): boolean {
+  let depth = 0;
+  for (const part of value.split('/')) {
+    if (part === '..') depth -= 1;
+    else if (part !== '' && part !== '.') depth += 1;
+    if (depth < 0) return true;
+  }
+  return false;
+}

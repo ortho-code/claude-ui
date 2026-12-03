@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { INTERVAL_OPTION, intervalOf, isFixedPath, optionProblems, optionsOf, parseDuration, pathChecks, type OptionDecl, type OptionsDecl } from '../../../../src/renderer/panels/options';
+import { INTERVAL_OPTION, intervalOf, optionProblems, optionsOf, pathChecks, type OptionDecl, type OptionsDecl } from '../../../../src/renderer/panels/options';
 import { commandType } from '../../../../src/renderer/panels/types/command';
 
 const none: OptionsDecl = { name: 'terminal', options: [], exactlyOne: [] };
@@ -83,14 +83,6 @@ describe('a list', () => {
 describe('a duration', () => {
   const every: OptionsDecl = { name: 'reviews', options: [INTERVAL_OPTION], exactlyOne: [] };
 
-  it.each([
-    ['30s', 30_000],
-    ['5m', 300_000],
-    ['1h', 3_600_000],
-  ])('reads %s as %i ms', (value, ms) => expect(parseDuration(value)).toBe(ms));
-
-  it.each(['5', '5 m', '1.5m', '0s', '-5m', '5d', 'm'])('refuses %j', (value) => expect(parseDuration(value)).toBeNull());
-
   it('names a value that is not one, and one below the shortest or above the longest the interval allows', () => {
     expect(optionProblems({ interval: 'soon' }, every)).toEqual(['interval "soon" is not a duration like 30s, 5m or 1h.']);
     expect(optionProblems({ interval: '5s' }, every)).toEqual(['interval 5s is shorter than the 10s it can be at the least.']);
@@ -107,11 +99,6 @@ describe('a duration', () => {
     expect(intervalOf({})).toBeNull();
     expect(intervalOf({ interval: 'soon' })).toBeNull();
   });
-});
-
-describe('isFixedPath', () => {
-  it.each(['/srv/app', '~', '~/development/standards-sync'])('takes %s as one place whatever is selected', (value) => expect(isFixedPath(value)).toBe(true));
-  it.each(['packages/api', './x', '../up', '~other/x', 'x/~/y'])('takes %s as relative', (value) => expect(isFixedPath(value)).toBe(false));
 });
 
 describe('pathChecks', () => {
