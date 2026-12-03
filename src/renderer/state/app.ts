@@ -17,6 +17,8 @@ import { createStore } from './store';
 export interface AppState {
   /** Every session the listing read from disk, the tips of families included, as main lists them. */
   sessions: SessionSummary[];
+  /** Whether start-up's read of the sessions has landed: before it, an empty `sessions` is not yet an answer, and main's first listing can take most of a minute. */
+  sessionsRead: boolean;
   /** Session id -> its status as its hooks last reported it (busy, ready, background, waiting, …); a session with none is absent. */
   statuses: ReadonlyMap<string, string>;
   /**
@@ -349,6 +351,7 @@ function sameTabs(a: readonly TabState[], b: readonly TabState[]): boolean {
 export const store = createStore<AppState>(
   {
     sessions: [],
+    sessionsRead: false,
     statuses: new Map(),
     backgroundTasks: new Map(),
     scheduledTasks: new Map(),

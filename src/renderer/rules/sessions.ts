@@ -190,7 +190,10 @@ export function projectRootExists(sessions: readonly SessionSummary[]): boolean 
   return sessions.some((s) => s.repoRootExists);
 }
 
-/** Why nothing can be started in a project whose folder is gone: the one sentence for every surface that says it, as `unstartableReason` is for a session, and shaped like it. */
+/** What every surface that would say there are no sessions says instead while start-up's read is still out (`AppState.sessionsRead`). */
+export const READING_SESSIONS = 'Reading sessions…';
+
+/** Why nothing can be started in a project whose folder is gone:the one sentence for every surface that says it, as `unstartableReason` is for a session, and shaped like it. */
 export function projectGoneReason(repoRoot: string): string {
   return `This project's folder is gone, so nothing in it can run: ${repoRoot}`;
 }

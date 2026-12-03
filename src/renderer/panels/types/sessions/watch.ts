@@ -38,7 +38,7 @@ export const sessionsWatch = {
     // The switcher counts every project's sessions, rolls up their statuses and names the project on show.
     // A session with no transcript yet is in its project only through its tab, so the tabs are among what it counts.
     // The strength order, and the categories that place a reason in it, decide which state each roll-up shows.
-    store.watch(['sessions', 'statuses', 'acked', 'needsYou', 'setAside', 'finished', 'pendingDeletes', 'projectNames', 'projectOrder', 'activeProject', 'tabs', 'settings', 'needsYouTypes'], refreshSwitcher, { frame: true });
+    store.watch(['sessions', 'sessionsRead', 'statuses', 'acked', 'needsYou', 'setAside', 'finished', 'pendingDeletes', 'projectNames', 'projectOrder', 'activeProject', 'tabs', 'settings', 'needsYouTypes'], refreshSwitcher, { frame: true });
     // + New names the project on show and says when its folder is gone, from the switcher's projects, which a project's name and the sessions make.
     store.watch(['sessions', 'finished', 'pendingDeletes', 'tabs', 'projectNames', 'activeProject'], newButtonFollows, { reads: ['statuses', 'acked', 'needsYou', 'setAside', 'projectOrder', 'settings', 'needsYouTypes'] });
     // The sidebar's rail icon waits while any session anywhere waits for you: the switcher's roll-up, from the same sessions.

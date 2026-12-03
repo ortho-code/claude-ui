@@ -1,7 +1,7 @@
 import { placeChildren } from '../../../ui/keyed';
 import { inBatches, placeRows } from './placing';
 import { groupJumpTargets, type ProjectTree } from '../../../rules/session-list';
-import { entityKey, projectGoneReason, structuralSignature } from '../../../rules/sessions';
+import { entityKey, projectGoneReason, READING_SESSIONS, structuralSignature } from '../../../rules/sessions';
 import { markProjectGone } from '../../../status/project-gone';
 import { onMinute } from '../../../ui/moments';
 import { sameOrder, store, type TabState, type View } from '../../../state/app';
@@ -81,7 +81,7 @@ function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filte
 }
 
 /** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, a keep stamp, what is ticked shown or put away, and the settings, which say whether GitHub is asked. */
-const LIST_TOLD = ['sessions', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'kept', 'showingTicked', 'settings', 'views'] as const;
+const LIST_TOLD = ['sessions', 'sessionsRead', 'switchedModel', 'pinned', 'finished', 'notes', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'prStatus', 'prNames', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'kept', 'showingTicked', 'settings', 'views'] as const;
 /** The tabs, which have a watcher of their own (`listFollowsTabs`), since most of a tab's changes move only the rows' marks. */
 const LIST_TABS = ['tabs', 'activeTab'] as const;
 /**
@@ -173,6 +173,11 @@ function renderList(view: ListView): void {
 }
 
 function drawList(view: ListView): void {
+  // Every way the list can be empty, a view's empty sections included, would read as an answer.
+  if (!view.sessionsRead) {
+    showEmpty(READING_SESSIONS, view);
+    return;
+  }
   rowsFollow(view);
   const shape = listShape(view);
   drewOrder = keysOf(shape);

@@ -1,4 +1,4 @@
-import { projectGoneReason, sessionLabel, unstartableReason } from '../../../rules/sessions';
+import { projectGoneReason, READING_SESSIONS, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { store, type TabState, type View } from '../../../state/app';
 import { projectGone, tabOnShow, visibleTabs } from '../../../state/views';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
@@ -142,7 +142,7 @@ function showHistory(shown: boolean): void {
 }
 
 /** What the pane draws from the store. */
-type PaneView = View<'sessions' | 'activeProject' | 'tabs' | 'activeTab'>;
+type PaneView = View<'sessions' | 'sessionsRead' | 'activeProject' | 'tabs' | 'activeTab'>;
 
 /** The tab on show, and whether it is cold (no claude behind it) or booting (claude on its way, nothing printed yet). */
 function shownTab(view: PaneView): { activeTab: TabState | null; cold: boolean; booting: boolean } {
@@ -287,7 +287,9 @@ function paneSentence(view: PaneView): string {
   // Four different situations reach this pane, and each has a different next move — one sentence covering all of them tells someone with no sessions to pick one, and someone with no tabs to pick a tab that isn't there.
   return cold
     ? `“${sessionLabel(activeTab!.session)}” isn’t running.`
-    : view.sessions.length === 0
+    : !view.sessionsRead
+      ? READING_SESSIONS
+      : view.sessions.length === 0
       ? 'No sessions yet — start one with + New.'
       : // Nothing in a dead project can be opened or resumed, so pointing at its sessions or tabs would send you to a click that is refused.
         activeProject !== null && projectGone(activeProject, view)

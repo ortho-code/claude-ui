@@ -43,7 +43,7 @@ const switcherPopover = byId(switcherEl, 'switcher-popover');
 const switcherList = byId(switcherEl, 'switcher-list');
 
 // Update the switcher header + popover from every project's roll-up (`switcherModel`), which is independent of search/project so you can always navigate.
-function renderSwitcher(model: SwitcherModel, view: View<'activeProject' | 'settings' | 'needsYouTypes'>): void {
+function renderSwitcher(model: SwitcherModel, view: View<'sessionsRead' | 'activeProject' | 'settings' | 'needsYouTypes'>): void {
   const { activeProject } = view;
   const active = activeProject ? model.projects.find((f) => f.repoRoot === activeProject) : null;
   switcherName.textContent = active ? active.name : 'All';
@@ -54,7 +54,8 @@ function renderSwitcher(model: SwitcherModel, view: View<'activeProject' | 'sett
   drawRollUp(switcherBadge, outside, rollUpWords(outside, activeProject === null ? 'here' : 'elsewhere'));
 
   placeChildren(switcherList, [
-    drawItem('All', null, model.all.count, model.all, activeProject === null, false),
+    // Before start-up's read a count of 0 would say there are no sessions.
+    drawItem('All', null, view.sessionsRead ? model.all.count : null, model.all, activeProject === null, false),
     ...model.projects.map((f) => drawItem(f.name, f.repoRoot, f.count, f, f.repoRoot === activeProject, !f.rootExists)),
   ]);
   items.sweep();
@@ -108,7 +109,8 @@ function buildItem(key: string): SwitcherItem {
 }
 
 /** Draw a project's entry, or All's with a null `repoRoot`, as it is now. */
-function drawItem(name: string, repoRoot: string | null, count: number, sessions: RollUp, active: boolean, gone: boolean): HTMLElement {
+/** `count` is null while it is not known yet, and draws nothing. */
+function drawItem(name: string, repoRoot: string | null, count: number | null, sessions: RollUp, active: boolean, gone: boolean): HTMLElement {
   const { btn, label, mark, rollUp, cnt } = items.draw(repoRoot ?? '', buildItem);
   btn.className = active ? 'menu-row switcher-item active' : 'menu-row switcher-item';
   label.textContent = name;
@@ -119,7 +121,7 @@ function drawItem(name: string, repoRoot: string | null, count: number, sessions
     setTooltip(btn, 'All projects');
   }
   drawRollUp(rollUp, sessions, rollUpWords(sessions, 'here'));
-  cnt.textContent = String(count);
+  cnt.textContent = count === null ? '' : String(count);
   return btn;
 }
 
@@ -169,7 +171,7 @@ switcherCurrent.addEventListener('click', () => {
 switcherCurrent.querySelector('.switcher-chev')!.innerHTML = chevronIcon('down', 11);
 
 /** What the switcher draws from the store. */
-type SwitcherView = View<'sessions' | 'statuses' | 'acked' | 'needsYou' | 'setAside' | 'finished' | 'pendingDeletes' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'settings' | 'needsYouTypes'>;
+type SwitcherView = View<'sessions' | 'sessionsRead' | 'statuses' | 'acked' | 'needsYou' | 'setAside' | 'finished' | 'pendingDeletes' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'settings' | 'needsYouTypes'>;
 
 /**
  * The switcher follows the store: every project's count and roll-up, and the project on show.

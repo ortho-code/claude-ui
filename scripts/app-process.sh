@@ -59,7 +59,7 @@ launch_app() {
   # Descriptor 9 is a caller's lock, which the app would otherwise hold for as long as it runs.
   env -C "$checkout" "${env_extra[@]}" setsid nohup "$electron" --no-sandbox . >>"$log" 2>&1 </dev/null 9>&- &
   LAUNCHED_PID=$!
-  step "starting the app from $checkout (pid $LAUNCHED_PID); it reads every session before its window opens"
+  step "starting the app from $checkout (pid $LAUNCHED_PID)"
 }
 
 # Waits until the copy's window has loaded, which its log says with a `layout <file>: read` line in the file whose header names its pid.

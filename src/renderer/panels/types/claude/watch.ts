@@ -49,7 +49,7 @@ export const claudeWatch = {
     // The terminal area's rail icon waits while a tab on show waits for you, by the strength order.
     store.watch(['activeProject', 'tabs', 'statuses', 'acked', 'needsYou', 'setAside', 'settings', 'needsYouTypes'], railStatusFollowsTabs, { frame: true });
     // The pane shows the tab on show, or says why there is none, which turns on the listing and the project on show too.
-    store.watch(['sessions', 'activeProject', 'tabs', 'activeTab'], paneFollows);
+    store.watch(['sessions', 'sessionsRead', 'activeProject', 'tabs', 'activeTab'], paneFollows);
     // The history docks beside the live terminal or opens in the drawer, at the width it was dragged to, as kept for the window.
     store.watch(['historyUi'], historyDockFollows);
   },

@@ -140,10 +140,11 @@ void app.whenReady().then(async () => {
   app.setAboutPanelOptions({ applicationName: 'Claude UI', applicationVersion: app.getVersion() });
   // One-time: rewrite pins/open-tabs/finished stored under conversation keys to stable session ids.
   // First-wins over the recency-sorted list, so a family's conversationId maps to its latest member.
-  const sessions = await listSessions();
-  const conversationToId = new Map<string, string>();
-  for (const s of sessions) if (!conversationToId.has(s.conversationId)) conversationToId.set(s.conversationId, s.id);
-  await migrateToSessionKeys(conversationToId);
+  await migrateToSessionKeys(async () => {
+    const conversationToId = new Map<string, string>();
+    for (const s of await listSessions()) if (!conversationToId.has(s.conversationId)) conversationToId.set(s.conversationId, s.id);
+    return conversationToId;
+  });
   await installStatusHooks();
   registerStatusIpc(currentWindow);
   // A transcript is also where an interrupt, and work stopped from claude's task list, are written, which no hook reports.

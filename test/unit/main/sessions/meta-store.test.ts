@@ -47,19 +47,27 @@ describe('migrateToSessionKeys', () => {
       archived: { conv2: 123 },
       version: 2,
     });
-    await migrateToSessionKeys(new Map([['conv1', 'sess1'], ['conv2', 'sess2']]));
+    await migrateToSessionKeys(() => Promise.resolve(new Map([['conv1', 'sess1'], ['conv2', 'sess2']])));
     expect(await getPinned()).toEqual(['sess1']);
     expect(await getOpenSessions()).toEqual(['sess1', 'sess2']);
     expect(await getFinished()).toEqual({ sess2: 123 });
     // Already at version 3: a second run must not remap again.
-    await migrateToSessionKeys(new Map([['sess1', 'other']]));
+    await migrateToSessionKeys(() => Promise.resolve(new Map([['sess1', 'other']])));
     expect(await getPinned()).toEqual(['sess1']);
   });
 
   it('passes through id keys and keys naming no known session (covers a v1 file too)', async () => {
     await writeMetaFile({ pinned: ['sess-already-id', 'gone-from-disk'], openSessions: [], version: 1 });
-    await migrateToSessionKeys(new Map([['conv1', 'sess1']]));
+    await migrateToSessionKeys(() => Promise.resolve(new Map([['conv1', 'sess1']])));
     expect(await getPinned()).toEqual(['sess-already-id', 'gone-from-disk']);
+  });
+
+  it('lists no sessions for a meta file already keyed by session', async () => {
+    await writeMetaFile({ pinned: ['sess1'], openSessions: [], version: 3 });
+    const listing = vi.fn(() => Promise.resolve(new Map<string, string>()));
+    await migrateToSessionKeys(listing);
+    expect(listing).not.toHaveBeenCalled();
+    expect(await getPinned()).toEqual(['sess1']);
   });
 });
 

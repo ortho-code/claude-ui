@@ -534,11 +534,13 @@ export function decided(act: DecideAct, ids: readonly string[], by?: DecidedBy):
 /**
  * One-time upgrade of pins/open-tabs/finished to SESSION ids, from conversation keys (v2) or raw ids (v1).
  * Any key that matches a session's conversationId is rewritten to that session's id (for a multi-file family: its latest member — the row the old model showed); id keys and keys naming a session no longer on disk pass through unchanged, which also makes a v1 file migrate correctly.
+ * `listing` reads every transcript, which takes most of a minute on a machine with thousands, so it is asked only for a file that still needs the upgrade.
  */
-export function migrateToSessionKeys(conversationToId: Map<string, string>): Promise<void> {
+export function migrateToSessionKeys(listing: () => Promise<Map<string, string>>): Promise<void> {
   return serialize(async () => {
     const meta = await readMeta();
     if (meta.version >= 3) return;
+    const conversationToId = await listing();
     const remapKey = (k: string): string => conversationToId.get(k) ?? k;
     meta.pinned = [...new Set(meta.pinned.map(remapKey))];
     meta.openSessions = [...new Set(meta.openSessions.map(remapKey))];

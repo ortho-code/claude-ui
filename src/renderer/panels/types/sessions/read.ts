@@ -79,7 +79,7 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
           groupState,
           projectNames: new Map(Object.entries(namesMap)),
           projectOrder,
-          ...(startUp ? { activeProject: storedProject, ...startUp } : {}),
+          ...(startUp ? { activeProject: storedProject, sessionsRead: true, ...startUp } : {}),
         },
         startUp ? undefined : { readAt },
       );

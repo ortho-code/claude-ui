@@ -8,6 +8,18 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   ...(await import('./sessions-home')).logStub,
 }));
 vi.mock('node:os', async () => (await import('./sessions-home')).osStub);
+// The real reader, with each file it is asked to read written down.
+const { summarized } = vi.hoisted(() => ({ summarized: [] as string[] }));
+vi.mock('../../../../src/main/sessions/summary', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../../../src/main/sessions/summary')>();
+  return {
+    ...real,
+    summarizeFile: (file: string) => {
+      summarized.push(file);
+      return real.summarizeFile(file);
+    },
+  };
+});
 
 import { findTranscript, listSessions } from '../../../../src/main/sessions/sessions';
 import { jsonl, projectsDir, testHome } from './sessions-home';
@@ -563,6 +575,16 @@ describe('listSessions', () => {
     // Rewrite with different content (size changes) — the cached summary must not be reused.
     await write('Second');
     expect((await listSessions()).find((s) => s.id === 'e')?.title).toBe('Second');
+  });
+
+  it('reads a transcript once for listings asked while its read is under way, and gives each of them its summary', async () => {
+    const file = path.join(projectsDir, '-tmp-proj', 'h.jsonl');
+    await fs.writeFile(file, jsonl({ type: 'user', uuid: 'uh', cwd: '/tmp/projH', message: { content: 'h' } }, { type: 'custom-title', customTitle: 'Shared' }));
+    const before = summarized.filter((read) => read === file).length;
+    const [first, second] = await Promise.all([listSessions(), listSessions()]);
+    expect(summarized.filter((read) => read === file).length - before).toBe(1);
+    expect(first.find((s) => s.id === 'h')?.title).toBe('Shared');
+    expect(second.find((s) => s.id === 'h')?.title).toBe('Shared');
   });
 });
 

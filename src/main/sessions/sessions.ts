@@ -21,6 +21,12 @@ interface Summarized extends Worked {
 // In-memory only — a restart rebuilds it.
 const summaryCache = new Map<string, { key: string; summarized: Summarized | null }>();
 
+/**
+ * The reads under way, by file, with the mtime+size each started from.
+ * Listings asked while one is out share it rather than parse the file again: a disk change during start-up's listing, which can take most of a minute, asks for one before anything is cached.
+ */
+const reading = new Map<string, { key: string; summarized: Promise<Summarized | null> }>();
+
 // Summarize a file, reusing the cached result while its mtime+size are unchanged.
 // Caches ONLY a completed summarize; a read error keeps the previous entry rather than poisoning the cache, and presence is driven by readdir (a gone file is skipped, never served stale).
 async function summarizeCached(file: string, pass: ListingPass): Promise<Summarized | null> {
@@ -33,7 +39,20 @@ async function summarizeCached(file: string, pass: ListingPass): Promise<Summari
   const key = `${stat.mtimeMs}:${stat.size}`;
   const cached = summaryCache.get(file);
   if (cached?.key === key) return cached.summarized;
+  const underWay = reading.get(file);
+  if (underWay?.key === key) return underWay.summarized;
 
+  const summarized = summarizeUncached(file, key, cached?.summarized ?? null, pass);
+  reading.set(file, { key, summarized });
+  try {
+    return await summarized;
+  } finally {
+    if (reading.get(file)?.summarized === summarized) reading.delete(file);
+  }
+}
+
+/** Read and summarize a file whose cache entry, `previous` when it has one, is stale, and cache the result under `key`. */
+async function summarizeUncached(file: string, key: string, previous: Summarized | null, pass: ListingPass): Promise<Summarized | null> {
   let read: SummaryRead | null;
   try {
     read = await summarizeFile(file);
@@ -41,7 +60,7 @@ async function summarizeCached(file: string, pass: ListingPass): Promise<Summari
     // Gone since the stat is a race; anything else keeps that session out of the list, or stale in it, on every listing.
     const failure = fsFailure(error);
     if (failure) logOnce('warn', 'sessions', `cannot read ${file}: ${failure}`);
-    return cached?.summarized ?? null;
+    return previous;
   }
   let summarized: Summarized | null = null;
   if (read) {
