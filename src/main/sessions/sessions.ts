@@ -52,6 +52,26 @@ async function summarizeCached(file: string, pass: ListingPass): Promise<Summari
   }
 }
 
+/**
+ * How many transcripts are parsed at once.
+ * All at once peaked at 1.6 GB for about 900 transcripts, 32 at about 650 MB and no slower, and fewer were slower, since reading one file overlaps parsing another (measured 2026-12-03).
+ */
+const PARSES_AT_ONCE = 32;
+let parsing = 0;
+const parseQueue: (() => void)[] = [];
+
+/** `summarizeFile`, waiting its turn while `PARSES_AT_ONCE` others are under way. */
+async function parseInTurn(file: string): Promise<SummaryRead | null> {
+  while (parsing >= PARSES_AT_ONCE) await new Promise<void>((resolve) => parseQueue.push(resolve));
+  parsing++;
+  try {
+    return await summarizeFile(file);
+  } finally {
+    parsing--;
+    parseQueue.shift()?.();
+  }
+}
+
 /** Whether a listing since the last hand-over to `keepReads` read a transcript or dropped one gone. */
 let readsChanged = false;
 
@@ -63,7 +83,7 @@ async function readTranscript(file: string, key: string): Promise<SummaryRead | 
   const reads = await storedReads();
   const stored = reads.get(file);
   if (stored?.key === key) return structuredClone(stored.read);
-  const read = await summarizeFile(file);
+  const read = await parseInTurn(file);
   reads.set(file, { key, read: structuredClone(read) });
   readsChanged = true;
   return read;

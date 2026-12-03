@@ -11,7 +11,7 @@ The renderer groups the results by working directory.
 What the disk and git say of a session, its repository, worktree, checkouts and whether its folders are there, is asked again at each launch rather than kept.
 Git is asked once per folder, not once per session, the answer kept from the moment it is asked (`resolveRepo`): a listing asks for hundreds of sessions at once, which share a few dozen folders, and asking for each made a warm listing of about 900 sessions take 9 s rather than 4 (measured 2026-12-03).
 A transcript a listing does not find is dropped from them, except in a project folder it could not list.
-The kept reads belong to one build of the code the main process runs (`src/main`, `src/preload`, `src/shared`, `src/kinds` as built), named by a hash of all of it, so the first launch after an update that changes any of it reads every transcript, which takes most of a minute with hundreds (about 900 transcripts, 4.3 GB, took 45 s on 2026-12-03, nearly all of it parsing).
+The kept reads belong to one build of the code the main process runs (`src/main`, `src/preload`, `src/shared`, `src/kinds` as built), named by a hash of all of it, so the first launch after an update that changes any of it reads every transcript, 32 at a time (`PARSES_AT_ONCE`, which holds the memory it takes to about 650 MB where all at once took 1.6 GB), which takes most of a minute with hundreds (about 900 transcripts, 4.3 GB, took 45 s on 2026-12-03, nearly all of it parsing).
 
 **The window does not wait for the first read.**
 Main opens the window without listing; only a `meta.json` from before session ids, which a one-time upgrade rewrites, is listed first.

@@ -43,14 +43,22 @@ export const osStub = { ...realOs, homedir: (): string => testHome };
 /** Every transcript the listing read, in the order it read them. */
 export const summarized: string[] = home.summarized;
 
-/** The real transcript reader, with each file it is asked to read written down in `summarized`. */
+/** How many transcripts are being read now, and the most there were at once. */
+export const reading = { now: 0, most: 0 };
+
+/** The real transcript reader, with each file it is asked to read written down in `summarized`, and counted in `reading` while it is read. */
 export async function countingSummary(importOriginal: () => Promise<typeof import('../../../../src/main/sessions/summary')>): Promise<typeof import('../../../../src/main/sessions/summary')> {
   const real = await importOriginal();
   return {
     ...real,
-    summarizeFile: (file: string) => {
+    summarizeFile: async (file: string) => {
       summarized.push(file);
-      return real.summarizeFile(file);
+      reading.most = Math.max(reading.most, ++reading.now);
+      try {
+        return await real.summarizeFile(file);
+      } finally {
+        reading.now--;
+      }
     },
   };
 }
