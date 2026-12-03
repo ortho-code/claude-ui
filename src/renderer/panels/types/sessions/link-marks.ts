@@ -64,6 +64,12 @@ export function linkMarks(sessionOf: () => SessionSummary | null): LinkMark[] {
   });
 }
 
+/** A row's marks for the kinds there are now: `marks` where they are still the kinds' marks, else new ones, since a plugin's kinds can come and go while the row stays. */
+export function marksForKinds(marks: readonly LinkMark[], sessionOf: () => SessionSummary | null): readonly LinkMark[] {
+  const readings = linkReadings();
+  return marks.length === readings.length && marks.every((mark, at) => mark.reading === readings[at]) ? marks : linkMarks(sessionOf);
+}
+
 /** Show a kind's mark for `session`: hidden without links, else their count, the ink its kind rolls them up to, and a tooltip counting them and saying what set the ink. */
 export function showLinkMark(mark: LinkMark, session: SessionSummary, view: ReadingView): void {
   const { reading, badge, count } = mark;

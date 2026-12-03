@@ -2,6 +2,8 @@ import { defaultUi } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { PanelData } from '../../shared/panels';
 import type { SettingsView } from '../../shared/config/settings';
+import type { KindManifest } from '../../shared/plugins/contract';
+import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-reading';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
 import type { EditorUi, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrStatusRead, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
@@ -134,6 +136,10 @@ export interface AppState {
    * Empty while PR status is off, since nothing is asked then and what was seen is emptied.
    */
   prNames: ReadonlyMap<string, PrNames>;
+  /** The kinds of link the plugins add, as main last told of them, in its order; registered before this is set (`usePluginLinks`). */
+  pluginKinds: readonly KindManifest[];
+  /** The plugins' links, by kind and session, as main last told of them; empty until it has. */
+  pluginLinks: PluginLinkIndex;
   /**
    * The settings as they stand, from main's latest read of the file (`SettingsView.read`), whether it came as an answer, a change main tells of, or a save's answer: main tells the window of a change to the file unless every change it saw was its own write, so a save is kept here by the dialog that made it too (settings.ts).
    * Null until the first read.
@@ -385,6 +391,8 @@ export const store = createStore<AppState>(
     showingTicked: null,
     prStatus: NO_PR_STATUS,
     prNames: new Map(),
+    pluginKinds: [],
+    pluginLinks: NO_PLUGIN_LINKS,
     settings: null,
     editorTabs: new Map(),
     editorDock: false,
@@ -418,6 +426,9 @@ export const store = createStore<AppState>(
     bulk: sameBulk,
     prStatus: sameData,
     prNames: (a, b) => sameEntries(a, b, sameData),
+    pluginKinds: sameData,
+    // Each session's line holds all its links of every kind, so the lines alone say whether anything drawn changed.
+    pluginLinks: (a, b) => sameEntries(a.lines, b.lines),
     settings: sameData,
     editorUi: sameData,
     historyUi: sameData,

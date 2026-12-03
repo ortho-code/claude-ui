@@ -1,4 +1,5 @@
-import type { Link } from '../../shared/links/link';
+import type { Link, LinkKind } from '../../shared/links/link';
+import { linkKinds } from '../../shared/links/registry';
 import type { ClaudeAsk, QueryFacts } from '../../shared/query/facts';
 import type { FieldRegistry } from '../../shared/query/field';
 import { coreFields } from '../../shared/query/fields';
@@ -11,7 +12,7 @@ import type { View } from './app';
 import { projName, sessionAsks, sessionRank } from './views';
 
 /** What a query's facts read of the store. */
-export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'notes' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'prStatus' | 'prNames' | 'settings' | 'activeProject'>;
+export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'notes' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'prStatus' | 'prNames' | 'pluginLinks' | 'settings' | 'activeProject'>;
 
 /** Why a section reading a kind of link's state cannot answer, as that kind's reading says it from the store (`LinkReading.cannotAnswer`). */
 export function stateNotes(view: ReadingView): StateNote {
@@ -83,10 +84,11 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
   };
 }
 
-let fields: { needsYou: NeedsYouRegistry; registry: FieldRegistry } | null = null;
+let fields: { needsYou: NeedsYouRegistry; kinds: readonly LinkKind[]; registry: FieldRegistry } | null = null;
 
-/** Every field a query can name, made again only when the needs-you categories and types change. */
+/** Every field a query can name, made again only when the needs-you categories and types change, or the kinds of link, which a plugin can add. */
 export function queryFields(view: View<'needsYouTypes'>): FieldRegistry {
-  if (fields?.needsYou !== view.needsYouTypes) fields = { needsYou: view.needsYouTypes, registry: coreFields(view.needsYouTypes) };
+  const kinds = linkKinds();
+  if (fields?.needsYou !== view.needsYouTypes || fields.kinds !== kinds) fields = { needsYou: view.needsYouTypes, kinds, registry: coreFields(view.needsYouTypes) };
   return fields.registry;
 }

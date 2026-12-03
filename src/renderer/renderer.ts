@@ -2,6 +2,7 @@
 import './base.css';
 // The kinds of link, given before any module that draws them loads.
 import '../kinds/in-window';
+import { usePluginLinks } from '../kinds/plugins';
 // The services the sidebar's list draws with are imported here for their stylesheets' place in that order, ahead of every panel.
 import './ui/menu';
 import { hideToast, showToast } from './ui/toast';
@@ -158,6 +159,9 @@ void (async () => {
   // The views in force, before the list's first draw, since the list draws the view it shows.
   store.set({ views: await window.claudeUi.getViews() });
   window.claudeUi.onViews((views) => store.set({ views }));
+  // The plugins' kinds and their last links, before the list's first draw, so a view's query naming a plugin's kind reads and its rows show their marks.
+  usePluginLinks(await window.claudeUi.getPluginLinks());
+  window.claudeUi.onPluginLinks(usePluginLinks);
   watchSwitchedOff();
   // Before the first render: restoring filters afterwards would draw the whole list and then visibly cut it down.
   const { scrollTop, view } = await restoreUiState();

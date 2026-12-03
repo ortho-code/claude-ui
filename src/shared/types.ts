@@ -593,6 +593,7 @@ import type { FileRef } from './editor/refs';
 import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, FolderListing, PathCheckout, SessionFileDiff, TouchedFile } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { ViewChange, ViewDef } from './views/view';
+import type { PluginLinks } from './plugins/stored-link';
 import type { LogLevel } from './helpers/log';
 import type { Look } from './status/looks';
 import type { LeaveButton, RunningAtLaunch, SettingsChange, SettingsSaved, SettingsView, SetAsideNews, SetAsideRunning, UnavailableItems, UndoRunning } from './config/settings';
@@ -648,6 +649,10 @@ export interface ClaudeUiApi {
   getViews(): Promise<ViewDef[]>;
   /** Hear of the views in force again whenever a change to settings.json changes them. */
   onViews(callback: (views: ViewDef[]) => void): void;
+  /** Each plugin's kinds of link and its last good links, in the order the plugins were given. */
+  getPluginLinks(): Promise<PluginLinks[]>;
+  /** Hear of them whole again whenever a plugin's links or kinds change. */
+  onPluginLinks(callback: (links: PluginLinks[]) => void): void;
   /** Take every session's reasons of `types` off, each into its history as settled `off`: the types were switched off. */
   settleNeedsYouTypes(types: string[]): void;
   /** Take each session's `resolved` reasons off, each into its history as settled `resolved`: GitHub took back what they were marked for. */

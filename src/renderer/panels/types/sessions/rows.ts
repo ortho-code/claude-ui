@@ -23,7 +23,7 @@ import { showToast } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
 import { hostOf } from '../builtin';
 import { confirmAndDelete, editNote, openSiblingsMenu, openWorktreesMenu, sessionMenuItems, togglePinFor } from './actions';
-import { linkMarks, showLinkMark, type LinkMark } from './link-marks';
+import { linkMarks, marksForKinds, showLinkMark, type LinkMark } from './link-marks';
 import { pressRowInBulk, tickBox } from './bulk';
 import { activityMoment, finishedMoment, rowTooltip } from './describe';
 import type { DrawnRows, RowTabMarks } from './drawn';
@@ -85,8 +85,8 @@ interface RowEls {
   notLeft: HTMLElement;
   siblingsBadge: HTMLElement;
   siblingCount: HTMLElement;
-  /** A mark per kind of link, in the order the kinds were given. */
-  linkMarks: LinkMark[];
+  /** A mark per kind of link, in the order the kinds were given; made again when they change (`marksForKinds`). */
+  linkMarks: readonly LinkMark[];
   noteBadge: HTMLElement;
   noteSep: HTMLElement;
   meta: HTMLElement;
@@ -273,12 +273,13 @@ function newest(session: SessionSummary): SessionSummary {
 }
 
 /** What a row draws from the store besides the session it shows. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'prStatus', 'settings', 'needsYouTypes', 'prNames', 'groupState'] as const;
-export type RowView = View<(typeof ROW_SLICES)[number]>;
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'prStatus', 'settings', 'needsYouTypes', 'prNames', 'groupState', 'pluginKinds'] as const;
+/** What a row draws from besides `ROW_SLICES`: the plugins' links, which each row compares for its own session alone (`updateRow`), so a change to one session's redraws only its row. */
+export type RowView = View<(typeof ROW_SLICES)[number] | 'pluginLinks'>;
 
 /** What a row was last brought up to date for. */
 interface DrawnFor {
-  /** Its session's line (`rowLine`) and its last activity, which the line leaves out and the row's time and tooltip say. */
+  /** Its session's line (`rowLine`), its last activity, which the line leaves out and the row's time and tooltip say, and its links from plugins, which are not the session's. */
   session: string;
   generation: number;
   finished: boolean;
@@ -372,7 +373,7 @@ function showWorktreeMark(els: RowEls, session: SessionSummary): void {
 export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSummary, view: RowView, flat?: FlatLine): void {
   const els = rowEls.get(row)!;
   const finished = isFinished(entityKey(session), view);
-  const now: DrawnFor = { session: `${rowLine(session)}\0${session.lastActivity}`, generation: drawn.inputs.generation, finished };
+  const now: DrawnFor = { session: `${rowLine(session)}\0${session.lastActivity}\0${view.pluginLinks.lines.get(session.id) ?? ''}`, generation: drawn.inputs.generation, finished };
   const was = drawnFor.get(row);
   if (!flat && row.isConnected && was?.session === now.session && was.generation === now.generation && was.finished === now.finished) {
     drawn.dots.set(session.id, els.dot);
@@ -423,6 +424,13 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
     setTooltip(els.siblingsBadge, `${label} in this session's family — click to list them`);
   }
 
+  const marks = marksForKinds(els.linkMarks, () => drawn.current.get(row.dataset.key ?? session.id) ?? null);
+  if (marks !== els.linkMarks) {
+    // In the old marks' place, which is just before the superseded mark.
+    els.superseded.before(...marks.map((mark) => mark.badge));
+    for (const mark of els.linkMarks) mark.badge.remove();
+    els.linkMarks = marks;
+  }
   for (const mark of els.linkMarks) showLinkMark(mark, session, view);
 
   const firstState = showStateLines(els.stateLines, session.id, view, flat?.lines ?? 'time');

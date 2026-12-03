@@ -167,6 +167,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     // Main's read of the settings, which applies `views` to what the app ships.
     getViews: () => answer(readSettings().viewsInForce ?? []),
     onViews: on('onViews'),
+    getPluginLinks: () => answer(fixture.pluginLinks),
+    onPluginLinks: on('onPluginLinks'),
     settleNeedsYouTypes: (types) => {
       Object.assign(fixture, settledTypes(fixture, types, Date.now()));
     },

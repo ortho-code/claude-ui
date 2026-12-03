@@ -9,6 +9,7 @@ import { readControl } from '../../shared/helpers/control-file';
 import { PANEL_CONTROL_VARIABLE } from '../../shared/panels';
 import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, type LinksPart, type PluginManifest } from '../../shared/plugins/contract';
 import { PLUGIN_INTERVAL } from '../../shared/plugins/manifest';
+import type { PluginLinks } from '../../shared/plugins/stored-link';
 import { afterRun, deliveryFor, type Delivery, type LinksFile, type ListedRecords } from './delivery';
 import { readLinks, writeLinks } from './links-store';
 import { checkLinksOutput } from './output';
@@ -57,6 +58,10 @@ const runningNames = new Set<string>();
 /** The records of the last listing, or null before the first. */
 let listed: ListedRecords | null = null;
 
+/** Who hears of the plugins' links, and what it last heard, so it is told only of a change. */
+let listener: ((links: PluginLinks[]) => void) | null = null;
+let told: string | null = null;
+
 const readsRecords = (plugin: LoadedPlugin): boolean => plugin.manifest.links.records.length > 0;
 
 /** The plugins there are, from now on; each runs once now, or once the first listing is in when none is yet, since before it no session is known. */
@@ -70,6 +75,27 @@ export function startPlugins(plugins: readonly LoadedPlugin[]): void {
     states.set(plugin.name, state);
     want(state, true);
   }
+  void tell();
+}
+
+/** Every plugin's kinds and its last good links, in the order the plugins were given. */
+export async function pluginLinksNow(): Promise<PluginLinks[]> {
+  const all = [...states.values()];
+  const stored = await Promise.all(all.map((state) => state.stored));
+  return all.map(({ plugin }, at) => ({ plugin: plugin.name, kinds: plugin.manifest.links.kinds, sessions: stored[at]!.sessions }));
+}
+
+/** Hear the plugins' links whole whenever they change: once each plugin's stored links are read, and after a run that changed them. */
+export function onPluginLinks(hear: (links: PluginLinks[]) => void): void {
+  listener = hear;
+}
+
+async function tell(): Promise<void> {
+  const links = await pluginLinksNow();
+  const text = JSON.stringify(links);
+  if (text === told || listener === null) return;
+  told = text;
+  listener(links);
 }
 
 /** A listing is in: each plugin that reads records hears of it, and runs if what it reads changed; one whose start waited for it runs now. */
@@ -159,6 +185,7 @@ async function runOnce(state: PluginState, forced: boolean): Promise<void> {
     },
   );
   await state.stored;
+  await tell();
 }
 
 /**

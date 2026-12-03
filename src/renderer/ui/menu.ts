@@ -150,6 +150,7 @@ function fillMenu(menu: HTMLElement, items: MenuItem[], isRoot: boolean): void {
     }
     // A row led by a dot: a session's own, one its lister classes, or the roll-up of something countable (a group, say), whose count then sits in its own column at the right.
     if (item.count !== undefined || item.session || item.dot !== undefined) dottedRow(button, item);
+    else detailLine(button, item, false);
     if (item.checked !== undefined) button.prepend(tickColumn(item.checked));
     if (item.submenu) {
       button.className = 'menu-row has-submenu';
@@ -227,18 +228,23 @@ function menuLabel(item: MenuItem): HTMLElement {
   return label;
 }
 
+/** An item's line under its label, where it has one (`MenuItem.detail`), in the row led by a dot or in one with no dot. */
+function detailLine(button: HTMLButtonElement, item: MenuItem, dotted: boolean): void {
+  if (item.detail === undefined) return;
+  const detail = document.createElement('span');
+  detail.className = 'menu-item-detail';
+  detail.textContent = item.detail;
+  button.classList.add('two-line');
+  if (!dotted) button.classList.add('undotted');
+  button.append(detail);
+}
+
 /** A row led by a dot, ahead of its label: the dot, and its detail line and count where it has them. */
 function dottedRow(button: HTMLButtonElement, item: MenuItem): void {
   const dot = document.createElement('span');
   dot.className = item.session ? sessionDotClass(item.session.status, item.session.acked) : (item.dot ?? badgeClass(item.badge ?? null));
   button.prepend(dot);
-  if (item.detail !== undefined) {
-    const detail = document.createElement('span');
-    detail.className = 'menu-item-detail';
-    detail.textContent = item.detail;
-    button.classList.add('two-line');
-    button.append(detail);
-  }
+  detailLine(button, item, true);
   if (item.count !== undefined) {
     const count = document.createElement('span');
     count.className = 'menu-item-count';

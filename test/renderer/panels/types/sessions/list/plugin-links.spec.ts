@@ -1,0 +1,97 @@
+import type { KindManifest } from '../../../../../../src/shared/plugins/contract';
+import type { PluginLinks, StoredLink } from '../../../../../../src/shared/plugins/stored-link';
+import { session } from '../../../../support/fixture';
+import { expect, test } from '../../../../support/harness';
+import { row } from '../../../../support/window';
+
+// A plugin's kind of link is drawn as the app's own are (docs/architecture/sessions.md § Links): a mark counting a session's links, a list of them from the mark and the session's options, a pill under Links, and `has:`; its kinds come and go with what main tells of the plugins.
+const todo: KindManifest = { id: 'todo', icon: 'check', one: 'todo item', many: 'todo items', how: 'named in your todo list', menu: 'Todo items', has: 'is named by a todo item', pill: { words: 'Todo', tooltip: 'Show only sessions a todo item names' }, inTooltip: false, settles: null };
+const item = (key: string, label: string, more: Partial<StoredLink> = {}): StoredLink => ({ kind: 'todo', key, label, details: [], muted: false, opens: { url: `https://todo.example/${key}` }, role: null, settled: null, ...more });
+
+const two = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Named twice' });
+const none = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Named nowhere' });
+const items = [item('review', 'Review the plugin contract', { details: ['from 2026-12-04'] }), item('done', 'Ship phase 1', { muted: true })];
+const plugins = (links: StoredLink[] = items): PluginLinks[] => [{ plugin: 'todo', kinds: [todo], sessions: { [two.id]: links } }];
+const fixture = { sessions: [two, none], history: { [two.id]: [], [none.id]: [] }, pluginLinks: plugins() };
+const menuLabels = '.kebab-menu:not(.submenu) .menu-item-label';
+
+test("a plugin's links show as a mark on the row, counted, with its words in the tooltip, and a session without one has none", async ({ app, page }) => {
+  await app.boot(fixture);
+  const mark = row(page, two.title).locator('.todo-badge');
+  await expect(mark).toHaveText('2');
+  await expect(mark).toHaveAttribute('data-tooltip', '2 todo items named in your todo list — click to list them');
+  await expect(row(page, none.title).locator('.todo-badge')).toBeHidden();
+});
+
+test("the mark lists a plugin's links with what it says of each, quieter where it says so, and a press opens one's page", async ({ app, page }) => {
+  await app.boot(fixture);
+  await row(page, two.title).locator('.todo-badge').click();
+  await expect(page.locator(menuLabels)).toHaveText(['Review the plugin contract', 'Ship phase 1']);
+  await expect(page.locator('.kebab-menu .menu-item-detail')).toHaveText(['from 2026-12-04']);
+  await expect(page.locator(menuLabels).nth(1)).toHaveClass(/muted/);
+  await page.locator('.kebab-menu button', { hasText: 'Review the plugin contract' }).click();
+  expect(await app.calls('openExternal')).toEqual([['https://todo.example/review']]);
+});
+
+test("a session's options list its links of a plugin's kind under the kind's own item", async ({ app, page }) => {
+  await app.boot(fixture);
+  await row(page, two.title).locator('.session-kebab').click();
+  await page.locator('.kebab-menu button', { hasText: 'Todo items (2)' }).click();
+  await expect(page.locator('.kebab-menu.submenu .menu-item-label')).toHaveText(['Review the plugin contract', 'Ship phase 1']);
+});
+
+test("a plugin's kind has a pill under Links, after the app's own, writing its has: term", async ({ app, page }) => {
+  await app.boot(fixture);
+  await page.locator('#filter-toggle').click();
+  await expect(page.locator('#link-pills button')).toHaveText(['PR', 'Artifact', 'Todo']);
+  await page.locator('#link-pills').getByRole('button', { name: 'Todo' }).click();
+  await expect(page.locator('#search')).toHaveValue('has:todo');
+  await expect(row(page, two.title)).toBeVisible();
+  await expect(row(page, none.title)).toHaveCount(0);
+});
+
+test("has: names a plugin's kind, in the query and in its help", async ({ app, page }) => {
+  await app.boot(fixture);
+  await page.locator('#search').fill('has:todo');
+  await expect(row(page, two.title)).toBeVisible();
+  await expect(row(page, none.title)).toHaveCount(0);
+  await page.locator('#filter-toggle').click();
+  await page.locator('#filters-card #query-help > summary').click();
+  const has = page.locator('#filters-card #query-help tr', { has: page.locator('code', { hasText: /^has:$/ }) });
+  await expect(has.locator('.query-help-value').filter({ hasText: /^todo$/ })).toHaveCount(1);
+});
+
+test("a plugin's kind going takes its mark, its pill and its has: value with it, and coming back brings them again", async ({ app, page }) => {
+  await app.boot(fixture);
+  await page.locator('#filter-toggle').click();
+  await page.locator('#search').fill('has:todo');
+  await expect(row(page, none.title)).toHaveCount(0);
+
+  await app.emit('onPluginLinks', []);
+  await expect(page.locator('#link-pills button')).toHaveText(['PR', 'Artifact']);
+  await expect(page.locator('#query-problems li')).toHaveText(['todo is not a value of has:.']);
+  await page.locator('#search').fill('');
+  await expect(row(page, two.title).locator('.todo-badge')).toHaveCount(0);
+
+  await app.emit('onPluginLinks', plugins());
+  await expect(page.locator('#link-pills button')).toHaveText(['PR', 'Artifact', 'Todo']);
+  await expect(row(page, two.title).locator('.todo-badge')).toHaveText('2');
+});
+
+test("a change to a plugin's links shows on the row of the session it names", async ({ app, page }) => {
+  await app.boot(fixture);
+  const mark = row(page, two.title).locator('.todo-badge');
+  await expect(mark).toHaveText('2');
+  await app.emit('onPluginLinks', plugins([...items, item('third', 'A third item')]));
+  await expect(mark).toHaveText('3');
+});
+
+test("a change to one session's plugin links draws only that session's row again", async ({ app, page }) => {
+  await app.boot(fixture);
+  await expect(row(page, two.title).locator('.todo-badge')).toHaveText('2');
+  // A title written over in the page stays until its row is drawn again.
+  await row(page, none.title).locator('.card-title').evaluate((title) => (title.textContent = 'Not drawn again'));
+  await app.emit('onPluginLinks', plugins([...items, item('third', 'A third item')]));
+  await expect(row(page, two.title).locator('.todo-badge')).toHaveText('3');
+  await expect(row(page, 'Not drawn again')).toHaveCount(1);
+});

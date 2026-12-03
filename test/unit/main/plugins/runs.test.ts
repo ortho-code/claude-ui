@@ -218,6 +218,37 @@ console.log(JSON.stringify({ version: 1, sessions: {} }));
   });
 });
 
+describe('telling of a plugin’s links', () => {
+  const linkOf = (id: string) => ({ kind: 'page', key: `k-${id}`, label: 'L', details: [], muted: false, opens: { url: `https://x/${id}` }, role: null, settled: null });
+
+  it('tells its kinds and the links it kept at its last launch as it starts, before any run', async () => {
+    runs.startPlugins([plugin('kept', ECHO)]);
+    runs.pluginsListed(new Map([['s1', {}]]));
+    await vi.waitFor(() => expect(existsSync(linksFile('kept'))).toBe(true), { timeout: 2_000 });
+    vi.resetModules();
+    runs = await import('../../../../src/main/plugins/runs');
+    const told: unknown[] = [];
+    runs.onPluginLinks((links) => told.push(links));
+    runs.startPlugins([plugin('kept', ECHO)]);
+    await vi.waitFor(() => expect(told).toHaveLength(1), { timeout: 2_000 });
+    expect(told[0]).toEqual([{ plugin: 'kept', kinds: [KIND], sessions: { s1: [linkOf('s1')] } }]);
+    expect(handed('kept')).toHaveLength(1);
+  });
+
+  it('tells again after a run that changed its links, and not after one that printed the same', async () => {
+    const told: unknown[] = [];
+    runs.onPluginLinks((links) => told.push(links));
+    runs.startPlugins([plugin('same', ECHO)]);
+    runs.pluginsListed(new Map([['s1', {}]]));
+    await vi.waitFor(() => expect(told).toHaveLength(2), { timeout: 2_000 });
+    expect(told).toEqual([[{ plugin: 'same', kinds: [KIND], sessions: {} }], [{ plugin: 'same', kinds: [KIND], sessions: { s1: [linkOf('s1')] } }]]);
+    runs.startPlugins([plugin('same', ECHO)]);
+    await vi.waitFor(() => expect(handed('same')).toHaveLength(2), { timeout: 2_000 });
+    await settle();
+    expect(told).toHaveLength(2);
+  });
+});
+
 describe('wentWell', () => {
   it('keeps what a run printed only where it exited by itself, cleanly, and nothing was cut', () => {
     expect(runs.wentWell({ kind: 'exit', code: 0, signal: null }, false)).toBe(true);

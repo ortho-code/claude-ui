@@ -66,6 +66,15 @@
   row-gap: 1px;
 }
 
+/* With no dot ahead of the label, the line under it sits in the label's one column. */
+.menu-row.two-line.undotted {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.menu-row.undotted .menu-item-detail {
+  grid-column: 1;
+}
+
 /* Muted and smaller, as a header's lines under its name are, and wrapping, so what it says is all there in a menu at most 300px wide. */
 .menu-item-detail {
   grid-column: 2;

@@ -270,11 +270,7 @@ export function updateFilterStatus(matches: number, total: number, view: View<'f
   filterStatus.hidden = !filtering;
   searchInput.classList.toggle('active', query.trim() !== '');
   showQueryProblems(searchInput, filterQuery(store.get()).problems);
-  for (const pill of FILTER_PILLS) {
-    const on = hasTerm(query, pill.term, vocabulary());
-    pill.button.classList.toggle('active', on);
-    pill.button.setAttribute('aria-pressed', String(on));
-  }
+  markPills(query);
   const preset = presetOf(query);
   if (preset !== undefined) drawDatePreset(preset);
   filterToggle.classList.toggle('active', filtering);
@@ -344,8 +340,8 @@ filterClearClose.addEventListener('click', () => {
 });
 
 /**
- * The filter pills, once: each one's button, its mark, its words and the term it writes.
- * Everything that asks about the pills as a set reads this: how they are drawn and wired, and which are on.
+ * A filter pill: its button, its mark, its words and the term it writes.
+ * Everything that asks about the pills as a set reads `filterPills`: how they are drawn and wired, and which are on.
  */
 interface FilterPill {
   button: HTMLButtonElement;
@@ -357,9 +353,18 @@ interface FilterPill {
 /** A pill the app's own, by the term its key names. */
 const pillOf = (button: HTMLButtonElement, icon: string, words: string, key: PillKey): FilterPill => ({ button, icon, words, term: PILL_TERMS[key] });
 
-/** A pill per kind of link that has one, in the order the kinds were given, under Links, writing its kind's `has:` term. */
+// Each pill shows the same mark the rows use, from the one definition — a glyph would render at a different weight beside them — and its words, which its tooltip says in full.
+function drawPill(pill: FilterPill): void {
+  pill.button.innerHTML = pill.icon;
+  pill.button.append(pill.words);
+  // A pill writes its term or takes it out; the list follows, from its top.
+  const { term } = pill;
+  pill.button.addEventListener('click', () => setPill(term, !hasTerm(store.get().filter.query, term, vocabulary())));
+}
+
+/** A pill per kind of link that has one, in the order the kinds were given, under Links, writing its kind's `has:` term; drawn in place of the ones before. */
 function linkPillsOf(): FilterPill[] {
-  return linkReadings().flatMap(({ kind, drawing }) => {
+  const pills = linkReadings().flatMap(({ kind, drawing }) => {
     if (drawing.pill === undefined) return [];
     const button = document.createElement('button');
     button.type = 'button';
@@ -367,30 +372,47 @@ function linkPillsOf(): FilterPill[] {
     button.className = 'pill';
     button.dataset.tooltip = drawing.pill.tooltip;
     button.setAttribute('aria-pressed', 'false');
-    linkPills.append(button);
     return [{ button, icon: drawing.icon, words: drawing.pill.words, term: `has:${kind}` }];
   });
+  pills.forEach(drawPill);
+  linkPills.replaceChildren(...pills.map((pill) => pill.button));
+  return pills;
 }
 
-const FILTER_PILLS: FilterPill[] = [
-  pillOf(openFilter, OPEN_ICON, 'Working', 'open'),
-  pillOf(liveFilter, LIVE_ICON, 'Running', 'live'),
-  pillOf(setAsideFilter, SET_ASIDE_ICON, 'Set aside', 'setAside'),
-  ...linkPillsOf(),
+/** The app's own pills, around the links' place. */
+const BEFORE_LINKS: FilterPill[] = [pillOf(openFilter, OPEN_ICON, 'Working', 'open'), pillOf(liveFilter, LIVE_ICON, 'Running', 'live'), pillOf(setAsideFilter, SET_ASIDE_ICON, 'Set aside', 'setAside')];
+const AFTER_LINKS: FilterPill[] = [
   pillOf(siblingFilter, SIBLING_ICON, 'Siblings', 'siblings'),
   pillOf(pinnedFilter, PINNED_ICON, 'Pinned', 'pinned'),
   pillOf(noteFilter, NOTE_ICON, 'Noted', 'noted'),
   pillOf(worktreeFilter, WORKTREE_ICON, 'Worktree', 'worktree'),
   pillOf(goneFilter, folderGoneIcon(13), 'Folder gone', 'gone'),
 ];
+[...BEFORE_LINKS, ...AFTER_LINKS].forEach(drawPill);
 
-// Each pill shows the same mark the rows use, from the one definition — a glyph would render at a different weight beside them — and its words, which its tooltip says in full.
-for (const pill of FILTER_PILLS) {
-  pill.button.innerHTML = pill.icon;
-  pill.button.append(pill.words);
-  // A pill writes its term or takes it out; the list follows, from its top.
-  const { term } = pill;
-  pill.button.addEventListener('click', () => setPill(term, !hasTerm(store.get().filter.query, term, vocabulary())));
+/** The kinds' pills, and the readings they were made from: made again as soon as anything asks for them after a plugin's kinds changed, since whatever draws first on hearing of it, the list or `linkPillsFollow`, reads the pills against the new kinds' query fields. */
+let linkPillList = { readings: linkReadings(), pills: linkPillsOf() };
+
+function filterPills(): FilterPill[] {
+  if (linkPillList.readings !== linkReadings()) linkPillList = { readings: linkReadings(), pills: linkPillsOf() };
+  return [...BEFORE_LINKS, ...linkPillList.pills, ...AFTER_LINKS];
+}
+
+/** Show each pill on whose term `query` holds. */
+function markPills(query: string): void {
+  for (const pill of filterPills()) {
+    const on = hasTerm(query, pill.term, vocabulary());
+    pill.button.classList.toggle('active', on);
+    pill.button.setAttribute('aria-pressed', String(on));
+  }
+}
+
+/**
+ * The kinds of link changed, as a plugin's can: their pills made again, each shown on where the query holds its term.
+ * A watcher the sidebar registers (watch.ts); the kinds are registered before the store says so.
+ */
+export function linkPillsFollow(view: View<'filter'>): void {
+  markPills(view.filter.query);
 }
 // The header's toggle draws its mark through the same helper as the rest, rather than inline in the sidebar's markup.
 filterToggle.innerHTML = filterIcon(14);

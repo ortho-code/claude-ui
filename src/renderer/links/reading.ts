@@ -3,7 +3,7 @@ import type { SessionSummary } from '../../shared/types';
 import type { View } from '../state/app';
 
 /** What a kind's reading may read of the store. */
-export type ReadingView = View<'prStatus' | 'prNames' | 'settings' | 'needsYouTypes'>;
+export type ReadingView = View<'prStatus' | 'prNames' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
 /** How a kind's links are drawn: a mark on a session's row that counts them and lists them on a press, an item in its menu, and a pill writing its `has:` term. */
 export interface LinkDrawing {

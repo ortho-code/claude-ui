@@ -4,7 +4,7 @@ import './paths';
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import { existsSync } from 'node:fs';
 import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
-import { pluginsListed, startPlugins } from './plugins/runs';
+import { onPluginLinks, pluginLinksNow, pluginsListed, startPlugins } from './plugins/runs';
 import { readHistory } from './sessions/transcript';
 import { readCopy } from './sessions/superseded-copies';
 import { closeTerminals, liveTerminals, registerTerminalIpc, shellFolders, terminateAll } from './pty/terminal';
@@ -176,6 +176,12 @@ void app.whenReady().then(async () => {
   registerFolders();
   registerPrStatus();
   registerPrFind();
+  ipcMain.handle('plugins:links', () => pluginLinksNow());
+  // A window not up yet when they change asks for them as it starts.
+  onPluginLinks((links) => {
+    const win = currentWindow();
+    if (win && !win.isDestroyed()) win.webContents.send('plugins:changed', links);
+  });
   // No plugin is loaded yet: the app's kinds of link are still its own.
   startPlugins([]);
   // Before the window, so the answer is in hand by the time anyone can reach the maximize button.

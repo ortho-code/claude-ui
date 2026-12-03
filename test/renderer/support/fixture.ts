@@ -6,6 +6,7 @@ import type { Found } from '../../../src/shared/helpers/path-check';
 import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, FolderListing, SessionFileDiff, TouchedFile } from '../../../src/shared/diff/types';
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
+import type { PluginLinks } from '../../../src/shared/plugins/stored-link';
 import type { ClaudeUiApi, ClosedHow, DetachedFile, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, PrSeen, PrStatus, RunningElsewhere, ScheduledTask, SessionPr, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
@@ -34,6 +35,11 @@ export interface BridgeFixture {
   bundledViews: ViewDef[];
   /** The view files of yours in the config folder's `views/`, as main read them, each by its name; none by default. */
   yourViews: ViewFile[];
+  /**
+   * Each plugin's kinds of link and its last good links, as main tells the window of them; none by default, as no plugin is loaded.
+   * A check tells of a change with `emit('onPluginLinks', …)`.
+   */
+  pluginLinks: PluginLinks[];
   /** What was last seen of the PRs, by key (`prKey`), as meta keeps it; null for never, the first run. */
   prSeen: PrSeen | null;
   /** How many reads of it fail before one answers, as a `meta.json` that cannot be read would. */
@@ -242,6 +248,7 @@ export function defaultFixture(): BridgeFixture {
     setAside: {},
     kept: {},
     prLinks: {},
+    pluginLinks: [],
     lastClosed: 'quit',
     openSessions: [],
     runningSessions: [],
