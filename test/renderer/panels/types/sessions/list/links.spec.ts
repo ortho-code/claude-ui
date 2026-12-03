@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { PrStatus, SessionArtifact, SessionPr } from '../../../../../../src/shared/types';
 import { HOME, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
-import { row, titles } from '../../../../support/window';
+import { pickView, row, titles } from '../../../../support/window';
 
 // What a session touches, its PRs and its artifacts, drawn side by side on one row, in its menus and in queries, each kind as the app draws it (docs/architecture/sessions.md § Reading sessions).
 const MINUTE = 60_000;
@@ -132,6 +132,16 @@ test('has:, is:ready-to-finish and free words find sessions by their PRs and art
     // An artifact's title is no free word.
     mockup: [],
   });
+});
+
+test("a section that leaves out a kind's mark leaves out that kind's alone, and the view card names it by what the kind calls its links", async ({ app, page }) => {
+  const quiet = { id: 'quiet', name: 'Quiet', query: '', sections: [{ id: 'all', name: 'All', query: '', sort: 'activity', lines: 'time', hides: ['pr'] }] };
+  await app.boot({ ...fixture, yourViews: [{ name: 'quiet.jsonc', json: quiet }] });
+  await pickView(page, 'Quiet');
+  await expect(row(page, both.title).locator('.artifact-badge')).toBeVisible();
+  await expect(row(page, both.title).locator('.pr-badge')).toBeHidden();
+  await page.locator('#view-card-toggle').click();
+  await expect(page.locator('#view-card .view-card-section')).toContainText('PRs');
 });
 
 test("the query's help lists has:'s values and the PR fields among the fields, in their order", async ({ app, page }) => {

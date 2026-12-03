@@ -1,0 +1,91 @@
+import type { Link } from '../../../../shared/links/link';
+import type { SessionSummary } from '../../../../shared/types';
+import { linkReadings, type LinkReading, type ReadingView } from '../../../links/reading';
+import { store } from '../../../state/app';
+import { openInEditor } from '../../../state/editor-tabs';
+import { openMenu, type MenuItem } from '../../../ui/menu';
+import { outsideIcon } from '../../../ui/svg';
+import { setTooltip } from '../../../ui/tooltip';
+import { menuBadge } from './menu-badge';
+
+/**
+ * WHAT A SESSION TOUCHES, as its row and its menus show it, one way for every kind of link (`LinkReading`): a mark per kind counting its links, a list of them on a press of the mark, the same list under an item of the session's menu, and each link opening where it opens.
+ * Which kinds there are, and how each is named and inked, is the kinds' own (src/kinds/); nothing here names one.
+ */
+
+/** A kind's mark on one row: the mark, its count, and the ink classes its last roll-up put on it, taken off before the next. */
+export interface LinkMark {
+  reading: LinkReading;
+  badge: HTMLElement;
+  count: HTMLElement;
+  inked: readonly string[];
+}
+
+/** A session's links of one kind, as the store says of them now, each with what a list says of it where `drawn`. */
+const linksOf = (reading: LinkReading, session: SessionSummary, view: ReadingView = store.get(), drawn = true): Link[] => reading.read(session, view, drawn);
+
+/** Open a link where it opens: in the Editor, among the files of the tab on show and kept rather than a preview, since a press in a menu is a choice; or its page in the browser. */
+function openLink(link: Link): void {
+  if (link.opens.editor) openInEditor(link.opens.editor, true);
+  else window.claudeUi.openExternal(link.opens.url);
+}
+
+/** A kind's links as a list names them: each by its label, with what its kind says of it under it and its dot, quieter where it says so, and a link that opens in the Editor with the browser at its end. */
+function itemsOf(reading: LinkReading, links: readonly Link[], view: ReadingView = store.get()): MenuItem[] {
+  const { drawing } = reading;
+  return links.map((link) => ({
+    label: link.label,
+    ...(link.details.length > 0 ? { detail: link.details.join(' · ') } : {}),
+    ...(drawing.dot ? { dot: drawing.dot(link, view) } : {}),
+    ...(link.muted ? { muted: true } : {}),
+    onSelect: () => openLink(link),
+    ...(link.opens.editor ? { trail: { icon: outsideIcon(14), label: 'Open in browser', onSelect: () => window.claudeUi.openExternal(link.opens.url) } } : {}),
+  }));
+}
+
+/** An item of the session's menu per kind it has links of, "PRs (2)", listing them, in the order the kinds were given. */
+export function linkMenuItems(session: SessionSummary): MenuItem[] {
+  return linkReadings().flatMap((reading) => {
+    const links = linksOf(reading, session);
+    return links.length === 0 ? [] : [{ label: `${reading.drawing.menu} (${links.length})`, submenu: itemsOf(reading, links) }];
+  });
+}
+
+/** A mark per kind for a row, in the order the kinds were given, each listing the links of the session `sessionOf` names when pressed. */
+export function linkMarks(sessionOf: () => SessionSummary | null): LinkMark[] {
+  return linkReadings().map((reading) => {
+    const { badge, count } = menuBadge(reading.drawing.className, reading.drawing.icon, (anchor) => {
+      const session = sessionOf();
+      const links = session === null ? [] : linksOf(reading, session);
+      // The mark can briefly outlive its links (a listing between draws); nothing to list then.
+      if (links.length > 0) openMenu(anchor, itemsOf(reading, links));
+    });
+    return { reading, badge, count, inked: [] };
+  });
+}
+
+/** Show a kind's mark for `session`: hidden without links, else their count, the ink its kind rolls them up to, and a tooltip counting them and saying what set the ink. */
+export function showLinkMark(mark: LinkMark, session: SessionSummary, view: ReadingView): void {
+  const { reading, badge, count } = mark;
+  // The mark counts them and lists them only on a press, so it reads them as a query does.
+  const links = linksOf(reading, session, view, false);
+  badge.hidden = links.length === 0;
+  if (links.length === 0) return;
+  const { drawing } = reading;
+  const { one, many, how } = drawing;
+  const rolled = drawing.rollUp?.(session, view) ?? { classes: [], says: null };
+  badge.classList.remove(...mark.inked);
+  badge.classList.add(...rolled.classes);
+  mark.inked = rolled.classes;
+  count.textContent = String(links.length);
+  const tooltip = `${links.length === 1 ? `1 ${one}` : `${links.length} ${many}`} ${how}${rolled.says ? ` — ${rolled.says}` : ''} — click to list them`;
+  setTooltip(badge, tooltip);
+  badge.setAttribute('aria-label', tooltip);
+}
+
+/** What a row's tooltip says of a session's links, a line each, of the kinds that name them there: its label, and what its kind says of it after a dash. */
+export function linkTooltipLines(session: SessionSummary, view: ReadingView): string[] {
+  return linkReadings()
+    .filter((reading) => reading.drawing.inTooltip)
+    .flatMap((reading) => linksOf(reading, session, view).map(({ label, details }) => (details.length > 0 ? `${label} — ${details.join(' · ')}` : label)));
+}

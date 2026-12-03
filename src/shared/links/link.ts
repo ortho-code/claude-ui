@@ -14,6 +14,10 @@ export interface Link {
   key: string;
   /** How a list names it. */
   label: string;
+  /** What a list says of it under its name, and the row's tooltip after it; empty for nothing, and where the link was read for a query rather than to be drawn. */
+  details: readonly string[];
+  /** It reads quieter in a list, as an artifact whose source is gone does. */
+  muted: boolean;
   /** Where a press on it goes: a page in the browser, or the Editor with the page as the way out. */
   opens: { url: string; editor?: ArtifactRef };
   /** The session's role on it, where its kind has one; null where none or not known. */

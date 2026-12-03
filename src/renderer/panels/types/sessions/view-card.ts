@@ -1,5 +1,6 @@
 import type { SortName } from '../../../../shared/query/sorts';
-import type { GroupBy, RowLines, RowMark, ViewDef, ViewSection } from '../../../../shared/views/view';
+import { isCoreRowMark, type CoreRowMark, type GroupBy, type RowLines, type RowMark, type ViewDef, type ViewSection } from '../../../../shared/views/view';
+import { linkReadings } from '../../../links/reading';
 import { store, type View } from '../../../state/app';
 import { listViewOf } from '../../../state/list-view';
 import { element, fromMarkup } from '../../../ui/dom';
@@ -24,7 +25,10 @@ const SORT_WORDS = {
   'asking-then-project': 'What asks for you first, then by project',
 } satisfies Record<SortName, string>;
 const LINE_WORDS = { time: 'When it was last active, its model and marks', state: 'A line per state it is in', compact: 'Only where it sits' } satisfies Record<RowLines, string>;
-const MARK_WORDS = { pin: 'pin', pr: 'PRs', note: 'note', 'set-aside': 'set aside', worktree: 'worktree', siblings: 'siblings', clock: 'scheduled clock', superseded: 'superseded', artifact: 'artifacts' } satisfies Record<RowMark, string>;
+const MARK_WORDS = { pin: 'pin', note: 'note', 'set-aside': 'set aside', worktree: 'worktree', siblings: 'siblings', clock: 'scheduled clock', superseded: 'superseded' } satisfies Record<CoreRowMark, string>;
+
+/** A mark as the card names it: the app's own by its words, a kind of link's by what its kind calls its links ("PRs"). */
+const markWords = (mark: RowMark): string => (isCoreRowMark(mark) ? MARK_WORDS[mark] : (linkReadings().find((reading) => reading.kind === mark)?.drawing.many ?? mark));
 
 const infoIcon = (size: number): string => strokeIcon(size, '<circle cx="8" cy="8" r="5.6" /><path d="M8 7.2v3.6" /><path d="M8 5.1v.1" />');
 
@@ -61,7 +65,7 @@ function sectionBlock(section: ViewSection): HTMLElement {
   const name = element('div', 'view-card-section-name');
   name.textContent = section.name;
   block.append(name, line('Query', section.query, true), line('Sort', SORT_WORDS[section.sort]), line('Lines', LINE_WORDS[section.lines]));
-  if (section.hides !== undefined && section.hides.length > 0) block.append(line('Leaves out', section.hides.map((mark) => MARK_WORDS[mark]).join(', ')));
+  if (section.hides !== undefined && section.hides.length > 0) block.append(line('Leaves out', section.hides.map(markWords).join(', ')));
   if (section.inProject === true) block.append(line('Shows', 'Only while one project is on show'));
   if (section.folds === true) block.append(line('Folds', 'From its heading'));
   if (section.empty !== undefined) block.append(line('When empty', section.empty));

@@ -4,7 +4,7 @@ import type { FieldRegistry } from '../../shared/query/field';
 import { coreFields } from '../../shared/query/fields';
 import type { NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { SessionSummary } from '../../shared/types';
-import { linkReadings } from '../links/reading';
+import { linkReadings, type ReadingView } from '../links/reading';
 import type { StateNote } from '../rules/sectioned-view';
 import { entityKey, sessionLabel, unstartableReason, worktreeMarkState } from '../rules/sessions';
 import type { View } from './app';
@@ -14,7 +14,7 @@ import { projName, sessionAsks, sessionRank } from './views';
 export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'notes' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'prStatus' | 'prNames' | 'settings' | 'activeProject'>;
 
 /** Why a section reading a kind of link's state cannot answer, as that kind's reading says it from the store (`LinkReading.cannotAnswer`). */
-export function stateNotes(view: View<'prStatus' | 'prNames' | 'settings'>): StateNote {
+export function stateNotes(view: ReadingView): StateNote {
   const readings = linkReadings();
   return (kind, offered) => readings.find((reading) => reading.kind === kind)?.cannotAnswer?.(offered, view) ?? null;
 }

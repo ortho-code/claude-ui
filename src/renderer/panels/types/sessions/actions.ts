@@ -1,4 +1,4 @@
-import { artifactMenuItems } from './artifact-items';
+import { linkMenuItems } from './link-marks';
 import type { OrderMove, SessionSummary } from '../../../../shared/types';
 import { confirmDanger, confirmDelete, promptText } from '../../../dialogs/dialogs';
 import { leaveAction, leaveLabel, type LeaveAction } from '../../../rules/claude';
@@ -7,7 +7,6 @@ import { clockLines, clockOf } from '../../../status/clock';
 import { setAsideUntil } from '../../../status/state-lines';
 import { relativeTime } from '../../../ui/time-words';
 import { openMenu, type MenuItem } from '../../../ui/menu';
-import { inkClasses, prRulesIn, verdictOf } from '../../../status/pr-status';
 import { store, type TabState } from '../../../state/app';
 import { startBulk } from '../../../state/bulk';
 import { applyGroupState, moveSessionsToGroup } from '../../../state/groups';
@@ -20,7 +19,7 @@ import { isFiltering, leaveTab, projName, projectGroups, sessionById, sessionSta
 import { copyText, showToast } from '../../../ui/toast';
 import type { SessionSurface } from '../../contract';
 import { hostOf } from '../builtin';
-import { prItemWords, sessionHeader } from './describe';
+import { sessionHeader } from './describe';
 import { renderedSections, sidebarRows } from './drawn';
 import { movedOutOfWork, newSessionFromHereItem, parentItems } from './parent-items';
 import { fullRead } from './read';
@@ -56,23 +55,6 @@ function siblingMenuItems(siblings: SessionSummary[]): MenuItem[] {
     const label = `${sessionLabel(sibling)} · ${relativeTime(sibling.lastActivity)}`;
     const refused = unstartableReason(sibling);
     return refused ? { label, disabled: refused, listed: true } : { label, onSelect: () => hostOf('sessions').openSession(sibling.id) };
-  });
-}
-
-// The PRs a session's transcript links, as its list names them (`prItemWords`), each opening its page in the browser.
-// Each led by a dot in its ink, with what GitHub last said on the line under it, since the name and the words together outrun a menu's width; a PR with no status has the hollow dot of one thing with nothing to report (base.css's `.nudge.single`), and no words.
-// Shared by the PR mark and the kebab submenu.
-function prMenuItems(session: SessionSummary): MenuItem[] {
-  const view = store.get();
-  const rules = prRulesIn(view);
-  return prItemWords(session, view).map(({ pr, label, details }) => {
-    const verdict = verdictOf(pr, view.prStatus, rules);
-    return {
-      label,
-      ...(details.length > 0 ? { detail: details.join(' · ') } : {}),
-      dot: verdict.words === null ? 'nudge single' : ['nudge', 'pr-dot', 'pr-ink', ...inkClasses(verdict)].join(' '),
-      onSelect: () => window.claudeUi.openExternal(pr.url),
-    };
   });
 }
 
@@ -311,14 +293,13 @@ function leaveItem(session: SessionSummary, tab: TabState | undefined, action: L
   return item.disabled ? { label: item.label, disabled: item.tooltip } : { label: item.label, onSelect: () => hostOf('sessions').pressLeave(session.id, action, item.mark) };
 }
 
-// A session's siblings, PRs, artifacts, the checkouts it worked in and what its clock says, each a submenu where it has any; the session's menu has them in both views.
+// A session's siblings, its links of each kind, the checkouts it worked in and what its clock says, each a submenu where it has any; the session's menu has them in both views.
 // Here as well as on the row's marks: this list is every kebab's, the tab's and a panel row's too, where the row's marks are not.
 function linkedItems(session: SessionSummary): MenuItem[] {
   const items: MenuItem[] = [];
   const siblings = siblingsOf(session);
   if (siblings.length > 0) items.push({ label: `Siblings (${siblings.length})`, submenu: siblingMenuItems(siblings) });
-  if (session.prs.length > 0) items.push({ label: `PRs (${session.prs.length})`, submenu: prMenuItems(session) });
-  if (session.artifacts.length > 0) items.push({ label: `Artifacts (${session.artifacts.length})`, submenu: artifactMenuItems(session) });
+  items.push(...linkMenuItems(session));
   if (session.checkouts.length > 0) items.push({ label: `Worktrees (${session.checkouts.length})`, submenu: worktreeItems(session) });
   // The clock opens nothing, so its tasks are lines to read in its own words (`header`), not items to press.
   const clock = clockLines(clockOf(store.get().scheduledTasks.get(session.id), tabWith(session.id)));
@@ -435,12 +416,6 @@ export function openSiblingsMenu(anchor: HTMLElement, session: SessionSummary): 
   // The mark can briefly outlive its siblings (a delete between refreshes); nothing to list then.
   if (siblings.length === 0) return;
   openMenu(anchor, siblingMenuItems(siblings));
-}
-
-// List a session's PRs in the shared popover; click one to open it.
-export function openPrsMenu(anchor: HTMLElement, session: SessionSummary): void {
-  if (session.prs.length === 0) return;
-  openMenu(anchor, prMenuItems(session));
 }
 
 // List the checkouts a session worked in in the shared popover.

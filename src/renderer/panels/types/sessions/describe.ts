@@ -1,11 +1,10 @@
-import type { SessionPr, SessionSummary } from '../../../../shared/types';
-import { prKey, prName, spansRepositories } from '../../../../shared/sessions/prs';
+import type { SessionSummary } from '../../../../shared/types';
+import type { ReadingView } from '../../../links/reading';
+import { linkTooltipLines } from './link-marks';
 import { entityKey, LAST_ACTIVE, modelLabel, sessionLabel, unstartableReason, worktreeMarkState } from '../../../rules/sessions';
 import { setAsideLabel } from '../../../status/state-lines';
 import { supersededLines } from '../../../status/superseded-mark';
-import { prDetails, prRulesIn } from '../../../status/pr-status';
 import { relativeTime } from '../../../ui/time-words';
-import { momentInLanguage } from '../../../ui/locale';
 import type { HeaderLine, MenuItem } from '../../../ui/menu';
 import { momentLine, type Moment } from '../../../ui/moments';
 import type { View } from '../../../state/app';
@@ -46,21 +45,7 @@ export function whereOf(session: SessionSummary, view: View<'activeProject' | 'p
 }
 
 /**
- * Each PR a session links as its list names it, oldest first: its number and title (`prName`), and what GitHub last said of it on a line under it (`prDetails`), led by its repository where the session's PRs are all in one.
- * The PR menus and the row's tooltip say them alike.
- */
-export function prItemWords(session: SessionSummary, view: View<'prStatus' | 'prNames' | 'settings' | 'needsYouTypes'>): { pr: SessionPr; label: string; details: string[] }[] {
-  const rules = prRulesIn(view);
-  const withRepository = spansRepositories(session.prs);
-  return session.prs.map((pr) => ({
-    pr,
-    label: prName(pr, view.prNames.get(prKey(pr))?.title, withRepository),
-    details: [...(withRepository ? [] : [pr.repository]), ...prDetails(pr, view.prStatus, rules, momentInLanguage)],
-  }));
-}
-
-/**
- * What a session row's tooltip says, everything the row shows: its name, why it cannot start, its line in full, each state it is in as its dot says them, its set-aside mark and its worktree, its moment and when it was last active where that is another, each PR with its date, and its whole note.
+ * What a session row's tooltip says, everything the row shows: its name, why it cannot start, its line in full, each state it is in as its dot says them, its set-aside mark and its worktree, its moment and when it was last active where that is another, each link of a kind that names its links there with what the list says of it, and its whole note.
  * `line` is the row's line as drawn, `moment` the one it gives (`Moment`).
  */
 export function rowTooltip(session: SessionSummary, view: RowTooltipView, line: string, moment: Moment): string {
@@ -76,14 +61,14 @@ export function rowTooltip(session: SessionSummary, view: RowTooltipView, line: 
     supersededLines(session.supersededCopies),
     moment.at && momentLine(moment.label, moment.at),
     moment.label !== LAST_ACTIVE && momentLine(LAST_ACTIVE, session.lastActivity),
-    ...prItemWords(session, view).map(({ label, details }) => (details.length > 0 ? `${label} — ${details.join(' · ')}` : label)),
+    ...linkTooltipLines(session, view),
     note && `Note: ${note}`,
   ];
   return lines.filter((part): part is string => typeof part === 'string' && part !== '').join('\n');
 }
 
 /** What a row's tooltip reads from the store. */
-export type RowTooltipView = LinesView & View<'notes' | 'prStatus' | 'prNames'>;
+export type RowTooltipView = LinesView & ReadingView & View<'notes'>;
 
 /** A moment as a header line says it, in full where it is known ("Finished: Tue 3 Nov, 09:00"), else its label alone. */
 function exactMoment({ label, at }: Moment): string {

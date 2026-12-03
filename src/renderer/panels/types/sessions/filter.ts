@@ -11,7 +11,8 @@ import { followFieldScroll, queryMirror, showQueryProblems } from './query-probl
 import { queryHelpSection } from './query-help';
 import { sidePopover } from '../../../ui/side-popover';
 import { isFiltering } from '../../../state/views';
-import { ARTIFACT_ICON, closeIcon, folderGoneIcon, SET_ASIDE_ICON, NOTE_ICON, PINNED_ICON, PR_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
+import { closeIcon, folderGoneIcon, SET_ASIDE_ICON, NOTE_ICON, PINNED_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
+import { linkReadings } from '../../../links/reading';
 // The filter pill its pills and presets wear, shared with the history's All · Pinned.
 import '../../../ui/pill.css';
 import '../../../ui/popover.css';
@@ -41,10 +42,7 @@ const filtersContent = fromMarkup(`
         <button id="set-aside-filter" type="button" class="pill" data-tooltip="Show only sessions set aside" aria-pressed="false"></button>
       </span>
       <span class="facet-name">Links</span>
-      <span class="facet-pills">
-        <button id="pr-filter" type="button" class="pill" data-tooltip="Show only sessions with a PR" aria-pressed="false"></button>
-        <button id="artifact-filter" type="button" class="pill" data-tooltip="Show only sessions that published an artifact" aria-pressed="false"></button>
-      </span>
+      <span id="link-pills" class="facet-pills"></span>
       <span class="facet-name">Relations</span>
       <span class="facet-pills">
         <button id="sibling-filter" type="button" class="pill" data-tooltip="Show only sessions with siblings" aria-pressed="false"></button>
@@ -91,8 +89,7 @@ const liveFilter = byId(filtersContent, 'live-filter', HTMLButtonElement);
 const setAsideFilter = byId(filtersContent, 'set-aside-filter', HTMLButtonElement);
 const worktreeFilter = byId(filtersContent, 'worktree-filter', HTMLButtonElement);
 const siblingFilter = byId(filtersContent, 'sibling-filter', HTMLButtonElement);
-const prFilter = byId(filtersContent, 'pr-filter', HTMLButtonElement);
-const artifactFilter = byId(filtersContent, 'artifact-filter', HTMLButtonElement);
+const linkPills = byId(filtersContent, 'link-pills');
 const noteFilter = byId(filtersContent, 'note-filter', HTMLButtonElement);
 const goneFilter = byId(filtersContent, 'gone-filter', HTMLButtonElement);
 const datePresets = byId(filtersContent, 'date-presets');
@@ -180,9 +177,9 @@ function setQuery(query: string): void {
 }
 
 /** Turn one pill on or off: its term added to the query, or taken out of it. */
-function setPill(key: PillKey, on: boolean): void {
+function setPill(term: string, on: boolean): void {
   const { query } = store.get().filter;
-  setQuery(on ? withTerms(query, [PILL_TERMS[key]], vocabulary()) : withoutTerm(query, PILL_TERMS[key], vocabulary()));
+  setQuery(on ? withTerms(query, [term], vocabulary()) : withoutTerm(query, term, vocabulary()));
 }
 
 /** The query with its date terms, those a preset or the calendar wrote, replaced by `terms`. */
@@ -274,7 +271,7 @@ export function updateFilterStatus(matches: number, total: number, view: View<'f
   searchInput.classList.toggle('active', query.trim() !== '');
   showQueryProblems(searchInput, filterQuery(store.get()).problems);
   for (const pill of FILTER_PILLS) {
-    const on = hasTerm(query, PILL_TERMS[pill.key], vocabulary());
+    const on = hasTerm(query, pill.term, vocabulary());
     pill.button.classList.toggle('active', on);
     pill.button.setAttribute('aria-pressed', String(on));
   }
@@ -354,19 +351,37 @@ interface FilterPill {
   button: HTMLButtonElement;
   icon: string;
   words: string;
-  key: PillKey;
+  term: string;
 }
+
+/** A pill the app's own, by the term its key names. */
+const pillOf = (button: HTMLButtonElement, icon: string, words: string, key: PillKey): FilterPill => ({ button, icon, words, term: PILL_TERMS[key] });
+
+/** A pill per kind of link that has one, in the order the kinds were given, under Links, writing its kind's `has:` term. */
+function linkPillsOf(): FilterPill[] {
+  return linkReadings().flatMap(({ kind, drawing }) => {
+    if (drawing.pill === undefined) return [];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = `${kind}-filter`;
+    button.className = 'pill';
+    button.dataset.tooltip = drawing.pill.tooltip;
+    button.setAttribute('aria-pressed', 'false');
+    linkPills.append(button);
+    return [{ button, icon: drawing.icon, words: drawing.pill.words, term: `has:${kind}` }];
+  });
+}
+
 const FILTER_PILLS: FilterPill[] = [
-  { button: openFilter, icon: OPEN_ICON, words: 'Working', key: 'open' },
-  { button: liveFilter, icon: LIVE_ICON, words: 'Running', key: 'live' },
-  { button: setAsideFilter, icon: SET_ASIDE_ICON, words: 'Set aside', key: 'setAside' },
-  { button: prFilter, icon: PR_ICON, words: 'PR', key: 'prs' },
-  { button: artifactFilter, icon: ARTIFACT_ICON, words: 'Artifact', key: 'artifacts' },
-  { button: siblingFilter, icon: SIBLING_ICON, words: 'Siblings', key: 'siblings' },
-  { button: pinnedFilter, icon: PINNED_ICON, words: 'Pinned', key: 'pinned' },
-  { button: noteFilter, icon: NOTE_ICON, words: 'Noted', key: 'noted' },
-  { button: worktreeFilter, icon: WORKTREE_ICON, words: 'Worktree', key: 'worktree' },
-  { button: goneFilter, icon: folderGoneIcon(13), words: 'Folder gone', key: 'gone' },
+  pillOf(openFilter, OPEN_ICON, 'Working', 'open'),
+  pillOf(liveFilter, LIVE_ICON, 'Running', 'live'),
+  pillOf(setAsideFilter, SET_ASIDE_ICON, 'Set aside', 'setAside'),
+  ...linkPillsOf(),
+  pillOf(siblingFilter, SIBLING_ICON, 'Siblings', 'siblings'),
+  pillOf(pinnedFilter, PINNED_ICON, 'Pinned', 'pinned'),
+  pillOf(noteFilter, NOTE_ICON, 'Noted', 'noted'),
+  pillOf(worktreeFilter, WORKTREE_ICON, 'Worktree', 'worktree'),
+  pillOf(goneFilter, folderGoneIcon(13), 'Folder gone', 'gone'),
 ];
 
 // Each pill shows the same mark the rows use, from the one definition — a glyph would render at a different weight beside them — and its words, which its tooltip says in full.
@@ -374,8 +389,8 @@ for (const pill of FILTER_PILLS) {
   pill.button.innerHTML = pill.icon;
   pill.button.append(pill.words);
   // A pill writes its term or takes it out; the list follows, from its top.
-  const { key } = pill;
-  pill.button.addEventListener('click', () => setPill(key, !hasTerm(store.get().filter.query, PILL_TERMS[key], vocabulary())));
+  const { term } = pill;
+  pill.button.addEventListener('click', () => setPill(term, !hasTerm(store.get().filter.query, term, vocabulary())));
 }
 // The header's toggle draws its mark through the same helper as the rest, rather than inline in the sidebar's markup.
 filterToggle.innerHTML = filterIcon(14);

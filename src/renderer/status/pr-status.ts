@@ -57,9 +57,6 @@ export type PrWords = 'checks failed' | 'merge conflict' | 'changes requested' |
  */
 export type PrInk = Tone | 'again';
 
-/** Every ink, for a surface that toggles their classes. */
-export const PR_INKS: readonly PrInk[] = ['normal', 'attention', 'positive', 'muted', 'danger', 'again'];
-
 /** Who a PR waits on, where its strongest state is someone else's to act on. */
 export type PrWaitsOn = 'the author' | 'the reviewers';
 

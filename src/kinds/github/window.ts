@@ -1,9 +1,11 @@
 import type { Link } from '../../shared/links/link';
 import type { PrState } from '../../shared/query/facts';
-import { prKey, prName, spansRepositories } from '../../shared/sessions/prs';
+import { prKey, prName, prOfReference, spansRepositories } from '../../shared/sessions/prs';
 import type { SessionPr } from '../../shared/types';
 import type { LinkReading, ReadingView } from '../../renderer/links/reading';
-import { approvalsIn, prRoleOf, prStatesOf } from '../../renderer/status/pr-status';
+import { approvalsIn, inkClasses, prDetails, prMark, prRoleOf, prRulesIn, prStatesOf, verdictOf } from '../../renderer/status/pr-status';
+import { momentInLanguage } from '../../renderer/ui/locale';
+import { PR_ICON } from '../../renderer/ui/svg';
 import { PR, type GithubFacts } from './kind';
 
 const made = new WeakMap<ReadingView['prStatus'], { settings: ReadingView['settings']; prNames: ReadingView['prNames']; facts: GithubFacts }>();
@@ -32,23 +34,25 @@ function madeFacts(view: ReadingView): GithubFacts {
   };
 }
 
-/** A session's PRs as links, by what `facts` say of them. */
-export function prLinks(session: { prs: readonly SessionPr[] }, facts: GithubFacts): Link[] {
+/**
+ * A session's PRs as links, oldest first, by what `facts` say of them: each named by its number and title, with its repository where the session's PRs span two, and, given `detailsOf`, what GitHub last said of it under its name, led by its repository where they are all in one.
+ */
+export function prLinks(session: { prs: readonly SessionPr[] }, facts: GithubFacts, detailsOf?: (pr: SessionPr) => readonly string[]): Link[] {
   const withRepository = spansRepositories(session.prs);
-  return session.prs.map((pr) => linkOf(pr, withRepository, facts));
-}
-
-/** A PR as a link: settled once GitHub says it is merged or closed, and not known until GitHub has answered for it. */
-function linkOf(pr: SessionPr, withRepository: boolean, facts: GithubFacts): Link {
-  const states = facts.states(pr);
-  return {
-    kind: PR,
-    key: prKey(pr),
-    label: prName(pr, facts.title(pr), withRepository),
-    opens: { url: pr.url },
-    role: facts.role(pr),
-    state: states.size === 0 ? null : { settled: states.has('merged') || states.has('closed') },
-  };
+  return session.prs.map((pr) => {
+    const states = facts.states(pr);
+    return {
+      kind: PR,
+      key: prKey(pr),
+      label: prName(pr, facts.title(pr), withRepository),
+      details: detailsOf === undefined ? [] : [...(withRepository ? [] : [pr.repository]), ...detailsOf(pr)],
+      muted: false,
+      opens: { url: pr.url },
+      role: facts.role(pr),
+      // Settled once GitHub says it is merged or closed, and not known until GitHub has answered for it.
+      state: states.size === 0 ? null : { settled: states.has('merged') || states.has('closed') },
+    };
+  });
 }
 
 /**
@@ -64,10 +68,35 @@ export function prStatusNote(offered: readonly { prs: readonly SessionPr[] }[], 
   return null;
 }
 
-/** The PRs a session links, as the window reads them from what GitHub last said. */
+/** The PRs a session links, as the window reads them from what GitHub last said, and draws them: a mark in the colour whatever most needs a person among them takes, each PR with a dot in its own. */
 export const githubReading: LinkReading = {
   kind: PR,
-  read: (session, view) => prLinks(session, factsOf(view)),
+  read: (session, view, drawn = false) => {
+    if (!drawn) return prLinks(session, factsOf(view));
+    const rules = prRulesIn(view);
+    return prLinks(session, factsOf(view), (pr) => prDetails(pr, view.prStatus, rules, momentInLanguage));
+  },
   facts: factsOf,
   cannotAnswer: prStatusNote,
+  drawing: {
+    className: 'pr-badge pr-ink',
+    icon: PR_ICON,
+    one: 'PR',
+    many: 'PRs',
+    // A record says the PR is linked to the session, not who opened it.
+    how: 'linked to this session',
+    menu: 'PRs',
+    pill: { words: 'PR', tooltip: 'Show only sessions with a PR' },
+    inTooltip: true,
+    rollUp: (session, view) => {
+      const mark = prMark(session.prs, view.prStatus, prRulesIn(view));
+      return { classes: inkClasses(mark), says: mark.says };
+    },
+    // Each PR led by a dot in its ink, with what GitHub last said on the line under it, since the name and the words together outrun a menu's width; a PR with no status has the hollow dot of one thing with nothing to report (base.css's `.nudge.single`), and no words.
+    dot: (link, view) => {
+      // The key is the PR's reference in lower case, which GitHub's answer and the approvals are read by too.
+      const verdict = verdictOf(prOfReference(link.key), view.prStatus, prRulesIn(view));
+      return verdict.words === null ? 'nudge single' : ['nudge', 'pr-dot', 'pr-ink', ...inkClasses(verdict)].join(' ');
+    },
+  },
 };

@@ -1,4 +1,5 @@
 import { overriddenById, type FieldCheck } from '../config/overrides';
+import { linkKinds } from '../links/registry';
 import type { FieldRegistry } from '../query/field';
 import { parseQuery } from '../query/parse';
 import { SORTS, type SortName } from '../query/sorts';
@@ -15,9 +16,17 @@ import { SORTS, type SortName } from '../query/sorts';
 export type RowLines = 'time' | 'state' | 'compact';
 const ROW_LINES: readonly RowLines[] = ['time', 'state', 'compact'];
 
-/** A mark a session row can show, beside its dot, its title and its menu, which every row keeps. */
-export type RowMark = 'pin' | 'pr' | 'artifact' | 'note' | 'set-aside' | 'worktree' | 'siblings' | 'clock' | 'superseded';
-const ROW_MARKS: readonly RowMark[] = ['pin', 'pr', 'artifact', 'note', 'set-aside', 'worktree', 'siblings', 'clock', 'superseded'];
+/** A mark of the app's own a session row can show, beside its dot, its title and its menu, which every row keeps. */
+export type CoreRowMark = 'pin' | 'note' | 'set-aside' | 'worktree' | 'siblings' | 'clock' | 'superseded';
+const CORE_ROW_MARKS: readonly CoreRowMark[] = ['pin', 'note', 'set-aside', 'worktree', 'siblings', 'clock', 'superseded'];
+
+/** A mark a session row can show: one of the app's own, or a kind of link's, by the kind's id (`LinkKind.id`). */
+export type RowMark = CoreRowMark | (string & {});
+
+export const isCoreRowMark = (mark: string): mark is CoreRowMark => (CORE_ROW_MARKS as readonly string[]).includes(mark);
+
+/** Every mark a row can show as the kinds of link stand, the pin first and each kind's after it, as a section's `hides` names them. */
+const rowMarks = (): string[] => ['pin', ...linkKinds().map((kind) => kind.id), ...CORE_ROW_MARKS.filter((mark) => mark !== 'pin')];
 
 /** How a view lays its rows out where it has no sections: by project and group, or flat. */
 export type GroupBy = 'project' | 'none';
@@ -82,7 +91,10 @@ function sectionChecks(fields: FieldRegistry): Record<string, FieldCheck> {
     empty: text,
     inProject: flag,
     folds: flag,
-    hides: (value) => (Array.isArray(value) && value.every((mark) => ROW_MARKS.includes(mark as RowMark)) ? null : `is not a list of ${ROW_MARKS.map((mark) => `"${mark}"`).join(', ')}`),
+    hides: (value) => {
+      const marks = rowMarks();
+      return Array.isArray(value) && value.every((mark) => typeof mark === 'string' && marks.includes(mark)) ? null : `is not a list of ${marks.map((mark) => `"${mark}"`).join(', ')}`;
+    },
   };
 }
 

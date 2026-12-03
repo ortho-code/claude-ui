@@ -1,5 +1,7 @@
 // The bundle's stylesheets come in the order of these imports: what every module draws with, then the services', then the panel tree's and the panel types' own, each module's beside it.
 import './base.css';
+// The kinds of link, given before any module that draws them loads.
+import '../kinds/in-window';
 // The services the sidebar's list draws with are imported here for their stylesheets' place in that order, ahead of every panel.
 import './ui/menu';
 import { hideToast, showToast } from './ui/toast';
@@ -33,12 +35,6 @@ import { installTooltips } from './ui/tooltip';
 import { startLooks } from './status/looks';
 import { routeTerminals } from './ui/terminal';
 import { askPlatform } from './ui/platform';
-import { registerAppKinds } from '../kinds';
-import { registerAppReadings } from '../kinds/window';
-
-// Before anything reads a query's fields or a session's links.
-registerAppKinds();
-registerAppReadings();
 
 // A disk change fired: re-read sessions; the store tells the list and the tabs only when the structure actually changed (a new/removed session, a rename, or a new branch becoming the tip).
 // Statuses and pins arrive on their own channels, so we don't refetch them here.
