@@ -59,6 +59,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   In a wide Explorer that question follows the branch, where it sat out in the middle of the row.
 - A project whose first session starts while the app runs goes to the top of the list and offers Move down and Move to bottom at once, where it offered no moves until the app was started again or a session was deleted.
 - A press on a session's row in a panel such as Now, and its Reopen, for a session of another project than the one on show, goes to that project and the session's tab, where it showed the session in the terminal while the list and the tab bar stayed on the other project.
+- A project folder under `~/.claude/projects` that cannot be read leaves out only its own sessions, with a line in the log naming it, where it kept every session from being listed.
 
 ## 0.5.0 — 2026-11-30
 

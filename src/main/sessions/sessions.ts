@@ -99,7 +99,15 @@ export async function listSessions(): Promise<SessionSummary[]> {
   // The stamps of the superseded copies beside each transcript, by the transcript's path.
   const copies = new Map<string, string[]>();
   for (const dir of await projectDirs()) {
-    const entries = await fs.readdir(dir);
+    let entries: string[];
+    try {
+      entries = await fs.readdir(dir);
+    } catch (error) {
+      // One folder that cannot be read costs its own sessions, never the whole list, which the window would otherwise wait for without end.
+      const failure = fsFailure(error);
+      if (failure) logOnce('warn', 'sessions', `cannot list ${dir}: ${failure}`);
+      continue;
+    }
     for (const name of entries) {
       if (name.endsWith('.jsonl')) files.push(path.join(dir, name));
       const copy = copyOf(name);

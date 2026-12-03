@@ -22,7 +22,7 @@ vi.mock('../../../../src/main/sessions/summary', async (importOriginal) => {
 });
 
 import { findTranscript, listSessions } from '../../../../src/main/sessions/sessions';
-import { jsonl, projectsDir, testHome } from './sessions-home';
+import { jsonl, logged, projectsDir, testHome } from './sessions-home';
 
 beforeAll(async () => {
   const dir = path.join(projectsDir, '-tmp-proj');
@@ -585,6 +585,22 @@ describe('listSessions', () => {
     expect(summarized.filter((read) => read === file).length - before).toBe(1);
     expect(first.find((s) => s.id === 'h')?.title).toBe('Shared');
     expect(second.find((s) => s.id === 'h')?.title).toBe('Shared');
+  });
+
+  it('lists every other project when one project folder cannot be read, and logs which', async () => {
+    const unreadable = path.join(projectsDir, '-tmp-unreadable');
+    await fs.mkdir(unreadable);
+    await fs.writeFile(path.join(unreadable, 'u.jsonl'), jsonl({ type: 'user', uuid: 'uu', cwd: '/tmp/projU', message: { content: 'u' } }));
+    await fs.chmod(unreadable, 0o000);
+    try {
+      const sessions = await listSessions();
+      expect(sessions.find((s) => s.id === 'a')?.title).toBe('Custom A');
+      expect(sessions.some((s) => s.id === 'u')).toBe(false);
+      expect(logged.some((line) => line.startsWith('warn sessions') && line.includes(unreadable))).toBe(true);
+    } finally {
+      await fs.chmod(unreadable, 0o755);
+      await fs.rm(unreadable, { recursive: true });
+    }
   });
 });
 
