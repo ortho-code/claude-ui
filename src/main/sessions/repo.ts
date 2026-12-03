@@ -18,7 +18,8 @@ interface RepoInfo {
 }
 
 // A cwd's repo layout is effectively stable, so cache it and never re-run git for the same path.
-const repoCache = new Map<string, RepoInfo>();
+// The answer is kept from the moment it is asked: a listing asks for hundreds of sessions at once, which share a few dozen folders.
+const repoCache = new Map<string, Promise<RepoInfo>>();
 
 /** How long `git rev-parse` gets before a directory is treated as not a repo. */
 const GIT_TIMEOUT_MS = 3000;
@@ -28,10 +29,16 @@ const GIT_TIMEOUT_MS = 3000;
  * `--show-toplevel` is the directory's own working-tree root; `--git-common-dir` is the main repo's `.git`, so its parent is the main repo root.
  * A worktree's toplevel differs from that.
  */
-export async function resolveRepo(cwd: string): Promise<RepoInfo> {
-  const cached = repoCache.get(cwd);
-  if (cached) return cached;
+export function resolveRepo(cwd: string): Promise<RepoInfo> {
+  let info = repoCache.get(cwd);
+  if (!info) {
+    info = askRepo(cwd);
+    repoCache.set(cwd, info);
+  }
+  return info;
+}
 
+async function askRepo(cwd: string): Promise<RepoInfo> {
   let info: RepoInfo = { repoRoot: cwd, worktree: '', isRepo: false };
   try {
     const { stdout } = await execFileAsync(
@@ -62,7 +69,6 @@ export async function resolveRepo(cwd: string): Promise<RepoInfo> {
     const match = cwd.match(/^(.*)\/\.claude\/worktrees\/([^/]+)/);
     if (match) info = { repoRoot: match[1]!, worktree: match[2]!, isRepo: true };
   }
-  repoCache.set(cwd, info);
   return info;
 }
 
