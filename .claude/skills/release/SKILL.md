@@ -56,3 +56,4 @@ Show the diff's summary, what was dropped and why, and the commit message, and w
 
 Close with what the range changed that no check reaches while sessions run, for the days after the release: starting, stopping and quitting sessions, the status hooks, behaviour measured only from another tool's source, and anything a commit in the range says was not seen live.
 Each item says what to do and what to look for.
+Every release names one item, as no check runs the packed app: install the build and start it twice; the second start lists the sessions in seconds rather than most of a minute, and its log has no "cannot read the app's build id" line.
