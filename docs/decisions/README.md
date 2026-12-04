@@ -318,3 +318,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0310](0310-the-build-id-is-written-while-building.md) | 2026-12-04 | The build id is written while building | [Reading sessions](../architecture/sessions.md#reading-sessions) |
 | [0311](0311-the-explorer-lists-all-files-a-folder-at-a-time.md) | 2026-12-04 | The Explorer lists all files, a folder at a time | [The `explorer` type](../architecture/panels.md#the-explorer-type) |
 | [0312](0312-artifacts-are-a-plugin-the-app-ships.md) | 2026-12-03 | Artifacts are a plugin the app ships | [Links](../architecture/sessions.md#links) |
+| [0313](0313-plugins-of-your-own-add-kinds-of-link-and-any-is-switched-off-by-name.md) | 2026-12-04 | Plugins of your own add kinds of link, and any is switched off by name | [Links](../architecture/sessions.md#links) |

@@ -27,6 +27,10 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The drawer the history and the Editor open in has a Full screen button in its head, which puts it over the whole window as a panel's full screen does, until you press it again, close the drawer, or go to another panel.
 - The Explorer can list All files: every file and folder of the checkouts it shows, a folder read when you open it, with what git ignores greyed.
   A changed file wears its letter, and a folder holding one a dot.
+- Plugins of your own, a folder each in `plugins/` in the config folder, add kinds of link to the sessions, such as the items of a todo list that name them: a mark on the row, a list, an item in the session's options, a pill and a `has:` value, each link opening a page or a file in the Editor at its line.
+  [Plugins of your own](docs/plugins.md) is the contract a plugin is written against.
+- `plugins` in `settings.json` switches a plugin off by its name, the artifacts the app ships included, and Settings has a Plugins section that says so.
+- A panel's icon can be `artifact`.
 
 ### Changed
 

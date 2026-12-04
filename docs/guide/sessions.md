@@ -19,7 +19,7 @@ What a session's dot says, and what marks it as needing you, is in [Status and w
   In every view, a session worked on again moves to its place within a minute, never while the pointer or the focus is in the list or a menu from it is open.
 - A query field, always on screen under the view menu, that searches and filters in one: words find a session by its title, first prompt, folder, note, group or a PR's number or title, each word anywhere and a quoted phrase whole, and by its id from the id's start or end, so a pasted id or a short form of it finds it; terms such as `is:pinned`, `has:pr` or `active:>=today-7d` filter, terms side by side must all hold, `OR` between them for either and `-` before one for not, so `is:pinned OR is:running` and `-is:pinned` say what the pills alone could not.
   A word with a colon or a parenthesis in it, such as `TODO:`, reads as a term, and one starting with `-` as not, so put it in quotes to search for it: `"TODO:"`, `"-text"`.
-  The funnel at the field's end opens the filters beside the session list, over the panel next to it, or over the list when it fills the window: the pills by what they ask about, Working, Running and Set aside, PR and Artifact, Siblings, Pinned and Noted, Worktree and Folder gone, and the date presets, which write their terms into the field and show on while their term is in every part of the query.
+  The funnel at the field's end opens the filters beside the session list, over the panel next to it, or over the list when it fills the window: the pills by what they ask about, Working, Running and Set aside, PR, Artifact and a plugin's own, Siblings, Pinned and Noted, Worktree and Folder gone, and the date presets, which write their terms into the field and show on while their term is in every part of the query.
   They stay open while you type in the field or press in the list, and shut on the funnel, their × or Esc.
   A term that does not read is underlined, with why under the field, and the list is dimmed while it keeps what the last query that did showed; a query left that did not read shows nothing at the next launch until it does.
   [Queries](queries.md) has every field and value, and "Every field and the syntax", folded at the foot of the filters, a short card of them, which stays unfolded once you unfold it.
@@ -108,10 +108,16 @@ The rest of the row, and a mark that only shows something, such as the scheduled
 
 ## Artifacts
 
-- The pages claude published with its Artifact tool: a badge on the session's row that counts and lists them, by title and version, the one published last first, and Artifacts in its options; a filter finds the sessions with one (`has:artifact`).
+- The pages claude published with its Artifact tool, read by a plugin the app ships, which `plugins` in your settings can switch off ([Settings](settings.md)): a badge on the session's row that counts and lists them, by title and version, the one published last first, and Artifacts in its options; a filter finds the sessions with one (`has:artifact`).
 - Picking one opens it in the Editor as a tab of its own, showing the page as the file it was published from is now, in a frame that runs its scripts with no way to the app; the switch in its bar shows that file instead, with its changes since the session first changed it where it did, and Reload reads it again.
   A link on the page opens only a file beside it, in the same frame; the button at the end of its item, and Open in browser in its bar, open its page on claude.ai.
 - A page whose file changed after it was published says it may differ from the one on claude.ai, and one whose file is gone, as a session's scratchpad is cleared after a while, says so with Open in browser; such an item reads quieter in the list.
+
+## Links from plugins
+
+- A plugin of your own, a folder in `plugins/` in the config folder, can add a kind of link to the sessions, such as the items of a todo list that name them ([Plugins of your own](../plugins.md)).
+- Its links show the way artifacts do: a mark on the row counting them, a list of them on a press, an item in the session's options, and a pill under Links and a `has:` value where the plugin gives them; each opens a page, in the browser or in the Editor, or a file in the Editor at its line, and one whose file is gone reads quieter.
+- A plugin's links are kept by the app, so they show from launch, before its script has run again.
 
 ## Finishing, setting aside and the review
 

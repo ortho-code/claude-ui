@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { readJsonc } from '../../../../src/main/config/jsonc';
+import { CONTROL_NAMES } from '../../../../src/shared/helpers/control-file';
+import { EDITOR_FIELDS, FILTER_FIELDS, KIND_FIELDS, LINK_FIELDS, LINKS_FIELDS, MANIFEST_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PILL_FIELDS } from '../../../../src/shared/plugins/contract';
+import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
+
+// docs/plugins.md is the contract a plugin is written against, and these are the lists the app's checkers read it by: a field one names that the other does not is the drift this holds shut.
+const doc = readFileSync(new URL('../../../../docs/plugins.md', import.meta.url), 'utf8');
+const lines = doc.split('\n');
+
+/** The field names in the first column of the first table under `heading`. */
+function tableFields(heading: string): string[] {
+  const start = lines.indexOf(heading);
+  expect(start, `docs/plugins.md has no "${heading}"`).toBeGreaterThanOrEqual(0);
+  const fields: string[] = [];
+  let inTable = false;
+  for (const line of lines.slice(start + 1)) {
+    if (line.startsWith('#') || (inTable && !line.startsWith('|'))) break;
+    inTable ||= line.startsWith('|');
+    const match = /^\| `([^`]+)` \|/.exec(line);
+    if (match) fields.push(match[1]);
+  }
+  return fields;
+}
+
+/** Every JSON block the document marks `<!-- checked: kind -->`. */
+function checkedBlocks(kind: string): string[] {
+  const blocks: string[] = [];
+  for (const [index, line] of lines.entries()) {
+    if (line !== `<!-- checked: ${kind} -->` || lines[index + 1] !== '```json') continue;
+    blocks.push(lines.slice(index + 2, lines.indexOf('```', index + 2)).join('\n'));
+  }
+  return blocks;
+}
+
+/** A list in order, so the document may name fields in the order that reads best. */
+const sorted = (names: readonly string[]): string[] => [...names].sort();
+
+describe('docs/plugins.md', () => {
+  it('names every field of plugin.json, of its links, of a kind, of a pill and of a record filter, and no other', () => {
+    expect(sorted(tableFields('### `plugin.json`'))).toEqual(sorted(MANIFEST_FIELDS));
+    expect(sorted(tableFields('### `links`'))).toEqual(sorted(LINKS_FIELDS));
+    expect(sorted(tableFields('### A kind'))).toEqual(sorted(KIND_FIELDS));
+    expect(sorted(tableFields('### A pill'))).toEqual(sorted(PILL_FIELDS));
+    expect(sorted(tableFields('### A record filter'))).toEqual(sorted(FILTER_FIELDS));
+  });
+
+  it('names every field of what a script prints, at every level, and no other', () => {
+    expect(sorted(tableFields('## What the script prints'))).toEqual(sorted(OUTPUT_FIELDS));
+    expect(sorted(tableFields('### A link'))).toEqual(sorted(LINK_FIELDS));
+    expect(sorted(tableFields('### Where it opens'))).toEqual(sorted(OPENS_FIELDS));
+    expect(sorted(tableFields('### `editor`'))).toEqual(sorted(EDITOR_FIELDS));
+  });
+
+  it('names every name a control file may use, and no other', () => {
+    expect(sorted(tableFields('### Saying when it runs next'))).toEqual(sorted(CONTROL_NAMES));
+  });
+
+  it('gives a sound plugin.json in its example', () => {
+    const blocks = checkedBlocks('plugin.json');
+    expect(blocks).toHaveLength(1);
+    for (const block of blocks) {
+      const parsed = readJsonc(block);
+      if (!parsed.ok) throw new Error(parsed.error);
+      const checked = checkPluginManifest('todo', '/plugins/todo', parsed.json, new Set());
+      expect([...checked.problems, ...checked.notes]).toEqual([]);
+    }
+  });
+});

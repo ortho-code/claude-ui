@@ -1,0 +1,251 @@
+# Plugins of your own
+
+A folder under `plugins/` in the config folder is a plugin, named after the folder.
+What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, and a `has:` value, drawn the way the app draws a session's PRs and artifacts.
+A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
+A plugin is shared by copying its folder, and a plugin you were sent runs as you, the way a panel type's script does, so read it before you drop it in.
+
+This document is the contract a plugin is written against: what goes in its folder, what its script is given and prints, and what the app does with it.
+A test holds its tables of `plugin.json`, the record filters, the control file and what the script prints to the app's own checkers, so a field named there is one the app reads, and one the app reads is named there.
+
+## A plugin's folder
+
+```
+plugins/todo/
+  plugin.json    what the plugin adds
+  links.mjs      the script that prints its links
+```
+
+The folder's name is the plugin's name: lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
+A folder starting with a dot is skipped, and a link to a folder elsewhere is read as the folder, so `plugins/` can be a checkout of its own.
+The app ships a plugin of its own, `artifacts`; a folder of yours named like a plugin read before it is not read, and the log says so.
+
+## The manifest
+
+### `plugin.json`
+
+One JSON object, which may carry comments (`//` and `/* */`) and trailing commas, as every file in the config folder may.
+A field this version does not read is noted in the log and otherwise ignored, so a manifest written for a later version still loads.
+A manifest with a mistake adds nothing, and the log names its mistakes.
+
+| Field | Meaning |
+|---|---|
+| `version` | Required, `1`: the one shape this version of the app reads. |
+| `title` | Required: what the plugin is called, never empty. |
+| `links` | The kinds of link it adds, and the script that prints their links (below); a plugin without it adds nothing yet. |
+
+### `links`
+
+| Field | Meaning |
+|---|---|
+| `kinds` | Required: one kind or more (below). |
+| `records` | What the script is handed of each session's transcript (below); without it, the script is handed every session with no records, every run. |
+| `run` | Required: the script, a path relative to the plugin's folder that does not climb out of it with `..`. |
+| `interval` | How often it runs again on its own, as `5m` or `1h`, from `1m` to `24h`; without one, it runs only at the other moments [What the app does with it](#what-the-app-does-with-it) lists. |
+
+### A kind
+
+What the window draws a kind of link by, and what `has:` says of it.
+Its `id` cannot be one a kind of the app's, or of a plugin read before it, already has, nor one of the row's own marks (`pin`, `note`, `set-aside`, `worktree`, `siblings`, `clock`, `superseded`); a plugin naming one is not read at all.
+
+| Field | Meaning |
+|---|---|
+| `id` | Required: the kind's id, which `has:`, a section's `hides` and its mark's class (`<id>-badge`) name; lowercase letters, digits, hyphens and underscores, starting with a letter or digit. |
+| `icon` | Its mark's icon, by name from the app's set (see [the layout file](guide/layout.md#the-layout-file)); `list` without one or in place of one this version does not have, which is noted. |
+| `one` | Required: what one link is called in its mark's tooltip, such as `todo item`. |
+| `many` | Required: what several are called there, such as `todo items`. |
+| `how` | Required: how they relate to the session, after the count in the tooltip, such as `in ~/.claude/TODO.md`. |
+| `menu` | Required: the item in a session's options that lists them, such as `Todo items`. |
+| `has` | What `has:<id>` means, in the query's help; without it, `has:` does not name the kind. |
+| `pill` | A pill under Links that writes `has:<id>` (below), so a kind with one needs `has`; without it, none. |
+| `inTooltip` | `true` to list the session's links of the kind in its row's tooltip; `false` without it. |
+| `settles` | Where Ready to finish asks every link of the kind to be settled, in the help's words; without it, a link of the kind neither makes a session ready to finish nor holds one back. |
+
+### A pill
+
+| Field | Meaning |
+|---|---|
+| `words` | Required: what the pill says. |
+| `tooltip` | Required: what pointing at it says. |
+
+### A record filter
+
+One entry of `records`: a Claude Code record by its type, or a call of a tool.
+
+| Field | Meaning |
+|---|---|
+| `record` | A record's `type`, such as `custom-title`; the record is handed whole. |
+| `tool` | A tool's name, such as `Artifact`: each call claude made of it is handed, with its input. |
+| `contains` | With `tool`: only a call whose input holds this text. |
+| `results` | With `tool`: `true` to hand each call's result with it. |
+
+Give `record` or `tool`, not both.
+A transcript line is read for a filter only when its raw text could match, so a filter costs the listing little.
+
+## What the script is given
+
+A script ending in `.js` or `.mjs` runs on the app's own Node, so no Node need be installed; any other runs through your login shell, and has to be executable.
+It runs in the plugin's data folder (below), with an empty stdin, `NO_COLOR=1` and `TERM=dumb` set, and these variables:
+
+### Variables
+
+| Variable | Value |
+|---|---|
+| `CLAUDE_UI_RECORDS` | a file of the run's own holding the sessions it is handed and their records (below), removed when the run ends |
+| `CLAUDE_UI_PLUGIN_DATA` | a folder of the plugin's own, `plugin-data/<name>/` beside the app's data, for whatever it keeps between runs: the app makes it and never writes into it |
+| `CLAUDE_UI_CONTROL` | a file of the run's own, to say when it runs next (below) |
+| `CLAUDE_UI_CONFIG_ROOT` | the config folder |
+
+### The records
+
+`CLAUDE_UI_RECORDS` holds one JSON object:
+
+| Field | Meaning |
+|---|---|
+| `version` | `1`. |
+| `full` | `true` when it holds every session the app lists: on the plugin's first run, after the plugin changed, and every run of a plugin with no `records`; `false` when it holds only the sessions whose records changed since the plugin's last good run. |
+| `sessions` | Each session it holds, by its id: the records the filters asked for, in transcript order. |
+
+A record is `{ "kind": "record", "record": { … } }`, the transcript's record as it is, or a call:
+
+| Field | Meaning |
+|---|---|
+| `kind` | `tool`. |
+| `tool` | The tool's name. |
+| `id` | The call's id. |
+| `at` | When claude made the call, as the record's time says (ISO); `""` where it says nothing. |
+| `input` | The call's input, as claude gave it. |
+| `result` | Only where the filter asks for results: `{ "error", "value", "at" }`, whether the result was an error, the answering record's `toolUseResult` and its time; `null` where there is none to go by, as before it comes, or where the record answering it holds several results, since its one `toolUseResult` cannot say which it describes. |
+
+### Saying when it runs next
+
+`CLAUDE_UI_CONTROL` names a file of the run's own, which the script may write `name=value` lines to, as a panel type's script may.
+
+| Name | Meaning |
+|---|---|
+| `next` | When it runs again on its own, for that one run in place of the `interval`: a duration from `1m` to `24h`, one outside them raised or lowered to the nearer and noted; or `off`, for no run on its own until something else runs it. |
+
+## What the script prints
+
+One JSON object on stdout, and nothing else:
+
+| Field | Meaning |
+|---|---|
+| `version` | `1`. |
+| `sessions` | Each session it names, by its id: the session's links of the plugin's kinds, in the order its list shows them. |
+
+A session it names has its links replaced by what it printed, an empty list taking them all away; a session it does not name keeps its links, unless it was handed every session (`full`), when every session it does not name loses them.
+A session the app does not list is left out, and the log counts them.
+
+### A link
+
+| Field | Meaning |
+|---|---|
+| `kind` | The kind's `id`; needed only where the plugin adds several kinds. |
+| `key` | Required: what tells two links of a kind apart, in one session and across sessions; one session's links of a kind each have their own. |
+| `label` | Required: how a list names it. |
+| `details` | Texts a list shows under its label, and, for a kind with `inTooltip`, its row's tooltip after it. |
+| `muted` | `true` to show it quieter in a list. |
+| `opens` | Required: where a press on it goes (below). |
+| `role` | The session's role on it; kept with the link, and not drawn yet. |
+| `settled` | Whether it is done with, for a kind with `settles`; `null` for not known. |
+
+### Where it opens
+
+| Field | Meaning |
+|---|---|
+| `url` | A page, opened in the browser; give `url` or `file`, not both. |
+| `editor` | With `url`: the page opens in the Editor instead, shown from the file it was published from (below), with the browser at its item's end. |
+| `file` | A file, by its absolute path, opened in the Editor. |
+| `line` | With `file`: the line it opens at. |
+
+A link whose `file`, or whose `editor.source`, is gone when the session list is read shows quieter, as an artifact whose file was cleared does.
+
+### `editor`
+
+| Field | Meaning |
+|---|---|
+| `source` | Required: the file the page was published from, by its absolute path, which the Editor shows the page from. |
+| `at` | Required: when it was published (ISO), or `""`; a file changed after it says the page may differ from the published one. |
+| `title` | Required: the page's title, which names its Editor tab. |
+| `seq` | Its version number, shown after the title; `null` for none. |
+
+## What the app does with it
+
+The app reads `plugins/` as it starts, and again whenever something in it or in a plugin's own folder, or `settings.json`, changes; a change deeper in a plugin's folder is read the next time they are.
+A plugin's script runs once the session list has been read for the first time; again when the records it asks for change, on its `interval`, and when its last run said (`next`); and from the start whenever the plugin itself changed, its `plugin.json` or its script.
+At most two plugin scripts run at once, and one still going after 60 seconds is stopped.
+
+A run that fails keeps the plugin's last links, and the log says why: one that exits other than 0, one stopped, one writing 1 MB or more on stdout and stderr together, and one printing anything that breaks a rule above, which refuses its whole output.
+What a script writes on stderr is not kept, though it counts towards that 1 MB.
+The app keeps each plugin's last good links in `plugin-links/` beside its own data, so they show as the app starts, before the first run ends.
+
+## Switching a plugin off
+
+`plugins` in `settings.json` switches a plugin off by its name, the app's own included:
+
+```json
+{ "plugins": { "artifacts": { "enabled": false } } }
+```
+
+Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
+A view whose query names one of its kinds shows a problem until it is switched on again, which brings its links back as it last kept them.
+A name no plugin has is noted in the log.
+
+## Versions
+
+`plugin.json`, the records and what the script prints each carry a `version`.
+What a later version of the app adds is added as new fields, which this version ignores; a change that would break a plugin written for this version is a new `version`, which this version refuses.
+
+## An example: a todo list
+
+A plugin linking each session a todo list names to the items that name it, from a markdown file where an item is a `- [ ] Title` line and a session is named by an indented `Session: <id>` line under it.
+
+<!-- checked: plugin.json -->
+```json
+{
+  "version": 1,
+  "title": "Todo list",
+  "links": {
+    "kinds": [
+      {
+        "id": "todo",
+        "icon": "check",
+        "one": "todo item",
+        "many": "todo items",
+        "how": "in your todo list",
+        "menu": "Todo items",
+        "has": "is named by a todo item",
+        "pill": { "words": "Todo", "tooltip": "Show only sessions a todo item names" },
+        "inTooltip": true
+      }
+    ],
+    "run": "links.mjs",
+    "interval": "1m"
+  }
+}
+```
+
+It reads no transcript, so every run is handed every session, and what it prints replaces all its links; the interval picks up an edit to the list within a minute.
+
+```js
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+const file = join(homedir(), 'TODO.md');
+const lines = existsSync(file) ? readFileSync(file, 'utf8').split(/\r?\n/) : [];
+const sessions = {};
+let item = null;
+lines.forEach((line, at) => {
+  const open = /^- \[ \] (.+)$/.exec(line);
+  if (open) item = { title: open[1], line: at + 1 };
+  else if (!/^\s/.test(line)) item = null;
+  const named = item && /^\s+Session:\s*(\S+)/.exec(line);
+  if (!named) return;
+  const links = (sessions[named[1]] ??= []);
+  // A key is a session's link of the kind once: a second item of the same title would make the whole output wrong.
+  if (!links.some((link) => link.key === item.title)) links.push({ key: item.title, label: item.title, opens: { file, line: item.line } });
+});
+process.stdout.write(JSON.stringify({ version: 1, sessions }));
+```
