@@ -47,7 +47,19 @@ describe('the plugins’ links as the window indexes them', () => {
 
 describe('a plugin’s kind as the window reads and draws it', () => {
   const view = (index = NO_PLUGIN_LINKS) => ({ pluginLinks: index }) as ReadingView;
-  const session = (id: string) => ({ id }) as SessionSummary;
+  const session = (id: string, goneSources: string[] = []) => ({ id, goneSources }) as SessionSummary;
+
+  it('reads a link quieter where the file it opens in the Editor from was gone at the listing, and leaves the others as the plugin printed them', () => {
+    const page = (key: string, more: Partial<StoredLink> = {}) => link('page', key, { opens: { url: `https://x/${key}`, editor: { source: `/s/${key}.html`, at: '', title: key, seq: null } }, ...more });
+    const { index } = indexPluginLinks([report('pages', [kind('page')], { s1: [page('kept'), page('gone'), page('quiet', { muted: true }), link('page', 'plain')] })]);
+    const read = pluginReading(kind('page')).read(session('s1', ['/s/gone.html']), view(index));
+    expect(read.map(({ key, muted }) => [key, muted])).toEqual([
+      ['kept', false],
+      ['gone', true],
+      ['quiet', true],
+      ['plain', false],
+    ]);
+  });
 
   it('reads a session’s links of its own kind alone', () => {
     const { index } = indexPluginLinks([report('two', [kind('story'), kind('epic')], { s1: [link('story', 'a'), link('epic', 'b')] })]);

@@ -91,6 +91,17 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['src/kinds/github/x.ts', '../../renderer/status/pr-status', null],
   ['src/kinds/github/x.ts', '../../renderer/panels/types/sessions/rows', 'kinds → sessions'],
   ['src/kinds/github/x.ts', '../../main/sessions/pr-status', 'kinds → main'],
+
+  // A bundled plugin reaches the contract and its own folder, and nothing else of the app.
+  ['src/plugins/artifacts/x.ts', '../../shared/plugins/contract', null],
+  ['src/plugins/artifacts/x.ts', './artifacts', null],
+  ['src/plugins/artifacts/x.ts', '../../shared/plugins/manifest', 'plugins → shared'],
+  ['src/plugins/artifacts/x.ts', '../../shared/editor/refs', 'plugins → shared'],
+  ['src/plugins/artifacts/x.ts', '../../main/plugins/runs', 'plugins → main'],
+  ['src/plugins/artifacts/x.ts', '../../renderer/ui/svg', 'plugins → services'],
+  ['src/shared/plugins/contract.ts', '../helpers/icons', null],
+  ['src/main/x.ts', '../plugins/artifacts/artifacts', 'main → plugins'],
+  ['src/shared/x.ts', './plugins/contract', null],
 ];
 
 /** Where each case's import sits: a file of its own for the `x.ts` stand-ins, and a line each in a file the zones name. */

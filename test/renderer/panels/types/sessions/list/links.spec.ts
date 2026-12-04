@@ -1,23 +1,26 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PrStatus, SessionArtifact, SessionPr } from '../../../../../../src/shared/types';
+import type { PrStatus, SessionPr } from '../../../../../../src/shared/types';
 import { HOME, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { pickView, row, titles } from '../../../../support/window';
+import { artifactsReport, type TestArtifact } from '../../../../../plugins';
 
 // What a session touches, its PRs and its artifacts, drawn side by side on one row, in its menus and in queries, each kind as the app draws it (docs/architecture/sessions.md § Reading sessions).
 const MINUTE = 60_000;
 const pr = (repository: string, number: number): SessionPr => ({ repository, number, url: `https://github.com/${repository}/pull/${number}` });
-const artifact = (name: string, title: string, seq: number | null, gone = false): SessionArtifact => ({ url: `https://claude.ai/artifact/${name}`, title, seq, source: `${HOME}/pad/${name}.html`, at: '2026-12-01T10:00:00.000Z', gone });
+const artifact = (name: string, title: string, seq: number | null): TestArtifact => ({ url: `https://claude.ai/artifact/${name}`, title, seq, source: `${HOME}/pad/${name}.html`, at: '2026-12-01T10:00:00.000Z' });
 const openFailing: PrStatus = { state: 'open', role: 'own', draft: false, review: 'review-required', checks: 'failed', conflict: false, approvals: 0, newCommits: false, reviewAsked: false, changesRequested: [], title: 'Faster parser' };
 
 const mockup = artifact('mockup', 'Panel Mockup', 2);
-const both = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Touched both', prs: [pr('acme/app', 7), pr('other/lib', 12)], artifacts: [mockup, artifact('early', 'Early Page', null, true)] });
+const early = artifact('early', 'Early Page', null);
+const both = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Touched both', prs: [pr('acme/app', 7), pr('other/lib', 12)], goneSources: [early.source] });
 const prOnly = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Touched a PR', prs: [pr('acme/app', 3)] });
-const artifactOnly = session({ id: '00000000-0000-4000-8000-0000000000c3', title: 'Touched an artifact', artifacts: [artifact('single', 'Single Page', 1)] });
+const artifactOnly = session({ id: '00000000-0000-4000-8000-0000000000c3', title: 'Touched an artifact' });
 const none = session({ id: '00000000-0000-4000-8000-0000000000c4', title: 'Touched nothing' });
 const all = [both, prOnly, artifactOnly, none];
 const fixture = {
   sessions: all,
+  pluginLinks: [artifactsReport({ [both.id]: [mockup, early], [artifactOnly.id]: [artifact('single', 'Single Page', 1)] })],
   history: Object.fromEntries(all.map((s) => [s.id, []])),
   diskFiles: [mockup.source],
   prStatuses: {

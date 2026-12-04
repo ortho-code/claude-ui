@@ -119,8 +119,8 @@ export interface SessionSummary {
    * A link says the session worked on the PR, not who opened it.
    */
   prs: SessionPr[];
-  /** The artifacts the session published with claude's Artifact tool, each once by its url, as its latest publish left it, the one published last first; empty when none. */
-  artifacts: SessionArtifact[];
+  /** The files the session's links open in the Editor from (a link's `opens.editor.source`) that were no longer files on disk when the list was last read; empty when none. */
+  goneSources: string[];
   /**
    * The PRs the session created, by a `gh pr create` naming the repository and the branch, with or without `--web`, each once, the latest command for it kept; empty when none.
    * The command's output cannot be relied on to name the PR, so the window asks GitHub for the one made from that branch after it ran and links it as the app's own.
@@ -173,20 +173,6 @@ export interface SessionPr {
   number: number;
   /** The PR's page. */
   url: string;
-}
-
-/** An artifact a session published: its page on claude.ai, its title and version number there, and the local file it was published from, which may be gone or changed since. */
-export interface SessionArtifact {
-  url: string;
-  title: string;
-  /** Its version number, 1 for its first publish; null where the publish did not record one, as early versions of Claude Code did not. */
-  seq: number | null;
-  /** The absolute path of the file it was published from. */
-  source: string;
-  /** When it was published, as the result's record says (ISO); '' where it says nothing. */
-  at: string;
-  /** Its source is no longer a file on disk, as it was when the session list was last read. */
-  gone: boolean;
 }
 
 /** A PR a session created, the PR itself still to find: the repository it is for, the branch it is from, `owner:branch` for a fork's, and when the command ran (ISO), which the PR is made after. */

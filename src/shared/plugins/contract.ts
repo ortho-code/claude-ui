@@ -77,16 +77,23 @@ export interface RecordsFile {
 
 /**
  * One record as a run is handed it, in transcript order.
- * A tool call's `result` is there only where its filter asks for results: the call's `tool_result` and the record's `toolUseResult`, or null where there is none to go by, as before it comes or where the record answering it holds several results, since its one `toolUseResult` cannot say which it describes.
+ * A tool call's `result` is there only where its filter asks for results: whether its `tool_result` is an error, the answering record's `toolUseResult` and that record's time, or null where there is none to go by, as before it comes or where the record answering it holds several results, since its one `toolUseResult` cannot say which it describes.
+ * Each `at` is a record's `timestamp` (ISO), or '' where it has none.
  */
 export type HandedRecord =
   | { kind: 'record'; record: Record<string, unknown> }
-  | { kind: 'tool'; tool: string; id: string; at: string; input: unknown; result?: { error: boolean; value: unknown } | null };
+  | { kind: 'tool'; tool: string; id: string; at: string; input: unknown; result?: { error: boolean; value: unknown; at: string } | null };
 
 /** Where a press on a link goes: a page, in the browser or, with `editor`, in the Editor with the page as the way out; or a file, opened in the Editor. */
 export type PrintedOpens = { url: string; editor?: { source: string; at: string; title: string; seq: number | null } } | { file: string; line?: number };
 
-/** One link as a run prints it, in `{ "version": 1, "sessions": { "<session id>": [ …links ] } }` on stdout. */
+/** What a run prints on stdout: each session's links, by its id. */
+export interface LinksOutput {
+  version: typeof PLUGIN_VERSION;
+  sessions: Record<string, PrintedLink[]>;
+}
+
+/** One link as a run prints it, in its session's list of `LinksOutput`. */
 export interface PrintedLink {
   /** Needed where the plugin adds several kinds. */
   kind?: string;

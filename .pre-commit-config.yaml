@@ -37,7 +37,7 @@ repos:
         name: Build
         entry: mise exec -- npm run build
         language: system
-        files: ^(src/|tsconfig(\.(main|renderer))?\.json$|package(-lock)?\.json$)
+        files: ^(src/|tsconfig(\.(main|renderer|plugins))?\.json$|package(-lock)?\.json$)
         pass_filenames: false
       - id: tsc-test
         name: Type-check the tests

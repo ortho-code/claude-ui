@@ -1,0 +1,55 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { registerAppKinds } from '../src/kinds';
+import { PR } from '../src/kinds/github/kind';
+import { artifactLinks } from '../src/plugins/artifacts/artifacts';
+import { CORE_ROW_MARKS } from '../src/shared/views/view';
+import type { HandedRecord, KindManifest, LinksPart, PluginManifest } from '../src/shared/plugins/contract';
+import { checkPluginManifest } from '../src/shared/plugins/manifest';
+import type { PluginLinks, StoredLink } from '../src/shared/plugins/stored-link';
+
+/** The artifacts plugin's folder in the repo, whose manifest the tests read rather than copy; by `__dirname`, which both the unit tests and the window's checks give a module. */
+export const ARTIFACTS_PLUGIN_DIR = path.resolve(__dirname, '../src/plugins/artifacts');
+
+/** The artifacts plugin's manifest, checked as the app checks it, against the ids of the app's own kinds and row marks. */
+export const artifactsManifest = ((): PluginManifest & { links: LinksPart } => {
+  const checked = checkPluginManifest('artifacts', ARTIFACTS_PLUGIN_DIR, JSON.parse(readFileSync(path.join(ARTIFACTS_PLUGIN_DIR, 'plugin.json'), 'utf8')), new Set([PR, ...CORE_ROW_MARKS]));
+  if (!checked.manifest?.links) throw new Error(`the artifacts plugin's manifest does not check: ${checked.problems.join(' ')}`);
+  return { ...checked.manifest, links: checked.manifest.links };
+})();
+
+export const artifactKinds: readonly KindManifest[] = artifactsManifest.links.kinds;
+
+/** Give the process the kinds of link main's start-up gives it: the app's, then the bundled plugin's. */
+export function registerMainKinds(): void {
+  registerAppKinds(artifactKinds);
+}
+
+/** An artifact a session published, as a test gives it. */
+export interface TestArtifact {
+  url: string;
+  title: string;
+  seq: number | null;
+  source: string;
+  at: string;
+}
+
+/** A publish of `artifact` as the plugin is handed it. */
+const handed = (artifact: TestArtifact, index: number): HandedRecord => ({
+  kind: 'tool',
+  tool: 'Artifact',
+  id: `publish-${index}`,
+  at: artifact.at,
+  input: { file_path: artifact.source },
+  result: { error: false, value: { url: artifact.url, path: artifact.source, title: artifact.title, ...(artifact.seq === null ? {} : { seq: artifact.seq }) }, at: artifact.at },
+});
+
+/** A session's artifacts, the one published last first, as the app keeps the links the plugin prints of them. */
+export function storedArtifacts(artifacts: readonly TestArtifact[]): StoredLink[] {
+  return artifactLinks([...artifacts].reverse().map(handed)).map((link) => ({ kind: 'artifact', details: [], muted: false, role: null, settled: null, ...link }));
+}
+
+/** What main tells of the artifacts plugin: its kinds, and the artifacts of each session named, the one published last first. */
+export function artifactsReport(bySession: Readonly<Record<string, readonly TestArtifact[]>>): PluginLinks {
+  return { plugin: 'artifacts', kinds: artifactKinds, sessions: Object.fromEntries(Object.entries(bySession).map(([id, artifacts]) => [id, storedArtifacts(artifacts)])) };
+}

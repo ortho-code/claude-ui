@@ -1,5 +1,5 @@
 /**
- * The icons a panel can wear on a rail, by name.
+ * The icons a panel can wear on a rail, and a kind of link on its mark, by name.
  *
  * Drawn on the app's 16-unit grid with the ink centred on (8,8) and stroked in `currentColor`, like every other mark in the app, so they follow the theme and sit level with the controls beside them.
  * The set is fixed in this build: a type names its default, and an entry's `icon` picks another by name.
@@ -29,6 +29,8 @@ export const ICONS = {
   server: '<rect x="2.4" y="2.6" width="11.2" height="4.4" rx="1.2" /><rect x="2.4" y="9" width="11.2" height="4.4" rx="1.2" /><path d="M5 4.8h.01M5 11.2h.01" />',
   play: '<path d="M5 3.4l7 4.6-7 4.6z" />',
   search: '<circle cx="7" cy="7" r="4.4" /><path d="M10.4 10.4L14 14" />',
+  /** A page with a heading band: an artifact's mark. */
+  artifact: '<rect x="3" y="3" width="10" height="10" rx="1.5" /><path d="M3 6.5h10M6 9.5h4" />',
   bell: '<path d="M4 11V7.2a4 4 0 0 1 8 0V11l1.2 1.4H2.8zM6.6 14.2h2.8" />',
   /** Not for a type: the mark of an entry that cannot run, so a broken panel stands out on a rail too. */
   alert: '<path d="M8 2.4L14.2 13H1.8z" /><path d="M8 6.6v3M8 11.4h.01" />',

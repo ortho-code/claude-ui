@@ -10,7 +10,11 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 vi.mock('node:os', async () => (await import('./sessions-home')).osStub);
 vi.mock('../../../../src/main/sessions/summary', async (importOriginal) => (await import('./sessions-home')).countingSummary(importOriginal));
 
+import { emptyLinks } from '../../../../src/main/plugins/delivery';
+import { writeLinks } from '../../../../src/main/plugins/links-store';
+import { startPlugins } from '../../../../src/main/plugins/runs';
 import { findTranscript, listSessions } from '../../../../src/main/sessions/sessions';
+import { ARTIFACTS_PLUGIN_DIR, artifactsManifest, storedArtifacts } from '../../../plugins';
 import { jsonl, logged, projectsDir, summarized, testHome } from './sessions-home';
 
 beforeAll(async () => {
@@ -291,45 +295,13 @@ beforeAll(async () => {
     ),
   );
 
-  // The artifacts a session published: one published twice, kept at its second publish; and calls that publish nothing, fail, or whose result cannot be told apart.
-  const call = (id: string, input: Record<string, unknown>) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Artifact', input }] } });
-  const result = (id: string, toolUseResult: unknown, extra: Record<string, unknown>[] = [], isError = false) => ({
-    type: 'user',
-    timestamp: `2026-02-0${id.length}T09:00:00.000Z`,
-    message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: isError, content: 'done' }, ...extra] },
-    toolUseResult,
-  });
-  const page = (url: string, title: string, seq?: number) => ({ url: `https://claude.ai/artifact/${url}`, path: `${testHome}/pad/${url}.html`, title, ...(seq === undefined ? {} : { seq }) });
+  // A session with links that open pages in the Editor, as the artifacts plugin stored them: one page's file is there, the other's is gone, and a second link to the file that is there.
   await fs.mkdir(path.join(testHome, 'pad'), { recursive: true });
   await fs.writeFile(path.join(testHome, 'pad', 'one.html'), '<title>First Mockup</title>');
-  await fs.writeFile(
-    path.join(dir, 'art.jsonl'),
-    jsonl(
-      { type: 'user', uuid: 'uart', cwd: '/tmp/projArt', message: { content: 'mock it up' } },
-      { type: 'assistant', uuid: 'aart', message: { content: 'drawing' } },
-      call('p1', { file_path: '/tmp/pad/one.html' }),
-      result('p1', page('one', 'First Mockup', 1)),
-      call('p22', { file_path: '/tmp/pad/two.html', action: 'publish' }),
-      result('p22', page('two', 'Early Page')),
-      call('p333', { file_path: '/tmp/pad/one.html' }),
-      result('p333', page('one', 'First Mockup Again', 2)),
-      // A read, an asset upload and a start from a type: results with a url, none of them a publish of a page.
-      call('r1', { action: 'read', url: 'https://claude.ai/artifact/read' }),
-      result('r1', page('read', 'Read Only')),
-      call('a1', { file_path: '/tmp/pad/x.png', asset: true, url: 'https://claude.ai/artifact/asset' }),
-      result('a1', page('asset', 'Asset')),
-      call('t1', { type_url: 'https://claude.ai/artifact/type', title: 'Typed' }),
-      result('t1', page('typed', 'Typed')),
-      // A publish that failed, and one answered in a record answering another call too.
-      call('e1', { file_path: '/tmp/pad/err.html' }),
-      result('e1', page('err', 'Failed'), [], true),
-      call('m1', { file_path: '/tmp/pad/multi.html' }),
-      result('m1', page('multi', 'Ambiguous'), [{ type: 'tool_result', tool_use_id: 'other', content: 'x' }]),
-      // A replayed request, which Claude Code writes as a record of its own type.
-      call('b1', { file_path: '/tmp/pad/blob.html' }),
-      { ...result('b1', page('blob', 'Replayed')), type: 'api-request-blob' },
-    ),
-  );
+  await fs.writeFile(path.join(dir, 'art.jsonl'), jsonl({ type: 'user', uuid: 'uart', cwd: '/tmp/projArt', message: { content: 'mock it up' } }, { type: 'assistant', uuid: 'aart', message: { content: 'drawing' } }));
+  const artifact = (name: string, source = name) => ({ url: `https://claude.ai/artifact/${name}`, title: name, seq: null, source: `${testHome}/pad/${source}.html`, at: '' });
+  await writeLinks('artifacts', { ...emptyLinks(), sessions: { art: storedArtifacts([artifact('one'), artifact('two'), artifact('again', 'one')]) } });
+  startPlugins([{ name: 'artifacts', dir: ARTIFACTS_PLUGIN_DIR, manifest: artifactsManifest, revision: 'test' }]);
 
   // lastActivity comes from the last MESSAGE, so a later system event (a background/Remote Control touch) must not push it forward.
   await fs.writeFile(
@@ -363,13 +335,10 @@ describe('listSessions', () => {
     expect(sessions.find((s) => s.id === 'a')?.prs).toEqual([]);
   });
 
-  it('reads the artifacts a session published, each once at its latest publish, the one published last first, and whether its source is gone', async () => {
+  it('names the files a session’s stored links open in the Editor from that are no longer on disk, each once, and none for a session without links', async () => {
     const sessions = await listSessions();
-    expect(sessions.find((s) => s.id === 'art')?.artifacts).toEqual([
-      { url: 'https://claude.ai/artifact/one', title: 'First Mockup Again', seq: 2, source: `${testHome}/pad/one.html`, at: '2026-02-04T09:00:00.000Z', gone: false },
-      { url: 'https://claude.ai/artifact/two', title: 'Early Page', seq: null, source: `${testHome}/pad/two.html`, at: '2026-02-03T09:00:00.000Z', gone: true },
-    ]);
-    expect(sessions.find((s) => s.id === 'a')?.artifacts).toEqual([]);
+    expect(sessions.find((s) => s.id === 'art')?.goneSources).toEqual([`${testHome}/pad/two.html`]);
+    expect(sessions.find((s) => s.id === 'a')?.goneSources).toEqual([]);
   });
 
   it('links the PRs claude posted a review or comment on beside Claude Code’s, each once whatever its capitals, in the order first linked', async () => {

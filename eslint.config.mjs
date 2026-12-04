@@ -25,7 +25,7 @@ export default defineConfig(
     extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.main.json', './tsconfig.renderer.json', './tsconfig.test.json'],
+        project: ['./tsconfig.main.json', './tsconfig.renderer.json', './tsconfig.plugins.json', './tsconfig.test.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },

@@ -91,13 +91,14 @@ export class PluginRecords {
 
   private answered(event: Record<string, unknown>): void {
     const results = toolResults(event);
+    const at = typeof event.timestamp === 'string' ? event.timestamp : '';
     for (const { id, error } of results) {
       const waiting = this.pending.get(id);
       if (!waiting) continue;
       this.pending.delete(id);
       // One `toolUseResult` per record, so a record answering several calls cannot say which it describes.
       if (results.length !== 1) continue;
-      for (const handed of waiting) handed.result = { error, value: event.toolUseResult };
+      for (const handed of waiting) handed.result = { error, value: event.toolUseResult, at };
     }
   }
 }

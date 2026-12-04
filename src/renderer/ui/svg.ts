@@ -103,8 +103,6 @@ export const COPY_ICON = strokeIcon(11, '<rect x="6" y="6" width="6" height="6" 
 // A pull request: the line it leaves from, and the change curving back into it with an arrowhead, the conventional mark; two strokes where the fork and the branch are one, so it stays apart from both.
 // Drawn over the same height as theirs, y 4 to 12, and centred on 8,8 as they are.
 export const PR_ICON = strokeIcon(11, '<path d="M4.5 4V12" /><path d="M11.5 12V8Q11.5 5.5 8.75 5.5" /><path d="M10.25 4L8.75 5.5L10.25 7" />');
-/** A page with a heading band: an artifact a session published, on its mark. */
-export const ARTIFACT_ICON = strokeIcon(11, '<rect x="3" y="3" width="10" height="10" rx="1.5" /><path d="M3 6.5h10M6 9.5h4" />');
 /** A window with an arrow leaving it: open what is shown somewhere outside the app, such as an artifact's page in the browser. */
 export const outsideIcon = (size: number): string => strokeIcon(size, '<path d="M8.5 3H3.7a1.2 1.2 0 0 0-1.2 1.2v8.1a1.2 1.2 0 0 0 1.2 1.2h8.1a1.2 1.2 0 0 0 1.2-1.2V7.5" /><path d="M8 8l5.5-5.5" /><path d="M9.6 2.5h3.9v3.9" />');
 

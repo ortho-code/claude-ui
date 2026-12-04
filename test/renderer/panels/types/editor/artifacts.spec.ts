@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import type { SessionArtifact } from '../../../../../src/shared/types';
+import { artifactsReport, type TestArtifact } from '../../../../plugins';
 import { HOME, session } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { row } from '../../../support/window';
@@ -8,12 +8,12 @@ import { diffLines, editor, editorTabs, fileDiff, sessionFile } from '../explore
 // An artifact opens in the Editor as a tab of its own: its page in a sandboxed frame, from the file it was published from, which main serves; or that file, as any file the session changed.
 
 const SOURCE = `${HOME}/pad/mockup.html`;
-const mockup: SessionArtifact = { url: 'https://claude.ai/artifact/mockup', title: 'Panel Mockup', seq: 2, source: SOURCE, at: '2026-12-01T10:00:00.000Z', gone: false };
-const published = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Published a mockup', artifacts: [mockup] });
+const mockup: TestArtifact = { url: 'https://claude.ai/artifact/mockup', title: 'Panel Mockup', seq: 2, source: SOURCE, at: '2026-12-01T10:00:00.000Z' };
+const published = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Published a mockup' });
 
 /** Boot with the session's tab on show, and open its artifact from its row's mark. */
 async function openArtifact(app: App, page: Page, fixture: object = {}): Promise<void> {
-  await app.boot({ sessions: [published], history: { [published.id]: [] }, openSessions: [published.id], activeSession: published.id, diskFiles: [SOURCE], ...fixture });
+  await app.boot({ sessions: [published], history: { [published.id]: [] }, openSessions: [published.id], activeSession: published.id, diskFiles: [SOURCE], pluginLinks: [artifactsReport({ [published.id]: [mockup] })], ...fixture });
   await row(page, published.title).locator('.artifact-badge').click();
   await page.locator('.kebab-menu button', { hasText: 'Panel Mockup' }).click();
 }

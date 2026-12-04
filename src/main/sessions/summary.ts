@@ -5,7 +5,6 @@ import { createReadStream } from 'node:fs';
 import type { SessionSummary } from '../../shared/types';
 import { callsTool, changedFiles, FILE_TOOL_CALL, SHELL_TOOL_CALL } from './tool-calls';
 import type { HandedRecord } from '../../shared/plugins/contract';
-import { ARTIFACT_CALL, TranscriptArtifacts } from './transcript-artifacts';
 import { PluginRecords } from './plugin-records';
 import { TranscriptPrs } from './transcript-prs';
 import { promptOf } from './transcript';
@@ -50,7 +49,6 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
   // Captured with a cheap regex below.
   let lastMsgTs = '';
   const prs = new TranscriptPrs();
-  const artifacts = new TranscriptArtifacts();
   const plugins = new PluginRecords();
 
   const rl = readline.createInterface({ input: createReadStream(file), crlfDelay: Infinity });
@@ -86,12 +84,10 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
       // Searched only in claude's own records, which keeps it off the long tool results and replayed requests.
       const maybeChange = isAssistant && FILE_TOOL_CALL.test(line);
       const maybePost = isAssistant && line.includes('gh ') && SHELL_TOOL_CALL.test(line);
-      const maybePublish = isAssistant && line.includes(ARTIFACT_CALL);
-      const maybePublished = isUser && artifacts.awaited(line);
       const maybePluginRecord = plugins.wants(line, isUser, isAssistant);
       // Read before the lines below are skipped unparsed, as a user record mostly is.
       if (isUser) trail.userRecord();
-      if (!isTitle && !maybeBoundary && !maybeWorktree && !maybePrLink && !maybeExitCall && !maybeChange && !maybePost && !maybePublish && !maybePublished && !maybePluginRecord && !heads.awaiting && cwd && firstMessage && conversationId) continue;
+      if (!isTitle && !maybeBoundary && !maybeWorktree && !maybePrLink && !maybeExitCall && !maybeChange && !maybePost && !maybePluginRecord && !heads.awaiting && cwd && firstMessage && conversationId) continue;
 
       let event: Record<string, unknown>;
       try {
@@ -117,8 +113,6 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
 
       if (event.type === 'pr-link') prs.linked(event);
       if (maybePost && event.type === 'assistant') prs.posted(event);
-      if (maybePublish && event.type === 'assistant') artifacts.called(event);
-      if (maybePublished && event.type === 'user') artifacts.answered(event);
       if (maybePluginRecord) plugins.record(event);
 
       heads.record(event);
@@ -135,7 +129,7 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
   // The worktree-state override beats the first-latched cwd; resolveRepo then maps a worktree path to its repo + badge through the same path it uses for `claude -w` sessions.
   const resolvedCwd = trail.cwd || cwd || decodeProjectDir(path.basename(path.dirname(file)));
   const lastActivity = lastMsgTs || stat.mtime.toISOString();
-  const summary = summaryFrom({ id, conversationId, cwd: resolvedCwd, title, firstMessage, model, lastActivity, prs: prs.all, artifacts: artifacts.all, prCreates: prs.prCreates, postedNodes: prs.postedNodes, postedNumbers: prs.postedNumbers, postCompactHeads: heads.all });
+  const summary = summaryFrom({ id, conversationId, cwd: resolvedCwd, title, firstMessage, model, lastActivity, prs: prs.all, prCreates: prs.prCreates, postedNodes: prs.postedNodes, postedNumbers: prs.postedNumbers, postCompactHeads: heads.all });
   return { summary, leftWorktreePath: trail.left, movedOut: trail.movedOut, changes: changes.newestFirst, movedAt: trail.movedAt, records: plugins.all };
 }
 
@@ -177,7 +171,7 @@ class FileChanges {
 }
 
 /** What a transcript alone says of a session. */
-type TranscriptFacts = Pick<SessionSummary, 'id' | 'conversationId' | 'cwd' | 'title' | 'firstMessage' | 'model' | 'lastActivity' | 'prs' | 'artifacts' | 'prCreates' | 'postedNodes' | 'postedNumbers' | 'postCompactHeads'>;
+type TranscriptFacts = Pick<SessionSummary, 'id' | 'conversationId' | 'cwd' | 'title' | 'firstMessage' | 'model' | 'lastActivity' | 'prs' | 'prCreates' | 'postedNodes' | 'postedNumbers' | 'postCompactHeads'>;
 
 /** A session's summary from its transcript's facts, with what only a listing can say left at its default. */
 function summaryFrom(facts: TranscriptFacts): SessionSummary {
@@ -204,7 +198,8 @@ function summaryFrom(facts: TranscriptFacts): SessionSummary {
     siblingIds: [],
     supersededCopies: [],
     prs: facts.prs,
-    artifacts: facts.artifacts,
+    // Set per listing, from the links stored for the session.
+    goneSources: [],
     prCreates: facts.prCreates,
     postedNodes: facts.postedNodes,
     postedNumbers: facts.postedNumbers,

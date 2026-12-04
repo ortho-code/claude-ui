@@ -3,6 +3,7 @@ import type { PluginLinks, StoredLink } from '../../../../../../src/shared/plugi
 import { session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { row } from '../../../../support/window';
+import { artifactsReport } from '../../../../../plugins';
 
 // A plugin's kind of link is drawn as the app's own are (docs/architecture/sessions.md § Links): a mark counting a session's links, a list of them from the mark and the session's options, a pill under Links, and `has:`; its kinds come and go with what main tells of the plugins.
 const todo: KindManifest = { id: 'todo', icon: 'check', one: 'todo item', many: 'todo items', how: 'named in your todo list', menu: 'Todo items', has: 'is named by a todo item', pill: { words: 'Todo', tooltip: 'Show only sessions a todo item names' }, inTooltip: false, settles: null };
@@ -11,7 +12,8 @@ const item = (key: string, label: string, more: Partial<StoredLink> = {}): Store
 const two = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Named twice' });
 const none = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Named nowhere' });
 const items = [item('review', 'Review the plugin contract', { details: ['from 2026-12-04'] }), item('done', 'Ship phase 1', { muted: true })];
-const plugins = (links: StoredLink[] = items): PluginLinks[] => [{ plugin: 'todo', kinds: [todo], sessions: { [two.id]: links } }];
+/** What main tells of the plugins: the one the app ships, then the todo plugin. */
+const plugins = (links: StoredLink[] = items): PluginLinks[] => [artifactsReport({}), { plugin: 'todo', kinds: [todo], sessions: { [two.id]: links } }];
 const fixture = { sessions: [two, none], history: { [two.id]: [], [none.id]: [] }, pluginLinks: plugins() };
 const menuLabels = '.kebab-menu:not(.submenu) .menu-item-label';
 
@@ -67,7 +69,7 @@ test("a plugin's kind going takes its mark, its pill and its has: value with it,
   await page.locator('#search').fill('has:todo');
   await expect(row(page, none.title)).toHaveCount(0);
 
-  await app.emit('onPluginLinks', []);
+  await app.emit('onPluginLinks', [artifactsReport({})]);
   await expect(page.locator('#link-pills button')).toHaveText(['PR', 'Artifact']);
   await expect(page.locator('#query-problems li')).toHaveText(['todo is not a value of has:.']);
   await page.locator('#search').fill('');

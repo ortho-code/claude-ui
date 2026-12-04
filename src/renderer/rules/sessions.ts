@@ -51,8 +51,8 @@ const AFFECTS_ROW: Record<keyof SessionSummary, boolean> = {
   supersededCopies: true,
   // Drawn as the PR mark, and a running session can link one.
   prs: true,
-  // Drawn as the artifact mark, a running session can publish one, and a source can go between listings, which dims its item.
-  artifacts: true,
+  // A link's source can go between listings, which dims its item.
+  goneSources: true,
   // Not drawn, but the window asks GitHub for the PR each one becomes, so a new one has to reach the store.
   prCreates: true,
   // Not drawn either, and asked about the same way: GitHub says which PR each posted id belongs to.

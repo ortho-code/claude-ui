@@ -3,13 +3,12 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { ipcMain, protocol } from 'electron';
 import { ARTIFACT_SCHEME, type ArtifactFrame } from '../../shared/editor/artifacts';
-import type { SessionArtifact } from '../../shared/types';
-import { findTranscript } from '../sessions/sessions';
-import { summarizeFile } from '../sessions/summary';
+import { editorPageOf, type EditorPage } from '../plugins/editor-links';
+import { pluginLinksNow } from '../plugins/runs';
 
 /**
  * AN ARTIFACT'S PAGE IN THE EDITOR, served from the folder of the file it was published from, under an address scheme only the app's windows load (decision 0302).
- * The window asks for a frame by session and url, and gets one only for an artifact that session's transcript records publishing; the frame's address names a random token rather than the folder, so a page can reach the files of its own folder and below, and nothing else on disk.
+ * The window asks for a frame by session and url, and gets one only for a page a stored link of that session opens in the Editor; the frame's address names a random token rather than the folder, so a page can reach the files of its own folder and below, and nothing else on disk.
  * Every response carries the page's own content security policy: scripts from the hosts claude.ai lets an artifact load them from, stylesheets and fonts from Google Fonts, and nothing sent anywhere else.
  */
 
@@ -73,7 +72,7 @@ export function registerArtifactFrames(): void {
 
 const NO_FRAME: ArtifactFrame = { src: null, gone: false, changed: false, published: false };
 
-/** The frame for the artifact at `url` that session `session` published: its address, or none where its source is gone or no publish of it is recorded. */
+/** The frame for the artifact at `url` that session `session` published: its address, or none where its source is gone or no link of the session opens it. */
 export async function frameFor(session: string, url: string): Promise<ArtifactFrame> {
   const artifact = await publishedBy(session, url);
   if (!artifact) return NO_FRAME;
@@ -88,11 +87,9 @@ export async function frameFor(session: string, url: string): Promise<ArtifactFr
   return { src: `${ARTIFACT_SCHEME}://${token}/${encodeURIComponent(path.basename(artifact.source))}?at=${Math.trunc(stat.mtimeMs)}`, gone: false, changed, published: true };
 }
 
-/** The artifact at `url` as the transcript of session `session` records its latest publish; undefined where it records none. */
-async function publishedBy(session: string, url: string): Promise<SessionArtifact | undefined> {
-  const transcript = await findTranscript(session);
-  const read = transcript ? await summarizeFile(transcript).catch(() => null) : null;
-  return read?.summary.artifacts.find((artifact) => artifact.url === url);
+/** The page at `url` as a stored link of session `session` opens it in the Editor; undefined where none does. */
+async function publishedBy(session: string, url: string): Promise<EditorPage | undefined> {
+  return editorPageOf(await pluginLinksNow(), session, url);
 }
 
 /** The response to a frame's request for `url`: a file of its token's folder, or 404 for anything outside it or not there. */

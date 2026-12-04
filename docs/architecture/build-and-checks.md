@@ -20,7 +20,9 @@ TypeScript 7 has no JavaScript API yet, and typescript-eslint, which lints with 
 So the `typescript` name holds `@typescript/typescript6`, the package Microsoft publishes for tools in this position, and the compiler the build runs is installed as `@typescript/native`, which is what provides the `tsc` command.
 The alias goes once typescript-eslint's supported TypeScript range includes 7.
 
-A third project, `tsconfig.test.json`, covers the test files, which are in neither build project.
+`tsconfig.plugins.json` type-checks the plugins the app ships (`src/plugins/`), and esbuild bundles each one's `links.ts` with the plugin contract into a single CommonJS `links.js` beside its manifest in `dist/plugins/<name>/`, so a bundled plugin's script needs nothing outside its folder, as a person's own plugin cannot.
+
+A further project, `tsconfig.test.json`, covers the test files, which are in no build project.
 The linter reads it, because a type-aware rule needs a project for every file it reads, and `npm test` type-checks it before running anything, because vitest strips a test's types without checking them.
 It lets an import name a `.ts` file, which Node needs to run a script under `test/` straight from its source, as `npm run comments:prove` does with the comment walker it shares with the prose rule.
 
@@ -109,7 +111,7 @@ Each holds at 1,000 sessions, about one and a half times the list the budgets we
 | A session's listing changing | measured, not held | `live-updates.spec.ts` | 34 / 168 ms |
 | The minute's clock | measured, not held | `live-updates.spec.ts` | 34 / 193 ms, one sample |
 | Evaluating a view's query, sets and sort, without the page | 5 ms | `query-evaluate.spec.ts` | |
-| A plugin that adds links to sessions | runs at most once a minute, at most two at once, cut off after 60 s with its last links kept | nothing yet: no such plugin exists yet | |
+| A plugin that adds links to sessions | runs at most once a minute, at most two at once, cut off after 60 s with its last links kept | nothing yet | |
 | The sessions file a panel's run is given | at most 1 MB and 10 ms to build | nothing yet | |
 
 Last measured 2026-11-19, at a load of about 10 on 24 cores; the slowed runs' 95th percentiles vary most from run to run, and quieter runs that day measured bringing rows back at 167 ms and a status change at 24.

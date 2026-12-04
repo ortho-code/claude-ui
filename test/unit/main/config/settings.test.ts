@@ -41,7 +41,7 @@ const moves = async (): Promise<unknown> => ((await json(metaFile)) as { moved: 
 /** Every module afresh, the kinds of link given again as main's start-up gives them. */
 async function resetModules(): Promise<void> {
   vi.resetModules();
-  (await import('../../../../src/kinds')).registerAppKinds();
+  (await import('../../../plugins')).registerMainKinds();
 }
 
 /** The module afresh, as a launch has it: nothing read yet, nothing moved this run. */

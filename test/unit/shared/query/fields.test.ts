@@ -7,6 +7,7 @@ import { parseQuery } from '../../../../src/shared/query/parse';
 import type { SessionSummary } from '../../../../src/shared/types';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { session } from '../../renderer/fixtures';
+import { artifactsReport } from '../../../plugins';
 import { ago, facts, NOW, only } from './facts';
 
 const fields = coreFields(bundledNeedsYou());
@@ -22,7 +23,8 @@ function found(text: string, known: Parameters<typeof facts>[0] = {}, sessions: 
 }
 
 const pr = (number: number, repository = 'acme/app'): SessionSummary['prs'][number] => ({ repository, number, url: `https://github.com/${repository}/pull/${number}` });
-const artifact: SessionSummary['artifacts'][number] = { url: 'https://claude.ai/artifact/x', title: 'Mockup', seq: 1, source: '/pad/x.html', at: '', gone: false };
+/** The artifacts plugin telling of one artifact on each session named. */
+const published = (...ids: string[]) => ({ plugins: [artifactsReport(Object.fromEntries(ids.map((id) => [id, [{ url: 'https://claude.ai/artifact/x', title: 'Mockup', seq: 1, source: '/pad/x.html', at: '' }]])))] });
 const statesBy = (byNumber: Record<number, PrState[]>) => (each: SessionSummary['prs'][number]): ReadonlySet<PrState> => new Set(byNumber[each.number] ?? []);
 
 describe('is:', () => {
@@ -53,16 +55,16 @@ describe('is:', () => {
 
   it('holds ready-to-finish whatever artifacts a session published, which neither settle it nor hold it back', () => {
     const merged = { github: { states: statesBy({ 1: ['merged'] }) } };
-    const settledWithArtifact = session({ id: 'settled', prs: [pr(1)], artifacts: [artifact] });
-    const artifactOnly = session({ id: 'artifact', artifacts: [artifact] });
-    expect(found('is:ready-to-finish', merged, [settledWithArtifact, artifactOnly])).toEqual(['settled']);
+    const settledWithArtifact = session({ id: 'settled', prs: [pr(1)] });
+    const artifactOnly = session({ id: 'artifact' });
+    expect(found('is:ready-to-finish', { ...merged, ...published('settled', 'artifact') }, [settledWithArtifact, artifactOnly])).toEqual(['settled']);
   });
 });
 
 describe('has:, status: and needs:', () => {
   it('holds has: for a PR linked, an artifact published and a note kept', () => {
     expect(found('has:pr', {}, [session({ id: 'a', prs: [pr(1)] }), b])).toEqual(['a']);
-    expect(found('has:artifact', {}, [a, session({ id: 'b', artifacts: [artifact] })])).toEqual(['b']);
+    expect(found('has:artifact', published('b'))).toEqual(['b']);
     expect(found('has:note', { note: (s) => (s.id === 'a' ? 'why' : undefined) })).toEqual(['a']);
   });
 

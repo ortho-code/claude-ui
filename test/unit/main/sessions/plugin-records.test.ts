@@ -17,6 +17,7 @@ import { jsonl, projectsDir } from './sessions-home';
 const call = (id: string, name: string, input: unknown, timestamp = '2026-12-03T10:00:00Z') => ({ type: 'assistant', timestamp, message: { content: [{ type: 'tool_use', id, name, input }] } });
 const result = (ids: string[], toolUseResult: unknown, isError = false) => ({
   type: 'user',
+  timestamp: '2026-12-03T10:00:07Z',
   message: { content: ids.map((id) => ({ type: 'tool_result', tool_use_id: id, is_error: isError })) },
   toolUseResult,
 });
@@ -32,10 +33,10 @@ function read(filters: RecordFilters, ...events: Record<string, unknown>[]): Rec
 }
 
 describe('PluginRecords', () => {
-  it('hands a tool call with its input and time, and its result where the filter asks for results', () => {
+  it('hands a tool call with its input and time, and its result with its own time where the filter asks for results', () => {
     const filters: RecordFilters = new Map([['pages', [{ tool: 'Artifact', results: true }]]]);
     expect(read(filters, call('t1', 'Artifact', { file_path: 'a.html' }), result(['t1'], { url: 'https://x/a' }))).toEqual({
-      pages: [{ kind: 'tool', tool: 'Artifact', id: 't1', at: '2026-12-03T10:00:00Z', input: { file_path: 'a.html' }, result: { error: false, value: { url: 'https://x/a' } } }],
+      pages: [{ kind: 'tool', tool: 'Artifact', id: 't1', at: '2026-12-03T10:00:00Z', input: { file_path: 'a.html' }, result: { error: false, value: { url: 'https://x/a' }, at: '2026-12-03T10:00:07Z' } }],
     });
   });
 

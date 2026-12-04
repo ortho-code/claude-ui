@@ -22,7 +22,7 @@ export interface SessionFileRef {
   path: string;
 }
 
-/** An artifact session `session` published, as its latest publish left it (`SessionArtifact`), shown from the file it was published from. */
+/** A page a link of session `session` opens in the Editor, as the link names it (`opens.editor`), shown from the file it was published from. */
 export interface ArtifactRef {
   kind: 'artifact';
   session: string;
@@ -54,4 +54,4 @@ export const tabNameOf = (ref: FileRef): string => (ref.kind === 'artifact' ? ar
 export const tabTooltipOf = (ref: FileRef): string => (ref.kind === 'artifact' ? `${ref.url}\nPublished from ${ref.source}` : pathOf(ref));
 
 /** An artifact by its title, and its version number where the publish recorded one. */
-export const artifactName = (artifact: { title: string; seq: number | null }): string => (artifact.seq === null ? artifact.title : `${artifact.title} · v${artifact.seq}`);
+const artifactName = (artifact: { title: string; seq: number | null }): string => (artifact.seq === null ? artifact.title : `${artifact.title} · v${artifact.seq}`);

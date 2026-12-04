@@ -307,7 +307,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0299](0299-finishing-a-parent-finishes-its-work.md) | 2026-12-02 | Finishing a parent finishes its work | [Parents](../architecture/session-list.md#parents) |
 | [0300](0300-the-explorer-looks-per-session.md) | 2026-12-02 | The Explorer looks per session — **Partly replaced** by [0305](0305-a-question-pick-leaves-a-checkouts-own-question.md): a question pick leaves every checkout's own question as it is | [The `explorer` type](../architecture/panels.md#the-explorer-type) |
 | [0301](0301-a-pinned-bar-is-square-along-its-top.md) | 2026-12-02 | A pinned bar is square along its top | [Traps worth knowing](../architecture/ui-conventions.md#traps-worth-knowing) |
-| [0302](0302-an-artifact-shows-from-its-source-in-a-sandboxed-frame.md) | 2026-12-02 | An artifact shows from its source in a sandboxed frame | [The `editor` type](../architecture/panels.md#the-editor-type) |
+| [0302](0302-an-artifact-shows-from-its-source-in-a-sandboxed-frame.md) | 2026-12-02 | An artifact shows from its source in a sandboxed frame — **Partly replaced** by [0312](0312-artifacts-are-a-plugin-the-app-ships.md): the frame is given for a page a stored link of the session names, not a publish in its transcript | [The `editor` type](../architecture/panels.md#the-editor-type) |
 | [0303](0303-everything-holds-every-session.md) | 2026-12-02 | Everything holds every session, and the unfinished ones are Unfinished | [Recent](../architecture/session-list.md#recent) |
 | [0304](0304-the-view-shows-on-demand-beside-the-list.md) | 2026-12-02 | The view shows on demand, beside the list | [Recent](../architecture/session-list.md#recent) |
 | [0305](0305-a-question-pick-leaves-a-checkouts-own-question.md) | 2026-12-02 | A question pick leaves a checkout's own question | [The `explorer` type](../architecture/panels.md#the-explorer-type) |
@@ -317,3 +317,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0309](0309-what-each-transcript-says-is-kept-across-restarts.md) | 2026-12-03 | What each transcript says is kept across restarts | [Reading sessions](../architecture/sessions.md#reading-sessions) |
 | [0310](0310-the-build-id-is-written-while-building.md) | 2026-12-04 | The build id is written while building | [Reading sessions](../architecture/sessions.md#reading-sessions) |
 | [0311](0311-the-explorer-lists-all-files-a-folder-at-a-time.md) | 2026-12-04 | The Explorer lists all files, a folder at a time | [The `explorer` type](../architecture/panels.md#the-explorer-type) |
+| [0312](0312-artifacts-are-a-plugin-the-app-ships.md) | 2026-12-03 | Artifacts are a plugin the app ships | [Links](../architecture/sessions.md#links) |

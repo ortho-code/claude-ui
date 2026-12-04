@@ -4,7 +4,8 @@ import './paths';
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import { existsSync } from 'node:fs';
 import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
-import { onPluginLinks, pluginLinksNow, pluginsListed, startPlugins } from './plugins/runs';
+import { onPluginLinks, pluginLinksNow, pluginsListed, startPlugins, type LoadedPlugin } from './plugins/runs';
+import { bundledPluginsDir, loadPlugins, takenKindIds } from './plugins/manifests';
 import { readHistory } from './sessions/transcript';
 import { readCopy } from './sessions/superseded-copies';
 import { closeTerminals, liveTerminals, registerTerminalIpc, shellFolders, terminateAll } from './pty/terminal';
@@ -48,8 +49,9 @@ import { registerEditorWindowIpc } from './window/editor-windows';
 import { learnMaximizeInset, registerGeometry } from './window/geometry';
 import { registerAppKinds } from '../kinds';
 
-// Before anything reads a query's fields, the bundled views first among them.
+// Before anything reads a query's fields, the bundled views first among them; the bundled plugins' kinds join them once the log is up to hear of a plugin that is wrong.
 registerAppKinds();
+let bundledPlugins: LoadedPlugin[] = [];
 
 // `--no-sandbox` cannot be set from inside the app.
 // Do NOT try `app.commandLine.appendSwitch('no-sandbox')`: it was tried and reverted, because it runs too late for the renderer, which then dies with a FATAL about /dev/shm permissions (misleading — /dev/shm is fine) and leaves an empty window painted in the background colour.
@@ -68,6 +70,8 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   const launched = localTimestamp();
   startLog({ dir: logsDir, header: () => headerLines(launched) });
+  bundledPlugins = loadPlugins(bundledPluginsDir, takenKindIds());
+  registerAppKinds(bundledPlugins.flatMap((plugin) => plugin.manifest.links.kinds));
   logProcessFailures();
   registerRendererLog();
   void trimUsage();
@@ -182,8 +186,7 @@ void app.whenReady().then(async () => {
     const win = currentWindow();
     if (win && !win.isDestroyed()) win.webContents.send('plugins:changed', links);
   });
-  // No plugin is loaded yet: the app's kinds of link are still its own.
-  startPlugins([]);
+  startPlugins(bundledPlugins);
   // Before the window, so the answer is in hand by the time anyone can reach the maximize button.
   learnMaximizeInset();
   await createWindow();

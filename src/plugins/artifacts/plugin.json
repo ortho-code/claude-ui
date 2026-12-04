@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "title": "Artifacts",
+  "links": {
+    "kinds": [
+      {
+        "id": "artifact",
+        "icon": "artifact",
+        "one": "artifact",
+        "many": "artifacts",
+        "how": "published in this session",
+        "menu": "Artifacts",
+        "has": "published an artifact",
+        "pill": { "words": "Artifact", "tooltip": "Show only sessions that published an artifact" },
+        "inTooltip": false,
+        "settles": null
+      }
+    ],
+    "records": [{ "tool": "Artifact", "results": true }],
+    "run": "links.js"
+  }
+}

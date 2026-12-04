@@ -62,11 +62,14 @@ export function indexPluginLinks(reports: readonly PluginLinks[]): { index: Plug
   return { index: { byKind, lines }, leftOut };
 }
 
+/** A link quieter where the file it opens in the Editor from was gone when the list was last read, as the plugin's own `muted` makes it. */
+const withGone = (link: Link, gone: readonly string[]): Link => (!link.muted && link.opens.editor && gone.includes(link.opens.editor.source) ? { ...link, muted: true } : link);
+
 /** A plugin's kind of link as the window reads and draws it, from its manifest: its links from the store, a mark counting them, no ink of its own. */
 export function pluginReading(kind: KindManifest): LinkReading {
   return {
     kind: kind.id,
-    read: (session, view) => [...(view.pluginLinks.byKind.get(kind.id)?.get(session.id) ?? [])],
+    read: (session, view) => (view.pluginLinks.byKind.get(kind.id)?.get(session.id) ?? []).map((link) => withGone(link, session.goneSources)),
     drawing: {
       className: `${kind.id}-badge`,
       icon: strokeIcon(MARK_ICON_SIZE, ICONS[kind.icon]),

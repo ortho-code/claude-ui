@@ -10,22 +10,20 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 vi.mock('node:os', async () => (await import('../sessions/sessions-home')).osStub);
 
 import { frameFor, PAGE_POLICY, serve } from '../../../../src/main/files/artifact-frames';
-import { jsonl, projectsDir, testHome } from '../sessions/sessions-home';
+import { emptyLinks } from '../../../../src/main/plugins/delivery';
+import { writeLinks } from '../../../../src/main/plugins/links-store';
+import { startPlugins } from '../../../../src/main/plugins/runs';
+import { ARTIFACTS_PLUGIN_DIR, artifactsManifest, storedArtifacts } from '../../../plugins';
+import { testHome } from '../sessions/sessions-home';
 
 const pad = path.join(testHome, 'artifact-pad');
 const PAGE = path.join(pad, 'page.html');
 const PUBLISHED = '2026-02-01T09:00:00.000Z';
 
-/** A transcript recording `source` published as the artifact at `url`. */
-const published = (url: string, source: string): string =>
-  jsonl(
-    { type: 'user', uuid: 'u1', cwd: testHome, message: { content: 'draw it' } },
-    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'p1', name: 'Artifact', input: { file_path: source } }] } },
-    { type: 'user', timestamp: PUBLISHED, message: { content: [{ type: 'tool_result', tool_use_id: 'p1', content: 'done' }] }, toolUseResult: { url, path: source, title: 'Page', seq: 1 } },
-  );
+/** `source` published as the artifact at `url`, as the artifacts plugin stores its link. */
+const published = (url: string, source: string) => storedArtifacts([{ url, title: 'Page', seq: 1, source, at: PUBLISHED }]);
 
 beforeAll(async () => {
-  const dir = path.join(projectsDir, '-artifact-frames');
   await fs.mkdir(path.join(pad, 'assets'), { recursive: true });
   await fs.writeFile(PAGE, '<title>Page</title><link rel="stylesheet" href="assets/style.css">');
   await fs.writeFile(path.join(pad, 'assets', 'style.css'), 'body { color: red }');
@@ -33,9 +31,8 @@ beforeAll(async () => {
   await fs.symlink(path.join(testHome, 'secret.txt'), path.join(pad, 'link.txt'));
   // Written before the publish, so the page counts as unchanged since.
   utimesSync(PAGE, new Date('2026-01-01'), new Date('2026-01-01'));
-  await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, 'pub.jsonl'), published('https://claude.ai/artifact/page', PAGE));
-  await fs.writeFile(path.join(dir, 'gone.jsonl'), published('https://claude.ai/artifact/gone', path.join(pad, 'gone.html')));
+  await writeLinks('artifacts', { ...emptyLinks(), sessions: { pub: published('https://claude.ai/artifact/page', PAGE), gone: published('https://claude.ai/artifact/gone', path.join(pad, 'gone.html')) } });
+  startPlugins([{ name: 'artifacts', dir: ARTIFACTS_PLUGIN_DIR, manifest: artifactsManifest, revision: 'test' }]);
 });
 
 describe('frameFor', () => {

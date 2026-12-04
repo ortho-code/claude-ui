@@ -1,3 +1,4 @@
+import { editorPageOf } from '../../../src/main/plugins/editor-links';
 import { NO_TRANSCRIPT, readFrom } from '../../../src/shared/sessions/history';
 import { createdGroup, movedGroup, movedProject, regrouped, renamedGroup, seededOrder, withoutGroup } from '../../../src/shared/sessions/grouping';
 import { attachedToParent, carriedOver, detachedFromParent, finishedWithAfter, madeParent, removedAsParent, unfinishing } from '../../../src/shared/sessions/parents';
@@ -387,9 +388,9 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     },
     watchFolders: sent,
     onFolderChanged: on('onFolderChanged'),
-    // An artifact's frame is there for an artifact the session's listing records publishing, while its source is on disk, at an address that changes with the file's time, as main's (src/main/files/artifact-frames.ts).
+    // An artifact's frame is there for a page a link of the session the fixture's plugins tell of opens in the Editor, while its source is on disk, at an address that changes with the file's time, as main's (src/main/files/artifact-frames.ts).
     artifactFrame: (session, url) => {
-      const artifact = fixture.sessions.find((each) => each.id === session)?.artifacts.find((each) => each.url === url);
+      const artifact = editorPageOf(fixture.pluginLinks, session, url);
       if (!artifact) return answer({ src: null, gone: false, changed: false, published: false });
       if (!fixture.diskFiles.includes(artifact.source)) return answer({ src: null, gone: true, changed: false, published: true });
       const name = artifact.source.slice(artifact.source.lastIndexOf('/') + 1);

@@ -9,6 +9,6 @@ export interface ArtifactFrame {
   gone: boolean;
   /** The file was changed after it was published, so the page may differ from the one on claude.ai. */
   changed: boolean;
-  /** The session's transcript records publishing it; false leaves the other fields false too. */
+  /** A link of the session opens it in the Editor; false leaves the other fields false too. */
   published: boolean;
 }
