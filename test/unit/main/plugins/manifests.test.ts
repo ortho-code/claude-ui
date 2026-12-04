@@ -76,6 +76,13 @@ describe('loadPlugins', () => {
     expect(logged.some((line) => line.includes('plugins/prs/plugin.json') && line.includes('pr is a kind of link there is already'))).toBe(true);
   });
 
+  it('reads a manifest with comments and trailing commas, as every file in the config folder may carry', async () => {
+    const yours = folder('yours-jsonc');
+    const dir = plugin(yours, 'notes', ['notes']);
+    writeFileSync(path.join(dir, 'plugin.json'), `// What the notes plugin adds.\n{ "version": 1, "title": "notes", "links": { "kinds": [${JSON.stringify(kindOf('notes'))},], "run": "links.mjs", }, }\n`);
+    expect(await names([yours])).toEqual(['notes']);
+  });
+
   it('reads none from a folder that is not there', async () => {
     expect(await names([path.join(base, 'not-there')])).toEqual([]);
   });

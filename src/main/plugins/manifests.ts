@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { configFolders } from '../config/config';
+import { readJsonc } from '../config/jsonc';
 import { log } from '../logs/log';
 import { linkKinds } from '../../shared/links/registry';
 import { checkPluginManifest } from '../../shared/plugins/manifest';
@@ -45,15 +46,19 @@ export async function loadPlugins(dirs: readonly string[], taken: ReadonlySet<st
 
 async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>): Promise<LoadedPlugin | null> {
   let text: string;
-  let json: unknown;
   try {
     text = await fs.readFile(path.join(dir, 'plugin.json'), 'utf8');
-    json = JSON.parse(text);
   } catch (error) {
     log('warn', 'plugin', `plugins/${name}/plugin.json could not be read: ${(error as Error).message}`);
     return null;
   }
-  const checked = checkPluginManifest(name, dir, json, taken);
+  // Comments and trailing commas, as every file in the config folder may carry.
+  const parsed = readJsonc(text);
+  if (!parsed.ok) {
+    log('warn', 'plugin', `plugins/${name}/plugin.json does not parse: ${parsed.error}`);
+    return null;
+  }
+  const checked = checkPluginManifest(name, dir, parsed.json, taken);
   for (const note of checked.notes) log('info', 'plugin', note);
   for (const problem of checked.problems) log('warn', 'plugin', problem);
   const manifest = checked.manifest;
