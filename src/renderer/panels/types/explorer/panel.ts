@@ -1,4 +1,4 @@
-import type { DiffPicks, DiffQuestion, DiffSummary, ExplorerScope, TouchedFile } from '../../../../shared/diff/types';
+import type { DiffPicks, DiffQuestion, DiffSummary, ExplorerScope } from '../../../../shared/diff/types';
 import { questionOf, scopeOf, setOnTheirOwn } from '../../../../shared/diff/picks';
 import { Looks } from './looks';
 import type { SessionSummary } from '../../../../shared/types';
@@ -15,15 +15,16 @@ import { Driven, GateDriver } from '../../gate-driver';
 import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
 import { FileList, type FilesView, type Placed } from './files';
-import { ChangedRows } from './changed-rows';
+import { ChangedScope } from './changed-scope';
+import type { ListedScope } from './listed-scope';
 import { joined, SessionScope } from './session-scope';
-import { changedNote, sessionNote } from './notes';
 import { openPath } from '../../open-path';
 import { PathLine } from './path-line';
 import type { ExplorerRoot } from './roots';
-import { filesOf, fits, LastDrawn, readRoots, type Drawn } from './reading';
+import { fits, LastDrawn, readRoots, type Drawn } from './reading';
 import { rootMenu } from './questions';
 import { Toolbar } from './toolbar';
+import { TurnEnds } from './turn-ends';
 import { pickBase } from './base-picker';
 import './panel.css';
 
@@ -48,9 +49,6 @@ const VIEWS: PanelView[] = [
   { id: 'tree', label: 'File tree', icon: 'tree' },
 ];
 
-/** How long the session on show has to stay as it is before a turn's end reads the list again, so the changes of one moment, its status and what it wrote, are one read. */
-const SETTLE_MS = 2_000;
-
 export class ExplorerPanel extends Driven implements MountedPanel {
   readonly el = element('div', 'panel-body explorer-panel');
   private readonly note = element('p', 'pane-placeholder explorer-note');
@@ -66,14 +64,17 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   };
   /** What the session on show read and changed, as This session lists it. */
   private readonly session = new SessionScope();
-  private readonly changed = new ChangedRows({
-    answers: (root) => questionOf(this.looks.picks, root),
-    own: (root) => this.looks.picks.roots?.[root] ?? null,
-    items: (root) => {
-      const summary = summaryOf(this.reads.get(root));
-      return rootMenu(this.looks.picks.question, this.looks.picks.roots?.[root] ?? null, summary, (question) => this.pickRootQuestion(root, question), () => this.changeBase(summary));
+  private readonly changed = new ChangedScope(
+    {
+      answers: (root) => questionOf(this.looks.picks, root),
+      own: (root) => this.looks.picks.roots?.[root] ?? null,
+      items: (root) => {
+        const summary = summaryOf(this.reads.get(root));
+        return rootMenu(this.looks.picks.question, this.looks.picks.roots?.[root] ?? null, summary, (question) => this.pickRootQuestion(root, question), () => this.changeBase(summary));
+      },
     },
-  });
+    () => ({ roots: this.roots, reads: this.reads, picks: this.looks.picks, failure: this.failure, summary: this.summary, dir: this.dir }),
+  );
   private readonly toolbar: Toolbar;
   /** Where the topmost row in view sits, over the list. */
   private readonly path = new PathLine((root, folders) => this.list().scrollToPlace(root, folders));
@@ -91,8 +92,6 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private reads = new Map<string, ChangesRead>();
   /** The question each root's latest read answers, by its path, which a file opened from it carries until the next read lands. */
   private readFor = new Map<string, DiffQuestion>();
-  /** Why main could not say what the session on show touched; null otherwise. */
-  private sessionFailure: string | null = null;
   /** Why git refused the folder the panel looks in, as git said it, where nothing inside it is a repository either; null otherwise. */
   private failure: string | null = null;
   /** Whether the panel passed its last check; null until the first has answered. */
@@ -105,9 +104,10 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private answered: { dir: string; root: string } | null = null;
   protected readonly driver: GateDriver;
   private disposed = false;
-  /** The status of the session on show, last seen; undefined before the first look, so the first is no change. */
-  private sessionStatus: string | null | undefined;
-  private settleTimer: ReturnType<typeof setTimeout> | null = null;
+  /** A turn's end, or start, in the session on show reads again, once its status has settled. */
+  private readonly turns = new TurnEnds(() => {
+    if (this.runnable === true && this.dir !== null) this.gate.changed();
+  });
 
   constructor(
     private readonly slot: PanelSlot,
@@ -161,7 +161,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.unfollow();
     this.stopWatchingSessions();
     this.stopWatchingEditor();
-    if (this.settleTimer !== null) clearTimeout(this.settleTimer);
+    this.turns.stop();
   }
 
   /** Keep the path over the list and the collapse-all up with `list` as it draws and scrolls. */
@@ -187,6 +187,11 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   /** The list of the scope on show. */
   private list(): FileList {
     return this.lists[scopeOf(this.looks.picks)];
+  }
+
+  /** What the scope on show lists. */
+  private scope(): ListedScope {
+    return scopeOf(this.looks.picks) === 'session' ? this.session : this.changed;
   }
 
   /** The picks kept for this panel, once its data has been read; a list read before then with another scope, or other questions, is read again. */
@@ -283,12 +288,9 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     return file ? { root: placed.root, question, against: read.summary.against, file } : null;
   }
 
-  /** The file the Editor shows for the tab on show, as the list on show places it: under Changed a checkout's file, by its root and path; under This session any file it lists. */
+  /** The file the Editor shows for the tab on show, as the list on show places it. */
   private picked(): Placed | null {
-    const shown = shownTab(editorTabsOnShow())?.ref;
-    if (scopeOf(this.looks.picks) === 'changed') return shown?.kind === 'checkout' ? { root: shown.root, path: shown.file.path } : null;
-    const file = shown?.kind === 'checkout' ? joined(shown.root, shown.file.path) : shown?.kind === 'session' ? shown.path : null;
-    return file === null ? null : this.session.placed(file);
+    return this.scope().placed(shownTab(editorTabsOnShow())?.ref);
   }
 
   /** The Editor's tabs or the tab on show changed: show the look of the session on show, and mark the row the Editor shows. */
@@ -296,21 +298,16 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     if (!this.followSession() && (this.roots.length || this.session.any())) this.drawRows();
   }
 
-  /** Where the toolbar's jump goes: each root, with how many files it lists, under Changed the main checkout the session changed nothing in muted, as a project heading's ungrouped sessions are. */
+  /** Where the toolbar's jump goes: each root of the scope on show. */
   private jumps(): MenuItem[] {
-    if (scopeOf(this.looks.picks) === 'session') return this.session.jumps((path) => this.lists.session.reveal(path));
-    return this.roots.map((root) => ({
-      label: root.name,
-      count: filesOf(this.reads.get(root.path)).length,
-      muted: root.reason === 'shared',
-      onSelect: () => this.lists.changed.reveal(root.path),
-    }));
+    const list = this.list();
+    return this.scope().jumps((path) => list.reveal(path));
   }
 
   /** Say over the list where its topmost row in view sits. */
   private placePath(): void {
     const top = this.list().topPlace();
-    const name = !top ? undefined : scopeOf(this.looks.picks) === 'session' ? this.session.nameOf(top.root) : this.roots.find((each) => each.path === top.root)?.name;
+    const name = top ? this.scope().nameOf(top.root) : undefined;
     this.path.draw(top && name !== undefined ? { root: top.root, name, folders: top.folders } : null);
   }
 
@@ -381,18 +378,12 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** Draw what a read found for `session`, and follow each of its roots. */
   private show(session: string, drawn: Drawn): void {
-    if (drawn.touched !== null) this.keepTouched(session, drawn.touched);
+    if (drawn.touched !== null) this.session.keep(session, drawn.touched);
     ({ roots: this.roots, readFor: this.readFor, dir: this.dir, answered: this.answered, summary: this.summary } = drawn);
     // A copy, which a later read of a root changes, so the kept list stays as it was read.
     this.reads = new Map(drawn.reads);
     this.follow(this.looks.picks, true);
     this.draw(drawn.failure);
-  }
-
-  /** Keep what main found session `session` touched, or why it could not say. */
-  private keepTouched(session: string, found: TouchedFile[] | string): void {
-    this.sessionFailure = typeof found === 'string' ? found : null;
-    this.session.keep(session, typeof found === 'string' ? [] : found);
   }
 
   /** Let go of every root no longer among the roots or asked another question than it is followed for, and, with `start`, follow each root not yet followed, for its question. */
@@ -439,7 +430,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.roots = [];
     this.reads = new Map();
     this.summary = null;
-    this.session.keep('', []);
+    this.session.clear();
     this.toolbar.draw();
     for (const list of Object.values(this.lists)) list.draw([], this.view(), null);
     this.host.setCount(null);
@@ -450,35 +441,17 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.failure = failure;
     this.toolbar.draw();
     const session = scopeOf(this.looks.picks) === 'session';
-    this.host.setStatus((session ? this.sessionFailure : failure) ? 'fail' : null);
-    // This session counts what the session changed, not what it only read.
-    this.host.setCount(session ? this.session.changed() : this.roots.length ? this.listed() : null);
+    this.host.setStatus((session ? this.session.failure() : failure) ? 'fail' : null);
+    this.host.setCount(this.scope().count());
     this.drawRows();
   }
 
-  /** How many files the roots list, those of a root that starts folded left out, since they are others' changes. */
-  private listed(): number {
-    return this.roots.filter((root) => !root.folded).reduce((sum, root) => sum + filesOf(this.reads.get(root.path)).length, 0);
-  }
-
-  /** The rows of the scope on show, the one the Editor shows marked, and what the list says under them. */
+  /** The rows of the scope on show, the one the Editor shows marked, and what the list says under them; This session's grouped under the roots Changed reads. */
   private drawRows(): void {
-    if (scopeOf(this.looks.picks) === 'session') {
-      this.drawSessionRows();
-      return;
-    }
-    this.lists.changed.draw(this.changed.sections(this.roots.map((root) => ({ root, read: this.reads.get(root.path) }))), this.view(), this.picked());
-    // The note speaks of the checkout the panel looks in, so of the question that one answers.
-    const question = this.dir === null ? this.looks.picks.question : questionOf(this.looks.picks, this.dir);
-    this.say(changedNote({ failure: this.failure, summary: this.summary, question, mixed: this.ownRoots().length > 0, nothing: this.listed() === 0 }));
-  }
-
-  /** This session's rows, grouped under the roots Changed reads, and its note. */
-  private drawSessionRows(): void {
-    const readHidden = this.looks.picks.readHidden === true;
-    this.session.arrange(this.roots, readHidden);
-    this.lists.session.draw(this.session.sections(), this.view(), this.picked());
-    this.say(sessionNote({ failure: this.sessionFailure, any: this.session.any(), readHidden, changed: this.session.changed() }));
+    if (scopeOf(this.looks.picks) === 'session') this.session.arrange(this.roots, this.looks.picks.readHidden === true);
+    const scope = this.scope();
+    this.list().draw(scope.sections(), this.view(), this.picked());
+    this.say(scope.note());
   }
 
   private view(): FilesView {
@@ -490,18 +463,10 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.note.hidden = words === '';
   }
 
-  /** The sessions changed: when the session on show has a status it did not have before, its turn may have ended or begun, so read again once it has stayed as it is for a moment. */
+  /** The sessions changed: the status of the session on show may say its turn ended or began. */
   private sessionsMoved(): void {
     const id = this.host.where().tab?.id;
-    const status = id ? (this.host.session(id)?.status ?? null) : null;
-    const was = this.sessionStatus;
-    this.sessionStatus = status;
-    if (was === undefined || was === status || this.disposed) return;
-    if (this.settleTimer !== null) clearTimeout(this.settleTimer);
-    this.settleTimer = setTimeout(() => {
-      this.settleTimer = null;
-      if (this.runnable === true && this.dir !== null) this.gate.changed();
-    }, SETTLE_MS);
+    if (!this.disposed) this.turns.saw(id ? (this.host.session(id)?.status ?? null) : null);
   }
 }
 

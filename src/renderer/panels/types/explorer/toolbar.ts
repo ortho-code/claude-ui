@@ -1,5 +1,5 @@
 import type { DiffQuestion, DiffSummary, ExplorerScope } from '../../../../shared/diff/types';
-import { SHELL_WRITES } from './session-scope';
+import { SHELL_WRITES } from './notes';
 import { BASE_SOURCE_WORDS, basePhrases, QUESTION_NAMES, questionItems } from './questions';
 import { element } from '../../../ui/dom';
 import { wordButton } from '../../../ui/word-button';

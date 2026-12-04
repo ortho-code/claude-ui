@@ -1,6 +1,8 @@
 import type { DiffQuestion, DiffSummary } from '../../../../shared/diff/types';
 import { QUESTION_NAMES } from './questions';
-import { SHELL_WRITES } from './session-scope';
+
+/** What This session never lists, which the top of the scope's menu says, and the list's note while it lists nothing. */
+export const SHELL_WRITES = 'A change made through a shell command is not listed.';
 
 /** What Changed's list says in place of files, by question, when there are none. */
 const NOTHING: Record<DiffQuestion, (summary: DiffSummary) => string> = {
