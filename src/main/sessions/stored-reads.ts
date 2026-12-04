@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
+import { readBuildId } from '../build-id';
 import { writeFileAtomic } from '../files/atomic';
 import { errorText, fsFailure, log } from '../logs/log';
 import { cacheDir } from '../paths';
@@ -25,39 +25,16 @@ const WRITE_EVERY_MS = 60_000;
 
 let build: Promise<string | null> | null = null;
 
-/** The folders of the code the main process runs, as the main build compiles them (`tsconfig.main.json`), beside this module's own. */
-const MAIN_PROCESS_FOLDERS = ['main', 'preload', 'shared', 'kinds'];
-
 /**
- * A hash of every file of the code the main process runs: a read made by other code may not say what this code would.
- * Null when that code cannot be read, and then nothing is kept or used.
+ * The id of the build of the code the main process runs: a read made by other code may not say what this code would.
+ * Null when it cannot be read, as when no build wrote one, and then nothing is kept or used.
  */
 function buildId(): Promise<string | null> {
-  build ??= hashFolders(path.join(__dirname, '..', '..')).catch((error: unknown) => {
-    log('warn', 'sessions', `cannot hash the app's main code, so no session reads are kept: ${errorText(error)}`);
+  build ??= readBuildId().catch((error: unknown) => {
+    log('warn', 'sessions', `cannot read the app's build id, so no session reads are kept: ${errorText(error)}`);
     return null;
   });
   return build;
-}
-
-async function hashFolders(root: string): Promise<string> {
-  const files = (await Promise.all(MAIN_PROCESS_FOLDERS.map((folder) => filesUnder(path.join(root, folder))))).flat();
-  const hash = createHash('sha256');
-  for (const file of files.sort()) {
-    hash.update(path.relative(root, file));
-    hash.update(await fs.readFile(file));
-  }
-  return hash.digest('hex');
-}
-
-async function filesUnder(dir: string): Promise<string[]> {
-  const found: string[] = [];
-  for (const name of await fs.readdir(dir)) {
-    const entry = path.join(dir, name);
-    if ((await fs.stat(entry)).isDirectory()) found.push(...(await filesUnder(entry)));
-    else found.push(entry);
-  }
-  return found;
 }
 
 let loaded: Promise<Map<string, StoredRead>> | null = null;

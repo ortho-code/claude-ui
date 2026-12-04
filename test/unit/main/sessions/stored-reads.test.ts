@@ -9,6 +9,9 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 }));
 vi.mock('node:os', async () => (await import('./sessions-home')).osStub);
 vi.mock('../../../../src/main/sessions/summary', async (importOriginal) => (await import('./sessions-home')).countingSummary(importOriginal));
+// Run from source, no build has written an id; hoisted so a test can make it fail for the next launch.
+const { readBuildId } = vi.hoisted(() => ({ readBuildId: vi.fn(() => Promise.resolve('this build')) }));
+vi.mock('../../../../src/main/build-id', () => ({ readBuildId }));
 
 import { jsonl, logged, projectsDir, summarized, testHome } from './sessions-home';
 
@@ -92,6 +95,22 @@ describe('reads kept across restarts', () => {
     const before = reads();
     await (await launch()).listSessions();
     expect(reads()).toBe(before + 1);
+  });
+
+  it('keeps nothing when the build id cannot be read, and logs why', async () => {
+    readBuildId.mockRejectedValue(new Error('no build id here'));
+    try {
+      const sessions = await (await launch()).listSessions();
+      expect(sessions.find((s) => s.id === 'k')?.title).toBe('Kept');
+      await vi.waitFor(() => {
+        expect(logged).toContain("warn sessions cannot read the app's build id, so no session reads are kept: no build id here");
+      });
+      // Long enough for a write the listing would start at once to land.
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await expect(fs.access(storedFile)).rejects.toThrow();
+    } finally {
+      readBuildId.mockResolvedValue('this build');
+    }
   });
 
   it('reads a transcript again when what was kept of it is not a read, and lists it', async () => {
