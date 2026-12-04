@@ -63,7 +63,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       (file, keep) => void openPath(joined(file.root, file.path), keep),
       () => optionsOf(this.slot.entry).folders === 'combined',
     ),
-    // A row per folder whatever `folders` says: a chain of folders that each hold only the next is known only once each of them is read (decision 0310).
+    // A row per folder whatever `folders` says: a chain of folders that each hold only the next is known only once each of them is read (decision 0311).
     all: new FileList(
       (file, keep) => void openPath(joined(file.root, file.path), keep),
       () => false,
