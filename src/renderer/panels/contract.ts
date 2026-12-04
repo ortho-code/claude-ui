@@ -200,6 +200,8 @@ export interface PanelView {
   /** What its button in the switch says when hovered. */
   label: string;
   icon: IconName;
+  /** Why it cannot be shown now: its button is unavailable, saying why, and the switch marks the first view that can be shown, the pick kept for when it can again. */
+  unavailable?: string;
 }
 
 /** One of the tabs a panel shows in its header, in place of its title (`PanelHost.setTabs`): what it says, and in what state. */
@@ -270,7 +272,7 @@ export interface PanelHost extends Asks {
   /** The view picked for the panel: the one picked in its header on this machine, else its layout entry's `view` as the layout says it now; null without either, which is its first. */
   view(): string | null;
   /**
-   * The views the panel offers: with two or more its header shows a switch between them, the picked one marked as shown, else the first.
+   * The views the panel offers: with two or more its header shows a switch between them, the picked one marked as shown where it can be shown, else the first that can.
    * A pick there is kept for the panel as a group's picked panel is, and runs it again (`refresh`).
    */
   setViews(views: PanelView[]): void;

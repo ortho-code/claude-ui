@@ -21,30 +21,40 @@ export interface RootSection {
 /** The colour a file's letter takes, from the words every lead takes (tone.css): changed, new, gone, moved. */
 const TONE: Record<DiffFile['status'], Tone> = { M: 'attention', A: 'positive', U: 'positive', D: 'danger', R: 'normal' };
 
+/** What a checkout's row asks of the panel: which question the checkout answers, which one it is set to on its own, null while it follows the panel's, and its kebab's menu. */
+export interface RootQuestions {
+  answers(root: string): DiffQuestion;
+  own(root: string): DiffQuestion | null;
+  items(root: string): MenuItem[];
+}
+
 export class ChangedRows {
   /** Each root's kebab, by the root's path, built once. */
   private readonly kebabs = new Map<string, HTMLButtonElement>();
 
-  /** `questions` says which question a root answers, which one it is set to on its own, null while it follows the panel's, and lists its kebab's menu. */
-  constructor(private readonly questions: { answers(root: string): DiffQuestion; own(root: string): DiffQuestion | null; items(root: string): MenuItem[] }) {}
+  constructor(private readonly questions: RootQuestions) {}
 
   sections(roots: readonly RootSection[]): ListSection[] {
     return roots.map(({ root, read }) => this.section(root, read));
   }
 
-  /** A checkout's section; a read git refused says so in place of the count. */
-  private section(root: ExplorerRoot, read: ChangesRead | undefined): ListSection {
+  /** What a checkout's row says between its name and its trail, and the kebab at its end, from its latest read. */
+  rootParts(root: ExplorerRoot, read: ChangesRead | undefined): { marks: HTMLElement[]; kebab: HTMLButtonElement } {
     const own = this.questions.own(root.path);
     const marks = [branchMark(read, root.name), this.questions.answers(root.path) === 'since' ? branchBaseMark(read) : null, own === null ? null : questionMark(own)];
+    return { marks: marks.filter((mark) => mark !== null), kebab: this.kebabOf(root.path) };
+  }
+
+  /** A checkout's section; a read git refused says so in place of the count. */
+  private section(root: ExplorerRoot, read: ChangesRead | undefined): ListSection {
     return {
       path: root.path,
       name: root.name,
       folded: root.folded,
       // The repository's main checkout, a root because the session's record lists no change there, holds others' changes.
       quiet: root.reason === 'shared',
-      marks: marks.filter((mark) => mark !== null),
+      ...this.rootParts(root, read),
       trail: rootTrail(read),
-      kebab: this.kebabOf(root.path),
       files: (read?.kind === 'summary' ? read.summary.files : []).map(listed),
     };
   }
@@ -60,9 +70,12 @@ export class ChangedRows {
   }
 }
 
+/** What leads a changed file's row: git's letter, in its status's tone. */
+export const changeMark = (file: DiffFile): { letter: string; tone: Tone } => ({ letter: file.status, tone: TONE[file.status] });
+
 /** A changed file as the list draws it: git's letter in its status's tone, a rename's old path in its tooltip. */
 function listed(file: DiffFile): ListedFile {
-  return { path: file.path, letter: file.status, tone: TONE[file.status], trail: () => trailOf(file), tooltip: file.from ? `${file.from} → ${file.path}` : file.path };
+  return { path: file.path, ...changeMark(file), trail: () => trailOf(file), tooltip: file.from ? `${file.from} → ${file.path}` : file.path };
 }
 
 /** What a root's row says at its end: how many files changed there, or that git would not say. */

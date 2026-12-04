@@ -1,4 +1,4 @@
-/* THE EXPLORER'S ROW OVER ITS LIST: what it lists, Changed or This session, as a button that opens its menu, then under Changed the question as another and what the list is measured from, which gives way first in a narrow panel, and the collapse-all and the jump at its end. */
+/* THE EXPLORER'S ROW OVER ITS LIST: what it lists, Changed, This session or All files, as a button that opens its menu, then under Changed the question as another and what the list is measured from, which gives way first in a narrow panel, and the collapse-all and the jump at its end. */
 /* It wraps rather than squeeze the base words away: they keep at least 8em, on a line of their own where the two buttons leave them less. */
 .diff-toolbar {
   display: flex;

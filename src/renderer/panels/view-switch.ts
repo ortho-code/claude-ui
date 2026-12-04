@@ -1,5 +1,5 @@
 import { element } from '../ui/dom';
-import { setTooltip } from '../ui/tooltip';
+import { setUnavailable } from '../ui/unavailable';
 import type { PanelView } from './contract';
 import { iconSvg } from './icons';
 
@@ -8,14 +8,14 @@ import { iconSvg } from './icons';
  * Its look is in `tree.css`, beside the rail's, whose rules it shares: the one on show filled at rest as a rail's panel on show is.
  */
 
-/** A view's button in a panel's switch, in the compact box the header's other button takes; the view on show is marked pressed, and a press on it does nothing. */
+/** A view's button in a panel's switch, in the compact box the header's other button takes; the view on show is marked pressed, and a press on it does nothing, nor on one that cannot be shown now, which says why. */
 export function viewButton(view: PanelView, shown: boolean, pick: () => void): HTMLButtonElement {
   const button = element('button', 'icon-btn compact panel-view');
   button.type = 'button';
   button.setAttribute('aria-label', view.label);
   button.setAttribute('aria-pressed', String(shown));
-  setTooltip(button, view.label);
+  setUnavailable(button, view.unavailable ?? null, view.label);
   button.innerHTML = iconSvg(view.icon);
-  if (!shown) button.addEventListener('click', pick);
+  if (!shown && view.unavailable === undefined) button.addEventListener('click', pick);
   return button;
 }

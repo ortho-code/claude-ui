@@ -25,6 +25,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A button beside the view menu shows the view on show in a card beside the list: its query, how it groups and sorts or each of its sections, where it comes from, and your filter under it.
   It shows why a filter finds nothing in a view, such as `is:finished` on Unfinished.
 - The drawer the history and the Editor open in has a Full screen button in its head, which puts it over the whole window as a panel's full screen does, until you press it again, close the drawer, or go to another panel.
+- The Explorer can list All files: every file and folder of the checkouts it shows, a folder read when you open it, with what git ignores greyed.
+  A changed file wears its letter, and a folder holding one a dot.
 
 ### Changed
 
@@ -47,6 +49,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The window opens at once rather than after every session has been read, which took most of a minute with hundreds of sessions; the session list and the terminal area say "Reading sessions…" until the read lands.
 - A restart reads again only the sessions that changed since the last run, rather than all of them; the first start after an update may read them all again.
 - Reading every session, as the first start after an update may, takes less than half the memory it did.
+- A folder in the Explorer's tree reads in the colour of the files, no longer greyed; under All files, what git ignores is greyed.
 
 ### Fixed
 

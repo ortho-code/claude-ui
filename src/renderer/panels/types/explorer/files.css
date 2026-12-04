@@ -5,11 +5,6 @@
   color: var(--muted);
 }
 
-/* A folder row of the tree names what it holds rather than a change, so it reads quieter than the files under it. */
-.explorer-folder .card-title {
-  color: var(--muted);
-}
-
 /* A root's row heads its section, so it reads as one: the name in the weight a section's heading takes (card.css).
    The name takes its own width first, and is cut only once it is wider than the row. */
 .explorer-root .card-title {
@@ -86,6 +81,17 @@
   transform: translateY(-50%);
 }
 
+/* All files' dot at the end of a folder's row holding a changed file, in the tone of a change (tone.css), so a folded folder still shows where the work is. */
+.explorer-change-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+  vertical-align: middle;
+}
+
 .explorer-root-failed {
   color: var(--muted);
 }
@@ -96,8 +102,9 @@
   padding-left: 0;
 }
 
-/* A root or a file marked quiet, such as a root holding others' changes or a file the session only read, reads quieter than the rest. */
+/* A row marked quiet, such as a root holding others' changes, a file the session only read, or a file or folder git ignores, reads quieter than the rest; a folder otherwise reads as a file does, its chevron telling it apart. */
 .explorer-root.quiet .card-title,
+.explorer-folder.quiet .card-title,
 .explorer-file.quiet .card-title,
 .explorer-file.quiet .list-trail {
   color: var(--muted);

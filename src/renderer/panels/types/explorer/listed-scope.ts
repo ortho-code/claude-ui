@@ -9,6 +9,8 @@ export interface ListedScope {
   count(): number | null;
   /** What the note under the list says; empty for nothing. */
   note(): string;
+  /** Why the scope could not list what it lists, which marks the panel failed; null otherwise. */
+  failure(): string | null;
   /** Where the toolbar's jump goes, `reveal` bringing a root to the top of the list. */
   jumps(reveal: (root: string) => void): MenuItem[];
   /** What the row of the root at `path` calls it; undefined for no root there. */

@@ -30,6 +30,11 @@ describe('soundDiffPicks', () => {
     };
     expect(soundDiffPicks(value)).toEqual({ question: 'since', looks: { a: { question: 'uncommitted', scope: 'session', folds: { changed: { '/r\n': true } } } } });
   });
+
+  it('keeps All files, and the folders opened in it, as a scope of its own', () => {
+    const value = { question: 'since', scope: 'all', looks: { a: { question: 'since', scope: 'all', folds: { all: { '/r\nsrc': false } } } } };
+    expect(soundDiffPicks(value)).toEqual(value);
+  });
 });
 
 describe('the scope and the hiding of files only read', () => {
@@ -42,6 +47,7 @@ describe('the scope and the hiding of files only read', () => {
 
   it('are each switched without touching the questions, Changed and the files listed leaving their keys out', () => {
     expect(withScope(picks, '', 'changed')).toEqual({ question: 'unpushed', roots: { '/old': 'uncommitted' }, readHidden: true });
+    expect(withScope(picks, '', 'all')).toEqual({ question: 'unpushed', roots: { '/old': 'uncommitted' }, scope: 'all', readHidden: true });
     expect(withReadHidden(picks, '', false)).toEqual({ question: 'unpushed', roots: { '/old': 'uncommitted' }, scope: 'session' });
     expect(scopeOf({ question: 'since' })).toBe('changed');
   });

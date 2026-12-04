@@ -150,7 +150,8 @@ function viewSwitch(slot: PanelSlot, context: MountContext): { element: HTMLElem
   };
   const showViews = (offered: PanelView[]): void => {
     offeredNow = offered;
-    const shown = offered.find(({ id }) => id === pickedView())?.id ?? offered[0]?.id;
+    const open = offered.filter((view) => view.unavailable === undefined);
+    const shown = open.find(({ id }) => id === pickedView())?.id ?? open[0]?.id ?? offered[0]?.id;
     // An entry naming a view its list does not offer is said under the group, as an icon this build does not have is; only the list's views can tell.
     const named = entryView();
     const notes = named !== null && offered.length > 0 && !offered.some(({ id }) => id === named) ? [`view "${named}" on ${slot.key} is not one of the views its list offers (${offered.map(({ id }) => id).join(', ')}); its first is shown until another is picked.`] : [];

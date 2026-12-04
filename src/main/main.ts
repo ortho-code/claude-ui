@@ -24,6 +24,7 @@ import { registerGroupsIpc } from './sessions/groups';
 import { registerDiffIpc } from './diff/ipc';
 import { declareArtifactScheme, registerArtifactFrames } from './files/artifact-frames';
 import { registerFilesIpc } from './files/resolve';
+import { registerFolderIpc } from './files/folder-watch';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
@@ -131,6 +132,7 @@ registerTerminalIpc();
 registerPanelsIpc();
 registerDiffIpc();
 registerFilesIpc();
+registerFolderIpc();
 declareArtifactScheme();
 
 void app.whenReady().then(async () => {

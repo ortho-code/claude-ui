@@ -590,7 +590,7 @@ import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData,
 import type { FolderName } from './helpers/folders';
 import type { ArtifactFrame } from './editor/artifacts';
 import type { FileRef } from './editor/refs';
-import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, PathCheckout, SessionFileDiff, TouchedFile } from './diff/types';
+import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, FolderListing, PathCheckout, SessionFileDiff, TouchedFile } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { ViewChange, ViewDef } from './views/view';
 import type { LogLevel } from './helpers/log';
@@ -905,6 +905,12 @@ export interface ClaudeUiApi {
   pathCheckout(file: string): Promise<PathCheckout | null>;
   /** Every file session `session`'s file tools, its subagents' included, read or changed with a call that succeeded; none for a session with no transcript (src/main/sessions/touched.ts). */
   sessionTouched(session: string): Promise<TouchedFile[]>;
+  /** The entries directly in the folder `dir`, each marked ignored as its repository says, or all of them with `inIgnored`, for a folder inside one git ignores (src/main/files/folder.ts). */
+  listFolder(dir: string, inIgnored: boolean): Promise<FolderListing>;
+  /** Watch `dirs` for the panel `owner`, in place of what it asked before; none stops its watching (src/main/files/folder-watch.ts). */
+  watchFolders(owner: string, dirs: string[]): void;
+  /** Fires when a folder some panel watches changed, once it has stayed quiet a moment. */
+  onFolderChanged(callback: (dir: string) => void): void;
   /** The commits between the commit a summary named and `HEAD`, newest first. */
   diffCommits(dir: string, against: string): Promise<DiffCommit[]>;
   /** Every local and remote branch that is no symbolic ref, the one `dir` has out included, which the base of Since branched can be set to. */

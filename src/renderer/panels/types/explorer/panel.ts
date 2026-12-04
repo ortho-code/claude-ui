@@ -16,6 +16,7 @@ import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
 import { FileList, type FilesView, type Placed } from './files';
 import { ChangedScope } from './changed-scope';
+import { AllFiles, filesRoots } from './all-files';
 import type { ListedScope } from './listed-scope';
 import { joined, SessionScope } from './session-scope';
 import { openPath } from '../../open-path';
@@ -23,15 +24,16 @@ import { PathLine } from './path-line';
 import type { ExplorerRoot } from './roots';
 import { fits, LastDrawn, readRoots, type Drawn } from './reading';
 import { rootMenu } from './questions';
+import { READING } from './notes';
 import { Toolbar } from './toolbar';
 import { TurnEnds } from './turn-ends';
 import { pickBase } from './base-picker';
 import './panel.css';
 
 /**
- * The Explorer, as a flat list or a tree: under Changed the files that changed in the checkouts it shows, each checkout for one of three questions, the panel's or one it is set to on its own; under This session the files the session on show read or changed with claude's file tools (`SessionScope`).
- * A press on a file of Changed opens its diff in the Editor, a preview there unless it was a double click, with the list's order to step through; one of This session opens as a path the session names does (`openPath`); the row of the file the Editor shows is marked.
- * Each scope has a list of its own, so its folds stay as they were left when the other is shown.
+ * The Explorer, as a flat list or a tree: under Changed the files that changed in the checkouts it shows, each checkout for one of three questions, the panel's or one it is set to on its own; under This session the files the session on show read or changed with claude's file tools (`SessionScope`); under All files every file there, a folder at a time (`AllFiles`).
+ * A press on a file of Changed opens its diff in the Editor, a preview there unless it was a double click, with the list's order to step through; one of the other scopes opens as a path the session names does (`openPath`); the row of the file the Editor shows is marked.
+ * Each scope has a list of its own, so its folds stay as they were left while another is shown.
  *
  * WHEN IT READS, through the gate every panel that runs something goes through (`RunGate`): on first being shown, on Refresh, on a context change once it has read, shown or not, and when the session on show ends a turn, so the list catches up while you work beside it.
  * It reads through the window's one set of checkout reads (`checkoutReads`), and follows each checkout git answered for there, for that checkout's question: the checkout's working tree changing, or another reader's read of the same checkout and question, redraws it too, unasked.
@@ -43,9 +45,9 @@ const FOLDERS_OPTION: OptionDecl = { name: 'folders', kind: 'choice', values: ['
 
 export const EXPLORER_OPTIONS: OptionsDecl = { name: 'explorer', options: [CWD_OPTION, FOLDERS_OPTION], exactlyOne: [] };
 
-/** The list's two views, which the panel's header switches between and the app keeps per panel, as a list panel's are. */
-const VIEWS: PanelView[] = [
-  { id: 'flat', label: 'Flat list', icon: 'list' },
+/** The list's two views, which the panel's header switches between and the app keeps per panel, as a list panel's are; All files is always a tree, since a flat list of a tree read a folder at a time says nothing. */
+const viewsFor = (scope: ExplorerScope): PanelView[] => [
+  { id: 'flat', label: 'Flat list', icon: 'list', ...(scope === 'all' ? { unavailable: 'All files is always a tree.' } : {}) },
   { id: 'tree', label: 'File tree', icon: 'tree' },
 ];
 
@@ -61,7 +63,14 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       (file, keep) => void openPath(joined(file.root, file.path), keep),
       () => optionsOf(this.slot.entry).folders === 'combined',
     ),
+    // A row per folder whatever `folders` says: a chain of folders that each hold only the next is known only once each of them is read (decision 0310).
+    all: new FileList(
+      (file, keep) => void openPath(joined(file.root, file.path), keep),
+      () => false,
+    ),
   };
+  /** Every file of the roots, a folder at a time. */
+  private readonly all: AllFiles;
   /** What the session on show read and changed, as This session lists it. */
   private readonly session = new SessionScope();
   private readonly changed = new ChangedScope(
@@ -115,6 +124,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   ) {
     super();
     this.looks = new Looks(slot.key);
+    this.all = new AllFiles(slot.key, () => this.drawn('all'), () => !this.disposed && scopeOf(this.looks.picks) === 'all', this.changed.questions);
     this.toolbar = new Toolbar(
       () => this.looks.picks.question,
       () => this.toolbarSummary(),
@@ -135,10 +145,14 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     );
     for (const [scope, list] of Object.entries(this.lists) as [ExplorerScope, FileList][]) {
       this.wireList(list);
-      list.onFolds = (folds) => this.looks.keepFolds(scope, folds);
+      list.onFolds = (folds) => {
+        this.looks.keepFolds(scope, folds);
+        if (scope === 'all') void this.listOpened();
+      };
     }
-    this.el.append(this.toolbar.el, this.path.el, this.lists.changed.el, this.lists.session.el, this.note);
+    this.el.append(this.toolbar.el, this.path.el, this.lists.changed.el, this.lists.session.el, this.lists.all.el, this.note);
     this.lists.session.el.hidden = true;
+    this.lists.all.el.hidden = true;
     this.gate = new RunGate(
       // Each session has its own look, and This session lists its own files, so a switch of session is a change of context even where the folder stays the same.
       () => `${runKey(optionsOf(this.slot.entry).cwd, resolveContext(this.host.where()))}\n${this.host.where().tab?.id ?? ''}`,
@@ -147,8 +161,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.driver = new GateDriver(this.gate, { check: () => this.check(), runnable: () => this.runnable });
     this.stopWatchingSessions = host.watchSessions(() => this.sessionsMoved());
     this.stopWatchingEditor = store.watch(['editorTabs', 'tabs', 'activeTab'], () => this.editorMoved());
-    host.setViews(VIEWS);
-    this.say('Counting the changed files…');
+    this.say(READING.changed);
     this.followSession();
     void this.loadPicks();
     // Checked at once rather than on first show, so a panel behind another already wears `alert` on its rail.
@@ -159,6 +172,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.disposed = true;
     this.gate.stop();
     this.unfollow();
+    this.all.stop();
     this.stopWatchingSessions();
     this.stopWatchingEditor();
     this.turns.stop();
@@ -191,7 +205,20 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** What the scope on show lists. */
   private scope(): ListedScope {
-    return scopeOf(this.looks.picks) === 'session' ? this.session : this.changed;
+    return { changed: this.changed, session: this.session, all: this.all }[scopeOf(this.looks.picks)];
+  }
+
+  /** Under All files, list the folders a press opened, and draw them. */
+  private async listOpened(): Promise<void> {
+    if (scopeOf(this.looks.picks) !== 'all') return;
+    this.all.arrange(filesRoots(this.roots, this.dir), this.looks.folds('all'), this.reads);
+    await this.all.read(false);
+    this.drawn('all');
+  }
+
+  /** Draw the rows again once a read of `scope` lands, while that scope is still on show. */
+  private drawn(scope: ExplorerScope): void {
+    if (!this.disposed && scopeOf(this.looks.picks) === scope) this.drawRows();
   }
 
   /** The picks kept for this panel, once its data has been read; a list read before then with another scope, or other questions, is read again. */
@@ -236,9 +263,10 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     return true;
   }
 
-  /** Show the list of the scope picked, and only that one. */
+  /** Show the list of the scope picked, and only that one, and the views it can be shown in. */
   private showList(): void {
     for (const [scope, list] of Object.entries(this.lists)) list.el.hidden = scope !== scopeOf(this.looks.picks);
+    this.host.setViews(viewsFor(scopeOf(this.looks.picks)));
   }
 
   /** A checkout's own pick: `question` for the checkout at `root` alone, or the panel's again for null. */
@@ -335,6 +363,8 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     const picks = this.looks.picks;
     // A checkout asked another question stops hearing the old one's reads at once, rather than once its own come back.
     this.follow(picks, false);
+    // Folders are watched only while All files is on show.
+    if (scopeOf(picks) !== 'all') this.all.stop();
     const checked = await this.check();
     if (!checked || !this.gate.isLatest(number)) return;
     if (checked.problems.length || checked.dir === null) {
@@ -350,9 +380,13 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     // The folder's checkout as git last named it, so a checkout set on its own is asked its own question at once.
     const named = this.answered?.dir === checked.dir ? this.answered.root : checked.dir;
     const { roots, reads, firstRoot, first } = await readRoots(checked.dir, named, picks, () => this.rootsSession());
+    if (scopeOf(picks) === 'all') {
+      this.all.arrange(filesRoots(roots, firstRoot ?? checked.dir), this.looks.folds('all'), reads);
+      await this.all.read(true);
+    }
     const found = await touched;
     if (this.disposed || !this.gate.isLatest(number)) return;
-    // The kept picks came in while this read was under way, asking some root another question or listing the other scope: read again for them rather than draw answers to the old ones.
+    // The kept picks came in while this read was under way, asking some root another question or listing another scope: read again for them rather than draw answers to the old ones.
     if (scopeOf(this.looks.picks) !== scopeOf(picks) || roots.some((root) => questionOf(this.looks.picks, root.path) !== questionOf(picks, root.path))) {
       this.gate.refresh();
       return;
@@ -425,7 +459,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   }
 
   /** Forget the roots and reads drawn and stop following them, so nothing draws them again, and show only `words`, by default that the next read is under way, for when what the panel drew last may be another session's, or old. */
-  private blank(words = scopeOf(this.looks.picks) === 'session' ? 'Reading what this session did…' : 'Counting the changed files…'): void {
+  private blank(words = READING[scopeOf(this.looks.picks)]): void {
     this.unfollow();
     this.roots = [];
     this.reads = new Map();
@@ -440,8 +474,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private draw(failure: string | null): void {
     this.failure = failure;
     this.toolbar.draw();
-    const session = scopeOf(this.looks.picks) === 'session';
-    this.host.setStatus((session ? this.session.failure() : failure) ? 'fail' : null);
+    this.host.setStatus(this.scope().failure() ? 'fail' : null);
     this.host.setCount(this.scope().count());
     this.drawRows();
   }
@@ -449,13 +482,15 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   /** The rows of the scope on show, the one the Editor shows marked, and what the list says under them; This session's grouped under the roots Changed reads. */
   private drawRows(): void {
     if (scopeOf(this.looks.picks) === 'session') this.session.arrange(this.roots, this.looks.picks.readHidden === true);
+    if (scopeOf(this.looks.picks) === 'all') this.all.arrange(filesRoots(this.roots, this.dir), this.looks.folds('all'), this.reads);
     const scope = this.scope();
     this.list().draw(scope.sections(), this.view(), this.picked());
     this.say(scope.note());
   }
 
+  /** The view picked in the header, which keeps a pick of the flat list while All files shows the tree (`viewsFor`). */
   private view(): FilesView {
-    return this.host.view() === 'tree' ? 'tree' : 'flat';
+    return this.host.view() === 'tree' || scopeOf(this.looks.picks) === 'all' ? 'tree' : 'flat';
   }
 
   private say(words: string): void {

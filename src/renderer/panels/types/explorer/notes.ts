@@ -1,5 +1,12 @@
-import type { DiffQuestion, DiffSummary } from '../../../../shared/diff/types';
+import type { DiffQuestion, DiffSummary, ExplorerScope } from '../../../../shared/diff/types';
 import { QUESTION_NAMES } from './questions';
+
+/** What an empty list says while a read of its scope is under way. */
+export const READING: Record<ExplorerScope, string> = {
+  changed: 'Counting the changed files…',
+  session: 'Reading what this session did…',
+  all: 'Listing the files…',
+};
 
 /** What This session never lists, which the top of the scope's menu says, and the list's note while it lists nothing. */
 export const SHELL_WRITES = 'A change made through a shell command is not listed.';

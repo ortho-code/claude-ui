@@ -226,12 +226,20 @@ Each session has its own look in the panel: what it lists, the question in the m
 A switch to another session's tab shows that session's look, and a session you open again later, also after a restart, comes back as you left it.
 A session you have not looked at yet starts from the last picks you made, with each checkout folded or open as it starts; a checkout's own question from its ⋮ is the same beside every session.
 
-The menu at the start of the row over the list, **Changed ▾** or **This session ▾**, picks what it lists, and is kept for the session on show.
+The menu at the start of the row over the list, **Changed ▾**, **This session ▾** or **All files ▾**, picks what it lists, and is kept for the session on show.
 **This session** lists every file the session on show, its subagents included, read or changed with claude's file tools, inside the project or outside it: under each checkout, then under **Scratchpad**, the session's own scratchpad folder, then under each other folder by its path.
 A changed file shows `A` when the session created it, `M` when it was there already, and `D` once it is no longer on disk; a file only read shows no letter, greyed, with "read" at its end, and **Files only read** in that menu, ticked while they are listed, leaves them out or lists them again.
 The panel's count is the files the session changed.
 A press on a file opens it in the Editor as a file named in the history opens: a file of a checkout compared as that checkout already is, any other file with its changes since the session first changed it.
 A file changed through a shell command, such as one written by a script, is not listed, as the top of the menu says.
+
+**All files** lists every file and folder of the checkouts the panel shows, always as a tree, the flat list in its header unavailable meanwhile, each folder folded until you open it, and read only then, so a large tree costs only what you open.
+A file **Changed** lists shows its letter for the question picked over the list, or for the checkout's own question, which a checkout's row says, with its ⋮, as under **Changed**; a repository inside the first checkout is an ordinary folder here, its files lettered for its own question, and a folder with one under it shows a dot, also while folded; a deleted file has no row, so its folder shows only the dot.
+What git ignores, everything inside a folder it ignores, and `.git` show greyed.
+A link to a folder opens as a folder, its tooltip saying where it points.
+A folder holding more than 2,000 entries lists the first 2,000 and says how many more there are.
+The folders you have open are watched, so a file added, removed or renamed in one shows within a moment.
+A press on a file opens it in the Editor, as it does under **This session**.
 
 ## The Editor
 

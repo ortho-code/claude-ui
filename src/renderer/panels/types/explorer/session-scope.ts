@@ -96,7 +96,7 @@ export class SessionScope implements ListedScope {
 
   /** Any file it lists, a checkout's or one outside git. */
   placed(shown: FileRef | undefined): Placed | null {
-    const file = shown?.kind === 'checkout' ? joined(shown.root, shown.file.path) : shown?.kind === 'session' ? shown.path : null;
+    const file = filePathOf(shown);
     if (file === null) return null;
     const group = this.groups.find((each) => each.files.some((listed) => joined(each.path, listed.path) === file));
     return group ? { root: group.path, path: file.slice(group.path === '/' ? 1 : group.path.length + 1) } : null;
@@ -105,6 +105,11 @@ export class SessionScope implements ListedScope {
 
 /** A file's absolute path, from the folder of its group and its path there. */
 export const joined = (folder: string, path: string): string => (folder === '/' ? `/${path}` : `${folder}/${path}`);
+
+/** The absolute path of the file an Editor tab shows, a checkout's or one outside git; null for an artifact or no tab. */
+export function filePathOf(shown: FileRef | undefined): string | null {
+  return shown?.kind === 'checkout' ? joined(shown.root, shown.file.path) : shown?.kind === 'session' ? shown.path : null;
+}
 
 function listed(path: string, touched: TouchedFile): ListedFile {
   // A file only read stays one, gone or not: it is left out with the others only read, and its tooltip says it is gone.

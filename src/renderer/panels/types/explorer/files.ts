@@ -10,7 +10,7 @@ import './files.css';
 
 /**
  * The Explorer's list of files, a section per root, flat or as a tree, in the compact row a list panel of changed files draws (list.css), so the two read alike.
- * Each root is a row of its own, its name, then the marks its section gives it, what its row says at its end, such as a count, and its kebab, where it has one, its files under it inside an index line, as a custom group's sessions sit in the session list; a root is folded or open as its section says it starts until it is folded or opened by hand, and a folder open until then.
+ * Each root is a row of its own, its name, then the marks its section gives it, what its row says at its end, such as a count, and its kebab, where it has one, its files under it inside an index line, as a custom group's sessions sit in the session list; a root is folded or open as its section says it starts until it is folded or opened by hand, and a folder as its section says its folders start, open where it says nothing.
  * A row is kept by its root and path, so a press on one survives a read that changes only its counts.
  * A root or a folder of the tree folds as a list panel's row holding rows does: from its chevron, or a press anywhere on it; what is folded or opened by hand is kept by its path, and handed in and told back (`useFolds`, `onFolds`), so the panel keeps it where it likes.
  */
@@ -47,6 +47,22 @@ export interface ListSection {
   /** The button at its row's end; none for a root with nothing to pick. */
   kebab: HTMLButtonElement | null;
   files: readonly ListedFile[];
+  /** Folders the tree draws beyond those its files are in, such as one not read yet or an empty one. */
+  folders?: readonly ListedFolder[];
+  /** Its folders start folded, rather than open. */
+  foldersFolded?: boolean;
+}
+
+/** A folder the tree draws whether or not a file is listed in it. */
+export interface ListedFolder {
+  /** Its path from its root. */
+  path: string;
+  /** Its row reads quieter than the others'. */
+  quiet?: boolean;
+  /** What its row says at its end; the files under it counted where it says nothing of its own. */
+  trail?: Node[];
+  /** Its tooltip; its path where it has none. */
+  tooltip?: string;
 }
 
 /** A file of the list, by the root it is in and its path there. */
@@ -65,10 +81,11 @@ interface Row {
   fold: HTMLButtonElement;
 }
 
-/** A folder of the tree: the folders and files directly in it. */
+/** A folder of the tree: the folders and files directly in it, and what its section says of it, where it says anything. */
 interface Folder {
   folders: Map<string, Folder>;
   files: ListedFile[];
+  listed?: ListedFolder;
 }
 
 export class FileList {
@@ -124,7 +141,7 @@ export class FileList {
       placed.push(this.rootRow(root));
       if (this.rootFolded(root)) continue;
       const block = this.blocks.draw(root.path, () => element('div', 'members-rail explorer-members'));
-      placeChildren(block, view === 'flat' ? files.map((file) => this.fileRow(root.path, file, 0, true)) : this.treeRows(root.path, files));
+      placeChildren(block, view === 'flat' ? files.map((file) => this.fileRow(root.path, file, 0, true)) : this.treeRows(root));
       placed.push(block);
     }
     placeChildren(this.el, placed);
@@ -192,9 +209,9 @@ export class FileList {
     return this.folds[foldKey(root.path, '')] ?? root.folded;
   }
 
-  /** Whether the folder at `key` is folded: as folded or opened by hand, else open. */
-  private folderFolded(key: string): boolean {
-    return this.folds[key] ?? false;
+  /** Whether the folder at `key` in `root` is folded: as folded or opened by hand, else as the root's folders start. */
+  private folderFolded(root: ListSection, key: string): boolean {
+    return this.folds[key] ?? root.foldersFolded === true;
   }
 
   /** Fold `key` if it is open, else open it. */
@@ -222,16 +239,16 @@ export class FileList {
   }
 
   /** A root's tree: each folder before what it holds, then the files; with the folders option `combined`, a chain of folders that each hold only the next one on one row, as a file tree compacts them. */
-  private treeRows(rootPath: string, files: readonly ListedFile[]): HTMLElement[] {
+  private treeRows(root: ListSection): HTMLElement[] {
     const out: HTMLElement[] = [];
     const walk = (folder: Folder, path: string, depth: number): void => {
       for (const { full, label, inner } of foldersIn(folder, path, this.combined())) {
-        out.push(this.folderRow(rootPath, full, label, count(inner), depth));
-        if (!this.folderFolded(foldKey(rootPath, full))) walk(inner, full, depth + 1);
+        out.push(this.folderRow(root, full, label, inner, depth));
+        if (!this.folderFolded(root, foldKey(root.path, full))) walk(inner, full, depth + 1);
       }
-      for (const file of [...folder.files].sort((a, b) => a.path.localeCompare(b.path))) out.push(this.fileRow(rootPath, file, depth, false));
+      for (const file of [...folder.files].sort((a, b) => a.path.localeCompare(b.path))) out.push(this.fileRow(root.path, file, depth, false));
     };
-    walk(treeOf(files), '', 0);
+    walk(treeOf(root), '', 0);
     return out;
   }
 
@@ -266,18 +283,19 @@ export class FileList {
           walk(inner, full);
         }
       };
-      walk(treeOf(root.files), '');
+      walk(treeOf(root), '');
     }
     this.setFolds(folds);
   }
 
-  private folderRow(rootPath: string, path: string, label: string, files: number, depth: number): HTMLElement {
-    const row = this.foldingRow('explorer-folder', foldKey(rootPath, path), label, depth, false);
-    placeRow(row.card, rootPath, parentOf(path), path);
+  private folderRow(root: ListSection, path: string, label: string, folder: Folder, depth: number): HTMLElement {
+    const row = this.foldingRow('explorer-folder', foldKey(root.path, path), label, depth, root.foldersFolded === true);
+    placeRow(row.card, root.path, parentOf(path), path);
+    row.card.classList.toggle('quiet', folder.listed?.quiet === true);
     // In the isolated span a file's name sits in too, or the row's right-to-left cut moves a leading dot, `.claude`, to its end.
     row.title.replaceChildren(span('list-text', label));
-    row.title.title = path;
-    row.trail.textContent = String(files);
+    row.title.title = folder.listed?.tooltip ?? path;
+    row.trail.replaceChildren(...(folder.listed?.trail ?? [document.createTextNode(String(count(folder)))]));
     placeChildren(row.line, [row.fold, row.title, row.trail]);
     return row.card;
   }
@@ -353,20 +371,22 @@ function placeRow(card: HTMLElement, root: string, within: string, path: string 
 }
 
 /** A root's or folder's key among the folded ones: the root, then the path in it, empty for the root itself. */
-const foldKey = (root: string, path: string): string => `${root}\n${path}`;
+export const foldKey = (root: string, path: string): string => `${root}\n${path}`;
 
-/** The folders and files of `files`, as a tree by their paths. */
-function treeOf(files: readonly ListedFile[]): Folder {
+/** The folders and files of `section`, as a tree by their paths: the folders its files are in, and those it lists of its own. */
+function treeOf(section: ListSection): Folder {
   const root: Folder = { folders: new Map(), files: [] };
-  for (const file of files) {
+  const folderAt = (parts: readonly string[]): Folder => {
     let at = root;
-    for (const part of file.path.split('/').slice(0, -1)) {
+    for (const part of parts) {
       const next = at.folders.get(part) ?? { folders: new Map(), files: [] };
       at.folders.set(part, next);
       at = next;
     }
-    at.files.push(file);
-  }
+    return at;
+  };
+  for (const folder of section.folders ?? []) folderAt(folder.path.split('/')).listed = folder;
+  for (const file of section.files) folderAt(file.path.split('/').slice(0, -1)).files.push(file);
   return root;
 }
 

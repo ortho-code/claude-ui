@@ -42,6 +42,6 @@ export function explorerRoots(first: string | null, dir: string, session: Pick<S
 }
 
 /** A folder's own name, the last part of its path. */
-function folderName(path: string): string {
+export function folderName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1) || path;
 }

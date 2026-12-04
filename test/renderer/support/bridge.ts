@@ -10,7 +10,7 @@ import { fileChanges, saveRefusal, SETTING_KEYS, settingProblem, settingsView, t
 import { withText } from '../../../src/shared/helpers/text';
 import { soundDiffPicks } from '../../../src/shared/diff/picks';
 import { withKeptBase } from '../../../src/shared/diff/kept';
-import type { BaseLayers, KeptLayer } from '../../../src/shared/diff/types';
+import type { BaseLayers, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
 import type { ClaudeUiApi, GroupState } from '../../../src/shared/types';
 import { CONFIG_ROOT, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { posix } from './posix';
@@ -377,6 +377,14 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       answer(Object.hasOwn(fixture.sessionFiles, session) && Object.hasOwn(fixture.sessionFiles[session], path) ? fixture.sessionFiles[session][path] : { path, hunks: [], binary: false, mode: null, lines: null, start: 'unwritten' as const, gone: false, identical: false }),
     // What a session's file tools touched is the fixture's, read when asked, so a check can change it mid-run.
     sessionTouched: (session) => answer(fixture.touched[session] ?? []),
+    // A folder's entries are the fixture's, read when asked, so a check can change one mid-run; inside an ignored folder every entry is ignored, as main marks them without asking git.
+    listFolder: (dir, inIgnored) => {
+      const listing: FolderListing = Object.hasOwn(fixture.listings, dir) ? fixture.listings[dir] : { kind: 'failed', error: `ENOENT: no such file or directory, scandir '${dir}'` };
+      if (listing.kind !== 'listed' || !inIgnored) return answer(listing);
+      return answer({ ...listing, entries: listing.entries.map((entry) => ({ ...entry, ignored: true })) });
+    },
+    watchFolders: sent,
+    onFolderChanged: on('onFolderChanged'),
     // An artifact's frame is there for an artifact the session's listing records publishing, while its source is on disk, at an address that changes with the file's time, as main's (src/main/files/artifact-frames.ts).
     artifactFrame: (session, url) => {
       const artifact = fixture.sessions.find((each) => each.id === session)?.artifacts.find((each) => each.url === url);

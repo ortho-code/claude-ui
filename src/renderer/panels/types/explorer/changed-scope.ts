@@ -3,7 +3,7 @@ import { questionOf, setOnTheirOwn } from '../../../../shared/diff/picks';
 import type { FileRef } from '../../../../shared/editor/refs';
 import type { ChangesRead } from '../../checkout-reads';
 import type { MenuItem } from '../../../ui/menu';
-import { ChangedRows } from './changed-rows';
+import { ChangedRows, type RootQuestions } from './changed-rows';
 import type { ListSection, Placed } from './files';
 import type { ListedScope } from './listed-scope';
 import { changedNote } from './notes';
@@ -28,9 +28,9 @@ export interface ChangedRead {
 export class ChangedScope implements ListedScope {
   private readonly rows: ChangedRows;
 
-  /** `questions` is what `ChangedRows` asks of each root; `read` what the panel read last. */
+  /** `questions` is what a checkout's row asks of the panel, which All files' checkout rows ask too; `read` what the panel read last. */
   constructor(
-    questions: ConstructorParameters<typeof ChangedRows>[0],
+    readonly questions: RootQuestions,
     private readonly read: () => ChangedRead,
   ) {
     this.rows = new ChangedRows(questions);
@@ -51,6 +51,11 @@ export class ChangedScope implements ListedScope {
     const question: DiffQuestion = dir === null ? picks.question : questionOf(picks, dir);
     const mixed = setOnTheirOwn(picks, roots.map((root) => root.path)).length > 0;
     return changedNote({ failure, summary, question, mixed, nothing: this.listed() === 0 });
+  }
+
+  /** Git's refusal of the folder the panel looks in, where nothing inside it is a repository either. */
+  failure(): string | null {
+    return this.read().failure;
   }
 
   /** Each root, with how many files it lists, the main checkout the session changed nothing in muted, as a project heading's ungrouped sessions are. */

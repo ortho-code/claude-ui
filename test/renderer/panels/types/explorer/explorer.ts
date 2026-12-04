@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { DEFAULT_DIFF_PICKS, type DiffFile, type DiffPicks, type DiffQuestion, type DiffRow, type DiffSummary, type FileDiff, type SessionFileDiff, type SessionStart, type TouchedFile } from '../../../../../src/shared/diff/types';
+import { DEFAULT_DIFF_PICKS, type DiffFile, type DiffPicks, type DiffQuestion, type DiffRow, type DiffSummary, type FileDiff, type FolderEntry, type FolderListing, type SessionFileDiff, type SessionStart, type TouchedFile } from '../../../../../src/shared/diff/types';
 import type { LayoutReport, PanelData } from '../../../../../src/shared/panels';
 import type { EditorUi, Exchange, HistoryUi, SessionSummary } from '../../../../../src/shared/types';
 import { defaultUi } from '../../../../../src/shared/config/defaults';
@@ -55,7 +55,7 @@ export const picksData = (picks: Partial<DiffPicks>): PanelData => ({ sessions: 
 export async function bootDiff(
   app: App,
   diffs: Partial<Record<DiffQuestion, DiffSummary>>,
-  options: { data?: PanelData; editor?: Partial<EditorUi>; width?: string | null; editorOff?: boolean; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; historyUi?: Partial<HistoryUi>; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; together?: boolean; wsl?: boolean } = {},
+  options: { data?: PanelData; editor?: Partial<EditorUi>; width?: string | null; editorOff?: boolean; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; historyUi?: Partial<HistoryUi>; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; together?: boolean; wsl?: boolean; listings?: Record<string, FolderListing> } = {},
 ): Promise<void> {
   const also = options.also ? [options.also] : [];
   const shown = { ...here, ...options.as };
@@ -73,6 +73,7 @@ export async function bootDiff(
     sessionFiles: { [shown.id]: options.sessionFiles ?? {} },
     touched: { [shown.id]: options.touched ?? [], ...Object.fromEntries(also.map((each) => [each.id, options.alsoTouched ?? []])) },
     diskFiles: options.diskFiles ?? [],
+    listings: options.listings ?? {},
     bases: { candidates: {}, counts: {}, repoOf: {}, kept: {}, gone: [], ...options.bases },
     uiState: { ...defaultUi(), editor: { ...defaultUi().editor, ...options.editor }, history: { ...defaultUi().history, ...options.historyUi } },
     trees: { ...(options.tree ? { [PROJECT]: options.tree } : {}), ...Object.fromEntries(checkouts.flatMap(([root, checkout]) => (checkout.tree ? [[root, checkout.tree]] : []))) },
@@ -128,7 +129,7 @@ export const diffToggle = (page: Page, label: 'Hide whitespace' | 'Changes only'
 export const editorTabs = (page: Page): Locator => page.locator('.editor-view .panel-tabs .tab');
 
 export const panel = (page: Page): Locator => page.locator('.explorer-panel');
-/** The list of the scope on show; the other scope's waits hidden. */
+/** The list of the scope on show; the other scopes' wait hidden. */
 export const shownList = (page: Page): Locator => panel(page).locator('.explorer-files:not([hidden])');
 /** The rows under the roots: the folders and the files, each root's row left out. */
 export const rows = (page: Page): Locator => shownList(page).locator('.list-row:not(.explorer-root)');
@@ -140,9 +141,18 @@ export const menuRows = (page: Page): Locator => page.locator('.kebab-menu butto
 /** The button over the list naming what it lists, which opens the scope's menu. */
 export const scopeButton = (page: Page): Locator => panel(page).locator('.explorer-scope');
 /** Pick `label` from the scope's menu: a scope, or Files only read, which shows or leaves out the files This session only read. */
-export async function pickFromScope(page: Page, label: 'Changed' | 'This session' | 'Files only read'): Promise<void> {
+export async function pickFromScope(page: Page, label: 'Changed' | 'This session' | 'All files' | 'Files only read'): Promise<void> {
   await scopeButton(page).click();
   await menuRows(page).filter({ hasText: label }).click();
 }
+/** A folder's listing as main reads one: `entries` in the order given, each a file named as given or a folder named with a trailing `/`, `over` setting what a named entry has otherwise; `more` past those listed. */
+export function listing(names: string[], over: Record<string, Partial<FolderEntry>> = {}, more = 0): FolderListing {
+  const entries = names.map((name): FolderEntry => {
+    const own = name.replace(/\/$/, '');
+    return { name: own, folder: name.endsWith('/'), ignored: false, link: null, ...over[own] };
+  });
+  return { kind: 'listed', entries, more };
+}
+
 /** A file the session on show touched, changed in place and on disk unless a check says otherwise. */
 export const touched = (path: string, over: Partial<TouchedFile> = {}): TouchedFile => ({ path, wrote: 'edited', read: false, gone: false, ...over });

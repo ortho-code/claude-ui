@@ -13,14 +13,14 @@ import { setTooltip } from '../../../ui/tooltip';
 import './toolbar.css';
 
 /**
- * The Explorer's row over its list: what it lists, Changed or This session, as a menu that under This session also says whether the files only read are listed; under Changed which question the list answers, as a menu of the three, and what it is measured from.
+ * The Explorer's row over its list: what it lists, Changed, This session or All files, as a menu that under This session also says whether the files only read are listed; under Changed and All files which question the list answers, as a menu of the three, and what it is measured from.
  */
 
 /** The jump button's label and tooltip. */
 const JUMP = 'Jump to a checkout';
 
 /** The scopes' names. */
-const SCOPES: Record<ExplorerScope, string> = { changed: 'Changed', session: 'This session' };
+const SCOPES: Record<ExplorerScope, string> = { changed: 'Changed', session: 'This session', all: 'All files' };
 
 /** What the scope's menu is told and does: which scope is on show, and, under This session, whether the files only read are listed. */
 export interface ScopePicks {
@@ -32,7 +32,7 @@ export interface ScopePicks {
 
 export class Toolbar {
   readonly el = element('div', 'diff-toolbar');
-  /** What the list lists, as a menu of the two scopes, drawn as the question's is. */
+  /** What the list lists, as a menu of the scopes, drawn as the question's is. */
   private readonly scopeButton = element('button', 'explorer-scope');
   private readonly scopeLabel = element('span');
   private readonly button = element('button', 'diff-question');
@@ -87,9 +87,9 @@ export class Toolbar {
   draw(): void {
     const scope = this.scopes.current();
     this.scopeLabel.textContent = SCOPES[scope];
-    // The question and what it is measured from are Changed's.
-    this.button.hidden = scope !== 'changed';
-    this.base.hidden = scope !== 'changed';
+    // The question and what it is measured from are Changed's, which All files marks its files by too.
+    this.button.hidden = scope === 'session';
+    this.base.hidden = scope === 'session';
     const question = this.current();
     this.label.textContent = QUESTION_NAMES[question];
     const summary = this.summary();
@@ -108,7 +108,7 @@ export class Toolbar {
     drawCollapseAll(this.foldButton, this.folds.all(), this.folds.any() ? null : 'Nothing to collapse.');
   }
 
-  /** The two scopes, the one on show ticked; under This session, headed by what it lists and never lists, and then whether the files only read are listed, ticked while they are. */
+  /** The scopes, the one on show ticked; under This session, headed by what it lists and never lists, and then whether the files only read are listed, ticked while they are. */
   private scopeItems(): MenuItem[] {
     const current = this.scopes.current();
     const scopes = (Object.keys(SCOPES) as ExplorerScope[]).map((scope): MenuItem => ({ label: SCOPES[scope], checked: scope === current, onSelect: () => this.scopes.pick(scope) }));

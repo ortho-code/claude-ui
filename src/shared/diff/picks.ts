@@ -1,6 +1,8 @@
-import { DIFF_QUESTIONS, DIFF_VIEWS, type DiffPicks, type DiffQuestion, type DiffView, type ExplorerLook, type ExplorerScope } from './types';
+import { DIFF_QUESTIONS, DIFF_VIEWS, EXPLORER_SCOPES, type DiffPicks, type DiffQuestion, type DiffView, type ExplorerLook, type ExplorerScope } from './types';
 
 const isQuestion = (value: unknown): value is DiffQuestion => DIFF_QUESTIONS.includes(value as DiffQuestion);
+
+const isScope = (value: unknown): value is ExplorerScope => EXPLORER_SCOPES.includes(value as ExplorerScope);
 
 export const isDiffView = (value: unknown): value is DiffView => DIFF_VIEWS.includes(value as DiffView);
 
@@ -11,7 +13,7 @@ type Folds = NonNullable<ExplorerLook['folds']>;
 /** A look with each key that holds its default left out, as it is kept. */
 function lookOf(question: DiffQuestion, scope: ExplorerScope, readHidden: boolean, folds: Folds): ExplorerLook {
   const set = Object.entries(folds).filter(([, each]) => Object.keys(each).length > 0);
-  return { question, ...(scope === 'session' ? { scope } : {}), ...(readHidden ? { readHidden: true as const } : {}), ...(set.length ? { folds: Object.fromEntries(set) } : {}) };
+  return { question, ...(scope === 'changed' ? {} : { scope }), ...(readHidden ? { readHidden: true as const } : {}), ...(set.length ? { folds: Object.fromEntries(set) } : {}) };
 }
 
 /** Picks with each key that holds its default left out: `last` the last pick, whose folds are not kept. */
@@ -25,12 +27,12 @@ function soundLook(value: unknown): ExplorerLook | null {
   if (!isObject(value) || !isQuestion(value.question)) return null;
   const folds: Folds = {};
   if (isObject(value.folds)) {
-    for (const scope of ['changed', 'session'] as const) {
+    for (const scope of EXPLORER_SCOPES) {
       const kept = value.folds[scope];
       if (isObject(kept)) folds[scope] = Object.fromEntries(Object.entries(kept).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'));
     }
   }
-  return lookOf(value.question, value.scope === 'session' ? 'session' : 'changed', value.readHidden === true, folds);
+  return lookOf(value.question, isScope(value.scope) ? value.scope : 'changed', value.readHidden === true, folds);
 }
 
 /**
@@ -99,7 +101,7 @@ export function withRootQuestion(picks: DiffPicks, root: string, question: DiffQ
 export const withQuestion = (picks: DiffPicks, session: string, question: DiffQuestion): DiffPicks => changed(picks, session, (look) => ({ ...look, question }), true);
 
 /** The picks listing `scope` beside session `session`. */
-export const withScope = (picks: DiffPicks, session: string, scope: ExplorerScope): DiffPicks => changed(picks, session, (look) => ({ ...look, scope: scope === 'session' ? scope : undefined }), true);
+export const withScope = (picks: DiffPicks, session: string, scope: ExplorerScope): DiffPicks => changed(picks, session, (look) => ({ ...look, scope: scope === 'changed' ? undefined : scope }), true);
 
 /** The picks with the files the session only read left out of This session, or listed again, beside session `session`. */
 export const withReadHidden = (picks: DiffPicks, session: string, readHidden: boolean): DiffPicks => changed(picks, session, (look) => ({ ...look, readHidden: readHidden ? true : undefined }), true);
