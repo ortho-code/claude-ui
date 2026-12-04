@@ -52,7 +52,7 @@ const AFFECTS_ROW: Record<keyof SessionSummary, boolean> = {
   // Drawn as the PR mark, and a running session can link one.
   prs: true,
   // A link's source can go between listings, which dims its item.
-  goneSources: true,
+  goneFiles: true,
   // Not drawn, but the window asks GitHub for the PR each one becomes, so a new one has to reach the store.
   prCreates: true,
   // Not drawn either, and asked about the same way: GitHub says which PR each posted id belongs to.

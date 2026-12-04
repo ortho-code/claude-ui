@@ -147,6 +147,7 @@ for (const [section, name, onlyWhatDiffers] of [
   ['Needs you', 'settings-needs-you', false],
   ['Appearance', 'settings-appearance', false],
   ['Version control', 'settings-version-control', false],
+  ['Plugins', 'settings-plugins', false],
   ['Logs', 'settings-logs', false],
   ['General', 'settings-only-what-differs', true],
 ] as const) {

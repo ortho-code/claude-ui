@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
+import { configFolders } from '../config/config';
 import { log } from '../logs/log';
 import { linkKinds } from '../../shared/links/registry';
 import { checkPluginManifest } from '../../shared/plugins/manifest';
@@ -19,33 +20,34 @@ export function takenKindIds(): Set<string> {
 }
 
 /**
- * The plugins in `dir` that add links, read synchronously, since main's start-up registers their kinds before anything reads a query.
- * A plugin whose manifest is wrong, or that adds no links, is left out, and the log says why; each one read takes its kinds' ids from those the next may use.
+ * The plugins that add links in each of `dirs`, the app's own folder first and then the person's, each folder in name order.
+ * A plugin whose manifest is wrong, that adds no links, that is named as one read before it, or that names a kind of link another has taken, is left out whole, and the log says why; each one read takes its name and its kinds' ids from those the next may use, so a plugin of a person's own never takes one of a plugin the app ships that reads, switched off or not.
  */
-export function loadPlugins(dir: string, taken: ReadonlySet<string>): LoadedPlugin[] {
-  let names: string[];
-  try {
-    names = readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-  } catch (error) {
-    log('error', 'plugin', `could not list the plugins in ${dir}: ${(error as Error).message}`);
-    return [];
-  }
+export async function loadPlugins(dirs: readonly string[], taken: ReadonlySet<string>): Promise<LoadedPlugin[]> {
   const ids = new Set(taken);
+  const names = new Set<string>();
   const loaded: LoadedPlugin[] = [];
-  for (const name of names) {
-    const plugin = loadPlugin(name, path.join(dir, name), ids);
-    if (!plugin) continue;
-    for (const kind of plugin.manifest.links.kinds) ids.add(kind.id);
-    loaded.push(plugin);
+  for (const dir of dirs) {
+    for (const folder of await configFolders(dir)) {
+      if (names.has(folder.name)) {
+        log('warn', 'plugin', `${folder.dir} is not read: a plugin named ${folder.name} is read already, and a plugin is switched and kept by its name`);
+        continue;
+      }
+      const plugin = await loadPlugin(folder.name, folder.dir, ids);
+      if (!plugin) continue;
+      names.add(plugin.name);
+      for (const kind of plugin.manifest.links.kinds) ids.add(kind.id);
+      loaded.push(plugin);
+    }
   }
   return loaded;
 }
 
-function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>): LoadedPlugin | null {
+async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>): Promise<LoadedPlugin | null> {
   let text: string;
   let json: unknown;
   try {
-    text = readFileSync(path.join(dir, 'plugin.json'), 'utf8');
+    text = await fs.readFile(path.join(dir, 'plugin.json'), 'utf8');
     json = JSON.parse(text);
   } catch (error) {
     log('warn', 'plugin', `plugins/${name}/plugin.json could not be read: ${(error as Error).message}`);
@@ -58,7 +60,7 @@ function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>): Load
   if (!manifest?.links) return null;
   let script: Buffer;
   try {
-    script = readFileSync(path.join(dir, manifest.links.run));
+    script = await fs.readFile(path.join(dir, manifest.links.run));
   } catch (error) {
     log('warn', 'plugin', `plugins/${name}/plugin.json: links.run ${manifest.links.run} could not be read: ${(error as Error).message}`);
     return null;

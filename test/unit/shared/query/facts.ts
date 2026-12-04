@@ -27,7 +27,7 @@ export const only =
 export function facts({ github: given = {}, plugins = [], ...over }: Partial<QueryFacts> & { github?: Partial<GithubFacts>; plugins?: readonly PluginLinks[] } = {}): QueryFacts {
   const github: GithubFacts = { role: () => null, states: () => new Set(), title: () => undefined, ...given };
   const links = new WeakMap<SessionSummary, readonly Link[]>();
-  const { byKind } = indexPluginLinks(plugins).index;
+  const { byKind } = indexPluginLinks(plugins);
   const pluginLinks = (session: SessionSummary): Link[] => [...byKind.values()].flatMap((sessions) => sessions.get(session.id) ?? []);
   return {
     now: NOW,

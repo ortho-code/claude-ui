@@ -16,8 +16,8 @@ export function editorPageOf(reports: readonly PluginLinks[], session: string, u
   return undefined;
 }
 
-/** The files the links of session `session` open in the Editor from, each once. */
-export function editorSourcesOf(reports: readonly PluginLinks[], session: string): string[] {
-  const sources = reports.flatMap((report) => (report.sessions[session] ?? []).flatMap((link) => ('url' in link.opens && link.opens.editor ? [link.opens.editor.source] : [])));
-  return [...new Set(sources)];
+/** The files the links of session `session` open, or show their page from in the Editor, each once. */
+export function linkFilesOf(reports: readonly PluginLinks[], session: string): string[] {
+  const files = reports.flatMap((report) => (report.sessions[session] ?? []).flatMap(({ opens }) => ('file' in opens ? [opens.file] : opens.editor ? [opens.editor.source] : [])));
+  return [...new Set(files)];
 }

@@ -119,8 +119,8 @@ export interface SessionSummary {
    * A link says the session worked on the PR, not who opened it.
    */
   prs: SessionPr[];
-  /** The files the session's links open in the Editor from (a link's `opens.editor.source`) that were no longer files on disk when the list was last read; empty when none. */
-  goneSources: string[];
+  /** The files the session's links open, or show their page from in the Editor, that were no longer files on disk when the list was last read; empty when none. */
+  goneFiles: string[];
   /**
    * The PRs the session created, by a `gh pr create` naming the repository and the branch, with or without `--web`, each once, the latest command for it kept; empty when none.
    * The command's output cannot be relied on to name the PR, so the window asks GitHub for the one made from that branch after it ran and links it as the app's own.
@@ -507,6 +507,8 @@ export interface Settings {
   views: Record<string, ViewChange>;
   /** How many approvals a PR needs before it counts as approved, by repository as `owner/name`; a repository not named counts as approved when GitHub says so (shared/sessions/prs.ts). */
   approvals: Record<string, number>;
+  /** What you change of the plugins, the app's and your own, by the plugin's name, such as `"enabled": false` (shared/plugins/settings.ts). */
+  plugins: PluginChanges;
   /** What a menu does with an item that cannot be taken now: leaves it out, or shows it dimmed with why on its hover. */
   unavailableItems: UnavailableItems;
 }
@@ -580,6 +582,7 @@ import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, Di
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { ViewChange, ViewDef } from './views/view';
 import type { PluginLinks } from './plugins/stored-link';
+import type { PluginChanges } from './plugins/settings';
 import type { LogLevel } from './helpers/log';
 import type { Look } from './status/looks';
 import type { LeaveButton, RunningAtLaunch, SettingsChange, SettingsSaved, SettingsView, SetAsideNews, SetAsideRunning, UnavailableItems, UndoRunning } from './config/settings';

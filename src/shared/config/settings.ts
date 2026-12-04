@@ -5,6 +5,7 @@ import { coreFields } from '../query/fields';
 import { NO_NEEDS_YOU_TYPES, withChanges, type NeedsYouChange, type NeedsYouRegistry } from '../status/needs-you';
 import { changedViewFields, viewsWithChanges, withYourViews, type ViewChange, type ViewDef, type ViewFile } from '../views/view';
 import { approvalsProblem } from '../sessions/prs';
+import { pluginsProblem, type PluginChanges } from '../plugins/settings';
 import { presetsProblem } from '../status/set-aside';
 import { timeOfDay } from '../helpers/time';
 import type { ReadStatus } from '../panels';
@@ -25,7 +26,7 @@ const BY_ID_KEYS = ['needsYou', 'views'] as const satisfies readonly SettingKey[
 export type ByIdKey = (typeof BY_ID_KEYS)[number];
 const isByIdKey = (key: SettingKey): key is ByIdKey => (BY_ID_KEYS as readonly SettingKey[]).includes(key);
 
-export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'prStatus', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'needsYou', 'views', 'approvals'];
+export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'prStatus', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'needsYou', 'views', 'approvals', 'plugins'];
 
 /**
  * The choices for the sessions that were running when the app closed (`Settings.runningSessionsAtLaunch`), in the order Settings offers them: start them again, or bring their tabs back cold.
@@ -167,6 +168,11 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
     const why = approvalsProblem(value);
     return why === null ? { ok: true, value: { ...(value as Record<string, number>) } } : { ok: false, why };
   },
+  // Only its shape: a name no plugin has is said in the log by the plugins' read, since which plugins there are is the folders'.
+  plugins: (value) => {
+    const why = pluginsProblem(value);
+    return why === null ? { ok: true, value: structuredClone(value as PluginChanges) } : { ok: false, why };
+  },
 };
 
 /** `value` as the one language tag it spells, in its usual case (`"en-gb"` reads as `"en-GB"`), `""` for the system's language, or null for anything else, such as the `C` a machine's `LANG` may hold. */
@@ -283,6 +289,7 @@ export function settingsView(
     needsYou: viewOf('needsYou'),
     views: viewOf('views'),
     approvals: viewOf('approvals'),
+    plugins: viewOf('plugins'),
     unavailableItems: viewOf('unavailableItems'),
     read,
     notes,
@@ -309,7 +316,7 @@ function changedFields(changes: Readonly<Record<string, object>>, shipped: (id: 
 
 /** The settings in force, as a session is started with them. */
 export function settingsInForce(view: SettingsView): Settings {
-  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, prStatus: view.prStatus.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, setAsideRunning: view.setAsideRunning.value, setAsideNews: view.setAsideNews.value, setAside: view.setAside.value, setAsideTime: view.setAsideTime.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, approvals: view.approvals.value, unavailableItems: view.unavailableItems.value };
+  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, prStatus: view.prStatus.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, setAsideRunning: view.setAsideRunning.value, setAsideNews: view.setAsideNews.value, setAside: view.setAside.value, setAsideTime: view.setAsideTime.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, approvals: view.approvals.value, plugins: view.plugins.value, unavailableItems: view.unavailableItems.value };
 }
 
 /**

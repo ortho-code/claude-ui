@@ -2,7 +2,7 @@ import { ipcMain, type BrowserWindow } from 'electron';
 import { promises as fs, constants, mkdirSync, watch, type FSWatcher } from 'node:fs';
 import { homedir } from 'node:os';
 import * as path from 'node:path';
-import { configRoot, layoutsDir, scriptsDir, typesDir, viewsDir, defaultLayoutFile, defaultLocalLayoutFile } from '../paths';
+import { configRoot, layoutsDir, pluginsDir, scriptsDir, typesDir, viewsDir, defaultLayoutFile, defaultLocalLayoutFile } from '../paths';
 import type { LayoutReport, PathBase, PathCheck, PathKind, TypeReport } from '../../shared/panels';
 import { pathProblem, resolvePathIn, type Found } from '../../shared/helpers/path-check';
 import { ownWrites } from './app-files';
@@ -58,10 +58,10 @@ export async function checkPath(value: string, base: PathBase, must: PathKind): 
 export const MANIFEST_FILE = 'panel.json';
 
 /**
- * The folders under `panel-types/`, by name: a folder, or a link to one, since a type shared as a git checkout may well be linked in.
- * A dot-folder is skipped, so `panel-types/` can itself be a checkout without its `.git` reading as a type.
+ * The folders under one of the config folder's folders of things a person adds, `panel-types/` or `plugins/`, by name, in name order: a folder, or a link to one, since one shared as a git checkout may well be linked in.
+ * A dot-folder is skipped, so the folder can itself be a checkout without its `.git` reading as one of them.
  */
-async function typeFolders(root: string): Promise<{ name: string; dir: string }[]> {
+export async function configFolders(root: string): Promise<{ name: string; dir: string }[]> {
   let names: string[];
   try {
     names = await fs.readdir(root);
@@ -88,7 +88,7 @@ async function typeFolders(root: string): Promise<{ name: string; dir: string }[
  * Exported for the tests.
  */
 export async function readTypes(root = typesDir): Promise<TypeReport[]> {
-  const folders = await typeFolders(root);
+  const folders = await configFolders(root);
   return Promise.all(folders.map(async ({ name, dir }) => ({ name, dir, ...(await readJsoncFile(path.join(dir, MANIFEST_FILE))) })));
 }
 
@@ -157,13 +157,13 @@ export function onConfigChange(listener: ConfigChangeListener): void {
 /**
  * Create the folder, answer reads, and push a fresh report whenever anything in it changes.
  *
- * Directories are watched one by one rather than the folder recursively (recursive watch is unreliable on Linux/WSL, as watcher.ts found): the folder itself, `layouts/` for the file, `scripts/` so a script appearing or gaining its executable bit (an attribute change, MEASURED to reach a directory watch) clears its panel's error without a restart, `panel-types/` with each type's own folder, for its manifest and the script it runs, and `views/` for the views of yours, which the settings' read takes in — the report that follows is what tells every panel to check again.
- * Any event on the folder itself re-opens the ones below it, and any event on `panel-types/` re-opens the type folders, because a directory that was deleted and recreated leaves its old watcher pointing at nothing and a folder added there has none yet.
+ * Directories are watched one by one rather than the folder recursively (recursive watch is unreliable on Linux/WSL, as watcher.ts found): the folder itself, `layouts/` for the file, `scripts/` so a script appearing or gaining its executable bit (an attribute change, MEASURED to reach a directory watch) clears its panel's error without a restart, `panel-types/` with each type's own folder, for its manifest and the script it runs, `plugins/` with each plugin's own folder alike, and `views/` for the views of yours, which the settings' read takes in — the report that follows is what tells every panel to check again.
+ * Any event on the folder itself re-opens the ones below it, and any event on `panel-types/` or `plugins/` re-opens the folders in it, because a directory that was deleted and recreated leaves its old watcher pointing at nothing and a folder added there has none yet.
  * Events are gathered over the debounce with the paths they name, and when every one was the app's own write to one of its files, as it left it, nothing is pushed (`ownWrites`): the window already has what the app wrote, and a push would have every panel check again for nothing.
  * Answers a way to stop watching, for the tests.
  */
 export function registerConfig(getWindow: () => BrowserWindow | null): () => void {
-  for (const dir of [configRoot, layoutsDir, scriptsDir, typesDir, viewsDir]) mkdirSync(dir, { recursive: true });
+  for (const dir of [configRoot, layoutsDir, scriptsDir, typesDir, pluginsDir, viewsDir]) mkdirSync(dir, { recursive: true });
 
   ipcMain.handle('config:getLayout', () => readAndNoteLayout());
   ipcMain.handle('config:checkPath', (_event, value: string, base: PathBase, must: PathKind) => checkPath(value, base, must));
@@ -210,23 +210,28 @@ export function registerConfig(getWindow: () => BrowserWindow | null): () => voi
       if (failure) log('warn', 'watch', `cannot watch ${dir}: ${failure}`);
     }
   };
-  // The type folders there are now, each watched; one that has gone loses its watcher.
-  const watchTypeFolders = (): void => {
-    void typeFolders(typesDir).then((folders) => {
+  // The folders in `root` there are now, each watched; one that has gone loses its watcher.
+  const watchFoldersIn = (root: string): void => {
+    void configFolders(root).then((folders) => {
       const present = new Set(folders.map(({ dir }) => dir));
-      for (const dir of [...watchers.keys()]) if (dir.startsWith(`${typesDir}${path.sep}`) && !present.has(dir)) unwatch(dir);
+      for (const dir of [...watchers.keys()]) if (dir.startsWith(`${root}${path.sep}`) && !present.has(dir)) unwatch(dir);
       for (const dir of present) watchDir(dir, notify);
     });
+  };
+  // `root` and each folder in it, which a new folder there joins.
+  const watchWithFolders = (root: string): void => {
+    watchDir(root, (file) => {
+      watchFoldersIn(root);
+      notify(file);
+    });
+    watchFoldersIn(root);
   };
   const watchBelow = (): void => {
     watchDir(layoutsDir, notify);
     watchDir(scriptsDir, notify);
     watchDir(viewsDir, notify);
-    watchDir(typesDir, (file) => {
-      watchTypeFolders();
-      notify(file);
-    });
-    watchTypeFolders();
+    watchWithFolders(typesDir);
+    watchWithFolders(pluginsDir);
   };
   watchDir(configRoot, (file) => {
     watchBelow();

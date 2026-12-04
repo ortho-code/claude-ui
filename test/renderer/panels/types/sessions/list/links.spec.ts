@@ -13,7 +13,7 @@ const openFailing: PrStatus = { state: 'open', role: 'own', draft: false, review
 
 const mockup = artifact('mockup', 'Panel Mockup', 2);
 const early = artifact('early', 'Early Page', null);
-const both = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Touched both', prs: [pr('acme/app', 7), pr('other/lib', 12)], goneSources: [early.source] });
+const both = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Touched both', prs: [pr('acme/app', 7), pr('other/lib', 12)], goneFiles: [early.source] });
 const prOnly = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Touched a PR', prs: [pr('acme/app', 3)] });
 const artifactOnly = session({ id: '00000000-0000-4000-8000-0000000000c3', title: 'Touched an artifact' });
 const none = session({ id: '00000000-0000-4000-8000-0000000000c4', title: 'Touched nothing' });

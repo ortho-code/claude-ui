@@ -3,6 +3,7 @@ import type { SessionSummary } from '../../../../shared/types';
 import { linkReadings, type LinkReading, type ReadingView } from '../../../links/reading';
 import { store } from '../../../state/app';
 import { openInEditor } from '../../../state/editor-tabs';
+import { openPath } from '../../open-path';
 import { openMenu, type MenuItem } from '../../../ui/menu';
 import { outsideIcon } from '../../../ui/svg';
 import { setTooltip } from '../../../ui/tooltip';
@@ -24,30 +25,38 @@ export interface LinkMark {
 /** A session's links of one kind, as the store says of them now, each with what a list says of it where `drawn`. */
 const linksOf = (reading: LinkReading, session: SessionSummary, view: ReadingView = store.get(), drawn = true): Link[] => reading.read(session, view, drawn);
 
-/** Open a link where it opens: in the Editor, among the files of the tab on show and kept rather than a preview, since a press in a menu is a choice; or its page in the browser. */
-function openLink(link: Link): void {
-  if (link.opens.editor) openInEditor(link.opens.editor, true);
-  else window.claudeUi.openExternal(link.opens.url);
+/** Open a link of session `session` where it opens: in the Editor, among the files of the tab on show and kept rather than a preview, since a press in a menu is a choice, a file as any path named is opened, for the link's own session and at its line where the link gives one; or its page in the browser. */
+function openLink(link: Link, session: string): void {
+  const { opens } = link;
+  if ('file' in opens) void openPath(opens.file, true, opens.line === null ? null : { line: opens.line }, session);
+  else if (opens.editor) openInEditor(opens.editor, true);
+  else window.claudeUi.openExternal(opens.url);
 }
 
+/** The page a link opens in the Editor, which its item also offers to open in the browser; null for any other link. */
+const pageInEditor = (link: Link): string | null => ('url' in link.opens && link.opens.editor ? link.opens.url : null);
+
 /** A kind's links as a list names them: each by its label, with what its kind says of it under it and its dot, quieter where it says so, and a link that opens in the Editor with the browser at its end. */
-function itemsOf(reading: LinkReading, links: readonly Link[], view: ReadingView = store.get()): MenuItem[] {
+function itemsOf(reading: LinkReading, session: SessionSummary, links: readonly Link[], view: ReadingView = store.get()): MenuItem[] {
   const { drawing } = reading;
-  return links.map((link) => ({
-    label: link.label,
-    ...(link.details.length > 0 ? { detail: link.details.join(' · ') } : {}),
-    ...(drawing.dot ? { dot: drawing.dot(link, view) } : {}),
-    ...(link.muted ? { muted: true } : {}),
-    onSelect: () => openLink(link),
-    ...(link.opens.editor ? { trail: { icon: outsideIcon(14), label: 'Open in browser', onSelect: () => window.claudeUi.openExternal(link.opens.url) } } : {}),
-  }));
+  return links.map((link) => {
+    const page = pageInEditor(link);
+    return {
+      label: link.label,
+      ...(link.details.length > 0 ? { detail: link.details.join(' · ') } : {}),
+      ...(drawing.dot ? { dot: drawing.dot(link, view) } : {}),
+      ...(link.muted ? { muted: true } : {}),
+      onSelect: () => openLink(link, session.id),
+      ...(page === null ? {} : { trail: { icon: outsideIcon(14), label: 'Open in browser', onSelect: () => window.claudeUi.openExternal(page) } }),
+    };
+  });
 }
 
 /** An item of the session's menu per kind it has links of, "PRs (2)", listing them, in the order the kinds were given. */
 export function linkMenuItems(session: SessionSummary): MenuItem[] {
   return linkReadings().flatMap((reading) => {
     const links = linksOf(reading, session);
-    return links.length === 0 ? [] : [{ label: `${reading.drawing.menu} (${links.length})`, submenu: itemsOf(reading, links) }];
+    return links.length === 0 ? [] : [{ label: `${reading.drawing.menu} (${links.length})`, submenu: itemsOf(reading, session, links) }];
   });
 }
 
@@ -58,7 +67,7 @@ export function linkMarks(sessionOf: () => SessionSummary | null): LinkMark[] {
       const session = sessionOf();
       const links = session === null ? [] : linksOf(reading, session);
       // The mark can briefly outlive its links (a listing between draws); nothing to list then.
-      if (links.length > 0) openMenu(anchor, itemsOf(reading, links));
+      if (session !== null && links.length > 0) openMenu(anchor, itemsOf(reading, session, links));
     });
     return { reading, badge, count, inked: [] };
   });

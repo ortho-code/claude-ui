@@ -6,7 +6,7 @@ import { openSettings } from '../support/settings';
 
 // Settings in sections (decided 2026-11-08): a list of sections on the left, the one on show beside it, one Save for them all.
 const file = (json: unknown): SettingsFileRead => settingsFileWith('settings.json', json);
-const SECTIONS = ['General', 'Sessions', 'Needs you', 'Appearance', 'Version control', 'Logs'];
+const SECTIONS = ['General', 'Sessions', 'Needs you', 'Appearance', 'Version control', 'Plugins', 'Logs'];
 
 test('each section shows its own settings and hides the others, and the arrow keys move along the list', async ({ app, page }) => {
   await app.boot();

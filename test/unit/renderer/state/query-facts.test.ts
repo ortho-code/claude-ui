@@ -82,7 +82,7 @@ describe('queryFacts', () => {
   it("reads a session's links through each kind's reading, and GitHub's facts of a PR from main's answer", () => {
     const pr = { repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' };
     const linked = session({ id: 'linked', prs: [pr] });
-    const { index } = indexPluginLinks([artifactsReport({ linked: [{ url: 'https://claude.ai/artifact/x', title: 'X', seq: 1, source: '/pad/x.html', at: '' }] })]);
+    const index = indexPluginLinks([artifactsReport({ linked: [{ url: 'https://claude.ai/artifact/x', title: 'X', seq: 1, source: '/pad/x.html', at: '' }] })]);
     const facts = queryFacts(view({ pluginLinks: index, prStatus: { statuses: { 'acme/app#1': { state: 'merged', role: 'reviewing' } }, problem: null }, prNames: new Map([['acme/app#1', { title: 'Tick per host' }]]) }));
     expect(facts.links(linked).map(({ kind, key, state }) => ({ kind, key, state }))).toEqual([
       { kind: 'pr', key: 'acme/app#1', state: { settled: true } },

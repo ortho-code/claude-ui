@@ -189,7 +189,7 @@ export function session(overrides: Partial<SessionSummary> = {}): SessionSummary
     siblingIds: [],
     supersededCopies: [],
     prs: [],
-    goneSources: [],
+    goneFiles: [],
     prCreates: [],
     postedNodes: [],
     postedNumbers: [],

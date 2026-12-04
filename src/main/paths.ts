@@ -79,6 +79,12 @@ export const scriptsDir = path.join(configRoot, 'scripts');
  */
 export const typesDir = path.join(configRoot, PANEL_TYPES_FOLDER);
 
+/**
+ * Plugins of a person's own, a folder each: its `plugin.json` and the script it names.
+ * The folder's name is the plugin's, which `plugins` in the settings switches it by.
+ */
+export const pluginsDir = path.join(configRoot, 'plugins');
+
 /** Views of a person's own, a JSONC file each, read beside the settings and added after the views the app ships. */
 export const viewsDir = path.join(configRoot, 'views');
 

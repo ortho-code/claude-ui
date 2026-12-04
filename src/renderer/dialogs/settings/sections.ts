@@ -44,7 +44,7 @@ const UNAVAILABLE_ITEMS_LABELS: Record<UnavailableItems, string> = {
   dim: 'Show them dimmed',
 };
 
-type SectionId = 'general' | 'sessions' | 'needs-you' | 'appearance' | 'version-control' | 'logs';
+type SectionId = 'general' | 'sessions' | 'needs-you' | 'appearance' | 'version-control' | 'plugins' | 'logs';
 
 /** Each setting's words. */
 const SETTING_LABELS: Record<SettingKey, string> = {
@@ -64,6 +64,7 @@ const SETTING_LABELS: Record<SettingKey, string> = {
   needsYou: 'What can mark a session',
   views: 'Views',
   approvals: 'Approvals',
+  plugins: 'Plugins switched off',
   unavailableItems: 'Menu items that cannot be done now',
 };
 
@@ -226,6 +227,19 @@ export const SECTIONS: Section[] = [
           <div id="settings-approvals-problems"></div>
           <div id="settings-approvals-default" class="settings-default" hidden></div>
         </div>
+      </div>`,
+  },
+  {
+    id: 'plugins',
+    label: 'Plugins',
+    keys: ['plugins'],
+    body: `
+      <div class="dialog-group" data-setting="plugins">
+        <span class="dialog-label">${SETTING_LABELS.plugins}</span>
+        <p class="dialog-detail">A plugin adds kinds of link to the sessions, such as the artifacts they published: the ones the app ships, and yours, a folder each in <code>plugins/</code> in the config folder. One is switched off by its name in <code>plugins</code> in settings.json, set there by hand, such as <code>"artifacts": { "enabled": false }</code>; its marks go, and come back with its links when it is switched on again.</p>
+        ${OPEN_CONFIG}
+        <div id="settings-plugins-problems"></div>
+        <div id="settings-plugins-default" class="settings-default" hidden></div>
       </div>`,
   },
   {

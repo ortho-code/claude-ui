@@ -1,9 +1,10 @@
 import type { KindManifest } from '../../../../../../src/shared/plugins/contract';
 import type { PluginLinks, StoredLink } from '../../../../../../src/shared/plugins/stored-link';
-import { session } from '../../../../support/fixture';
+import { HOME, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { row } from '../../../../support/window';
 import { artifactsReport } from '../../../../../plugins';
+import { editor, editorTabs, fileDiff, sessionFile } from '../../explorer/explorer';
 
 // A plugin's kind of link is drawn as the app's own are (docs/architecture/sessions.md § Links): a mark counting a session's links, a list of them from the mark and the session's options, a pill under Links, and `has:`; its kinds come and go with what main tells of the plugins.
 const todo: KindManifest = { id: 'todo', icon: 'check', one: 'todo item', many: 'todo items', how: 'named in your todo list', menu: 'Todo items', has: 'is named by a todo item', pill: { words: 'Todo', tooltip: 'Show only sessions a todo item names' }, inTooltip: false, settles: null };
@@ -33,6 +34,29 @@ test("the mark lists a plugin's links with what it says of each, quieter where i
   await expect(page.locator(menuLabels).nth(1)).toHaveClass(/muted/);
   await page.locator('.kebab-menu button', { hasText: 'Review the plugin contract' }).click();
   expect(await app.calls('openExternal')).toEqual([['https://todo.example/review']]);
+});
+
+/** A file outside any checkout, longer than the Editor shows at once, and a link of the todo plugin opening it at its line 150, out of sight until the Editor scrolls to it. */
+const TODO_FILE = `${HOME}/notes/TODO.md`;
+const todoFile = sessionFile(fileDiff(TODO_FILE, [], Array.from({ length: 200 }, (_, at) => `line ${at + 1}`)), 'unwritten');
+const fileItem = item('file', 'Write the plugin docs', { opens: { file: TODO_FILE, line: 150 } });
+
+test("a link opening a file opens it in the Editor at its line, for the link's own session, with no browser at its end", async ({ app, page }) => {
+  await app.boot({ ...fixture, pluginLinks: plugins([fileItem]), sessionFiles: { [two.id]: { [TODO_FILE]: todoFile } }, diskFiles: [TODO_FILE] });
+  await row(page, two.title).locator('.todo-badge').click();
+  await expect(page.locator('.menu-row-pair', { hasText: 'Write the plugin docs' }).locator('.menu-trail')).toHaveCount(0);
+  await page.locator('.kebab-menu button', { hasText: 'Write the plugin docs' }).click();
+  await expect(editorTabs(page)).toHaveText(['TODO.md']);
+  await expect(editor(page).locator('[data-line="150"]')).toBeInViewport();
+  expect(await app.calls('openExternal')).toEqual([]);
+});
+
+test('a link opening a file that was gone at the listing reads quieter', async ({ app, page }) => {
+  await app.boot({ ...fixture, sessions: [{ ...two, goneFiles: [TODO_FILE] }, none], pluginLinks: plugins([fileItem, item('page', 'A page')]) });
+  await row(page, two.title).locator('.todo-badge').click();
+  await expect(page.locator(menuLabels)).toHaveText(['Write the plugin docs', 'A page']);
+  await expect(page.locator(menuLabels).nth(0)).toHaveClass(/muted/);
+  await expect(page.locator(menuLabels).nth(1)).not.toHaveClass(/muted/);
 });
 
 test("a session's options list its links of a plugin's kind under the kind's own item", async ({ app, page }) => {

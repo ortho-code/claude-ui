@@ -4,8 +4,9 @@ import './paths';
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import { existsSync } from 'node:fs';
 import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
-import { onPluginLinks, pluginLinksNow, pluginsListed, startPlugins, type LoadedPlugin } from './plugins/runs';
-import { bundledPluginsDir, loadPlugins, takenKindIds } from './plugins/manifests';
+import { onPluginLinks, pluginLinksNow, pluginsListed } from './plugins/runs';
+import { takenKindIds } from './plugins/manifests';
+import { followPluginChanges, startPluginsInForce } from './plugins/in-force';
 import { readHistory } from './sessions/transcript';
 import { readCopy } from './sessions/superseded-copies';
 import { closeTerminals, liveTerminals, registerTerminalIpc, shellFolders, terminateAll } from './pty/terminal';
@@ -31,7 +32,7 @@ import { registerFolderIpc } from './files/folder-watch';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
-import { registerSettings } from './config/settings';
+import { registerSettings, switchedOffPlugins, tellSettings } from './config/settings';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
 import { registerLinkIpc } from './platform/links';
@@ -49,9 +50,11 @@ import { registerEditorWindowIpc } from './window/editor-windows';
 import { learnMaximizeInset, registerGeometry } from './window/geometry';
 import { registerAppKinds } from '../kinds';
 
-// Before anything reads a query's fields, the bundled views first among them; the bundled plugins' kinds join them once the log is up to hear of a plugin that is wrong.
+// Before anything reads a query's fields; the plugins' kinds join them once the log is up to hear of a plugin that is wrong, and the views and settings wait for those.
 registerAppKinds();
-let bundledPlugins: LoadedPlugin[] = [];
+// The ids a plugin's kind cannot take, as the app's own kinds and the row's marks leave them.
+const appTaken = takenKindIds();
+let pluginsRead: Promise<unknown> = Promise.resolve();
 
 // `--no-sandbox` cannot be set from inside the app.
 // Do NOT try `app.commandLine.appendSwitch('no-sandbox')`: it was tried and reverted, because it runs too late for the renderer, which then dies with a FATAL about /dev/shm permissions (misleading — /dev/shm is fine) and leaves an empty window painted in the background colour.
@@ -70,8 +73,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   const launched = localTimestamp();
   startLog({ dir: logsDir, header: () => headerLines(launched) });
-  bundledPlugins = loadPlugins(bundledPluginsDir, takenKindIds());
-  registerAppKinds(bundledPlugins.flatMap((plugin) => plugin.manifest.links.kinds));
+  pluginsRead = startPluginsInForce({ taken: appTaken, switchedOff: switchedOffPlugins, register: registerAppKinds });
   logProcessFailures();
   registerRendererLog();
   void trimUsage();
@@ -127,8 +129,8 @@ ipcMain.handle('sessions:delete', async (_event, id: string) => {
 });
 // Read once, as the app starts, since they change only with the app; what you change of them is `needsYou` in settings.json, applied by the settings' read.
 const bundledNeedsYou = readBundledNeedsYou();
-// The same for the views, whose queries are read by the fields the needs-you types the app ships make; `views` in settings.json changes them.
-const bundledViews = bundledNeedsYou.then(readBundledViews);
+// The same for the views, whose queries are read by the fields the needs-you types the app ships make, and by the kinds of link the plugins add; `views` in settings.json changes them.
+const bundledViews = Promise.all([bundledNeedsYou, pluginsRead]).then(([needsYou]) => readBundledViews(needsYou));
 // A window opened again from the Dock follows no close of the app's, so the log has nothing to say of it.
 ipcMain.handle('app:lastClosed', () => (reopened ? 'unknown' : lastClosed()));
 registerMetaIpc();
@@ -164,7 +166,10 @@ void app.whenReady().then(async () => {
   registerSessionsWatcher(currentWindow, (file) => void transcriptChanged(file));
   registerConfig(currentWindow);
   registerLayoutState();
+  // The plugins' kinds first, so the settings' first read checks the views by them.
+  await pluginsRead;
   registerSettings(currentWindow, () => bundledNeedsYou, () => bundledViews);
+  followPluginChanges(tellSettings);
   // A session exists while a tab holds it (one that has sent nothing yet has no transcript), or while its transcript is on disk: looked at, not taken from the listing's cache, which can still name a file Claude Code's retention has since removed.
   registerPanelData(currentWindow, async (ids) => {
     const open = new Set(await getOpenSessions());
@@ -186,7 +191,6 @@ void app.whenReady().then(async () => {
     const win = currentWindow();
     if (win && !win.isDestroyed()) win.webContents.send('plugins:changed', links);
   });
-  startPlugins(bundledPlugins);
   // Before the window, so the answer is in hand by the time anyone can reach the maximize button.
   learnMaximizeInset();
   await createWindow();

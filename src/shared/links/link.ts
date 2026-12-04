@@ -18,13 +18,19 @@ export interface Link {
   details: readonly string[];
   /** It reads quieter in a list, as an artifact whose source is gone does. */
   muted: boolean;
-  /** Where a press on it goes: a page in the browser, or the Editor with the page as the way out. */
-  opens: { url: string; editor?: ArtifactRef };
+  /** Where a press on it goes. */
+  opens: LinkOpens;
   /** The session's role on it, where its kind has one; null where none or not known. */
   role: string | null;
   /** What is known of it now; null where its kind keeps none, or nothing is known yet. */
   state: LinkState | null;
 }
+
+/** A page, in the browser or, with `editor`, in the Editor with the page as the way out; or a file in the Editor, at `line` where given. */
+export type LinkOpens = { url: string; editor?: ArtifactRef } | { file: string; line: number | null };
+
+/** The file on disk a link opens, or shows its page from; null for a page in the browser alone. */
+export const fileOfLink = (opens: LinkOpens): string | null => ('file' in opens ? opens.file : (opens.editor?.source ?? null));
 
 export interface LinkState {
   /** Done with: what Ready to finish asks of every link of a kind that counts. */

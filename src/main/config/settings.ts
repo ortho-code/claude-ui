@@ -12,6 +12,7 @@ import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/n
 import type { ViewDef, ViewFile } from '../../shared/views/view';
 import { fileEdits, saveRefusal, SETTING_KEYS, settingProblem, settingsInForce, settingsView, valuesOf, type SettingKey, type SettingsChange, type SettingsFileRead, type SettingsSaved, type SettingsView } from '../../shared/config/settings';
 import type { Settings } from '../../shared/types';
+import { switchedOff } from '../../shared/plugins/settings';
 
 /**
  * The app's preferences, from the config folder: `settings.json`, which you edit and Settings saves into, read by the rules in shared/config/settings.ts.
@@ -84,6 +85,14 @@ async function readYourViews(): Promise<{ files: ViewFile[]; unread: string[] }>
   }
 }
 
+/**
+ * The plugins `plugins` in the settings file switches off, by name; none where it cannot be used, which the settings' read says.
+ * Only that setting is read, since the plugins are read before the views and the needs-you types the rest of a read checks against, and waits for.
+ */
+export async function switchedOffPlugins(): Promise<ReadonlySet<string>> {
+  return switchedOff(valuesOf(await readSettingsFile(settingsFile)).plugins ?? {});
+}
+
 /** The settings a session starts with. */
 export async function settingsNow(): Promise<Settings> {
   return settingsInForce(await readSettings());
@@ -93,6 +102,13 @@ export async function settingsNow(): Promise<Settings> {
 async function writeChange(view: SettingsView, change: SettingsChange): Promise<void> {
   const edits = fileEdits(view, change);
   if (edits.length > 0) await editAppFile(settingsFile, edits);
+}
+
+/** Told after each save Settings wrote: the config folder's watch skips the app's own writes, so what a save changes outside the settings themselves, such as the plugins in force, hears of it here. */
+const savedListeners: (() => void)[] = [];
+
+export function onSettingsSaved(listener: () => void): void {
+  savedListeners.push(listener);
 }
 
 /**
@@ -110,6 +126,7 @@ export async function saveSettings(change: SettingsChange): Promise<SettingsSave
     const refused = saveRefusal(view, change);
     if (refused !== null) return { view, refused };
     await writeChange(view, change);
+    for (const listener of savedListeners) listener();
     return { view: await readSettings(), refused: null };
   } catch (error) {
     return { view: await readSettings(), refused: errorText(error) };
@@ -139,6 +156,7 @@ const STARTER_NOTES: Record<SettingKey, string> = {
   needsYou: 'What you change of the needs-you categories and types the app ships, by id, such as "pr.merged": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a PR\'s type its "roles", of "own", "reviewing" and "other"',
   views: 'What you change of the views the app ships, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
   approvals: 'How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
+  plugins: 'What you change of the plugins, the app\'s and those in plugins/ in this folder, by the plugin\'s name, such as "artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again',
   unavailableItems: 'What a menu does with an item that cannot be done now: "hide" leaves it out, "dim" shows it dimmed with why in its tooltip',
 };
 
@@ -225,8 +243,8 @@ function viewsOf(view: SettingsView): readonly ViewDef[] {
   return views;
 }
 
-/** Read the settings and push them to the window after the file changed, and the needs-you categories and types, and the views, in force too when `needsYou` or `views` changed them. */
-function tellSettings(): void {
+/** Read the settings and push them to the window after the file changed, and the needs-you categories and types, and the views, in force too when `needsYou` or `views` changed them, or the kinds of link their queries are read by changed. */
+export function tellSettings(): void {
   void readSettings().then((view) => {
     const win = windowNow();
     if (!win || win.isDestroyed()) return;

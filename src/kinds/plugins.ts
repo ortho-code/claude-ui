@@ -13,7 +13,5 @@ export function usePluginLinks(reports: readonly PluginLinks[]): void {
     registerAppKinds(kinds);
     registerAppReadings(kinds);
   }
-  const { index, leftOut } = indexPluginLinks(reports);
-  for (const line of leftOut) window.claudeUi.log('warn', 'plugin', line);
-  store.set({ pluginKinds: kinds, pluginLinks: index });
+  store.set({ pluginKinds: kinds, pluginLinks: indexPluginLinks(reports) });
 }

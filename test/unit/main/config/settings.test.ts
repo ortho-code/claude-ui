@@ -33,7 +33,7 @@ const jsonc = async (file: string): Promise<unknown> => {
   const read = readJsonc(await fs.readFile(file, 'utf8'));
   return read.ok ? read.json : read.error;
 };
-const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, approvals: {}, unavailableItems: 'hide' };
+const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, approvals: {}, plugins: {}, unavailableItems: 'hide' };
 const text = (file: string): Promise<string> => fs.readFile(file, 'utf8');
 const gone = (file: string): Promise<void> => expect(fs.access(file)).rejects.toThrow();
 const moves = async (): Promise<unknown> => ((await json(metaFile)) as { moved: unknown }).moved;
@@ -122,6 +122,15 @@ describe('saving from Settings', () => {
     expect(saved.refused).toBeNull();
     expect(saved.view.launchFlags).toEqual({ value: '--allowedTools Grep', problem: null });
     expect(await text(settingsFile)).toBe('{\n  // mine\n  "launchFlags": "--allowedTools Grep",\n  "prStatus": true\n}\n');
+  });
+
+  it('tells those listening once a save is written, the plugins switched off then read from the file, and nothing for a save refused', async () => {
+    const settings = await fresh();
+    const heard: string[][] = [];
+    settings.onSettingsSaved(() => void settings.switchedOffPlugins().then((off) => heard.push([...off])));
+    await settings.saveSettings({ plugins: { artifacts: { enabled: false } } });
+    await settings.saveSettings({ locale: 'not a language' });
+    await vi.waitFor(() => expect(heard).toEqual([['artifacts']]));
   });
 
   it('edits one entry of needsYou alone, keeping the comments around the others', async () => {
@@ -233,7 +242,9 @@ describe('a new settings.json', () => {
         '  // What you change of the views the app ships, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
         '  "views": {},',
         '  // How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
-        '  "approvals": {}',
+        '  "approvals": {},',
+        '  // What you change of the plugins, the app\'s and those in plugins/ in this folder, by the plugin\'s name, such as "artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again',
+        '  "plugins": {}',
         '}',
         '',
       ].join('\n'),

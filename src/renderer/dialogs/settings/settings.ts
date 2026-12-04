@@ -40,6 +40,7 @@ const settingsNotes = document.getElementById('settings-notes')!;
 const settingsNotesList = document.getElementById('settings-notes-list')!;
 const settingsDotsProblems = document.getElementById('settings-dots-problems')!;
 const settingsApprovalsProblems = document.getElementById('settings-approvals-problems')!;
+const settingsPluginsProblems = document.getElementById('settings-plugins-problems')!;
 const settingsNeedsYouProblems = document.getElementById('settings-needs-you-problems')!;
 const settingsViewsProblems = document.getElementById('settings-views-problems')!;
 const settingsStrengthProblems = document.getElementById('settings-strength-problems')!;
@@ -300,6 +301,7 @@ function render(view: SettingsView): void {
   lines(settingsDotsProblems, 'dialog-error', view.looks.problem === null ? [] : [`The looks in ${view.file.name} are not used: ${view.looks.problem}`]);
   lines(settingsStrengthProblems, 'dialog-error', view.strength.problem === null ? [] : [`The order in ${view.file.name} is not used: ${view.strength.problem}`]);
   lines(settingsApprovalsProblems, 'dialog-error', view.approvals.problem === null ? [] : [`The approvals in ${view.file.name} are not used: ${view.approvals.problem}`]);
+  lines(settingsPluginsProblems, 'dialog-error', view.plugins.problem === null ? [] : [`What plugins in ${view.file.name} changes is not used, so every plugin is in force: ${view.plugins.problem}`]);
   lines(settingsNeedsYouProblems, 'dialog-error', view.needsYou.problem === null ? [] : [`What needsYou in ${view.file.name} changes is not used, so every category and type is as the app ships it: ${view.needsYou.problem}`]);
   // Main's read applies `needsYou` to what the app ships; the window's own copy stands in for a view made without it.
   const registry = view.needsYouRegistry ?? store.get().needsYouTypes;

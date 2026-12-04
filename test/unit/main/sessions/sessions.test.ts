@@ -337,8 +337,8 @@ describe('listSessions', () => {
 
   it('names the files a session’s stored links open in the Editor from that are no longer on disk, each once, and none for a session without links', async () => {
     const sessions = await listSessions();
-    expect(sessions.find((s) => s.id === 'art')?.goneSources).toEqual([`${testHome}/pad/two.html`]);
-    expect(sessions.find((s) => s.id === 'a')?.goneSources).toEqual([]);
+    expect(sessions.find((s) => s.id === 'art')?.goneFiles).toEqual([`${testHome}/pad/two.html`]);
+    expect(sessions.find((s) => s.id === 'a')?.goneFiles).toEqual([]);
   });
 
   it('links the PRs claude posted a review or comment on beside Claude Code’s, each once whatever its capitals, in the order first linked', async () => {

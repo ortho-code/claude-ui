@@ -199,7 +199,7 @@ function summaryFrom(facts: TranscriptFacts): SessionSummary {
     supersededCopies: [],
     prs: facts.prs,
     // Set per listing, from the links stored for the session.
-    goneSources: [],
+    goneFiles: [],
     prCreates: facts.prCreates,
     postedNodes: facts.postedNodes,
     postedNumbers: facts.postedNumbers,

@@ -12,7 +12,7 @@ import { summarizeFile, type SummaryRead } from './summary';
 import { recordsSignature } from './plugin-records';
 import type { HandedRecord } from '../../shared/plugins/contract';
 import { isFile } from './touched';
-import { editorSourcesOf } from '../plugins/editor-links';
+import { linkFilesOf } from '../plugins/editor-links';
 import { pluginLinksNow } from '../plugins/runs';
 
 const projectsDir = path.join(os.homedir(), '.claude', 'projects');
@@ -348,7 +348,7 @@ async function markWhatIsGone(listed: readonly Summarized[]): Promise<void> {
   }
   // A page's source can go, as a scratchpad is cleared, without the transcript or the plugin's links changing, so it is asked on every listing as a folder is.
   const reports = await pluginLinksNow();
-  const sources = new Map(listed.map(({ summary: s }) => [s, editorSourcesOf(reports, s.id)] as const));
+  const sources = new Map(listed.map(({ summary: s }) => [s, linkFilesOf(reports, s.id)] as const));
   const files = new Map(await Promise.all([...new Set([...sources.values()].flat())].map(async (file) => [file, await isFile(file)] as const)));
-  for (const [s, own] of sources) s.goneSources = own.filter((file) => files.get(file) === false);
+  for (const [s, own] of sources) s.goneFiles = own.filter((file) => files.get(file) === false);
 }
