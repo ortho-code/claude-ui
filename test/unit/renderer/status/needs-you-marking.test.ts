@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest';
 
-import { prAnswerMarks } from '../../../../src/renderer/status/pr-marking';
+import { store } from '../../../../src/renderer/state/app';
+import { prAnswerMarks, type MarkingView } from '../../../../src/renderer/status/pr-marking';
 import { linkedPrs } from '../../../../src/renderer/status/pr-status';
+import { settingsView } from '../../../../src/shared/config/settings';
+import type { MatchSeen } from '../../../../src/shared/query/match-changes';
 import type { Approvals } from '../../../../src/shared/sessions/prs';
 import { withChanges, type NeedsYouChange, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
 import { markedWithHistory, resolvedNeedsYou, type NeedsYouMarks } from '../../../../src/shared/status/session-marks';
-import type { NeedsYou, PrSeen, PrStatus, SessionPr, SessionSummary } from '../../../../src/shared/types';
+import type { NeedsYou, PrSeen, PrStatus, PrStatusRead, SessionPr, SessionSummary } from '../../../../src/shared/types';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { session } from '../fixtures';
 
@@ -25,10 +28,11 @@ interface Setting {
   approvals?: Approvals;
 }
 
-/** What was last seen of the PRs, and the marks with their history. */
+/** What was last seen of the PRs, what the types last saw, and the marks with their history. */
 interface World {
   setting: Setting;
   seen: PrSeen | null;
+  matchSeen: MatchSeen | null;
   marks: NeedsYouMarks;
   at: number;
 }
@@ -55,31 +59,37 @@ function typesWith(changes: Record<string, NeedsYouChange>): NeedsYouRegistry {
 }
 
 /** A world in which GitHub has been asked before, but not yet about any PR the sessions link. */
-const world = (setting: Setting): World => ({ setting, seen: {}, marks: { needsYou: {}, needsYouHistory: {} }, at: 1000 });
+const world = (setting: Setting): World => ({ setting, seen: {}, matchSeen: {}, marks: { needsYou: {}, needsYouHistory: {} }, at: 1000 });
 
 /** The first launch ever: nothing was ever seen of any PR. */
-const firstLaunch = (setting: Setting): World => ({ ...world(setting), seen: null });
+const firstLaunch = (setting: Setting): World => ({ ...world(setting), seen: null, matchSeen: null });
+
+/** The store as the window holds it when the answer lands: the sessions, the marks, the types and the approvals each repository needs. */
+function viewOf(w: World, read: PrStatusRead): MarkingView {
+  const { setting } = w;
+  const settings = settingsView({ name: 'settings.json', status: 'read', error: null, json: { approvals: setting.approvals ?? {} } });
+  return {
+    ...store.get(),
+    sessions: setting.sessions,
+    finished: new Map((setting.finished ?? []).map((id) => [id, 1])),
+    needsYou: new Map(Object.entries(w.marks.needsYou)),
+    needsYouTypes: setting.registry ?? bundledNeedsYou(),
+    settings,
+    prStatus: read,
+  };
+}
 
 /** The world after GitHub answered `status` for #7, or failed with `problem`, carried out as the window carries it out: settle, keep what is seen, mark. */
 function answered(before: World, status: PrStatus, problem: string | null = null): World {
   const { setting } = before;
   const at = before.at + 1000;
-  const done = prAnswerMarks({
-    seen: before.seen,
-    prs: linkedPrs(setting.sessions),
-    read: { statuses: { [REF]: status }, problem },
-    approvals: setting.approvals ?? {},
-    registry: setting.registry ?? bundledNeedsYou(),
-    sessions: setting.sessions,
-    finished: new Set(setting.finished ?? []),
-    needsYou: new Map(Object.entries(before.marks.needsYou)),
-    at,
-  });
+  const read = { statuses: { [REF]: status }, problem };
+  const done = prAnswerMarks({ prSeen: before.seen, matchSeen: before.matchSeen, prs: linkedPrs(setting.sessions), read, view: viewOf(before, read), at });
   let marks = resolvedNeedsYou(before.marks, done.resolved, at);
   const waiting = new Set([...(setting.open ?? []), ...(setting.setAside ?? [])]);
   for (const mark of done.marks) marks = markedWithHistory(marks, mark.ids, mark.reasons, at);
   for (const mark of done.firstRun) marks = markedWithHistory(marks, mark.ids.filter((id) => waiting.has(id)), mark.reasons, at);
-  return { setting, seen: done.seen ?? before.seen, marks, at };
+  return { setting, seen: done.prSeen ?? before.seen, matchSeen: done.matchSeen ?? before.matchSeen, marks, at };
 }
 
 /** `world` after each of `statuses` in turn. */
@@ -183,5 +193,62 @@ describe('what an answer from GitHub marks', () => {
     const known = after(world({ sessions: [linking7('a')] }), unknown, open({ role: 'reviewing', newCommits: false, reviewAsked: true }));
     expect(standing(known)).toEqual({});
     expect(standing(answered(known, open({ role: 'reviewing', newCommits: true, reviewAsked: true })))).toEqual({ a: ['pr.new-commits'] });
+  });
+
+  it('tells each change apart, so one there already marks nothing when a stronger one clears, and one hidden under a stronger one still marks', () => {
+    const start = world({ sessions: [linking7('a')] });
+    expect(history(after(start, open({ review: 'changes-requested', checks: 'failed' }), open({ review: 'changes-requested', checks: 'running' })))).toEqual({});
+    expect(standing(after(start, open({ checks: 'failed' }), open({ checks: 'failed', conflict: true })))).toEqual({ a: ['pr.conflict'] });
+  });
+
+  it('marks an approval when the review turns approved, checks running or not, not when it shows again after a push’s checks, and only at the number a repository needs', () => {
+    const start = world({ sessions: [linking7('a')] });
+    expect(standing(after(start, open({ review: 'changes-requested' }), open({ review: 'approved', approvals: 1, checks: 'running' })))).toEqual({ a: ['pr.approved'] });
+    expect(history(after(start, open({ review: 'approved', approvals: 1, checks: 'running' }), open({ review: 'approved', approvals: 1 })))).toEqual({});
+    const two = world({ sessions: [linking7('a')], approvals: { 'acme/app': 2 } });
+    expect(standing(after(two, open(), open({ review: 'approved', approvals: 1 })))).toEqual({});
+    expect(standing(after(two, open({ review: 'approved', approvals: 1 }), open({ review: 'approved', approvals: 2 })))).toEqual({ a: ['pr.approved'] });
+  });
+
+  it('marks a request for your review when it comes, and not again while it stands', () => {
+    const reviewed = (reviewAsked: boolean): PrStatus => open({ role: 'reviewing', reviewAsked });
+    const w = after(world({ sessions: [linking7('a')] }), reviewed(false), reviewed(true), reviewed(true));
+    expect({ standing: standing(w), history: history(w) }).toEqual({ standing: { a: ['pr.review-requested'] }, history: {} });
+  });
+
+  it('names the PR in a reason as the session spells it, whatever capitals GitHub answers under', () => {
+    const shouting = session({ id: 'a', prs: [{ ...PR7, repository: 'Acme/App' }] });
+    const w = after(world({ sessions: [shouting] }), open(), open({ conflict: true }));
+    expect(w.marks.needsYou.a.map((reason) => (reason as { pr: string }).pr)).toEqual(['Acme/App#7']);
+  });
+
+  it('keeps a conflict reason while GitHub works the conflict out, and settles all three it can take back once the PR is merged', () => {
+    const start = world({ sessions: [linking7('a')] });
+    expect(standing(after(start, open(), open({ conflict: true }), open({ conflict: null })))).toEqual({ a: ['pr.conflict'] });
+    const all = after(start, open(), open({ checks: 'failed', conflict: true, review: 'changes-requested' }), MERGED);
+    expect(standing(all)).toEqual({ a: ['pr.merged'] });
+    expect([...history(all).a].sort()).toEqual(['pr.changes-requested resolved', 'pr.checks-failed resolved', 'pr.conflict resolved']);
+  });
+
+  it('marks on the first launch ever only an approval that reaches the number the repository needs', () => {
+    const first = (approvals: number) => standing(after(firstLaunch({ sessions: [linking7('tab')], open: ['tab'], approvals: { 'acme/app': 2 } }), open({ review: 'approved', approvals })));
+    expect(first(1)).toEqual({});
+    expect(first(2)).toEqual({ tab: ['pr.approved'] });
+  });
+
+  it('marks a session that came to link the PR since the last answer with the others', () => {
+    const before = after(world({ sessions: [linking7('a')] }), open());
+    const w = answered({ ...before, setting: { ...before.setting, sessions: [linking7('a'), linking7('b')] } }, open({ conflict: true }));
+    expect(standing(w)).toEqual({ a: ['pr.conflict'], b: ['pr.conflict'] });
+  });
+
+  it('marks a change while the app was closed on the first answer after what the types saw was first kept, against what was seen of the PR', () => {
+    const upgraded = { ...world({ sessions: [linking7('a')] }), seen: { [REF]: open() }, matchSeen: null };
+    expect(standing(answered(upgraded, open({ conflict: true })))).toEqual({ a: ['pr.conflict'] });
+    expect(standing(answered(upgraded, open()))).toEqual({});
+  });
+
+  it('marks a conflict that comes after GitHub was still working it out on a PR that had none', () => {
+    expect(standing(after(world({ sessions: [linking7('a')] }), open(), open({ conflict: null }), open({ conflict: true })))).toEqual({ a: ['pr.conflict'] });
   });
 });

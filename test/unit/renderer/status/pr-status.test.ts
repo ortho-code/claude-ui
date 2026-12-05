@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 
-import { PR_TYPES, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
-import { approvalsIn, FIND_FOR_MS, findKey, firesForRole, linkedPrs, needsYouNow, nextAsk, NO_PR_STATUS, prChanges, prDetails, prMark, prRoleOf, prStatesOf, prVerdict, reviewsAskingOf, rollUpPrTone, stillToFind, takenBack, verdictOf, withNames, type PrInk, type PrRules, type PrVerdict, type PrWords } from '../../../../src/renderer/status/pr-status';
+import type { NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
+import { approvalsIn, FIND_FOR_MS, findKey, firesForRole, linkedPrs, nextAsk, NO_PR_STATUS, prDetails, prMark, prRoleOf, prStatesOf, prUntoldStatesOf, prVerdict, reviewsAskingOf, rollUpPrTone, stillToFind, verdictOf, withNames, type PrInk, type PrRules, type PrVerdict, type PrWords } from '../../../../src/renderer/status/pr-status';
 import type { Approvals } from '../../../../src/shared/sessions/prs';
-import type { PrRef, PrSeen, PrStatus, PrStatusRead, SessionPr } from '../../../../src/shared/types';
+import type { PrRef, PrStatus, PrStatusRead, SessionPr } from '../../../../src/shared/types';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 
 /** The needs-you types as shipped, whose roles say whose turn a PR's state is. */
@@ -22,188 +22,6 @@ const GITHUB_DECIDES: Approvals = {};
 
 /** The repository the PRs here are in needs two approvals, written in another case than the PRs spell it. */
 const TWO: Approvals = { 'Acme/App': 2 };
-
-describe('prChanges', () => {
-  const pr: PrRef = { repository: 'acme/app', number: 7 };
-  const ref = 'acme/app#7';
-  /** What was seen of the PR before, as `prChanges` keeps it. */
-  const was = (status: PrStatus): PrSeen => prChanges({}, [pr], { statuses: { [ref]: status }, problem: null }, GITHUB_DECIDES).seen ?? {};
-  /** The changes from `before` to `after`, strongest first and joined, null for none that marks. */
-  const change = (before: PrStatus, after: PrStatus, approvals = GITHUB_DECIDES): string | null =>
-    prChanges(was(before), [pr], { statuses: { [ref]: after }, problem: null }, approvals).changes[0]?.types.map((type) => PR_TYPES[type]).join(', ') ?? null;
-
-  it('marks a PR turning into checks failed, a conflict, changes requested, merged or closed', () => {
-    expect(change(open({ checks: 'running' }), open({ checks: 'failed' }))).toBe('checks failed');
-    expect(change(open(), open({ conflict: true }))).toBe('merge conflict');
-    expect(change(open({ review: 'review-required' }), open({ review: 'changes-requested' }))).toBe('changes requested');
-    expect(change(open(), { state: 'merged', role: 'own' })).toBe('merged');
-    expect(change(open(), { state: 'closed', role: 'own' })).toBe('closed');
-  });
-
-  it('does not mark one turning into a draft, running checks, a review required or plain open', () => {
-    expect(change(open(), open({ draft: true }))).toBeNull();
-    expect(change(open(), open({ checks: 'running' }))).toBeNull();
-    expect(change(open({ review: 'changes-requested' }), open({ review: 'review-required' }))).toBeNull();
-    expect(change(open({ review: 'review-required' }), open({ review: null }))).toBeNull();
-  });
-
-  it('does not mark what was there already', () => {
-    expect(change(open({ checks: 'failed' }), open({ checks: 'failed', review: 'review-required' }))).toBeNull();
-    expect(change({ state: 'merged', role: 'own' }, { state: 'merged', role: 'own' })).toBeNull();
-  });
-
-  // Each thing that needs you is told apart, where the words name only the strongest (decided 2026-10-29).
-  it('does not mark changes requested again once failing checks on top of it pass', () => {
-    expect(change(open({ review: 'changes-requested', checks: 'failed' }), open({ review: 'changes-requested', checks: 'running' }))).toBeNull();
-    expect(change(open({ conflict: true, checks: 'failed' }), open({ conflict: true }))).toBeNull();
-  });
-
-  it('marks a conflict that comes while checks are failing, which the words would hide', () => {
-    expect(change(open({ checks: 'failed' }), open({ checks: 'failed', conflict: true }))).toBe('merge conflict');
-  });
-
-  // An approval that comes with failing checks would otherwise be recorded unmarked, and never mark once the checks pass.
-  it('marks every one of several that come at once, strongest first', () => {
-    expect(change(open({ review: 'review-required' }), open({ review: 'approved', checks: 'failed' }))).toBe('checks failed, approved');
-    expect(change(open({ review: 'review-required' }), open({ review: 'changes-requested', checks: 'failed' }))).toBe('checks failed, changes requested');
-  });
-
-  // GitHub works a conflict out again after a push, saying neither meanwhile.
-  it('takes a conflict GitHub has not worked out yet as what it was, so one that stays does not mark again', () => {
-    const seen = was(open({ conflict: true }));
-    const unknown = prChanges(seen, [pr], { statuses: { [ref]: open({ conflict: null }) }, problem: null }, GITHUB_DECIDES);
-    expect(unknown.changes).toEqual([]);
-    expect(unknown.seen?.[ref]).toEqual(open({ conflict: true }));
-    expect(prChanges(unknown.seen, [pr], { statuses: { [ref]: open({ conflict: true }) }, problem: null }, GITHUB_DECIDES).changes).toEqual([]);
-  });
-
-  // Approved marks only when the review itself turns approved (decided 2026-10-29), not when it shows again once a push's checks have run.
-  it('marks approved when the review turns approved, checks running or not, and not when it comes back from running checks', () => {
-    expect(change(open({ review: 'changes-requested' }), open({ review: 'approved' }))).toBe('approved');
-    expect(change(open({ review: 'changes-requested' }), open({ review: 'approved', checks: 'running' }))).toBe('approved');
-    expect(change(open({ review: 'approved', checks: 'running' }), open({ review: 'approved' }))).toBeNull();
-  });
-
-  it('marks approved in a repository that needs two only at the second approval', () => {
-    expect(change(open({ review: 'review-required', approvals: 0 }), open({ approvals: 1 }), TWO)).toBeNull();
-    expect(change(open({ approvals: 1 }), open({ approvals: 2 }), TWO)).toBe('approved');
-  });
-
-  it('marks nothing from the repository’s number being set while the PR stays as it was', () => {
-    const seen = was(open({ approvals: 1 }));
-    expect(prChanges(seen, [pr], { statuses: { [ref]: open({ approvals: 1 }) }, problem: null }, TWO).changes).toEqual([]);
-  });
-
-  // GitHub's review decision stays changes requested while any request stands, so only the reviews tell a new one.
-  it('marks changes requested again for a second reviewer’s request, or a new round of the same one’s, while one already stands', () => {
-    const asking = (...ids: string[]): PrStatus => open({ review: 'changes-requested', changesRequested: ids });
-    expect(change(asking('PRR_a'), asking('PRR_a', 'PRR_b'))).toBe('changes requested');
-    expect(change(asking('PRR_a'), asking('PRR_c'))).toBe('changes requested');
-  });
-
-  it('does not mark changes requested again for the same requests, one going, or reviews not known on either side', () => {
-    const asking = (...ids: string[]): PrStatus => open({ review: 'changes-requested', changesRequested: ids });
-    expect(change(asking('PRR_a', 'PRR_b'), asking('PRR_a', 'PRR_b'))).toBeNull();
-    expect(change(asking('PRR_a', 'PRR_b'), asking('PRR_b'))).toBeNull();
-    expect(change(open({ review: 'changes-requested', changesRequested: null }), asking('PRR_a'))).toBeNull();
-    expect(change(asking('PRR_a'), open({ review: 'changes-requested', changesRequested: null }))).toBeNull();
-  });
-
-  it('marks commits since your review once a push moves the PR off the commit you reviewed, and not again for a second push before your next review', () => {
-    const reviewed = (newCommits: boolean): PrStatus => open({ role: 'reviewing', review: 'changes-requested', newCommits });
-    expect(change(reviewed(false), reviewed(true))).toBe('new commits since your review');
-    expect(change(reviewed(true), reviewed(true))).toBeNull();
-    expect(change(reviewed(false), reviewed(false))).toBeNull();
-  });
-
-  it('marks a request for your review when one comes, including after your review, and not while one stands', () => {
-    const reviewed = (reviewAsked: boolean): PrStatus => open({ role: 'reviewing', review: 'review-required', reviewAsked });
-    expect(change(reviewed(false), reviewed(true))).toBe('your review asked again');
-    expect(change(reviewed(true), reviewed(true))).toBeNull();
-  });
-
-  // A status kept before the app asked about your review knows none of it.
-  it('marks nothing for a review field coming to be known, and marks its next change', () => {
-    const unknown = open({ role: 'reviewing', newCommits: null, reviewAsked: null, approvals: null });
-    expect(change(unknown, open({ role: 'reviewing', newCommits: true, reviewAsked: true }))).toBeNull();
-    const known = prChanges(was(unknown), [pr], { statuses: { [ref]: open({ role: 'reviewing', newCommits: false }) }, problem: null }, GITHUB_DECIDES);
-    expect(known.changes).toEqual([]);
-    expect(prChanges(known.seen, [pr], { statuses: { [ref]: open({ role: 'reviewing', newCommits: true }) }, problem: null }, GITHUB_DECIDES).changes[0]?.types).toEqual(['pr.new-commits']);
-  });
-
-  // What it holds when it opens again would otherwise be recorded unmarked.
-  it('marks a closed PR opened again as reopened, with everything it holds then', () => {
-    expect(change({ state: 'closed', role: 'own' }, open({ review: 'review-required' }))).toBe('reopened');
-    expect(change({ state: 'closed', role: 'own' }, open({ checks: 'failed', conflict: true }))).toBe('checks failed, merge conflict, reopened, approved');
-  });
-
-  it('records a PR seen for the first time without marking it, whatever it reads', () => {
-    const first = prChanges({}, [pr], { statuses: { [ref]: { state: 'merged', role: 'own' } }, problem: null }, GITHUB_DECIDES);
-    expect(first).toEqual({ seen: { [ref]: { state: 'merged', role: 'own' } }, changes: [] });
-    expect(prChanges(null, [pr], { statuses: { [ref]: open() }, problem: null }, GITHUB_DECIDES)).toEqual({ seen: { [ref]: open() }, changes: [] });
-  });
-
-  it('keeps what was seen of a PR under its key, so a session spelling it with other capitals finds its change, named as that session spells it', () => {
-    const shouted: PrRef = { repository: 'Acme/App', number: 7 };
-    const after = prChanges(was(open()), [shouted], { statuses: { [ref]: open({ conflict: true }) }, problem: null }, GITHUB_DECIDES);
-    expect(after.changes).toEqual([{ pr: 'Acme/App#7', types: ['pr.conflict'] }]);
-    expect(Object.keys(after.seen ?? {})).toEqual([ref]);
-  });
-
-  it('changes nothing for an answer main could not get, and keeps what was seen of a PR with no status', () => {
-    const seen = was(open());
-    expect(prChanges(seen, [pr], { statuses: { [ref]: { state: 'merged', role: 'own' } }, problem: 'gh was not found' }, GITHUB_DECIDES)).toEqual({ seen, changes: [] });
-    expect(prChanges(seen, [pr], { statuses: {}, problem: null }, GITHUB_DECIDES)).toEqual({ seen, changes: [] });
-    expect(prChanges(null, [pr], { statuses: {}, problem: 'gh was not found' }, GITHUB_DECIDES)).toEqual({ seen: null, changes: [] });
-  });
-});
-
-describe('needsYouNow', () => {
-  it('names everything a PR already needs you for, strongest first, as the first run marks it, and nothing where it needs nothing', () => {
-    expect(needsYouNow({ state: 'merged', role: 'own' }, null)).toEqual(['pr.merged']);
-    expect(needsYouNow(open({ review: 'changes-requested' }), null)).toEqual(['pr.changes-requested']);
-    expect(needsYouNow(open({ checks: 'failed' }), null)).toEqual(['pr.checks-failed', 'pr.approved']);
-    expect(needsYouNow(open({ review: 'review-required' }), null)).toEqual([]);
-  });
-
-  it('names an approval only once it reaches the number the repository needs', () => {
-    expect(needsYouNow(open({ approvals: 1 }), 2)).toEqual([]);
-    expect(needsYouNow(open({ approvals: 2 }), 2)).toEqual(['pr.approved']);
-  });
-});
-
-describe('takenBack', () => {
-  const failed = { type: 'pr.checks-failed' as const, at: 1, pr: 'Acme/App#7' };
-  const conflict = { type: 'pr.conflict' as const, at: 1, pr: 'acme/app#7' };
-  const changes = { type: 'pr.changes-requested' as const, at: 1, pr: 'acme/app#7' };
-  const approved = { type: 'pr.approved' as const, at: 1, pr: 'acme/app#7' };
-  const quit = { type: 'app.was-running' as const, at: 1, how: 'quit' as const };
-  const answer = (status: PrStatus) => ({ statuses: { 'acme/app#7': status }, problem: null });
-  const marked = new Map([['a', [failed, conflict, changes, approved, quit]]]);
-
-  it('takes back failing checks that run again or passed, however the reason spells its PR, and leaves what still holds', () => {
-    expect(takenBack(marked, answer(open({ checks: 'running', conflict: true, review: 'changes-requested' })))).toEqual({ a: [failed] });
-    expect(takenBack(marked, answer(open({ checks: null, conflict: true, review: 'changes-requested' })))).toEqual({ a: [failed] });
-  });
-
-  it('keeps a conflict GitHub is still working out, and takes it back once GitHub says there is none', () => {
-    expect(takenBack(marked, answer(open({ checks: 'failed', conflict: null, review: 'changes-requested' })))).toEqual({});
-    expect(takenBack(marked, answer(open({ checks: 'failed', conflict: false, review: 'changes-requested' })))).toEqual({ a: [conflict] });
-  });
-
-  it('takes back changes requested once the review no longer asks for them', () => {
-    expect(takenBack(marked, answer(open({ checks: 'failed', conflict: true, review: 'review-required' })))).toEqual({ a: [changes] });
-  });
-
-  it('takes back all three once the PR is merged, and never an approval or a reason that is no PR\'s', () => {
-    expect(takenBack(marked, answer({ state: 'merged', role: 'own' }))).toEqual({ a: [failed, conflict, changes] });
-  });
-
-  it('takes back nothing from an answer with a problem, or for a PR the answer has no status for', () => {
-    expect(takenBack(marked, { statuses: { 'acme/app#7': { state: 'merged', role: 'own' } }, problem: 'gh failed' })).toEqual({});
-    expect(takenBack(marked, { statuses: { 'acme/app#8': { state: 'merged', role: 'own' } }, problem: null })).toEqual({});
-  });
-});
 
 /** A verdict whose state is yours to act on, or no one's: no look, and waiting on nobody. */
 const plain = (tone: PrInk, words: PrWords | null): PrVerdict => ({ tone, words, look: null, waitsOn: null });
@@ -365,6 +183,17 @@ describe('prStatesOf', () => {
   it('is empty for a PR the answer lacks, and while main could not ask', () => {
     expect(prStatesOf(pr, NO_PR_STATUS, GITHUB_DECIDES).size).toBe(0);
     expect(prStatesOf(pr, { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: 'gh was not found' }, GITHUB_DECIDES).size).toBe(0);
+  });
+});
+
+describe('prUntoldStatesOf', () => {
+  const pr: PrRef = { repository: 'acme/app', number: 1 };
+  const answer = (status: PrStatus): PrStatusRead => ({ statuses: { 'acme/app#1': status }, problem: null });
+
+  it('is the states of an open PR whose field GitHub left out: commits since your review, your review asked, and approved where a number is needed', () => {
+    expect([...prUntoldStatesOf(pr, answer(open({ newCommits: null, reviewAsked: null, approvals: null })), { 'acme/app': 2 })]).toEqual(['new-commits', 'review-asked', 'approved']);
+    expect([...prUntoldStatesOf(pr, answer(open({ approvals: null })), GITHUB_DECIDES)]).toEqual([]);
+    expect([...prUntoldStatesOf(pr, answer({ state: 'merged', role: 'own' }), { 'acme/app': 2 })]).toEqual([]);
   });
 });
 

@@ -1,70 +1,97 @@
-import { approvalsRequired, prKey, prReference, referenceKey, type Approvals } from '../../shared/sessions/prs';
-import { typeMarksFor, type NeedsYouRegistry } from '../../shared/status/needs-you';
-import type { NeedsYou, PrRef, PrSeen, PrStatusRead, SessionSummary } from '../../shared/types';
-import { entityKey } from '../rules/sessions';
-import { needsYouNow, prChanges, takenBack } from './pr-status';
+import type { MatchSeen } from '../../shared/query/match-changes';
+import { isPrReason, PR_TYPES } from '../../shared/status/needs-you';
+import { prKey, prReference, referenceKey } from '../../shared/sessions/prs';
+import type { NeedsYou, PrNeedsYouType, PrRef, PrSeen, PrStatusRead } from '../../shared/types';
+import type { View } from '../state/app';
+import { queryFacts, queryFields, type QueryView } from '../state/query-facts';
+import { marking, type KindMarking, type Mark, type Marking } from './needs-you-marking';
+import { withKnownConflict } from './pr-status';
 
-/** What one answer from GitHub is weighed against: what was last seen of the PRs, which PRs were asked about, the answer, the rules, and the sessions with their standing reasons. */
+/** What the marking reads of the store: what a query reads, and the sessions. */
+export type MarkingView = QueryView & View<'sessions'>;
+
+/** The id of GitHub's kind of link, as its reading registers it. */
+const PR = 'pr';
+
+/** The order the PR types lead in when several start on one PR at once, strongest first (`PR_TYPES`), so a tooltip says "checks failed, approved". */
+const PR_ORDER: readonly string[] = Object.keys(PR_TYPES);
+
+/** What GitHub's links add to marking: a reason names its PR as the session spells it, and a standing PR reason is of the PR it names however spelt. */
+const GITHUB_MARKING: KindMarking = {
+  kind: PR,
+  reasonOf: (type, link, session, at) => {
+    const spelt = session.prs.find((pr) => prKey(pr) === link.key);
+    return { type: type as PrNeedsYouType, at, pr: spelt === undefined ? link.key : prReference(spelt) };
+  },
+  linkKeyOf: (reason) => (isPrReason(reason) ? referenceKey(reason.pr) : null),
+  rank: (type) => PR_ORDER.indexOf(type),
+};
+
+/** What one answer from GitHub is weighed against: what GitHub last saw of the PRs and what the types last saw, which PRs were asked about, the answer, and the store as it stands. */
 export interface PrAnswer {
-  /** What was last seen of the PRs; null for never, the first answer ever. */
-  seen: PrSeen | null;
+  /** What was last seen of the PRs; null for never. */
+  prSeen: PrSeen | null;
+  /** What the types last saw (`marking`); null for never. */
+  matchSeen: MatchSeen | null;
   prs: readonly PrRef[];
   read: PrStatusRead;
-  approvals: Approvals;
-  registry: NeedsYouRegistry;
-  /** Every session listed, finished ones included. */
-  sessions: readonly SessionSummary[];
-  /** The sessions marked finished, by key. */
-  finished: { has(key: string): boolean };
-  needsYou: ReadonlyMap<string, readonly NeedsYou[]>;
+  view: MarkingView;
   /** The moment each reason it marks is marked at. */
   at: number;
 }
 
-/** One write of reasons: the same reasons for each of the sessions. */
-export interface PrMark {
-  ids: string[];
-  reasons: NeedsYou[];
-}
-
-/** What one answer does to the marks, in the order it is carried out: settle what GitHub took back, keep what is seen now, mark what changed, and on the first answer ever, mark what already needs you. */
+/** What one answer does to the marks, in the order it is carried out: settle what stopped matching, keep what is seen now, mark what started, and on the first answer ever, mark what already needs you. */
 export interface PrAnswerMarks {
-  /** Each session's reasons GitHub took back. */
   resolved: Record<string, NeedsYou[]>;
-  /** What to keep as seen now; null where it stays as it was. */
-  seen: PrSeen | null;
-  marks: PrMark[];
-  /** The first answer ever: what each PR already needs you for, with every session linking it, for the caller to narrow to those with a tab or set aside once the open tabs are known. */
-  firstRun: PrMark[];
+  /** What to keep as seen of the PRs now; null where it stays as it was. */
+  prSeen: PrSeen | null;
+  /** What to keep as seen by the types now; null where it stays as it was. */
+  matchSeen: MatchSeen | null;
+  marks: Mark[];
+  /** The first answer ever: what each PR already needs you for, with every unfinished session linking it, for the caller to narrow to those with a tab or set aside once the open tabs are known. */
+  firstRun: Mark[];
 }
 
-/** The sessions not finished that link the PR whose reference is `pr`, however each spells it (`referenceKey`): whom its change marks, running or not (decided 2026-10-29). */
-function linking(answer: PrAnswer, pr: string): string[] {
-  const key = referenceKey(pr);
-  return answer.sessions.filter((s) => !answer.finished.has(entityKey(s)) && s.prs.some((linked) => prKey(linked) === key)).map(entityKey);
+/** What GitHub's answer says of each PR it answered for, with a conflict GitHub has not worked out yet taken as what was seen of it (`withKnownConflict`); null where the answer holds none of `prs`, and none was seen before. */
+function seenNow(before: PrSeen | null, prs: readonly PrRef[], read: PrStatusRead): PrSeen | null {
+  const answered = prs.flatMap((pr) => {
+    const key = prKey(pr);
+    const status = read.statuses[key];
+    return status === undefined ? [] : [[key, withKnownConflict(status, before?.[key])] as const];
+  });
+  return before === null && answered.length === 0 ? null : { ...before, ...Object.fromEntries(answered) };
+}
+
+/** The marking of `view` with GitHub's answer read as `statuses`, the store's own answer set aside. */
+function markingOver(statuses: PrSeen, input: { view: MarkingView; seen: MatchSeen | null; quiet: boolean; at: number }): Marking {
+  const view: MarkingView = { ...input.view, prStatus: { statuses, problem: null } };
+  return marking({
+    seen: input.seen,
+    quiet: input.quiet,
+    sessions: view.sessions,
+    finished: view.finished,
+    needsYou: view.needsYou,
+    registry: view.needsYouTypes,
+    fields: queryFields(view),
+    facts: queryFacts(view),
+    known: (kind) => kind === PR,
+    kinds: [GITHUB_MARKING],
+    at: input.at,
+  });
 }
 
 /**
- * What one answer about `prs` does to the needs-you marks: first the reasons GitHub took back (`takenBack`), then each PR's change against what was seen (`prChanges`), marking every session that links it where the change's type is on and fires for your role on the PR (`typeMarksFor`).
- * The first answer ever, with nothing seen before, marks only what already needs you (`needsYouNow`), on sessions the caller narrows to those with a tab or set aside, the ones set aside to wait, rather than every ended session never marked finished (decided 2026-10-29).
- * An answer that changes nothing seen marks nothing; what GitHub took back is settled all the same.
+ * What one answer about `prs` does to the needs-you marks, by the types' queries (`marking`), with GitHub's answer read as what is now seen of each PR, a conflict being worked out taken as what was seen.
+ * An answer in which a request to GitHub failed changes nothing.
+ * What GitHub saw last is first looked at again quietly, with the types and the settings as they are now, so the answer is compared with the last one read by the same rules: a change you made since, to a type or the approvals a repository needs, while the app ran or while it was closed, marks nothing by itself (decided 2026-12-05), and the first answer after what the types saw was ever kept still marks a change while the app was closed.
+ * With neither kept, it is the first answer ever, which marks only what already needs you (`firstRun`).
  */
 export function prAnswerMarks(answer: PrAnswer): PrAnswerMarks {
-  const { seen: before, prs, read, approvals, registry, at } = answer;
-  const resolved = takenBack(answer.needsYou, read);
-  const { seen: next, changes } = prChanges(before, prs, read, approvals);
-  if (next === null || JSON.stringify(next) === JSON.stringify(before)) return { resolved, seen: null, marks: [], firstRun: [] };
-  const marks = changes.map(({ pr, types }): PrMark => {
-    const role = read.statuses[referenceKey(pr)]?.role ?? null;
-    return { ids: linking(answer, pr), reasons: types.filter((type) => typeMarksFor(registry, type, role)).map((type) => ({ type, at, pr })) };
-  });
-  const firstRun =
-    before !== null
-      ? []
-      : prs.flatMap((pr): PrMark[] => {
-          const status = read.statuses[prKey(pr)];
-          const found = status === undefined ? [] : needsYouNow(status, approvalsRequired(approvals, pr.repository)).filter((type) => typeMarksFor(registry, type, status.role));
-          return found.length === 0 ? [] : [{ ids: linking(answer, prReference(pr)), reasons: found.map((type) => ({ type, at, pr: prReference(pr) })) }];
-        });
-  return { resolved, seen: next, marks, firstRun };
+  const { prSeen: before, read, view, at } = answer;
+  if (read.problem !== null) return { resolved: {}, prSeen: null, matchSeen: null, marks: [], firstRun: [] };
+  const now = seenNow(before, answer.prs, read);
+  if (now === null) return { resolved: {}, prSeen: null, matchSeen: null, marks: [], firstRun: [] };
+  const seen = before === null ? answer.matchSeen : markingOver(before, { view, seen: answer.matchSeen ?? {}, quiet: true, at }).seen;
+  const done = markingOver(now, { view, seen, quiet: false, at });
+  return { resolved: done.resolved, prSeen: JSON.stringify(now) === JSON.stringify(before) ? null : now, matchSeen: done.seen, marks: done.marks, firstRun: done.firstRun };
 }

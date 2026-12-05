@@ -246,15 +246,15 @@ export function typeIsOn(registry: NeedsYouRegistry, type: string): boolean {
 }
 
 /**
- * Whether a PR's type fires for a PR you have `role` on, by the roles it lists (`NeedsYouType.roles`), whether or not it is on (`typeIsOn`).
+ * Whether a type fires for a link you have `role` on, by the roles it lists (`NeedsYouType.roles`), whether or not it is on (`typeIsOn`).
  * A type that lists none fires for every role, as does one the registry does not have; a role not known fires no type that lists roles, so nothing is marked on a guess.
  */
-export function firesFor(registry: NeedsYouRegistry, type: string, role: PrRole | null): boolean {
+export function firesFor(registry: NeedsYouRegistry, type: string, role: string | null): boolean {
   const roles = registry.types.find((t) => t.id === type)?.roles ?? null;
   return roles === null || (role !== null && roles.includes(role));
 }
 
 /** Whether a type marks a session now for a link you have `role` on: on (`typeIsOn`), and listing that role (`firesFor`). */
-export function typeMarksFor(registry: NeedsYouRegistry, type: string, role: PrRole | null): boolean {
+export function typeMarksFor(registry: NeedsYouRegistry, type: string, role: string | null): boolean {
   return typeIsOn(registry, type) && firesFor(registry, type, role);
 }

@@ -8,6 +8,7 @@ import { scheduledBySession } from '../status/stored-marks';
 import { needsYouUsage } from '../logs/usage';
 import { decided, readMeta, recordClear, serialize, update, type MetaSettings } from './meta-store';
 import { finishedWithAfter, unfinishing } from '../../shared/sessions/parents';
+import { matchSeenOf, type MatchSeen } from '../../shared/query/match-changes';
 import { prSeenOf } from './stored-prs';
 
 export function getPinned(): Promise<string[]> {
@@ -121,6 +122,18 @@ export function getPrSeen(): Promise<PrSeen | null> {
 export function setPrSeen(seen: PrSeen): Promise<void> {
   return update('setPrSeen', (meta) => {
     meta.prSeen = prSeenOf(seen) ?? {};
+  });
+}
+
+/** What the needs-you types last saw; see `needsYouSeen`. */
+export function getNeedsYouSeen(): Promise<MatchSeen | null> {
+  return serialize(async () => (await readMeta()).needsYouSeen);
+}
+
+/** Keep what the needs-you types last saw, in place of what was kept before. */
+export function setNeedsYouSeen(seen: MatchSeen): Promise<void> {
+  return update('setNeedsYouSeen', (meta) => {
+    meta.needsYouSeen = matchSeenOf(seen) ?? {};
   });
 }
 
@@ -258,6 +271,10 @@ export function registerMetaIpc(): void {
   ipcMain.handle('meta:getPrSeen', () => getPrSeen());
   ipcMain.on('meta:setPrSeen', (_event, seen: PrSeen) => {
     void setPrSeen(seen);
+  });
+  ipcMain.handle('meta:getNeedsYouSeen', () => getNeedsYouSeen());
+  ipcMain.on('meta:setNeedsYouSeen', (_event, seen: unknown) => {
+    void setNeedsYouSeen(seen as MatchSeen);
   });
   ipcMain.on('meta:linkSessionPr', (_event, id: unknown, url: unknown) => {
     if (typeof id === 'string' && typeof url === 'string') void addPrLink(id, url);

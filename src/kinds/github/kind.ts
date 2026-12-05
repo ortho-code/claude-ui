@@ -14,9 +14,11 @@ export interface GithubFacts {
   title(pr: PrRef): string | undefined;
   /** The ids of the reviews that ask for changes on an open PR, which tell a new request from one that stood already; null where GitHub did not say. */
   reviewsAsking(pr: PrRef): readonly string[] | null;
+  /** The states GitHub's answer cannot tell whether a PR is in, such as commits since your review where it gave no commit. */
+  untold(pr: PrRef): ReadonlySet<PrState>;
 }
 
-const UNKNOWN: GithubFacts = { role: () => null, states: () => new Set(), title: () => undefined, reviewsAsking: () => null };
+const UNKNOWN: GithubFacts = { role: () => null, states: () => new Set(), title: () => undefined, reviewsAsking: () => null, untold: () => new Set() };
 
 /** GitHub's facts as the process answering the query gives them (`githubReading.facts` in the window), or none known. */
 export const githubFacts = (facts: QueryFacts): GithubFacts => (facts.kindFacts(PR) as GithubFacts | undefined) ?? UNKNOWN;
@@ -81,7 +83,13 @@ const prState: Field = wordField(
   Object.fromEntries(
     (Object.keys(STATE_WORDS) as PrState[]).map((state) => [
       state,
-      { words: STATE_WORDS[state], holds: (session, facts) => inState(session, facts, state).length > 0, readsStateOf: () => [PR], ...(state === 'changes-requested' ? { tokens: reviewsAsking } : {}) },
+      {
+        words: STATE_WORDS[state],
+        holds: (session, facts) => inState(session, facts, state).length > 0,
+        readsStateOf: () => [PR],
+        knows: (session, facts) => prsOf(session, facts).every((each) => !githubFacts(facts).untold(each).has(state)),
+        ...(state === 'changes-requested' ? { tokens: reviewsAsking } : {}),
+      },
     ]),
   ),
 );

@@ -1,8 +1,8 @@
-import { approvalsRequired, authorName, prKey, prReference, referenceKey, type Approvals } from '../../shared/sessions/prs';
-import { firesFor, isPrReason, PR_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
+import { approvalsRequired, authorName, prKey, type Approvals } from '../../shared/sessions/prs';
+import { firesFor, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { SettingsView } from '../../shared/config/settings';
 import type { PrState } from '../../shared/query/facts';
-import type { NeedsYou, PrNames, PrNeedsYouType, PrRef, PrRole, PrSeen, PrStatus, PrStatusRead, PrToFind, SessionSummary } from '../../shared/types';
+import type { PrNames, PrNeedsYouType, PrRef, PrRole, PrStatus, PrStatusRead, PrToFind, SessionSummary } from '../../shared/types';
 import type { View } from '../state/app';
 import type { Tone } from '../ui/tone';
 import { lookClass } from './looks';
@@ -108,6 +108,20 @@ export function prStatesOf(pr: PrRef, read: PrStatusRead, approvals: Approvals):
   return states;
 }
 
+/**
+ * The states main's answer cannot tell whether an open PR is in: commits since your review or your review asked where GitHub left that field out, and approved where the repository needs a number and the count was left out.
+ * None for a PR merged or closed, or one the answer lacks, which has no states to tell (`prStatesOf`).
+ */
+export function prUntoldStatesOf(pr: PrRef, read: PrStatusRead, approvals: Approvals): Set<PrState> {
+  const status = knownStatus(pr, read);
+  const untold = new Set<PrState>();
+  if (status?.state !== 'open') return untold;
+  if (status.newCommits === null) untold.add('new-commits');
+  if (status.reviewAsked === null) untold.add('review-asked');
+  if (status.approvals === null && approvalsRequired(approvals, pr.repository) !== null) untold.add('approved');
+  return untold;
+}
+
 /** Your role on a PR by main's answer, null while it is not known (`knownStatus`). */
 export function prRoleOf(pr: PrRef, read: PrStatusRead): PrRole | null {
   return knownStatus(pr, read)?.role ?? null;
@@ -170,117 +184,11 @@ export function firesForRole(registry: NeedsYouRegistry, role: PrRole | null): F
   return (type) => firesFor(registry, type, role);
 }
 
-/**
- * What a PR's status holds that needs you, each on its own, where its words name only the strongest (`prVerdict`): failing checks, a conflict, changes requested, an approval that counts (`isApproved`), commits since your review, a request for your review, merged or closed.
- * Apart, so one that was there already does not read as new once a stronger one clears, and an approval shows while checks still run.
- */
-function conditionsOf(status: PrStatus, required: number | null): Set<PrNeedsYouType> {
-  if (status.state !== 'open') return new Set([status.state === 'merged' ? 'pr.merged' : 'pr.closed']);
-  const conditions = new Set<PrNeedsYouType>();
-  if (status.checks === 'failed') conditions.add('pr.checks-failed');
-  if (status.conflict === true) conditions.add('pr.conflict');
-  if (status.review === 'changes-requested') conditions.add('pr.changes-requested');
-  if (isApproved(status, required)) conditions.add('pr.approved');
-  if (status.newCommits === true) conditions.add('pr.new-commits');
-  if (status.reviewAsked === true) conditions.add('pr.review-requested');
-  return conditions;
-}
-
-/** The order of the PR types, strongest first (`PR_TYPES`). */
-const PR_ORDER = Object.keys(PR_TYPES);
-
-/** `types` strongest first, in the order the PR types are named in (`PR_TYPES`). */
-function ranked(types: Iterable<PrNeedsYouType>): PrNeedsYouType[] {
-  return [...types].sort((a, b) => PR_ORDER.indexOf(a) - PR_ORDER.indexOf(b));
-}
-
-/** What a PR already needs you for, as a first run marks it: everything its status holds that does (`conditionsOf`), strongest first; empty where it needs nothing. */
-export function needsYouNow(status: PrStatus, required: number | null): PrNeedsYouType[] {
-  return ranked(conditionsOf(status, required));
-}
-
 /** A PR's status with a conflict GitHub has not worked out yet, as it is after a push, taken as what it was before, so a conflict that stays does not read as new each time it comes back. */
-function withKnownConflict(status: PrStatus, before: PrStatus | undefined): PrStatus {
+export function withKnownConflict(status: PrStatus, before: PrStatus | undefined): PrStatus {
   return status.state === 'open' && status.conflict === null && before?.state === 'open' ? { ...status, conflict: before.conflict } : status;
 }
 
-/**
- * Whether a review asking for changes came that was not there before, a second reviewer's or a new round of the same one's, though the PR asked for changes already: GitHub's decision stays changes requested throughout, so only the reviews tell it.
- * False where either side does not know its reviews.
- */
-function asksForChangesAnew(before: PrStatus, status: PrStatus): boolean {
-  if (before.state !== 'open' || status.state !== 'open' || before.changesRequested === null || status.changesRequested === null) return false;
-  const seen = new Set(before.changesRequested);
-  return status.changesRequested.some((id) => !seen.has(id));
-}
-
-/**
- * What was seen of an open PR, with each review field it did not know, as a status kept before the app asked them has not, taken from `status`, what is seen now: so a field coming to be known is not news, and a PR already waiting on you then marks nothing until it changes.
- * Neither open, `before` is as it was.
- */
-function withFieldsKnown(before: PrStatus, status: PrStatus): PrStatus {
-  if (before.state !== 'open' || status.state !== 'open') return before;
-  return { ...before, approvals: before.approvals ?? status.approvals, newCommits: before.newCommits ?? status.newCommits, reviewAsked: before.reviewAsked ?? status.reviewAsked, changesRequested: before.changesRequested ?? status.changesRequested };
-}
-
-/**
- * What main's answer about `prs` changed since `seen`: what is seen now, each PR's status, and each PR whose change needs you, with the type of every change, strongest first (decided 2026-10-29).
- * A PR marks when something that needs you is there now and was not before (`conditionsOf`): checks failing, a conflict, changes requested, an approved review, commits since your review, a request for your review, merged or closed; all of them where several come in one answer, so an approval that comes with failing checks is not lost; and when a closed PR is open again, as reopened, with everything it holds then.
- * Commits since your review mark once per review: a second push before you review again finds them there already (decided 2026-11-06).
- * Changes requested marks again for a request that was not there before while one already stands (`asksForChangesAnew`, decided 2026-11-06).
- * A review field the status seen before did not know counts as what is seen now (`withFieldsKnown`).
- * So one that was there already marks nothing when a stronger one clears, an approval marks though its checks still run, an approved PR whose checks run again after a push marks nothing, and a conflict GitHub is still working out counts as what was known of it.
- * A PR seen for the first time is recorded and marks nothing, whatever it holds; one with no status keeps what was seen of it; an answer in which any request to GitHub failed changes nothing, and what it did learn waits for the next whole answer.
- * Before and now are both read with the approvals the repository needs now (`approvals`), so changing that number marks nothing by itself.
- * What is seen is kept by each PR's key (`prKey`), and a change names its PR as `prs` spells it.
- */
-export function prChanges(seen: PrSeen | null, prs: readonly PrRef[], read: PrStatusRead, approvals: Approvals): { seen: PrSeen | null; changes: { pr: string; types: PrNeedsYouType[] }[] } {
-  if (read.problem !== null) return { seen, changes: [] };
-  const next: PrSeen = { ...seen };
-  const changes: { pr: string; types: PrNeedsYouType[] }[] = [];
-  for (const pr of prs) {
-    const key = prKey(pr);
-    const answered = read.statuses[key];
-    if (answered === undefined) continue;
-    const before = seen?.[key];
-    const status = withKnownConflict(answered, before);
-    next[key] = status;
-    if (before === undefined) continue;
-    const required = approvalsRequired(approvals, pr.repository);
-    const known = withFieldsKnown(before, status);
-    const was = conditionsOf(known, required);
-    const now = conditionsOf(status, required);
-    const isNew = (condition: PrNeedsYouType): boolean => !was.has(condition) || (condition === 'pr.changes-requested' && asksForChangesAnew(known, status));
-    // Open again, everything it holds is news: a closed PR held none of it.
-    const found = before.state === 'closed' && status.state === 'open' ? ranked(['pr.reopened', ...now]) : ranked([...now].filter(isNew));
-    if (found.length > 0) changes.push({ pr: prReference(pr), types: found });
-  }
-  return { seen: seen === null && prs.every((pr) => read.statuses[prKey(pr)] === undefined) ? null : next, changes };
-}
-
-/**
- * The PR types GitHub can take back, each with whether a status still holds it: failing checks until they run again or pass, a conflict until GitHub says there is none, changes requested until the review no longer asks for them, and none of them once the PR is merged or closed.
- * A conflict GitHub is still working out holds, as it does for what a change is (`withKnownConflict`).
- */
-const TAKEN_BACK: Partial<Record<PrNeedsYouType, (status: PrStatus) => boolean>> = {
-  'pr.checks-failed': (status) => status.state === 'open' && status.checks === 'failed',
-  'pr.conflict': (status) => status.state === 'open' && status.conflict !== false,
-  'pr.changes-requested': (status) => status.state === 'open' && status.review === 'changes-requested',
-};
-
-/**
- * Each session's reasons that main's answer took back (`TAKEN_BACK`), by session; only those of a PR the answer has a status for, and none from an answer in which a request to GitHub failed, so a PR not known now keeps its reasons (decided 2026-11-14).
- */
-export function takenBack(needsYou: ReadonlyMap<string, readonly NeedsYou[]>, read: PrStatusRead): Record<string, NeedsYou[]> {
-  if (read.problem !== null) return {};
-  const gone = (reason: NeedsYou): boolean => {
-    if (!isPrReason(reason)) return false;
-    const holds = TAKEN_BACK[reason.type];
-    const status = read.statuses[referenceKey(reason.pr)];
-    return holds !== undefined && status !== undefined && !holds(status);
-  };
-  return Object.fromEntries([...needsYou].map(([id, reasons]) => [id, reasons.filter(gone)] as const).filter(([, reasons]) => reasons.length > 0));
-}
 
 /** The order a session's PRs roll up by, highest first: whatever most needs a person wins, in the needs-you categories' order, so the mark is muted only once every PR is merged or closed. */
 const PR_TONE_ORDER: readonly PrInk[] = ['danger', 'attention', 'positive', 'again', 'normal', 'muted'];

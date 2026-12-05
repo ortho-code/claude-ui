@@ -195,6 +195,10 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     setPrSeen: (seen) => {
       fixture.prSeen = seen;
     },
+    getNeedsYouSeen: () => answer(fixture.needsYouSeen),
+    setNeedsYouSeen: (seen) => {
+      fixture.needsYouSeen = seen;
+    },
     getSetAside: () => answer(fixture.setAside),
     markSetAside: (ids, due, at) => {
       for (const id of ids) fixture.setAside = markedSetAside(fixture.setAside, id, due, at ?? Date.now());

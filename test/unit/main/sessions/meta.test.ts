@@ -23,6 +23,8 @@ import {
   addPrLink,
   getPrSeen,
   setPrSeen,
+  getNeedsYouSeen,
+  setNeedsYouSeen,
   getScheduledWhenStopped,
   setOpenSessions,
   setScheduledWhenStopped,
@@ -166,6 +168,18 @@ describe('running sessions', () => {
     expect(await getRunningSessions()).toEqual([]);
     await writeMetaFile({ version: 3, openSessions: ['a'], runningSessions: ['a', 7] });
     expect(await getRunningSessions()).toEqual(['a']);
+  });
+});
+
+describe('what the needs-you types last saw', () => {
+  it('is null in a file written before it was kept, is kept in place of what was before, and drops a pair that does not read', async () => {
+    await writeMetaFile({ version: 3 });
+    expect(await getNeedsYouSeen()).toBeNull();
+    const seen = { 'pr.conflict': { query: 'pr.state:conflict\n', pairs: { 'a\nacme/app#7': { m: true, t: [] } } } };
+    await setNeedsYouSeen(seen);
+    expect(await getNeedsYouSeen()).toEqual(seen);
+    await writeMetaFile({ version: 3, needsYouSeen: { 'pr.conflict': { query: 'q', pairs: { 'a\nx': { m: 1 } } } } });
+    expect(await getNeedsYouSeen()).toEqual({ 'pr.conflict': { query: 'q', pairs: {} } });
   });
 });
 

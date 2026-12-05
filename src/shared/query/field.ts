@@ -20,6 +20,8 @@ export interface Field extends FieldSyntax {
   readsStateOf?(value: string): readonly string[];
   /** What tells one time a session holds this value from the next while it goes on holding it, such as the reviews asking for changes; null where not known, none when left out. */
   tokensOf?(session: SessionSummary, value: string, facts: QueryFacts): readonly string[] | null;
+  /** Whether a session's holding this value can be told now, as `holds` answers false where it cannot; known when left out. */
+  knowsOf?(session: SessionSummary, value: string, facts: QueryFacts): boolean;
 }
 
 /** A text of a session that free words search: each word must be in one text of one source. */
@@ -44,6 +46,8 @@ export interface WordValue {
   readsStateOf?(): readonly string[];
   /** What tells one time it holds from the next (`Field.tokensOf`). */
   tokens?(session: SessionSummary, facts: QueryFacts): readonly string[] | null;
+  /** Whether it can be told now (`Field.knowsOf`). */
+  knows?(session: SessionSummary, facts: QueryFacts): boolean;
 }
 
 /** A field of listed words, each with its own test; a value it does not list holds for no session. */
@@ -58,6 +62,10 @@ export function wordField(name: string, words: string, table: Readonly<Record<st
     tokensOf: (session, value, facts) => {
       const each = table[value.toLowerCase()];
       return each?.tokens === undefined ? [] : each.tokens(session, facts);
+    },
+    knowsOf: (session, value, facts) => {
+      const each = table[value.toLowerCase()];
+      return each?.knows === undefined ? true : each.knows(session, facts);
     },
   };
 }

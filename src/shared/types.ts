@@ -580,6 +580,7 @@ import type { ArtifactFrame } from './editor/artifacts';
 import type { FileRef } from './editor/refs';
 import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, FolderListing, PathCheckout, SessionFileDiff, TouchedFile } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
+import type { MatchSeen } from './query/match-changes';
 import type { ViewChange, ViewDef } from './views/view';
 import type { PluginLinks } from './plugins/stored-link';
 import type { PluginChanges } from './plugins/settings';
@@ -656,6 +657,10 @@ export interface ClaudeUiApi {
   getPrSeen(): Promise<PrSeen | null>;
   /** Keep what was last seen of the PRs, in place of what was kept before. */
   setPrSeen(seen: PrSeen): void;
+  /** What the needs-you types last saw of the sessions' links; null before it was ever kept. */
+  getNeedsYouSeen(): Promise<MatchSeen | null>;
+  /** Keep what the needs-you types last saw, in place of what was kept before. */
+  setNeedsYouSeen(seen: MatchSeen): void;
   /** The sessions set aside, by session id. */
   getSetAside(): Promise<Record<string, SetAside>>;
   /** Set sessions aside in one write, `due` the moment they come back, or null for whenever, from `at` or now, as Undo puts a mark back as it was; a mark already there is replaced. */

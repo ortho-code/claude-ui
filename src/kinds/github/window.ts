@@ -1,9 +1,9 @@
 import type { Link } from '../../shared/links/link';
 import type { PrState } from '../../shared/query/facts';
-import { prKey, prName, prOfReference, spansRepositories } from '../../shared/sessions/prs';
-import type { SessionPr } from '../../shared/types';
+import { prKey, prName, prOfReference, spansRepositories, type Approvals } from '../../shared/sessions/prs';
+import type { PrNames, PrStatusRead, SessionPr } from '../../shared/types';
 import type { LinkReading, ReadingView } from '../../renderer/links/reading';
-import { approvalsIn, inkClasses, prDetails, prMark, prRoleOf, prRulesIn, prStatesOf, reviewsAskingOf, verdictOf } from '../../renderer/status/pr-status';
+import { approvalsIn, inkClasses, prDetails, prMark, prRoleOf, prRulesIn, prStatesOf, prUntoldStatesOf, reviewsAskingOf, verdictOf } from '../../renderer/status/pr-status';
 import { momentInLanguage } from '../../renderer/ui/locale';
 import { PR_ICON } from '../../renderer/ui/svg';
 import { PR, type GithubFacts } from './kind';
@@ -14,24 +14,25 @@ const made = new WeakMap<ReadingView['prStatus'], { settings: ReadingView['setti
 function factsOf(view: ReadingView): GithubFacts {
   const last = made.get(view.prStatus);
   if (last?.settings === view.settings && last.prNames === view.prNames) return last.facts;
-  const facts = madeFacts(view);
+  const facts = githubFactsOf(view.prStatus, approvalsIn(view.settings), view.prNames);
   made.set(view.prStatus, { settings: view.settings, prNames: view.prNames, facts });
   return facts;
 }
 
-function madeFacts(view: ReadingView): GithubFacts {
-  const approvals = approvalsIn(view.settings);
+/** GitHub's facts from an answer `read`, with the approvals each repository needs and what each PR is called. */
+function githubFactsOf(read: PrStatusRead, approvals: Approvals, names: ReadonlyMap<string, PrNames>): GithubFacts {
   const states = new Map<string, Set<PrState>>();
   return {
-    role: (pr) => prRoleOf(pr, view.prStatus),
+    role: (pr) => prRoleOf(pr, read),
     states: (pr) => {
       const key = prKey(pr);
-      const known = states.get(key) ?? prStatesOf(pr, view.prStatus, approvals);
+      const known = states.get(key) ?? prStatesOf(pr, read, approvals);
       states.set(key, known);
       return known;
     },
-    title: (pr) => view.prNames.get(prKey(pr))?.title,
-    reviewsAsking: (pr) => reviewsAskingOf(pr, view.prStatus),
+    title: (pr) => names.get(prKey(pr))?.title,
+    reviewsAsking: (pr) => reviewsAskingOf(pr, read),
+    untold: (pr) => prUntoldStatesOf(pr, read, approvals),
   };
 }
 

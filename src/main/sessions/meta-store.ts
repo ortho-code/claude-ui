@@ -6,6 +6,7 @@ import { defaultSettings, defaultUi } from '../../shared/config/defaults';
 import { parseBounds, type WindowBounds } from '../window/bounds';
 import { normalizeUi } from '../window/ui-state';
 import { needsYouHistoryOf, needsYouOf, scheduledBySession, setAsideOf, setAsideWithPaused, storedNeedsYou } from '../status/stored-marks';
+import { matchSeenOf, type MatchSeen } from '../../shared/query/match-changes';
 import { prLinksOf, prSeenOf } from './stored-prs';
 import { keptBasesOf } from '../../shared/diff/kept';
 import type { DiffBases } from '../../shared/diff/types';
@@ -100,10 +101,15 @@ export interface Meta {
    */
   prLinks: Record<string, SessionPr[]>;
   /**
-   * What was last seen of each PR the sessions link, by reference: what the window tells a PR's change from, which marks the sessions linking it (`prChanges`).
+   * What was last seen of each PR the sessions link, by reference: what GitHub's answer is read against, a conflict GitHub is still working out taken as what was seen of it (`prAnswerMarks`).
    * Null before it was ever kept, the first run; emptied when PR status is turned off, so turning it on again starts from the PRs as they are then (decided 2026-10-29).
    */
   prSeen: PrSeen | null;
+  /**
+   * What the needs-you types last saw of each session's links: per type, whether its query matched each, what the window tells a link that starts to match from.
+   * Null before it was ever kept; emptied with `prSeen` when PR status is turned off.
+   */
+  needsYouSeen: MatchSeen | null;
   /**
    * Size and position of the window as it was last left, or null until it has been.
    * The size stored is always the unmaximized one, with `maximized` recorded beside it, so restoring a maximized window still knows how big to make it when it is un-maximized.
@@ -185,6 +191,7 @@ const KNOWN_KEYS = new Set([
   'finishedWith',
   'prLinks',
   'prSeen',
+  'needsYouSeen',
   'groups',
   'groupOf',
   'parents',
@@ -212,7 +219,7 @@ function metaPath(): string {
 }
 
 function defaults(): Meta {
-  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, prLinks: {}, prSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, prLinks: {}, prSeen: null, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -340,6 +347,8 @@ function normalize(parsed: Record<string, unknown>): Meta {
     prLinks: prLinksOf(parsed.prLinks),
     // The same again: absent means never kept, the first run.
     prSeen: prSeenOf(parsed.prSeen),
+    // The same again: absent means never kept, so the next answer looks first at what `prSeen` holds.
+    needsYouSeen: matchSeenOf(parsed.needsYouSeen),
     groups,
     groupOf,
     // The same again: absent means no piece of work; an entry that would break one is dropped.

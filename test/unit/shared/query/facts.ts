@@ -25,7 +25,7 @@ export const only =
  * Its links are its PRs, read by GitHub's reader with `github`, what GitHub says of them, and then the links `plugins` tell of it.
  */
 export function facts({ github: given = {}, plugins = [], ...over }: Partial<QueryFacts> & { github?: Partial<GithubFacts>; plugins?: readonly PluginLinks[] } = {}): QueryFacts {
-  const github: GithubFacts = { role: () => null, states: () => new Set(), title: () => undefined, reviewsAsking: () => null, ...given };
+  const github: GithubFacts = { role: () => null, states: () => new Set(), title: () => undefined, reviewsAsking: () => null, untold: () => new Set(), ...given };
   const links = new WeakMap<SessionSummary, readonly Link[]>();
   const { byKind } = indexPluginLinks(plugins);
   const pluginLinks = (session: SessionSummary): Link[] => [...byKind.values()].flatMap((sessions) => sessions.get(session.id) ?? []);

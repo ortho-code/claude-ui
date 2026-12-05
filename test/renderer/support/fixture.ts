@@ -7,6 +7,7 @@ import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, Fol
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { PluginLinks } from '../../../src/shared/plugins/stored-link';
+import type { MatchSeen } from '../../../src/shared/query/match-changes';
 import type { ClaudeUiApi, ClosedHow, DetachedFile, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, PrSeen, PrStatus, RunningElsewhere, ScheduledTask, SessionPr, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
@@ -44,6 +45,8 @@ export interface BridgeFixture {
   prSeen: PrSeen | null;
   /** How many reads of it fail before one answers, as a `meta.json` that cannot be read would. */
   prSeenReadFails: number;
+  /** What the needs-you types last saw, as meta keeps it; null for never, so the first answer looks first at `prSeen`. */
+  needsYouSeen: MatchSeen | null;
   /** Session -> the day it comes back and when it was set aside, as meta keeps it; marked, cleared and come due by main's own rules. */
   setAside: Record<string, SetAside>;
   /** Session -> when it was last kept out of the review, as meta keeps it; stamped and taken off by main's own rules. */
@@ -245,6 +248,7 @@ export function defaultFixture(): BridgeFixture {
     // Kept before, so a check with linked PRs sees no first run unless it asks for one.
     prSeen: {},
     prSeenReadFails: 0,
+    needsYouSeen: null,
     setAside: {},
     kept: {},
     prLinks: {},
