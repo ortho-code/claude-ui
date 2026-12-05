@@ -18,6 +18,8 @@ export interface Field extends FieldSyntax {
   holds(session: SessionSummary, value: string, comparison: Comparison, facts: QueryFacts): boolean;
   /** The kinds of link whose state a term of this value reads, which can be unknown, off or not asked yet; none when left out. */
   readsStateOf?(value: string): readonly string[];
+  /** What tells one time a session holds this value from the next while it goes on holding it, such as the reviews asking for changes; null where not known, none when left out. */
+  tokensOf?(session: SessionSummary, value: string, facts: QueryFacts): readonly string[] | null;
 }
 
 /** A text of a session that free words search: each word must be in one text of one source. */
@@ -40,6 +42,8 @@ export interface WordValue {
   holds(session: SessionSummary, facts: QueryFacts): boolean;
   /** The kinds of link whose state it reads (`Field.readsStateOf`). */
   readsStateOf?(): readonly string[];
+  /** What tells one time it holds from the next (`Field.tokensOf`). */
+  tokens?(session: SessionSummary, facts: QueryFacts): readonly string[] | null;
 }
 
 /** A field of listed words, each with its own test; a value it does not list holds for no session. */
@@ -51,5 +55,9 @@ export function wordField(name: string, words: string, table: Readonly<Record<st
     values: Object.entries(table).map(([value, each]) => ({ value, words: each.words })),
     holds: (session, value, _comparison, facts) => table[value.toLowerCase()]?.holds(session, facts) ?? false,
     readsStateOf: (value) => table[value.toLowerCase()]?.readsStateOf?.() ?? [],
+    tokensOf: (session, value, facts) => {
+      const each = table[value.toLowerCase()];
+      return each?.tokens === undefined ? [] : each.tokens(session, facts);
+    },
   };
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { PR_TYPES, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
-import { approvalsIn, FIND_FOR_MS, findKey, firesForRole, linkedPrs, needsYouNow, nextAsk, NO_PR_STATUS, prChanges, prDetails, prMark, prRoleOf, prStatesOf, prVerdict, rollUpPrTone, stillToFind, takenBack, verdictOf, withNames, type PrInk, type PrRules, type PrVerdict, type PrWords } from '../../../../src/renderer/status/pr-status';
+import { approvalsIn, FIND_FOR_MS, findKey, firesForRole, linkedPrs, needsYouNow, nextAsk, NO_PR_STATUS, prChanges, prDetails, prMark, prRoleOf, prStatesOf, prVerdict, reviewsAskingOf, rollUpPrTone, stillToFind, takenBack, verdictOf, withNames, type PrInk, type PrRules, type PrVerdict, type PrWords } from '../../../../src/renderer/status/pr-status';
 import type { Approvals } from '../../../../src/shared/sessions/prs';
 import type { PrRef, PrSeen, PrStatus, PrStatusRead, SessionPr } from '../../../../src/shared/types';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
@@ -350,6 +350,11 @@ describe('prStatesOf', () => {
     const states = prStatesOf(pr, answer(open({ draft: true, review: 'changes-requested', checks: 'failed', conflict: true })), GITHUB_DECIDES);
     expect([...states]).toEqual(['open', 'draft', 'changes-requested', 'checks-failed', 'conflict']);
     expect([...prStatesOf(pr, answer(open({ checks: 'running' })), GITHUB_DECIDES)]).toEqual(['open', 'approved', 'checks-running']);
+    expect([...prStatesOf(pr, answer(open({ role: 'reviewing', newCommits: true, reviewAsked: true })), GITHUB_DECIDES)]).toEqual(['open', 'approved', 'new-commits', 'review-asked']);
+  });
+
+  it('holds neither commits since your review nor your review asked while GitHub does not know them', () => {
+    expect([...prStatesOf(pr, answer(open({ role: 'reviewing', newCommits: null, reviewAsked: null })), GITHUB_DECIDES)]).toEqual(['open', 'approved']);
   });
 
   it('counts approved only with as many approvals as the repository needs', () => {
@@ -360,6 +365,18 @@ describe('prStatesOf', () => {
   it('is empty for a PR the answer lacks, and while main could not ask', () => {
     expect(prStatesOf(pr, NO_PR_STATUS, GITHUB_DECIDES).size).toBe(0);
     expect(prStatesOf(pr, { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: 'gh was not found' }, GITHUB_DECIDES).size).toBe(0);
+  });
+});
+
+describe('reviewsAskingOf', () => {
+  const pr: PrRef = { repository: 'acme/app', number: 1 };
+  const answer = (status: PrStatus, problem: string | null = null): PrStatusRead => ({ statuses: { 'acme/app#1': status }, problem });
+
+  it('is the reviews asking for changes on an open PR, none on a merged one, and not known where GitHub did not say or main could not ask', () => {
+    expect(reviewsAskingOf(pr, answer(open({ review: 'changes-requested', changesRequested: ['PRR_a'] })))).toEqual(['PRR_a']);
+    expect(reviewsAskingOf(pr, answer({ state: 'merged', role: 'own' }))).toEqual([]);
+    expect(reviewsAskingOf(pr, answer(open({ changesRequested: null })))).toBeNull();
+    expect(reviewsAskingOf(pr, answer(open(), 'gh was not found'))).toBeNull();
   });
 });
 

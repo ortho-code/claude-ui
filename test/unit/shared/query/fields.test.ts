@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { matches } from '../../../../src/shared/query/evaluate';
 import type { PrState } from '../../../../src/shared/query/facts';
 import { coreFields } from '../../../../src/shared/query/fields';
+import { onlyLink } from '../../../../src/shared/query/link-facts';
 import { parseQuery } from '../../../../src/shared/query/parse';
 import type { SessionSummary } from '../../../../src/shared/types';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
@@ -155,6 +156,38 @@ describe('pr: and pr.state:', () => {
   it('holds pr.state: for a PR in any of the states named', () => {
     expect(found('pr.state:approved', known, [mine, theirs])).toEqual(['a']);
     expect(found('pr.state:merged,checks-failed', known, [mine, theirs])).toEqual(['b']);
+  });
+
+  it('holds pr.state: for commits since your review and your review asked', () => {
+    const reviewed = { github: { states: statesBy({ 12: ['open', 'new-commits'], 34: ['open', 'review-asked'] }) } };
+    expect(found('pr.state:new-commits', reviewed, [mine, theirs])).toEqual(['a']);
+    expect(found('pr.state:review-asked', reviewed, [mine, theirs])).toEqual(['b']);
+  });
+
+  it('gives the reviews asking for changes as the tokens of pr.state:changes-requested, and none known where GitHub did not say for one', () => {
+    const both = session({ id: 'both', prs: [pr(12), pr(34)] });
+    const state = fields.fields.get('pr.state')!;
+    const asking = (byNumber: Record<number, string[] | null>) => ({ github: { states: statesBy({ 12: ['changes-requested'], 34: ['changes-requested'] }), reviewsAsking: (each: SessionSummary['prs'][number]) => byNumber[each.number] ?? null } });
+    expect(state.tokensOf?.(both, 'changes-requested', facts(asking({ 12: ['PRR_a'], 34: ['PRR_b'] })))).toEqual(['PRR_a', 'PRR_b']);
+    expect(state.tokensOf?.(both, 'changes-requested', facts(asking({ 12: ['PRR_a'], 34: null })))).toBeNull();
+    expect(state.tokensOf?.(both, 'approved', facts(asking({ 12: ['PRR_a'] })))).toEqual([]);
+  });
+
+  it('holds role and state on one PR together only once the query reads that one PR (`onlyLink`)', () => {
+    const two = session({ id: 'two', prs: [pr(12), pr(34)] });
+    const split = facts({ github: { role: (each) => (each.number === 12 ? 'own' : 'reviewing'), states: statesBy({ 12: ['open'], 34: ['changes-requested'] }) } });
+    const query = parseQuery('pr:own pr.state:changes-requested', fields.fields);
+    expect(matches(two, query, fields, split)).toBe(true);
+    const [first, second] = split.links(two);
+    expect([matches(two, query, fields, onlyLink(split, first)), matches(two, query, fields, onlyLink(split, second))]).toEqual([false, false]);
+    const together = facts({ github: { role: () => 'own', states: statesBy({ 12: ['open'], 34: ['changes-requested'] }) } });
+    expect(matches(two, query, fields, onlyLink(together, together.links(two)[1]))).toBe(true);
+  });
+
+  it('leaves links of another kind as they are when it narrows to one PR', () => {
+    const both = session({ id: 'b', prs: [pr(12), pr(34)] });
+    const known = facts(published('b'));
+    expect(onlyLink(known, known.links(both)[0]).links(both).map((link) => link.kind)).toEqual(['pr', 'artifact']);
   });
 });
 

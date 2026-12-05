@@ -78,7 +78,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | `kept:` | a day | was last kept out of the review then |
 | `due:` | a day | comes back from being set aside then |
 | `pr:` | `own`, `reviewing`, `other`, a number, `owner/repo#number` | links a PR you wrote, review or are asked to, or neither; or that PR |
-| `pr.state:` | `open`, `draft`, `merged`, `closed`, `changes-requested`, `approved`, `checks-failed`, `checks-running`, `conflict` | links a PR in that state, as GitHub says it, `approved` counting the approvals `approvals` in [Settings](settings.md) asks for |
+| `pr.state:` | `open`, `draft`, `merged`, `closed`, `changes-requested`, `approved`, `checks-failed`, `checks-running`, `conflict`, `new-commits`, `review-asked` | links a PR in that state, as GitHub says it, `approved` counting the approvals `approvals` in [Settings](settings.md) asks for, `new-commits` one you reviewed that has commits since, `review-asked` one whose request for your review stands |
 
 `needs:` lists the categories and types the app ships, as `needsYou` in [Settings](settings.md) changes them ([Status and what needs you](status.md)); the card beside the field lists the ones in force when it opens.
 `pr:own`, `pr:reviewing`, `pr:other`, `pr.state:` and `is:ready-to-finish` need PR status on in Settings: without it, no PR has a known state or role; `pr:` with a number or `owner/repo#number` matches the PRs a session links either way.

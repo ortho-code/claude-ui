@@ -3,7 +3,7 @@ import type { PrState } from '../../shared/query/facts';
 import { prKey, prName, prOfReference, spansRepositories } from '../../shared/sessions/prs';
 import type { SessionPr } from '../../shared/types';
 import type { LinkReading, ReadingView } from '../../renderer/links/reading';
-import { approvalsIn, inkClasses, prDetails, prMark, prRoleOf, prRulesIn, prStatesOf, verdictOf } from '../../renderer/status/pr-status';
+import { approvalsIn, inkClasses, prDetails, prMark, prRoleOf, prRulesIn, prStatesOf, reviewsAskingOf, verdictOf } from '../../renderer/status/pr-status';
 import { momentInLanguage } from '../../renderer/ui/locale';
 import { PR_ICON } from '../../renderer/ui/svg';
 import { PR, type GithubFacts } from './kind';
@@ -31,6 +31,7 @@ function madeFacts(view: ReadingView): GithubFacts {
       return known;
     },
     title: (pr) => view.prNames.get(prKey(pr))?.title,
+    reviewsAsking: (pr) => reviewsAskingOf(pr, view.prStatus),
   };
 }
 

@@ -103,12 +103,21 @@ export function prStatesOf(pr: PrRef, read: PrStatusRead, approvals: Approvals):
   if (status.checks === 'failed') states.add('checks-failed');
   if (status.checks === 'running') states.add('checks-running');
   if (status.conflict === true) states.add('conflict');
+  if (status.newCommits === true) states.add('new-commits');
+  if (status.reviewAsked === true) states.add('review-asked');
   return states;
 }
 
 /** Your role on a PR by main's answer, null while it is not known (`knownStatus`). */
 export function prRoleOf(pr: PrRef, read: PrStatusRead): PrRole | null {
   return knownStatus(pr, read)?.role ?? null;
+}
+
+/** The ids of the reviews asking for changes on an open PR by main's answer; empty for one merged or closed, null while not known (`knownStatus`) or where GitHub did not say. */
+export function reviewsAskingOf(pr: PrRef, read: PrStatusRead): readonly string[] | null {
+  const status = knownStatus(pr, read);
+  if (status === null) return null;
+  return status.state === 'open' ? status.changesRequested : [];
 }
 
 /**
