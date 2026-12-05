@@ -1,16 +1,16 @@
-import { approvalsRequired, prKey, prReference, referenceKey } from '../../../../shared/sessions/prs';
+import { prKey } from '../../../../shared/sessions/prs';
 import type { PrRef, PrSeen, PrsFound, PrStatusRead, PrToFind } from '../../../../shared/types';
-import { entityKey } from '../../../rules/sessions';
-import { approvalsIn, findKey, linkedPrs, needsYouNow, nextAsk, NO_PR_STATUS, prChanges, stillToFind, takenBack, withNames } from '../../../status/pr-status';
+import { prAnswerMarks } from '../../../status/pr-marking';
+import { approvalsIn, findKey, linkedPrs, nextAsk, NO_PR_STATUS, stillToFind, withNames } from '../../../status/pr-status';
 import { store, type View } from '../../../state/app';
-import { markNeedsYou, marksFor, resolveNeedsYou } from '../../../state/needs-you';
+import { markNeedsYou, resolveNeedsYou } from '../../../state/needs-you';
 import { RunGate } from '../../run';
 
 /**
  * Asking main what GitHub says of every PR the sessions link (src/main/sessions/pr-status.ts), into the store's `prStatus`.
  * Timed by the gate a panel's runs go through (`RunGate`): an ask whenever the PRs the listing links change, the first listing's included, then each at the delay the answer before it calls for (`nextAsk`).
  * The window regaining focus asks at once, unless the last answer is under a minute old.
- * Each answer, once what was last seen is read, first takes off the sessions' reasons GitHub took back (`takenBack`), so that a reason is settled only by an answer that is also kept as what was last seen, and then marks the sessions whose PRs changed in a way that needs you, against what was last seen of them (`settleChanges`).
+ * Each answer, once what was last seen is read, first takes off the sessions' reasons GitHub took back, so that a reason is settled only by an answer that is also kept as what was last seen, and then marks the sessions whose PRs changed in a way that needs you, against what was last seen of them (`settleAnswer`, `prAnswerMarks`).
  * What each PR is called comes into the store's `prNames` from what was last seen, as soon as that is read, and then from each answer.
  * Each ask first looks for the PRs sessions created, those their reviews or comments named only by an id, and those their comments posted by number may be, every five minutes until each is found or said to be no PR, or 30 days have passed (`findWaiting`).
  * An ask overtaken by a later one before main answered is dropped, so an older answer never lands over a newer one.
@@ -66,9 +66,7 @@ async function ask(number: number): Promise<void> {
   answeredAt = Date.now();
   store.set({ prStatus: read, prNames: withNames(store.get().prNames, read.statuses) });
   gate.ended(number, sooner(nextAsk(prs, read), lookAgain));
-  if (!known) return;
-  resolveNeedsYou(takenBack(store.get().needsYou, read));
-  settleChanges(prs, read);
+  if (known) settleAnswer(prs, read);
 }
 
 /** The sooner of two delays, `off` being never. */
@@ -118,40 +116,22 @@ function readSeen(): Promise<void> {
   return seenRead;
 }
 
-/** The sessions not finished that link the PR whose reference is `pr`, however each spells it (`referenceKey`): whom its change marks, running or not (decided 2026-10-29). */
-function linking(pr: string): string[] {
-  const { sessions, finished } = store.get();
-  const key = referenceKey(pr);
-  return sessions.filter((s) => !finished.has(entityKey(s)) && s.prs.some((linked) => prKey(linked) === key)).map(entityKey);
-}
-
 /**
- * Mark the sessions whose linked PRs changed in a way that needs you (`prChanges`), each with its PR's change, where its type fires for your role on that PR (`marksFor`), and keep what is seen now.
- * The first run, with nothing seen before, marks only the sessions with a tab or a set-aside mark whose PRs already need you, the ones set aside to wait, rather than every ended session never marked finished (decided 2026-10-29); the open tabs are main's, since the first answer can land before the tabs are restored.
+ * Carry out what an answer does to the marks (`prAnswerMarks`): settle what GitHub took back, keep what is seen now, and mark what changed.
+ * The first answer ever narrows its marks to the sessions with a tab or a set-aside mark; the open tabs are main's, since the first answer can land before the tabs are restored.
  */
-function settleChanges(prs: readonly PrRef[], read: PrStatusRead): void {
-  const before = seen;
-  const approvals = approvalsIn(store.get().settings);
-  const { seen: next, changes } = prChanges(before, prs, read, approvals);
-  if (next === null || JSON.stringify(next) === JSON.stringify(before)) return;
-  seen = next;
-  window.claudeUi.setPrSeen(next);
-  const at = Date.now();
-  for (const { pr, types } of changes) {
-    const role = read.statuses[referenceKey(pr)]?.role ?? null;
-    markNeedsYou(
-      linking(pr),
-      types.filter((type) => marksFor(type, role)).map((type) => ({ type, at, pr })),
-    );
-  }
-  if (before !== null) return;
+function settleAnswer(prs: readonly PrRef[], read: PrStatusRead): void {
+  const { sessions, finished, needsYou, settings, needsYouTypes } = store.get();
+  const done = prAnswerMarks({ seen, prs, read, approvals: approvalsIn(settings), registry: needsYouTypes, sessions, finished, needsYou, at: Date.now() });
+  resolveNeedsYou(done.resolved);
+  if (done.seen === null) return;
+  seen = done.seen;
+  window.claudeUi.setPrSeen(done.seen);
+  for (const { ids, reasons } of done.marks) markNeedsYou(ids, reasons);
+  if (done.firstRun.length === 0) return;
   void window.claudeUi.getOpenSessions().then((open) => {
     const setAside = new Set([...open, ...store.get().setAside.keys()]);
-    for (const pr of prs) {
-      const status = read.statuses[prKey(pr)];
-      const found = status === undefined ? [] : needsYouNow(status, approvalsRequired(approvals, pr.repository)).filter((type) => marksFor(type, status.role));
-      if (found.length > 0) markNeedsYou(linking(prReference(pr)).filter((key) => setAside.has(key)), found.map((type) => ({ type, at, pr: prReference(pr) })));
-    }
+    for (const { ids, reasons } of done.firstRun) markNeedsYou(ids.filter((key) => setAside.has(key)), reasons);
   });
 }
 

@@ -189,3 +189,8 @@ export function firesFor(registry: NeedsYouRegistry, type: string, role: PrRole 
   const roles = registry.types.find((t) => t.id === type)?.roles ?? null;
   return roles === null || (role !== null && roles.includes(role));
 }
+
+/** Whether a type marks a session now for a link you have `role` on: on (`typeIsOn`), and listing that role (`firesFor`). */
+export function typeMarksFor(registry: NeedsYouRegistry, type: string, role: PrRole | null): boolean {
+  return typeIsOn(registry, type) && firesFor(registry, type, role);
+}
