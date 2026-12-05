@@ -32,6 +32,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - `plugins` in `settings.json` switches a plugin off by its name, the artifacts the app ships included, and Settings has a Plugins section that says so.
 - A panel's icon can be `artifact`.
 - `pr.state:new-commits` finds the sessions linking a PR you reviewed that has commits since, and `pr.state:review-asked` one whose request for your review stands.
+- A PR's needs-you type is a query over the PR, in the words of the query field, which `needsYou` in `settings.json` can change by its id, such as `"pr.conflict": { "when": "pr.state:conflict -pr.state:draft" }`, together with the state it must come from and whether its reasons go once the PR leaves that state.
 
 ### Changed
 

@@ -35,10 +35,25 @@ Each reason a session is marked as needing you for is of a type, and each type b
 ```
 
 `"enabled": false` switches a type off, or a whole category with all its types, and the marks it already made go; a type can also take another `label` or `category`, and a category another `label` or `order`, which take effect once something shows them.
+
+A PR's type is a query over the PR, in the same words as the [query field](queries.md): `"of": "pr"` says it fires per PR a session links, and `"when"` says the state that marks a session once a PR comes into it, such as `"pr.state:conflict"`.
+`"from"` asks the PR to have been in another state first: `pr.reopened` is `"when": "pr.state:open"` with `"from": "pr.state:closed"`.
+`"settles"` says whether a reason also goes by itself once the PR is no longer in that state, `"stops-matching"`, or stays until you act, `"stays"`; failing checks, a conflict and changes requested stop matching, the rest stay.
+Every reason, whatever its type says, also goes when you act on the session, when its type is switched off, and when the same PR's next change marks the session, which replaces it.
+`needsYou` changes a type's `when`, `from` and `settles` by its id like any field, and Settings names a query that does not read:
+
+```jsonc
+"needsYou": {
+  // A conflict on a draft can wait until I mark it ready.
+  "pr.conflict": { "when": "pr.state:conflict -pr.state:draft" }
+}
+```
+
+A change to a type, or to the approvals a repository needs, marks nothing by itself: only a PR that comes into the state afterwards does.
 A PR's type fires only for the `roles` it lists, your role on the PR: `"own"` for yours, `"reviewing"` for someone else's you reviewed or are asked to review, and `"other"` for someone else's with neither.
 Failing checks, a conflict, changes requested and approved fire for `["own"]`, since on someone else's PR they are its author's to act on; new commits since your review and your review asked fire for `["reviewing"]`; reopened, merged and closed fire for all three.
 New commits since your review mark once per review: a second push before you review again marks nothing more.
 To be marked when a PR you review is ready to merge, `"pr.approved": { "roles": ["own", "reviewing"] }` in `needsYou` adds that role.
 Every field you leave out stays as the app ships it, so a later version's change to it still reaches you; a `needsYou` with a mistake in any entry is not used at all, every category and type then as the app ships it, and Settings names the mistake in its Needs you section.
-That section lists every category and type as they stand, each with its id and its look, which are off, which PRs a PR's type fires for, and what `needsYou` changed; Settings' Appearance section lists the strength order in force the same way.
+That section lists every category and type as they stand, each with its id and its look, which are off, which PRs a PR's type fires for, and which fields `needsYou` changed; Settings' Appearance section lists the strength order in force the same way.
 Claude asking and claude ready are shown by its dot whatever these say.
