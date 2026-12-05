@@ -2,7 +2,8 @@ import { defaultSettings } from './defaults';
 import { parseLaunchFlags } from './flags';
 import { looksProblem, strengthProblem, type Look } from '../status/looks';
 import { coreFields } from '../query/fields';
-import { NO_NEEDS_YOU_TYPES, withChanges, type NeedsYouChange, type NeedsYouRegistry } from '../status/needs-you';
+import { NO_NEEDS_YOU_TYPES, type NeedsYouChange, type NeedsYouRegistry } from '../status/needs-you';
+import { withChangesChecked } from '../status/type-queries';
 import { changedViewFields, viewsWithChanges, withYourViews, type ViewChange, type ViewDef, type ViewFile } from '../views/view';
 import { approvalsProblem } from '../sessions/prs';
 import { pluginsProblem, type PluginChanges } from '../plugins/settings';
@@ -239,7 +240,7 @@ export function settingsView(
   const notes: string[] = [];
   const problems = new Map<SettingKey, string>();
   const values = valuesOf(file, notes, problems);
-  const changed = bundled === null || values.needsYou === undefined ? null : withChanges(bundled, values.needsYou);
+  const changed = bundled === null || values.needsYou === undefined ? null : withChangesChecked(bundled, values.needsYou);
   if (changed !== null && changed.problems.length > 0) {
     delete values.needsYou;
     problems.set('needsYou', changed.problems.join('; '));

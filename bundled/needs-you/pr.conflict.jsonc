@@ -1,2 +1,2 @@
 // A PR the session links conflicts with its base; yours, since another's is its author's to resolve.
-{ "kind": "type", "id": "pr.conflict", "label": "PR merge conflict", "category": "back-to-work", "roles": ["own"] }
+{ "kind": "type", "id": "pr.conflict", "label": "PR merge conflict", "category": "back-to-work", "of": "pr", "when": "pr.state:conflict", "roles": ["own"], "settles": "stops-matching" }

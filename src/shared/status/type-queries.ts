@@ -1,0 +1,50 @@
+import { linkKinds } from '../links/registry';
+import type { FieldRegistry } from '../query/field';
+import { coreFields } from '../query/fields';
+import { parseQuery } from '../query/parse';
+import { needsYouRegistry, withChanges, type NeedsYouFile, type NeedsYouRegistry, type NeedsYouType } from './needs-you';
+
+/** What is wrong with one type's queries, or null: its `of` a kind of link there is, and its `when` and `from` queries that read by `fields`. */
+function queriesProblem(type: NeedsYouType, fields: FieldRegistry, kinds: readonly string[]): string | null {
+  if (type.of === null) return null;
+  if (!kinds.includes(type.of)) return `"of" is ${JSON.stringify(type.of)}, which no kind of link has as its id`;
+  for (const [field, text] of [
+    ['when', type.when],
+    ['from', type.from],
+  ] as const) {
+    if (text === null) continue;
+    const [problem] = parseQuery(text, fields.fields).problems;
+    if (problem !== undefined) return `"${field}" does not read: ${problem.message}`;
+  }
+  return null;
+}
+
+/**
+ * The types whose queries read, with the kinds of link in `kinds` and the query fields `fields`, and the others left out, each named by its id with why.
+ * Apart from `needsYouRegistry` and `withChanges`, since the fields a query reads by are made from the registry itself (`coreFields`).
+ */
+export function withQueriesChecked(registry: NeedsYouRegistry, fields: FieldRegistry, kinds: readonly string[]): { registry: NeedsYouRegistry; problems: string[] } {
+  const problems: string[] = [];
+  const types = registry.types.filter((type) => {
+    const problem = queriesProblem(type, fields, kinds);
+    if (problem !== null) problems.push(`"${type.id}": ${problem}`);
+    return problem === null;
+  });
+  return { registry: { ...registry, types }, problems };
+}
+
+/** `read` with its types' queries checked by the kinds of link registered now and the fields they give (`withQueriesChecked`), its problems first. */
+function queriesCheckedNow(read: { registry: NeedsYouRegistry; problems: string[] }): { registry: NeedsYouRegistry; problems: string[] } {
+  const checked = withQueriesChecked(read.registry, coreFields(read.registry), linkKinds().map((kind) => kind.id));
+  return { registry: checked.registry, problems: [...read.problems, ...checked.problems] };
+}
+
+/** The categories and types `files` hold, checked as files (`needsYouRegistry`) and then by their queries. */
+export function needsYouFromFiles(files: readonly NeedsYouFile[]): { registry: NeedsYouRegistry; problems: string[] } {
+  return queriesCheckedNow(needsYouRegistry(files));
+}
+
+/** The bundled categories and types with `needsYou` in settings.json applied (`withChanges`), and then checked by their queries, so a `when` changed to one that does not read is a mistake of `needsYou`'s. */
+export function withChangesChecked(bundled: NeedsYouRegistry, changes: Readonly<Record<string, unknown>>): { registry: NeedsYouRegistry; problems: string[] } {
+  return queriesCheckedNow(withChanges(bundled, changes));
+}

@@ -63,7 +63,7 @@ export function renderNeedsYouList(registry: NeedsYouRegistry, changes: Readonly
       block.append(idRow(listRow('settings-category-row', `needs:${category.id}`, category.label, category.id, [...(category.enabled ? [] : ['off']), ...changedLine(changes, category.id)]), 'needsYou', category.id));
       for (const type of registry.types.filter((t) => t.category === category.id)) {
         const status = YOUR_TURN_STATUS[type.id];
-        const roles = type.roles === null || type.roles.length === PR_ROLES.length ? [] : [`for ${type.roles.map((role) => ROLE_WORDS[role]).join(', ')}`];
+        const roles = type.roles === null || type.roles.length === PR_ROLES.length ? [] : [`for ${type.roles.map((role) => (ROLE_WORDS as Readonly<Record<string, string>>)[role] ?? role).join(', ')}`];
         const drawn = status === undefined ? [] : ["claude's status"];
         block.append(idRow(listRow('settings-type-row', status ?? `needs:${type.id}`, type.label, type.id, [...(type.enabled ? [] : ['off']), ...roles, ...drawn, ...changedLine(changes, type.id)]), 'needsYou', type.id));
       }

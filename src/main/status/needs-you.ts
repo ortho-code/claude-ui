@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import * as path from 'node:path';
-import { needsYouRegistry, type NeedsYouRegistry } from '../../shared/status/needs-you';
+import type { NeedsYouRegistry } from '../../shared/status/needs-you';
+import { needsYouFromFiles } from '../../shared/status/type-queries';
 import { readJsoncFolder } from '../config/jsonc';
 import { log } from '../logs/log';
 
@@ -11,7 +12,7 @@ import { log } from '../logs/log';
 export const bundledNeedsYouDir = path.join(app.getAppPath(), 'bundled', 'needs-you');
 
 /**
- * Read the bundled categories and types, checked (`needsYouRegistry`); what you change of them is `needsYou` in settings.json (main/config/settings.ts).
+ * Read the bundled categories and types, checked as files and by their queries (`needsYouFromFiles`); what you change of them is `needsYou` in settings.json (main/config/settings.ts).
  * A mistake in one is the app's own bug, which a unit test catches before a build; at runtime it is logged and that file left out, so the rest still count.
  */
 export async function readBundledNeedsYou(dir = bundledNeedsYouDir): Promise<NeedsYouRegistry> {
@@ -23,7 +24,7 @@ export async function readBundledNeedsYou(dir = bundledNeedsYouDir): Promise<Nee
     return { categories: [], types: [] };
   }
   const { files, unread } = read;
-  const { registry, problems } = needsYouRegistry(files);
+  const { registry, problems } = needsYouFromFiles(files);
   for (const problem of [...unread, ...problems]) log('error', 'needs-you', problem);
   return registry;
 }

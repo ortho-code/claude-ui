@@ -3,6 +3,11 @@ import { firesFor, needsYouRegistry, typeIsOn, withChanges } from '../../../../s
 
 const category = (id: string, order: number, more: object = {}) => ({ name: `${id}.jsonc`, json: { kind: 'category', id, label: id, order, ...more } });
 const type = (id: string, cat: string, more: object = {}) => ({ name: `${id}.jsonc`, json: { kind: 'type', id, label: id, category: cat, ...more } });
+/** A type that fires per PR the session links, when it starts to be in `state`. */
+const prType = (id: string, cat: string, state: string, more: object = {}) => type(id, cat, { of: 'pr', when: `pr.state:${state}`, ...more });
+
+/** What an event type reads as: no link, no query, every role, and the default settling, which it never uses. */
+const EVENT = { of: null, when: null, from: null, roles: null, settles: 'stops-matching' } as const;
 
 describe('the needs-you categories and types, checked', () => {
   it('reads categories in their order and types by id, each on unless it says otherwise', () => {
@@ -13,27 +18,40 @@ describe('the needs-you categories and types, checked', () => {
       { id: 'late', label: 'late', order: 20, enabled: true },
     ]);
     expect(registry.types).toEqual([
-      { id: 'a.one', label: 'a.one', category: 'early', enabled: false, roles: null },
-      { id: 'b.two', label: 'b.two', category: 'late', enabled: true, roles: null },
+      { id: 'a.one', label: 'a.one', category: 'early', enabled: false, ...EVENT },
+      { id: 'b.two', label: 'b.two', category: 'late', enabled: true, ...EVENT },
     ]);
   });
 
-  it('reads the roles a PR’s type fires for, and none for a type that lists none', () => {
-    const { registry, problems } = needsYouRegistry([category('c', 1), type('pr.conflict', 'c', { roles: ['own', 'reviewing'] }), type('pr.merged', 'c')]);
+  it('reads a type that fires per link: its kind, its query, the query it must match before, its roles and what settles it', () => {
+    const { registry, problems } = needsYouRegistry([category('c', 1), prType('pr.reopened', 'c', 'open', { from: 'pr.state:closed', roles: ['own', 'reviewing'], settles: 'stays' }), prType('pr.conflict', 'c', 'conflict')]);
     expect(problems).toEqual([]);
-    expect(registry.types.map(({ id, roles }) => [id, roles])).toEqual([
-      ['pr.conflict', ['own', 'reviewing']],
-      ['pr.merged', null],
+    expect(registry.types).toEqual([
+      { id: 'pr.conflict', label: 'pr.conflict', category: 'c', enabled: true, of: 'pr', when: 'pr.state:conflict', from: null, roles: null, settles: 'stops-matching' },
+      { id: 'pr.reopened', label: 'pr.reopened', category: 'c', enabled: true, of: 'pr', when: 'pr.state:open', from: 'pr.state:closed', roles: ['own', 'reviewing'], settles: 'stays' },
     ]);
   });
 
-  it('leaves out a type with roles that are not a PR’s type’s, or not a list of known roles each once, and names it', () => {
+  it('reads roles of any kind of link that has them, checked against the known ones only for a PR', () => {
+    const { registry, problems } = needsYouRegistry([category('c', 1), type('story.done', 'c', { of: 'story', when: 'has:story', roles: ['owner'] })]);
+    expect(problems).toEqual([]);
+    expect(registry.types[0]?.roles).toEqual(['owner']);
+  });
+
+  it('leaves out a type whose fields that fire it per link are missing, misplaced or wrong, and names it', () => {
     const cases: [object, string][] = [
-      [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', roles: ['own'] }, '"roles" belongs only to a PR’s type'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', roles: [] }, '"roles" is not a list of one or more of "own", "reviewing", "other"'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', roles: 'own' }, '"roles" is not a list of one or more of "own", "reviewing", "other"'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', roles: ['own', 'author'] }, '"roles" names "author", which is not one of "own", "reviewing", "other"'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', roles: ['own', 'own'] }, '"roles" names a role more than once'],
+      [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', roles: ['own'] }, '"roles" belongs only to a type with "of"'],
+      [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', when: 'is:pinned' }, '"when" belongs only to a type with "of"'],
+      [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', settles: 'stays' }, '"settles" belongs only to a type with "of"'],
+      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr' }, '"when" is missing or empty'],
+      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 3, when: 'pr.state:conflict' }, '"of" is not text'],
+      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', from: '' }, '"from" is not text'],
+      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', settles: 'never' }, '"settles" is "never", not "stops-matching" or "stays"'],
+      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', roles: [] }, '"roles" is not a list of one or more of "own", "reviewing", "other"'],
+      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', roles: 'own' }, '"roles" is not a list of one or more of "own", "reviewing", "other"'],
+      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', roles: ['own', 'author'] }, '"roles" names "author", which is not one of "own", "reviewing", "other"'],
+      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', roles: ['own', 'own'] }, '"roles" names a role more than once'],
+      [{ kind: 'type', id: 'story.done', label: 'x', category: 'c', of: 'story', when: 'has:story', roles: [''] }, '"roles" is not a list of one or more roles'],
     ];
     for (const [json, problem] of cases) {
       const { registry, problems } = needsYouRegistry([category('c', 1), { name: 'bad.jsonc', json }]);
@@ -91,22 +109,29 @@ describe('the needs-you categories and types with needsYou applied', () => {
     expect(problems).toEqual([]);
     expect(read.categories.map((c) => c.id)).toEqual(['late', 'early']);
     expect(read.types).toEqual([
-      { id: 't.one', label: 'One', category: 'early', enabled: false, roles: null },
-      { id: 't.two', label: 't.two', category: 'early', enabled: true, roles: null },
+      { id: 't.one', label: 'One', category: 'early', enabled: false, ...EVENT },
+      { id: 't.two', label: 't.two', category: 'early', enabled: true, ...EVENT },
     ]);
   });
 
-  it('changes the roles a PR’s type fires for, and names an entry giving roles to a type that is no PR’s', () => {
-    const prs = needsYouRegistry([category('early', 10), type('pr.conflict', 'early', { roles: ['own'] }), type('t.one', 'early')]).registry;
+  it('changes the query, the query before, the roles and the settling of a type that fires per link, and names an entry giving them to one that does not', () => {
+    const prs = needsYouRegistry([category('early', 10), prType('pr.conflict', 'early', 'conflict', { roles: ['own'] }), type('t.one', 'early')]).registry;
     const { registry: read, problems } = withChanges(prs, {
-      'pr.conflict': { roles: ['own', 'reviewing'] },
+      'pr.conflict': { when: 'pr.state:conflict -pr.state:draft', from: 'pr.state:open', roles: ['own', 'reviewing'], settles: 'stays' },
       't.one': { roles: ['own'] },
     });
-    expect(problems).toEqual(['"t.one": "roles" belongs only to a PR’s type']);
-    expect(read.types.map(({ id, roles }) => [id, roles])).toEqual([
-      ['pr.conflict', ['own', 'reviewing']],
-      ['t.one', null],
+    expect(problems).toEqual(['"t.one": "roles" belongs only to a type with "of"']);
+    expect(read.types).toEqual([
+      { id: 'pr.conflict', label: 'pr.conflict', category: 'early', enabled: true, of: 'pr', when: 'pr.state:conflict -pr.state:draft', from: 'pr.state:open', roles: ['own', 'reviewing'], settles: 'stays' },
+      { id: 't.one', label: 't.one', category: 'early', enabled: true, ...EVENT },
     ]);
+  });
+
+  it('names an entry changing what settles a type to something it cannot be, or its query to no text', () => {
+    const prs = needsYouRegistry([category('early', 10), prType('pr.conflict', 'early', 'conflict')]).registry;
+    expect(withChanges(prs, { 'pr.conflict': { settles: 'never' } }).problems).toEqual(['"pr.conflict": "settles" is "never", not "stops-matching" or "stays"']);
+    expect(withChanges(prs, { 'pr.conflict': { when: '' } }).problems).toEqual(['"pr.conflict": "when" is not text']);
+    expect(withChanges(prs, { 'pr.conflict': { of: 'story' } }).problems).toEqual(['"pr.conflict": a type has no "of" to change']);
   });
 
   it('names an entry that moves a type to no category, changes what a kind does not have, holds no object or names no id the app ships, and leaves it unused', () => {
@@ -135,7 +160,7 @@ describe('the needs-you categories and types with needsYou applied', () => {
   });
 
   it('says a PR’s type fires for the roles it lists, for every role where it lists none, and for no role not known where it lists some', () => {
-    const prs = needsYouRegistry([category('early', 10), type('pr.conflict', 'early', { roles: ['own'] }), type('pr.merged', 'early')]).registry;
+    const prs = needsYouRegistry([category('early', 10), prType('pr.conflict', 'early', 'conflict', { roles: ['own'] }), prType('pr.merged', 'early', 'merged')]).registry;
     expect(firesFor(prs, 'pr.conflict', 'own')).toBe(true);
     expect(firesFor(prs, 'pr.conflict', 'reviewing')).toBe(false);
     expect(firesFor(prs, 'pr.conflict', null)).toBe(false);
