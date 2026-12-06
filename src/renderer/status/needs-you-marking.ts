@@ -63,6 +63,9 @@ function queryOf(text: string | null, fields: FieldRegistry): ReturnType<typeof 
   return query.problems.length === 0 ? query : null;
 }
 
+/** What tells a type's queries from those it had when it was last seen: `when` and `from` as written. */
+export const queryTextOf = (type: Pick<NeedsYouType, 'when' | 'from'>): string => [type.when, type.from ?? ''].join('\n');
+
 /** The types' queries to watch, on or off alike, so a type switched on marks only what starts to match after (decided 2026-12-05). */
 function watchedOf(input: MarkingInput): Watched[] {
   const kinds = new Set(input.kinds.map((kind) => kind.kind));
@@ -71,7 +74,7 @@ function watchedOf(input: MarkingInput): Watched[] {
     if (type.of === null || !kinds.has(type.of) || when === null) return [];
     const from = queryOf(type.from, input.fields);
     if (type.from !== null && from === null) return [];
-    return [{ id: type.id, of: type.of, when, from, text: [type.when, type.from ?? ''].join('\n') }];
+    return [{ id: type.id, of: type.of, when, from, text: queryTextOf(type) }];
   });
 }
 
@@ -124,15 +127,21 @@ function resolvedOf(input: MarkingInput): Record<string, NeedsYou[]> {
   return resolved;
 }
 
+/** The kinds looked at for the first time: known now, and none of their types seen before, as on the first look ever, when nothing is. */
+function firstLooks(watched: readonly Watched[], input: MarkingInput): Set<string> {
+  return new Set(input.kinds.map((kind) => kind.kind).filter((kind) => input.known(kind) && watched.filter((each) => each.of === kind).every((each) => input.seen?.[each.id] === undefined)));
+}
+
 /**
  * What the types' queries do to the marks now: the reasons whose query stopped matching settled, what is seen kept, and the sessions whose links started to match marked; quiet, only what is seen.
- * On the first look ever, nothing started, and what matches already is `firstRun`.
+ * On a kind's first look, as on the first look ever, nothing of it started, and what matches already is `firstRun`.
  */
 export function marking(input: MarkingInput): Marking {
   const watched = watchedOf(input);
+  const first = firstLooks(watched, input);
   const match = { sessions: input.sessions, sessionKey: entityKey, watched, fields: input.fields, facts: input.facts, known: (kind: string) => input.known(kind) };
   const { seen, started } = matchChanges({ ...match, seen: input.seen ?? {} });
   if (input.quiet) return { seen, marks: [], resolved: {}, firstRun: [] };
-  const firstRun = input.seen === null ? marksOf(matchingNow(match), input) : [];
-  return { seen, marks: input.seen === null ? [] : marksOf(started, input), resolved: resolvedOf(input), firstRun };
+  const firstRun = first.size === 0 ? [] : marksOf(matchingNow({ ...match, watched: watched.filter((each) => first.has(each.of)) }), input);
+  return { seen, marks: marksOf(started, input), resolved: resolvedOf(input), firstRun };
 }

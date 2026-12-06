@@ -10,6 +10,7 @@ import { PANEL_CONTROL_VARIABLE } from '../../shared/panels';
 import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, type KindManifest, type KnownLink, type LinksPart, type PluginManifest } from '../../shared/plugins/contract';
 import { PLUGIN_INTERVAL } from '../../shared/plugins/manifest';
 import type { PluginLinks } from '../../shared/plugins/stored-link';
+import type { NeedsYouFile } from '../../shared/status/needs-you';
 import { afterRun, deliveryFor, emptyLinks, type Delivery, type LinksFile, type ListedRecords } from './delivery';
 import { readLinks, writeLinks } from './links-store';
 import { checkLinksOutput } from './output';
@@ -28,6 +29,8 @@ export interface LoadedPlugin {
   revision: string;
   /** The kinds its `adds` names, as the plugins it requires declare them; empty until it is put in force (requires.ts). */
   added: KindManifest[];
+  /** The files of its `needs-you/` folder, as read, checked once the app's own types are known (needs-you.ts); none without the folder. */
+  needsYou: NeedsYouFile[];
 }
 
 /** A plugin with a script to run: one that only declares kinds has none, and is told of without ever running. */

@@ -1,7 +1,7 @@
 # Plugins of your own
 
 A folder under `plugins/` in the config folder is a plugin, named after the folder.
-What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws a session's PRs and artifacts.
+What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws a session's PRs and artifacts; and types of reasons a session needs you for, by its links of those kinds.
 A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
 A plugin is shared by copying its folder, and a plugin you were sent runs as you, the way a panel type's script does, so read it before you drop it in.
 
@@ -14,6 +14,7 @@ A test holds its tables of `plugin.json`, the record filters, the control file a
 plugins/todo/
   plugin.json    what the plugin adds
   links.mjs      the script that prints its links
+  needs-you/     types of reasons a session needs you for, if any
 ```
 
 The folder's name is the plugin's name: lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
@@ -284,6 +285,46 @@ Plugins that require each other in a loop are all left out.
 A required plugin is read before the plugins requiring it, whatever their folders' names.
 Each plugin tells of its own links: what is known of a key (`known`) is kept from the first plugin to tell of it, and a second telling of the same key of the same kind has that part left out, which the log notes.
 
+## Needs-you types
+
+A plugin's `needs-you/` folder holds types of reasons a session needs you for, one JSONC file each, which mark a session when one of its links of the plugin's kinds starts to match the type's query, as the app's own types for a PR do.
+
+```jsonc
+// plugins/tickets/needs-you/ticket.blocked.jsonc
+{
+  "kind": "type",
+  "id": "ticket.blocked",
+  "label": "Your ticket is blocked",
+  "category": "back-to-work",
+  "of": "ticket",
+  "when": "ticket.state:blocked",
+  "roles": ["owner"],
+  "says": "is blocked"
+}
+```
+
+A session linking ticket T-12, which is yours, is marked when T-12 becomes blocked, and its line says "ticket T-12 — is blocked": the kind's `one`, the link's label, and `says`.
+
+### A needs-you type
+
+| Field | Meaning |
+|---|---|
+| `kind` | Required: `"type"`; a plugin adds no categories. |
+| `id` | Required: the type's id, which `needsYou` in `settings.json` changes it by; one a type of the app or of a plugin read before has is taken, and the type is left out. |
+| `label` | Required: what Settings calls the type. |
+| `category` | Required: the id of one of the app's categories, such as `back-to-work`. |
+| `enabled` | `false` ships the type switched off. |
+| `of` | Required: one of the plugin's own kinds. |
+| `when` | Required: the query a link of that kind starts to match when the type marks, read of that one link alone. |
+| `from` | A query the link must have matched the last time it was seen. |
+| `roles` | The roles of the link it marks for, among those its kind declares where it declares any; without it, any. |
+| `settles` | `"stops-matching"`, the default, settles the reason once `when` no longer holds of its link; `"stays"` leaves it until you act or the type is switched off. |
+| `says` | What a session's line says after the link; without it, the type's label. |
+
+A type with a mistake is left out, the plugin's other types kept, and the log says why; a query that does not read is a mistake too.
+Its plugin's links mark only once the plugin says what it knows of them (`known`); when they are first known, what already matches a type without `from` marks the sessions with a tab or set aside, once.
+The type goes with its plugin; a session's reason of it is kept meanwhile, named by the type's id, and reads in full again once the plugin is back.
+
 ## Switching a plugin off
 
 `plugins` in `settings.json` switches a plugin off by its name, the app's own included:
@@ -295,6 +336,7 @@ Each plugin tells of its own links: what is known of a key (`known`) is kept fro
 Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
 A plugin requiring it goes with it ([A plugin that requires another](#a-plugin-that-requires-another)).
 A view whose query names one of its kinds shows a problem until it is switched on again, which brings its links back as it last kept them.
+Its needs-you types go too, so an entry in `needsYou` for one of them names a type there is not, which is a mistake like any other there: every `needsYou` change is set aside and Settings says why, until you remove the entry or switch the plugin on again.
 A name no plugin has is noted in the log.
 
 ## Versions

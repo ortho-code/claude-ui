@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { firesFor, needsYouRegistry, typeIsOn, withChanges } from '../../../../src/shared/status/needs-you';
+import { firesFor, needsYouRegistry, pluginTypes, typeIsOn, withChanges } from '../../../../src/shared/status/needs-you';
 
 const category = (id: string, order: number, more: object = {}) => ({ name: `${id}.jsonc`, json: { kind: 'category', id, label: id, order, ...more } });
 const type = (id: string, cat: string, more: object = {}) => ({ name: `${id}.jsonc`, json: { kind: 'type', id, label: id, category: cat, ...more } });
@@ -7,7 +7,7 @@ const type = (id: string, cat: string, more: object = {}) => ({ name: `${id}.jso
 const prType = (id: string, cat: string, state: string, more: object = {}) => type(id, cat, { of: 'pr', when: `pr.state:${state}`, ...more });
 
 /** What an event type reads as: no link, no query, every role, and the default settling, which it never uses. */
-const EVENT = { of: null, when: null, from: null, roles: null, settles: 'stops-matching' } as const;
+const EVENT = { of: null, when: null, from: null, roles: null, settles: 'stops-matching', says: null } as const;
 
 describe('the needs-you categories and types, checked', () => {
   it('reads categories in their order and types by id, each on unless it says otherwise', () => {
@@ -27,8 +27,8 @@ describe('the needs-you categories and types, checked', () => {
     const { registry, problems } = needsYouRegistry([category('c', 1), prType('pr.reopened', 'c', 'open', { from: 'pr.state:closed', roles: ['own', 'reviewing'], settles: 'stays' }), prType('pr.conflict', 'c', 'conflict')]);
     expect(problems).toEqual([]);
     expect(registry.types).toEqual([
-      { id: 'pr.conflict', label: 'pr.conflict', category: 'c', enabled: true, of: 'pr', when: 'pr.state:conflict', from: null, roles: null, settles: 'stops-matching' },
-      { id: 'pr.reopened', label: 'pr.reopened', category: 'c', enabled: true, of: 'pr', when: 'pr.state:open', from: 'pr.state:closed', roles: ['own', 'reviewing'], settles: 'stays' },
+      { id: 'pr.conflict', label: 'pr.conflict', category: 'c', enabled: true, of: 'pr', when: 'pr.state:conflict', from: null, roles: null, settles: 'stops-matching', says: null },
+      { id: 'pr.reopened', label: 'pr.reopened', category: 'c', enabled: true, of: 'pr', when: 'pr.state:open', from: 'pr.state:closed', roles: ['own', 'reviewing'], settles: 'stays', says: null },
     ]);
   });
 
@@ -122,7 +122,7 @@ describe('the needs-you categories and types with needsYou applied', () => {
     });
     expect(problems).toEqual(['"t.one": "roles" belongs only to a type with "of"']);
     expect(read.types).toEqual([
-      { id: 'pr.conflict', label: 'pr.conflict', category: 'early', enabled: true, of: 'pr', when: 'pr.state:conflict -pr.state:draft', from: 'pr.state:open', roles: ['own', 'reviewing'], settles: 'stays' },
+      { id: 'pr.conflict', label: 'pr.conflict', category: 'early', enabled: true, of: 'pr', when: 'pr.state:conflict -pr.state:draft', from: 'pr.state:open', roles: ['own', 'reviewing'], settles: 'stays', says: null },
       { id: 't.one', label: 't.one', category: 'early', enabled: true, ...EVENT },
     ]);
   });
@@ -167,5 +167,41 @@ describe('the needs-you categories and types with needsYou applied', () => {
     expect(firesFor(prs, 'pr.merged', 'other')).toBe(true);
     expect(firesFor(prs, 'pr.merged', null)).toBe(true);
     expect(firesFor(prs, 'pr.unknown', 'other')).toBe(true);
+  });
+});
+
+describe("a plugin's needs-you types", () => {
+  /** A plugin of the kind `ticket`, whose links have the roles `owner` and `watcher`, in the app's categories `soon` and `later`, with `app.reminder` taken. */
+  const scope = { kinds: ['ticket'], rolesOf: (of: string) => (of === 'ticket' ? ['owner', 'watcher'] : null), categories: new Set(['soon', 'later']), taken: new Set(['app.reminder']) };
+  const ticketType = (id: string, more: object = {}) => type(id, 'soon', { of: 'ticket', when: 'ticket.state:blocked', ...more });
+
+  it('reads each type of its own kinds, with what it says changed, in the order of their ids', () => {
+    const { types, problems } = pluginTypes([ticketType('ticket.stale', { says: 'gone stale' }), ticketType('ticket.blocked', { roles: ['owner'] })], scope);
+    expect(problems).toEqual([]);
+    expect(types).toEqual([
+      { id: 'ticket.blocked', label: 'ticket.blocked', category: 'soon', enabled: true, of: 'ticket', when: 'ticket.state:blocked', from: null, roles: ['owner'], settles: 'stops-matching', says: null },
+      { id: 'ticket.stale', label: 'ticket.stale', category: 'soon', enabled: true, of: 'ticket', when: 'ticket.state:blocked', from: null, roles: null, settles: 'stops-matching', says: 'gone stale' },
+    ]);
+  });
+
+  it('leaves out a category, a type of another kind or none, one in a category there is not, a taken id, and a role its kind does not have, naming each', () => {
+    const { types, problems } = pluginTypes(
+      [category('mine', 9), ticketType('ticket.of-pr', { of: 'pr' }), type('ticket.event', 'soon'), ticketType('ticket.nowhere', { category: 'never' }), ticketType('app.reminder'), ticketType('ticket.boss', { roles: ['boss'] })],
+      scope,
+    );
+    expect(types).toEqual([]);
+    expect(problems).toEqual([
+      'mine.jsonc: a plugin adds types, not categories',
+      'ticket.of-pr.jsonc: "of" is "pr", which is no kind of this plugin\'s own',
+      'ticket.event.jsonc: "of" is null, which is no kind of this plugin\'s own',
+      'ticket.nowhere.jsonc: no category has the id "never"',
+      'app.reminder.jsonc: the id "app.reminder" is taken already',
+      'ticket.boss.jsonc: "roles" names "boss", which is not one of "owner", "watcher"',
+    ]);
+  });
+
+  it('names a "says" that is no text, and one on a type without a kind of link', () => {
+    expect(pluginTypes([ticketType('ticket.x', { says: 3 })], scope).problems).toEqual(['ticket.x.jsonc: "says" is not text']);
+    expect(needsYouRegistry([category('c', 1), type('app.x', 'c', { says: 'x' })]).problems).toEqual(['app.x.jsonc: "says" belongs only to a type with "of"']);
   });
 });

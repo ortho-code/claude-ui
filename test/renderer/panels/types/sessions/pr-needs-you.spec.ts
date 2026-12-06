@@ -373,7 +373,9 @@ test('turned off and on again, a PR that changed meanwhile marks nothing, and it
   await app.settingsOnDisk(settingsFileWith('settings.json', { prStatus: true }));
   await expect.poll(() => app.calls('prStatuses')).toHaveLength(2);
   await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.prSeen?.['acme/app#7'])).toEqual(open({ review: 'changes-requested' }));
+  // Not a first look either, which would mark a session with a tab for what its PR already needs.
   await notNeeds(row(page, closed.title).locator('.nudge'));
+  await notNeeds(row(page, cold.title).locator('.nudge'));
 
   await gitHubSays(page, { 'acme/app#7': { state: 'merged', role: 'own' }, 'acme/app#8': open() });
   await nextAsk(page);

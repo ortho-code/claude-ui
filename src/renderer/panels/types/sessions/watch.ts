@@ -6,6 +6,7 @@ import { watchList } from './list';
 import { watchViewMenu } from './view-menu';
 import { watchViewCard } from './view-card';
 import { watchPrStatus } from './pr-status';
+import { watchLinkMarking } from '../../../state/link-marking';
 
 /**
  * What the sidebar follows in the store, registered by renderer.ts beside the terminal area's (docs/architecture/processes.md § The store): its rules, which set state as they are told, before any repaint, then its repaints.
@@ -18,6 +19,8 @@ export const sessionsWatch = {
     store.watch(['sessions', 'finished', 'pendingDeletes', 'tabs'], fallBackIfEmptied, { reads: ['activeProject'] });
     // What GitHub says of the PRs the listing links, asked as they change and on a timer after.
     watchPrStatus();
+    // The plugins' kinds marking sessions as needing you, as their links or what is known of them change.
+    watchLinkMarking();
   },
 
   repaints(): void {

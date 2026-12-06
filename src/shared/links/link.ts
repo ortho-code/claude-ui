@@ -33,8 +33,8 @@ export type LinkOpens = { url: string; editor?: ArtifactRef } | { file: string; 
 export const fileOfLink = (opens: LinkOpens): string | null => ('file' in opens ? opens.file : (opens.editor?.source ?? null));
 
 export interface LinkState {
-  /** Done with: what Ready to finish asks of every link of a kind that counts. */
-  settled: boolean;
+  /** Done with: what Ready to finish asks of every link of a kind that counts; null where its kind knows the link but not whether it is done with, which Ready to finish reads as not. */
+  settled: boolean | null;
 }
 
 /** A kind of link as every process knows it: how a query finds sessions by it. */
@@ -46,6 +46,8 @@ export interface LinkKind {
    * Where Ready to finish asks every link of it to be settled, what that means in the help card's words; left out, its links neither settle a session nor hold one back.
    */
   settles?: string;
+  /** The roles a session can have on a link of it, which a needs-you type of it may list; left out, it names none, and any is taken. */
+  roles?: readonly string[];
   /** Query fields of its own. */
   fields: readonly Field[];
   /** What free words search in a session's links of it; nothing where left out. */

@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { configFolders } from '../config/config';
-import { readJsonc } from '../config/jsonc';
+import { readJsonc, readJsoncFolder } from '../config/jsonc';
+import type { NeedsYouFile } from '../../shared/status/needs-you';
+import { PLUGIN_NEEDS_YOU_DIR } from './needs-you';
 import { log } from '../logs/log';
 import { linkKinds } from '../../shared/links/registry';
 import { checkPluginManifest } from '../../shared/plugins/manifest';
@@ -73,7 +75,20 @@ async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>)
       return null;
     }
   }
-  return { name, dir, manifest: { ...manifest, links: manifest.links }, revision: revisionOf(text, script), added: [] };
+  return { name, dir, manifest: { ...manifest, links: manifest.links }, revision: revisionOf(text, script), added: [], needsYou: await readTypeFiles(name, dir) };
+}
+
+/** The files of a plugin's `needs-you/` folder; none without the folder, and a file that does not parse left out and logged. */
+async function readTypeFiles(name: string, dir: string): Promise<NeedsYouFile[]> {
+  let read: Awaited<ReturnType<typeof readJsoncFolder>>;
+  try {
+    read = await readJsoncFolder(path.join(dir, PLUGIN_NEEDS_YOU_DIR));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') log('warn', 'plugin', `plugins/${name}/${PLUGIN_NEEDS_YOU_DIR} could not be read: ${(error as Error).message}`);
+    return [];
+  }
+  for (const unread of read.unread) log('warn', 'plugin', `plugins/${name}/${PLUGIN_NEEDS_YOU_DIR}/${unread}`);
+  return read.files;
 }
 
 /** What a plugin is now: its manifest's text and its script's bytes, so a change to either hands it every session again. */

@@ -41,7 +41,7 @@ function plugin(name: string, script: string, records = false): RunnablePlugin {
   const dir = path.join(base, 'sources', name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'links.mjs'), script);
-  return { name, dir, revision: 'r1', added: [], manifest: { name, title: name, requires: [], links: { kinds: [KIND], adds: [], records: records ? [{ tool: 'Artifact', results: true }] : [], run: 'links.mjs', interval: null } } };
+  return { name, dir, revision: 'r1', added: [], needsYou: [], manifest: { name, title: name, requires: [], links: { kinds: [KIND], adds: [], records: records ? [{ tool: 'Artifact', results: true }] : [], run: 'links.mjs', interval: null } } };
 }
 
 const linksFile = (name: string): string => path.join(base, 'plugin-links', `${name}.json`);

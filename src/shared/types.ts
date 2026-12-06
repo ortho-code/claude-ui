@@ -33,7 +33,7 @@ export type NeedsYou =
   /** The moment it was set aside until has come. */
   | { type: 'app.reminder'; at: number }
   /** A link of the session started to match its type's query: which, by its kind and key; several types starting in one look are a reason each, at the same moment. */
-  | { type: PrNeedsYouType; at: number; link: ReasonLink };
+  | { type: string; at: number; link: ReasonLink };
 
 /** The link a reason was marked for, by its kind and its key as the session spells it, so a line naming it reads as the session's own links do. */
 export interface ReasonLink {

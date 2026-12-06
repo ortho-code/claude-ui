@@ -93,9 +93,21 @@ describe('sessions that need you', () => {
         a: [{ type: 'pr.merged', at: 5, pr: 'Acme/App#7' }],
         b: [{ type: 'pr.merged', at: 6, link: { kind: 'ticket', key: 'T-1' } }],
         c: [{ type: 'pr.merged', at: 7, link: { kind: 'ticket' } }],
+        d: [{ type: 'ticket.blocked', at: 8, link: { kind: 'ticket', key: 'T-2' } }],
+        e: [{ type: 'ticket.blocked', at: 9, pr: 'T-3' }],
       },
     });
-    expect(await getNeedsYou()).toEqual({ a: [{ type: 'pr.merged', at: 5, link: { kind: 'pr', key: 'Acme/App#7' } }], b: [{ type: 'pr.merged', at: 6, link: { kind: 'ticket', key: 'T-1' } }] });
+    expect(await getNeedsYou()).toEqual({
+      a: [{ type: 'pr.merged', at: 5, link: { kind: 'pr', key: 'Acme/App#7' } }],
+      b: [{ type: 'pr.merged', at: 6, link: { kind: 'ticket', key: 'T-1' } }],
+      d: [{ type: 'ticket.blocked', at: 8, link: { kind: 'ticket', key: 'T-2' } }],
+    });
+  });
+
+  it("write a plugin type's reason as it is, with no PR beside its link", async () => {
+    await markNeedsYou(['a'], [{ type: 'ticket.blocked', at: 5, link: { kind: 'ticket', key: 'T-2' } }]);
+    const stored = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as { needsYou: Record<string, object[]> };
+    expect(stored.needsYou.a).toEqual([{ type: 'ticket.blocked', at: 5, link: { kind: 'ticket', key: 'T-2' } }]);
   });
 
   it('write a PR reason, standing or settled, with its PR beside its link, which the build before reasons named a link reads', async () => {

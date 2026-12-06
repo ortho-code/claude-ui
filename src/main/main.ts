@@ -6,7 +6,8 @@ import { existsSync } from 'node:fs';
 import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
 import { onPluginLinks, pluginLinksNow, pluginsListed } from './plugins/runs';
 import { takenKindIds } from './plugins/manifests';
-import { followPluginChanges, startPluginsInForce } from './plugins/in-force';
+import { followPluginChanges, pluginsInForceNow, startPluginsInForce } from './plugins/in-force';
+import { withPluginTypes } from './plugins/needs-you';
 import { readHistory } from './sessions/transcript';
 import { readCopy } from './sessions/superseded-copies';
 import { closeTerminals, liveTerminals, registerTerminalIpc, shellFolders, terminateAll } from './pty/terminal';
@@ -168,7 +169,8 @@ void app.whenReady().then(async () => {
   registerLayoutState();
   // The plugins' kinds first, so the settings' first read checks the views by them.
   await pluginsRead;
-  registerSettings(currentWindow, () => bundledNeedsYou, () => bundledViews);
+  // The app's types with those of the plugins in force, read again with them, so a plugin switched on or off brings or takes its types (`followPluginChanges` below tells the settings again).
+  registerSettings(currentWindow, async () => withPluginTypes(await bundledNeedsYou, pluginsInForceNow()), () => bundledViews);
   followPluginChanges(tellSettings);
   // A session exists while a tab holds it (one that has sent nothing yet has no transcript), or while its transcript is on disk: looked at, not taken from the listing's cache, which can still name a file Claude Code's retention has since removed.
   registerPanelData(currentWindow, async (ids) => {

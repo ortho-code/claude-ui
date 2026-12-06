@@ -23,7 +23,7 @@ function linkOf(link: unknown, pr: unknown): ReasonLink | null {
 /**
  * One stored reason as the reasons it reads as, none for one this build cannot read: by its type, or in the older form from before reasons had types, where how the app closed was the reason itself and a PR's changes were one reason holding them all, one reason per change now (decided 2026-11-06).
  * A link's reason names its link, or for a PR, as stored before, its PR (`linkOf`).
- * A type this build does not fire, a reason without a time, a link's without the link, and an older PR reason with a change this build does not know are left out.
+ * An event's type this build does not fire, a reason without a time, a link's without the link, and an older PR reason with a change this build does not know are left out.
  */
 function reasonsOf(item: unknown): NeedsYou[] {
   if (typeof item !== 'object' || item === null) return [];
@@ -33,7 +33,8 @@ function reasonsOf(item: unknown): NeedsYou[] {
   if (type !== undefined) {
     if (type === 'app.reminder') return [{ type, at }];
     if (type === 'app.was-running') return CLOSED_HOWS.includes(how as ClosedHow) ? [{ type, at, how: how as ClosedHow }] : [];
-    return typeof type === 'string' && isPrType(type) && link !== null ? [{ type, at, link }] : [];
+    // A link's reason is kept whatever its type, since a plugin's types come and go with it; the form before reasons named a link was a PR's alone.
+    return typeof type === 'string' && link !== null && (named !== undefined || isPrType(type)) ? [{ type, at, link }] : [];
   }
   if (CLOSED_HOWS.includes(reason as ClosedHow)) return [{ type: 'app.was-running', at, how: reason as ClosedHow }];
   if (reason === 'reminder') return [{ type: 'app.reminder', at }];
@@ -80,8 +81,8 @@ export function needsYouHistoryOf(raw: unknown): Record<string, SettledNeedsYou[
  */
 export function storedNeedsYou(needsYou: Record<string, NeedsYou[]>): Record<string, object[]> {
   const older = (reason: NeedsYou): object => {
-    if (isLinkReason(reason)) return reason.link.kind === PR_KIND ? { reason: 'pr', changes: [PR_TYPES[reason.type]], pr: reason.link.key } : {};
-    return reason.type === 'app.was-running' ? { reason: reason.how } : { reason: 'reminder' };
+    if (isLinkReason(reason)) return reason.link.kind === PR_KIND && isPrType(reason.type) ? { reason: 'pr', changes: [PR_TYPES[reason.type]], pr: reason.link.key } : {};
+    return 'how' in reason ? { reason: reason.how } : { reason: 'reminder' };
   };
   return Object.fromEntries(Object.entries(needsYou).map(([id, reasons]) => [id, reasons.map((reason) => ({ ...reason, ...older(reason) }))]));
 }

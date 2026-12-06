@@ -1,7 +1,8 @@
 import { referenceKey } from '../../shared/sessions/prs';
 import type { NudgeStatus } from './rollup';
 import { isNeeds, showsRead } from './shown';
-import { setAsideLabel, stateLines, type StateLine } from './state-lines';
+import { setAsideLabel, stateLines, type LinkWords, type StateLine } from './state-lines';
+import { linkReadings } from '../links/reading';
 import { lookClass, lookOf } from './looks';
 import type { View } from '../state/app';
 import { canMarkRead, toggleAck } from '../state/statuses';
@@ -39,8 +40,27 @@ export function applyStatus(dot: HTMLElement, id: string, view: LinesView & View
   setTooltip(dot, statusText(id, view));
 }
 
-/** What a session's state lines are read from: its dot's states, and the titles of the PRs its reasons name. */
-export type LinesView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'tabs' | 'settings' | 'needsYouTypes' | 'prNames'>;
+/** What a session's state lines are read from: its dot's states, the titles of the PRs its reasons name, and the labels of the plugins' links. */
+export type LinesView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'tabs' | 'settings' | 'needsYouTypes' | 'prNames' | 'pluginLinks'>;
+
+/** What a reason's line names its link and its change by, from `view`: a PR's title where `titled`, what a kind calls one link as its reading draws it, a link's label as the store holds it, and what a type says. */
+function linkWordsOf(view: LinesView, titled: boolean): LinkWords {
+  return {
+    title: (reference) => (titled ? view.prNames.get(referenceKey(reference))?.title : undefined),
+    one: (kind) => linkReadings().find((reading) => reading.kind === kind)?.drawing.one,
+    label: (link) => {
+      for (const links of view.pluginLinks.byKind.get(link.kind)?.values() ?? []) {
+        const found = links.find((each) => each.key === link.key);
+        if (found) return found.label;
+      }
+      return undefined;
+    },
+    says: (type) => {
+      const found = view.needsYouTypes.types.find((each) => each.id === type);
+      return found?.says ?? found?.label ?? type;
+    },
+  };
+}
 
 /** Every state a session's dot can show, a line each, in the strength order (`stateLines`), each reason led with "Needs you — " where `reasonsLed`, and a PR named with its title where `titled`. */
 function linesOf(id: string, view: LinesView, reasonsLed = true, titled = true): (StateLine & { read: boolean })[] {
@@ -55,7 +75,7 @@ function linesOf(id: string, view: LinesView, reasonsLed = true, titled = true):
       muted: mutedNeedsYou(view).has(id),
     },
     strengthNow(view),
-    (reference) => (titled ? view.prNames.get(referenceKey(reference))?.title : undefined),
+    linkWordsOf(view, titled),
     reasonsLed,
   );
 }

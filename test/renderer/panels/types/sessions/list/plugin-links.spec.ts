@@ -1,6 +1,8 @@
 import type { KindManifest } from '../../../../../../src/shared/plugins/contract';
 import type { PluginLinks, StoredLink } from '../../../../../../src/shared/plugins/stored-link';
+import type { NeedsYouType } from '../../../../../../src/shared/status/needs-you';
 import { HOME, session } from '../../../../support/fixture';
+import { bundledNeedsYou } from '../../../../support/needs-you';
 import { expect, test } from '../../../../support/harness';
 import { row } from '../../../../support/window';
 import { artifactsReport, kindManifest, pluginReport } from '../../../../../plugins';
@@ -134,6 +136,20 @@ test("a plugin's kind with rules says on its mark why its plugin cannot tell", a
   const mark = row(page, two.title).locator('.todo-badge');
   await expect(mark).toHaveClass('menu-badge todo-badge link-ink tone-normal');
   await expect(mark).toHaveAttribute('data-tooltip', '2 todo items named in your todo list — no status: the list could not be read — click to list them');
+});
+
+/** A needs-you type of the todo kind's own, as main joins a plugin's types to the app's: a todo item turning blocked marks the sessions naming it. */
+const BLOCKED: NeedsYouType = { id: 'todo.blocked', label: 'Todo item blocked', category: 'back-to-work', enabled: true, of: 'todo', when: 'todo.state:blocked', from: null, roles: null, settles: 'stops-matching', says: 'blocked' };
+const stating = (state: string): PluginLinks[] => [artifactsReport({}), pluginReport('todo', [stated], { [two.id]: items }, { known: { todo: { review: { facts: { state: [state] } } } } })];
+
+test("a plugin's needs-you type marks a session once its link starts to match, naming the link by its label and what changed", async ({ app, page }) => {
+  const registry = bundledNeedsYou();
+  await app.boot({ ...fixture, pluginLinks: stating('open'), bundledNeedsYou: { ...registry, types: [...registry.types, BLOCKED] }, needsYouSeen: {} });
+  await expect.poll(async () => (await app.calls('setNeedsYouSeen')).length).toBeGreaterThan(0);
+  await app.emit('onPluginLinks', stating('blocked'));
+  await expect.poll(async () => (await app.calls('markNeedsYou')).map(([ids]) => ids)).toEqual([[two.id]]);
+  await expect(row(page, two.title).locator('.nudge')).toHaveAttribute('data-tooltip', /Needs you — todo item Review the plugin contract — blocked/);
+  await expect(row(page, none.title).locator('.nudge')).not.toHaveAttribute('data-tooltip', /Needs you/);
 });
 
 test("a plugin's links of a kind another plugin declares show under that kind's mark, with what it knows of them", async ({ app, page }) => {

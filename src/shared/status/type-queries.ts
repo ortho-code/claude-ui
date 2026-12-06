@@ -2,7 +2,7 @@ import { linkKinds } from '../links/registry';
 import type { FieldRegistry } from '../query/field';
 import { coreFields } from '../query/fields';
 import { parseQuery } from '../query/parse';
-import { needsYouRegistry, withChanges, type NeedsYouFile, type NeedsYouRegistry, type NeedsYouType } from './needs-you';
+import { needsYouRegistry, withChanges, type NeedsYouFile, type NeedsYouRegistry, type NeedsYouType, type RolesOf } from './needs-you';
 
 /** What is wrong with one type's queries, or null: its `of` a kind of link there is, and its `when` and `from` queries that read by `fields`. */
 function queriesProblem(type: NeedsYouType, fields: FieldRegistry, kinds: readonly string[]): string | null {
@@ -39,12 +39,18 @@ function queriesCheckedNow(read: { registry: NeedsYouRegistry; problems: string[
   return { registry: checked.registry, problems: [...read.problems, ...checked.problems] };
 }
 
-/** The categories and types `files` hold, checked as files (`needsYouRegistry`) and then by their queries. */
+/** The roles each kind of link registered now names, by its id; null where it names none. */
+const rolesNow: RolesOf = (of) => {
+  const roles = linkKinds().find((kind) => kind.id === of)?.roles ?? [];
+  return roles.length === 0 ? null : roles;
+};
+
+/** The categories and types `files` hold, checked as files (`needsYouRegistry`), their roles by the kinds registered now, and then by their queries. */
 export function needsYouFromFiles(files: readonly NeedsYouFile[]): { registry: NeedsYouRegistry; problems: string[] } {
-  return queriesCheckedNow(needsYouRegistry(files));
+  return queriesCheckedNow(needsYouRegistry(files, rolesNow));
 }
 
-/** The bundled categories and types with `needsYou` in settings.json applied (`withChanges`), and then checked by their queries, so a `when` changed to one that does not read is a mistake of `needsYou`'s. */
+/** The bundled categories and types with `needsYou` in settings.json applied (`withChanges`), and then checked by their queries, so a `when` changed to one that does not read, or a role its kind does not name, is a mistake of `needsYou`'s. */
 export function withChangesChecked(bundled: NeedsYouRegistry, changes: Readonly<Record<string, unknown>>): { registry: NeedsYouRegistry; problems: string[] } {
-  return queriesCheckedNow(withChanges(bundled, changes));
+  return queriesCheckedNow(withChanges(bundled, changes, rolesNow));
 }

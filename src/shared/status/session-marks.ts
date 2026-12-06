@@ -96,7 +96,7 @@ function withSettled(history: Readonly<Record<string, readonly SettledNeedsYou[]
 
 /** Whether two reasons are the same one: of one type, marked at one moment, for one link, however either spells it, or one close. */
 export function sameReason(a: NeedsYou, b: NeedsYou): boolean {
-  return a.type === b.type && a.at === b.at && (isLinkReason(a) && isLinkReason(b) ? linkIdOf(a.link) === linkIdOf(b.link) : true) && (a.type === 'app.was-running' && b.type === 'app.was-running' ? a.how === b.how : true);
+  return a.type === b.type && a.at === b.at && (isLinkReason(a) && isLinkReason(b) ? linkIdOf(a.link) === linkIdOf(b.link) : true) && ('how' in a && 'how' in b ? a.how === b.how : true);
 }
 
 /** `markedNeedsYou`, with each reason a new one replaces moved to its session's history as `replaced`, at `now`. */

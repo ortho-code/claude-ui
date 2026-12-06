@@ -1,10 +1,8 @@
 import { prKey } from '../../../../shared/sessions/prs';
-import type { PrRef, PrSeen, PrsFound, PrStatusRead, PrToFind } from '../../../../shared/types';
-import type { MatchSeen } from '../../../../shared/query/match-changes';
-import { prAnswerMarks } from '../../../status/pr-marking';
+import type { PrsFound, PrStatusRead, PrToFind } from '../../../../shared/types';
 import { findKey, linkedPrs, nextAsk, NO_PR_STATUS, stillToFind, withNames } from '../../../status/pr-status';
 import { store, type View } from '../../../state/app';
-import { markNeedsYou, resolveNeedsYou } from '../../../state/needs-you';
+import { forgetGithubSeen, readMarksSeen, settleGithubAnswer } from '../../../state/link-marking';
 import { RunGate } from '../../run';
 
 /**
@@ -67,7 +65,7 @@ async function ask(number: number): Promise<void> {
   answeredAt = Date.now();
   store.set({ prStatus: read, prNames: withNames(store.get().prNames, read.statuses) });
   gate.ended(number, sooner(nextAsk(prs, read), lookAgain));
-  if (known) settleAnswer(prs, read);
+  if (known) settleGithubAnswer(prs, read);
 }
 
 /** The sooner of two delays, `off` being never. */
@@ -96,55 +94,15 @@ async function findWaiting(toFind: readonly PrToFind[]): Promise<boolean> {
   return toFind.length > result.found.length + result.notPrs.length;
 }
 
-/** What was last seen of the PRs, as main keeps it, once read (`readSeen`); null for never, the first run. */
-let seen: PrSeen | null = null;
+/** Whether the names in what was last seen are in the store yet: they are put there once, as that is first read. */
+let namesRead = false;
 
-/** What the needs-you types last saw of the PRs (`prAnswerMarks`), as main keeps it, once read (`readSeen`); null for never. */
-let matchSeen: MatchSeen | null = null;
-
-/** Main's copies read once, the first time anything needs them, so a later write here is never overwritten by a read still on its way; a read that fails is tried again by the next. */
-let seenRead: Promise<void> | undefined;
-
-function readSeen(): Promise<void> {
-  seenRead ??= Promise.all([window.claudeUi.getPrSeen(), window.claudeUi.getNeedsYouSeen()]).then(
-    ([stored, storedMatches]) => {
-      seen = stored;
-      matchSeen = storedMatches;
-      // An answer that came first named its PRs already, and what it said is newer.
-      if (stored !== null) store.set({ prNames: withNames(withNames(new Map(), stored), store.get().prStatus.statuses) });
-    },
-    (error: unknown) => {
-      seenRead = undefined;
-      throw error;
-    },
-  );
-  return seenRead;
-}
-
-/** Keep what the types see now, here and in main, where it changed. */
-function keepMatchSeen(next: MatchSeen): void {
-  if (JSON.stringify(next) === JSON.stringify(matchSeen)) return;
-  matchSeen = next;
-  window.claudeUi.setNeedsYouSeen(next);
-}
-
-/**
- * Carry out what an answer does to the marks (`prAnswerMarks`): settle what stopped matching, keep what is seen now, and mark what started.
- * The first answer ever narrows its marks to the sessions with a tab or a set-aside mark; the open tabs are main's, since the first answer can land before the tabs are restored.
- */
-function settleAnswer(prs: readonly PrRef[], read: PrStatusRead): void {
-  const done = prAnswerMarks({ prSeen: seen, matchSeen, prs, read, view: store.get(), at: Date.now() });
-  resolveNeedsYou(done.resolved);
-  if (done.matchSeen !== null) keepMatchSeen(done.matchSeen);
-  if (done.prSeen === null) return;
-  seen = done.prSeen;
-  window.claudeUi.setPrSeen(done.prSeen);
-  for (const { ids, reasons } of done.marks) markNeedsYou(ids, reasons);
-  if (done.firstRun.length === 0) return;
-  void window.claudeUi.getOpenSessions().then((open) => {
-    const setAside = new Set([...open, ...store.get().setAside.keys()]);
-    for (const { ids, reasons } of done.firstRun) markNeedsYou(ids.filter((key) => setAside.has(key)), reasons);
-  });
+/** What was last seen read (`readMarksSeen`), its PRs' names put in the store the first time, under those of an answer that came first, which are newer. */
+async function readSeen(): Promise<void> {
+  const stored = await readMarksSeen();
+  if (namesRead) return;
+  namesRead = true;
+  if (stored !== null) store.set({ prNames: withNames(withNames(new Map(), stored), store.get().prStatus.statuses) });
 }
 
 /**
@@ -158,20 +116,15 @@ function followSetting({ settings }: View<'settings'>): void {
   gate.refresh();
 }
 
-/** Empty what was seen, here and in main; the read only spares a write when it is empty already, so one that fails empties it all the same, and nothing read after can put the old copy back. */
+/** Empty what was seen of the PRs, here and in main (`forgetGithubSeen`), and their names; one that fails to read empties it all the same, and nothing read after can put the old copy back. */
 async function forgetSeen(): Promise<void> {
-  const known = await readSeen().then(
-    () => true,
-    () => false,
-  );
+  namesRead = true;
   store.set({ prNames: new Map() });
-  if (known && seen !== null && Object.keys(seen).length === 0 && matchSeen !== null && Object.keys(matchSeen).length === 0) return;
-  seen = {};
-  matchSeen = {};
-  seenRead = Promise.resolve();
-  window.claudeUi.setPrSeen({});
-  window.claudeUi.setNeedsYouSeen({});
+  await forgetGithubSeen(PR_KIND);
 }
+
+/** The id of GitHub's kind of link, whose types' record is forgotten with what GitHub said. */
+const PR_KIND = 'pr';
 
 /** Start asking: now, for the listing as it is, and again as the listing, the setting and the window's focus call for. */
 export function watchPrStatus(): void {

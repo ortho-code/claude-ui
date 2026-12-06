@@ -198,10 +198,10 @@ export function isFiltering({ filter }: View<'filter'>): boolean {
 }
 
 /** What a session's dot and its tooltip are painted from, and so what `statusChanges` compares. */
-export type StatusView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'settings' | 'needsYouTypes' | 'prNames'>;
+export type StatusView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'settings' | 'needsYouTypes' | 'prNames' | 'pluginLinks'>;
 
 /** The slices of `StatusView`, for a watcher that follows the dots. */
-export const STATUS_SLICES = ['statuses', 'backgroundTasks', 'acked', 'needsYou', 'setAside', 'settings', 'needsYouTypes', 'prNames'] as const;
+export const STATUS_SLICES = ['statuses', 'backgroundTasks', 'acked', 'needsYou', 'setAside', 'settings', 'needsYouTypes', 'prNames', 'pluginLinks'] as const;
 
 /**
  * The sessions whose status, background work, read mark, needs-you mark or set-aside mark differs between two readings, or whose reasons name a PR while what the PRs are called changed: what a status change asks a surface to repaint, as a status event naming one session always has.
@@ -210,8 +210,8 @@ export const STATUS_SLICES = ['statuses', 'backgroundTasks', 'acked', 'needsYou'
 export function statusChanges(before: StatusView, after: StatusView): Set<string> {
   if (strengthNow(before) !== strengthNow(after)) return new Set([...before.statuses.keys(), ...after.statuses.keys(), ...before.needsYou.keys(), ...after.needsYou.keys()]);
   const ids = new Set<string>();
-  // A PR's title came or changed: the tooltip of every session whose reasons name a PR says it.
-  if (before.prNames !== after.prNames) for (const [id, reasons] of after.needsYou) if (reasons.some(isLinkReason)) ids.add(id);
+  // A PR's title, or a plugin's link's label, came or changed: the tooltip of every session whose reasons name a link says it.
+  if (before.prNames !== after.prNames || before.pluginLinks !== after.pluginLinks) for (const [id, reasons] of after.needsYou) if (reasons.some(isLinkReason)) ids.add(id);
   for (const id of new Set([...before.statuses.keys(), ...after.statuses.keys()])) if (before.statuses.get(id) !== after.statuses.get(id)) ids.add(id);
   for (const id of new Set([...before.backgroundTasks.keys(), ...after.backgroundTasks.keys()])) if (!sameOrder(before.backgroundTasks.get(id) ?? [], after.backgroundTasks.get(id) ?? [])) ids.add(id);
   for (const id of new Set([...before.acked, ...after.acked])) if (before.acked.has(id) !== after.acked.has(id)) ids.add(id);

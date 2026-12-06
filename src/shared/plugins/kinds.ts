@@ -70,6 +70,7 @@ export function pluginKind(kind: KindManifest): LinkKind {
     id: kind.id,
     has: kind.has === null ? null : { words: kind.has },
     ...(kind.settles === null ? {} : { settles: kind.settles }),
+    ...(kind.roles.length === 0 ? {} : { roles: kind.roles.map((role) => role.value) }),
     fields: [...(kind.roles.length > 0 ? [roleField(kind)] : []), ...kind.fields.map((field) => knownField(kind, field))],
     ...(kind.words
       ? {

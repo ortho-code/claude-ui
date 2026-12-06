@@ -31,6 +31,8 @@ function opensOf(opens: StoredLink['opens'], session: string): LinkOpens {
 function linkOf(stored: StoredLink, session: string, last: KnownLink | undefined, problem: string | null): Link {
   const known = problem === null ? last : undefined;
   const settled = known?.settled === undefined ? stored.settled : known.settled;
+  // Its state is known while its plugin knows the link, which the needs-you types read it by, whether or not it says the link is settled.
+  const state = known !== undefined || settled !== null ? { settled } : null;
   return {
     kind: stored.kind,
     key: stored.key,
@@ -40,7 +42,7 @@ function linkOf(stored: StoredLink, session: string, last: KnownLink | undefined
     muted: stored.muted,
     opens: opensOf(stored.opens, session),
     role: known?.role === undefined ? stored.role : known.role,
-    state: settled === null ? null : { settled },
+    state,
   };
 }
 

@@ -29,8 +29,14 @@ export function pluginsInForce(all: readonly LoadedPlugin[], switchedOff: Readon
   return inForce;
 }
 
-/** What tells two sets of plugins in force apart: each one's name and revision, in order, and the kinds each adds to, which a required plugin's change can change. */
-const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${JSON.stringify(plugin.added)}`).join('\n');
+/** What tells two sets of plugins in force apart: each one's name and revision, in order, the kinds each adds to, which a required plugin's change can change, and its needs-you types' files. */
+const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${JSON.stringify(plugin.added)}:${JSON.stringify(plugin.needsYou)}`).join('\n');
+
+/** The plugins in force as last applied, in their order; none before the first. */
+let inForceNow: readonly LoadedPlugin[] = [];
+
+/** The plugins in force now, whose needs-you types join the app's (needs-you.ts). */
+export const pluginsInForceNow = (): readonly LoadedPlugin[] => inForceNow;
 
 /** What the plugins in force are put to work with, given by main's start-up, which alone may give a process its kinds of link. */
 interface Start {
@@ -97,6 +103,7 @@ async function apply(): Promise<boolean> {
   if (key === applied) return false;
   if (applied !== null) log('info', 'plugin', `plugins in force: ${inForce.map((plugin) => plugin.name).join(', ') || 'none'}`);
   applied = key;
+  inForceNow = inForce;
   start.register(inForce.flatMap((plugin) => plugin.manifest.links.kinds));
   startPlugins(inForce);
   return true;

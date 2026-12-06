@@ -144,15 +144,19 @@ function starts(before: PairSeen, now: PairSeen, watched: Watched): boolean {
  * What started matching since `seen`, and what is seen now.
  * A pair not seen before goes by what was seen of its link in another session, so a session that came to link it since is marked with the others; a link not seen in any, or a query whose text has changed since, is recorded and starts nothing; a pair not looked at now, its session, its link or its kind's state not known, keeps what was seen of it.
  * A pair whose query reads a value that cannot be told now is forgotten, so that it is seen for the first time again once it can: a value coming to be known is not a change.
+ * A query never seen with no link to look at now, its kind not known or none of its links known, is left out of what is seen, so its first look waits until there is one.
  */
 export function matchChanges(input: MatchInput & { seen: MatchSeen }): { seen: MatchSeen; started: Change[] } {
   const seen: MatchSeen = {};
   const started: Change[] = [];
   for (const watched of input.watched) {
+    const lookedNow = looked(input, watched);
+    // A query never seen with nothing to look at, its kind not known yet or no link of it known, has nothing to record: it is first looked at once there is, rather than recorded empty now.
+    if (input.seen[watched.id] === undefined && lookedNow.length === 0) continue;
     const before = input.seen[watched.id]?.query === watched.text ? input.seen[watched.id]!.pairs : null;
     const pairs: Record<string, PairSeen> = { ...before };
     const byLink = new Map(Object.entries(before ?? {}).map(([key, pair]) => [linkOfPair(key), pair]));
-    for (const one of looked(input, watched)) {
+    for (const one of lookedNow) {
       if (!knownNow(one, watched, input.fields)) {
         delete pairs[one.key];
         continue;

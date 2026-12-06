@@ -99,6 +99,7 @@ export const github: LinkKind = {
   id: PR,
   has: { words: 'links a PR' },
   settles: 'links a PR, and every PR it links is merged or closed',
+  roles: PR_ROLES,
   fields: [pr, prState],
   words: (session, facts) => session.prs.flatMap((each) => [prReference(each), githubFacts(facts).title(each) ?? '']),
 };

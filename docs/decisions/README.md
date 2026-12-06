@@ -324,3 +324,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0315](0315-a-plugin-says-what-is-known-of-its-links-and-declares-the-fields-that-read-it.md) | 2026-12-06 | A plugin says what is known of its links, and declares the fields that read it | [Links](../architecture/sessions.md#links) |
 | [0316](0316-a-plugin-may-require-another-and-add-links-to-its-kinds.md) | 2026-12-06 | A plugin may require another, and add links to its kinds | [Links](../architecture/sessions.md#links) |
 | [0317](0317-what-colours-a-link-is-declared-as-rules-over-its-kinds-fields.md) | 2026-12-06 | What colours a link is declared as rules over its kind's fields | [Links](../architecture/sessions.md#links) |
+| [0318](0318-a-plugin-adds-needs-you-types-of-its-own-kinds.md) | 2026-12-06 | A plugin adds needs-you types of its own kinds | [Status cues](../architecture/status-cues.md#status-cues) |

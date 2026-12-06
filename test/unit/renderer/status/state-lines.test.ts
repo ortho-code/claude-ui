@@ -2,7 +2,7 @@ import { beforeAll, describe, it, expect } from 'vitest';
 import type { NeedsYou, PrNeedsYouType } from '../../../../src/shared/types';
 import { settingsView } from '../../../../src/shared/config/settings';
 import { store } from '../../../../src/renderer/state/app';
-import { needsYouLines, setAsideLabel, setAsideUntil, stateLines, statusLabel, type DotStates } from '../../../../src/renderer/status/state-lines';
+import { needsYouLines, setAsideLabel, setAsideUntil, stateLines, statusLabel, type DotStates, type LinkWords } from '../../../../src/renderer/status/state-lines';
 import { momentInLanguage } from '../../../../src/renderer/ui/locale';
 import { APP_ORDER, strengthOf, wasRunning } from '../fixtures';
 
@@ -45,9 +45,18 @@ describe('statusLabel', () => {
   });
 });
 
+const untitled = (): undefined => undefined;
+
+/** What a line names links by: PR titles by `title`, a kind of link as its plugin declares it, a link by `labels`, and each type by what it says. */
+const wordsWith = (title: (reference: string) => string | undefined = untitled, labels: Record<string, string> = {}): LinkWords => ({
+  title,
+  one: (kind) => (kind === 'todo' ? 'todo item' : undefined),
+  label: (link) => labels[link.key],
+  says: (type) => (type === 'todo.blocked' ? 'blocked' : type),
+});
+
 describe('needsYouLines', () => {
-  const untitled = (): undefined => undefined;
-  const texts = (reasons: NeedsYou[], strength = APP_ORDER, titles: (reference: string) => string | undefined = untitled): string[] => needsYouLines(reasons, strength, titles).map((line) => line.text);
+  const texts = (reasons: NeedsYou[], strength = APP_ORDER, titles: (reference: string) => string | undefined = untitled): string[] => needsYouLines(reasons, strength, wordsWith(titles)).map((line) => line.text);
 
   it('says why a session needs you, by how the app closed while it ran', () => {
     expect(texts([wasRunning])).toEqual(['Was running when the app quit']);
@@ -80,7 +89,17 @@ describe('needsYouLines', () => {
       { type: 'pr.approved', at: 1, link: { kind: 'pr', key: 'acme/app#7' } },
     ];
     expect(texts(reasons)).toEqual(['PR #7 approved, reopened']);
-    expect(needsYouLines(reasons, APP_ORDER, untitled)[0]?.state).toBe('needs:pr.approved');
+    expect(needsYouLines(reasons, APP_ORDER, wordsWith())[0]?.state).toBe('needs:pr.approved');
+  });
+
+  it("names a plugin's link by what its kind calls one and its label, each type by what it says, one moment's on one line", () => {
+    const todo = (type: string, at: number) => ({ type, at, link: { kind: 'todo', key: 'review' } });
+    expect(needsYouLines([todo('todo.blocked', 1), todo('todo.stale', 1)], APP_ORDER, wordsWith(untitled, { review: 'Review the contract' })).map((line) => line.text)).toEqual(['todo item Review the contract — blocked, todo.stale']);
+  });
+
+  it("names a plugin's link by its key while no label is known, and its kind by its id where the window does not know it", () => {
+    expect(needsYouLines([{ type: 'todo.blocked', at: 1, link: { kind: 'todo', key: 'review' } }], APP_ORDER, wordsWith()).map((line) => line.text)).toEqual(['todo item review — blocked']);
+    expect(needsYouLines([{ type: 'x.y', at: 1, link: { kind: 'ticket', key: 'T-1' } }], APP_ORDER, wordsWith()).map((line) => line.text)).toEqual(['ticket T-1 — x.y']);
   });
 
   it('follows an order of your own', () => {
@@ -131,7 +150,7 @@ describe('needsYouLines', () => {
 
 describe('stateLines', () => {
   const states = (over: Partial<DotStates>): DotStates => ({ tab: undefined, status: undefined, background: [], reasons: [], acked: false, muted: false, ...over });
-  const texts = (over: Partial<DotStates>, strength = APP_ORDER): string[] => stateLines(states(over), strength, () => undefined).map((line) => line.text);
+  const texts = (over: Partial<DotStates>, strength = APP_ORDER): string[] => stateLines(states(over), strength, wordsWith()).map((line) => line.text);
 
   it('lists every state, the one the dot shows first', () => {
     expect(texts({ status: 'busy', reasons: [wasRunning] })).toEqual(['Working', 'Needs you — was running when the app quit']);
@@ -144,7 +163,7 @@ describe('stateLines', () => {
   });
 
   it('leaves a reason bare for a surface whose heading says it, the status and the read mark as ever', () => {
-    const bare = stateLines(states({ status: 'ready', reasons: [wasRunning], acked: true }), APP_ORDER, () => undefined, false).map((line) => line.text);
+    const bare = stateLines(states({ status: 'ready', reasons: [wasRunning], acked: true }), APP_ORDER, wordsWith(), false).map((line) => line.text);
     expect(bare).toEqual(['Was running when the app quit (read)', 'At its prompt']);
   });
 

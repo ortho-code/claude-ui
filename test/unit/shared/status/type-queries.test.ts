@@ -3,6 +3,13 @@ import { coreFields } from '../../../../src/shared/query/fields';
 import { needsYouRegistry } from '../../../../src/shared/status/needs-you';
 import { needsYouFromFiles, withChangesChecked, withQueriesChecked } from '../../../../src/shared/status/type-queries';
 import { bundledFiles } from '../../../renderer/support/bundled';
+import { registerAppKinds } from '../../../../src/kinds';
+import { artifactKinds, kindManifest } from '../../../plugins';
+
+const ticket = kindManifest('ticket', {
+  roles: [{ value: 'owner', words: 'yours' }],
+  fields: [{ name: 'state', words: 'its state', values: [{ value: 'blocked', words: 'blocked', tokens: false }] }],
+});
 
 const category = { name: 'c.jsonc', json: { kind: 'category', id: 'c', label: 'c', order: 1 } };
 const type = (id: string, more: object) => ({ name: `${id}.jsonc`, json: { kind: 'type', id, label: id, category: 'c', ...more } });
@@ -47,5 +54,16 @@ describe("the needs-you types' queries, checked", () => {
     const { problems } = withChangesChecked(bundled, { 'pr.conflict': { when: 'pr.state:sideways' } });
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatch(/^"pr\.conflict": "when" does not read: /);
+  });
+
+  it("names a needsYou entry that gives a plugin's type a role its kind does not name", () => {
+    registerAppKinds([...artifactKinds, ticket]);
+    try {
+      const { registry: bundled } = needsYouFromFiles([...bundledFiles('needs-you'), type('ticket.blocked', { category: 'back-to-work', of: 'ticket', when: 'ticket.state:blocked' })]);
+      expect(withChangesChecked(bundled, { 'ticket.blocked': { roles: ['owner'] } }).problems).toEqual([]);
+      expect(withChangesChecked(bundled, { 'ticket.blocked': { roles: ['boss'] } }).problems).toEqual(['"ticket.blocked": "roles" names "boss", which is not one of "owner"']);
+    } finally {
+      registerAppKinds(artifactKinds);
+    }
   });
 });

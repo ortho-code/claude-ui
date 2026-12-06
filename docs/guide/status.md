@@ -25,6 +25,8 @@ Each reason a session is marked as needing you for is of a type, and each type b
 | `reminders` | `app.was-running` (it was running when the app closed), `app.reminder` (the moment you set it aside until came) |
 | `finish-up` | `pr.merged`, `pr.closed` |
 
+A plugin can add types to these categories, for its own kinds of link ([Needs-you types](../plugins.md#needs-you-types)), and while that plugin is in force, `needsYou` changes or switches them off by their id like the app's.
+
 `needsYou` in `settings.json` changes one by its id, `{}` until you choose otherwise:
 
 ```jsonc

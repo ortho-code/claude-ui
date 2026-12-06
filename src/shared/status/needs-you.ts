@@ -6,7 +6,7 @@
 
 import { overriddenById, type FieldCheck } from '../config/overrides';
 import { PR_ROLES } from '../sessions/prs';
-import type { NeedsYou, PrChange, PrNeedsYouType, PrRole, ReasonLink } from '../types';
+import type { NeedsYou, PrChange, PrNeedsYouType, ReasonLink } from '../types';
 
 /**
  * The PR types, each with the words for its change: the order several found in one answer are named in, strongest first, as "PR #7 checks failed, approved" says them.
@@ -65,6 +65,8 @@ export interface NeedsYouType {
   /** The roles you have on a link it fires for (decided 2026-11-06 for a PR's); null for every role. */
   roles: string[] | null;
   settles: Settles;
+  /** What a reason's line says changed, such as `checks failed`; null for its label. */
+  says: string | null;
 }
 
 /** Every category in order and every type, as checked. */
@@ -88,26 +90,30 @@ export interface NeedsYouFile {
 }
 
 /** The fields each kind may carry; any other is a mistake, so a misspelt field is named rather than ignored. */
-const FIELDS: Record<'category' | 'type', readonly string[]> = {
+export const FIELDS: Record<'category' | 'type', readonly string[]> = {
   category: ['kind', 'id', 'label', 'order', 'enabled'],
-  type: ['kind', 'id', 'label', 'category', 'enabled', 'of', 'when', 'from', 'roles', 'settles'],
+  type: ['kind', 'id', 'label', 'category', 'enabled', 'of', 'when', 'from', 'roles', 'settles', 'says'],
 };
 
 /** The fields only a type with `of` has, which fire and settle it per link. */
-const LINK_FIELDS = ['when', 'from', 'roles', 'settles'] as const;
+const LINK_FIELDS = ['when', 'from', 'roles', 'settles', 'says'] as const;
 
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
 
-/** The kind of link whose roles the app knows: a PR's, `own`, `reviewing` and `other`. */
-const PR_KIND = 'pr';
+/** The roles a type of a kind may list, by the kind's id: null where the kind names none, so any role is taken. */
+export type RolesOf = (of: string) => readonly string[] | null;
 
-/** What is wrong with `roles` on a type of `of`, said after the field's name, or null: a list of one or more roles, each once; for a PR, each of `own`, `reviewing` and `other`. */
-function rolesProblem(value: unknown, of: string | null): string | null {
+/** The roles of the app's own kind of link, a PR's, `own`, `reviewing` and `other`; any role for another kind. */
+const APP_ROLES: RolesOf = (of) => (of === 'pr' ? PR_ROLES : null);
+
+/** What is wrong with `roles` on a type of `of`, said after the field's name, or null: a list of one or more roles, each once, each one its kind names where it names any (`rolesOf`). */
+function rolesProblem(value: unknown, of: string | null, rolesOf: RolesOf): string | null {
   if (of === null) return 'belongs only to a type with "of"';
-  const words = PR_ROLES.map((role) => `"${role}"`).join(', ');
+  const allowed = rolesOf(of);
+  const words = allowed?.map((role) => `"${role}"`).join(', ') ?? '';
   const isList = Array.isArray(value) && value.length > 0 && value.every(isText);
-  if (!isList) return of === PR_KIND ? `is not a list of one or more of ${words}` : 'is not a list of one or more roles';
-  const unknown = of === PR_KIND ? value.filter((role) => !PR_ROLES.includes(role as PrRole)) : [];
+  if (!isList) return allowed !== null ? `is not a list of one or more of ${words}` : 'is not a list of one or more roles';
+  const unknown = allowed !== null ? value.filter((role) => !allowed.includes(role)) : [];
   if (unknown.length > 0) return `names ${unknown.map((role) => JSON.stringify(role)).join(', ')}, which is not one of ${words}`;
   if (new Set(value).size < value.length) return 'names a role more than once';
   return null;
@@ -117,8 +123,8 @@ function rolesProblem(value: unknown, of: string | null): string | null {
 const settlesProblem = (value: unknown): string | null => (SETTLES.includes(value as Settles) ? null : `is ${JSON.stringify(value)}, not "stops-matching" or "stays"`);
 
 /** What is wrong with a type's fields that fire it per link, or null: `of` and `when` together, and the rest only with them. */
-function linkFieldsProblem(fields: Readonly<Record<string, unknown>>): string | null {
-  const { of, when, from, roles, settles } = fields;
+function linkFieldsProblem(fields: Readonly<Record<string, unknown>>, rolesOf: RolesOf): string | null {
+  const { of, when, from, roles, settles, says } = fields;
   if (of === undefined) {
     const stray = LINK_FIELDS.find((field) => fields[field] !== undefined);
     return stray === undefined ? null : `"${stray}" belongs only to a type with "of"`;
@@ -126,8 +132,9 @@ function linkFieldsProblem(fields: Readonly<Record<string, unknown>>): string | 
   if (!isText(of)) return '"of" is not text';
   if (!isText(when)) return '"when" is missing or empty';
   if (from !== undefined && !isText(from)) return '"from" is not text';
-  const wrongRoles = roles === undefined ? null : rolesProblem(roles, of);
+  const wrongRoles = roles === undefined ? null : rolesProblem(roles, of, rolesOf);
   if (wrongRoles !== null) return `"roles" ${wrongRoles}`;
+  if (says !== undefined && !isText(says)) return '"says" is not text';
   const wrongSettles = settles === undefined ? null : settlesProblem(settles);
   return wrongSettles === null ? null : `"settles" ${wrongSettles}`;
 }
@@ -135,7 +142,7 @@ function linkFieldsProblem(fields: Readonly<Record<string, unknown>>): string | 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** What is wrong with one file's object, or what it reads as. */
-function readOne(json: unknown): { problem: string } | { category: NeedsYouCategory } | { type: NeedsYouType } {
+function readOne(json: unknown, rolesOf: RolesOf): { problem: string } | { category: NeedsYouCategory } | { type: NeedsYouType } {
   if (typeof json !== 'object' || json === null || Array.isArray(json)) return { problem: 'holds no object' };
   const fields = json as Record<string, unknown>;
   const { kind, id, label, enabled } = fields;
@@ -152,24 +159,69 @@ function readOne(json: unknown): { problem: string } | { category: NeedsYouCateg
   }
   const { category } = fields;
   if (!isText(category)) return { problem: '"category" is missing or empty' };
-  const wrong = linkFieldsProblem(fields);
+  const wrong = linkFieldsProblem(fields, rolesOf);
   if (wrong !== null) return { problem: wrong };
   const text = (field: string): string | null => (isText(fields[field]) ? (fields[field]) : null);
   const roles = fields.roles as string[] | undefined;
   return {
-    type: { id, label, category, enabled: enabled ?? true, of: text('of'), when: text('when'), from: text('from'), roles: roles === undefined ? null : [...roles], settles: (fields.settles as Settles | undefined) ?? 'stops-matching' },
+    type: {
+      id,
+      label,
+      category,
+      enabled: enabled ?? true,
+      of: text('of'),
+      when: text('when'),
+      from: text('from'),
+      roles: roles === undefined ? null : [...roles],
+      settles: (fields.settles as Settles | undefined) ?? 'stops-matching',
+      says: text('says'),
+    },
   };
+}
+
+/** What a plugin's type files may name: its own kinds, with the roles each declares, and the categories there are; and the ids already taken, by the app's types or a plugin's read before. */
+export interface PluginTypesScope {
+  kinds: readonly string[];
+  rolesOf: RolesOf;
+  categories: ReadonlySet<string>;
+  taken: ReadonlySet<string>;
+}
+
+/**
+ * A plugin's types, from the files in its `needs-you/` folder, checked as the app's are and more: types only, each of one of the plugin's own kinds, in a category there is, with an id nothing has taken; a file with a mistake is left out and named.
+ * In the order of their ids, as the app's are.
+ */
+export function pluginTypes(files: readonly NeedsYouFile[], scope: PluginTypesScope): { types: NeedsYouType[]; problems: string[] } {
+  const problems: string[] = [];
+  const types: NeedsYouType[] = [];
+  const ids = new Set(scope.taken);
+  for (const { name, json } of files) {
+    const one = readOne(json, scope.rolesOf);
+    let problem: string | null = null;
+    if ('problem' in one) problem = one.problem;
+    else if (!('type' in one)) problem = 'a plugin adds types, not categories';
+    else if (one.type.of === null || !scope.kinds.includes(one.type.of)) problem = `"of" is ${JSON.stringify(one.type.of)}, which is no kind of this plugin's own`;
+    else if (!scope.categories.has(one.type.category)) problem = `no category has the id "${one.type.category}"`;
+    else if (ids.has(one.type.id)) problem = `the id "${one.type.id}" is taken already`;
+    if (problem !== null || !('type' in one)) {
+      problems.push(`${name}: ${problem}`);
+      continue;
+    }
+    ids.add(one.type.id);
+    types.push(one.type);
+  }
+  return { types: types.sort((a, b) => compare(a.id, b.id)), problems };
 }
 
 /**
  * The categories and types the files hold, checked: a file with a mistake is left out whole and named, as are an id two files share (both left out) and a type naming a category no file holds.
  * Categories come in their order, two at the same place by id; types in the order of their ids.
  */
-export function needsYouRegistry(files: readonly NeedsYouFile[]): { registry: NeedsYouRegistry; problems: string[] } {
+export function needsYouRegistry(files: readonly NeedsYouFile[], rolesOf: RolesOf = APP_ROLES): { registry: NeedsYouRegistry; problems: string[] } {
   const problems: string[] = [];
   const read: { name: string; item: { category: NeedsYouCategory } | { type: NeedsYouType } }[] = [];
   for (const { name, json } of files) {
-    const one = readOne(json);
+    const one = readOne(json, rolesOf);
     if ('problem' in one) problems.push(`${name}: ${one.problem}`);
     else read.push({ name, item: one });
   }
@@ -197,7 +249,7 @@ export type NeedsYouChange = Partial<Pick<NeedsYouCategory, 'label' | 'order' | 
  * The bundled categories and types with `changes`, `needsYou` in settings.json, applied by id, field by field (`overriddenById`), and what is wrong with them, each named by its id.
  * A type may only name a category there is; categories come in their order again afterwards, so a changed `order` moves one.
  */
-export function withChanges(registry: NeedsYouRegistry, changes: Readonly<Record<string, unknown>>): { registry: NeedsYouRegistry; problems: string[] } {
+export function withChanges(registry: NeedsYouRegistry, changes: Readonly<Record<string, unknown>>, rolesOf: RolesOf = APP_ROLES): { registry: NeedsYouRegistry; problems: string[] } {
   // Each entry as an override named by its id; one that holds no object is left as it is, for the rule to name.
   const overrides = Object.entries(changes).map(([id, fields]) => ({ name: JSON.stringify(id), json: typeof fields === 'object' && fields !== null && !Array.isArray(fields) ? { ...fields, id } : fields }));
   const categoryIds = new Set(registry.categories.map((category) => category.id));
@@ -223,14 +275,14 @@ export function withChanges(registry: NeedsYouRegistry, changes: Readonly<Record
         category: (value) => (typeof value === 'string' && categoryIds.has(value) ? null : `is ${JSON.stringify(value)}, which no category has as its id`),
         when: query,
         from: query,
-        roles: ofLink(rolesProblem),
+        roles: ofLink((value, of) => rolesProblem(value, of, rolesOf)),
         settles: ofLink(settlesProblem),
       },
     },
   );
   const categories = items.flatMap((item) => (item.kind === 'category' ? [{ id: item.id, label: item.label, order: item.order, enabled: item.enabled }] : [])).sort((a, b) => a.order - b.order || compare(a.id, b.id));
   const types = items.flatMap((item): NeedsYouType[] =>
-    item.kind === 'type' ? [{ id: item.id, label: item.label, category: item.category, enabled: item.enabled, of: item.of, when: item.when, from: item.from, roles: item.roles === null ? null : [...item.roles], settles: item.settles }] : [],
+    item.kind === 'type' ? [{ id: item.id, label: item.label, category: item.category, enabled: item.enabled, of: item.of, when: item.when, from: item.from, roles: item.roles === null ? null : [...item.roles], settles: item.settles, says: item.says }] : [],
   );
   return { registry: { categories, types }, problems };
 }

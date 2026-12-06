@@ -4,6 +4,7 @@ import { readJsonc } from '../../../../src/main/config/jsonc';
 import { CONTROL_NAMES } from '../../../../src/shared/helpers/control-file';
 import { DETAIL_FIELDS, EDITOR_FIELDS, FIELD_FIELDS, RULE_FIELDS, FILTER_FIELDS, KIND_FIELDS, KNOWN_FIELDS, LINK_FIELDS, LINKS_FIELDS, MANIFEST_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PILL_FIELDS, ROLE_FIELDS, TOKENS_FIELDS, VALUE_FIELDS } from '../../../../src/shared/plugins/contract';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
+import { FIELDS } from '../../../../src/shared/status/needs-you';
 
 // docs/plugins.md is the contract a plugin is written against, and these are the lists the app's checkers read it by: a field one names that the other does not is the drift this holds shut.
 const doc = readFileSync(new URL('../../../../docs/plugins.md', import.meta.url), 'utf8');
@@ -58,6 +59,10 @@ describe('docs/plugins.md', () => {
     expect(sorted(tableFields('### What is known of a link'))).toEqual(sorted(KNOWN_FIELDS));
     expect(sorted(tableFields('### A value with tokens'))).toEqual(sorted(TOKENS_FIELDS));
     expect(sorted(tableFields('### A line under a link'))).toEqual(sorted(DETAIL_FIELDS));
+  });
+
+  it('names every field of a needs-you type, and no other', () => {
+    expect(sorted(tableFields('### A needs-you type'))).toEqual(sorted(FIELDS.type));
   });
 
   it('names every name a control file may use, and no other', () => {
