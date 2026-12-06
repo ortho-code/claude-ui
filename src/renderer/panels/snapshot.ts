@@ -1,4 +1,4 @@
-import { categoryOf } from '../../shared/status/needs-you';
+import { categoryOf, isLinkReason } from '../../shared/status/needs-you';
 import { prKey } from '../../shared/sessions/prs';
 import type { ClosedHow, SetAside, NeedsYou, PrAuthor, PrDates, PrNames, PrRole, PrStatus } from '../../shared/types';
 import { sessionLabel } from '../rules/sessions';
@@ -28,6 +28,13 @@ export interface SnapshotReason {
   at: number;
   pr?: string;
   how?: ClosedHow;
+}
+
+/** A reason as the file gives it: a PR's link as `pr`, the shape the file's contract names it in. */
+function snapshotReason(reason: NeedsYou, category: string | null): SnapshotReason {
+  if (!isLinkReason(reason)) return { ...reason, category };
+  const { link, ...rest } = reason;
+  return { ...rest, category, ...(link.kind === 'pr' ? { pr: link.key } : {}) };
 }
 
 export interface SnapshotSession {
@@ -122,7 +129,7 @@ function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.g
         running: sessionRunning(id, view),
         rank: sessionRank(id, view),
         muted: muted.has(id),
-        needsYou: rankedReasons(reasons, strength).map((reason) => ({ ...reason, category: categoryOf(view.needsYouTypes, reason.type) })),
+        needsYou: rankedReasons(reasons, strength).map((reason) => snapshotReason(reason, categoryOf(view.needsYouTypes, reason.type))),
         setAside: view.setAside.get(id) ?? null,
         prs: session.prs.map((pr) => {
           const status = view.prStatus.statuses[prKey(pr)];

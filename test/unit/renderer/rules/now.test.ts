@@ -48,7 +48,7 @@ function shown(given: Given[], current: string | null = HERE): Record<string, st
 
 const wasRunning = (at: number): NeedsYou => ({ type: 'app.was-running', at, how: 'quit' });
 const reminder = (at: number): NeedsYou => ({ type: 'app.reminder', at });
-const pr = (type: 'pr.merged' | 'pr.conflict', at: number): NeedsYou => ({ type, at, pr: 'o/r#1' });
+const pr = (type: 'pr.merged' | 'pr.conflict', at: number): NeedsYou => ({ type, at, link: { kind: 'pr', key: 'o/r#1' } });
 
 describe('which section', () => {
   it('puts what asks for you under Needs you; else what runs under Running; else what is set aside or has reasons under Not now; nothing else at all', () => {

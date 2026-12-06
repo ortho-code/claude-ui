@@ -2,9 +2,9 @@
  * Main's rules for the marks a session carries in meta — its pin, its finished entry, its note (written with `withText`, src/shared/helpers/text.ts), its needs-you and set-aside marks, and when it was kept out of the review — pure, so that the window's checks answer them the way main does, and the window keeps its own copy of the needs-you, set-aside and keep marks by them.
  * Main (src/main/sessions/meta.ts, src/main/status/marks.ts) applies them inside its serialised writes of `meta.json`.
  */
-import { isPrReason } from './needs-you';
-import { prFromUrl, prKey, referenceKey } from '../sessions/prs';
-import type { SetAside, NeedsYou, ScheduledTask, SessionPr, SettledBy, SettledNeedsYou } from '../types';
+import { isLinkReason } from './needs-you';
+import { prFromUrl, prKey } from '../sessions/prs';
+import type { SetAside, NeedsYou, ReasonLink, ScheduledTask, SessionPr, SettledBy, SettledNeedsYou } from '../types';
 import type { SetAsideNews } from '../config/settings';
 
 /** The marks, as `meta.json` holds them. */
@@ -55,9 +55,12 @@ export function finishedFrom(finished: Readonly<Record<string, number>>, id: str
   return id in finished ? { ...finished } : { ...finished, [id]: now };
 }
 
-/** What a reason replaces when it is added: how the app closed replaces how it closed before, and a PR's change every reason of that PR's before, however either spells it (`referenceKey`). */
+/** What tells a reason's link from another: its kind, and its key without regard to capitals, since two sessions may spell one link's key two ways, as a repository's name is. */
+export const linkIdOf = (link: ReasonLink): string => `${link.kind}:${link.key.toLowerCase()}`;
+
+/** What a reason replaces when it is added: how the app closed replaces how it closed before, and a link's change every reason of that link's before, however either spells it (`linkIdOf`). */
 function kindOf(reason: NeedsYou): string {
-  return isPrReason(reason) ? `pr:${referenceKey(reason.pr)}` : reason.type;
+  return isLinkReason(reason) ? linkIdOf(reason.link) : reason.type;
 }
 
 /**
@@ -91,9 +94,9 @@ function withSettled(history: Readonly<Record<string, readonly SettledNeedsYou[]
   return next;
 }
 
-/** Whether two reasons are the same one: of one type, marked at one moment, for one PR, however either spells it, or one close. */
+/** Whether two reasons are the same one: of one type, marked at one moment, for one link, however either spells it, or one close. */
 export function sameReason(a: NeedsYou, b: NeedsYou): boolean {
-  return a.type === b.type && a.at === b.at && (isPrReason(a) && isPrReason(b) ? referenceKey(a.pr) === referenceKey(b.pr) : true) && (a.type === 'app.was-running' && b.type === 'app.was-running' ? a.how === b.how : true);
+  return a.type === b.type && a.at === b.at && (isLinkReason(a) && isLinkReason(b) ? linkIdOf(a.link) === linkIdOf(b.link) : true) && (a.type === 'app.was-running' && b.type === 'app.was-running' ? a.how === b.how : true);
 }
 
 /** `markedNeedsYou`, with each reason a new one replaces moved to its session's history as `replaced`, at `now`. */

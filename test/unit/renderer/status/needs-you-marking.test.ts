@@ -6,7 +6,7 @@ import { linkedPrs } from '../../../../src/renderer/status/pr-status';
 import { settingsView } from '../../../../src/shared/config/settings';
 import type { MatchSeen } from '../../../../src/shared/query/match-changes';
 import type { Approvals } from '../../../../src/shared/sessions/prs';
-import { withChanges, type NeedsYouChange, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
+import { isLinkReason, withChanges, type NeedsYouChange, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
 import { markedWithHistory, resolvedNeedsYou, type NeedsYouMarks } from '../../../../src/shared/status/session-marks';
 import type { NeedsYou, PrSeen, PrStatus, PrStatusRead, SessionPr, SessionSummary } from '../../../../src/shared/types';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
@@ -219,7 +219,7 @@ describe('what an answer from GitHub marks', () => {
   it('names the PR in a reason as the session spells it, whatever capitals GitHub answers under', () => {
     const shouting = session({ id: 'a', prs: [{ ...PR7, repository: 'Acme/App' }] });
     const w = after(world({ sessions: [shouting] }), open(), open({ conflict: true }));
-    expect(w.marks.needsYou.a.map((reason) => (reason as { pr: string }).pr)).toEqual(['Acme/App#7']);
+    expect(w.marks.needsYou.a.map((reason) => (isLinkReason(reason) ? reason.link : null))).toEqual([{ kind: 'pr', key: 'Acme/App#7' }]);
   });
 
   it('keeps a conflict reason while GitHub works the conflict out, and settles all three it can take back once the PR is merged', () => {

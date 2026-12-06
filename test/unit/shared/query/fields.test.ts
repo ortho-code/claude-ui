@@ -78,7 +78,7 @@ describe('has:, status: and needs:', () => {
   });
 
   it("holds needs: for any reason, a type or its category, claude's own ask counted as its type", () => {
-    const merged = { reasons: (s: SessionSummary) => (s.id === 'a' ? [{ type: 'pr.merged' as const, at: 1, pr: 'acme/app#1' }] : []) };
+    const merged = { reasons: (s: SessionSummary) => (s.id === 'a' ? [{ type: 'pr.merged' as const, at: 1, link: { kind: 'pr', key: 'acme/app#1' } }] : []) };
     expect(found('needs:any', merged)).toEqual(['a']);
     expect(found('needs:pr.merged', merged)).toEqual(['a']);
     expect(found('needs:finish-up', merged)).toEqual(['a']);
@@ -116,7 +116,7 @@ describe('names', () => {
 
 describe('is:asking', () => {
   it('holds for a session that asks for you now, and not for one with reasons it does not ask for', () => {
-    const reason = { type: 'pr.merged', at: 1, pr: 'acme/app#1' } as const;
+    const reason = { type: 'pr.merged', at: 1, link: { kind: 'pr', key: 'acme/app#1' } } as const;
     expect(found('is:asking', { asking: only('a'), reasons: () => [reason] })).toEqual(['a']);
   });
 });

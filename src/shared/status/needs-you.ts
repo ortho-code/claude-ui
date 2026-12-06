@@ -6,7 +6,7 @@
 
 import { overriddenById, type FieldCheck } from '../config/overrides';
 import { PR_ROLES } from '../sessions/prs';
-import type { NeedsYou, PrChange, PrNeedsYouType, PrRole } from '../types';
+import type { NeedsYou, PrChange, PrNeedsYouType, PrRole, ReasonLink } from '../types';
 
 /**
  * The PR types, each with the words for its change: the order several found in one answer are named in, strongest first, as "PR #7 checks failed, approved" says them.
@@ -29,9 +29,9 @@ export function isPrType(type: string): type is PrNeedsYouType {
   return Object.hasOwn(PR_TYPES, type);
 }
 
-/** Whether a reason is a PR's change, with the PR it names. */
-export function isPrReason(reason: NeedsYou): reason is Extract<NeedsYou, { pr: string }> {
-  return isPrType(reason.type);
+/** Whether a reason was marked for a link, which it names. */
+export function isLinkReason(reason: NeedsYou): reason is Extract<NeedsYou, { link: ReasonLink }> {
+  return 'link' in reason;
 }
 
 /** A category: a section of Now, with its name and its place, lower first. */

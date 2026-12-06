@@ -5,7 +5,7 @@ import type { SetAside, NeedsYou, SettledNeedsYou, HistoryPin, PrSeen, Scheduled
 import { defaultSettings, defaultUi } from '../../shared/config/defaults';
 import { parseBounds, type WindowBounds } from '../window/bounds';
 import { normalizeUi } from '../window/ui-state';
-import { needsYouHistoryOf, needsYouOf, scheduledBySession, setAsideOf, setAsideWithPaused, storedNeedsYou } from '../status/stored-marks';
+import { needsYouHistoryOf, needsYouOf, scheduledBySession, setAsideOf, setAsideWithPaused, storedNeedsYou, storedNeedsYouHistory } from '../status/stored-marks';
 import { matchSeenOf, type MatchSeen } from '../../shared/query/match-changes';
 import { prLinksOf, prSeenOf } from './stored-prs';
 import { keptBasesOf } from '../../shared/diff/kept';
@@ -80,7 +80,7 @@ export interface Meta {
   /**
    * Each session's settled reasons, by session id, newest first: what marked it, when, and what settled it, the newest `HISTORY_KEPT` kept.
    * Written in the same write that takes a reason off `needsYou`, so the two never disagree; goes with its session's delete, and stays through a finish.
-   * A build from before it keeps it untouched through `extra`, and records nothing it settles.
+   * A build from before it keeps it untouched through `extra`, and records nothing it settles; a PR's carries `pr` beside its link (`storedNeedsYouHistory`), which a build from before reasons named a link reads it by.
    */
   needsYouHistory: Record<string, SettledNeedsYou[]>;
   /**
@@ -458,7 +458,7 @@ async function writeMetaFile(meta: Meta): Promise<void> {
   // Known keys are written second so they always win, though by construction the two sets cannot overlap.
   const { extra, ...known } = meta;
   // Atomic, so a crash mid-write leaves the live meta.json intact; the queue below is what keeps two writes from sharing the temp file.
-  await writeWithBackups(file, JSON.stringify({ ...extra, ...known, needsYou: storedNeedsYou(known.needsYou) }, null, 2), { at: file, isGood: isJson, outgoing, current, onVersionChange: () => stampVersionChange(outgoing, current) });
+  await writeWithBackups(file, JSON.stringify({ ...extra, ...known, needsYou: storedNeedsYou(known.needsYou), needsYouHistory: storedNeedsYouHistory(known.needsYouHistory) }, null, 2), { at: file, isGood: isJson, outgoing, current, onVersionChange: () => stampVersionChange(outgoing, current) });
 }
 
 // Serialize every meta operation, through main's one queue per file (`inTurn`), the audit log's appends among them.

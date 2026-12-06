@@ -60,7 +60,7 @@ describe('needsYouLines', () => {
   });
 
   it("says which PR changed and into what, by its category's place in the order, newest first within one", () => {
-    const pr = (number: number, at: number, ...types: PrNeedsYouType[]): NeedsYou[] => types.map((type) => ({ type, at, pr: `acme/app#${number}` }));
+    const pr = (number: number, at: number, ...types: PrNeedsYouType[]): NeedsYou[] => types.map((type) => ({ type, at, link: { kind: 'pr', key: `acme/app#${number}` } }));
     // One answer's changes are a reason each at one moment, named together in the same order whatever order they are kept in.
     const reasons = [wasRunning, ...pr(1, 8, 'pr.approved'), ...pr(2, 1, 'pr.merged'), ...pr(3, 2, 'pr.reopened'), ...pr(4, 3, 'pr.changes-requested'), ...pr(5, 4, 'pr.conflict'), ...pr(6, 0, 'pr.approved', 'pr.checks-failed')];
     expect(texts(reasons)).toEqual([
@@ -76,38 +76,38 @@ describe('needsYouLines', () => {
 
   it("names one answer's changes in the order's order too", () => {
     const reasons: NeedsYou[] = [
-      { type: 'pr.reopened', at: 1, pr: 'acme/app#7' },
-      { type: 'pr.approved', at: 1, pr: 'acme/app#7' },
+      { type: 'pr.reopened', at: 1, link: { kind: 'pr', key: 'acme/app#7' } },
+      { type: 'pr.approved', at: 1, link: { kind: 'pr', key: 'acme/app#7' } },
     ];
     expect(texts(reasons)).toEqual(['PR #7 approved, reopened']);
     expect(needsYouLines(reasons, APP_ORDER, untitled)[0]?.state).toBe('needs:pr.approved');
   });
 
   it('follows an order of your own', () => {
-    const reasons: NeedsYou[] = [wasRunning, { type: 'pr.merged', at: 0, pr: 'acme/app#2' }];
+    const reasons: NeedsYou[] = [wasRunning, { type: 'pr.merged', at: 0, link: { kind: 'pr', key: 'acme/app#2' } }];
     expect(texts(reasons, strengthOf(['waiting', 'finish-up', 'busy', 'background', 'needs-you', 'ready', 'closed']))).toEqual(['PR #2 merged', 'Was running when the app quit']);
   });
 
   it("names one answer's changes of a PR spelt with other capitals on one line, and no repository for it", () => {
     const reasons: NeedsYou[] = [
-      { type: 'pr.reopened', at: 1, pr: 'acme/app#7' },
-      { type: 'pr.approved', at: 1, pr: 'Acme/App#7' },
+      { type: 'pr.reopened', at: 1, link: { kind: 'pr', key: 'acme/app#7' } },
+      { type: 'pr.approved', at: 1, link: { kind: 'pr', key: 'Acme/App#7' } },
     ];
     expect(texts(reasons)).toEqual(['PR #7 approved, reopened']);
   });
 
   it('names the repository only where the reasons name PRs in more than one', () => {
     const reasons: NeedsYou[] = [
-      { type: 'pr.merged', at: 2, pr: 'acme/app#1' },
-      { type: 'pr.merged', at: 1, pr: 'acme/site#2' },
+      { type: 'pr.merged', at: 2, link: { kind: 'pr', key: 'acme/app#1' } },
+      { type: 'pr.merged', at: 1, link: { kind: 'pr', key: 'acme/site#2' } },
     ];
     expect(texts(reasons)).toEqual(['PR acme/app#1 merged', 'PR acme/site#2 merged']);
   });
 
   it("names a PR's changes from different answers on lines of their own", () => {
     const reasons: NeedsYou[] = [
-      { type: 'pr.checks-failed', at: 1, pr: 'acme/app#1' },
-      { type: 'pr.approved', at: 2, pr: 'acme/app#1' },
+      { type: 'pr.checks-failed', at: 1, link: { kind: 'pr', key: 'acme/app#1' } },
+      { type: 'pr.approved', at: 2, link: { kind: 'pr', key: 'acme/app#1' } },
     ];
     expect(texts(reasons)).toEqual(['PR #1 checks failed', 'PR #1 approved']);
   });
@@ -115,9 +115,9 @@ describe('needsYouLines', () => {
   it("names a PR by its title where it is known, cut on a long one, set apart from what changed", () => {
     const titles = (reference: string): string | undefined => ({ 'acme/app#1': 'Scheduler tick per host', 'acme/app#2': 'A'.repeat(80) })[reference];
     const reasons: NeedsYou[] = [
-      { type: 'pr.merged', at: 3, pr: 'acme/app#1' },
-      { type: 'pr.merged', at: 2, pr: 'acme/app#2' },
-      { type: 'pr.merged', at: 1, pr: 'acme/app#3' },
+      { type: 'pr.merged', at: 3, link: { kind: 'pr', key: 'acme/app#1' } },
+      { type: 'pr.merged', at: 2, link: { kind: 'pr', key: 'acme/app#2' } },
+      { type: 'pr.merged', at: 1, link: { kind: 'pr', key: 'acme/app#3' } },
     ];
     expect(texts(reasons, APP_ORDER, titles)).toEqual([`PR #1 · Scheduler tick per host — merged`, `PR #2 · ${'A'.repeat(59)}… — merged`, 'PR #3 merged']);
   });
@@ -140,7 +140,7 @@ describe('stateLines', () => {
   });
 
   it("leads each reason with Needs you, keeping a PR's capitals", () => {
-    expect(texts({ reasons: [{ type: 'pr.merged', at: 0, pr: 'acme/app#2' }] })).toEqual(['Needs you — PR #2 merged']);
+    expect(texts({ reasons: [{ type: 'pr.merged', at: 0, link: { kind: 'pr', key: 'acme/app#2' } }] })).toEqual(['Needs you — PR #2 merged']);
   });
 
   it('leaves a reason bare for a surface whose heading says it, the status and the read mark as ever', () => {

@@ -60,7 +60,7 @@ describe('sessions that need you', () => {
         f: [{ type: 'pr.checks-failed', at: 9, pr: 'acme/app#7' }],
       },
     });
-    expect(await getNeedsYou()).toEqual({ a: [{ type: 'app.was-running', at: 5, how: 'quit' }], e: [{ type: 'app.reminder', at: 7 }], f: [{ type: 'pr.checks-failed', at: 9, pr: 'acme/app#7' }] });
+    expect(await getNeedsYou()).toEqual({ a: [{ type: 'app.was-running', at: 5, how: 'quit' }], e: [{ type: 'app.reminder', at: 7 }], f: [{ type: 'pr.checks-failed', at: 9, link: { kind: 'pr', key: 'acme/app#7' } }] });
   });
 
   // Before reasons had types (decided 2026-11-06): how the app closed was the reason itself, and a PR's changes one reason holding them all.
@@ -79,10 +79,33 @@ describe('sessions that need you', () => {
       a: [
         { type: 'app.was-running', at: 1, how: 'ended' },
         { type: 'app.reminder', at: 2 },
-        { type: 'pr.checks-failed', at: 5, pr: 'acme/app#7' },
-        { type: 'pr.approved', at: 5, pr: 'acme/app#7' },
+        { type: 'pr.checks-failed', at: 5, link: { kind: 'pr', key: 'acme/app#7' } },
+        { type: 'pr.approved', at: 5, link: { kind: 'pr', key: 'acme/app#7' } },
       ],
     });
+  });
+
+  // Before reasons named any kind's link, a PR's reason named its PR, `pr`.
+  it('read a PR reason naming its PR as the form before reasons named a link wrote it, and a link of any kind as now', async () => {
+    await writeMetaFile({
+      version: 3,
+      needsYou: {
+        a: [{ type: 'pr.merged', at: 5, pr: 'Acme/App#7' }],
+        b: [{ type: 'pr.merged', at: 6, link: { kind: 'ticket', key: 'T-1' } }],
+        c: [{ type: 'pr.merged', at: 7, link: { kind: 'ticket' } }],
+      },
+    });
+    expect(await getNeedsYou()).toEqual({ a: [{ type: 'pr.merged', at: 5, link: { kind: 'pr', key: 'Acme/App#7' } }], b: [{ type: 'pr.merged', at: 6, link: { kind: 'ticket', key: 'T-1' } }] });
+  });
+
+  it('write a PR reason, standing or settled, with its PR beside its link, which the build before reasons named a link reads', async () => {
+    const merged = { type: 'pr.merged' as const, at: 5, link: { kind: 'pr', key: 'acme/app#7' } };
+    await markNeedsYou(['a'], [merged]);
+    await clearNeedsYou('a', 'cleared');
+    await markNeedsYou(['a'], [{ ...merged, at: 6 }]);
+    const stored = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as { needsYou: Record<string, { pr?: string }[]>; needsYouHistory: Record<string, { pr?: string }[]> };
+    expect(stored.needsYou.a.map((reason) => reason.pr)).toEqual(['acme/app#7']);
+    expect(stored.needsYouHistory.a.map((reason) => reason.pr)).toEqual(['acme/app#7']);
   });
 
   // A file from before a session kept every reason holds one reason per session.
@@ -156,9 +179,9 @@ describe('sessions that need you', () => {
     const reasons = [
       { type: 'app.was-running' as const, at: 1, how: 'unknown' as const },
       { type: 'app.reminder' as const, at: 2 },
-      { type: 'pr.checks-failed' as const, at: 3, pr: 'acme/app#7' },
-      { type: 'pr.approved' as const, at: 3, pr: 'acme/app#7' },
-      { type: 'pr.reopened' as const, at: 4, pr: 'acme/app#8' },
+      { type: 'pr.checks-failed' as const, at: 3, link: { kind: 'pr', key: 'acme/app#7' } },
+      { type: 'pr.approved' as const, at: 3, link: { kind: 'pr', key: 'acme/app#7' } },
+      { type: 'pr.reopened' as const, at: 4, link: { kind: 'pr', key: 'acme/app#8' } },
     ];
     await markNeedsYou(['a'], reasons);
     const older = olderReader(JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')).needsYou);

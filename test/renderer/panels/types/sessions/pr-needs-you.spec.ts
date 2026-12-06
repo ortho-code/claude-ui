@@ -115,8 +115,8 @@ test('a PR turning approved with failing checks marks a reason for each, named t
   await expect(row(page, closed.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — PR #7 checks failed, approved');
   const at = expect.any(Number);
   await expect.poll(() => page.evaluate((id) => window.__claudeUiFixture.needsYou[id], closed.id)).toEqual([
-    { type: 'pr.checks-failed', at, pr: 'acme/app#7' },
-    { type: 'pr.approved', at, pr: 'acme/app#7' },
+    { type: 'pr.checks-failed', at, link: { kind: 'pr', key: 'acme/app#7' } },
+    { type: 'pr.approved', at, link: { kind: 'pr', key: 'acme/app#7' } },
   ]);
 });
 
@@ -133,14 +133,14 @@ test("failing checks that run again take that reason off, into the session's his
   await gitHubSays(page, { 'acme/app#7': open({ review: 'approved', checks: 'running' }), 'acme/app#8': open() });
   await nextAsk(page);
   await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — PR #7 approved');
-  await expect.poll(() => page.evaluate((id) => window.__claudeUiFixture.needsYou[id], closed.id)).toEqual([{ type: 'pr.approved', at: expect.any(Number), pr: 'acme/app#7' }]);
+  await expect.poll(() => page.evaluate((id) => window.__claudeUiFixture.needsYou[id], closed.id)).toEqual([{ type: 'pr.approved', at: expect.any(Number), link: { kind: 'pr', key: 'acme/app#7' } }]);
   await expect.poll(() => page.evaluate((id) => window.__claudeUiFixture.needsYouHistory[id], closed.id)).toEqual([expect.objectContaining({ type: 'pr.checks-failed', by: 'resolved' })]);
 });
 
 // An answer not kept as what was last seen takes nothing back, so failing checks that come back are still a change from what was kept.
 test('an answer that comes while what was last seen cannot be read takes nothing back, and the next one does', async ({ app, page }) => {
   await page.clock.install();
-  const failed = { type: 'pr.checks-failed' as const, at: 1, pr: 'acme/app#7' };
+  const failed = { type: 'pr.checks-failed' as const, at: 1, link: { kind: 'pr', key: 'acme/app#7' } };
   await app.boot({ ...fixture, prSeenReadFails: 1, prSeen: { ...seenOpen, 'acme/app#7': open({ checks: 'failed' }) }, prStatuses: { 'acme/app#7': open({ checks: 'running' }), 'acme/app#8': open() }, needsYou: { [closed.id]: [failed] } });
   await expect.poll(() => app.calls('prStatuses')).toHaveLength(1);
   const dot = row(page, closed.title).locator('.nudge');
@@ -194,7 +194,7 @@ test('with approved switched off, a PR turning approved with failing checks mark
   await gitHubSays(page, { 'acme/app#7': open({ review: 'approved', checks: 'failed' }), 'acme/app#8': open() });
   await nextAsk(page);
   await expect(row(page, closed.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — PR #7 checks failed');
-  await expect.poll(() => page.evaluate((id) => window.__claudeUiFixture.needsYou[id], closed.id)).toEqual([{ type: 'pr.checks-failed', at: expect.any(Number), pr: 'acme/app#7' }]);
+  await expect.poll(() => page.evaluate((id) => window.__claudeUiFixture.needsYou[id], closed.id)).toEqual([{ type: 'pr.checks-failed', at: expect.any(Number), link: { kind: 'pr', key: 'acme/app#7' } }]);
 });
 
 // A whole category switched off: none of its types marks.

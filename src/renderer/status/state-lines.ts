@@ -1,5 +1,6 @@
-import { prName, prOfReference, referenceKey, SHORT_TITLE, spansRepositories } from '../../shared/sessions/prs';
-import { isPrReason, PR_TYPES } from '../../shared/status/needs-you';
+import { prName, prOfReference, SHORT_TITLE, spansRepositories } from '../../shared/sessions/prs';
+import { isLinkReason, PR_TYPES } from '../../shared/status/needs-you';
+import { linkIdOf } from '../../shared/status/session-marks';
 import type { ClosedHow, NeedsYou, PrNeedsYouType, SetAside } from '../../shared/types';
 import { momentInLanguage } from '../ui/locale';
 import { isNeeds, mutedGivesWay, needsShown, rankedReasons, rankOf, shownState, showsRead, type Strength } from './shown';
@@ -48,20 +49,20 @@ export interface StateLine {
  * `titles` gives a PR's title by its reference, undefined while it is not known, when the line names its number alone, "PR #35777 merged".
  */
 export function needsYouLines(reasons: readonly NeedsYou[], strength: Strength, titles: PrTitles): StateLine[] {
-  const prs = reasons.filter(isPrReason).map((reason) => prOfReference(reason.pr));
+  const prs = reasons.filter(isLinkReason).map((reason) => prOfReference(reason.link.key));
   const withRepository = spansRepositories(prs);
   const answers = new Map<string, { pr: string; types: PrNeedsYouType[] }>();
   const lines: { key: string; reason: NeedsYou }[] = [];
   for (const reason of rankedReasons(reasons, strength)) {
-    if (!isPrReason(reason)) {
+    if (!isLinkReason(reason)) {
       lines.push({ key: '', reason });
       continue;
     }
-    const key = `${referenceKey(reason.pr)}\n${reason.at}`;
+    const key = `${linkIdOf(reason.link)}\n${reason.at}`;
     const answer = answers.get(key);
     if (answer) answer.types.push(reason.type);
     else {
-      answers.set(key, { pr: reason.pr, types: [reason.type] });
+      answers.set(key, { pr: reason.link.key, types: [reason.type] });
       lines.push({ key, reason });
     }
   }

@@ -293,7 +293,7 @@ describe('the usage record', () => {
     await markSetAside(['c'], 5, 1);
     await setAsideCameDue(10);
     await clearNeedsYou('x', 'cleared');
-    const failed = { type: 'pr.checks-failed', at: 3, pr: 'acme/app#1' } as const;
+    const failed = { type: 'pr.checks-failed', at: 3, link: { kind: 'pr', key: 'acme/app#1' } } as const;
     await markNeedsYou(['d'], [failed]);
     await resolveNeedsYou({ d: [failed] });
     expect((await usage()).filter((event) => (event as { kind: string }).kind === 'needsYou')).toEqual([

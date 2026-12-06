@@ -17,7 +17,7 @@ describe('rowStateLines', () => {
   });
 
   it("names a PR by its number alone, its title being in the row's tooltip", () => {
-    const merged = { type: 'pr.merged', at: 1, pr: 'acme/app#7' } as const;
+    const merged = { type: 'pr.merged', at: 1, link: { kind: 'pr', key: 'acme/app#7' } } as const;
     const lines = rowStateLines('a', view({ needsYou: new Map([['a', [merged]]]), prNames: new Map([['acme/app#7', { title: 'Build the mail templates' }]]) }));
     expect(lines.map((line) => line.text)).toEqual(['PR #7 merged']);
   });

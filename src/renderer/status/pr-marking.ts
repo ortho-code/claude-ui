@@ -1,5 +1,5 @@
 import type { MatchSeen } from '../../shared/query/match-changes';
-import { isPrReason, PR_TYPES } from '../../shared/status/needs-you';
+import { isLinkReason, PR_TYPES } from '../../shared/status/needs-you';
 import { prKey, prReference, referenceKey } from '../../shared/sessions/prs';
 import type { NeedsYou, PrNeedsYouType, PrRef, PrSeen, PrStatusRead } from '../../shared/types';
 import type { View } from '../state/app';
@@ -21,9 +21,9 @@ const GITHUB_MARKING: KindMarking = {
   kind: PR,
   reasonOf: (type, link, session, at) => {
     const spelt = session.prs.find((pr) => prKey(pr) === link.key);
-    return { type: type as PrNeedsYouType, at, pr: spelt === undefined ? link.key : prReference(spelt) };
+    return { type: type as PrNeedsYouType, at, link: { kind: PR, key: spelt === undefined ? link.key : prReference(spelt) } };
   },
-  linkKeyOf: (reason) => (isPrReason(reason) ? referenceKey(reason.pr) : null),
+  linkKeyOf: (reason) => (isLinkReason(reason) && reason.link.kind === PR ? referenceKey(reason.link.key) : null),
   rank: (type) => PR_ORDER.indexOf(type),
 };
 

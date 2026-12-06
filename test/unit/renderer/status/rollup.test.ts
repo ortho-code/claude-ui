@@ -40,9 +40,9 @@ describe('the default strength order', () => {
   const reasonSets: NeedsYou[][] = [
     [],
     [wasRunning],
-    [{ type: 'pr.merged', at: 3, pr: 'acme/app#1' }],
+    [{ type: 'pr.merged', at: 3, link: { kind: 'pr', key: 'acme/app#1' } }],
     [
-      { type: 'pr.conflict', at: 2, pr: 'acme/app#1' },
+      { type: 'pr.conflict', at: 2, link: { kind: 'pr', key: 'acme/app#1' } },
       { type: 'app.reminder', at: 4 },
     ],
   ];

@@ -1,5 +1,5 @@
 import { DEFAULT_STRENGTH, expandedStrength } from '../../shared/status/looks';
-import { categoryOf, isPrReason, type NeedsYouRegistry } from '../../shared/status/needs-you';
+import { categoryOf, isLinkReason, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import { mutedBySetAside } from '../../shared/status/session-marks';
 import { defaultSettings } from '../../shared/config/defaults';
 import type { SetAsideNews } from '../../shared/config/settings';
@@ -211,7 +211,7 @@ export function statusChanges(before: StatusView, after: StatusView): Set<string
   if (strengthNow(before) !== strengthNow(after)) return new Set([...before.statuses.keys(), ...after.statuses.keys(), ...before.needsYou.keys(), ...after.needsYou.keys()]);
   const ids = new Set<string>();
   // A PR's title came or changed: the tooltip of every session whose reasons name a PR says it.
-  if (before.prNames !== after.prNames) for (const [id, reasons] of after.needsYou) if (reasons.some(isPrReason)) ids.add(id);
+  if (before.prNames !== after.prNames) for (const [id, reasons] of after.needsYou) if (reasons.some(isLinkReason)) ids.add(id);
   for (const id of new Set([...before.statuses.keys(), ...after.statuses.keys()])) if (before.statuses.get(id) !== after.statuses.get(id)) ids.add(id);
   for (const id of new Set([...before.backgroundTasks.keys(), ...after.backgroundTasks.keys()])) if (!sameOrder(before.backgroundTasks.get(id) ?? [], after.backgroundTasks.get(id) ?? [])) ids.add(id);
   for (const id of new Set([...before.acked, ...after.acked])) if (before.acked.has(id) !== after.acked.has(id)) ids.add(id);

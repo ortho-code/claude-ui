@@ -32,8 +32,14 @@ export type NeedsYou =
   | { type: 'app.was-running'; at: number; how: ClosedHow }
   /** The moment it was set aside until has come. */
   | { type: 'app.reminder'; at: number }
-  /** A PR it links changed: which (`owner/name#number`); several changes found in one answer are a reason each, at the same moment. */
-  | { type: PrNeedsYouType; at: number; pr: string };
+  /** A link of the session started to match its type's query: which, by its kind and key; several types starting in one look are a reason each, at the same moment. */
+  | { type: PrNeedsYouType; at: number; link: ReasonLink };
+
+/** The link a reason was marked for, by its kind and its key as the session spells it, so a line naming it reads as the session's own links do. */
+export interface ReasonLink {
+  kind: string;
+  key: string;
+}
 
 /**
  * What settled a reason: your prompt there, Clear needs you, its tab removed by you or your leaving claude, `/clear` or claude's own `/resume` taking the tab on to another session, a finish, its successor coming (the next close of the app, the same PR's next change), its type switched off, GitHub taking back the state it was marked for, or, for a reminder an earlier set-aside mark left, setting the session aside again.

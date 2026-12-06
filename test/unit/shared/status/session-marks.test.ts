@@ -69,29 +69,29 @@ describe('markedNeedsYou', () => {
   it("replaces every reason of a PR with that PR's newer change, of any type, and keeps another PR's", () => {
     const needsYou = {
       a: [
-        { type: 'pr.checks-failed' as const, at: 1, pr: 'acme/app#1' },
-        { type: 'pr.approved' as const, at: 1, pr: 'acme/app#1' },
-        { type: 'pr.merged' as const, at: 2, pr: 'acme/app#2' },
+        { type: 'pr.checks-failed' as const, at: 1, link: { kind: 'pr', key: 'acme/app#1' } },
+        { type: 'pr.approved' as const, at: 1, link: { kind: 'pr', key: 'acme/app#1' } },
+        { type: 'pr.merged' as const, at: 2, link: { kind: 'pr', key: 'acme/app#2' } },
       ],
     };
-    expect(markedNeedsYou(needsYou, ['a'], [{ type: 'pr.merged', at: 3, pr: 'acme/app#1' }])).toEqual({
+    expect(markedNeedsYou(needsYou, ['a'], [{ type: 'pr.merged', at: 3, link: { kind: 'pr', key: 'acme/app#1' } }])).toEqual({
       a: [
-        { type: 'pr.merged', at: 2, pr: 'acme/app#2' },
-        { type: 'pr.merged', at: 3, pr: 'acme/app#1' },
+        { type: 'pr.merged', at: 2, link: { kind: 'pr', key: 'acme/app#2' } },
+        { type: 'pr.merged', at: 3, link: { kind: 'pr', key: 'acme/app#1' } },
       ],
     });
   });
 
   it("replaces a PR's reasons with its newer change spelt with other capitals, as one PR", () => {
-    const needsYou = { a: [{ type: 'pr.checks-failed' as const, at: 1, pr: 'acme/app#1' }] };
-    expect(markedNeedsYou(needsYou, ['a'], [{ type: 'pr.merged', at: 3, pr: 'Acme/App#1' }])).toEqual({ a: [{ type: 'pr.merged', at: 3, pr: 'Acme/App#1' }] });
+    const needsYou = { a: [{ type: 'pr.checks-failed' as const, at: 1, link: { kind: 'pr', key: 'acme/app#1' } }] };
+    expect(markedNeedsYou(needsYou, ['a'], [{ type: 'pr.merged', at: 3, link: { kind: 'pr', key: 'Acme/App#1' } }])).toEqual({ a: [{ type: 'pr.merged', at: 3, link: { kind: 'pr', key: 'Acme/App#1' } }] });
   });
 
   it("adds every change one answer found for a PR, a reason each, and replaces none of them with another", () => {
-    expect(markedNeedsYou({}, ['a'], [{ type: 'pr.checks-failed', at: 3, pr: 'acme/app#1' }, { type: 'pr.approved', at: 3, pr: 'acme/app#1' }])).toEqual({
+    expect(markedNeedsYou({}, ['a'], [{ type: 'pr.checks-failed', at: 3, link: { kind: 'pr', key: 'acme/app#1' } }, { type: 'pr.approved', at: 3, link: { kind: 'pr', key: 'acme/app#1' } }])).toEqual({
       a: [
-        { type: 'pr.checks-failed', at: 3, pr: 'acme/app#1' },
-        { type: 'pr.approved', at: 3, pr: 'acme/app#1' },
+        { type: 'pr.checks-failed', at: 3, link: { kind: 'pr', key: 'acme/app#1' } },
+        { type: 'pr.approved', at: 3, link: { kind: 'pr', key: 'acme/app#1' } },
       ],
     });
   });
@@ -159,7 +159,7 @@ describe('clearedSetAside', () => {
 
 describe('the needs-you history', () => {
   const quit = { type: 'app.was-running' as const, at: 1, how: 'quit' as const };
-  const merged = { type: 'pr.merged' as const, at: 2, pr: 'acme/app#1' };
+  const merged = { type: 'pr.merged' as const, at: 2, link: { kind: 'pr', key: 'acme/app#1' } };
 
   it('takes every reason of a session off at once, into its history in front, settled now by what settled it', () => {
     const marks = { needsYou: { a: [quit, merged], b: [quit] }, needsYouHistory: { a: [{ ...quit, at: 0, settled: 1, by: 'closed' as const }] } };
@@ -186,8 +186,8 @@ describe('the needs-you history', () => {
   });
 
   it("records what a new reason replaces as replaced, and nothing for a reason added beside the others", () => {
-    const checks = { type: 'pr.checks-failed' as const, at: 1, pr: 'acme/app#1' };
-    const approved = { type: 'pr.approved' as const, at: 1, pr: 'acme/app#1' };
+    const checks = { type: 'pr.checks-failed' as const, at: 1, link: { kind: 'pr', key: 'acme/app#1' } };
+    const approved = { type: 'pr.approved' as const, at: 1, link: { kind: 'pr', key: 'acme/app#1' } };
     const marks = { needsYou: { a: [quit, checks, approved] }, needsYouHistory: {} };
     expect(markedWithHistory(marks, ['a', 'b'], [merged], 5)).toEqual({
       needsYou: { a: [quit, merged], b: [merged] },
@@ -207,8 +207,8 @@ describe('the needs-you history', () => {
 describe('settledTypes', () => {
   it("takes a switched-off type's reasons off every session into its history as off, and leaves the rest", () => {
     const quit = { type: 'app.was-running' as const, at: 1, how: 'quit' as const };
-    const approved = { type: 'pr.approved' as const, at: 2, pr: 'acme/app#1' };
-    const merged = { type: 'pr.merged' as const, at: 2, pr: 'acme/app#1' };
+    const approved = { type: 'pr.approved' as const, at: 2, link: { kind: 'pr', key: 'acme/app#1' } };
+    const merged = { type: 'pr.merged' as const, at: 2, link: { kind: 'pr', key: 'acme/app#1' } };
     expect(settledTypes({ needsYou: { a: [quit, approved], b: [approved], c: [merged] }, needsYouHistory: {} }, ['pr.approved'], 9)).toEqual({
       needsYou: { a: [quit], c: [merged] },
       needsYouHistory: { a: [{ ...approved, settled: 9, by: 'off' }], b: [{ ...approved, settled: 9, by: 'off' }] },
@@ -217,8 +217,8 @@ describe('settledTypes', () => {
 });
 
 describe('resolvedNeedsYou', () => {
-  const failed = { type: 'pr.checks-failed' as const, at: 2, pr: 'acme/app#1' };
-  const approved = { type: 'pr.approved' as const, at: 2, pr: 'acme/app#1' };
+  const failed = { type: 'pr.checks-failed' as const, at: 2, link: { kind: 'pr', key: 'acme/app#1' } };
+  const approved = { type: 'pr.approved' as const, at: 2, link: { kind: 'pr', key: 'acme/app#1' } };
 
   it("takes each session's resolved reasons off into its history as resolved, and leaves its other reasons and other sessions", () => {
     expect(resolvedNeedsYou({ needsYou: { a: [failed, approved], b: [failed] }, needsYouHistory: {} }, { a: [failed] }, 9)).toEqual({
