@@ -1,7 +1,8 @@
 import type { StepFile } from '../../shared/editor/refs';
 import { linkedFile } from '../rules/paths-in';
 import type { Spot } from '../rules/spots';
-import { editorSetKey, openInEditor, unlistedFile } from '../state/editor-tabs';
+import { unlistedFile } from '../rules/editor-tabs';
+import { editorSetKey, openInEditor } from '../state/editor-tabs';
 import { showToast } from '../ui/toast';
 import { checkoutReads } from './checkout-reads';
 

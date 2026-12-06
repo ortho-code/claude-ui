@@ -1,6 +1,7 @@
 import type { EditorUi } from '../../../../shared/types';
 import { keyOf, type FileRef } from '../../../../shared/editor/refs';
-import { allTabs, changeEditorGroup, changeEditorTabs, editorSetKey, editorTabsOnShow, EVEN_SHARE, focusedOn, groupOf, NO_GROUP, NO_TABS, sharedAs, shownTab, steppedIn, updated, type EditorTabs } from '../../../state/editor-tabs';
+import { allTabs, EVEN_SHARE, focusedOn, groupOf, NO_GROUP, NO_TABS, sharedAs, shownTab, steppedIn, updated, type EditorTabs } from '../../../rules/editor-tabs';
+import { changeEditorGroup, changeEditorTabs, editorSetKey, editorTabsOnShow } from '../../../state/editor-tabs';
 import { store } from '../../../state/app';
 import { element } from '../../../ui/dom';
 import { placeChildren } from '../../../ui/keyed';
@@ -10,11 +11,14 @@ import { drawDockButton } from '../../headers';
 import { redrawAll, WIDE_PX, type Doc, type DocHost } from './file/doc';
 import { docFor } from './file/kinds';
 import { groupDivider, shareWidth } from './divider';
-import { EditorGroupView } from './group';
+import { EditorGroupView, type TabSet } from './group';
 import './view.css';
 
 /** The head's close button's label and tooltip. */
 const CLOSE_ALL = 'Close all files';
+
+/** The set of the tab on show, in the store. */
+const SET_ON_SHOW: TabSet = { change: changeEditorTabs, picks: () => store.get().editorUi };
 
 /**
  * THE EDITOR'S VIEW, one for the window: the files open for the tab on show, drawn by group (group.ts), each with its tabs in a head of its own and the one on show below them; two groups stand side by side with a divider between them, and the Editor's own buttons sit at the end of the last group's head.
@@ -157,7 +161,7 @@ export class EditorView {
   /** Keep `count` group views in the window, the divider between two, and the Editor's own buttons in the last one's head. */
   private placeGroups(count: number): void {
     while (this.groups.length < count) {
-      const group = new EditorGroupView();
+      const group = new EditorGroupView(SET_ON_SHOW);
       const index = this.groups.length;
       // Any press in a group, on a tab or in its file, makes it the one last pressed, and so do the keys reaching it, as Tab moves them.
       const pressed = (): void => changeEditorTabs((set) => focusedOn(set, index));

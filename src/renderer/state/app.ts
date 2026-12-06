@@ -9,7 +9,7 @@ import type { EditorUi, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrSt
 import { sameRow, structuralSignature } from '../rules/sessions';
 import type { Spot } from '../rules/spots';
 import { NO_PR_STATUS } from '../status/pr-status';
-import type { EditorTabs } from './editor-tabs';
+import type { EditorTabs } from '../rules/editor-tabs';
 import { createStore } from './store';
 
 /**

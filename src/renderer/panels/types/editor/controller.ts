@@ -1,5 +1,6 @@
 import { store } from '../../../state/app';
-import { allTabs, editorDocked, editorTabsOnShow, openInEditor } from '../../../state/editor-tabs';
+import { allTabs } from '../../../rules/editor-tabs';
+import { editorDocked, editorTabsOnShow, openInEditor } from '../../../state/editor-tabs';
 import type { Asks, DrawerEntry } from '../../contract';
 import { hostOf } from '../builtin';
 import { EditorView } from './view';
