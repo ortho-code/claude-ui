@@ -3,18 +3,18 @@ import type { PluginLinks, StoredLink } from '../../../../../../src/shared/plugi
 import { HOME, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { row } from '../../../../support/window';
-import { artifactsReport } from '../../../../../plugins';
+import { artifactsReport, kindManifest, pluginReport } from '../../../../../plugins';
 import { editor, editorTabs, fileDiff, sessionFile } from '../../explorer/explorer';
 
 // A plugin's kind of link is drawn as the app's own are (docs/architecture/sessions.md § Links): a mark counting a session's links, a list of them from the mark and the session's options, a pill under Links, and `has:`; its kinds come and go with what main tells of the plugins.
-const todo: KindManifest = { id: 'todo', icon: 'check', one: 'todo item', many: 'todo items', how: 'named in your todo list', menu: 'Todo items', has: 'is named by a todo item', pill: { words: 'Todo', tooltip: 'Show only sessions a todo item names' }, inTooltip: false, settles: null };
+const todo: KindManifest = kindManifest('todo', { one: 'todo item', many: 'todo items', how: 'named in your todo list', menu: 'Todo items', has: 'is named by a todo item', pill: { words: 'Todo', tooltip: 'Show only sessions a todo item names' } });
 const item = (key: string, label: string, more: Partial<StoredLink> = {}): StoredLink => ({ kind: 'todo', key, label, details: [], muted: false, opens: { url: `https://todo.example/${key}` }, role: null, settled: null, ...more });
 
 const two = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Named twice' });
 const none = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Named nowhere' });
 const items = [item('review', 'Review the plugin contract', { details: ['from 2026-12-04'] }), item('done', 'Ship phase 1', { muted: true })];
 /** What main tells of the plugins: the one the app ships, then the todo plugin. */
-const plugins = (links: StoredLink[] = items): PluginLinks[] => [artifactsReport({}), { plugin: 'todo', kinds: [todo], sessions: { [two.id]: links } }];
+const plugins = (links: StoredLink[] = items): PluginLinks[] => [artifactsReport({}), pluginReport('todo', [todo], { [two.id]: links })];
 const fixture = { sessions: [two, none], history: { [two.id]: [], [none.id]: [] }, pluginLinks: plugins() };
 const menuLabels = '.kebab-menu:not(.submenu) .menu-item-label';
 
@@ -85,6 +85,31 @@ test("has: names a plugin's kind, in the query and in its help", async ({ app, p
   await page.locator('#filters-card #query-help > summary').click();
   const has = page.locator('#filters-card #query-help tr', { has: page.locator('code', { hasText: /^has:$/ }) });
   await expect(has.locator('.query-help-value').filter({ hasText: /^todo$/ })).toHaveCount(1);
+});
+
+/** The todo kind with a field of its own, and what its plugin knows of the first item: blocked, and called otherwise than the session's link says. */
+const stated: KindManifest = { ...todo, fields: [{ name: 'state', words: 'is in that state', values: [{ value: 'open', words: 'still to do', tokens: false }, { value: 'blocked', words: 'waits on something', tokens: false }] }] };
+const knowing = (state: string): PluginLinks[] => [artifactsReport({}), pluginReport('todo', [stated], { [two.id]: items }, { known: { todo: { review: { label: 'Review the contract, again', facts: { state: [state] } } } } })];
+
+test("a plugin's declared field finds the sessions by what it knows of their links, says so in the help, and follows what it next knows", async ({ app, page }) => {
+  await app.boot({ ...fixture, pluginLinks: knowing('blocked') });
+  await page.locator('#search').fill('todo.state:blocked');
+  await expect(row(page, two.title)).toBeVisible();
+  await expect(row(page, none.title)).toHaveCount(0);
+
+  await page.locator('#filter-toggle').click();
+  await page.locator('#filters-card #query-help > summary').click();
+  const field = page.locator('#filters-card #query-help tr', { has: page.locator('code', { hasText: /^todo\.state:$/ }) });
+  await expect(field.locator('.query-help-value')).toHaveText(['open', 'blocked']);
+
+  await app.emit('onPluginLinks', knowing('open'));
+  await expect(row(page, two.title)).toHaveCount(0);
+});
+
+test('what a plugin knows of a link names it in its list, over what the session’s link says', async ({ app, page }) => {
+  await app.boot({ ...fixture, pluginLinks: knowing('open') });
+  await row(page, two.title).locator('.todo-badge').click();
+  await expect(page.locator(menuLabels)).toHaveText(['Review the contract, again', 'Ship phase 1']);
 });
 
 test("a plugin's kind going takes its mark, its pill and its has: value with it, and coming back brings them again", async ({ app, page }) => {

@@ -1,4 +1,4 @@
-import { EDITOR_FIELDS, LINK_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PLUGIN_VERSION, type PrintedOpens } from '../../shared/plugins/contract';
+import { EDITOR_FIELDS, KNOWN_FIELDS, LINK_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PLUGIN_VERSION, TOKENS_FIELDS, type FactValue, type KindField, type KindManifest, type KnownLink, type PrintedOpens } from '../../shared/plugins/contract';
 import type { StoredLink } from '../../shared/plugins/stored-link';
 import { fieldsOf } from '../../shared/helpers/fields';
 
@@ -9,7 +9,8 @@ import { fieldsOf } from '../../shared/helpers/fields';
  * Pure, and tested per rule.
  */
 
-export type CheckedOutput = { sessions: Record<string, StoredLink[]> } | { problem: string };
+/** A sound output, or what is wrong with it (`refused`); a sound one's `problem` is the plugin's own, why what it knows cannot be told now. */
+export type CheckedOutput = { sessions: Record<string, StoredLink[]>; known: Record<string, Record<string, KnownLink | null>>; problem: string | null } | { refused: string };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -89,13 +90,68 @@ function checkSession(raw: unknown, at: string, kinds: readonly string[]): Store
   return links;
 }
 
-/** `text`, a run's stdout, checked against the ids of the kinds its plugin adds. */
-export function checkLinksOutput(text: string, kinds: readonly string[]): CheckedOutput {
+function checkFactValue(raw: unknown, at: string, field: KindField): FactValue {
+  const named = typeof raw === 'string' ? raw : isObject(raw) ? fieldsOf(raw, TOKENS_FIELDS)('value') : undefined;
+  const declared = field.values.find((each) => each.value === named);
+  if (declared === undefined) return fail(`${at} ${JSON.stringify(named ?? raw)} is not a value of ${field.name} (it takes: ${field.values.map((each) => each.value).join(', ')}).`);
+  if (typeof raw === 'string') return raw;
+  if (!declared.tokens) fail(`${at}: ${declared.value} takes no tokens.`);
+  const tokens = fieldsOf(raw as Record<string, unknown>, TOKENS_FIELDS)('tokens');
+  if (tokens !== null && !isTexts(tokens)) fail(`${at}.tokens is not a list of texts or null.`);
+  return { value: declared.value, tokens };
+}
+
+/** Each field's values, checked against the kind's fields: `facts` holds values with tokens, `untold` plain values. */
+function checkValues<T>(raw: unknown, at: string, kind: KindManifest, check: (value: unknown, at: string, field: KindField) => T): Record<string, T[]> {
+  if (!isObject(raw)) fail(`${at} is not an object.`);
+  return Object.fromEntries(
+    Object.entries(raw).map(([name, values]) => {
+      const field = kind.fields.find((each) => each.name === name) ?? fail(`${at}.${name} is not a field of ${kind.id} (it has: ${kind.fields.map((each) => each.name).join(', ') || 'none'}).`);
+      if (!Array.isArray(values)) fail(`${at}.${name} is not an array.`);
+      return [name, values.map((value: unknown, index) => check(value, `${at}.${name}[${index}]`, field))];
+    }),
+  );
+}
+
+function checkKnownLink(raw: unknown, at: string, kind: KindManifest): KnownLink {
+  if (!isObject(raw)) fail(`${at} is not an object.`);
+  const field = fieldsOf(raw, KNOWN_FIELDS);
+  const known: KnownLink = {};
+  if (field('label') !== undefined) known.label = text(field('label'), `${at}.label`);
+  if (field('details') !== undefined) known.details = optional(field('details'), `${at}.details`, isTexts, 'a list of texts', []);
+  if (field('role') !== undefined) {
+    const role = optional(field('role'), `${at}.role`, isTextOrNull, 'a text or null', null);
+    if (role !== null && kind.roles.length > 0 && !kind.roles.some((each) => each.value === role)) fail(`${at}.role ${role} is not a role of ${kind.id} (it has: ${kind.roles.map((each) => each.value).join(', ')}).`);
+    known.role = role;
+  }
+  if (field('settled') !== undefined) known.settled = optional(field('settled'), `${at}.settled`, isBooleanOrNull, 'true, false or null', null);
+  if (field('names') !== undefined) known.names = optional(field('names'), `${at}.names`, isTexts, 'a list of texts', []);
+  if (field('facts') !== undefined) known.facts = checkValues(field('facts'), `${at}.facts`, kind, checkFactValue);
+  if (field('untold') !== undefined) known.untold = checkValues(field('untold'), `${at}.untold`, kind, (value, place, of) => (typeof value === 'string' ? checkFactValue(value, place, of) : fail(`${place} is not a text.`)) as string);
+  return known;
+}
+
+/** What is known of the links by kind and key, each kind one this plugin adds; a key given null is forgotten. */
+function checkKnown(raw: unknown, kinds: readonly KindManifest[]): Record<string, Record<string, KnownLink | null>> {
+  if (raw === undefined) return {};
+  if (!isObject(raw)) fail('known is not an object.');
+  return Object.fromEntries(
+    Object.entries(raw).map(([id, byKey]) => {
+      const kind = kinds.find((each) => each.id === id) ?? fail(`known.${id} is not a kind this plugin adds (it adds: ${kinds.map((each) => each.id).join(', ')}).`);
+      if (!isObject(byKey)) fail(`known.${id} is not an object.`);
+      return [id, Object.fromEntries(Object.entries(byKey).map(([key, known]) => [key, known === null ? null : checkKnownLink(known, `known.${id}.${key}`, kind)]))];
+    }),
+  );
+}
+
+/** `text`, a run's stdout, checked against the kinds its plugin adds. */
+export function checkLinksOutput(text: string, kindManifests: readonly KindManifest[]): CheckedOutput {
+  const kinds = kindManifests.map((kind) => kind.id);
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch (error) {
-    return { problem: `what it printed does not parse: ${error instanceof Error ? error.message : String(error)}` };
+    return { refused: `what it printed does not parse: ${error instanceof Error ? error.message : String(error)}` };
   }
   try {
     if (!isObject(json)) fail('what it printed is not a JSON object.');
@@ -103,9 +159,14 @@ export function checkLinksOutput(text: string, kinds: readonly string[]): Checke
     if (field('version') !== PLUGIN_VERSION) fail(`version ${JSON.stringify(field('version'))} is not one this build reads (it reads ${PLUGIN_VERSION}).`);
     const sessions = field('sessions');
     if (!isObject(sessions)) fail('sessions is not an object.');
-    return { sessions: Object.fromEntries(Object.entries(sessions).map(([id, links]) => [id, checkSession(links, `sessions.${id}`, kinds)])) };
+    const problem = optional(field('problem'), 'problem', isTextOrNull, 'a text or null', null);
+    return {
+      sessions: Object.fromEntries(Object.entries(sessions).map(([id, links]) => [id, checkSession(links, `sessions.${id}`, kinds)])),
+      known: checkKnown(field('known'), kindManifests),
+      problem: problem?.trim() === '' ? null : problem,
+    };
   } catch (error) {
-    if (error instanceof OutputProblem) return { problem: error.message };
+    if (error instanceof OutputProblem) return { refused: error.message };
     throw error;
   }
 }

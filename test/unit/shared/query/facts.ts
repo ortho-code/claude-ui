@@ -22,12 +22,12 @@ export const only =
 
 /**
  * Facts of a session that is nothing but itself: no tab, not pinned, no marks, no reasons, nothing GitHub says of a PR known; each case overrides what it is about.
- * Its links are its PRs, read by GitHub's reader with `github`, what GitHub says of them, and then the links `plugins` tell of it.
+ * Its links are its PRs, read by GitHub's reader with `github`, what GitHub says of them, and then the links `plugins` tell of it, with what each plugin knows of its kinds.
  */
 export function facts({ github: given = {}, plugins = [], ...over }: Partial<QueryFacts> & { github?: Partial<GithubFacts>; plugins?: readonly PluginLinks[] } = {}): QueryFacts {
   const github: GithubFacts = { role: () => null, states: () => new Set(), title: () => undefined, reviewsAsking: () => null, untold: () => new Set(), ...given };
   const links = new WeakMap<SessionSummary, readonly Link[]>();
-  const { byKind } = indexPluginLinks(plugins);
+  const { byKind, known } = indexPluginLinks(plugins);
   const pluginLinks = (session: SessionSummary): Link[] => [...byKind.values()].flatMap((sessions) => sessions.get(session.id) ?? []);
   return {
     now: NOW,
@@ -57,7 +57,7 @@ export function facts({ github: given = {}, plugins = [], ...over }: Partial<Que
       links.set(session, known);
       return known;
     },
-    kindFacts: (kind) => (kind === PR ? github : undefined),
+    kindFacts: (kind) => (kind === PR ? github : known.get(kind)),
     ...over,
   };
 }

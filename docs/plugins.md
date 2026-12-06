@@ -1,7 +1,7 @@
 # Plugins of your own
 
 A folder under `plugins/` in the config folder is a plugin, named after the folder.
-What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, and a `has:` value, drawn the way the app draws a session's PRs and artifacts.
+What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws a session's PRs and artifacts.
 A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
 A plugin is shared by copying its folder, and a plugin you were sent runs as you, the way a panel type's script does, so read it before you drop it in.
 
@@ -60,6 +60,34 @@ Its `id` cannot be one a kind of the app's, or of a plugin read before it, alrea
 | `pill` | A pill under Links that writes `has:<id>` (below), so a kind with one needs `has`; without it, none. |
 | `inTooltip` | `true` to list the session's links of the kind in its row's tooltip; `false` without it. |
 | `settles` | Where Ready to finish asks every link of the kind to be settled, in the help's words; without it, a link of the kind neither makes a session ready to finish nor holds one back. |
+| `words` | `true` for free words to search its links' labels and names (below); `false` without it. |
+| `roles` | The roles a session can have on one of its links, each a role (below); any at all gives the kind a field of its id, `<id>:`, which takes a role, a link's key or one of its names. |
+| `fields` | Its fields over what is known of each link (below), each `<id>.<name>:` in the query. |
+
+### A role
+
+| Field | Meaning |
+|---|---|
+| `value` | Required: the role as a query writes it, such as `own`; lowercase letters, digits, hyphens and underscores. |
+| `words` | Required: what it means, in the query's help. |
+
+### A field
+
+| Field | Meaning |
+|---|---|
+| `name` | Required: what follows the kind's id in the query, such as `state` for `ticket.state:`; lowercase letters, digits, hyphens and underscores. |
+| `words` | Required: what the field asks, in the query's help. |
+| `values` | Required: one value or more (below). |
+
+A session holds `<id>.<name>:<value>` when one of its links of the kind is known to hold that value (`facts`, below).
+
+### A value
+
+| Field | Meaning |
+|---|---|
+| `value` | Required: the value as a query writes it; lowercase letters, digits, hyphens and underscores. |
+| `words` | Required: what it means, in the query's help. |
+| `tokens` | `true` where a link holding it may say what tells one time it holds from the next, such as the reviews asking for changes; `false` without it. |
 
 ### A pill
 
@@ -133,9 +161,35 @@ One JSON object on stdout, and nothing else:
 |---|---|
 | `version` | `1`. |
 | `sessions` | Each session it names, by its id: the session's links of the plugin's kinds, in the order its list shows them. |
+| `known` | What is known of its links, by kind and then by key (below), whichever sessions link them; a key given `null` is forgotten. |
+| `problem` | Why what it knows of its links cannot be told now, such as a service it could not ask; `null` or left out for nothing. |
 
 A session it names has its links replaced by what it printed, an empty list taking them all away; a session it does not name keeps its links, unless it was handed every session (`full`), when every session it does not name loses them.
 A session the app does not list is left out, and the log counts them.
+
+What it knows of a key replaces what was known of it, and a key it does not name keeps what was known, unless it was handed every session, when only what it printed is known; what is known of a key no session links any more is dropped.
+While `problem` is set, nothing is known of any of its links, so no field holds and no state shows, though each keeps the label it was last known by; its next run without one tells again.
+
+### What is known of a link
+
+Every field may be left out, and each one given takes the place of what the session's link says of it, in every session linking it.
+
+| Field | Meaning |
+|---|---|
+| `label` | How a list names it. |
+| `details` | Texts a list shows under its label. |
+| `role` | The session's role on it: for a kind with `roles`, one of them, or `null` for not known. |
+| `settled` | Whether it is done with, for a kind with `settles`; `null` for not known. |
+| `names` | Other texts `<id>:` and free words find it by, such as a number. |
+| `facts` | Per field of its kind, the values it holds now: each a value, or a value with its tokens (below). |
+| `untold` | Per field of its kind, the values it cannot tell whether it holds now; a query naming one does not mark a session as needing you while it cannot be told. |
+
+### A value with tokens
+
+| Field | Meaning |
+|---|---|
+| `value` | A value of the field that takes tokens. |
+| `tokens` | Texts that tell one time it holds from the next, such as the ids of the reviews asking for changes, so a new one marks again while the value still holds; `null` where they cannot be said now. |
 
 ### A link
 
@@ -147,7 +201,7 @@ A session the app does not list is left out, and the log counts them.
 | `details` | Texts a list shows under its label, and, for a kind with `inTooltip`, its row's tooltip after it. |
 | `muted` | `true` to show it quieter in a list. |
 | `opens` | Required: where a press on it goes (below). |
-| `role` | The session's role on it; kept with the link, and not drawn yet. |
+| `role` | The session's role on it, which `<id>:` finds it by for a kind with `roles`; not drawn yet. |
 | `settled` | Whether it is done with, for a kind with `settles`; `null` for not known. |
 
 ### Where it opens

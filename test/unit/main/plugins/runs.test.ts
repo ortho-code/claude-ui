@@ -18,6 +18,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 
 import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
 import type { HandedRecord } from '../../../../src/shared/plugins/contract';
+import { kindManifest, pluginReport } from '../../../plugins';
 
 type Runs = typeof import('../../../../src/main/plugins/runs');
 type Listing = Map<string, Record<string, HandedRecord[]>>;
@@ -32,7 +33,7 @@ beforeEach(async () => {
 afterEach(() => runs.startPlugins([]));
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
-const KIND = { id: 'page', icon: 'file' as const, one: 'page', many: 'pages', how: 'here', menu: 'Pages', has: null, pill: null, inTooltip: false, settles: null };
+const KIND = kindManifest('page', { icon: 'file', menu: 'Pages' });
 
 /** A plugin whose `links.mjs` is `script`, reading records where `records` is set. */
 function plugin(name: string, script: string, records = false): LoadedPlugin {
@@ -231,7 +232,7 @@ describe('telling of a plugin’s links', () => {
     runs.onPluginLinks((links) => told.push(links));
     runs.startPlugins([plugin('kept', ECHO)]);
     await vi.waitFor(() => expect(told).toHaveLength(1), { timeout: 2_000 });
-    expect(told[0]).toEqual([{ plugin: 'kept', kinds: [KIND], sessions: { s1: [linkOf('s1')] } }]);
+    expect(told[0]).toEqual([pluginReport('kept', [KIND], { s1: [linkOf('s1')] })]);
     expect(handed('kept')).toHaveLength(1);
   });
 
@@ -241,7 +242,7 @@ describe('telling of a plugin’s links', () => {
     runs.startPlugins([plugin('same', ECHO)]);
     runs.pluginsListed(new Map([['s1', {}]]));
     await vi.waitFor(() => expect(told).toHaveLength(2), { timeout: 2_000 });
-    expect(told).toEqual([[{ plugin: 'same', kinds: [KIND], sessions: {} }], [{ plugin: 'same', kinds: [KIND], sessions: { s1: [linkOf('s1')] } }]]);
+    expect(told).toEqual([[pluginReport('same', [KIND], {})], [pluginReport('same', [KIND], { s1: [linkOf('s1')] })]]);
     runs.startPlugins([plugin('same', ECHO)]);
     await vi.waitFor(() => expect(handed('same')).toHaveLength(2), { timeout: 2_000 });
     await settle();

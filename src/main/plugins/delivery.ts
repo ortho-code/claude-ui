@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { PLUGIN_VERSION, type HandedRecord, type RecordsFile } from '../../shared/plugins/contract';
-import type { StoredLink } from '../../shared/plugins/stored-link';
+import { PLUGIN_VERSION, type HandedRecord, type KnownLink, type RecordsFile } from '../../shared/plugins/contract';
+import type { StoredKnown, StoredLink } from '../../shared/plugins/stored-link';
 
 /** The `version` of a plugin's links file (links-store.ts) that this build reads and writes. */
 export const LINKS_VERSION = 1;
@@ -14,9 +14,13 @@ export interface LinksFile {
   delivered: Record<string, string>;
   /** Per session, its links as the last good run that named it printed them. */
   sessions: Record<string, StoredLink[]>;
+  /** What is known of its links, by kind and key, as the runs printed it; only keys one of its sessions links. */
+  known: StoredKnown;
+  /** Why what it knows cannot be told now, as its last good run said; null for nothing. */
+  problem: string | null;
 }
 
-export const emptyLinks = (): LinksFile => ({ version: LINKS_VERSION, revision: '', delivered: {}, sessions: {} });
+export const emptyLinks = (): LinksFile => ({ version: LINKS_VERSION, revision: '', delivered: {}, sessions: {}, known: {}, problem: null });
 
 /**
  * What a plugin's run is handed, and what its output leaves stored: pure, so each rule is tested on its own.
@@ -55,21 +59,43 @@ export function deliveryFor(name: string, readsRecords: boolean, revision: strin
   return { file: { version: PLUGIN_VERSION, full, sessions }, hashes };
 }
 
+/** A good run's output, as `checkLinksOutput` gives it. */
+export interface RunOutput {
+  sessions: Record<string, StoredLink[]>;
+  known: Record<string, Record<string, KnownLink | null>>;
+  problem: string | null;
+}
+
+/**
+ * What is known after a run: what it printed of each key over what was there, a key given null forgotten, all of it replaced by a run handed every session; then only the keys a stored session still links.
+ */
+function knownAfter(before: StoredKnown, printed: RunOutput['known'], full: boolean, sessions: Readonly<Record<string, readonly StoredLink[]>>): StoredKnown {
+  const linked = new Set(Object.values(sessions).flatMap((links) => links.map((link) => `${link.kind}\n${link.key}`)));
+  const merged: Record<string, Record<string, KnownLink | null>> = full ? {} : structuredClone(before);
+  for (const [kind, byKey] of Object.entries(printed)) merged[kind] = { ...merged[kind], ...byKey };
+  return Object.fromEntries(
+    Object.entries(merged)
+      .map(([kind, byKey]) => [kind, Object.fromEntries(Object.entries(byKey).filter((entry): entry is [string, KnownLink] => entry[1] !== null && linked.has(`${kind}\n${entry[0]}`)))] as const)
+      .filter(([, byKey]) => Object.keys(byKey).length > 0),
+  );
+}
+
 /**
  * What is stored after a good run: its output over what was there, the hashes of what it was handed, and its revision; a session the listing no longer has is dropped.
  * `listed` null keeps every session, since none is known to be gone.
  * Returns the sessions the output named that the listing does not have, which are left out.
  */
-export function afterRun(stored: LinksFile, delivery: Delivery, output: Record<string, StoredLink[]>, revision: string, readsRecords: boolean, listed: ListedRecords | null): { next: LinksFile; unknown: string[] } {
-  const known = (id: string): boolean => listed === null || listed.has(id);
-  const sessions: Record<string, StoredLink[]> = delivery.file.full ? {} : Object.fromEntries(Object.entries(stored.sessions).filter(([id]) => known(id)));
+export function afterRun(stored: LinksFile, delivery: Delivery, output: RunOutput, revision: string, readsRecords: boolean, listed: ListedRecords | null): { next: LinksFile; unknown: string[] } {
+  const listedNow = (id: string): boolean => listed === null || listed.has(id);
+  const sessions: Record<string, StoredLink[]> = delivery.file.full ? {} : Object.fromEntries(Object.entries(stored.sessions).filter(([id]) => listedNow(id)));
   const unknown: string[] = [];
-  for (const [id, links] of Object.entries(output)) {
-    if (!known(id)) unknown.push(id);
+  for (const [id, links] of Object.entries(output.sessions)) {
+    if (!listedNow(id)) unknown.push(id);
     else if (links.length === 0) delete sessions[id];
     else sessions[id] = links;
   }
-  const kept = delivery.file.full ? {} : Object.fromEntries(Object.entries(stored.delivered).filter(([id]) => known(id)));
+  const kept = delivery.file.full ? {} : Object.fromEntries(Object.entries(stored.delivered).filter(([id]) => listedNow(id)));
   const delivered = readsRecords ? { ...kept, ...delivery.hashes } : {};
-  return { next: { version: stored.version, revision, delivered, sessions }, unknown };
+  const known = knownAfter(stored.known, output.known, delivery.file.full, sessions);
+  return { next: { version: stored.version, revision, delivered, sessions, known, problem: output.problem }, unknown };
 }

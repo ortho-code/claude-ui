@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { indexPluginLinks, NO_PLUGIN_LINKS, pluginReading } from '../../../../src/renderer/links/plugin-reading';
 import type { ReadingView } from '../../../../src/renderer/links/reading';
 import type { KindManifest } from '../../../../src/shared/plugins/contract';
+import type { KnownOfKind } from '../../../../src/shared/plugins/known';
 import type { PluginLinks, StoredLink } from '../../../../src/shared/plugins/stored-link';
 import type { SessionSummary } from '../../../../src/shared/types';
+import { kindManifest, pluginReport } from '../../../plugins';
 
-const kind = (id: string, pill: KindManifest['pill'] = null): KindManifest => ({ id, icon: 'check', one: id, many: `${id}s`, how: 'here', menu: `${id}s`, has: null, pill, inTooltip: false, settles: null });
+const kind = (id: string, pill: KindManifest['pill'] = null): KindManifest => kindManifest(id, { pill });
 
 const link = (kindId: string, key: string, more: Partial<StoredLink> = {}): StoredLink => ({ kind: kindId, key, label: key.toUpperCase(), details: [], muted: false, opens: { url: `https://x/${key}` }, role: null, settled: null, ...more });
 
-const report = (plugin: string, kinds: KindManifest[], sessions: Record<string, StoredLink[]>): PluginLinks => ({ plugin, kinds, sessions });
+const report = (plugin: string, kinds: KindManifest[], sessions: Record<string, StoredLink[]>, more: Partial<PluginLinks> = {}): PluginLinks => pluginReport(plugin, kinds, sessions, more);
 
 describe('the plugins’ links as the window indexes them', () => {
   it('reads a link opening in the Editor as the artifact ref of its own session, and its settled state, null for none', () => {
@@ -44,6 +46,28 @@ describe('the plugins’ links as the window indexes them', () => {
     expect(lines(link('todo', 't')).get('s1')).toBe(before.get('s1'));
     expect(before.has('s3')).toBe(false);
   });
+
+  it('lays what the plugin knows of a link over what the session’s link says, for every session linking it', () => {
+    const known = { 'T-1': { label: 'Fix login', details: ['blocked'], role: 'own', settled: true } };
+    const index = indexPluginLinks([report('tickets', [kind('ticket')], { s1: [link('ticket', 'T-1')], s2: [link('ticket', 'T-1')] }, { known: { ticket: known } })]);
+    for (const id of ['s1', 's2']) expect(index.byKind.get('ticket')?.get(id)?.[0]).toMatchObject({ label: 'Fix login', details: ['blocked'], role: 'own', state: { settled: true } });
+  });
+
+  it('keeps only the label the plugin last knew while it cannot tell, the rest as the session’s link says', () => {
+    const known = { 'T-1': { label: 'Fix login', details: ['blocked'], role: 'own', settled: true } };
+    const index = indexPluginLinks([report('tickets', [kind('ticket')], { s1: [link('ticket', 'T-1', { role: 'watching' })] }, { known: { ticket: known }, problem: 'offline' })]);
+    expect(index.byKind.get('ticket')?.get('s1')?.[0]).toMatchObject({ label: 'Fix login', details: [], role: 'watching', state: null });
+    expect(index.known.get('ticket')?.problem).toBe('offline');
+  });
+
+  it('moves a session’s line when what is known of its links changes, or whether it can be told, and not another session’s', () => {
+    const lines = (more: Partial<PluginLinks>) => indexPluginLinks([report('tickets', [kind('ticket')], { s1: [link('ticket', 'T-1')], s2: [link('ticket', 'T-2')] }, more)]).lines;
+    const before = lines({ known: { ticket: { 'T-1': { label: 'A' } } } });
+    const relabelled = lines({ known: { ticket: { 'T-1': { label: 'B' } } } });
+    expect(relabelled.get('s1')).not.toBe(before.get('s1'));
+    expect(relabelled.get('s2')).toBe(before.get('s2'));
+    expect(lines({ known: { ticket: { 'T-1': { label: 'A' } } }, problem: 'offline' }).get('s1')).not.toBe(before.get('s1'));
+  });
 });
 
 describe('a plugin’s kind as the window reads and draws it', () => {
@@ -76,5 +100,11 @@ describe('a plugin’s kind as the window reads and draws it', () => {
     expect(withPill).toMatchObject({ className: 'todo-badge', one: 'todo', many: 'todos', how: 'here', menu: 'todos', pill: { words: 'Todo', tooltip: 'Show only sessions with a todo item' }, inTooltip: false });
     expect(withPill.icon).toContain('<svg');
     expect(pluginReading(kind('todo')).drawing).not.toHaveProperty('pill');
+  });
+
+  it('gives its fields what its plugin knows, and nothing known for a kind no plugin told of', () => {
+    const index = indexPluginLinks([report('tickets', [kind('ticket')], { s1: [link('ticket', 'T-1')] }, { known: { ticket: { 'T-1': { label: 'A' } } } })]);
+    expect((pluginReading(kind('ticket')).facts?.(view(index)) as KnownOfKind).known('T-1')).toEqual({ label: 'A' });
+    expect((pluginReading(kind('other')).facts?.(view(index)) as KnownOfKind).known('T-1')).toBeUndefined();
   });
 });

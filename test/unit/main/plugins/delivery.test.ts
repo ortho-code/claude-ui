@@ -1,16 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { afterRun, deliveryFor, emptyLinks, type LinksFile, type ListedRecords } from '../../../../src/main/plugins/delivery';
+import { afterRun, deliveryFor, emptyLinks, type LinksFile, type ListedRecords, type RunOutput } from '../../../../src/main/plugins/delivery';
 import type { HandedRecord } from '../../../../src/shared/plugins/contract';
 import type { StoredLink } from '../../../../src/shared/plugins/stored-link';
 
 const call = (id: string): HandedRecord => ({ kind: 'tool', tool: 'Artifact', id, at: '', input: {} });
 const link = (key: string): StoredLink => ({ kind: 'page', key, label: key, details: [], muted: false, opens: { url: key }, role: null, settled: null });
+/** A run's output: `sessions`, and nothing known of their links unless `more` says it. */
+const printed = (sessions: Record<string, StoredLink[]>, more: Partial<RunOutput> = {}): RunOutput => ({ sessions, known: {}, problem: null, ...more });
 const listing = (bySession: Record<string, HandedRecord[]>): ListedRecords => new Map(Object.entries(bySession).map(([id, records]) => [id, { pages: records }]));
 
 /** The stored links after a run of `pages` handed what is listed now, printing `output`. */
-function ran(stored: LinksFile, listed: ListedRecords, output: Record<string, StoredLink[]>, revision = 'r1'): LinksFile {
+function ran(stored: LinksFile, listed: ListedRecords, sessions: Record<string, StoredLink[]>, revision = 'r1', more: Partial<RunOutput> = {}): LinksFile {
   const delivery = deliveryFor('pages', true, revision, stored, listed, false)!;
-  return afterRun(stored, delivery, output, revision, true, listed).next;
+  return afterRun(stored, delivery, printed(sessions, more), revision, true, listed).next;
 }
 
 describe('deliveryFor', () => {
@@ -49,7 +51,7 @@ describe('deliveryFor', () => {
 
   it('hands a plugin that reads no records every session, with none, every run', () => {
     const listed = listing({ s1: [call('a')] });
-    const stored = afterRun(emptyLinks(), deliveryFor('todo', false, 'r1', emptyLinks(), listed, true)!, {}, 'r1', false, listed).next;
+    const stored = afterRun(emptyLinks(), deliveryFor('todo', false, 'r1', emptyLinks(), listed, true)!, printed({}), 'r1', false, listed).next;
     expect(deliveryFor('todo', false, 'r1', stored, listed, false)?.file).toEqual({ version: 1, full: true, sessions: { s1: [] } });
   });
 });
@@ -76,13 +78,30 @@ describe('afterRun', () => {
   it('leaves out, and names, a session the output names that the listing does not have', () => {
     const listed = listing({ s1: [call('a')] });
     const delivery = deliveryFor('pages', true, 'r1', emptyLinks(), listed, false)!;
-    const { next, unknown } = afterRun(emptyLinks(), delivery, { s1: [link('a')], gone: [link('x')] }, 'r1', true, listed);
+    const { next, unknown } = afterRun(emptyLinks(), delivery, printed({ s1: [link('a')], gone: [link('x')] }), 'r1', true, listed);
     expect(next.sessions).toEqual({ s1: [link('a')] });
     expect(unknown).toEqual(['gone']);
   });
 
+  it('keeps what is known of each key printed over what was known, forgets a key printed null, and keeps the last problem said', () => {
+    const listed = listing({ s1: [call('a')], s2: [call('b')] });
+    const first = ran(emptyLinks(), listed, { s1: [link('a')], s2: [link('b')] }, 'r1', { known: { page: { a: { label: 'A' }, b: { label: 'B' } } }, problem: 'offline' });
+    const second = ran(first, listing({ s1: [call('a'), call('c')], s2: [call('b')] }), {}, 'r1', { known: { page: { a: { label: 'A2' }, b: null } } });
+    expect(first.problem).toBe('offline');
+    expect(second.known).toEqual({ page: { a: { label: 'A2' } } });
+    expect(second.problem).toBeNull();
+  });
+
+  it('keeps only what is known of a key a stored session links, and after a run handed every session only what it printed', () => {
+    const listed = listing({ s1: [call('a')], s2: [call('b')] });
+    const first = ran(emptyLinks(), listed, { s1: [link('a')], s2: [link('b')] }, 'r1', { known: { page: { a: { label: 'A' }, b: { label: 'B' }, nowhere: { label: 'N' } } } });
+    expect(Object.keys(first.known.page)).toEqual(['a', 'b']);
+    const full = ran(first, listed, { s1: [link('a')], s2: [link('b')] }, 'r2', { known: { page: { a: { label: 'A' } } } });
+    expect(full.known).toEqual({ page: { a: { label: 'A' } } });
+  });
+
   it('keeps every session a plugin names before any listing, since none is known to be gone', () => {
     const delivery = deliveryFor('todo', false, 'r1', emptyLinks(), null, true)!;
-    expect(afterRun(emptyLinks(), delivery, { s9: [link('t')] }, 'r1', false, null).next.sessions).toEqual({ s9: [link('t')] });
+    expect(afterRun(emptyLinks(), delivery, printed({ s9: [link('t')] }), 'r1', false, null).next.sessions).toEqual({ s9: [link('t')] });
   });
 });

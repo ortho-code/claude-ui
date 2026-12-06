@@ -5,13 +5,19 @@ import { ICON_NAMES, isIconName, type IconName } from '../helpers/icons';
 import { escapes, isFixedPath } from '../helpers/path-check';
 import { ID_PATTERN } from '../panels';
 import {
+  FIELD_FIELDS,
   FILTER_FIELDS,
   KIND_FIELDS,
   LINKS_FIELDS,
   MANIFEST_FIELDS,
   PILL_FIELDS,
   PLUGIN_VERSION,
+  ROLE_FIELDS,
+  VALUE_FIELDS,
+  type FieldValueManifest,
+  type KindField,
   type KindManifest,
+  type KindRole,
   type LinksPart,
   type PluginManifest,
   type RecordFilter,
@@ -100,9 +106,71 @@ function checkKind(raw: unknown, at: string, taken: ReadonlySet<string>, said: S
   const inTooltip = field('inTooltip') ?? false;
   if (typeof inTooltip !== 'boolean') said.problems.push(`${at}.inTooltip is not true or false.`);
   const settles = optionalText(field('settles'), `${at}.settles`, said);
+  const words = field('words') ?? false;
+  if (typeof words !== 'boolean') said.problems.push(`${at}.words is not true or false.`);
+  const roles = field('roles') === undefined ? [] : checkNamedList(field('roles'), `${at}.roles`, said, 'value', (entry, place) => checkRole(entry, place, said));
+  const fields = field('fields') === undefined ? [] : checkNamedList(field('fields'), `${at}.fields`, said, 'name', (entry, place) => checkField(entry, place, said));
   for (const other of unknownFields(raw, KIND_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
   if (said.problems.length > before || id === null || one === null || many === null || how === null || menu === null) return null;
-  return { id, icon, one, many, how, menu, has, pill, inTooltip: inTooltip === true, settles };
+  return { id, icon, one, many, how, menu, has, pill, inTooltip: inTooltip === true, settles, words: words === true, roles, fields };
+}
+
+/** A name a query writes after a field (a role, a field's name, a value): lowercase, as the query reads it. */
+function checkName(value: unknown, at: string, said: Said): string | null {
+  const name = requiredText(value, at, said);
+  if (name !== null && !ID_PATTERN.test(name)) said.problems.push(`${at} ${name} is not lowercase letters, digits, dashes and underscores, starting with a letter or digit.`);
+  return name !== null && ID_PATTERN.test(name) ? name : null;
+}
+
+function checkRole(raw: unknown, at: string, said: Said): KindRole | null {
+  if (!isObject(raw)) {
+    said.problems.push(`${at} is not an object.`);
+    return null;
+  }
+  const field = fieldsOf(raw, ROLE_FIELDS);
+  const value = checkName(field('value'), `${at}.value`, said);
+  const words = requiredText(field('words'), `${at}.words`, said);
+  for (const other of unknownFields(raw, ROLE_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
+  return value !== null && words !== null ? { value, words } : null;
+}
+
+function checkValue(raw: unknown, at: string, said: Said): FieldValueManifest | null {
+  if (!isObject(raw)) {
+    said.problems.push(`${at} is not an object.`);
+    return null;
+  }
+  const field = fieldsOf(raw, VALUE_FIELDS);
+  const value = checkName(field('value'), `${at}.value`, said);
+  const words = requiredText(field('words'), `${at}.words`, said);
+  const tokens = field('tokens') ?? false;
+  if (typeof tokens !== 'boolean') said.problems.push(`${at}.tokens is not true or false.`);
+  for (const other of unknownFields(raw, VALUE_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
+  return value !== null && words !== null ? { value, words, tokens: tokens === true } : null;
+}
+
+function checkField(raw: unknown, at: string, said: Said): KindField | null {
+  if (!isObject(raw)) {
+    said.problems.push(`${at} is not an object.`);
+    return null;
+  }
+  const field = fieldsOf(raw, FIELD_FIELDS);
+  const name = checkName(field('name'), `${at}.name`, said);
+  const words = requiredText(field('words'), `${at}.words`, said);
+  const values = checkNamedList(field('values'), `${at}.values`, said, 'value', (entry, place) => checkValue(entry, place, said));
+  if (Array.isArray(field('values')) && values.length === 0) said.problems.push(`${at}.values is empty: a field takes at least one value.`);
+  for (const other of unknownFields(raw, FIELD_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
+  return name !== null && words !== null ? { name, words, values } : null;
+}
+
+/** A list whose entries each carry a name under `key`, which no two may share, as a query could not tell them apart. */
+function checkNamedList<T extends Record<K, string>, K extends string>(raw: unknown, at: string, said: Said, key: K, check: (entry: unknown, at: string) => T | null): T[] {
+  const entries = checkList(raw, at, said, check);
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    if (seen.has(entry[key])) said.problems.push(`${at} names ${entry[key]} twice.`);
+    seen.add(entry[key]);
+  }
+  return entries;
 }
 
 function checkFilter(raw: unknown, at: string, said: Said): RecordFilter | null {

@@ -8,6 +8,12 @@ import type { HandedRecord, KindManifest, LinksPart, PluginManifest } from '../s
 import { checkPluginManifest } from '../src/shared/plugins/manifest';
 import type { PluginLinks, StoredLink } from '../src/shared/plugins/stored-link';
 
+/** A kind of link as a checked manifest gives it, called `id` throughout, with no pill, `has:`, settling, words, roles or fields unless `more` gives them. */
+export const kindManifest = (id: string, more: Partial<KindManifest> = {}): KindManifest => ({ id, icon: 'check', one: id, many: `${id}s`, how: 'here', menu: `${id}s`, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], ...more });
+
+/** What main tells of a plugin: its kinds, its links by session, and nothing known of them beyond, unless `more` gives it. */
+export const pluginReport = (plugin: string, kinds: readonly KindManifest[], sessions: Readonly<Record<string, readonly StoredLink[]>>, more: Partial<PluginLinks> = {}): PluginLinks => ({ plugin, kinds, sessions, known: {}, problem: null, ...more });
+
 /** The artifacts plugin's folder in the repo, whose manifest the tests read rather than copy; by `__dirname`, which both the unit tests and the window's checks give a module. */
 export const ARTIFACTS_PLUGIN_DIR = path.resolve(__dirname, '../src/plugins/artifacts');
 
@@ -51,5 +57,5 @@ export function storedArtifacts(artifacts: readonly TestArtifact[]): StoredLink[
 
 /** What main tells of the artifacts plugin: its kinds, and the artifacts of each session named, the one published last first. */
 export function artifactsReport(bySession: Readonly<Record<string, readonly TestArtifact[]>>): PluginLinks {
-  return { plugin: 'artifacts', kinds: artifactKinds, sessions: Object.fromEntries(Object.entries(bySession).map(([id, artifacts]) => [id, storedArtifacts(artifacts)])) };
+  return pluginReport('artifacts', artifactKinds, Object.fromEntries(Object.entries(bySession).map(([id, artifacts]) => [id, storedArtifacts(artifacts)])));
 }

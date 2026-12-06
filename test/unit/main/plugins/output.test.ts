@@ -1,30 +1,35 @@
 import { describe, it, expect } from 'vitest';
 import { checkLinksOutput } from '../../../../src/main/plugins/output';
+import { kindManifest } from '../../../plugins';
+
+const kinds = (...ids: string[]) => ids.map((id) => kindManifest(id));
 
 const LINK = { key: 'https://x/a', label: 'A page', opens: { url: 'https://x/a' } };
 const out = (sessions: unknown, version: unknown = 1): string => JSON.stringify({ version, sessions });
-const problem = (text: string, kinds = ['page']): string | null => {
-  const checked = checkLinksOutput(text, kinds);
-  return 'problem' in checked ? checked.problem : null;
+const problem = (text: string, adds = kinds('page')): string | null => {
+  const checked = checkLinksOutput(text, adds);
+  return 'refused' in checked ? checked.refused : null;
 };
 
 describe('checkLinksOutput', () => {
   it('keeps each session’s links, the plugin’s one kind named and each left-out field at its default', () => {
-    expect(checkLinksOutput(out({ s1: [LINK], s2: [] }), ['page'])).toEqual({
+    expect(checkLinksOutput(out({ s1: [LINK], s2: [] }), kinds('page'))).toEqual({
       sessions: {
         s1: [{ kind: 'page', key: 'https://x/a', label: 'A page', details: [], muted: false, opens: { url: 'https://x/a' }, role: null, settled: null }],
         s2: [],
       },
+      known: {},
+      problem: null,
     });
   });
 
   it('keeps every field a link may give', () => {
     const link = { kind: 'page', key: 'k', label: 'L', details: ['one', 'two'], muted: true, opens: { url: 'https://x', editor: { source: '/tmp/a.html', at: '2026-12-03T10:00:00Z', title: 'A', seq: 2 } }, role: 'own', settled: true };
-    expect(checkLinksOutput(out({ s1: [link] }), ['page'])).toEqual({ sessions: { s1: [link] } });
+    expect(checkLinksOutput(out({ s1: [link] }), kinds('page'))).toEqual({ sessions: { s1: [link] }, known: {}, problem: null });
   });
 
   it('keeps a link that opens a file, at a line', () => {
-    expect(checkLinksOutput(out({ s1: [{ ...LINK, opens: { file: '/home/me/TODO.md', line: 12 } }] }), ['page'])).toMatchObject({ sessions: { s1: [{ opens: { file: '/home/me/TODO.md', line: 12 } }] } });
+    expect(checkLinksOutput(out({ s1: [{ ...LINK, opens: { file: '/home/me/TODO.md', line: 12 } }] }), kinds('page'))).toMatchObject({ sessions: { s1: [{ opens: { file: '/home/me/TODO.md', line: 12 } }] } });
   });
 
   it('refuses what does not parse, saying why', () => {
@@ -37,7 +42,7 @@ describe('checkLinksOutput', () => {
   });
 
   it('asks a plugin of several kinds to name each link’s, and refuses a kind it does not add', () => {
-    expect(problem(out({ s1: [LINK] }), ['page', 'draft'])).toBe('sessions.s1[0].kind is missing: this plugin adds page, draft.');
+    expect(problem(out({ s1: [LINK] }), kinds('page', 'draft'))).toBe('sessions.s1[0].kind is missing: this plugin adds page, draft.');
     expect(problem(out({ s1: [{ ...LINK, kind: 'pr' }] }))).toBe('sessions.s1[0].kind "pr" is not a kind this plugin adds (it adds: page).');
   });
 
@@ -59,7 +64,38 @@ describe('checkLinksOutput', () => {
     expect(problem(out({ s1: [LINK], s2: [LINK] }))).toBeNull();
   });
 
+  describe('what is known of the links', () => {
+    const pr = kindManifest('pr', {
+      roles: [{ value: 'own', words: 'yours' }],
+      fields: [{ name: 'state', words: 'its state', values: [{ value: 'open', words: 'open', tokens: false }, { value: 'asked', words: 'asked', tokens: true }] }],
+    });
+    const knownOut = (known: unknown, problem?: unknown): string => JSON.stringify({ version: 1, sessions: {}, known, ...(problem === undefined ? {} : { problem }) });
+    const refused = (known: unknown): string | null => problem(knownOut(known), [pr]);
+
+    it('keeps what is known per kind and key, each field it gives, a key given null as one to forget, and the plugin’s problem', () => {
+      const known = { label: '#7', details: ['open'], role: 'own', settled: false, names: ['7'], facts: { state: ['open', { value: 'asked', tokens: ['r1'] }] }, untold: { state: ['asked'] } };
+      expect(checkLinksOutput(knownOut({ pr: { 'a#7': known, 'a#8': null } }, 'gh is not logged in'), [pr])).toEqual({ sessions: {}, known: { pr: { 'a#7': known, 'a#8': null } }, problem: 'gh is not logged in' });
+    });
+
+    it('keeps tokens null where the plugin cannot say them, and reads a blank problem as none', () => {
+      expect(checkLinksOutput(knownOut({ pr: { k: { facts: { state: [{ value: 'asked', tokens: null }] } } } }, ' '), [pr])).toMatchObject({ known: { pr: { k: { facts: { state: [{ value: 'asked', tokens: null }] } } } }, problem: null });
+    });
+
+    it('refuses a kind the plugin does not add, a field or value its kind does not declare, and a role it does not', () => {
+      expect(refused({ page: {} })).toBe('known.page is not a kind this plugin adds (it adds: pr).');
+      expect(refused({ pr: { k: { facts: { colour: [] } } } })).toBe('known.pr.k.facts.colour is not a field of pr (it has: state).');
+      expect(refused({ pr: { k: { facts: { state: ['merged'] } } } })).toBe('known.pr.k.facts.state[0] "merged" is not a value of state (it takes: open, asked).');
+      expect(refused({ pr: { k: { untold: { state: ['merged'] } } } })).toBe('known.pr.k.untold.state[0] "merged" is not a value of state (it takes: open, asked).');
+      expect(refused({ pr: { k: { role: 'reviewing' } } })).toBe('known.pr.k.role reviewing is not a role of pr (it has: own).');
+    });
+
+    it('refuses tokens on a value that takes none, and tokens that are not texts', () => {
+      expect(refused({ pr: { k: { facts: { state: [{ value: 'open', tokens: [] }] } } } })).toBe('known.pr.k.facts.state[0]: open takes no tokens.');
+      expect(refused({ pr: { k: { facts: { state: [{ value: 'asked', tokens: [1] }] } } } })).toBe('known.pr.k.facts.state[0].tokens is not a list of texts or null.');
+    });
+  });
+
   it('refuses the whole output for one bad link, so the plugin keeps its last links', () => {
-    expect(checkLinksOutput(out({ s1: [LINK], s2: [{ label: 'no key' }] }), ['page'])).toEqual({ problem: 'sessions.s2[0].key is not a text.' });
+    expect(checkLinksOutput(out({ s1: [LINK], s2: [{ label: 'no key' }] }), kinds('page'))).toEqual({ refused: 'sessions.s2[0].key is not a text.' });
   });
 });

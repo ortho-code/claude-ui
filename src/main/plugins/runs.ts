@@ -82,7 +82,7 @@ export function startPlugins(plugins: readonly LoadedPlugin[]): void {
 export async function pluginLinksNow(): Promise<PluginLinks[]> {
   const all = [...states.values()];
   const stored = await Promise.all(all.map((state) => state.stored));
-  return all.map(({ plugin }, at) => ({ plugin: plugin.name, kinds: plugin.manifest.links.kinds, sessions: stored[at]!.sessions }));
+  return all.map(({ plugin }, at) => ({ plugin: plugin.name, kinds: plugin.manifest.links.kinds, sessions: stored[at]!.sessions, known: stored[at]!.known, problem: stored[at]!.problem }));
 }
 
 /** Hear the plugins' links whole whenever they change: once each plugin's stored links are read, and after a run that changed them. */
@@ -170,12 +170,12 @@ async function runOnce(state: PluginState, forced: boolean): Promise<void> {
   for (const note of control.notes) log('info', 'plugin', `${plugin.name}: ${note}`);
   schedule(state, control.next);
   if (!wentWell(end, truncated)) return;
-  const checked = checkLinksOutput(output, plugin.manifest.links.kinds.map((kind) => kind.id));
-  if ('problem' in checked) {
-    log('warn', 'plugin', `${plugin.name} printed links this build cannot keep, so it keeps its last: ${checked.problem}`);
+  const checked = checkLinksOutput(output, plugin.manifest.links.kinds);
+  if ('refused' in checked) {
+    log('warn', 'plugin', `${plugin.name} printed links this build cannot keep, so it keeps its last: ${checked.refused}`);
     return;
   }
-  const { next, unknown } = afterRun(stored, delivery, checked.sessions, plugin.revision, readsRecords(plugin), records);
+  const { next, unknown } = afterRun(stored, delivery, checked, plugin.revision, readsRecords(plugin), records);
   if (unknown.length > 0) log('info', 'plugin', `${plugin.name} printed links for ${unknown.length} session(s) the app does not list; they are left out`);
   state.stored = writeLinks(plugin.name, next).then(
     () => next,

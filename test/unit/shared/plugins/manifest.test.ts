@@ -22,7 +22,7 @@ describe('checkPluginManifest', () => {
         name: 'pages',
         title: 'Pages',
         links: {
-          kinds: [{ ...KIND, has: null, pill: null, inTooltip: false, settles: null }],
+          kinds: [{ ...KIND, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [] }],
           records: [{ tool: 'Artifact', results: true }],
           run: 'links.js',
           interval: null,
@@ -129,5 +129,25 @@ describe('checkPluginManifest', () => {
 
   it('reads no manifest from a plugin with any problem, so it adds nothing', () => {
     expect(check(sound({ run: undefined })).manifest).toBeNull();
+  });
+
+  it('reads a kind’s roles, its fields with their values, and its free words, a value taking tokens only where it says so', () => {
+    const roles = [{ value: 'own', words: 'a page you wrote' }];
+    const fields = [{ name: 'state', words: 'is in that state', values: [{ value: 'draft', words: 'a draft' }, { value: 'asked', words: 'asked again', tokens: true }] }];
+    expect(check(sound({ kinds: [{ ...KIND, words: true, roles, fields }] })).manifest?.links?.kinds[0]).toMatchObject({
+      words: true,
+      roles,
+      fields: [{ name: 'state', words: 'is in that state', values: [{ value: 'draft', words: 'a draft', tokens: false }, { value: 'asked', words: 'asked again', tokens: true }] }],
+    });
+  });
+
+  it('names a role, a field or a value a query could not write, or could not tell from another', () => {
+    const field = (values: unknown, name = 'state') => ({ name, words: 'w', values });
+    expect(problems(sound({ kinds: [{ ...KIND, roles: [{ value: 'Own', words: 'w' }] }] }))).toEqual([`${AT}links.kinds[0].roles[0].value Own is not lowercase letters, digits, dashes and underscores, starting with a letter or digit.`]);
+    expect(problems(sound({ kinds: [{ ...KIND, roles: [{ value: 'own', words: 'w' }, { value: 'own', words: 'x' }] }] }))).toEqual([`${AT}links.kinds[0].roles names own twice.`]);
+    expect(problems(sound({ kinds: [{ ...KIND, fields: [field([{ value: 'a', words: 'w' }]), field([{ value: 'b', words: 'w' }])] }] }))).toEqual([`${AT}links.kinds[0].fields names state twice.`]);
+    expect(problems(sound({ kinds: [{ ...KIND, fields: [field([])] }] }))).toEqual([`${AT}links.kinds[0].fields[0].values is empty: a field takes at least one value.`]);
+    expect(problems(sound({ kinds: [{ ...KIND, fields: [field([{ value: 'a', words: 'w', tokens: 'yes' }])] }] }))).toEqual([`${AT}links.kinds[0].fields[0].values[0].tokens is not true or false.`]);
+    expect(problems(sound({ kinds: [{ ...KIND, words: 'yes' }] }))).toEqual([`${AT}links.kinds[0].words is not true or false.`]);
   });
 });

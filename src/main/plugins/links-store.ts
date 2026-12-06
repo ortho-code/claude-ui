@@ -28,7 +28,8 @@ export async function readLinks(plugin: string): Promise<LinksFile> {
   }
   try {
     const json: unknown = JSON.parse(text);
-    if (isObject(json) && json.version === LINKS_VERSION && typeof json.revision === 'string' && isObject(json.delivered) && isObject(json.sessions)) return json as unknown as LinksFile;
+    // A file kept before links carried what is known of them has neither field: it reads as knowing nothing, which the next run fills in.
+    if (isObject(json) && json.version === LINKS_VERSION && typeof json.revision === 'string' && isObject(json.delivered) && isObject(json.sessions)) return { known: {}, problem: null, ...(json as unknown as Partial<LinksFile>) } as LinksFile;
   } catch {
     // Said below, as a file of another shape is.
   }

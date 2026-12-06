@@ -17,10 +17,15 @@ export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
 export const MANIFEST_FIELDS = ['version', 'title', 'links'] as const;
 export const LINKS_FIELDS = ['kinds', 'records', 'run', 'interval'] as const;
-export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles'] as const;
+export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields'] as const;
 export const PILL_FIELDS = ['words', 'tooltip'] as const;
+export const ROLE_FIELDS = ['value', 'words'] as const;
+export const FIELD_FIELDS = ['name', 'words', 'values'] as const;
+export const VALUE_FIELDS = ['value', 'words', 'tokens'] as const;
 export const FILTER_FIELDS = ['record', 'tool', 'contains', 'results'] as const;
-export const OUTPUT_FIELDS = ['version', 'sessions'] as const;
+export const OUTPUT_FIELDS = ['version', 'sessions', 'known', 'problem'] as const;
+export const KNOWN_FIELDS = ['label', 'details', 'role', 'settled', 'names', 'facts', 'untold'] as const;
+export const TOKENS_FIELDS = ['value', 'tokens'] as const;
 export const LINK_FIELDS = ['kind', 'key', 'label', 'details', 'muted', 'opens', 'role', 'settled'] as const;
 export const OPENS_FIELDS = ['url', 'editor', 'file', 'line'] as const;
 export const EDITOR_FIELDS = ['source', 'at', 'title', 'seq'] as const;
@@ -65,6 +70,32 @@ export interface KindManifest {
   inTooltip: boolean;
   /** Where Ready to finish asks every link of it to be settled, in the help's words; null where its links neither settle a session nor hold one back. */
   settles: string | null;
+  /** Whether free words search its links' labels and names. */
+  words: boolean;
+  /** The roles a session can have on one of its links; any at all gives the kind a field of its id, `<id>:`, that takes a role, a key or a name. */
+  roles: KindRole[];
+  /** Its fields over what is known of each link, `<id>.<name>:`. */
+  fields: KindField[];
+}
+
+/** A role a session can have on a link, and what it means in the query's help. */
+export interface KindRole {
+  value: string;
+  words: string;
+}
+
+/** A field of a kind, read per link from what its plugin last printed of it (`KnownLink.facts`). */
+export interface KindField {
+  name: string;
+  words: string;
+  values: FieldValueManifest[];
+}
+
+/** One value a kind's field takes; with `tokens`, a link printed with it says what tells one time it holds from the next. */
+export interface FieldValueManifest {
+  value: string;
+  words: string;
+  tokens: boolean;
 }
 
 /** What a run is handed in `CLAUDE_UI_RECORDS`. */
@@ -87,10 +118,31 @@ export type HandedRecord =
 /** Where a press on a link goes: a page, in the browser or, with `editor`, in the Editor with the page as the way out; or a file, opened in the Editor. */
 export type PrintedOpens = { url: string; editor?: { source: string; at: string; title: string; seq: number | null } } | { file: string; line?: number };
 
-/** What a run prints on stdout: each session's links, by its id. */
+/** What a run prints on stdout: each session's links, by its id; what is known of its links by kind and key, whichever sessions link them; and why it could not tell. */
 export interface LinksOutput {
   version: typeof PLUGIN_VERSION;
   sessions: Record<string, PrintedLink[]>;
+  known?: Record<string, Record<string, KnownLink | null>>;
+  /** Why what it knows of its links cannot be told now, such as a service it could not ask; null or left out for nothing. */
+  problem?: string | null;
+}
+
+/** One value of a field as a link is known to hold it, with its tokens where the value takes them; null tokens where the plugin cannot say them. */
+export type FactValue = string | { value: string; tokens: string[] | null };
+
+/**
+ * What is known of one link, by its kind and key, for every session linking it: each field given overrides what the session's link says.
+ * `facts` gives each field's values the link holds, `untold` the values it cannot tell whether it holds now.
+ */
+export interface KnownLink {
+  label?: string;
+  details?: string[];
+  role?: string | null;
+  settled?: boolean | null;
+  /** Other texts `<kind>:` and free words find it by, such as a PR's number. */
+  names?: string[];
+  facts?: Record<string, FactValue[]>;
+  untold?: Record<string, string[]>;
 }
 
 /** One link as a run prints it, in its session's list of `LinksOutput`. */
