@@ -22,8 +22,8 @@ export interface LinkDrawing {
   inTooltip: boolean;
   /** The ink classes of a session's mark from its links of this kind, and what set them, said in its tooltip; absent, the mark is the count alone. */
   rollUp?(session: SessionSummary, view: ReadingView): { classes: readonly string[]; says: string | null };
-  /** A link's dot in a list, its classes; absent, no dot. */
-  dot?(link: Link, view: ReadingView): string;
+  /** A link's dot in a list of `session`'s links, its classes; absent, no dot. */
+  dot?(link: Link, view: ReadingView, session: SessionSummary): string;
 }
 
 /**

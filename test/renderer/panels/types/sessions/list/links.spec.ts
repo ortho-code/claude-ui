@@ -37,7 +37,7 @@ type Mark = { hidden: true } | { text: string; classes: string; tooltip: string 
 const markOf = (mark: Locator): Promise<Mark> =>
   mark.evaluate((el): Mark => ((el as HTMLElement).hidden ? { hidden: true } : { text: el.textContent, classes: el.getAttribute('class') ?? '', tooltip: el.getAttribute('data-tooltip') }));
 
-const prMark = (text: string, tone: string, tooltip: string): Mark => ({ text, classes: `menu-badge pr-badge pr-ink tone-${tone}`, tooltip });
+const prMark = (text: string, tone: string, tooltip: string): Mark => ({ text, classes: `menu-badge pr-badge link-ink tone-${tone}`, tooltip });
 const artifactMark = (text: string, tooltip: string): Mark => ({ text, classes: 'menu-badge artifact-badge', tooltip });
 const HIDDEN: Mark = { hidden: true };
 
@@ -83,8 +83,8 @@ test("each mark lists its own kind, and the session's options list both, alike f
   await closeMenus(page);
   expect({ prList, artifactList }).toEqual({
     prList: [
-      { parts: [['nudge pr-dot pr-ink tone-muted', ''], ['menu-item-label', 'acme/app#7 · Ship it'], ['menu-item-detail', 'merged di 29 sep, 14:02']], trail: null },
-      { parts: [['nudge pr-dot pr-ink tone-danger', ''], ['menu-item-label', 'other/lib#12 · Faster parser'], ['menu-item-detail', 'checks failed']], trail: null },
+      { parts: [['nudge link-dot link-ink tone-muted', ''], ['menu-item-label', 'acme/app#7 · Ship it'], ['menu-item-detail', 'merged di 29 sep, 14:02']], trail: null },
+      { parts: [['nudge link-dot link-ink tone-danger', ''], ['menu-item-label', 'other/lib#12 · Faster parser'], ['menu-item-detail', 'checks failed']], trail: null },
     ],
     artifactList: [
       { parts: [['menu-item-label', 'Panel Mockup · v2']], trail: 'Open in browser' },

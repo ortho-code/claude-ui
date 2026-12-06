@@ -13,7 +13,7 @@ import type { LoadedPlugin } from '../src/main/plugins/runs';
 export const artifactsPlugin = (): LoadedPlugin => ({ name: 'artifacts', dir: ARTIFACTS_PLUGIN_DIR, manifest: artifactsManifest, revision: 'test', added: [] });
 
 /** A kind of link as a checked manifest gives it, called `id` throughout, with no pill, `has:`, settling, words, roles or fields unless `more` gives them. */
-export const kindManifest = (id: string, more: Partial<KindManifest> = {}): KindManifest => ({ id, icon: 'check', one: id, many: `${id}s`, how: 'here', menu: `${id}s`, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], ...more });
+export const kindManifest = (id: string, more: Partial<KindManifest> = {}): KindManifest => ({ id, icon: 'check', one: id, many: `${id}s`, how: 'here', menu: `${id}s`, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], standing: [], waitsOn: {}, ...more });
 
 /** What main tells of a plugin: its kinds, its links by session, and nothing known of them beyond, unless `more` gives it. */
 export const pluginReport = (plugin: string, kinds: readonly KindManifest[], sessions: Readonly<Record<string, readonly StoredLink[]>>, more: Partial<PluginLinks> = {}): PluginLinks => ({ plugin, kinds, sessions, known: {}, problem: null, ...more });

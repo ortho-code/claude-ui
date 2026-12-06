@@ -1,9 +1,10 @@
 import { PR, type GithubFacts } from '../../../../src/kinds/github/kind';
 import { prLinks } from '../../../../src/kinds/github/window';
-import { indexPluginLinks } from '../../../../src/renderer/links/plugin-reading';
+import { indexPluginLinks } from '../../../../src/renderer/links/plugin-index';
 import type { Link } from '../../../../src/shared/links/link';
 import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
 import type { QueryFacts } from '../../../../src/shared/query/facts';
+import { linkOnlyFacts } from '../../../../src/shared/query/link-facts';
 import type { SessionSummary } from '../../../../src/shared/types';
 
 /** Wednesday 25 November 2026, 15:30 local time: late enough in a day that counting from midnight and from now give different answers. */
@@ -30,34 +31,18 @@ export function facts({ github: given = {}, plugins = [], ...over }: Partial<Que
   const { byKind, known } = indexPluginLinks(plugins);
   const pluginLinks = (session: SessionSummary): Link[] => [...byKind.values()].flatMap((sessions) => sessions.get(session.id) ?? []);
   return {
+    ...linkOnlyFacts(
+      // Read once per session, as the window's facts read them once per evaluation.
+      (session) => {
+        const read = links.get(session) ?? [...prLinks(session, github), ...pluginLinks(session)];
+        links.set(session, read);
+        return read;
+      },
+      (kind) => (kind === PR ? github : known.get(kind)),
+    ),
     now: NOW,
-    current: null,
-    pinned: () => false,
-    tabbed: () => false,
-    running: () => false,
-    finished: () => false,
-    status: () => undefined,
-    setAside: () => undefined,
-    kept: () => undefined,
-    note: () => undefined,
-    groupName: () => undefined,
-    parent: () => false,
-    child: () => false,
     projectName: (session) => session.repoRoot.split('/').pop() ?? '',
     label: (session) => session.title,
-    reasons: () => [],
-    claudeAsks: () => null,
-    asking: () => false,
-    rank: () => null,
-    worktree: () => false,
-    gone: () => false,
-    // Read once per session, as the window's facts read them once per evaluation.
-    links: (session) => {
-      const known = links.get(session) ?? [...prLinks(session, github), ...pluginLinks(session)];
-      links.set(session, known);
-      return known;
-    },
-    kindFacts: (kind) => (kind === PR ? github : known.get(kind)),
     ...over,
   };
 }

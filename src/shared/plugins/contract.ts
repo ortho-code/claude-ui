@@ -17,7 +17,9 @@ export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
 export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links'] as const;
 export const LINKS_FIELDS = ['kinds', 'adds', 'records', 'run', 'interval'] as const;
-export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields'] as const;
+export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields', 'standing', 'waitsOn'] as const;
+export const RULE_FIELDS = ['when', 'words', 'counted', 'tone', 'type'] as const;
+export const DETAIL_FIELDS = ['text', 'at', 'standing'] as const;
 export const PILL_FIELDS = ['words', 'tooltip'] as const;
 export const ROLE_FIELDS = ['value', 'words'] as const;
 export const FIELD_FIELDS = ['name', 'words', 'values'] as const;
@@ -80,6 +82,27 @@ export interface KindManifest {
   roles: KindRole[];
   /** Its fields over what is known of each link, `<id>.<name>:`. */
   fields: KindField[];
+  /** What colours a link of it, strongest first: the first rule holding of the link that is yours to act on, else the first holding at all; empty for a kind whose mark is the count alone. */
+  standing: StandingRule[];
+  /** Who a link waits on, by the session's role on it, where the strongest rule holding of it is someone else's to act on. */
+  waitsOn: Record<string, string>;
+}
+
+/** The ink a link takes: a tone, or `again`, the look of the needs-you type whose rule it is. */
+export const STANDING_TONES = ['danger', 'attention', 'positive', 'again', 'normal', 'muted'] as const;
+export type StandingTone = (typeof STANDING_TONES)[number];
+
+/** One state a link can be in, as its kind's standing reads it. */
+export interface StandingRule {
+  /** A query over the kind's own fields, read of the one link. */
+  when: string;
+  /** What a list says of the link in this state. */
+  words: string;
+  /** How a mark's tooltip counts links in it, after their number, such as `with failing checks`; null where it does not count them. */
+  counted: string | null;
+  tone: StandingTone;
+  /** The needs-you type that makes the state yours to act on, by its roles; null for a state no one is marked for. */
+  type: string | null;
 }
 
 /** A role a session can have on a link, and what it means in the query's help. */
@@ -131,6 +154,11 @@ export interface LinksOutput {
   problem?: string | null;
 }
 
+/**
+ * A line under a link in a list, as what is known of it says it: a text; a text with a moment the app writes after it in the person's language; or where the app puts what the kind's standing says of the link, with the moment after it where given, and who it waits on.
+ */
+export type DetailLine = string | { text: string; at: string } | { standing: true; at?: string };
+
 /** One value of a field as a link is known to hold it, with its tokens where the value takes them; null tokens where the plugin cannot say them. */
 export type FactValue = string | { value: string; tokens: string[] | null };
 
@@ -140,7 +168,7 @@ export type FactValue = string | { value: string; tokens: string[] | null };
  */
 export interface KnownLink {
   label?: string;
-  details?: string[];
+  details?: DetailLine[];
   role?: string | null;
   settled?: boolean | null;
   /** Other texts `<kind>:` and free words find it by, such as a PR's number. */

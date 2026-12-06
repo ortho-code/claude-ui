@@ -3,7 +3,8 @@ import type { PrState } from '../../shared/query/facts';
 import { prKey, prName, prOfReference, spansRepositories, type Approvals } from '../../shared/sessions/prs';
 import type { PrNames, PrStatusRead, SessionPr } from '../../shared/types';
 import type { LinkReading, ReadingView } from '../../renderer/links/reading';
-import { approvalsIn, inkClasses, prDetails, prMark, prRoleOf, prRulesIn, prStatesOf, prUntoldStatesOf, reviewsAskingOf, verdictOf } from '../../renderer/status/pr-status';
+import { approvalsIn, prDetails, prMark, prRoleOf, prRulesIn, prStatesOf, prUntoldStatesOf, reviewsAskingOf, verdictOf } from '../../renderer/status/pr-status';
+import { inkClasses } from '../../renderer/links/standing';
 import { momentInLanguage } from '../../renderer/ui/locale';
 import { PR_ICON } from '../../renderer/ui/svg';
 import { PR, type GithubFacts } from './kind';
@@ -81,7 +82,7 @@ export const githubReading: LinkReading = {
   facts: factsOf,
   cannotAnswer: prStatusNote,
   drawing: {
-    className: 'pr-badge pr-ink',
+    className: 'pr-badge link-ink',
     icon: PR_ICON,
     one: 'PR',
     many: 'PRs',
@@ -98,7 +99,7 @@ export const githubReading: LinkReading = {
     dot: (link, view) => {
       // The key is the PR's reference in lower case, which GitHub's answer and the approvals are read by too.
       const verdict = verdictOf(prOfReference(link.key), view.prStatus, prRulesIn(view));
-      return verdict.words === null ? 'nudge single' : ['nudge', 'pr-dot', 'pr-ink', ...inkClasses(verdict)].join(' ');
+      return verdict.words === null ? 'nudge single' : ['nudge', 'link-dot', 'link-ink', ...inkClasses(verdict)].join(' ');
     },
   },
 };

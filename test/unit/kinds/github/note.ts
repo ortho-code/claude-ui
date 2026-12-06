@@ -1,6 +1,6 @@
 import { PR } from '../../../../src/kinds/github/kind';
 import { prStatusNote } from '../../../../src/kinds/github/window';
-import { NO_PLUGIN_LINKS } from '../../../../src/renderer/links/plugin-reading';
+import { NO_PLUGIN_LINKS } from '../../../../src/renderer/links/plugin-index';
 import type { ReadingView } from '../../../../src/renderer/links/reading';
 import type { StateNote } from '../../../../src/renderer/rules/sectioned-view';
 import type { PrStatusRead } from '../../../../src/shared/types';

@@ -106,6 +106,36 @@ test("a plugin's declared field finds the sessions by what it knows of their lin
   await expect(row(page, two.title)).toHaveCount(0);
 });
 
+/** The todo kind coloured by its rules: blocked is danger, yours by a type no needs-you file names, so for every role; done is muted. */
+const ruled: KindManifest = {
+  ...stated,
+  standing: [
+    { when: 'todo.state:blocked', words: 'blocked', counted: 'blocked', tone: 'danger', type: 'todo.blocked' },
+    { when: 'todo.state:open', words: 'still to do', counted: 'to do', tone: 'normal', type: null },
+  ],
+};
+const ruling = (problem: string | null = null): PluginLinks[] => [
+  artifactsReport({}),
+  pluginReport('todo', [ruled], { [two.id]: items }, { problem, known: { todo: { review: { facts: { state: ['blocked'] }, details: [{ standing: true }, { text: 'since', at: '2026-11-10T08:30:00Z' }] }, done: { facts: { state: ['open'] } } } } }),
+];
+
+test("a plugin's kind with rules inks its mark by the strongest of its links and each link's dot, with the rule's words under it", async ({ app, page }) => {
+  await app.boot({ ...fixture, pluginLinks: ruling() });
+  const mark = row(page, two.title).locator('.todo-badge');
+  await expect(mark).toHaveClass('menu-badge todo-badge link-ink tone-danger');
+  await expect(mark).toHaveAttribute('data-tooltip', '2 todo items named in your todo list — 1 blocked — click to list them');
+  await mark.click();
+  await expect(page.locator('.kebab-menu .nudge')).toHaveClass(['nudge link-dot link-ink tone-danger', 'nudge link-dot link-ink tone-normal']);
+  await expect(page.locator('.kebab-menu .menu-item-detail').first()).toHaveText(/^blocked · since /);
+});
+
+test("a plugin's kind with rules says on its mark why its plugin cannot tell", async ({ app, page }) => {
+  await app.boot({ ...fixture, pluginLinks: ruling('the list could not be read') });
+  const mark = row(page, two.title).locator('.todo-badge');
+  await expect(mark).toHaveClass('menu-badge todo-badge link-ink tone-normal');
+  await expect(mark).toHaveAttribute('data-tooltip', '2 todo items named in your todo list — no status: the list could not be read — click to list them');
+});
+
 test("a plugin's links of a kind another plugin declares show under that kind's mark, with what it knows of them", async ({ app, page }) => {
   const tracker = pluginReport('tracker', [], { [two.id]: [item('remote', 'From the tracker')] }, { known: { todo: { remote: { label: 'From the tracker, known' } } } });
   await app.boot({ ...fixture, pluginLinks: [...plugins(), tracker] });

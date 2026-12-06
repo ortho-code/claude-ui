@@ -67,6 +67,8 @@ Its `id` cannot be one a kind of the app's, or of a plugin read before it, alrea
 | `words` | `true` for free words to search its links' labels and names (below); `false` without it. |
 | `roles` | The roles a session can have on one of its links, each a role (below); any at all gives the kind a field of its id, `<id>:`, which takes a role, a link's key or one of its names. |
 | `fields` | Its fields over what is known of each link (below), each `<id>.<name>:` in the query. |
+| `standing` | What colours a link of it, its mark and its dot, strongest first, each a rule (below); without it, its mark is the count alone. |
+| `waitsOn` | Who a link waits on, by the session's role on it, such as `{ "own": "the reviewers" }`, said where the strongest rule holding of it is someone else's to act on. |
 
 ### A role
 
@@ -92,6 +94,21 @@ A session holds `<id>.<name>:<value>` when one of its links of the kind is known
 | `value` | Required: the value as a query writes it; lowercase letters, digits, hyphens and underscores. |
 | `words` | Required: what it means, in the query's help. |
 | `tokens` | `true` where a link holding it may say what tells one time it holds from the next, such as the reviews asking for changes; `false` without it. |
+
+### A rule
+
+| Field | Meaning |
+|---|---|
+| `when` | Required: a query over the kind's own fields, read of one link alone, such as `ticket.state:blocked -ticket.state:done`. |
+| `words` | Required: what a list says of a link in this state. |
+| `counted` | How the mark's tooltip counts links in it, after their number, such as `with failing checks`; without it, they are not counted. |
+| `tone` | Required: `danger`, `attention`, `positive`, `again`, `normal` or `muted`. |
+| `type` | The needs-you type that makes the state yours to act on, by the roles it lists; without it, no one's. |
+
+A rule holds of a link where its query does and every value it names can be told (`untold`).
+The first rule holding that is yours, by its type's roles and the session's role on the link, inks the link in its tone, and for `again` in that type's look; with none yours, the link takes the words of the first rule holding at all, in `normal`, or `muted` where that rule is, and who it waits on where that rule has a type.
+A mark takes the strongest of its links' inks, in the order above, and its tooltip counts the links that set it.
+While its plugin cannot tell (`problem`), a mark says so, and a section reading the kind's fields says why it cannot answer.
 
 ### A pill
 
@@ -181,12 +198,22 @@ Every field may be left out, and each one given takes the place of what the sess
 | Field | Meaning |
 |---|---|
 | `label` | How a list names it. |
-| `details` | Texts a list shows under its label. |
+| `details` | The lines a list shows under its label, each a line (below). |
 | `role` | The session's role on it: for a kind with `roles`, one of them, or `null` for not known. |
 | `settled` | Whether it is done with, for a kind with `settles`; `null` for not known. |
 | `names` | Other texts `<id>:` and free words find it by, such as a number. |
 | `facts` | Per field of its kind, the values it holds now: each a value, or a value with its tokens (below). |
 | `untold` | Per field of its kind, the values it cannot tell whether it holds now; a query naming one does not mark a session as needing you while it cannot be told. |
+
+### A line under a link
+
+A text, or an object:
+
+| Field | Meaning |
+|---|---|
+| `text` | A text the app writes a moment after, in your language, such as `open since`; with `at`. |
+| `at` | The moment, an ISO time; with `text`, or with `standing`, after the standing's words. |
+| `standing` | `true`: where the app writes what the kind's standing says of the link, and on a line of its own who it waits on; without `text`, and nothing while nothing is known of it. |
 
 ### A value with tokens
 

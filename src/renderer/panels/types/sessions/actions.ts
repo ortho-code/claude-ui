@@ -25,7 +25,6 @@ import { movedOutOfWork, newSessionFromHereItem, parentItems } from './parent-it
 import { fullRead } from './read';
 import { revealGroup, revealSession } from './reveal';
 import '../../../ui/tone.css';
-import '../../../status/pr-status.css';
 
 /**
  * THE SESSION LIST'S MENUS AND THE WRITES THEY MAKE: a session's options and its pin, finish and delete; a group's and a project's options, their moves and renames, and a new group.

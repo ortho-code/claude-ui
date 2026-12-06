@@ -44,7 +44,7 @@ function itemsOf(reading: LinkReading, session: SessionSummary, links: readonly 
     return {
       label: link.label,
       ...(link.details.length > 0 ? { detail: link.details.join(' · ') } : {}),
-      ...(drawing.dot ? { dot: drawing.dot(link, view) } : {}),
+      ...(drawing.dot ? { dot: drawing.dot(link, view, session) } : {}),
       ...(link.muted ? { muted: true } : {}),
       onSelect: () => openLink(link, session.id),
       ...(page === null ? {} : { trail: { icon: outsideIcon(14), label: 'Open in browser', onSelect: () => window.claudeUi.openExternal(page) } }),

@@ -13,6 +13,8 @@ import {
   PILL_FIELDS,
   PLUGIN_VERSION,
   ROLE_FIELDS,
+  RULE_FIELDS,
+  STANDING_TONES,
   VALUE_FIELDS,
   type FieldValueManifest,
   type KindField,
@@ -21,7 +23,12 @@ import {
   type LinksPart,
   type PluginManifest,
   type RecordFilter,
+  type StandingRule,
+  type StandingTone,
 } from './contract';
+import type { Field } from '../query/field';
+import { parseQuery } from '../query/parse';
+import { pluginKind } from './kinds';
 
 /**
  * A plugin's `plugin.json`, checked the way a panel type's manifest is: every mistake named, and nothing dropped.
@@ -112,7 +119,55 @@ function checkKind(raw: unknown, at: string, taken: ReadonlySet<string>, said: S
   const fields = field('fields') === undefined ? [] : checkNamedList(field('fields'), `${at}.fields`, said, 'name', (entry, place) => checkField(entry, place, said));
   for (const other of unknownFields(raw, KIND_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
   if (said.problems.length > before || id === null || one === null || many === null || how === null || menu === null) return null;
-  return { id, icon, one, many, how, menu, has, pill, inTooltip: inTooltip === true, settles, words: words === true, roles, fields };
+  const kind: KindManifest = { id, icon, one, many, how, menu, has, pill, inTooltip: inTooltip === true, settles, words: words === true, roles, fields, standing: [], waitsOn: {} };
+  const standing = field('standing') === undefined ? [] : checkList(field('standing'), `${at}.standing`, said, (entry, place) => checkRule(entry, place, kind, said));
+  const waitsOn = checkWaitsOn(field('waitsOn'), `${at}.waitsOn`, roles, said);
+  return said.problems.length > before ? null : { ...kind, standing, waitsOn };
+}
+
+/** The vocabulary a kind's standing is written in: the kind's own fields, read of one link. */
+function standingVocabulary(kind: KindManifest): ReadonlyMap<string, Field> {
+  return new Map(pluginKind(kind).fields.map((each) => [each.name.toLowerCase(), each]));
+}
+
+/** One rule of a kind's standing: its query parsed with the kind's own fields alone, since it is read of one link of the kind and nothing else. */
+function checkRule(raw: unknown, at: string, kind: KindManifest, said: Said): StandingRule | null {
+  if (!isObject(raw)) {
+    said.problems.push(`${at} is not an object.`);
+    return null;
+  }
+  const before = said.problems.length;
+  const field = fieldsOf(raw, RULE_FIELDS);
+  const when = requiredText(field('when'), `${at}.when`, said);
+  if (when !== null) {
+    const query = parseQuery(when, standingVocabulary(kind));
+    for (const problem of query.problems) said.problems.push(`${at}.when: ${problem.message}`);
+    if (query.parts.some((part) => part.some((term) => term.field === null))) said.problems.push(`${at}.when names words without a field; a rule reads only ${kind.id}'s own fields.`);
+  }
+  const words = requiredText(field('words'), `${at}.words`, said);
+  const counted = optionalText(field('counted'), `${at}.counted`, said);
+  const tone = field('tone');
+  if (!(STANDING_TONES as readonly unknown[]).includes(tone)) said.problems.push(`${at}.tone ${JSON.stringify(tone)} is not one of ${STANDING_TONES.join(', ')}.`);
+  const type = optionalText(field('type'), `${at}.type`, said);
+  for (const other of unknownFields(raw, RULE_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
+  if (said.problems.length > before || when === null || words === null) return null;
+  return { when, words, counted, tone: tone as StandingTone, type };
+}
+
+/** Who a link waits on, by role: each a role the kind declares, each a text. */
+function checkWaitsOn(raw: unknown, at: string, roles: readonly KindRole[], said: Said): Record<string, string> {
+  if (raw === undefined) return {};
+  if (!isObject(raw)) {
+    said.problems.push(`${at} is not an object.`);
+    return {};
+  }
+  const waitsOn: Record<string, string> = {};
+  for (const [role, words] of Object.entries(raw)) {
+    if (!roles.some((each) => each.value === role)) said.problems.push(`${at}.${role} is not a role of the kind.`);
+    const text = requiredText(words, `${at}.${role}`, said);
+    if (text !== null) waitsOn[role] = text;
+  }
+  return waitsOn;
 }
 
 /** A name a query writes after a field (a role, a field's name, a value): lowercase, as the query reads it. */

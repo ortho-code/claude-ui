@@ -89,6 +89,16 @@ describe('checkLinksOutput', () => {
       expect(refused({ pr: { k: { role: 'reviewing' } } })).toBe('known.pr.k.role reviewing is not a role of pr (it has: own).');
     });
 
+    it('keeps lines under a link as texts, texts with a moment, and the standing’s place with a moment where given', () => {
+      const details = ['acme/app', { text: 'open since', at: '2026-11-10T08:30:00Z' }, { standing: true }, { standing: true, at: '2026-11-11T09:00:00Z' }];
+      expect(checkLinksOutput(knownOut({ pr: { k: { details } } }), [pr])).toMatchObject({ known: { pr: { k: { details } } } });
+    });
+
+    it('refuses a line with a moment that is no time, and a standing’s place with a text of its own', () => {
+      expect(refused({ pr: { k: { details: [{ text: 'open since', at: 'soon' }] } } })).toBe('known.pr.k.details[0].at is not a time.');
+      expect(refused({ pr: { k: { details: [{ standing: true, text: 'x' }] } } })).toBe("known.pr.k.details[0] gives the standing's place as standing: true, without text.");
+    });
+
     it('refuses tokens on a value that takes none, and tokens that are not texts', () => {
       expect(refused({ pr: { k: { facts: { state: [{ value: 'open', tokens: [] }] } } } })).toBe('known.pr.k.facts.state[0]: open takes no tokens.');
       expect(refused({ pr: { k: { facts: { state: [{ value: 'asked', tokens: [1] }] } } } })).toBe('known.pr.k.facts.state[0].tokens is not a list of texts or null.');

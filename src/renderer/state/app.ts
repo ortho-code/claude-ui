@@ -3,7 +3,7 @@ import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/n
 import type { PanelData } from '../../shared/panels';
 import type { SettingsView } from '../../shared/config/settings';
 import type { KindManifest } from '../../shared/plugins/contract';
-import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-reading';
+import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
 import type { EditorUi, EditorWindowSummary, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrStatusRead, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';

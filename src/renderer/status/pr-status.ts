@@ -3,9 +3,9 @@ import { firesFor, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { SettingsView } from '../../shared/config/settings';
 import type { PrState } from '../../shared/query/facts';
 import type { PrNames, PrNeedsYouType, PrRef, PrRole, PrStatus, PrStatusRead, PrToFind, SessionSummary } from '../../shared/types';
+import type { StandingTone } from '../../shared/plugins/contract';
+import { markOf } from '../links/standing';
 import type { View } from '../state/app';
-import type { Tone } from '../ui/tone';
-import { lookClass } from './looks';
 
 /** Main's answer before it has given one: no status for any PR, and nothing gone wrong. */
 export const NO_PR_STATUS: PrStatusRead = { statuses: {}, problem: null };
@@ -55,7 +55,7 @@ export type PrWords = 'checks failed' | 'merge conflict' | 'changes requested' |
 /**
  * The ink a PR's mark takes: a tone (tone.ts), or `again`, a PR that is yours to review again, which takes the look of the needs-you type that says so (`PrVerdict.look`), as the needs-you mark of that type does.
  */
-export type PrInk = Tone | 'again';
+export type PrInk = StandingTone;
 
 /** Who a PR waits on, where its strongest state is someone else's to act on. */
 export type PrWaitsOn = 'the author' | 'the reviewers';
@@ -190,15 +190,6 @@ export function withKnownConflict(status: PrStatus, before: PrStatus | undefined
 }
 
 
-/** The order a session's PRs roll up by, highest first: whatever most needs a person wins, in the needs-you categories' order, so the mark is muted only once every PR is merged or closed. */
-const PR_TONE_ORDER: readonly PrInk[] = ['danger', 'attention', 'positive', 'again', 'normal', 'muted'];
-
-/** The ink that speaks for several PRs, by `PR_TONE_ORDER`; `normal` for none. */
-export function rollUpPrTone(tones: Iterable<PrInk>): PrInk {
-  const all = new Set(tones);
-  return PR_TONE_ORDER.find((tone) => all.has(tone)) ?? 'normal';
-}
-
 /** How a count of PRs in one state reads: `1 with failing checks`, `2 merged`. */
 const COUNTED: Record<PrWords, string> = {
   'checks failed': 'with failing checks',
@@ -218,7 +209,7 @@ const COUNTED: Record<PrWords, string> = {
 /** What a session's PR mark shows: the ink its PRs roll up to, the look of an `again` one, and what set it or why there is no status, null with nothing to say. */
 export interface PrMark {
   tone: PrInk;
-  look: PrNeedsYouType | null;
+  look: string | null;
   says: string | null;
 }
 
@@ -309,18 +300,5 @@ function countedAs(verdict: PrVerdict): string | null {
  */
 export function prMark(prs: readonly PrRef[], read: PrStatusRead, rules: PrRules): PrMark {
   if (read.problem !== null) return { tone: 'normal', look: null, says: `no status: ${read.problem}` };
-  const verdicts = prs.map((pr) => verdictOf(pr, read, rules));
-  const tone = rollUpPrTone(verdicts.map((verdict) => verdict.tone));
-  const setting = verdicts.filter((verdict) => verdict.tone === tone);
-  const counts = new Map<string, number>();
-  for (const verdict of setting) {
-    const as = countedAs(verdict);
-    if (as !== null) counts.set(as, (counts.get(as) ?? 0) + 1);
-  }
-  return { tone, look: setting.find((verdict) => verdict.look !== null)?.look ?? null, says: [...counts].map(([as, count]) => `${count} ${as}`).join(', ') || null };
-}
-
-/** The classes that ink a PR's mark or dot: its ink's, and for `again` the look's class (looks.ts), whose colour `pr-status.css` takes. */
-export function inkClasses(ink: { tone: PrInk; look: PrNeedsYouType | null }): string[] {
-  return [`tone-${ink.tone}`, ...(ink.tone === 'again' && ink.look !== null ? [lookClass(ink.look)] : [])];
+  return markOf(prs.map((pr) => verdictOf(pr, read, rules)).map((verdict) => ({ tone: verdict.tone, look: verdict.look, counted: countedAs(verdict) })));
 }

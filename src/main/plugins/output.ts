@@ -1,4 +1,4 @@
-import { EDITOR_FIELDS, KNOWN_FIELDS, LINK_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PLUGIN_VERSION, TOKENS_FIELDS, type FactValue, type KindField, type KindManifest, type KnownLink, type PrintedOpens } from '../../shared/plugins/contract';
+import { DETAIL_FIELDS, EDITOR_FIELDS, KNOWN_FIELDS, type DetailLine, LINK_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PLUGIN_VERSION, TOKENS_FIELDS, type FactValue, type KindField, type KindManifest, type KnownLink, type PrintedOpens } from '../../shared/plugins/contract';
 import type { StoredLink } from '../../shared/plugins/stored-link';
 import { fieldsOf } from '../../shared/helpers/fields';
 
@@ -113,12 +113,31 @@ function checkValues<T>(raw: unknown, at: string, kind: KindManifest, check: (va
   );
 }
 
+/** A moment as the app writes it under a link: a time it can read. */
+const moment = (value: unknown, at: string): string => (typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? value : fail(`${at} is not a time.`));
+
+/** The lines under a link: each a text, a text with a moment, or the standing's place with a moment where given. */
+function checkDetails(raw: unknown, at: string): DetailLine[] {
+  if (!Array.isArray(raw)) fail(`${at} is not a list.`);
+  return raw.map((line: unknown, index): DetailLine => {
+    const place = `${at}[${index}]`;
+    if (typeof line === 'string') return line;
+    if (!isObject(line)) return fail(`${place} is not a text or an object.`);
+    const field = fieldsOf(line, DETAIL_FIELDS);
+    if (field('standing') !== undefined) {
+      if (field('standing') !== true || field('text') !== undefined) fail(`${place} gives the standing's place as standing: true, without text.`);
+      return field('at') === undefined ? { standing: true } : { standing: true, at: moment(field('at'), `${place}.at`) };
+    }
+    return { text: text(field('text'), `${place}.text`), at: moment(field('at'), `${place}.at`) };
+  });
+}
+
 function checkKnownLink(raw: unknown, at: string, kind: KindManifest): KnownLink {
   if (!isObject(raw)) fail(`${at} is not an object.`);
   const field = fieldsOf(raw, KNOWN_FIELDS);
   const known: KnownLink = {};
   if (field('label') !== undefined) known.label = text(field('label'), `${at}.label`);
-  if (field('details') !== undefined) known.details = optional(field('details'), `${at}.details`, isTexts, 'a list of texts', []);
+  if (field('details') !== undefined) known.details = checkDetails(field('details'), `${at}.details`);
   if (field('role') !== undefined) {
     const role = optional(field('role'), `${at}.role`, isTextOrNull, 'a text or null', null);
     if (role !== null && kind.roles.length > 0 && !kind.roles.some((each) => each.value === role)) fail(`${at}.role ${role} is not a role of ${kind.id} (it has: ${kind.roles.map((each) => each.value).join(', ')}).`);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import type { NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
-import { approvalsIn, FIND_FOR_MS, findKey, firesForRole, linkedPrs, nextAsk, NO_PR_STATUS, prDetails, prMark, prRoleOf, prStatesOf, prUntoldStatesOf, prVerdict, reviewsAskingOf, rollUpPrTone, stillToFind, verdictOf, withNames, type PrInk, type PrRules, type PrVerdict, type PrWords } from '../../../../src/renderer/status/pr-status';
+import { approvalsIn, FIND_FOR_MS, findKey, firesForRole, linkedPrs, nextAsk, NO_PR_STATUS, prDetails, prMark, prRoleOf, prStatesOf, prUntoldStatesOf, prVerdict, reviewsAskingOf, stillToFind, verdictOf, withNames, type PrInk, type PrRules, type PrVerdict, type PrWords } from '../../../../src/renderer/status/pr-status';
 import type { Approvals } from '../../../../src/shared/sessions/prs';
 import type { PrRef, PrStatus, PrStatusRead, SessionPr } from '../../../../src/shared/types';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
@@ -94,23 +94,6 @@ describe('prVerdict', () => {
   });
 });
 
-describe('rollUpPrTone', () => {
-  it('takes whatever most needs a person, a PR yours to review again after one ready to merge', () => {
-    expect(rollUpPrTone(['muted', 'normal', 'again', 'positive', 'attention', 'danger'])).toBe('danger');
-    expect(rollUpPrTone(['muted', 'normal', 'again', 'positive', 'attention'])).toBe('attention');
-    expect(rollUpPrTone(['muted', 'normal', 'again', 'positive'])).toBe('positive');
-    expect(rollUpPrTone(['muted', 'normal', 'again'])).toBe('again');
-    expect(rollUpPrTone(['muted', 'normal'])).toBe('normal');
-  });
-
-  it('is muted when every PR is', () => {
-    expect(rollUpPrTone(['muted', 'muted'])).toBe('muted');
-  });
-
-  it('is normal for none', () => {
-    expect(rollUpPrTone([])).toBe('normal');
-  });
-});
 
 const linked = (repository: string, number: number): SessionPr => ({ repository, number, url: `https://github.com/${repository}/pull/${number}` });
 

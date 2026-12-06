@@ -1,0 +1,34 @@
+/* A link's ink, what everything showing a link's tone (standing.ts) is drawn in: a tone with a colour (tone.css), the accent for `normal`, and the muted grey for `muted`, as a worktree mark whose session left it is (base.css), rather than dimmed, which reads as disabled on a control.
+   It only sets `--link-ink`, which each of them reads. */
+.link-ink:not(.tone-normal, .tone-muted) {
+  --link-ink: var(--tone);
+}
+
+.link-ink.tone-normal {
+  --link-ink: var(--accent);
+}
+
+.link-ink.tone-muted {
+  --link-ink: var(--muted);
+}
+
+/* A link yours to look at again takes the colour of the needs-you type that says so, `--look` from the look's class beside this one (looks.ts), as that type's needs-you mark is drawn. */
+.link-ink.tone-again {
+  --link-ink: var(--look, var(--accent));
+}
+
+/* A kind's mark is drawn in its links' roll-up ink, at rest and filled alike; the accent while it has no tone. */
+.menu-badge.link-ink {
+  --badge-ink: var(--link-ink);
+}
+
+/* A link in a menu: filled with its ink, and still, without the pulse or icon of a look whose colour it takes. */
+.nudge.link-dot {
+  background: var(--link-ink);
+  border-color: var(--link-ink);
+  animation: none;
+}
+
+.nudge.link-dot::before {
+  content: none;
+}

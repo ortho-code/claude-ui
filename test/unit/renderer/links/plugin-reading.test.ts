@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { indexPluginLinks, NO_PLUGIN_LINKS, pluginReading } from '../../../../src/renderer/links/plugin-reading';
+import { indexPluginLinks, NO_PLUGIN_LINKS } from '../../../../src/renderer/links/plugin-index';
+import { pluginReading } from '../../../../src/renderer/links/plugin-reading';
 import type { ReadingView } from '../../../../src/renderer/links/reading';
 import type { KindManifest } from '../../../../src/shared/plugins/contract';
 import type { KnownOfKind } from '../../../../src/shared/plugins/known';
@@ -117,5 +118,56 @@ describe('a plugin’s kind as the window reads and draws it', () => {
     const index = indexPluginLinks([report('tickets', [kind('ticket')], { s1: [link('ticket', 'T-1')] }, { known: { ticket: { 'T-1': { label: 'A' } } } })]);
     expect((pluginReading(kind('ticket')).facts?.(view(index)) as KnownOfKind).known('T-1')).toEqual({ label: 'A' });
     expect((pluginReading(kind('other')).facts?.(view(index)) as KnownOfKind).known('T-1')).toBeUndefined();
+  });
+});
+
+describe('a plugin’s kind with a standing as the window draws it', () => {
+  /** A ticket kind coloured danger while blocked, by a type the registry does not have and so fires for every role; open, by a type for a role no link has, so normal and waiting on the team; muted once done. */
+  const ticket = kindManifest('ticket', {
+    roles: [{ value: 'own', words: 'yours' }],
+    fields: [{ name: 'state', words: 'its state', values: ['open', 'blocked', 'done'].map((value) => ({ value, words: value, tokens: false })) }],
+    standing: [
+      { when: 'ticket.state:done', words: 'done', counted: 'done', tone: 'muted', type: null },
+      { when: 'ticket.state:blocked', words: 'blocked', counted: 'blocked', tone: 'danger', type: 'ticket.blocked' },
+      { when: 'ticket.state:open', words: 'open', counted: 'open', tone: 'normal', type: 'ticket.open' },
+    ],
+    waitsOn: { own: 'the team' },
+  });
+  const reading = pluginReading(ticket);
+  const registry = { categories: [], types: [{ id: 'ticket.open', roles: ['someone-else'] }] } as unknown as ReadingView['needsYouTypes'];
+  const view = (index: ReturnType<typeof indexPluginLinks>) => ({ pluginLinks: index, needsYouTypes: registry }) as ReadingView;
+  const session = (id: string) => ({ id, goneFiles: [] }) as unknown as SessionSummary;
+  const ticketLink = (key: string) => ({ kind: 'ticket', key, label: key, details: [], muted: false, opens: { url: `https://t/${key}` }, role: null, settled: null }) as StoredLink;
+  const indexOf = (states: Record<string, string>, problem: string | null = null) =>
+    indexPluginLinks([report('tickets', [ticket], { s1: Object.keys(states).map(ticketLink) }, { problem, known: { ticket: Object.fromEntries(Object.entries(states).map(([key, state]) => [key, { role: 'own', facts: { state: [state] }, details: ['team', { standing: true }] }])) } })]);
+
+  it('inks its mark with the strongest of its links, counting those that set it, and each link’s dot in its own', () => {
+    const index = indexOf({ 'T-1': 'blocked', 'T-2': 'blocked', 'T-3': 'done' });
+    expect(reading.drawing.className).toBe('ticket-badge link-ink');
+    expect(reading.drawing.rollUp?.(session('s1'), view(index))).toEqual({ classes: ['tone-danger'], says: '2 blocked' });
+    const [blocked, , done] = reading.read(session('s1'), view(index));
+    expect(reading.drawing.dot?.(blocked, view(index), session('s1'))).toBe('nudge link-dot link-ink tone-danger');
+    expect(reading.drawing.dot?.(done, view(index), session('s1'))).toBe('nudge link-dot link-ink tone-muted');
+  });
+
+  it('writes the standing’s words and who a link waits on in its place under the link, where it is drawn', () => {
+    const index = indexOf({ 'T-1': 'open' });
+    expect(reading.read(session('s1'), view(index), true)[0]?.details).toEqual(['team', 'open', 'waiting on the team']);
+    expect(reading.read(session('s1'), view(index))[0]?.details).toEqual(['team']);
+  });
+
+  it('says why it cannot tell, on its mark and on a section reading it, and gives its links the hollow dot of nothing known', () => {
+    const index = indexOf({ 'T-1': 'blocked' }, 'the tracker did not answer');
+    expect(reading.drawing.rollUp?.(session('s1'), view(index))).toEqual({ classes: ['tone-normal'], says: 'no status: the tracker did not answer' });
+    expect(reading.cannotAnswer?.([session('s1')], view(index))).toBe('the tracker did not answer');
+    expect(reading.cannotAnswer?.([session('s2')], view(index))).toBeNull();
+    expect(reading.drawing.dot?.(reading.read(session('s1'), view(index))[0], view(index), session('s1'))).toBe('nudge single');
+  });
+
+  it('leaves a kind without a standing its plain mark', () => {
+    const plain = pluginReading(kindManifest('note'));
+    expect(plain.drawing.className).toBe('note-badge');
+    expect(plain.drawing).not.toHaveProperty('rollUp');
+    expect(plain).not.toHaveProperty('cannotAnswer');
   });
 });

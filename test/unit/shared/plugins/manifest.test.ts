@@ -23,7 +23,7 @@ describe('checkPluginManifest', () => {
         title: 'Pages',
         requires: [],
         links: {
-          kinds: [{ ...KIND, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [] }],
+          kinds: [{ ...KIND, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], standing: [], waitsOn: {} }],
           adds: [],
           records: [{ tool: 'Artifact', results: true }],
           run: 'links.js',
@@ -158,6 +158,34 @@ describe('checkPluginManifest', () => {
     expect(problems(sound({ kinds: undefined, adds: ['pr'], run: undefined, records: undefined }, { requires: ['pull-requests'] }))).toEqual([`${AT}links.run is missing: a plugin that adds links to other kinds prints them with its script.`]);
     expect(problems(sound({}, { requires: ['base', 'base'] }))).toEqual([`${AT}requires names base twice.`]);
     expect(problems(sound({}, { requires: ['pages'] }))).toEqual([`${AT}requires names pages, the plugin itself.`]);
+  });
+
+  describe('a kind’s standing', () => {
+    const roles = [{ value: 'own', words: 'yours' }];
+    const fields = [{ name: 'state', words: 'its state', values: [{ value: 'open', words: 'open' }, { value: 'done', words: 'done' }] }];
+    const standing = (rules: unknown[], more: Record<string, unknown> = {}) => sound({ kinds: [{ ...KIND, roles, fields, standing: rules, ...more }] });
+    const RULE = { when: 'page.state:open -page.state:done', words: 'open', counted: 'open', tone: 'normal' };
+
+    it('reads its rules, each with no type and nothing counted where it says none, and who a link waits on by role', () => {
+      expect(check(standing([RULE, { when: 'page.state:done', words: 'done', tone: 'muted', type: 'page.done' }], { waitsOn: { own: 'the reviewers' } })).manifest?.links?.kinds[0]).toMatchObject({
+        standing: [
+          { ...RULE, type: null },
+          { when: 'page.state:done', words: 'done', counted: null, tone: 'muted', type: 'page.done' },
+        ],
+        waitsOn: { own: 'the reviewers' },
+      });
+    });
+
+    it('names a rule reading another field than its kind’s own, words without a field, a value its field does not take, and a tone there is not', () => {
+      expect(problems(standing([{ ...RULE, when: 'is:pinned' }]))).toEqual([`${AT}links.kinds[0].standing[0].when: There is no field is:.`]);
+      expect(problems(standing([{ ...RULE, when: 'open' }]))).toEqual([`${AT}links.kinds[0].standing[0].when names words without a field; a rule reads only page's own fields.`]);
+      expect(problems(standing([{ ...RULE, when: 'page.state:gone' }]))).toEqual([`${AT}links.kinds[0].standing[0].when: gone is not a value of page.state:.`]);
+      expect(problems(standing([{ ...RULE, tone: 'red' }]))).toEqual([`${AT}links.kinds[0].standing[0].tone "red" is not one of danger, attention, positive, again, normal, muted.`]);
+    });
+
+    it('names who a link waits on for a role the kind does not declare', () => {
+      expect(problems(standing([RULE], { waitsOn: { other: 'the author' } }))).toEqual([`${AT}links.kinds[0].waitsOn.other is not a role of the kind.`]);
+    });
   });
 
   it('names a role, a field or a value a query could not write, or could not tell from another', () => {

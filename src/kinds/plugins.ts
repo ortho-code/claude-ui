@@ -1,4 +1,4 @@
-import { indexPluginLinks } from '../renderer/links/plugin-reading';
+import { indexPluginLinks } from '../renderer/links/plugin-index';
 import { store } from '../renderer/state/app';
 import type { PluginLinks } from '../shared/plugins/stored-link';
 import { registerAppKinds } from '.';

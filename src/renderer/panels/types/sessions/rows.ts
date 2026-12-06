@@ -28,7 +28,6 @@ import { pressRowInBulk, tickBox } from './bulk';
 import { activityMoment, finishedMoment, rowTooltip } from './describe';
 import type { DrawnRows, RowTabMarks } from './drawn';
 import '../../../ui/tone.css';
-import '../../../status/pr-status.css';
 import '../../../ui/badge.css';
 import { foldChildrenOnPress } from './folding';
 import { menuBadge } from './menu-badge';

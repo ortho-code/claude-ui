@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { githubFacts } from '../../../../src/kinds/github/kind';
 import { store, type TabState } from '../../../../src/renderer/state/app';
 import { queryFacts, queryFields, type QueryView } from '../../../../src/renderer/state/query-facts';
-import { indexPluginLinks } from '../../../../src/renderer/links/plugin-reading';
+import { indexPluginLinks } from '../../../../src/renderer/links/plugin-index';
 import { artifactsReport } from '../../../plugins';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { session, wasRunning } from '../fixtures';

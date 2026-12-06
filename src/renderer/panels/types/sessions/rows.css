@@ -77,11 +77,6 @@
   color: var(--bg);
 }
 
-/* A PR mark is drawn in its PRs' roll-up ink (pr-status.css), at rest and filled alike; the accent while it has no tone. */
-.pr-badge {
-  --badge-ink: var(--pr-ink);
-}
-
 /* An older copy of the transcript holds what the session's history lacks, so its mark is in the waiting ink rather than the accent the other marks share. */
 .superseded-badge {
   --badge-ink: var(--waiting);

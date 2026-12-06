@@ -37,7 +37,7 @@ export interface MenuItem {
   badge?: NudgeStatus;
   /** An item that IS a session: its own dot ahead of the label, as its row draws it, in place of a roll-up's. */
   session?: { status: string | null; acked: boolean };
-  /** A dot ahead of the label classed by whoever lists the item, such as a PR's in its ink (pr-status.css), in place of a roll-up's. */
+  /** A dot ahead of the label classed by whoever lists the item, such as a link's in its ink (links/ink.css), in place of a roll-up's. */
   dot?: string;
   /** A second line under a dotted item's label, muted and wrapping, for what is said about the thing the label names, such as a PR's state; the label above it wraps too. */
   detail?: string;
