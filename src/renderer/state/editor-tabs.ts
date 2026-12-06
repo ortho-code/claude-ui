@@ -1,5 +1,5 @@
 import { keyOf, type FileRef } from '../../shared/editor/refs';
-import { inGroupOf, NO_TABS, openedIn, type EditorGroup, type EditorTabs } from '../rules/editor-tabs';
+import { NO_TABS, openedIn, type EditorTabs } from '../rules/editor-tabs';
 import type { Spot } from '../rules/spots';
 import { tabOnShow } from './views';
 import { store } from './app';
@@ -29,11 +29,6 @@ export function changeEditorTabs(change: (set: EditorTabs) => EditorTabs): void 
   else all.set(key, next);
   // The last file closed takes the drawer with it, as nothing is left to show in it.
   store.set(none ? { editorTabs: all, editorDrawer: false } : { editorTabs: all });
-}
-
-/** Change the group holding the tab `key`, in the set of the tab on show, by one of the rules. */
-export function changeEditorGroup(key: string, change: (group: EditorGroup) => EditorGroup): void {
-  changeEditorTabs((set) => inGroupOf(set, key, change));
 }
 
 /** Whether the Editor is docked now: docked by choice, with a panel in the layout to dock in. */

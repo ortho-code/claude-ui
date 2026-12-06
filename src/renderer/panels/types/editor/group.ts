@@ -1,5 +1,4 @@
 import { pathOf, tabNameOf, tabTooltipOf } from '../../../../shared/editor/refs';
-import type { EditorUi } from '../../../../shared/types';
 import { closed, closedOthers, inGroupOf, kept, movedAcross, NO_GROUP, picked, reordered, type EditorGroup, type EditorTab, type EditorTabs } from '../../../rules/editor-tabs';
 import { element } from '../../../ui/dom';
 import { placeChildren } from '../../../ui/keyed';
@@ -17,8 +16,8 @@ const DRAG_GROUP = 'editor-groups';
 export interface TabSet {
   /** Change the set by one of the rules of `rules/editor-tabs.ts`. */
   change(change: (set: EditorTabs) => EditorTabs): void;
-  /** How the set's files draw a diff now, which a file moved to a window of its own starts from. */
-  picks(): EditorUi;
+  /** Where a tab's menu offers to move its file: to another group or another window; `split` says whether another group stands beside `group`. */
+  moves(tab: EditorTab, group: EditorGroup, split: boolean): MenuItem[];
 }
 
 /**
@@ -57,7 +56,7 @@ export class EditorGroupView {
 }
 
 /** Change the group of `set` holding the tab `key` by one of the rules. */
-function changeGroup(set: TabSet, key: string, change: (group: EditorGroup) => EditorGroup): void {
+export function changeGroup(set: TabSet, key: string, change: (group: EditorGroup) => EditorGroup): void {
   set.change((each) => inGroupOf(each, key, change));
 }
 
@@ -90,14 +89,8 @@ function tabsOf(set: TabSet, group: EditorGroup, split: boolean): PanelTabs {
   };
 }
 
-/** Show the tab's file in a window of its own, drawn as the Editor draws a diff now, and take it out of the Editor: a move, as to the other side. */
-function moveToWindow(set: TabSet, tab: EditorTab): void {
-  window.claudeUi.detachEditorFile({ ref: tab.ref, picks: set.picks() });
-  changeGroup(set, tab.key, (each) => closed(each, tab.key));
-}
-
 /**
- * A tab's menu: Pin while it is a preview, Copy path (and Copy Windows path under WSL), Move to the other side unless it is alone in an Editor that is not split (a side's only tab moved ends the split), Move to new window, Close other tabs while its group has others, Close, and Close all, which closes its group, while there are others.
+ * A tab's menu: Pin while it is a preview, Copy path (and Copy Windows path under WSL), the moves its set offers, Close other tabs while its group has others, Close, and Close all, which closes its group, while there are others.
  * `split` says whether another group stands beside its group.
  */
 function menu(set: TabSet, group: EditorGroup, id: string, split: boolean): MenuItem[] | null {
@@ -107,8 +100,7 @@ function menu(set: TabSet, group: EditorGroup, id: string, split: boolean): Menu
   return [
     ...(tab.preview ? [{ label: 'Pin', onSelect: () => changeGroup(set, id, (each) => kept(each, id)) }] : []),
     ...copyPathItems(path),
-    ...(split || group.tabs.length > 1 ? [{ label: 'Move to the other side', onSelect: () => set.change((each) => movedAcross(each, id)) }] : []),
-    { label: 'Move to new window', onSelect: () => moveToWindow(set, tab) },
+    ...set.moves(tab, group, split),
     ...(group.tabs.length > 1 ? [{ label: 'Close other tabs', onSelect: () => changeGroup(set, id, (each) => closedOthers(each, id)) }] : []),
     { label: 'Close', onSelect: () => changeGroup(set, id, (each) => closed(each, id)) },
     ...(group.tabs.length > 1 ? [{ label: 'Close all', onSelect: () => changeGroup(set, id, () => NO_GROUP) }] : []),
