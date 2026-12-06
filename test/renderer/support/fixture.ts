@@ -135,7 +135,7 @@ export interface BridgeFixture {
    * A check changes one while the window runs to change the folder on disk.
    */
   listings: Record<string, FolderListing>;
-  /** What main says a file's own window was opened to show; null in the main window, which main names no file for. */
+  /** What main says an Editor window was made for; null in the main window, which main names no file for. */
   detached: DetachedFile | null;
   /** The files on disk main resolves a path a terminal prints to, by absolute path; any other path names no file. */
   diskFiles: string[];

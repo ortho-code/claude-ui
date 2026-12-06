@@ -13,7 +13,7 @@ TypeScript 7 removed the old `moduleResolution: "node"`, so both projects use th
 `src/shared` holds types and pure helpers, and each side compiles its own copy, so no module is shared at runtime.
 The renderer's project compiles all of it without Node's types, so a module there that reached for Node fails the build even when the renderer never imports it.
 After compiling main, `npm run build:main` writes the id of that build beside it, a hash of every file it wrote to `dist/main`, `dist/preload`, `dist/shared` and `dist/kinds`, which names the build whose session reads are kept ([Reading sessions](sessions.md#reading-sessions)).
-esbuild bundles the renderer from two entries, each with its page and stylesheet: `renderer.ts` for the main window, and `editor-window.ts` for a file's own window, which holds the Editor's file view and nothing else.
+esbuild bundles the renderer from two entries, each with its page and stylesheet: `renderer.ts` for the main window, and `editor-window.ts` for an Editor window of its own, which holds the Editor's tabs and file view and nothing else.
 
 **`typescript` in `package.json` is TypeScript 6, and `tsc` is TypeScript 7.**
 TypeScript 7 has no JavaScript API yet, and typescript-eslint, which lints with the compiler's own type information, cannot run without one.

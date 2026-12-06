@@ -1,6 +1,6 @@
 import { store } from '../../../state/app';
 import { allTabs } from '../../../rules/editor-tabs';
-import { editorDocked, editorTabsOnShow, openInEditor } from '../../../state/editor-tabs';
+import { editorDocked, editorTabsOnShow, openHere } from '../../../state/editor-tabs';
 import type { Asks, DrawerEntry } from '../../contract';
 import { hostOf } from '../builtin';
 import { EditorView } from './view';
@@ -48,8 +48,9 @@ export function startEditor(asks: DrawerAsks): void {
   store.watch(['editorDrawer', 'editorUi', 'editorDock', 'editorTabs', 'tabs', 'activeTab'], place);
   // Any change of the tab on show, a switch, a close, a new one, closes the drawer, so it never opens on its own on a tab whose files were left closed.
   store.watch(['activeTab'], () => store.set({ editorDrawer: false }));
-  // A file's own window puts its file back as a kept tab of the session tab on show, in sight, as a file opened from the Explorer and kept would be.
-  window.claudeUi.onEditorFileReturned((ref) => openInEditor(ref, true));
+  // An Editor window puts a file back as a kept tab of the session tab on show, in sight, as a file opened from the Explorer and kept would be, and never into another Editor window.
+  window.claudeUi.onEditorFileReturned((ref) => openHere(ref, true));
+  window.claudeUi.onEditorWindows((windows) => store.set({ editorWindows: windows }));
   place();
 }
 

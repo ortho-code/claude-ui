@@ -1,6 +1,7 @@
+import { tabTooltipOf } from '../../../../shared/editor/refs';
 import type { EditorUi } from '../../../../shared/types';
 import { closed, movedAcross, NO_TABS, type EditorGroup, type EditorTab } from '../../../rules/editor-tabs';
-import { changeEditorTabs, editorSetKey, editorTabsOnShow } from '../../../state/editor-tabs';
+import { changeEditorTabs, detachedFileOf, editorSetKey, editorTabsOnShow } from '../../../state/editor-tabs';
 import { store } from '../../../state/app';
 import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
@@ -9,6 +10,7 @@ import { setTooltip } from '../../../ui/tooltip';
 import { drawDockButton } from '../../headers';
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
+import { windowMoves } from './window-moves';
 
 /** The head's close button's label and tooltip. */
 const CLOSE_ALL = 'Close all files';
@@ -22,20 +24,17 @@ const SET_ON_SHOW: ShownSet = {
   picks,
   pick: (change) => store.set({ editorUi: { ...picks(), ...change } }),
   moves,
+  tooltipOf: (tab) => tabTooltipOf(tab.ref),
 };
 
-/** Move to the other side unless the tab is alone in an Editor that is not split (a side's only tab moved ends the split), and Move to new window. */
+/**
+ * Move to the other side unless the tab is alone in an Editor that is not split (a side's only tab moved ends the split), then the moves to an Editor window of its own (`windowMoves`), which take the tab out of the Editor, as a move to the other side does.
+ */
 function moves(tab: EditorTab, group: EditorGroup, split: boolean): MenuItem[] {
   return [
     ...(split || group.tabs.length > 1 ? [{ label: 'Move to the other side', onSelect: () => changeEditorTabs((set) => movedAcross(set, tab.key)) }] : []),
-    { label: 'Move to new window', onSelect: () => moveToWindow(tab) },
+    ...windowMoves(detachedFileOf(tab.ref), store.get().editorWindows, () => changeGroup(SET_ON_SHOW, tab.key, (each) => closed(each, tab.key))),
   ];
-}
-
-/** Show the tab's file in a window of its own, drawn as the Editor draws a diff now, and take it out of the Editor: a move, as to the other side. */
-function moveToWindow(tab: EditorTab): void {
-  window.claudeUi.detachEditorFile({ ref: tab.ref, picks: picks() });
-  changeGroup(SET_ON_SHOW, tab.key, (each) => closed(each, tab.key));
 }
 
 /**

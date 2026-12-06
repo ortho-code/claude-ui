@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-26
 - **Area:** [The `editor` type](../architecture/panels.md#the-editor-type)
+- **Partly replaced** by [0315](0315-an-editor-window-holds-tabs.md) on 2026-12-06: a window holds files of any session in tabs and closes once its last tab goes, a file it holds is shown there wherever it is opened, and a file opened while the main window's Editor is out of sight goes to the window last focused; Back to the main window leaves the window open with its other tabs.
 
 ## Decision
 

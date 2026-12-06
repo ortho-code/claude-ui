@@ -1,4 +1,4 @@
-import { pathOf, tabNameOf, tabTooltipOf } from '../../../../shared/editor/refs';
+import { pathOf, tabNameOf } from '../../../../shared/editor/refs';
 import { closed, closedOthers, inGroupOf, kept, movedAcross, NO_GROUP, picked, reordered, type EditorGroup, type EditorTab, type EditorTabs } from '../../../rules/editor-tabs';
 import { element } from '../../../ui/dom';
 import { placeChildren } from '../../../ui/keyed';
@@ -18,6 +18,8 @@ export interface TabSet {
   change(change: (set: EditorTabs) => EditorTabs): void;
   /** Where a tab's menu offers to move its file: to another group or another window; `split` says whether another group stands beside `group`. */
   moves(tab: EditorTab, group: EditorGroup, split: boolean): MenuItem[];
+  /** What a tab's tooltip names, before the line a preview adds. */
+  tooltipOf(tab: EditorTab): string;
 }
 
 /**
@@ -66,7 +68,7 @@ function tabsOf(set: TabSet, group: EditorGroup, split: boolean): PanelTabs {
       (tab): PanelTab => ({
         id: tab.key,
         text: tabNameOf(tab.ref),
-        tooltip: `${tabTooltipOf(tab.ref)}${tab.preview ? '\nA preview: the next file opened takes its place. Pin it, or double-click it, to keep it.' : ''}`,
+        tooltip: `${set.tooltipOf(tab)}${tab.preview ? '\nA preview: the next file opened takes its place. Pin it, or double-click it, to keep it.' : ''}`,
         shown: tab.key === group.active,
         cold: false,
         preview: tab.preview,

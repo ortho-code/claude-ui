@@ -1,4 +1,4 @@
-/* A FILE IN A WINDOW OF ITS OWN (types/editor/detached.ts): the window holds nothing else, so its note is the whole page. */
+/* AN EDITOR WINDOW OF ITS OWN (types/editor/detached.ts): the window holds nothing else, so its note is the whole page. */
 .editor-detached-note {
   margin: 0;
   padding: 16px;

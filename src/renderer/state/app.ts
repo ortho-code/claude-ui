@@ -5,7 +5,7 @@ import type { SettingsView } from '../../shared/config/settings';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-reading';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
-import type { EditorUi, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrStatusRead, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
+import type { EditorUi, EditorWindowSummary, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrStatusRead, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
 import type { Spot } from '../../shared/editor/refs';
 import { NO_PR_STATUS } from '../status/pr-status';
@@ -156,6 +156,8 @@ export interface AppState {
   editorDrawer: boolean;
   /** A file just opened in the Editor, in the tab `key`, to put in sight, with the spot to bring into sight once it is drawn where a link with a line number or a heading asks one; taken by the Editor's view, which then clears it. */
   editorAsked: { key: string; spot: Spot | null } | null;
+  /** The Editor windows of their own, with the files each holds, as main last told of them; empty until it has. */
+  editorWindows: readonly EditorWindowSummary[];
   /** The Editor's part of the view kept for the next launch: docked or not, and how it draws a file's diff. */
   editorUi: EditorUi;
   /** The history's part of the view kept for the next launch: docked beside a running claude or not, and the docked column's width. */
@@ -398,6 +400,7 @@ export const store = createStore<AppState>(
     editorDock: false,
     editorDrawer: false,
     editorAsked: null,
+    editorWindows: [],
     editorUi: defaultUi().editor,
     historyUi: defaultUi().history,
   },

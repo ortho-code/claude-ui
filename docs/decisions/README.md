@@ -290,7 +290,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0282](0282-finished-is-a-view-not-a-switch.md) | 2026-11-28 | Finished is a view, not a switch | [Reopening the way you left it](../architecture/window.md#reopening-the-way-you-left-it) |
 | [0283](0283-review-is-a-view-and-a-section-heading-has-a-menu.md) | 2026-11-29 | Review is a view, and a section's heading has a menu | [The review](../architecture/session-list.md#the-review) |
 | [0284](0284-the-sessions-panel-lists-its-views.md) | 2026-11-29 | The sessions panel lists its views | [Recent](../architecture/session-list.md#recent) |
-| [0285](0285-a-file-moves-to-a-window-of-its-own.md) | 2026-11-26 | A file moves to a window of its own | [The `editor` type](../architecture/panels.md#the-editor-type) |
+| [0285](0285-a-file-moves-to-a-window-of-its-own.md) | 2026-11-26 | A file moves to a window of its own — **Partly replaced** by [0315](0315-an-editor-window-holds-tabs.md): a window holds tabs | [The `editor` type](../architecture/panels.md#the-editor-type) |
 | [0286](0286-new-starts-in-the-project-on-show.md) | 2026-11-30 | + New starts in the project on show | [Starting a session](../architecture/session-list.md#starting-a-session) |
 | [0287](0287-ci-runs-the-window-checks-in-four-shards.md) | 2026-12-01 | CI runs the window's checks in four shards | [The window's checks](../architecture/build-and-checks.md#the-windows-checks) |
 | [0288](0288-a-press-that-closes-the-drawer-goes-on-to-claude.md) | 2026-12-01 | A press that closes the drawer goes on to claude | [Opening it, and getting out](../architecture/history.md#opening-it-and-getting-out) |
@@ -320,3 +320,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0312](0312-artifacts-are-a-plugin-the-app-ships.md) | 2026-12-03 | Artifacts are a plugin the app ships | [Links](../architecture/sessions.md#links) |
 | [0313](0313-plugins-of-your-own-add-kinds-of-link-and-any-is-switched-off-by-name.md) | 2026-12-04 | Plugins of your own add kinds of link, and any is switched off by name | [Links](../architecture/sessions.md#links) |
 | [0314](0314-needs-you-types-are-queries.md) | 2026-12-05 | Needs-you types are queries | [Status cues](../architecture/status-cues.md#status-cues) |
+| [0315](0315-an-editor-window-holds-tabs.md) | 2026-12-06 | An Editor window holds tabs | [The `editor` type](../architecture/panels.md#the-editor-type) |

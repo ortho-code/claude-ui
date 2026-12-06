@@ -458,10 +458,12 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onPanelDataChanged: on('onPanelDataChanged'),
     getFolders: () => answer(fixture.folders),
     openFolder: sent,
-    // A file's own window: main opens it, names it after the file it shows and closes it on its own side; the window hears only what it was opened to show, and the main window a file put back, which a check fires.
-    detachEditorFile: sent,
+    // An Editor window: main opens it, routes files to it and names it after the file it shows, on its own side; a window hears what it was made for, the files sent to it and the other windows, and the main window the windows and a file put back, each of which a check fires.
+    toEditorWindow: sent,
     detachedFile: () => answer(fixture.detached),
-    showDetached: sent,
+    detachedTabs: sent,
+    onEditorWindowOpen: on('onEditorWindowOpen'),
+    onEditorWindows: on('onEditorWindows'),
     returnEditorFile: sent,
     onEditorFileReturned: on('onEditorFileReturned'),
     log: sent,

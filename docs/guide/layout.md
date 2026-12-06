@@ -264,9 +264,11 @@ A file you open goes to the side you pressed last, whose tab on show has the col
 The divider between the two sides drags their widths, and a double click makes them even; each session tab keeps its own split while the app runs.
 Closing the last file on a side ends the split, and the other side takes the whole width.
 
-**Move to new window** in a tab's menu takes the file out of the Editor into a window of its own, to put on a second screen, say, or to keep in sight while you switch between session tabs; moving a file that has its window already brings that window forward.
-The window steps through the same files as the tab did, with `j` and `k`, and its view and switches start as the Editor's were and are its own from then on.
-**Back to the main window**, the button at the end of its head or in the tab's menu, puts the file back in the Editor, kept, for the session tab on show, and closes the window; closing the window drops the file, as closing its tab would.
+**Move to new window** in a tab's menu takes the file out of the Editor into an Editor window of its own, to put on a second screen, say, or to keep in sight while you switch between session tabs; **Move to the window showing ‹a file›** moves it into a window you have already.
+A window holds files in tabs, of any session, and stays as it is when you switch session tabs; opening a file a window holds shows it there, and a file outside git or an artifact names its session when you point at its tab.
+While the Editor is out of sight, not docked and its drawer closed, a file you open goes to the window you last used, as a preview, as in the Editor, unless the Editor has it open already; the window comes forward and the keys stay where they were.
+A tab in the window steps through the same files as it did in the Editor, with `j` and `k`, and the window's view and switches start as the Editor's were and are its own from then on.
+**Back to the main window**, the button at the end of its head or in a tab's menu, puts that file back in the Editor, kept, for the session tab on show; the window closes once its last tab does, and closing the window drops its files, as closing their tabs would.
 The windows close when the main window closes, and do not come back after a restart.
 In the history, a press on the file a Read, Edit or Write names opens it in the Editor as a preview, which Pin keeps.
 So does a press on a file path claude prints in a session tab's terminal, underlined when you point at it if the file is there; a line number after it, as in `src/app.ts:42`, brings that line into sight.

@@ -99,7 +99,7 @@ export async function createWindow(): Promise<void> {
   });
   mainWindow.on('closed', () => {
     mainWindow = null;
-    // A file's own window holds no session or shell; left open, it would keep the app from quitting, which it does outside macOS once no window is left.
+    // An Editor window holds no session or shell; left open, it would keep the app from quitting, which it does outside macOS once no window is left.
     closeEditorWindows();
   });
 }

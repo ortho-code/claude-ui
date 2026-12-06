@@ -1,23 +1,19 @@
-import { pathOf, tabNameOf, tabTooltipOf, type FileRef } from '../../../../shared/editor/refs';
-import type { DetachedFile, EditorUi } from '../../../../shared/types';
+import { keyOf, tabTooltipOf, type FileRef } from '../../../../shared/editor/refs';
+import type { DetachedFile, EditorUi, EditorWindowSummary } from '../../../../shared/types';
+import { allTabs, closed, NO_TABS, openedIn, shownTab, type EditorTab, type EditorTabs } from '../../../rules/editor-tabs';
 import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
 import { RETURN_ICON } from '../../../ui/svg';
-import { copyPathItems } from '../../../ui/copy-path';
 import { setTooltip } from '../../../ui/tooltip';
-import type { PanelTabs } from '../../contract';
-import { tabsHeader } from '../../headers';
-import { HeaderTabs } from '../../tabs';
-import { redrawAll, WIDE_PX, type Doc, type DocHost } from './file/doc';
-import { docFor } from './file/kinds';
-import './view.css';
-import './group.css';
+import { EditorSetView, type ShownSet } from './set-view';
+import { changeGroup } from './group';
+import { windowMoves } from './window-moves';
 import './detached.css';
 
 /** Its button's label and tooltip. */
 const BACK = 'Back to the main window';
 
-/** What the window shows when main names no file for it, which only a page opened outside a file's own window gets. */
+/** What the window shows when main names no file for it, which only a page opened outside an Editor window gets. */
 export function noFileNote(): HTMLElement {
   const note = element('p', 'editor-detached-note');
   note.textContent = 'This window has no file to show.';
@@ -25,92 +21,93 @@ export function noFileNote(): HTMLElement {
 }
 
 /**
- * A FILE IN A WINDOW OF ITS OWN: one file of the Editor, moved out of it, drawn by the same file view as an Editor tab, under a head with its name and Back to the main window.
- * It follows no session tab, and its picks (the view, whitespace, Changes only) start as the Editor's were and are its own from then on, kept for as long as the window is open.
- * A step to another file shows that file here, and tells main, which names the window after it.
+ * AN EDITOR WINDOW OF ITS OWN: files moved or sent out of the main window's Editor, in tabs, drawn as the Editor draws a set (set-view.ts), with Back to the main window at the end of its head.
+ * It follows no session tab, and holds files of any session; its picks (the view, whitespace, Changes only) start as the Editor's were when it was made and are its own from then on, kept for as long as it is open.
+ * It tells main the files it holds after every change, so a file opened that it holds is shown here, and it closes once its last tab goes.
  */
-export class DetachedFileView {
-  readonly el = element('div', 'editor-view editor-detached');
-  private readonly group = element('div', 'editor-group');
-  private readonly tabs = new HeaderTabs();
-  private readonly body = element('div', 'editor-body');
+export class DetachedEditor {
   private readonly back = element('button', 'icon-btn compact editor-back');
-  private ref: FileRef;
+  private set: EditorTabs = NO_TABS;
   private picks: EditorUi;
-  private readonly doc: Doc;
-  /** Whether the file was last drawn wide enough for Fit to draw it split. */
-  private wide = false;
+  /** Every other Editor window, as main last told of them, for the tab menu's moves. */
+  private others: readonly EditorWindowSummary[] = [];
+  /** The name of the session each file belongs to, by its tab's key, as the window that sent it said; the window holds no sessions of its own to name them from. */
+  private readonly sessions = new Map<string, string | null>();
+  private readonly view: EditorSetView;
+  readonly el: HTMLElement;
 
   constructor(file: DetachedFile) {
-    this.ref = file.ref;
     this.picks = file.picks;
     this.back.type = 'button';
     this.back.innerHTML = RETURN_ICON;
     this.back.setAttribute('aria-label', BACK);
     setTooltip(this.back, BACK);
-    this.back.addEventListener('click', () => this.goBack());
-    this.group.append(tabsHeader(this.tabs, [this.back]), this.body);
-    this.el.append(this.group);
-    this.doc = docFor(this.ref, this.host());
-    this.body.append(this.doc.view.el);
-    new ResizeObserver(() => this.measure()).observe(this.body);
-    this.drawHead();
-    this.doc.view.focus();
+    this.back.addEventListener('click', () => {
+      const shown = shownTab(this.set);
+      if (shown) this.goBack(shown);
+    });
+    this.view = new EditorSetView(this.source(), () => [this.back]);
+    this.el = this.view.el;
+    this.el.classList.add('editor-detached');
+    window.claudeUi.onEditorWindows((windows) => (this.others = windows));
+    window.claudeUi.onEditorWindowOpen((sent, keep, spot) => {
+      this.sessions.set(keyOf(sent.ref), sent.session);
+      this.change((set) => openedIn(set, sent.ref, keep));
+      if (spot) this.view.revealSpot(keyOf(sent.ref), spot);
+    });
+    this.sessions.set(keyOf(file.ref), file.session);
+    this.change((set) => openedIn(set, file.ref, true));
+    this.view.focus();
   }
 
-  private host(): DocHost {
+  private source(): ShownSet {
     return {
+      current: () => ({ key: '', set: this.set }),
+      change: (change) => this.change(change),
       picks: () => this.picks,
-      wide: () => (this.wide = this.body.clientWidth >= WIDE_PX),
       pick: (change) => {
         const before = this.picks;
         this.picks = { ...before, ...change };
-        redrawAll([this.doc], this.picks.ignoreWs !== before.ignoreWs);
+        this.view.redrawDocs(this.picks.ignoreWs !== before.ignoreWs);
       },
-      step: (ref) => {
-        this.ref = ref;
-        this.drawHead();
-        window.claudeUi.showDetached(ref);
-      },
-      refreshed: (ref) => {
-        this.ref = ref;
+      moves: (tab) => this.moves(tab),
+      tooltipOf: (tab) => {
+        const session = this.sessions.get(tab.key);
+        return `${tabTooltipOf(tab.ref)}${session ? `\nSession: ${session}` : ''}`;
       },
     };
   }
 
-  /** Under Fit, a file drawn for the other side of `WIDE_PX` than it is now is drawn again. */
-  private measure(): void {
-    if (this.picks.view === 'fit' && this.body.clientWidth >= WIDE_PX !== this.wide) this.doc.view.redraw();
+  /** The tab's file as another window gets it: drawn as this window draws a diff now, with the session it belongs to as this window was told. */
+  private fileOf(tab: EditorTab): DetachedFile {
+    return { ref: tab.ref, picks: this.picks, session: this.sessions.get(tab.key) ?? null };
   }
 
-  private goBack(): void {
-    window.claudeUi.returnEditorFile(this.ref);
+  /** Change the set by one of the rules, draw it, and tell main what it holds now; with no file left, the window closes. */
+  private change(change: (set: EditorTabs) => EditorTabs): void {
+    const next = change(this.set);
+    if (next === this.set) return;
+    this.set = next;
+    const refs: FileRef[] = allTabs(next).map((tab) => tab.ref);
+    window.claudeUi.detachedTabs(refs, shownTab(next)?.ref ?? null);
+    if (refs.length === 0) {
+      window.close();
+      return;
+    }
+    this.view.draw();
   }
 
-  private drawHead(): void {
-    const path = pathOf(this.ref);
-    const tabs: PanelTabs = {
-      tabs: [{ id: path, text: tabNameOf(this.ref), tooltip: tabTooltipOf(this.ref), shown: true, cold: false, preview: false, button: { mark: 'close', tooltip: 'Close' }, cluster: null }],
-      add: null,
-      kebabLabel: 'File options',
-      select: () => {},
-      press: () => window.close(),
-      menu: () => this.menu(path),
-      rename: () => {},
-      reorder: () => {},
-      showCluster: () => {},
-      folded: false,
-      fold: () => {},
-    };
-    this.tabs.draw(tabs);
+  /** The moves to another Editor window, then Back to the main window; each takes the tab out of this one. */
+  private moves(tab: EditorTab): MenuItem[] {
+    return [...windowMoves(this.fileOf(tab), this.others, () => this.drop(tab)), { label: BACK, onSelect: () => this.goBack(tab) }];
   }
 
-  /** The tab's menu: Copy path (and Copy Windows path under WSL), Back to the main window, Close, which closes the window. */
-  private menu(path: string): MenuItem[] {
-    return [
-      ...copyPathItems(path),
-      { label: BACK, onSelect: () => this.goBack() },
-      { label: 'Close', onSelect: () => window.close() },
-    ];
+  private goBack(tab: EditorTab): void {
+    window.claudeUi.returnEditorFile(tab.ref);
+    this.drop(tab);
+  }
+
+  private drop(tab: EditorTab): void {
+    changeGroup(this.source(), tab.key, (group) => closed(group, tab.key));
   }
 }
