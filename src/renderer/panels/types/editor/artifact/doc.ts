@@ -1,6 +1,5 @@
 import type { ArtifactFrame } from '../../../../../shared/editor/artifacts';
-import type { ArtifactRef, FileRef } from '../../../../../shared/editor/refs';
-import type { Spot } from '../../../../rules/spots';
+import type { ArtifactRef, FileRef, Spot } from '../../../../../shared/editor/refs';
 import { element } from '../../../../ui/dom';
 import { outsideIcon } from '../../../../ui/svg';
 import { setTooltip } from '../../../../ui/tooltip';

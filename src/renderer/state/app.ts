@@ -7,7 +7,7 @@ import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-reading';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
 import type { EditorUi, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrStatusRead, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
-import type { Spot } from '../rules/spots';
+import type { Spot } from '../../shared/editor/refs';
 import { NO_PR_STATUS } from '../status/pr-status';
 import type { EditorTabs } from '../rules/editor-tabs';
 import { createStore } from './store';

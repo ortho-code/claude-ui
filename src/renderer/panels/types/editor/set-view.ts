@@ -1,7 +1,6 @@
-import { keyOf, type FileRef } from '../../../../shared/editor/refs';
+import { keyOf, type FileRef, type Spot } from '../../../../shared/editor/refs';
 import type { EditorUi } from '../../../../shared/types';
 import { allTabs, EVEN_SHARE, focusedOn, groupOf, inGroupOf, NO_GROUP, sharedAs, shownTab, steppedIn, updated, type EditorTabs } from '../../../rules/editor-tabs';
-import type { Spot } from '../../../rules/spots';
 import { element } from '../../../ui/dom';
 import { placeChildren } from '../../../ui/keyed';
 import { redrawAll, WIDE_PX, type Doc, type DocHost } from './file/doc';

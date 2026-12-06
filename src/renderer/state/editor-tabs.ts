@@ -1,6 +1,5 @@
-import { keyOf, type FileRef } from '../../shared/editor/refs';
+import { keyOf, type FileRef, type Spot } from '../../shared/editor/refs';
 import { NO_TABS, openedIn, type EditorTabs } from '../rules/editor-tabs';
-import type { Spot } from '../rules/spots';
 import { tabOnShow } from './views';
 import { store } from './app';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cellText, linkedFile, pathsIn } from '../../../../src/renderer/rules/paths-in';
-import type { Spot } from '../../../../src/renderer/rules/spots';
+import type { Spot } from '../../../../src/shared/editor/refs';
 
 /** A row as xterm holds it: each cell's characters, a wide one's second half as `''` of width 0. */
 const cellsOf = (chars: string[], widths: Record<number, number> = {}) => (x: number) => ({ chars: chars[x] ?? '', width: widths[x] ?? 1 });

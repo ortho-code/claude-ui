@@ -1,6 +1,6 @@
 import type { IDisposable, ILink, Terminal } from '@xterm/xterm';
 import { cellText, pathsIn } from '../rules/paths-in';
-import type { Spot } from '../rules/spots';
+import type { Spot } from '../../shared/editor/refs';
 import { showLinkTarget } from './terminal';
 import { hideTooltip } from './tooltip';
 

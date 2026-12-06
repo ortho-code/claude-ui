@@ -3,6 +3,9 @@ import type { DiffFile, DiffQuestion } from '../diff/types';
 /** What a tab of the Editor shows: a file of a checkout, against a commit; any other file, against the text it had when a session first changed it; or an artifact a session published, from the file it was published from. */
 export type FileRef = CheckoutFileRef | SessionFileRef | ArtifactRef;
 
+/** Where in a file a link lands: a line, or a markdown heading by its GitHub-style anchor. */
+export type Spot = { line: number } | { heading: string };
+
 /** A file of a checkout, compared with the commit a question names. */
 export interface CheckoutFileRef {
   kind: 'checkout';

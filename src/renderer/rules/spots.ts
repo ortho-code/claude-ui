@@ -1,5 +1,4 @@
-/** Where in a file a link lands: a line, or a markdown heading by its GitHub-style anchor. */
-export type Spot = { line: number } | { heading: string };
+import type { Spot } from '../../shared/editor/refs';
 
 /** The spot a link's fragment names, given without its `#`: `L42` or `42` a line, anything else a heading's anchor; null for no fragment, and for one whose escapes are no UTF-8. */
 export function spotOf(fragment: string): Spot | null {

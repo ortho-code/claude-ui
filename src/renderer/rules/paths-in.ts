@@ -1,4 +1,5 @@
-import { type Spot, spotOf } from './spots';
+import type { Spot } from '../../shared/editor/refs';
+import { spotOf } from './spots';
 
 /** A piece of one line of output that looks like a path: where it stands, the path, and the spot after it, a `:line` or a `#fragment`, if any. */
 export interface PathMatch {

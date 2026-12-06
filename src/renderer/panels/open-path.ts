@@ -1,6 +1,5 @@
-import type { StepFile } from '../../shared/editor/refs';
+import type { Spot, StepFile } from '../../shared/editor/refs';
 import { linkedFile } from '../rules/paths-in';
-import type { Spot } from '../rules/spots';
 import { unlistedFile } from '../rules/editor-tabs';
 import { editorSetKey, openInEditor } from '../state/editor-tabs';
 import { showToast } from '../ui/toast';
