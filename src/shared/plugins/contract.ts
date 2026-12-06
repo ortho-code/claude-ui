@@ -15,8 +15,8 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'links'] as const;
-export const LINKS_FIELDS = ['kinds', 'records', 'run', 'interval'] as const;
+export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links'] as const;
+export const LINKS_FIELDS = ['kinds', 'adds', 'records', 'run', 'interval'] as const;
 export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields'] as const;
 export const PILL_FIELDS = ['words', 'tooltip'] as const;
 export const ROLE_FIELDS = ['value', 'words'] as const;
@@ -41,17 +41,21 @@ export interface PluginManifest {
   /** The folder's name, which `plugins` in the settings switches it by. */
   name: string;
   title: string;
+  /** The plugins it needs, by name: it is in force only while each of them is, and may add links to their kinds. */
+  requires: string[];
   links: LinksPart | null;
 }
 
-/** The kinds of link a plugin adds, and the one script that prints their links. */
+/** The kinds of link a plugin declares, the kinds of the plugins it requires that it adds links to, and the one script that prints its links. */
 export interface LinksPart {
-  /** One or more; a link printed names its kind where there are several. */
+  /** Its own kinds; a link printed names its kind where it prints several. */
   kinds: KindManifest[];
+  /** The ids of kinds a plugin it requires declares, which its script prints links of too. */
+  adds: string[];
   /** Empty for a plugin that reads no transcript: every run of it is handed every session, and its output replaces all its links. */
   records: RecordFilter[];
-  /** The script, relative to the plugin's folder and inside it. */
-  run: string;
+  /** The script, relative to the plugin's folder and inside it; null for a plugin that only declares kinds, whose links others print. */
+  run: string | null;
   /** How often it runs again on its own, in ms; null for only when its records change. */
   interval: number | null;
 }
@@ -147,7 +151,7 @@ export interface KnownLink {
 
 /** One link as a run prints it, in its session's list of `LinksOutput`. */
 export interface PrintedLink {
-  /** Needed where the plugin adds several kinds. */
+  /** Needed where the plugin prints several kinds. */
   kind?: string;
   key: string;
   label: string;

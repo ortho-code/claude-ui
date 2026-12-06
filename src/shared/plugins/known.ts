@@ -1,18 +1,14 @@
 import type { FactValue, KnownLink } from './contract';
 
 /**
- * What a plugin's kind of link knows of its links, as the process answering a query gives it (`QueryFacts.kindFacts`): what its plugin last printed of each key, and why it cannot tell now.
- * While `problem` is set nothing is known of any link, as a service that could not be asked tells nothing.
+ * What a plugin's kind of link knows of its links, as the process answering a query gives it (`QueryFacts.kindFacts`): what the plugin telling of a key last printed of it, nothing while that plugin cannot tell, as a service that could not be asked tells nothing.
+ * Several plugins may tell of one kind's links, each of its own keys.
  */
 export interface KnownOfKind {
   known(key: string): KnownLink | undefined;
-  problem: string | null;
 }
 
-export const NOTHING_KNOWN: KnownOfKind = { known: () => undefined, problem: null };
-
-/** What is known of `key` now: nothing while its plugin cannot tell. */
-export const knownNow = (of: KnownOfKind, key: string): KnownLink | undefined => (of.problem === null ? of.known(key) : undefined);
+export const NOTHING_KNOWN: KnownOfKind = { known: () => undefined };
 
 const valueOf = (fact: FactValue): string => (typeof fact === 'string' ? fact : fact.value);
 

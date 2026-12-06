@@ -13,7 +13,7 @@ import { frameFor, PAGE_POLICY, serve } from '../../../../src/main/files/artifac
 import { emptyLinks } from '../../../../src/main/plugins/delivery';
 import { writeLinks } from '../../../../src/main/plugins/links-store';
 import { startPlugins } from '../../../../src/main/plugins/runs';
-import { ARTIFACTS_PLUGIN_DIR, artifactsManifest, storedArtifacts } from '../../../plugins';
+import { artifactsPlugin, storedArtifacts } from '../../../plugins';
 import { testHome } from '../sessions/sessions-home';
 
 const pad = path.join(testHome, 'artifact-pad');
@@ -32,7 +32,7 @@ beforeAll(async () => {
   // Written before the publish, so the page counts as unchanged since.
   utimesSync(PAGE, new Date('2026-01-01'), new Date('2026-01-01'));
   await writeLinks('artifacts', { ...emptyLinks(), sessions: { pub: published('https://claude.ai/artifact/page', PAGE), gone: published('https://claude.ai/artifact/gone', path.join(pad, 'gone.html')) } });
-  startPlugins([{ name: 'artifacts', dir: ARTIFACTS_PLUGIN_DIR, manifest: artifactsManifest, revision: 'test' }]);
+  startPlugins([artifactsPlugin()]);
 });
 
 describe('frameFor', () => {

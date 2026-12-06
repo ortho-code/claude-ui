@@ -63,14 +63,17 @@ async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>)
   for (const problem of checked.problems) log('warn', 'plugin', problem);
   const manifest = checked.manifest;
   if (!manifest?.links) return null;
-  let script: Buffer;
-  try {
-    script = await fs.readFile(path.join(dir, manifest.links.run));
-  } catch (error) {
-    log('warn', 'plugin', `plugins/${name}/plugin.json: links.run ${manifest.links.run} could not be read: ${(error as Error).message}`);
-    return null;
+  const { run } = manifest.links;
+  let script: Uint8Array = new Uint8Array();
+  if (run !== null) {
+    try {
+      script = await fs.readFile(path.join(dir, run));
+    } catch (error) {
+      log('warn', 'plugin', `plugins/${name}/plugin.json: links.run ${run} could not be read: ${(error as Error).message}`);
+      return null;
+    }
   }
-  return { name, dir, manifest: { ...manifest, links: manifest.links }, revision: revisionOf(text, script) };
+  return { name, dir, manifest: { ...manifest, links: manifest.links }, revision: revisionOf(text, script), added: [] };
 }
 
 /** What a plugin is now: its manifest's text and its script's bytes, so a change to either hands it every session again. */

@@ -21,8 +21,10 @@ describe('checkPluginManifest', () => {
       manifest: {
         name: 'pages',
         title: 'Pages',
+        requires: [],
         links: {
           kinds: [{ ...KIND, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [] }],
+          adds: [],
           records: [{ tool: 'Artifact', results: true }],
           run: 'links.js',
           interval: null,
@@ -34,7 +36,7 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that adds no links as one with nothing to run', () => {
-    expect(check({ version: 1, title: 'Later' }).manifest).toEqual({ name: 'pages', title: 'Later', links: null });
+    expect(check({ version: 1, title: 'Later' }).manifest).toEqual({ name: 'pages', title: 'Later', requires: [], links: null });
   });
 
   it('refuses a folder whose name could not be a plugin’s', () => {
@@ -56,10 +58,11 @@ describe('checkPluginManifest', () => {
     expect(problems(sound({}, { title: ' ' }))).toEqual([`${AT}title is empty.`]);
   });
 
-  it('names links that are not an object, and kinds missing or empty', () => {
+  it('names links that are not an object, and links with neither kinds of their own nor kinds they add to', () => {
+    const neither = `${AT}links has neither kinds nor adds: a plugin with links declares a kind, or adds to one a plugin it requires declares.`;
     expect(problems(sound({}, { links: [] }))).toEqual([`${AT}links is not an object.`]);
-    expect(problems(sound({ kinds: undefined }))).toEqual([`${AT}links.kinds is missing.`]);
-    expect(problems(sound({ kinds: [] }))).toEqual([`${AT}links.kinds is empty: a plugin that adds links adds at least one kind.`]);
+    expect(problems(sound({ kinds: undefined }))).toEqual([neither]);
+    expect(problems(sound({ kinds: [] }))).toEqual([neither]);
   });
 
   it('names a kind id that could not be a query value, and one there is already, in the app, another plugin or this one', () => {
@@ -103,8 +106,9 @@ describe('checkPluginManifest', () => {
     expect(check(sound({ records: undefined })).manifest?.links?.records).toEqual([]);
   });
 
-  it('names a script missing, and one outside the plugin’s folder', () => {
-    expect(problems(sound({ run: undefined }))).toEqual([`${AT}links.run is missing.`]);
+  it('names a script missing where records or an interval need one, and one outside the plugin’s folder', () => {
+    expect(problems(sound({ run: undefined }))).toEqual([`${AT}links.records is for a script, and links.run is missing.`]);
+    expect(problems(sound({ run: undefined, records: undefined, interval: '5m' }))).toEqual([`${AT}links.interval is for a script, and links.run is missing.`]);
     expect(problems(sound({ run: '../other/links.js' }))).toEqual([`${AT}links.run ../other/links.js is not inside the plugin's folder; give a path relative to it.`]);
     expect(problems(sound({ run: '/usr/bin/links' }))).toEqual([`${AT}links.run /usr/bin/links is not inside the plugin's folder; give a path relative to it.`]);
   });
@@ -139,6 +143,21 @@ describe('checkPluginManifest', () => {
       roles,
       fields: [{ name: 'state', words: 'is in that state', values: [{ value: 'draft', words: 'a draft', tokens: false }, { value: 'asked', words: 'asked again', tokens: true }] }],
     });
+  });
+
+  it('reads a plugin that only declares kinds, with no script, whose links other plugins print', () => {
+    expect(check(sound({ run: undefined, records: undefined })).manifest?.links).toMatchObject({ kinds: [{ id: 'page' }], adds: [], records: [], run: null, interval: null });
+  });
+
+  it('reads the plugins a plugin requires and the kinds of theirs it adds links to', () => {
+    expect(check(sound({ kinds: undefined, adds: ['pr'] }, { requires: ['pull-requests'] })).manifest).toMatchObject({ requires: ['pull-requests'], links: { kinds: [], adds: ['pr'], run: 'links.js' } });
+  });
+
+  it('names adds without requires, adds without a script, a requirement named twice, and a plugin requiring itself', () => {
+    expect(problems(sound({ kinds: undefined, adds: ['pr'] }))).toEqual([`${AT}links.adds names kinds of other plugins, so requires has to name the plugins they are of.`]);
+    expect(problems(sound({ kinds: undefined, adds: ['pr'], run: undefined, records: undefined }, { requires: ['pull-requests'] }))).toEqual([`${AT}links.run is missing: a plugin that adds links to other kinds prints them with its script.`]);
+    expect(problems(sound({}, { requires: ['base', 'base'] }))).toEqual([`${AT}requires names base twice.`]);
+    expect(problems(sound({}, { requires: ['pages'] }))).toEqual([`${AT}requires names pages, the plugin itself.`]);
   });
 
   it('names a role, a field or a value a query could not write, or could not tell from another', () => {

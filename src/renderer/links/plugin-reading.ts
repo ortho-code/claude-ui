@@ -7,7 +7,7 @@ import { strokeIcon } from '../ui/svg';
 import type { LinkReading } from './reading';
 
 /**
- * The plugins' links as the window reads them: kind → session id → its links, each with what its plugin knows of it laid over it; what each kind's plugin knows; and each session's links of every plugin as one text, what is known of them and why it cannot be told included, which tells a row whether they changed.
+ * The plugins' links as the window reads them: kind → session id → its links, each with what is known of it laid over it; what is known of each kind's links; and each session's links of every plugin as one text, what is known of them and why it cannot be told included, which tells a row whether they changed.
  */
 export interface PluginLinkIndex {
   byKind: ReadonlyMap<string, ReadonlyMap<string, readonly Link[]>>;
@@ -28,8 +28,8 @@ function opensOf(opens: StoredLink['opens'], session: string): LinkOpens {
 }
 
 /**
- * A stored link as the window draws it, with what its plugin knows of it in place of what the session's link says.
- * While its plugin cannot tell (`problem`), only the label it last gave stays, as a name does not go stale the way a state does.
+ * A stored link as the window draws it, with what is known of it in place of what the session's link says.
+ * While the plugin telling of it cannot tell (`problem`), only the label it last gave stays, as a name does not go stale the way a state does.
  */
 function linkOf(stored: StoredLink, session: string, last: KnownLink | undefined, problem: string | null): Link {
   const known = problem === null ? last : undefined;
@@ -46,26 +46,50 @@ function linkOf(stored: StoredLink, session: string, last: KnownLink | undefined
   };
 }
 
-/** What a report's plugin knows of its kinds' links. */
-function knownOfReport(report: PluginLinks, kind: string): KnownOfKind {
-  return { known: (key) => report.known[kind]?.[key], problem: report.problem };
+/** What one plugin last printed of a key, and why it cannot tell now. */
+interface Told {
+  link: KnownLink;
+  problem: string | null;
+}
+
+/** What is known of each kind's keys, from the first plugin, in the plugins' order, to tell of each: main keeps a second from telling of a key at all, so this only settles the order. */
+function toldByKind(reports: readonly PluginLinks[]): Map<string, Map<string, Told>> {
+  const told = new Map<string, Map<string, Told>>();
+  for (const report of reports) {
+    for (const [kind, byKey] of Object.entries(report.known)) {
+      const keys = told.get(kind) ?? new Map<string, Told>();
+      told.set(kind, keys);
+      for (const [key, link] of Object.entries(byKey)) if (!keys.has(key)) keys.set(key, { link, problem: report.problem });
+    }
+  }
+  return told;
+}
+
+/** What a query reads of a kind's keys: what was told of each, nothing while the plugin that told it cannot tell. */
+function knownNowOf(keys: ReadonlyMap<string, Told> | undefined): KnownOfKind {
+  return {
+    known: (key) => {
+      const each = keys?.get(key);
+      return each?.problem === null ? each.link : undefined;
+    },
+  };
 }
 
 /**
  * The plugins' links as main told of them, indexed for reading.
- * A session's line is its links of every plugin, in the plugins' order, each with what its plugin knows of it and why that cannot be told.
+ * A session's line is its links of every plugin, in the plugins' order, each with what is known of it and why that cannot be told.
  */
 export function indexPluginLinks(reports: readonly PluginLinks[]): PluginLinkIndex {
   const byKind = new Map<string, Map<string, Link[]>>();
-  const known = new Map<string, KnownOfKind>();
+  const told = toldByKind(reports);
+  const known = new Map(reports.flatMap((report) => report.kinds).map((kind) => [kind.id, knownNowOf(told.get(kind.id))]));
   const bySession = new Map<string, unknown[]>();
   for (const report of reports) {
-    for (const kind of report.kinds) known.set(kind.id, knownOfReport(report, kind.id));
     for (const [session, links] of Object.entries(report.sessions)) {
-      const said = links.map((stored) => ({ stored, known: report.known[stored.kind]?.[stored.key] ?? null }));
-      bySession.set(session, [...(bySession.get(session) ?? []), { problem: report.problem, links: said }]);
-      for (const { stored, known: last } of said) {
-        const link = linkOf(stored, session, last ?? undefined, report.problem);
+      const said = links.map((stored) => ({ stored, told: told.get(stored.kind)?.get(stored.key) ?? null }));
+      bySession.set(session, [...(bySession.get(session) ?? []), said]);
+      for (const { stored, told: each } of said) {
+        const link = linkOf(stored, session, each?.link, each?.problem ?? null);
         const sessions = byKind.get(link.kind) ?? new Map<string, Link[]>();
         byKind.set(link.kind, sessions);
         sessions.set(session, [...(sessions.get(session) ?? []), link]);

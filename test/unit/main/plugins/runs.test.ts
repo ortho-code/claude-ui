@@ -16,8 +16,9 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   log: (level: string, area: string, message: string) => logged.push(`${level} ${area} ${message}`),
 }));
 
-import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
+import type { LoadedPlugin, RunnablePlugin } from '../../../../src/main/plugins/runs';
 import type { HandedRecord } from '../../../../src/shared/plugins/contract';
+import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
 import { kindManifest, pluginReport } from '../../../plugins';
 
 type Runs = typeof import('../../../../src/main/plugins/runs');
@@ -36,11 +37,11 @@ afterAll(() => rmSync(base, { recursive: true, force: true }));
 const KIND = kindManifest('page', { icon: 'file', menu: 'Pages' });
 
 /** A plugin whose `links.mjs` is `script`, reading records where `records` is set. */
-function plugin(name: string, script: string, records = false): LoadedPlugin {
+function plugin(name: string, script: string, records = false): RunnablePlugin {
   const dir = path.join(base, 'sources', name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'links.mjs'), script);
-  return { name, dir, revision: 'r1', manifest: { name, title: name, links: { kinds: [KIND], records: records ? [{ tool: 'Artifact', results: true }] : [], run: 'links.mjs', interval: null } } };
+  return { name, dir, revision: 'r1', added: [], manifest: { name, title: name, requires: [], links: { kinds: [KIND], adds: [], records: records ? [{ tool: 'Artifact', results: true }] : [], run: 'links.mjs', interval: null } } };
 }
 
 const linksFile = (name: string): string => path.join(base, 'plugin-links', `${name}.json`);
@@ -247,6 +248,40 @@ describe('telling of a plugin’s links', () => {
     await vi.waitFor(() => expect(handed('same')).toHaveLength(2), { timeout: 2_000 });
     await settle();
     expect(told).toHaveLength(2);
+  });
+
+  it('tells of a plugin that only declares kinds, in its place, with no links, and never runs it', async () => {
+    const declares: LoadedPlugin = { ...plugin('declares', ECHO), manifest: { name: 'declares', title: 'declares', requires: [], links: { kinds: [KIND], adds: [], records: [], run: null, interval: null } } };
+    const told: unknown[] = [];
+    runs.onPluginLinks((links) => told.push(links));
+    runs.startPlugins([declares, plugin('after', ECHO)]);
+    runs.pluginsListed(new Map([['s1', {}]]));
+    await vi.waitFor(() => expect(handed('after')).toHaveLength(1), { timeout: 2_000 });
+    await settle();
+    expect(handed('declares')).toEqual([]);
+    expect((told.at(-1) as PluginLinks[]).map((report) => [report.plugin, Object.keys(report.sessions)])).toEqual([
+      ['declares', []],
+      ['after', ['s1']],
+    ]);
+  });
+});
+
+describe('two plugins telling of one kind', () => {
+  /** A script printing a link of `page` keyed `k` for `s1`, and that it knows it by `label`. */
+  const knows = (label: string): string => `console.log(JSON.stringify({ version: 1, sessions: { s1: [{ kind: 'page', key: 'k', label: 'L', opens: { url: 'https://x/k' } }] }, known: { page: { k: { label: '${label}' } } } }));`;
+
+  it('keeps what the first plugin to know a key says of it, and leaves out the second’s, saying so in the log', async () => {
+    const first = plugin('first', knows('First'));
+    runs.startPlugins([first]);
+    runs.pluginsListed(new Map([['s1', {}]]));
+    await vi.waitFor(() => expect(existsSync(linksFile('first'))).toBe(true), { timeout: 2_000 });
+    const loaded = plugin('second', knows('Second'));
+    const second: RunnablePlugin = { ...loaded, added: [KIND], manifest: { ...loaded.manifest, requires: ['first'], links: { ...loaded.manifest.links, kinds: [], adds: ['page'] } } };
+    runs.startPlugins([first, second]);
+    runs.pluginsListed(new Map([['s1', {}]]));
+    await vi.waitFor(() => expect(existsSync(linksFile('second'))).toBe(true), { timeout: 2_000 });
+    expect((JSON.parse(readFileSync(linksFile('second'), 'utf8')) as { known: unknown }).known).toEqual({});
+    expect(logged).toContain('warn plugin second printed what is known of links another plugin tells of already, which is left out: page k');
   });
 });
 

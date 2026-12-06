@@ -3,7 +3,7 @@ import type { QueryFacts } from '../query/facts';
 import { wordField, type Field } from '../query/field';
 import type { SessionSummary } from '../types';
 import type { KindField, KindManifest } from './contract';
-import { factTokens, factTold, factValues, knownNow, NOTHING_KNOWN, type KnownOfKind } from './known';
+import { factTokens, factTold, factValues, NOTHING_KNOWN, type KnownOfKind } from './known';
 
 /** What the kind's plugin knows, as the process answering the query gives it, or nothing. */
 const knownOf = (kind: string, facts: QueryFacts): KnownOfKind => (facts.kindFacts(kind) as KnownOfKind | undefined) ?? NOTHING_KNOWN;
@@ -21,9 +21,9 @@ function roleField(kind: KindManifest): Field {
     accepts: () => true,
     holds(session, value, _comparison, facts) {
       const wanted = value.toLowerCase();
-      const known = knownOf(kind.id, facts);
+      const of = knownOf(kind.id, facts);
       return linksOf(kind.id, session, facts).some((link) =>
-        roles.has(wanted) ? link.role === wanted : link.key.toLowerCase() === wanted || (knownNow(known, link.key)?.names ?? []).some((name) => name.toLowerCase() === wanted),
+        roles.has(wanted) ? link.role === wanted : link.key.toLowerCase() === wanted || (of.known(link.key)?.names ?? []).some((name) => name.toLowerCase() === wanted),
       );
     },
     // A role is what its plugin knows; a key or a name is the link's own.
@@ -45,15 +45,15 @@ function knownField(kind: KindManifest, field: KindField): Field {
         value,
         {
           words,
-          holds: (session, facts) => each(session, facts).some(({ key, of }) => factValues(knownNow(of, key), field.name).includes(value)),
+          holds: (session, facts) => each(session, facts).some(({ key, of }) => factValues(of.known(key), field.name).includes(value)),
           readsStateOf: () => [kind.id],
-          knows: (session, facts) => each(session, facts).every(({ key, of }) => factTold(knownNow(of, key), field.name, value)),
+          knows: (session, facts) => each(session, facts).every(({ key, of }) => factTold(of.known(key), field.name, value)),
           ...(tokens
             ? {
                 tokens: (session: SessionSummary, facts: QueryFacts) => {
                   const all = each(session, facts)
-                    .filter(({ key, of }) => factValues(knownNow(of, key), field.name).includes(value))
-                    .map(({ key, of }) => factTokens(knownNow(of, key), field.name, value));
+                    .filter(({ key, of }) => factValues(of.known(key), field.name).includes(value))
+                    .map(({ key, of }) => factTokens(of.known(key), field.name, value));
                   return all.some((tokensOf) => tokensOf === null) ? null : all.flatMap((tokensOf) => tokensOf ?? []);
                 },
               }
@@ -75,7 +75,7 @@ export function pluginKind(kind: KindManifest): LinkKind {
       ? {
           words: (session: SessionSummary, facts: QueryFacts) => {
             const of = knownOf(kind.id, facts);
-            return linksOf(kind.id, session, facts).flatMap((link) => [link.label, ...(knownNow(of, link.key)?.names ?? [])]);
+            return linksOf(kind.id, session, facts).flatMap((link) => [link.label, ...(of.known(link.key)?.names ?? [])]);
           },
         }
       : {}),

@@ -322,3 +322,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0314](0314-needs-you-types-are-queries.md) | 2026-12-05 | Needs-you types are queries | [Status cues](../architecture/status-cues.md#status-cues) |
 | [0315](0315-an-editor-window-holds-tabs.md) | 2026-12-06 | An Editor window holds tabs | [The `editor` type](../architecture/panels.md#the-editor-type) |
 | [0315](0315-a-plugin-says-what-is-known-of-its-links-and-declares-the-fields-that-read-it.md) | 2026-12-06 | A plugin says what is known of its links, and declares the fields that read it | [Links](../architecture/sessions.md#links) |
+| [0316](0316-a-plugin-may-require-another-and-add-links-to-its-kinds.md) | 2026-12-06 | A plugin may require another, and add links to its kinds | [Links](../architecture/sessions.md#links) |

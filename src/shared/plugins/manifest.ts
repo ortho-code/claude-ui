@@ -208,7 +208,20 @@ function checkList<T>(raw: unknown, at: string, said: Said, check: (entry: unkno
   return raw.map((entry: unknown, index) => check(entry, `${at}[${index}]`)).filter((checked): checked is T => checked !== null);
 }
 
+/** A list of names, such as `requires` and `adds`: each lowercase, none twice; empty where left out. */
+function checkNames(raw: unknown, at: string, said: Said): string[] {
+  if (raw === undefined) return [];
+  const names = checkList(raw, at, said, (entry, place) => checkName(entry, place, said));
+  const seen = new Set<string>();
+  for (const name of names) {
+    if (seen.has(name)) said.problems.push(`${at} names ${name} twice.`);
+    seen.add(name);
+  }
+  return names;
+}
+
 function checkRun(raw: unknown, said: Said): string | null {
+  if (raw === undefined) return null;
   const run = requiredText(raw, 'links.run', said);
   // Inside the folder, so a plugin is whole when its folder is copied and nobody's script is reached through somebody else's plugin.
   if (run !== null && (isFixedPath(run) || escapes(run))) {
@@ -228,7 +241,10 @@ function checkInterval(raw: unknown, said: Said): number | null {
   return null;
 }
 
-function checkLinks(raw: unknown, taken: ReadonlySet<string>, said: Said): LinksPart | null {
+/**
+ * The links part: its own kinds, each id checked against those taken; the kinds of required plugins it adds to, which only putting the plugins in force can check; and the script, which a plugin printing links needs and one that only declares kinds may leave out.
+ */
+function checkLinks(raw: unknown, taken: ReadonlySet<string>, requires: readonly string[], said: Said): LinksPart | null {
   if (raw === undefined) return null;
   if (!isObject(raw)) {
     said.problems.push('links is not an object.');
@@ -236,17 +252,28 @@ function checkLinks(raw: unknown, taken: ReadonlySet<string>, said: Said): Links
   }
   const field = fieldsOf(raw, LINKS_FIELDS);
   const ids = new Set(taken);
-  const kinds = checkList(field('kinds'), 'links.kinds', said, (entry, at) => {
-    const kind = checkKind(entry, at, ids, said);
-    if (kind) ids.add(kind.id);
-    return kind;
-  });
-  if (Array.isArray(field('kinds')) && (field('kinds') as unknown[]).length === 0) said.problems.push('links.kinds is empty: a plugin that adds links adds at least one kind.');
+  const kinds =
+    field('kinds') === undefined
+      ? []
+      : checkList(field('kinds'), 'links.kinds', said, (entry, at) => {
+          const kind = checkKind(entry, at, ids, said);
+          if (kind) ids.add(kind.id);
+          return kind;
+        });
+  const adds = checkNames(field('adds'), 'links.adds', said);
+  if (adds.length > 0 && requires.length === 0) said.problems.push('links.adds names kinds of other plugins, so requires has to name the plugins they are of.');
+  const declares = Array.isArray(field('kinds')) && (field('kinds') as unknown[]).length > 0;
+  if (!declares && adds.length === 0) said.problems.push('links has neither kinds nor adds: a plugin with links declares a kind, or adds to one a plugin it requires declares.');
   const records = field('records') === undefined ? [] : checkList(field('records'), 'links.records', said, (entry, at) => checkFilter(entry, at, said));
   const run = checkRun(field('run'), said);
+  if (field('run') === undefined) {
+    if (adds.length > 0) said.problems.push('links.run is missing: a plugin that adds links to other kinds prints them with its script.');
+    if (records.length > 0) said.problems.push('links.records is for a script, and links.run is missing.');
+    if (field('interval') !== undefined) said.problems.push('links.interval is for a script, and links.run is missing.');
+  }
   const interval = checkInterval(field('interval'), said);
   for (const other of unknownFields(raw, LINKS_FIELDS)) said.notes.push(`links: ${other} is not a field this build reads; it is ignored.`);
-  return run === null ? null : { kinds, records, run, interval };
+  return { kinds, adds, records, run, interval };
 }
 
 /**
@@ -264,8 +291,10 @@ export function checkPluginManifest(name: string, dir: string, json: unknown, ta
   if (version === undefined) said.problems.push(`version is missing (this build reads ${PLUGIN_VERSION}).`);
   else if (version !== PLUGIN_VERSION) said.problems.push(`version ${JSON.stringify(version)} is not one this build reads (it reads ${PLUGIN_VERSION}).`);
   const title = requiredText(field('title'), 'title', said);
-  const links = checkLinks(field('links'), taken, said);
+  const requires = checkNames(field('requires'), 'requires', said);
+  if (requires.includes(name)) said.problems.push(`requires names ${name}, the plugin itself.`);
+  const links = checkLinks(field('links'), taken, requires, said);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
   const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, links } : null, problems: named(said.problems), notes: named(said.notes) };
+  return { name, dir, manifest: sound ? { name, title, requires, links } : null, problems: named(said.problems), notes: named(said.notes) };
 }

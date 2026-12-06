@@ -32,16 +32,20 @@ A manifest with a mistake adds nothing, and the log names its mistakes.
 |---|---|
 | `version` | Required, `1`: the one shape this version of the app reads. |
 | `title` | Required: what the plugin is called, never empty. |
-| `links` | The kinds of link it adds, and the script that prints their links (below); a plugin without it adds nothing yet. |
+| `requires` | The plugins it needs, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none. |
+| `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin without it adds nothing yet. |
 
 ### `links`
 
 | Field | Meaning |
 |---|---|
-| `kinds` | Required: one kind or more (below). |
+| `kinds` | The kinds it declares, each a kind (below). |
+| `adds` | The ids of kinds a plugin it requires declares, whose links its script prints too. |
 | `records` | What the script is handed of each session's transcript (below); without it, the script is handed every session with no records, every run. |
-| `run` | Required: the script, a path relative to the plugin's folder that does not climb out of it with `..`. |
+| `run` | The script, a path relative to the plugin's folder that does not climb out of it with `..`; a plugin with `adds`, `records` or an `interval` needs one, and one that only declares kinds, whose links other plugins print, has none. |
 | `interval` | How often it runs again on its own, as `5m` or `1h`, from `1m` to `24h`; without one, it runs only at the other moments [What the app does with it](#what-the-app-does-with-it) lists. |
+
+`links` needs `kinds` or `adds`, or both.
 
 ### A kind
 
@@ -234,6 +238,25 @@ A run that fails keeps the plugin's last links, and the log says why: one that e
 What a script writes on stderr is not kept, though it counts towards that 1 MB.
 The app keeps each plugin's last good links in `plugin-links/` beside its own data, so they show as the app starts, before the first run ends.
 
+## A plugin that requires another
+
+A plugin can build on another: one declares a kind and what is shared by every source of its links, its roles and fields, and others require it and print links of that kind from a source each.
+
+```json
+{
+  "version": 1,
+  "title": "Tracker",
+  "requires": ["tickets"],
+  "links": { "adds": ["ticket"], "run": "links.mjs", "interval": "5m" }
+}
+```
+
+Requiring a plugin lets a plugin add links to its kinds, which `adds` names, and nothing else.
+A plugin is in force only while every plugin it requires is: one requiring a plugin that is switched off, that no plugin is named, or that is left out itself, is left out too, no run and no links shown, and the log says why; its stored links are kept, so they show again once it is in force.
+Plugins that require each other in a loop are all left out.
+A required plugin is read before the plugins requiring it, whatever their folders' names.
+Each plugin tells of its own links: what is known of a key (`known`) is kept from the first plugin to tell of it, and a second telling of the same key of the same kind has that part left out, which the log notes.
+
 ## Switching a plugin off
 
 `plugins` in `settings.json` switches a plugin off by its name, the app's own included:
@@ -243,6 +266,7 @@ The app keeps each plugin's last good links in `plugin-links/` beside its own da
 ```
 
 Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
+A plugin requiring it goes with it ([A plugin that requires another](#a-plugin-that-requires-another)).
 A view whose query names one of its kinds shows a problem until it is switched on again, which brings its links back as it last kept them.
 A name no plugin has is noted in the log.
 

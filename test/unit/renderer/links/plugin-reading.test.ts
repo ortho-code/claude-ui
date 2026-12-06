@@ -57,7 +57,18 @@ describe('the plugins’ links as the window indexes them', () => {
     const known = { 'T-1': { label: 'Fix login', details: ['blocked'], role: 'own', settled: true } };
     const index = indexPluginLinks([report('tickets', [kind('ticket')], { s1: [link('ticket', 'T-1', { role: 'watching' })] }, { known: { ticket: known }, problem: 'offline' })]);
     expect(index.byKind.get('ticket')?.get('s1')?.[0]).toMatchObject({ label: 'Fix login', details: [], role: 'watching', state: null });
-    expect(index.known.get('ticket')?.problem).toBe('offline');
+    expect(index.known.get('ticket')?.known('T-1')).toBeUndefined();
+  });
+
+  it('reads what a plugin requiring another tells of the links it adds to that one’s kind, the first plugin to tell of a key keeping it', () => {
+    const index = indexPluginLinks([
+      report('tickets', [kind('ticket')], {}),
+      report('jira', [], { s1: [link('ticket', 'J-1')] }, { known: { ticket: { 'J-1': { label: 'From Jira', facts: { state: ['open'] } } } } }),
+      report('late', [], { s2: [link('ticket', 'J-1')] }, { known: { ticket: { 'J-1': { label: 'Told twice' } } } }),
+    ]);
+    expect(index.byKind.get('ticket')?.get('s1')?.[0]?.label).toBe('From Jira');
+    expect(index.byKind.get('ticket')?.get('s2')?.[0]?.label).toBe('From Jira');
+    expect(index.known.get('ticket')?.known('J-1')).toEqual({ label: 'From Jira', facts: { state: ['open'] } });
   });
 
   it('moves a session’s line when what is known of its links changes, or whether it can be told, and not another session’s', () => {

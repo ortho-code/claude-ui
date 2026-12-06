@@ -6,6 +6,7 @@ import { log } from '../logs/log';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { pluginsDir, settingsFile } from '../paths';
 import { bundledPluginsDir, loadPlugins } from './manifests';
+import { byRequirements } from './requires';
 import { startPlugins, type LoadedPlugin } from './runs';
 
 /**
@@ -16,11 +17,20 @@ import { startPlugins, type LoadedPlugin } from './runs';
 /** The plugins switched off, by name; read from the settings by whoever starts this module. */
 type SwitchedOff = () => Promise<ReadonlySet<string>>;
 
-/** The plugins in force: every one read, less those switched off by name. */
-export const pluginsInForce = (all: readonly LoadedPlugin[], switchedOff: ReadonlySet<string>): LoadedPlugin[] => all.filter((plugin) => !switchedOff.has(plugin.name));
+/** What the last lines about plugins left out for what they require said, so only a change is logged. */
+let lastLeftOut = '';
 
-/** What tells two sets of plugins in force apart: each one's name and revision, in order. */
-const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}`).join('\n');
+/** The plugins in force: every one read, less those switched off by name and those whose requirements are not in force (requires.ts), each required one first; why one is left out goes to the log. */
+export function pluginsInForce(all: readonly LoadedPlugin[], switchedOff: ReadonlySet<string>): LoadedPlugin[] {
+  const { inForce, leftOut } = byRequirements(all, switchedOff);
+  const lines = leftOut.map(({ name, why }) => `${name} is not in force: ${why}`);
+  if (lines.join('\n') !== lastLeftOut) for (const line of lines) log('warn', 'plugin', line);
+  lastLeftOut = lines.join('\n');
+  return inForce;
+}
+
+/** What tells two sets of plugins in force apart: each one's name and revision, in order, and the kinds each adds to, which a required plugin's change can change. */
+const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${JSON.stringify(plugin.added)}`).join('\n');
 
 /** What the plugins in force are put to work with, given by main's start-up, which alone may give a process its kinds of link. */
 interface Start {

@@ -7,10 +7,10 @@ import { runsClosed, startRun, type RunEnd, type RunSpec } from '../runs/runs';
 import { setRecordFilters } from '../sessions/plugin-records';
 import { readControl } from '../../shared/helpers/control-file';
 import { PANEL_CONTROL_VARIABLE } from '../../shared/panels';
-import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, type LinksPart, type PluginManifest } from '../../shared/plugins/contract';
+import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, type KindManifest, type KnownLink, type LinksPart, type PluginManifest } from '../../shared/plugins/contract';
 import { PLUGIN_INTERVAL } from '../../shared/plugins/manifest';
 import type { PluginLinks } from '../../shared/plugins/stored-link';
-import { afterRun, deliveryFor, type Delivery, type LinksFile, type ListedRecords } from './delivery';
+import { afterRun, deliveryFor, emptyLinks, type Delivery, type LinksFile, type ListedRecords } from './delivery';
 import { readLinks, writeLinks } from './links-store';
 import { checkLinksOutput } from './output';
 
@@ -26,7 +26,14 @@ export interface LoadedPlugin {
   dir: string;
   manifest: PluginManifest & { links: LinksPart };
   revision: string;
+  /** The kinds its `adds` names, as the plugins it requires declare them; empty until it is put in force (requires.ts). */
+  added: KindManifest[];
 }
+
+/** A plugin with a script to run: one that only declares kinds has none, and is told of without ever running. */
+export type RunnablePlugin = LoadedPlugin & { manifest: { links: { run: string } } };
+
+const runs = (plugin: LoadedPlugin): plugin is RunnablePlugin => plugin.manifest.links.run !== null;
 
 /** At most this many plugin runs at once, whatever triggers them. */
 const MAX_AT_ONCE = 2;
@@ -41,7 +48,7 @@ const ARG0 = 'claude-ui-plugin';
 const APART = 'exec 1>&3 2>&4 3>&- 4>&-; exec "$1"';
 
 interface PluginState {
-  plugin: LoadedPlugin;
+  plugin: RunnablePlugin;
   stored: Promise<LinksFile>;
   running: boolean;
   queued: boolean;
@@ -64,13 +71,18 @@ let told: string | null = null;
 
 const readsRecords = (plugin: LoadedPlugin): boolean => plugin.manifest.links.records.length > 0;
 
-/** The plugins there are, from now on; each runs once now, or once the first listing is in when none is yet, since before it no session is known. */
+/** The plugins in force, in their order, those that only declare kinds included. */
+let given: readonly LoadedPlugin[] = [];
+
+/** The plugins there are, from now on; each with a script runs once now, or once the first listing is in when none is yet, since before it no session is known. */
 export function startPlugins(plugins: readonly LoadedPlugin[]): void {
   for (const state of states.values()) if (state.timer) clearTimeout(state.timer);
   states.clear();
   waiting.length = 0;
-  setRecordFilters(new Map(plugins.filter(readsRecords).map((plugin) => [plugin.name, plugin.manifest.links.records])));
-  for (const plugin of plugins) {
+  given = plugins;
+  const runnable = plugins.filter(runs);
+  setRecordFilters(new Map(runnable.filter(readsRecords).map((plugin) => [plugin.name, plugin.manifest.links.records])));
+  for (const plugin of runnable) {
     const state: PluginState = { plugin, stored: readLinks(plugin.name), running: false, queued: false, forced: false, timer: null };
     states.set(plugin.name, state);
     want(state, true);
@@ -78,11 +90,10 @@ export function startPlugins(plugins: readonly LoadedPlugin[]): void {
   void tell();
 }
 
-/** Every plugin's kinds and its last good links, in the order the plugins were given. */
+/** Every plugin's kinds and its last good links, in the order the plugins were given; one that only declares kinds has none. */
 export async function pluginLinksNow(): Promise<PluginLinks[]> {
-  const all = [...states.values()];
-  const stored = await Promise.all(all.map((state) => state.stored));
-  return all.map(({ plugin }, at) => ({ plugin: plugin.name, kinds: plugin.manifest.links.kinds, sessions: stored[at]!.sessions, known: stored[at]!.known, problem: stored[at]!.problem }));
+  const stored = await Promise.all(given.map((plugin) => states.get(plugin.name)?.stored ?? Promise.resolve(emptyLinks())));
+  return given.map((plugin, at) => ({ plugin: plugin.name, kinds: plugin.manifest.links.kinds, sessions: stored[at]!.sessions, known: stored[at]!.known, problem: stored[at]!.problem }));
 }
 
 /** Hear the plugins' links whole whenever they change: once each plugin's stored links are read, and after a run that changed them. */
@@ -170,12 +181,13 @@ async function runOnce(state: PluginState, forced: boolean): Promise<void> {
   for (const note of control.notes) log('info', 'plugin', `${plugin.name}: ${note}`);
   schedule(state, control.next);
   if (!wentWell(end, truncated)) return;
-  const checked = checkLinksOutput(output, plugin.manifest.links.kinds);
+  const checked = checkLinksOutput(output, [...plugin.manifest.links.kinds, ...plugin.added]);
   if ('refused' in checked) {
     log('warn', 'plugin', `${plugin.name} printed links this build cannot keep, so it keeps its last: ${checked.refused}`);
     return;
   }
-  const { next, unknown } = afterRun(stored, delivery, checked, plugin.revision, readsRecords(plugin), records);
+  const known = await withoutOthersKeys(plugin, checked.known);
+  const { next, unknown } = afterRun(stored, delivery, { ...checked, known }, plugin.revision, readsRecords(plugin), records);
   if (unknown.length > 0) log('info', 'plugin', `${plugin.name} printed links for ${unknown.length} session(s) the app does not list; they are left out`);
   state.stored = writeLinks(plugin.name, next).then(
     () => next,
@@ -186,6 +198,30 @@ async function runOnce(state: PluginState, forced: boolean): Promise<void> {
   );
   await state.stored;
   await tell();
+}
+
+/**
+ * What `plugin` printed is known of its links, less the keys of a kind another plugin in force already knows: two plugins adding links to one kind each tell of their own links, and the first to know a key keeps it.
+ * A key left out is noted in the log, as it can only be a plugin's mistake.
+ */
+async function withoutOthersKeys(plugin: LoadedPlugin, known: Record<string, Record<string, KnownLink | null>>): Promise<Record<string, Record<string, KnownLink | null>>> {
+  const others = await Promise.all([...states.values()].filter((state) => state.plugin.name !== plugin.name).map((state) => state.stored));
+  const taken = (kind: string, key: string): boolean => others.some((stored) => stored.known[kind]?.[key] !== undefined);
+  const dropped: string[] = [];
+  const kept = Object.fromEntries(
+    Object.entries(known).map(([kind, byKey]) => [
+      kind,
+      Object.fromEntries(
+        Object.entries(byKey).filter(([key]) => {
+          if (!taken(kind, key)) return true;
+          dropped.push(`${kind} ${key}`);
+          return false;
+        }),
+      ),
+    ]),
+  );
+  if (dropped.length > 0) log('warn', 'plugin', `${plugin.name} printed what is known of links another plugin tells of already, which is left out: ${dropped.join(', ')}`);
+  return kept;
 }
 
 /**
@@ -205,7 +241,7 @@ function schedule(state: PluginState, next: number | 'off' | null): void {
 }
 
 /** The run for a plugin's script: a JavaScript file on the app's own Node, so no Node need be installed; anything else through the login shell, as a panel type's script. */
-export function pluginSpec(plugin: LoadedPlugin, records: string): RunSpec {
+export function pluginSpec(plugin: RunnablePlugin, records: string): RunSpec {
   const script = path.join(plugin.dir, plugin.manifest.links.run);
   const data = path.join(pluginDataDir, plugin.name);
   const env = inheritedEnv();
@@ -243,7 +279,7 @@ export function pluginSpec(plugin: LoadedPlugin, records: string): RunSpec {
 }
 
 /** Run a plugin's script once, handed `delivery`, and collect what it printed on stdout. */
-function spawnPlugin(plugin: LoadedPlugin, delivery: Delivery): Promise<{ end: RunEnd<never>; output: string; truncated: boolean }> {
+function spawnPlugin(plugin: RunnablePlugin, delivery: Delivery): Promise<{ end: RunEnd<never>; output: string; truncated: boolean }> {
   return new Promise((resolve) => {
     try {
       mkdirSync(path.join(pluginDataDir, plugin.name), { recursive: true });

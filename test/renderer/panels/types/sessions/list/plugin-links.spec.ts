@@ -106,6 +106,15 @@ test("a plugin's declared field finds the sessions by what it knows of their lin
   await expect(row(page, two.title)).toHaveCount(0);
 });
 
+test("a plugin's links of a kind another plugin declares show under that kind's mark, with what it knows of them", async ({ app, page }) => {
+  const tracker = pluginReport('tracker', [], { [two.id]: [item('remote', 'From the tracker')] }, { known: { todo: { remote: { label: 'From the tracker, known' } } } });
+  await app.boot({ ...fixture, pluginLinks: [...plugins(), tracker] });
+  const mark = row(page, two.title).locator('.todo-badge');
+  await expect(mark).toHaveText('3');
+  await mark.click();
+  await expect(page.locator(menuLabels)).toHaveText(['Review the plugin contract', 'Ship phase 1', 'From the tracker, known']);
+});
+
 test('what a plugin knows of a link names it in its list, over what the session’s link says', async ({ app, page }) => {
   await app.boot({ ...fixture, pluginLinks: knowing('open') });
   await row(page, two.title).locator('.todo-badge').click();
