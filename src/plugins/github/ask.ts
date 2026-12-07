@@ -36,7 +36,7 @@ export interface GhRun {
  * Run `gh api graphql` with `args`: `CLAUDE_UI_GH` where it is set, as a test sets a stand-in, else `gh` on the path the app runs it with.
  * One still going after `GH_TIMEOUT_MS` is stopped, and says so.
  */
-function runGh(args: string[]): Promise<GhRun> {
+export function runGh(args: string[]): Promise<GhRun> {
   return new Promise((resolve) => {
     const child = spawn(process.env.CLAUDE_UI_GH ?? 'gh', ['api', 'graphql', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';

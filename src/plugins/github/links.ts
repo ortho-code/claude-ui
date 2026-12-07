@@ -1,10 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, PLUGIN_VERSION, type KnownLink, type LinksOutput, type RecordsFile } from '../../shared/plugins/contract';
-import { askGithub } from './ask';
+import { askGithub, runGh } from './ask';
+import { FIND_FOR_MS, findKey, findPrs, NOT_A_PR, type Asked } from './find';
 import { approvalsOf, knownOf, nextRun } from './known';
-import { keyOf, type Pr } from './prs';
-import { readSeen, sessionsNow, writeSeen } from './seen';
-import { linksOf, prsOf } from './session-links';
+import { keyOf, prFromUrl, type Pr } from './prs';
+import { readFound, readSeen, sessionsNow, writeFound, writeSeen } from './seen';
+import { linksOf, sessionOf, withPrs, type SessionRead } from './session-links';
 import type { Status } from './status';
 
 /** Read a variable the app sets for every run, and stop where it is not set: the script is run by the app. */
@@ -17,21 +18,54 @@ function given(name: string): string {
 /** The minutes `next` writes for a wait in ms. */
 const written = (next: number | 'off'): string => (next === 'off' ? 'off' : `${next / 60_000}m`);
 
+/** A session's PRs: those finding linked to it first, then its own, each once. */
+function prsWithFound(read: SessionRead, linked: readonly string[]): Pr[] {
+  const found = linked.flatMap((url) => {
+    const pr = prFromUrl(url);
+    return pr === null ? [] : [pr];
+  });
+  return withPrs(found, read.prs);
+}
+
 async function main(): Promise<void> {
   const handed = JSON.parse(readFileSync(given(PLUGIN_RECORDS_VARIABLE), 'utf8')) as RecordsFile;
   const data = given(PLUGIN_DATA_VARIABLE);
-  const handedPrs = new Map(Object.entries(handed.sessions).map(([session, records]) => [session, prsOf(records, handed.held[session] ?? [])]));
-  const all = new Map<string, Pr>();
-  for (const prs of sessionsNow(data, handedPrs, handed.full).values()) for (const pr of prs) if (!all.has(keyOf(pr))) all.set(keyOf(pr), pr);
+  const handedRead = new Map(Object.entries(handed.sessions).map(([session, records]) => [session, sessionOf(records, handed.held[session] ?? [])]));
+  const sessions = sessionsNow(data, handedRead, handed.full);
   // On unless the person switched it off, as its default says.
   const ask = process.env.CLAUDE_UI_OPTION_ASK !== 'false';
-  let statuses: ReadonlyMap<string, Status> = new Map();
+  const found = readFound(data);
+  const toPrint = new Set(handedRead.keys());
   let problem: string | null = null;
+  let stillToFind = false;
+  if (ask) {
+    const now = Date.now();
+    const asked: Asked[] = [...sessions].flatMap(([session, read]) => read.toFind.map((find) => ({ session, find }))).filter((each) => now - Date.parse(each.find.at) < FIND_FOR_MS && !found.settled.has(findKey(each)));
+    const finds = await findPrs(asked, runGh);
+    problem = finds.problem;
+    for (const each of asked) {
+      const url = finds.settled.get(findKey(each));
+      if (url === undefined) {
+        stillToFind = true;
+        continue;
+      }
+      found.settled.set(findKey(each), url);
+      if (url === NOT_A_PR) continue;
+      const linked = found.linked.get(each.session) ?? [];
+      if (!linked.includes(url)) found.linked.set(each.session, [...linked, url]);
+      // Printed again, whether it was handed or not.
+      toPrint.add(each.session);
+    }
+  }
+  const prsBySession = new Map([...sessions].map(([session, read]) => [session, prsWithFound(read, found.linked.get(session) ?? [])]));
+  const all = new Map<string, Pr>();
+  for (const prs of prsBySession.values()) for (const pr of prs) if (!all.has(keyOf(pr))) all.set(keyOf(pr), pr);
+  let statuses: ReadonlyMap<string, Status> = new Map();
   const known: Record<string, KnownLink | null> = {};
   if (ask) {
     const answer = await askGithub([...all.values()], readSeen(data));
     statuses = answer.statuses;
-    problem = answer.problem;
+    problem ??= answer.problem;
     writeSeen(data, statuses, new Set(all.keys()));
     const approvals = approvalsOf(process.env.CLAUDE_UI_OPTION_APPROVALS);
     for (const [key, pr] of all) {
@@ -39,14 +73,19 @@ async function main(): Promise<void> {
       known[key] = status === undefined ? null : knownOf(pr, status, approvals);
     }
   }
-  writeFileSync(given('CLAUDE_UI_CONTROL'), `next=${written(ask ? nextRun([...all.keys()], statuses, problem) : 'off')}\n`);
+  const next = ask ? nextRun([...all.keys()], statuses, problem) : 'off';
+  // What is still to find is looked for again in five minutes at the latest.
+  const later = stillToFind && (next === 'off' || next > 5 * 60_000) ? 5 * 60_000 : next;
+  writeFileSync(given('CLAUDE_UI_CONTROL'), `next=${written(later)}\n`);
   const output: LinksOutput = {
     version: PLUGIN_VERSION,
-    sessions: Object.fromEntries([...handedPrs].map(([session, prs]) => [session, linksOf(prs, statuses)])),
+    sessions: Object.fromEntries([...toPrint].map((session) => [session, linksOf(prsBySession.get(session) ?? [], statuses)])),
     known: { pr: known },
     problem,
   };
   process.stdout.write(JSON.stringify(output));
+  // Kept only once the output is written: a run that fails before then finds the same again, and prints it.
+  writeFound(data, found, new Set(sessions.keys()));
 }
 
 void main();

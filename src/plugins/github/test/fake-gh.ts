@@ -6,13 +6,13 @@ import type { GhRun } from '../ask';
 /** The fields a state request asks, which a stand-in answers alone where the request is not for every field. */
 const STATE_ASKED = ['state', 'viewerDidAuthor', 'viewerLatestReview', 'viewerLatestReviewRequest', 'title', 'author', 'createdAt', 'mergedAt', 'closedAt'];
 
-/** What one request asked: every field or the state alone, and the PRs, as `owner/repo#n`. */
+/** What one request asked: every field or the state alone, and the PRs, as `owner/repo#n`, or the branches looked for, as `owner/repo@branch`. */
 export interface Asked {
   full: boolean;
   refs: string[];
 }
 
-/** GitHub's answer to `args` from `nodes` by `owner/repo#n`, as GraphQL gives it, and what was asked. */
+/** GitHub's answer to `args` from `nodes`, as GraphQL gives it, and what was asked: a PR by `owner/repo#n`, which asked whether it is an issue or a PR answers as a PR unless it says `__typename: 'Issue'`, and the PRs made from a branch, newest first, by `owner/repo@branch`. */
 function answer(args: readonly string[], nodes: Readonly<Record<string, unknown>>): { data: Record<string, Record<string, unknown>>; asked: Asked } {
   const query = args[1].slice('query='.length);
   const variables = new Map<string, string>();
@@ -29,12 +29,24 @@ function answer(args: readonly string[], nodes: Readonly<Record<string, unknown>
     const repository = `${variables.get(`o${index}`)}/${variables.get(`n${index}`)}`;
     const repo: Record<string, unknown> = {};
     data[`r${index}`] = repo;
+    if (blocks[at + 1].startsWith(`owner:$o${index},name:$n${index}){pullRequests(headRefName:`)) {
+      const ref = `${repository}@${variables.get(`h${index}`)}`;
+      refs.push(ref);
+      repo.pullRequests = { nodes: nodes[ref] ?? [] };
+      continue;
+    }
     for (const [, number] of blocks[at + 1].matchAll(/p(\d+):pullRequest/g)) {
       const ref = `${repository}#${number}`;
       refs.push(ref);
       const node = nodes[ref] as Record<string, unknown> | undefined;
       repo[`p${number}`] = node === undefined ? null : full ? node : Object.fromEntries(STATE_ASKED.filter((field) => field in node).map((field) => [field, node[field]]));
     }
+  }
+  for (const [, index] of query.matchAll(/m(\d+):repository\(/g)) {
+    const ref = `${variables.get(`o${index}`)}/${variables.get(`n${index}`)}#${variables.get(`i${index}`)}`;
+    refs.push(ref);
+    const node = nodes[ref] as Record<string, unknown> | undefined;
+    data[`m${index}`] = { issueOrPullRequest: node === undefined ? null : { __typename: 'PullRequest', url: `https://github.com/${ref.replace('#', '/pull/')}`, ...node } };
   }
   return { data, asked: { full, refs } };
 }

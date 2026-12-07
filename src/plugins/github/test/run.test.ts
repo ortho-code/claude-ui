@@ -72,6 +72,47 @@ describe('the github plugin asking GitHub', () => {
     expect(again.asks().flatMap((asked) => asked.refs)).toEqual(['acme/app#7']);
   });
 
+  it('names the PR a session created once GitHub has it, and looks again in five minutes until then', () => {
+    const at = new Date().toISOString();
+    const created: HandedRecord = { kind: 'tool', tool: 'Bash', id: 't1', at, input: { command: 'gh pr create --web --repo acme/app --head me:fix' } };
+    const data = mkdtempSync(path.join(tmpdir(), 'github-data-'));
+    const first = runPlugin(github, DIR, { sessions: { s1: [created] }, requires: [pullRequests], data, env: fakeGhProgram({}).env });
+    if ('refused' in first) throw new Error(first.refused);
+    expect(first.links).toEqual({ s1: [] });
+    expect(first.next).toBe(5 * 60_000);
+    const made = [{ url: 'https://github.com/acme/app/pull/9', createdAt: at, headRepositoryOwner: { login: 'me' } }];
+    const gh = fakeGhProgram({ 'acme/app@fix': made, 'acme/app#9': MERGED });
+    const again = runPlugin(github, DIR, { sessions: { s1: [created] }, requires: [pullRequests], data, env: gh.env });
+    if ('refused' in again) throw new Error(again.refused);
+    expect(again.links.s1.map((link) => link.label)).toEqual(['#9 · Old fix']);
+    expect(again.next).toBe('off');
+  });
+
+  it('keeps the PR a session created once found, when the session runs the same create again later', () => {
+    const create = (id: string, at: string): HandedRecord => ({ kind: 'tool', tool: 'Bash', id, at, input: { command: 'gh pr create --web --repo acme/app --head me:fix' } });
+    const firstAt = new Date(Date.now() - 10 * 60_000).toISOString();
+    const first = create('t1', firstAt);
+    const retried = create('t2', new Date(Date.now() - 2 * 60_000).toISOString());
+    const made = [{ url: 'https://github.com/acme/app/pull/9', createdAt: firstAt, headRepositoryOwner: { login: 'me' } }];
+    const data = mkdtempSync(path.join(tmpdir(), 'github-data-'));
+    const nodes = { 'acme/app@fix': made, 'acme/app#9': MERGED };
+    runPlugin(github, DIR, { sessions: { s1: [first] }, requires: [pullRequests], data, env: fakeGhProgram(nodes).env });
+    const again = runPlugin(github, DIR, { sessions: { s1: [first, retried] }, requires: [pullRequests], data, env: fakeGhProgram(nodes).env });
+    if ('refused' in again) throw new Error(again.refused);
+    expect(again.links.s1.map((link) => link.label)).toEqual(['#9 · Old fix']);
+  });
+
+  it('does not look again for what GitHub said is no PR, as its data folder keeps', () => {
+    const commented: HandedRecord = { kind: 'tool', tool: 'Bash', id: 't1', at: new Date().toISOString(), input: { command: 'gh issue comment 3 --repo acme/app --body hi' } };
+    const data = mkdtempSync(path.join(tmpdir(), 'github-data-'));
+    const issue = fakeGhProgram({ 'acme/app#3': { __typename: 'Issue' } });
+    runPlugin(github, DIR, { sessions: { s1: [commented] }, requires: [pullRequests], data, env: issue.env });
+    expect(issue.asks()).toHaveLength(1);
+    const again = fakeGhProgram({ 'acme/app#3': { __typename: 'Issue' } });
+    runPlugin(github, DIR, { sessions: { s1: [commented] }, requires: [pullRequests], data, env: again.env });
+    expect(again.asks()).toEqual([]);
+  });
+
   it('asks nothing and says nothing of its PRs when asking is switched off, and runs again only when its records change', () => {
     const { result, asks } = run({ 'acme/app#7': CONFLICTED }, { ask: false });
     expect(asks()).toEqual([]);
