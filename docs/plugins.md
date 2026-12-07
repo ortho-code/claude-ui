@@ -343,20 +343,22 @@ A name no plugin has, to switch off or to give options to, is noted in the log.
 
 ## Options
 
-A plugin declares settings of its own in `options`, each as a [panel type's option](panel-types.md#an-option) is declared, by `name` and `kind`, of the same kinds: `text`, `list`, `on-off` and `number`.
+A plugin declares settings of its own in `options`, each as a [panel type's option](panel-types.md#an-option) is declared, by `name` and `kind`, of the same kinds: `text`, `list`, `on-off` and `number`, with a `default` where it has one, which an `on-off` always has, and the `words` Settings calls it by.
 
 <!-- checked: plugin.json -->
 ```json
-{ "version": 1, "title": "Tracker", "requires": ["tickets"], "options": [{ "name": "ask", "kind": "on-off" }, { "name": "days", "kind": "number" }], "links": { "adds": ["ticket"], "run": "links.mjs" } }
+{ "version": 1, "title": "Tracker", "requires": ["tickets"], "options": [{ "name": "ask", "kind": "on-off", "default": true, "words": "Ask the tracker about each ticket" }, { "name": "days", "kind": "number" }], "links": { "adds": ["ticket"], "run": "links.mjs" } }
 ```
 
-`plugins` in `settings.json` gives them by the plugin's name, set there by hand:
+`plugins` in `settings.json` gives them by the plugin's name:
 
 ```json
 { "plugins": { "tracker": { "options": { "ask": false, "days": 7 } } } }
 ```
 
-Its script gets each option given as `CLAUDE_UI_OPTION_<NAME>`, here `CLAUDE_UI_OPTION_ASK=false` and `CLAUDE_UI_OPTION_DAYS=7`; an option left out is not given, and the script decides what that means.
+Its script gets each option as `CLAUDE_UI_OPTION_<NAME>`, here `CLAUDE_UI_OPTION_ASK=false` and `CLAUDE_UI_OPTION_DAYS=7`; an option not given is handed at its default, and one without a default is not handed, the script deciding what that means.
+Settings › Plugins lists each plugin in force that declares an `on-off` option, by its title, with a switch for each, showing its default until the settings give it; a switch put back at its default takes the option out of `settings.json`, and the other kinds are set there by hand.
+While `plugins` has a mistake in its shape, the switches cannot be changed, since a save would write the setting whole.
 For a plugin in force, an option it does not declare, or a value its kind cannot be, is left out on its own, the others given, and the log names it; `options` that is not an object is a mistake in the shape of `plugins`, which then is not used at all, and Settings names it in its Plugins section.
 A change to the options runs the plugin again, handed every session, as a change to its script does.
 

@@ -12,6 +12,7 @@ import { panelOf, SECTIONS, settingsDialog, showField, showLastSection, showOnly
 import { lines, SettingField } from './field';
 import { renderNeedsYouList, renderStrengthList, renderViewsList } from './lists';
 import { renderFolderRows } from './folders';
+import { pluginOptionListeners, pluginsChange, renderPluginOptions, resetPluginOptions } from './plugin-options';
 import './settings.css';
 
 const settingsOverlay = document.getElementById('settings-overlay')!;
@@ -221,7 +222,11 @@ function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunc
 let resets: SettingsChange = {};
 
 /** What a save sends: every field's value as it stands, and what Reset put in place of the settings that have none. */
-const pendingChange = (): SettingsChange => ({ ...currentChange(), ...resets });
+function pendingChange(): SettingsChange {
+  // The switches changed after a Reset of `plugins` go over what it put in place.
+  const plugins = pluginsChange(store.get().settings!, resets.plugins);
+  return { ...currentChange(), ...resets, ...(plugins === null ? {} : { plugins }) };
+}
 
 /**
  * Save only while a save would write something, a mark on each setting it would write and on each section holding one, and each setting's Default line saying whether its Reset is pending.
@@ -256,6 +261,10 @@ function resetRow(row: ChangedSetting, view: SettingsView): void {
   // One id emptied rather than taken out, so the save edits that entry alone and keeps the comments around it (`fileEdits`).
   else if (row.id !== null) resets = { ...resets, [row.key]: { ...((resets[row.key] ?? view[row.key].value) as Record<string, object>), [row.id]: {} } };
   else resets = { ...resets, [row.key]: row.fallback };
+  if (row.key === 'plugins') {
+    resetPluginOptions();
+    renderPluginOptions(view, resets.plugins);
+  }
   showPending(view);
 }
 
@@ -296,6 +305,7 @@ function renderDefaults(view: SettingsView, change: SettingsChange): void {
 /** Fill the dialog from the settings as they stand: each setting's field, what is wrong with those set only by hand, a mark on each section holding such a mistake, and under the title what is wrong with the file as a whole. */
 function render(view: SettingsView): void {
   for (const field of fields) field.render(view);
+  renderPluginOptions(view, resets.plugins);
   const hasMistake = (key: SettingKey): boolean => view[key].problem !== null || (isByIdKey(key) && view.idProblems[key].length > 0);
   for (const { id, keys } of SECTIONS) tabOf(id).classList.toggle('has-mistake', keys.some(hasMistake));
   // Each under its own group, so Only what differs, which shows a group by its setting, never hides one setting's mistake behind the other's.
@@ -333,6 +343,7 @@ function render(view: SettingsView): void {
  */
 export async function openSettings(): Promise<void> {
   for (const field of fields) field.reset();
+  resetPluginOptions();
   resets = {};
   // Kept as any read of main's is, so a change main tells of that was read before it cannot draw older settings over it.
   keepSettings(await window.claudeUi.getSettings());
@@ -398,8 +409,8 @@ export async function openSettings(): Promise<void> {
         if (event.key === 'Enter') void submit();
       }),
       // A change is the fix for an error, so clear it as soon as one is made rather than leaving a stale complaint under the field.
-      ...fields.flatMap((field) =>
-        field.listeners(() => {
+      ...[...fields.map((field) => field.listeners.bind(field)), pluginOptionListeners].flatMap((listeners) =>
+        listeners(() => {
           settingsFlagsError.hidden = true;
           settingsSaveError.hidden = true;
           showPending(store.get().settings!);

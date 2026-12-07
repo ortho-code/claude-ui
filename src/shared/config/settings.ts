@@ -6,7 +6,7 @@ import { NO_NEEDS_YOU_TYPES, type NeedsYouChange, type NeedsYouRegistry } from '
 import { withChangesChecked } from '../status/type-queries';
 import { changedViewFields, viewsWithChanges, withYourViews, type ViewChange, type ViewDef, type ViewFile } from '../views/view';
 import { approvalsProblem } from '../sessions/prs';
-import { pluginsProblem, type PluginChanges } from '../plugins/settings';
+import { pluginsProblem, type PluginChanges, type PluginInSettings } from '../plugins/settings';
 import { presetsProblem } from '../status/set-aside';
 import { timeOfDay } from '../helpers/time';
 import type { ReadStatus } from '../panels';
@@ -116,6 +116,8 @@ export type SettingsView = SettingViews & {
   idChanges: Record<ByIdKey, Record<string, string[]>>;
   /** For each setting changed by id, what is wrong with each entry of it that is not used, named by its id; the setting itself is in force, its other entries used. */
   idProblems: Record<ByIdKey, string[]>;
+  /** The plugins in force, with the options each declares, which Settings › Plugins draws; none for a view made without them. */
+  pluginsInForce: PluginInSettings[];
 };
 
 /** A save from Settings: the value of each setting it asks for. */
@@ -238,6 +240,7 @@ export function settingsView(
   bundled: NeedsYouRegistry | null = null,
   bundledViews: readonly ViewDef[] | null = null,
   yours: { files: readonly ViewFile[]; unread: readonly string[] } | null = null,
+  plugins: readonly PluginInSettings[] = [],
 ): SettingsView {
   const notes: string[] = [];
   const problems = new Map<SettingKey, string>();
@@ -295,6 +298,7 @@ export function settingsView(
     yourViews: { ids: withYours?.ids ?? [], problems: withYours?.problems ?? [] },
     idChanges,
     idProblems,
+    pluginsInForce: [...plugins],
   };
 }
 

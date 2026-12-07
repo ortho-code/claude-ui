@@ -81,7 +81,7 @@ describe('the plugins in force', () => {
 
   it('hands each plugin the options the settings give it as text, leaving out and logging one with a mistake on its own, and runs it again when they change', async () => {
     plugin('todo', '', [
-      { name: 'ask', kind: 'on-off' },
+      { name: 'ask', kind: 'on-off', default: true },
       { name: 'days', kind: 'number' },
     ]);
     logged.length = 0;

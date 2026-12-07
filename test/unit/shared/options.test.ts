@@ -24,8 +24,38 @@ describe('an on-off and a number', () => {
   });
 
   it('are declared by their kind, as a text and a list are', () => {
-    const how = { list: 'options', one: 'option', kinds: DECLARABLE, kindsFor: 'a manifest can declare', taken: () => null };
-    expect(checkDeclarations([{ name: 'ask', kind: 'on-off' }, { name: 'days', kind: 'number' }], how).declared).toEqual([ask, days]);
+    expect(checkDeclarations([{ name: 'ask', kind: 'on-off', default: false }, { name: 'days', kind: 'number' }], how).declared).toEqual([{ ...ask, default: false }, days]);
+  });
+});
+
+const how = { list: 'options', one: 'option', kinds: DECLARABLE, kindsFor: 'a manifest can declare', taken: () => null };
+
+describe('a default', () => {
+  it('is handed in place of an option not given, and an option given is handed as given', () => {
+    const declared = [
+      { ...ask, default: true },
+      { ...days, default: 3 },
+      { name: 'label', kind: 'text' as const },
+    ];
+    expect(optionValues(declared, {})).toEqual({ ask: 'true', days: '3' });
+    expect(optionValues(declared, { ask: false, label: 'bug' })).toEqual({ ask: 'false', days: '3', label: 'bug' });
+  });
+
+  it.each([
+    [[{ name: 'ask', kind: 'on-off' }], 'option ask: an on-off needs a default, true or false.'],
+    [[{ name: 'ask', kind: 'on-off', default: 'yes' }], 'option ask: default is not true or false.'],
+    [[{ name: 'days', kind: 'number', default: '7' }], 'option days: default is not a number.'],
+    [[{ name: 'label', kind: 'text', default: '' }], 'option label: default is empty.'],
+    [[{ name: 'ask', kind: 'on-off', default: true, words: '' }], 'option ask: words is not text.'],
+    [[{ name: 'actions', kind: 'list', fields: [{ name: 'button', kind: 'text', default: 'Go' }] }], 'option actions: field button: a field has no default; an item that leaves it out leaves it to the script.'],
+  ])('refuses %j: %s', (declared, problem) => {
+    expect(checkDeclarations(declared, how).problems).toEqual([problem]);
+  });
+
+  it('is optional for every kind but an on-off, and words name the option where given', () => {
+    const checked = checkDeclarations([{ name: 'days', kind: 'number' }, { name: 'ask', kind: 'on-off', default: true, words: 'Ask about each ticket' }], how);
+    expect(checked.problems).toEqual([]);
+    expect(checked.declared[1]).toEqual({ name: 'ask', kind: 'on-off', default: true, words: 'Ask about each ticket' });
   });
 
   it('name the owner of an option not declared as it is called', () => {

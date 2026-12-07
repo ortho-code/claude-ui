@@ -1,14 +1,63 @@
+import type { Locator, Page } from '@playwright/test';
 import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { openSettings } from '../support/settings';
 
-// Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, and says what is wrong with it.
+// Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, and draws a switch for each on-off option of a plugin in force.
+
+const onDisk = (page: Page): Promise<unknown> => page.evaluate(() => window.__claudeUiFixture.settings.json);
 
 test('a mistake in plugins shows under its group and marks the Plugins section', async ({ app, page }) => {
   await app.boot({ settings: settingsFileWith('settings.json', { plugins: { artifacts: { enabled: 'no' } } }) });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
   await expect(dialog.locator('#settings-plugins-problems')).toHaveText('What plugins in settings.json changes is not used, so every plugin is in force: artifacts.enabled is not true or false.');
+});
+
+const tracker = { name: 'tracker', title: 'Tracker', options: [{ name: 'ask', kind: 'on-off' as const, default: true, words: 'Ask the tracker about each ticket' }, { name: 'days', kind: 'number' as const }] };
+const switchOf = (page: Page): Locator => page.getByRole('switch', { name: 'Ask the tracker about each ticket' });
+
+test('a plugin in force shows by its title with a switch for each on-off option, at its default until the settings give it', async ({ app, page }) => {
+  await app.boot({ pluginsInForce: [tracker] });
+  const dialog = await openSettings(page, 'Plugins');
+  await expect(dialog.locator('.settings-plugin .dialog-label')).toHaveText(['Tracker']);
+  await expect(dialog.locator('.settings-plugin [role="switch"]')).toHaveCount(1);
+  await expect(switchOf(page)).toBeChecked();
+});
+
+test("a switch turned off saves the option, and turned back to its default takes it out again, the plugin's other settings kept", async ({ app, page }) => {
+  await app.boot({ pluginsInForce: [tracker], settings: settingsFileWith('settings.json', { plugins: { tracker: { options: { days: 7 } } } }) });
+  let dialog = await openSettings(page, 'Plugins');
+  await switchOf(page).uncheck();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => onDisk(page)).toEqual({ plugins: { tracker: { options: { days: 7, ask: false } } } });
+
+  dialog = await openSettings(page, 'Plugins');
+  await expect(switchOf(page)).not.toBeChecked();
+  await switchOf(page).check();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => onDisk(page)).toEqual({ plugins: { tracker: { options: { days: 7 } } } });
+});
+
+test('a switch cannot be changed while plugins has a mistake in its shape, since a save would write every entry of it', async ({ app, page }) => {
+  await app.boot({ pluginsInForce: [tracker], settings: settingsFileWith('settings.json', { plugins: { artifacts: { enabled: false }, tracker: { enabled: 'no' } } }) });
+  await openSettings(page, 'Plugins');
+  await expect(switchOf(page)).toBeDisabled();
+});
+
+test('a Reset of plugins puts the switches back at their defaults, and a switch changed after it changes what the Reset would write', async ({ app, page }) => {
+  await app.boot({ pluginsInForce: [tracker], settings: settingsFileWith('settings.json', { plugins: { tracker: { options: { ask: false } } } }) });
+  const dialog = await openSettings(page, 'Plugins');
+  const save = dialog.getByRole('button', { name: 'Save' });
+  await expect(switchOf(page)).not.toBeChecked();
+  await dialog.locator('#settings-plugins-default').getByRole('button', { name: 'Reset' }).click();
+  await expect(switchOf(page)).toBeChecked();
+  // Off again over the Reset is the file as it stands, so nothing is left to save.
+  await switchOf(page).uncheck();
+  await expect(save).toBeDisabled();
+  await switchOf(page).check();
+  await save.click();
+  await expect.poll(() => onDisk(page)).toEqual({ plugins: {} });
 });
 
 test('plugins switched off in settings.json show no mistake', async ({ app, page }) => {

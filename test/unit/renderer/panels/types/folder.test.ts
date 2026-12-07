@@ -95,9 +95,9 @@ describe('checkManifest', () => {
   });
 
   it("notes a field's key it does not read, as it does an option's", () => {
-    const checked = checkManifest(report({ ...SOUND, options: [{ name: 'actions', kind: 'list', fields: [{ name: 'button', kind: 'text', default: 'Start' }] }] }));
+    const checked = checkManifest(report({ ...SOUND, options: [{ name: 'actions', kind: 'list', fields: [{ name: 'button', kind: 'text', hint: 'Start' }] }] }));
     expect(checked.problems).toEqual([]);
-    expect(checked.notes).toEqual([`${AT}option actions: field button: default is not a field this build reads; it is ignored.`]);
+    expect(checked.notes).toEqual([`${AT}option actions: field button: hint is not a field this build reads; it is ignored.`]);
   });
 
   it('collects every problem, not only the first', () => {
@@ -109,12 +109,12 @@ describe('checkManifest', () => {
   });
 
   it('notes what it does not stop on: an icon it does not have, and fields it does not read', () => {
-    const checked = checkManifest(report({ ...SOUND, icon: 'rocket', colour: 'red', options: [{ name: 'for', kind: 'text', default: 'me' }] }));
+    const checked = checkManifest(report({ ...SOUND, icon: 'rocket', colour: 'red', options: [{ name: 'for', kind: 'text', hint: 'me' }] }));
     expect(checked.problems).toEqual([]);
     expect(checked.manifest?.icon).toBeNull();
     expect(checked.notes).toEqual([
       expect.stringMatching(/^panel-types\/reviews\/panel\.json: icon "rocket" is not an icon this build has \(it has: .+\); the list icon is used\.$/),
-      `${AT}option for: default is not a field this build reads; it is ignored.`,
+      `${AT}option for: hint is not a field this build reads; it is ignored.`,
       `${AT}colour is not a field this build reads; it is ignored.`,
     ]);
   });

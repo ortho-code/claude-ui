@@ -326,4 +326,5 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0317](0317-what-colours-a-link-is-declared-as-rules-over-its-kinds-fields.md) | 2026-12-06 | What colours a link is declared as rules over its kind's fields | [Links](../architecture/sessions.md#links) |
 | [0318](0318-a-plugin-adds-needs-you-types-of-its-own-kinds.md) | 2026-12-06 | A plugin adds needs-you types of its own kinds | [Status cues](../architecture/status-cues.md#status-cues) |
 | [0319](0319-a-setting-changed-by-id-uses-every-entry-that-reads.md) | 2026-12-07 | A setting changed by id uses every entry that reads | [Status cues](../architecture/status-cues.md#status-cues) |
-| [0320](0320-a-plugin-declares-options-as-a-panel-type-does.md) | 2026-12-07 | A plugin declares options as a panel type does | [Links](../architecture/sessions.md#links) |
+| [0320](0320-a-plugin-declares-options-as-a-panel-type-does.md) | 2026-12-07 | A plugin declares options as a panel type does — **Partly replaced** by [0321](0321-an-option-may-declare-its-default-and-an-on-off-must.md): an option may declare its default, and an on-off must | [Links](../architecture/sessions.md#links) |
+| [0321](0321-an-option-may-declare-its-default-and-an-on-off-must.md) | 2026-12-07 | An option may declare its default, and an on-off must | [Links](../architecture/sessions.md#links) |

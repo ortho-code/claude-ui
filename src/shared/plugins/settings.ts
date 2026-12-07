@@ -1,3 +1,5 @@
+import type { OptionDecl } from '../options';
+
 /** What `plugins` in settings.json changes of a plugin, by the plugin's name: whether it is in force, and its options, by their names, checked against what it declares where it is read. */
 export interface PluginChange {
   enabled?: boolean;
@@ -5,6 +7,13 @@ export interface PluginChange {
 }
 
 export type PluginChanges = Record<string, PluginChange>;
+
+/** A plugin in force as Settings draws it: by its name and title, with the options it declares. */
+export interface PluginInSettings {
+  name: string;
+  title: string;
+  options: OptionDecl[];
+}
 
 const PLUGIN_CHANGE_FIELDS = ['enabled', 'options'];
 

@@ -170,7 +170,12 @@ void app.whenReady().then(async () => {
   // The plugins' kinds first, so the settings' first read checks the views by them.
   await pluginsRead;
   // The app's types with those of the plugins in force, read again with them, so a plugin switched on or off brings or takes its types (`followPluginChanges` below tells the settings again).
-  registerSettings(currentWindow, async () => withPluginTypes(await bundledNeedsYou, pluginsInForceNow()), () => bundledViews);
+  registerSettings(
+    currentWindow,
+    async () => withPluginTypes(await bundledNeedsYou, pluginsInForceNow()),
+    () => bundledViews,
+    () => pluginsInForceNow().map((plugin) => ({ name: plugin.name, title: plugin.manifest.title, options: plugin.manifest.options })),
+  );
   followPluginChanges(tellSettings);
   // A session exists while a tab holds it (one that has sent nothing yet has no transcript), or while its transcript is on disk: looked at, not taken from the listing's cache, which can still name a file Claude Code's retention has since removed.
   registerPanelData(currentWindow, async (ids) => {

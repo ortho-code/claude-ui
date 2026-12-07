@@ -46,6 +46,8 @@ A `list` type's script prints a list, and the app draws it.
 | `name` | Required: lowercase letters, digits and underscores, starting with a letter; the script gets it as `CLAUDE_UI_OPTION_<NAME>`. `cwd`, `interval` and `watch` are the kind's own and cannot be declared. |
 | `kind` | Required: what the value is. |
 | `fields` | For a `list`: what each item holds, each declared as an option is, by `name` and `kind`; an item is then an object of them. A `list` without `fields` holds texts. `fields` on an option that is not a `list`, or an empty `fields`, is a mistake. |
+| `default` | The value it has while not given, a value of its `kind`, which the script gets in its place; required for an `on-off`, optional for every other kind, and without it an option not given is not handed. A list's field has none. |
+| `words` | What Settings calls it beside its control, its `name` where left out; Settings draws a plugin's `on-off` options so far, and no panel type's. |
 
 An option's `kind` is one of: `text`, `list`, `on-off`, `number`.
 A field's `kind` is one of: `text`.

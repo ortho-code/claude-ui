@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-07
 - **Area:** [Links](../architecture/sessions.md#links)
+- **Partly replaced** by [0321](0321-an-option-may-declare-its-default-and-an-on-off-must.md) on 2026-12-07: an option may declare its default, and an on-off must, which the script is handed in place of an option not given.
 
 ## Decision
 

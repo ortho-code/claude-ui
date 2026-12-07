@@ -1,6 +1,7 @@
 import { defaultUi } from '../../../src/shared/config/defaults';
 import type { FolderName } from '../../../src/shared/helpers/folders';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../../src/shared/status/needs-you';
+import type { PluginInSettings } from '../../../src/shared/plugins/settings';
 import type { LayoutReport, LocalLayoutRead, NodeState, PanelData } from '../../../src/shared/panels';
 import type { Found } from '../../../src/shared/helpers/path-check';
 import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, FolderListing, SessionFileDiff, TouchedFile } from '../../../src/shared/diff/types';
@@ -36,6 +37,8 @@ export interface BridgeFixture {
   bundledViews: ViewDef[];
   /** The view files of yours in the config folder's `views/`, as main read them, each by its name; none by default. */
   yourViews: ViewFile[];
+  /** The plugins in force, with the options each declares, as main hands them to Settings; none by default. */
+  pluginsInForce: PluginInSettings[];
   /**
    * Each plugin's kinds of link and its last good links, as main tells the window of them; none by default, as no plugin is loaded.
    * A check tells of a change with `emit('onPluginLinks', …)`.
@@ -247,6 +250,7 @@ export function defaultFixture(): BridgeFixture {
     bundledNeedsYou: NO_NEEDS_YOU_TYPES,
     bundledViews: [],
     yourViews: [],
+    pluginsInForce: [],
     // Kept before, so a check with linked PRs sees no first run unless it asks for one.
     prSeen: {},
     prSeenReadFails: 0,

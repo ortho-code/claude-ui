@@ -32,6 +32,10 @@ export interface OptionDecl {
   values?: readonly string[];
   /** For a `list`: what each item holds, each declared as an option is, an item then an object of them; without, each item is a text. */
   fields?: OptionDecl[];
+  /** The value it has while not given, a value of its kind, handed to the script and shown by Settings in its place; required for an `on-off`, whose switch always shows one. */
+  default?: unknown;
+  /** What Settings calls it, beside its control; its name where left out. */
+  words?: string;
 }
 
 /** What a type declares about its options. */
@@ -127,7 +131,7 @@ export function valueProblem(option: OptionDecl, value: unknown): string | null 
 }
 
 /** The fields of an option a manifest declares, a list's field being declared as an option is: the ONE place they are named (see fields.ts), which `docs/panel-types.md` is held to by a test. */
-export const OPTION_FIELDS = ['name', 'kind', 'fields'] as const;
+export const OPTION_FIELDS = ['name', 'kind', 'fields', 'default', 'words'] as const;
 
 /** The kinds a manifest can declare an option of, a panel type's and a plugin's alike; the others are the app's own options'. */
 export const DECLARABLE = ['text', 'list', 'on-off', 'number'] as const satisfies readonly OptionDecl['kind'][];
@@ -189,16 +193,30 @@ export function checkDeclarations(raw: unknown, how: Declarations): { declared: 
         decl.fields = checked.declared;
       }
     }
+    const words = field('words');
+    if (words !== undefined) {
+      if (typeof words === 'string' && words.trim() !== '') decl.words = words;
+      else problems.push(`${how.one} ${name}: words is not text.`);
+    }
+    const fallback = field('default');
+    // An item hands a list's JSON as written, so a field's default would reach no script.
+    if (fallback !== undefined && how === FIELDS) problems.push(`${how.one} ${name}: a field has no default; an item that leaves it out leaves it to the script.`);
+    else if (fallback === undefined && decl.kind === 'on-off') problems.push(`${how.one} ${name}: an on-off needs a default, true or false.`);
+    else if (fallback !== undefined) {
+      const wrong = valueProblems({ ...decl, name: 'default' }, fallback);
+      problems.push(...wrong.map((line) => `${how.one} ${name}: ${line}`));
+      if (wrong.length === 0) decl.default = fallback;
+    }
     declared.push(decl);
   });
   return { declared, problems, notes };
 }
 
-/** The options `declared` that `options` gives, as the strings variables hold: a text as written, a list as its JSON, an on-off as `true` or `false` and a number as JavaScript writes it. */
+/** The options `declared` that `options` gives, each not given at its default where it has one, as the strings variables hold: a text as written, a list as its JSON, an on-off as `true` or `false` and a number as JavaScript writes it. */
 export function optionValues(declared: readonly OptionDecl[], options: Record<string, unknown>): Record<string, string> {
   const values: Record<string, string> = {};
-  for (const { name, kind } of declared) {
-    const value = options[name];
+  for (const { name, kind, default: fallback } of declared) {
+    const value = options[name] ?? fallback;
     if (kind === 'list' && Array.isArray(value)) values[name] = JSON.stringify(value);
     else if (kind === 'on-off' && typeof value === 'boolean') values[name] = String(value);
     else if (kind === 'number' && typeof value === 'number') values[name] = String(value);
