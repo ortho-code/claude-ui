@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
 import { onPluginLinks, pluginLinksNow, pluginsHeld, pluginsListed, windowFocused } from './plugins/runs';
 import { takenKindIds } from './plugins/manifests';
-import { followPluginChanges, pluginsInForceNow, startPluginsInForce } from './plugins/in-force';
+import { followPluginChanges, pluginsInForceNow, pluginsLeftOutNow, startPluginsInForce } from './plugins/in-force';
 import { withPluginTypes } from './plugins/needs-you';
 import { readHistory } from './sessions/transcript';
 import { readCopy } from './sessions/superseded-copies';
@@ -177,7 +177,7 @@ void app.whenReady().then(async () => {
     currentWindow,
     async () => withPluginTypes(await bundledNeedsYou, pluginsInForceNow()),
     () => bundledViews,
-    () => pluginsInForceNow().map((plugin) => ({ name: plugin.name, title: plugin.manifest.title, options: plugin.manifest.options })),
+    () => ({ inForce: pluginsInForceNow().map((plugin) => ({ name: plugin.name, title: plugin.manifest.title, options: plugin.manifest.options })), leftOut: pluginsLeftOutNow() }),
   );
   followPluginChanges(tellSettings);
   // A session exists while a tab holds it (one that has sent nothing yet has no transcript), or while its transcript is on disk: looked at, not taken from the listing's cache, which can still name a file Claude Code's retention has since removed.

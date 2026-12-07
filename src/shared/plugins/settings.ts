@@ -15,6 +15,21 @@ export interface PluginInSettings {
   options: OptionDecl[];
 }
 
+/** A plugin read and not in force, or a folder in `plugins/` not read as one, by its name or its folder, and why, in one sentence: what Settings › Plugins lists and the log says. */
+export interface PluginLeftOut {
+  name: string;
+  why: string;
+}
+
+/** What main tells Settings of the plugins: those in force, which Settings › Plugins draws, and those left out, which it lists. */
+export interface PluginsForSettings {
+  inForce: readonly PluginInSettings[];
+  leftOut: readonly PluginLeftOut[];
+}
+
+/** How a plugin left out reads, in Settings and in the log alike. */
+export const leftOutLine = ({ name, why }: PluginLeftOut): string => `${name} is not in force: ${why}`;
+
 const PLUGIN_CHANGE_FIELDS = ['enabled', 'options'];
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);

@@ -86,6 +86,14 @@ test('Only what differs shows a needsYou entry left out, though it changes nothi
   await expect(dialog.locator('#settings-needs-you-problems')).toContainText('"app.nope": nothing the app ships has the id "app.nope"');
 });
 
+test('Only what differs shows a plugin left out, though plugins is as it ships', async ({ app, page }) => {
+  await app.boot({ pluginsLeftOut: [{ name: 'acme/tracker', why: 'it requires acme/tickets, which no plugin is named' }] });
+  const dialog = await openSettings(page, 'Plugins');
+  await dialog.getByRole('switch', { name: 'Only what differs' }).check();
+  await expect(dialog.locator('#settings-plugins-problems')).toBeVisible();
+  await expect(dialog.locator('#settings-plugins-problems')).toHaveText('acme/tracker is not in force: it requires acme/tickets, which no plugin is named');
+});
+
 test('Cancel after a Reset writes nothing, and the next open offers the Reset again', async ({ app, page }) => {
   await app.boot({ settings: file({ approvals: { 'acme/app': 2 } }) });
   let dialog = await openSettings(page, 'Version control');

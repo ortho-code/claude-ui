@@ -3,6 +3,7 @@
 - **Date:** 2026-12-04
 - **Area:** [Links](../architecture/sessions.md#links)
 - **Partly replaced** by [0325](0325-a-plugin-is-named-by-its-vendor-and-its-own-name.md) on 2026-12-07: a plugin of your own is a folder in `plugins/<vendor>/`, named `<vendor>/<name>` there and everywhere, and one is no longer left out for being named as one read before it.
+- **Partly replaced** by [0326](0326-settings-lists-the-plugins-that-are-not-in-force.md) on 2026-12-07: a mistake that keeps a plugin out is listed in Settings › Plugins as well as the log.
 
 ## Decision
 

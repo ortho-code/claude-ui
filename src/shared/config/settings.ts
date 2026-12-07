@@ -6,7 +6,7 @@ import { NO_NEEDS_YOU_TYPES, type NeedsYouChange, type NeedsYouRegistry } from '
 import { withChangesChecked } from '../status/type-queries';
 import { changedViewFields, viewsWithChanges, withYourViews, type ViewChange, type ViewDef, type ViewFile } from '../views/view';
 import { approvalsProblem } from '../sessions/prs';
-import { pluginsProblem, type PluginChanges, type PluginInSettings } from '../plugins/settings';
+import { pluginsProblem, type PluginChanges, type PluginInSettings, type PluginLeftOut, type PluginsForSettings } from '../plugins/settings';
 import { presetsProblem } from '../status/set-aside';
 import { timeOfDay } from '../helpers/time';
 import type { ReadStatus } from '../panels';
@@ -118,6 +118,8 @@ export type SettingsView = SettingViews & {
   idProblems: Record<ByIdKey, string[]>;
   /** The plugins in force, with the options each declares, which Settings › Plugins draws; none for a view made without them. */
   pluginsInForce: PluginInSettings[];
+  /** The plugins left out, and the folders in `plugins/` not read as one, each with why, which Settings › Plugins lists; none for a view made without them. */
+  pluginsLeftOut: PluginLeftOut[];
 };
 
 /** A save from Settings: the value of each setting it asks for. */
@@ -173,7 +175,7 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
     const why = approvalsProblem(value);
     return why === null ? { ok: true, value: { ...(value as Record<string, number>) } } : { ok: false, why };
   },
-  // Only its shape: a name no plugin has is said in the log by the plugins' read, since which plugins there are is the folders'.
+  // Only its shape: a name no plugin has is listed with the plugins left out by the plugins' read, since which plugins there are is the folders'.
   plugins: (value) => {
     const why = pluginsProblem(value);
     return why === null ? { ok: true, value: structuredClone(value as PluginChanges) } : { ok: false, why };
@@ -240,7 +242,7 @@ export function settingsView(
   bundled: NeedsYouRegistry | null = null,
   bundledViews: readonly ViewDef[] | null = null,
   yours: { files: readonly ViewFile[]; unread: readonly string[] } | null = null,
-  plugins: readonly PluginInSettings[] = [],
+  plugins: PluginsForSettings = { inForce: [], leftOut: [] },
 ): SettingsView {
   const notes: string[] = [];
   const problems = new Map<SettingKey, string>();
@@ -298,7 +300,8 @@ export function settingsView(
     yourViews: { ids: withYours?.ids ?? [], problems: withYours?.problems ?? [] },
     idChanges,
     idProblems,
-    pluginsInForce: [...plugins],
+    pluginsInForce: [...plugins.inForce],
+    pluginsLeftOut: [...plugins.leftOut],
   };
 }
 

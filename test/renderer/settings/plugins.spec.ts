@@ -3,7 +3,7 @@ import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { openSettings } from '../support/settings';
 
-// Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, and draws a switch for each on-off option of a plugin in force.
+// Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, lists each plugin left out with why, and draws a switch for each on-off option of a plugin in force.
 
 const onDisk = (page: Page): Promise<unknown> => page.evaluate(() => window.__claudeUiFixture.settings.json);
 
@@ -12,6 +12,28 @@ test('a mistake in plugins shows under its group and marks the Plugins section',
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
   await expect(dialog.locator('#settings-plugins-problems')).toHaveText('What plugins in settings.json changes is not used, so every plugin is in force: claude-ui/artifacts.enabled is not true or false.');
+});
+
+test('each plugin left out shows with why under the group, after a mistake in plugins, and marks the Plugins section', async ({ app, page }) => {
+  const leftOut = [
+    { name: 'acme/tracker', why: 'it requires acme/tickets, which no plugin is named' },
+    { name: 'plugins/todo/', why: 'a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/' },
+  ];
+  await app.boot({ pluginsLeftOut: leftOut, settings: settingsFileWith('settings.json', { plugins: { 'claude-ui/artifacts': { enabled: 'no' } } }) });
+  const dialog = await openSettings(page, 'Plugins');
+  await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
+  await expect(dialog.locator('#settings-plugins-problems > *')).toHaveText([
+    'What plugins in settings.json changes is not used, so every plugin is in force: claude-ui/artifacts.enabled is not true or false.',
+    'acme/tracker is not in force: it requires acme/tickets, which no plugin is named',
+    'plugins/todo/ is not in force: a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/',
+  ]);
+});
+
+test('a plugin left out marks the Plugins section with nothing wrong in plugins itself', async ({ app, page }) => {
+  await app.boot({ pluginsLeftOut: [{ name: 'acme/tracker', why: 'it requires acme/tickets, which is switched off' }] });
+  const dialog = await openSettings(page, 'Plugins');
+  await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
+  await expect(dialog.locator('#settings-plugins-problems')).toHaveText('acme/tracker is not in force: it requires acme/tickets, which is switched off');
 });
 
 const tracker = { name: 'acme/tracker', title: 'Tracker', options: [{ name: 'ask', kind: 'on-off' as const, default: true, words: 'Ask the tracker about each ticket' }, { name: 'days', kind: 'number' as const }] };

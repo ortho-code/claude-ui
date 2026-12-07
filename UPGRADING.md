@@ -17,10 +17,10 @@ A pick of Everything you made on the list itself now shows every session too; pi
 A view file of your own with the id `unfinished` is now left out, since the app ships that id: give it another.
 
 Only if you have a plugin of your own in `plugins/`: move its folder into a folder of its vendor, such as `plugins/todo/` to `plugins/acme/todo/`, and name it `acme/todo` wherever you named it, in another plugin's `requires` and in `plugins` in `settings.json`.
-A plugin folder straight in `plugins/` is no longer read, and the log says where it goes; the vendor `claude-ui` is the app's, so a folder of that name of yours is not read either.
+A plugin folder straight in `plugins/` is no longer read, and Settings › Plugins says where it goes; the vendor `claude-ui` is the app's, so a folder of that name of yours is not read either.
 To keep what such a plugin kept between runs, move its folder in `plugin-data/` beside the app's data the same way, such as `plugin-data/todo/` to `plugin-data/acme/todo/`.
 
-Only if `plugins` in `settings.json` names `artifacts`: write `claude-ui/artifacts` there; the log notes the old name as one no plugin has.
+Only if `plugins` in `settings.json` names `artifacts`: write `claude-ui/artifacts` there; Settings › Plugins lists the old name as one no plugin has.
 
 ## To 0.2.0, on macOS only
 

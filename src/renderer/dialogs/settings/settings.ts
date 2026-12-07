@@ -13,6 +13,7 @@ import { lines, SettingField } from './field';
 import { renderNeedsYouList, renderStrengthList, renderViewsList } from './lists';
 import { renderFolderRows } from './folders';
 import { pluginOptionListeners, pluginsChange, renderPluginOptions, resetPluginOptions } from './plugin-options';
+import { leftOutLine } from '../../../shared/plugins/settings';
 import './settings.css';
 
 const settingsOverlay = document.getElementById('settings-overlay')!;
@@ -306,13 +307,16 @@ function renderDefaults(view: SettingsView, change: SettingsChange): void {
 function render(view: SettingsView): void {
   for (const field of fields) field.render(view);
   renderPluginOptions(view, resets.plugins);
-  const hasMistake = (key: SettingKey): boolean => view[key].problem !== null || (isByIdKey(key) && view.idProblems[key].length > 0);
+  const hasMistake = (key: SettingKey): boolean => view[key].problem !== null || (isByIdKey(key) && view.idProblems[key].length > 0) || (key === 'plugins' && view.pluginsLeftOut.length > 0);
   for (const { id, keys } of SECTIONS) tabOf(id).classList.toggle('has-mistake', keys.some(hasMistake));
   // Each under its own group, so Only what differs, which shows a group by its setting, never hides one setting's mistake behind the other's.
   lines(settingsDotsProblems, 'dialog-error', view.looks.problem === null ? [] : [`The looks in ${view.file.name} are not used: ${view.looks.problem}`]);
   lines(settingsStrengthProblems, 'dialog-error', view.strength.problem === null ? [] : [`The order in ${view.file.name} is not used: ${view.strength.problem}`]);
   lines(settingsApprovalsProblems, 'dialog-error', view.approvals.problem === null ? [] : [`The approvals in ${view.file.name} are not used: ${view.approvals.problem}`]);
-  lines(settingsPluginsProblems, 'dialog-error', view.plugins.problem === null ? [] : [`What plugins in ${view.file.name} changes is not used, so every plugin is in force: ${view.plugins.problem}`]);
+  lines(settingsPluginsProblems, 'dialog-error', [
+    ...(view.plugins.problem === null ? [] : [`What plugins in ${view.file.name} changes is not used, so every plugin is in force: ${view.plugins.problem}`]),
+    ...view.pluginsLeftOut.map(leftOutLine),
+  ]);
   lines(settingsNeedsYouProblems, 'dialog-error', [
     ...(view.needsYou.problem === null ? [] : [`What needsYou in ${view.file.name} changes is not used, so every category and type is as the app ships it: ${view.needsYou.problem}`]),
     ...view.idProblems.needsYou.map((problem) => `Not used, in needsYou in ${view.file.name}: ${problem}`),

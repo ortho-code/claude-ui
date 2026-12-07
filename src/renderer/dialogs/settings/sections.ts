@@ -352,8 +352,8 @@ showSection(shown);
 export function showOnlyWhatDiffers(view: SettingsView): void {
   const only = settingsOnlyDiffers.checked;
   const rows = changedSettings(view);
-  // A setting changed by id with an entry left out shows too, so the line naming that entry is never hidden.
-  const keys = new Set([...rows.map((row) => row.key), ...BY_ID_KEYS.filter((key) => view.idProblems[key].length > 0)]);
+  // A setting changed by id with an entry left out shows too, so the line naming that entry is never hidden; and plugins while a plugin is left out, so the line naming it is not.
+  const keys = new Set([...rows.map((row) => row.key), ...BY_ID_KEYS.filter((key) => view.idProblems[key].length > 0), ...(view.pluginsLeftOut.length > 0 ? (['plugins'] as const) : [])]);
   const ids = new Set(rows.flatMap((row) => (row.id === null ? [] : [`${row.key}\0${row.id}`])));
   for (const group of settingsDialog.querySelectorAll<HTMLElement>('.settings-section [data-setting]')) group.hidden = only && !keys.has(group.dataset.setting as SettingKey);
   for (const row of settingsDialog.querySelectorAll<HTMLElement>('[data-id-of]')) row.hidden = only && !ids.has(`${row.dataset.idOf}\0${row.dataset.id}`);

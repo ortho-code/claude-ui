@@ -6,7 +6,7 @@ import { log } from '../logs/log';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { pluginsDir, settingsFile } from '../paths';
 import { bundledPluginsDir, loadPlugins } from './manifests';
-import { switchedOff, type PluginChanges } from '../../shared/plugins/settings';
+import { leftOutLine, switchedOff, type PluginChanges, type PluginLeftOut } from '../../shared/plugins/settings';
 import { withOptions } from './options';
 import { byRequirements } from './requires';
 import { startPlugins, type LoadedPlugin } from './runs';
@@ -19,17 +19,13 @@ import { startPlugins, type LoadedPlugin } from './runs';
 /** What `plugins` in the settings changes of each plugin, by name: whether it is switched off, and its options; read from the settings by whoever starts this module. */
 type Settings = () => Promise<PluginChanges>;
 
-/** What the last lines about plugins left out for what they require said, so only a change is logged. */
+/** What the plugins left out last said, so only a change is logged and told. */
 let lastLeftOut = '';
 
-/** The plugins in force: every one read, less those switched off by name and those whose requirements are not in force (requires.ts), each required one first; why one is left out goes to the log. */
-export function pluginsInForce(all: readonly LoadedPlugin[], switchedOff: ReadonlySet<string>): LoadedPlugin[] {
-  const { inForce, leftOut } = byRequirements(all, switchedOff);
-  const lines = leftOut.map(({ name, why }) => `${name} is not in force: ${why}`);
-  if (lines.join('\n') !== lastLeftOut) for (const line of lines) log('warn', 'plugin', line);
-  lastLeftOut = lines.join('\n');
-  return inForce;
-}
+/** The plugins left out as last read, and the folders in `plugins/` not read as one, each with why: what Settings › Plugins lists. */
+let leftOutNow: readonly PluginLeftOut[] = [];
+
+export const pluginsLeftOutNow = (): readonly PluginLeftOut[] => leftOutNow;
 
 /** What tells two sets of plugins in force apart: each one's name and revision, its options among it (options.ts), in order, the kinds each adds to, which a required plugin's change can change, and its needs-you types' files. */
 const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${JSON.stringify(plugin.added)}:${JSON.stringify(plugin.needsYou)}`).join('\n');
@@ -61,14 +57,14 @@ export function startPluginsInForce(given: Start): Promise<boolean> {
   return readPluginsAgain();
 }
 
-/** Read the plugins again after a change; answers, once applied, whether which plugins are in force, or what one of them is, changed. */
+/** Read the plugins again after a change; answers, once applied, whether which plugins are in force, what one of them is, or which are left out and why, changed. */
 export function readPluginsAgain(): Promise<boolean> {
   reading = reading.then(apply, apply);
   return reading;
 }
 
 /**
- * Read the plugins again on every change in `plugins/` or in the settings file, which says which are switched off, whether made by hand or saved from Settings, and call `changed` when that changed the plugins in force.
+ * Read the plugins again on every change in `plugins/` or in the settings file, which says which are switched off, whether made by hand or saved from Settings, and call `changed` when that changed the plugins in force or those left out.
  * A change no event named could have been anything, so it reads them again too.
  */
 export function followPluginChanges(changed: () => void): void {
@@ -83,28 +79,35 @@ export function followPluginChanges(changed: () => void): void {
   onSettingsSaved(again);
 }
 
-/** What the last line about names no plugin has said, so only a change is logged. */
-let lastUnknown = '';
-
-/** Say in the log which names the settings give that no plugin read has, since a misspelled one switches nothing off and gives no options. */
-function noteUnknownNames(all: readonly LoadedPlugin[], settings: PluginChanges): void {
-  const known = new Set(all.map((plugin) => plugin.name));
-  const unknown = Object.keys(settings)
+/** The names the settings give that no plugin read or left out has, since a misspelled one switches nothing off and gives no options. */
+function unknownNames(known: ReadonlySet<string>, settings: PluginChanges): PluginLeftOut[] {
+  return Object.keys(settings)
     .filter((name) => !known.has(name))
-    .sort();
-  const line = unknown.length === 0 ? '' : `plugins in settings.json names ${unknown.join(', ')}, which no plugin is named`;
-  if (line === lastUnknown) return;
-  lastUnknown = line;
-  if (line !== '') log('warn', 'plugin', line);
+    .sort()
+    .map((name) => ({ name, why: 'plugins in settings.json names it, and no plugin has that name' }));
+}
+
+/** Keep `leftOut` for Settings, and log it when it changed; answers whether it did. */
+function noteLeftOut(leftOut: PluginLeftOut[]): boolean {
+  const lines = leftOut.map(leftOutLine).join('\n');
+  if (lines === lastLeftOut) return false;
+  lastLeftOut = lines;
+  leftOutNow = leftOut;
+  for (const left of leftOut) log('warn', 'plugin', leftOutLine(left));
+  return true;
 }
 
 async function apply(): Promise<boolean> {
   if (start === null) return false;
-  const [all, settings] = await Promise.all([loadPlugins(bundledPluginsDir, pluginsDir, start.taken), start.settings()]);
-  noteUnknownNames(all, settings);
-  const inForce = withOptions(pluginsInForce(all, switchedOff(settings)), settings);
+  const [read, settings] = await Promise.all([loadPlugins(bundledPluginsDir, pluginsDir, start.taken), start.settings()]);
+  const off = switchedOff(settings);
+  const required = byRequirements(read.loaded, off);
+  const known = new Set([...read.loaded, ...read.leftOut].map((plugin) => plugin.name));
+  // A plugin switched off is out by choice, whatever else would keep it out.
+  const toldAgain = noteLeftOut([...read.leftOut.filter((left) => !off.has(left.name)), ...required.leftOut, ...unknownNames(known, settings)]);
+  const inForce = withOptions(required.inForce, settings);
   const key = keyOf(inForce);
-  if (key === applied) return false;
+  if (key === applied) return toldAgain;
   if (applied !== null) log('info', 'plugin', `plugins in force: ${inForce.map((plugin) => plugin.name).join(', ') || 'none'}`);
   applied = key;
   inForceNow = inForce;

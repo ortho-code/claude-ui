@@ -19,7 +19,7 @@ plugins/acme/todo/
 
 The two folders' names are the plugin's name, `<vendor>/<name>`: the vendor is whoever makes it, a person or an organisation, so two plugins of the same name from two makers never meet, and each name is lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
 A folder starting with a dot is skipped, and a link to a folder elsewhere is read as the folder, so `plugins/` or a vendor's folder can be a checkout of its own.
-The plugins the app ships are of the vendor `claude-ui`, such as `claude-ui/artifacts`, and a `plugins/claude-ui/` folder of yours is not read; nor is a plugin folder straight in `plugins/`, one holding a `plugin.json` without a vendor's folder around it; the log says so for each.
+The plugins the app ships are of the vendor `claude-ui`, such as `claude-ui/artifacts`, and a `plugins/claude-ui/` folder of yours is not read; nor is a plugin folder straight in `plugins/`, one holding a `plugin.json` without a vendor's folder around it; Settings › Plugins and the log say so for each.
 
 ## The manifest
 
@@ -27,7 +27,7 @@ The plugins the app ships are of the vendor `claude-ui`, such as `claude-ui/arti
 
 One JSON object, which may carry comments (`//` and `/* */`) and trailing commas, as every file in the config folder may.
 A field this version does not read is noted in the log and otherwise ignored, so a manifest written for a later version still loads.
-A manifest with a mistake adds nothing, and the log names its mistakes.
+A manifest with a mistake adds nothing, and Settings › Plugins and the log name its mistakes.
 
 | Field | Meaning |
 |---|---|
@@ -284,7 +284,7 @@ A plugin can build on another: one declares a kind and what is shared by every s
 ```
 
 Requiring a plugin lets a plugin add links to its kinds, which `adds` names, and nothing else.
-A plugin is in force only while every plugin it requires is: one requiring a plugin that is switched off, that no plugin is named, or that is left out itself, is left out too, no run and no links shown, and the log says why; its stored links are kept, so they show again once it is in force.
+A plugin is in force only while every plugin it requires is: one requiring a plugin that is switched off, that no plugin is named, or that is left out itself, is left out too, no run and no links shown, and Settings › Plugins and the log say why; its stored links are kept, so they show again once it is in force.
 Plugins that require each other in a loop are all left out.
 A required plugin is read before the plugins requiring it, whatever their folders' names.
 Each plugin tells of its own links: what is known of a key (`known`) is kept from the first plugin to tell of it, and a second telling of the same key of the same kind has that part left out, which the log notes.
@@ -341,7 +341,7 @@ Its kinds go, with their marks, pills and `has:` values, and its script stops be
 A plugin requiring it goes with it ([A plugin that requires another](#a-plugin-that-requires-another)).
 A view whose query names one of its kinds shows a problem until it is switched on again, which brings its links back as it last kept them.
 Its needs-you types go too, so an entry in `needsYou` for one of them names a type there is not, which is a mistake like any other there: that entry is left out and Settings names it, until you remove it or switch the plugin on again.
-A name no plugin has, to switch off or to give options to, is noted in the log.
+A name no plugin has, to switch off or to give options to, is listed in Settings › Plugins and noted in the log.
 
 ## Options
 

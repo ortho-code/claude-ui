@@ -42,7 +42,7 @@ function folder(name: string): string {
   return dir;
 }
 
-const names = async (app: string, yours: string, taken: string[] = []) => (await loadPlugins(app, yours, new Set(taken))).map((loaded) => loaded.name);
+const names = async (app: string, yours: string, taken: string[] = []) => (await loadPlugins(app, yours, new Set(taken))).loaded.map((loaded) => loaded.name);
 
 describe('bundledPluginsDir', () => {
   it('is the folder the plugin build writes, beside main’s as the build lays out src/ in dist/', () => {
@@ -75,9 +75,22 @@ describe('loadPlugins', () => {
     plugin(yours, 'acme/pages', ['artifact', 'page']);
     plugin(yours, 'acme/prs', ['pr']);
     plugin(yours, 'acme/todo', ['todo']);
-    expect(await names(app, yours, ['pr'])).toEqual(['claude-ui/artifacts', 'acme/todo']);
-    expect(logged.some((line) => line.includes('plugins/acme/pages/plugin.json') && line.includes('artifact is a kind of link there is already'))).toBe(true);
-    expect(logged.some((line) => line.includes('plugins/acme/prs/plugin.json') && line.includes('pr is a kind of link there is already'))).toBe(true);
+    const read = await loadPlugins(app, yours, new Set(['pr']));
+    expect(read.loaded.map((loaded) => loaded.name)).toEqual(['claude-ui/artifacts', 'acme/todo']);
+    expect(read.leftOut.map((left) => left.name)).toEqual(['acme/pages', 'acme/prs']);
+    expect(read.leftOut[0].why).toContain('plugins/acme/pages/plugin.json: links.kinds[0].id artifact is a kind of link there is already');
+    expect(read.leftOut[1].why).toContain('plugins/acme/prs/plugin.json: links.kinds[0].id pr is a kind of link there is already');
+  });
+
+  it('leaves out a plugin whose manifest does not parse, or whose script is not there, and says why', async () => {
+    const yours = folder('yours-broken');
+    writeFileSync(path.join(plugin(yours, 'acme/broken', ['broken']), 'plugin.json'), '{ "version": 1,');
+    rmSync(path.join(plugin(yours, 'acme/scriptless', ['scriptless']), 'links.mjs'));
+    const read = await loadPlugins(folder('app-broken'), yours, new Set());
+    expect(read.loaded).toEqual([]);
+    expect(read.leftOut.map((left) => left.name)).toEqual(['acme/broken', 'acme/scriptless']);
+    expect(read.leftOut[0].why).toMatch(/^plugins\/acme\/broken\/plugin\.json does not parse: /);
+    expect(read.leftOut[1].why).toMatch(/^plugins\/acme\/scriptless\/plugin\.json: links\.run links\.mjs could not be read: /);
   });
 
   it('does not read a plugin of yours of the app’s vendor, and says why', async () => {
@@ -85,16 +98,18 @@ describe('loadPlugins', () => {
     const yours = folder('yours-vendor');
     plugin(app, 'claude-ui/artifacts', ['artifact']);
     plugin(yours, 'claude-ui/notes', ['notes']);
-    expect(await names(app, yours)).toEqual(['claude-ui/artifacts']);
-    expect(logged).toContain(`warn plugin ${path.join(yours, 'claude-ui')} is not read: claude-ui is the vendor of the plugins the app ships; put yours in a folder of a vendor of your own, such as plugins/acme/`);
+    const read = await loadPlugins(app, yours, new Set());
+    expect(read.loaded.map((loaded) => loaded.name)).toEqual(['claude-ui/artifacts']);
+    expect(read.leftOut).toEqual([{ name: 'plugins/claude-ui/', why: 'claude-ui is the vendor of the plugins the app ships; put yours in a folder of a vendor of your own, such as plugins/acme/' }]);
   });
 
   it('does not read a plugin straight in the folder, without its vendor’s folder, and says where it goes', async () => {
     const yours = folder('yours-flat');
     plugin(yours, 'todo', ['todo']);
     plugin(yours, 'acme/notes', ['notes']);
-    expect(await names(folder('app-flat'), yours)).toEqual(['acme/notes']);
-    expect(logged).toContain(`warn plugin ${path.join(yours, 'todo')} is not read: a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/`);
+    const read = await loadPlugins(folder('app-flat'), yours, new Set());
+    expect(read.loaded.map((loaded) => loaded.name)).toEqual(['acme/notes']);
+    expect(read.leftOut).toEqual([{ name: 'plugins/todo/', why: 'a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/' }]);
   });
 
   it('reads a manifest with comments and trailing commas, as every file in the config folder may carry', async () => {

@@ -6,6 +6,7 @@ import { readJsonc, readJsoncFolder } from '../config/jsonc';
 import type { NeedsYouFile } from '../../shared/status/needs-you';
 import { PLUGIN_NEEDS_YOU_DIR } from './needs-you';
 import { log } from '../logs/log';
+import type { PluginLeftOut } from '../../shared/plugins/settings';
 import { linkKinds } from '../../shared/links/registry';
 import { APP_VENDOR, checkPluginManifest } from '../../shared/plugins/manifest';
 import { CORE_ROW_MARKS } from '../../shared/views/view';
@@ -30,63 +31,66 @@ const holdsManifest = (dir: string): Promise<boolean> => fs.stat(path.join(dir, 
 
 /**
  * The plugins that add links, the app's from `appDir` first and then the person's from `ownDir`, each in `<vendor>/<name>/`, vendors and then names in name order.
- * A plugin whose manifest is wrong, that adds no links, or that names a kind of link another has taken, is left out whole, and the log says why; each one read takes its kinds' ids from those the next may use, so a plugin of a person's own never takes one of a plugin the app ships that reads, switched off or not.
- * The person's own plugins cannot be of the app's vendor, so none is named as one the app ships; and a plugin folder straight in `plugins/`, without a vendor's folder around it, is not read, and the log says where it goes.
+ * A plugin whose manifest is wrong, that adds no links, or that names a kind of link another has taken, is left out whole, with why; each one read takes its kinds' ids from those the next may use, so a plugin of a person's own never takes one of a plugin the app ships that reads, switched off or not.
+ * The person's own plugins cannot be of the app's vendor, so none is named as one the app ships; and a plugin folder straight in `plugins/`, without a vendor's folder around it, is not read, with where it goes.
  */
-export async function loadPlugins(appDir: string, ownDir: string, taken: ReadonlySet<string>): Promise<LoadedPlugin[]> {
+export async function loadPlugins(appDir: string, ownDir: string, taken: ReadonlySet<string>): Promise<{ loaded: LoadedPlugin[]; leftOut: PluginLeftOut[] }> {
   const ids = new Set(taken);
   const loaded: LoadedPlugin[] = [];
+  const leftOut: PluginLeftOut[] = [];
   for (const { root, own } of [
     { root: appDir, own: false },
     { root: ownDir, own: true },
   ]) {
     for (const vendor of await configFolders(root)) {
       if (own && vendor.name === APP_VENDOR) {
-        log('warn', 'plugin', `${vendor.dir} is not read: ${APP_VENDOR} is the vendor of the plugins the app ships; put yours in a folder of a vendor of your own, such as plugins/acme/`);
+        leftOut.push({ name: `plugins/${vendor.name}/`, why: `${APP_VENDOR} is the vendor of the plugins the app ships; put yours in a folder of a vendor of your own, such as plugins/acme/` });
         continue;
       }
       if (await holdsManifest(vendor.dir)) {
-        log('warn', 'plugin', `${vendor.dir} is not read: a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/${vendor.name}/`);
+        leftOut.push({ name: `plugins/${vendor.name}/`, why: `a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/${vendor.name}/` });
         continue;
       }
       for (const folder of await configFolders(vendor.dir)) {
-        const plugin = await loadPlugin(`${vendor.name}/${folder.name}`, folder.dir, ids);
-        if (!plugin) continue;
+        const name = `${vendor.name}/${folder.name}`;
+        const plugin = await loadPlugin(name, folder.dir, ids);
+        if (typeof plugin === 'string') {
+          leftOut.push({ name, why: plugin });
+          continue;
+        }
         for (const kind of plugin.manifest.links.kinds) ids.add(kind.id);
         loaded.push(plugin);
       }
     }
   }
-  return loaded;
+  return { loaded, leftOut };
 }
 
-async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>): Promise<LoadedPlugin | null> {
+/** The plugin in `dir`, or why it is left out. */
+async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>): Promise<LoadedPlugin | string> {
   let text: string;
   try {
     text = await fs.readFile(path.join(dir, 'plugin.json'), 'utf8');
   } catch (error) {
-    log('warn', 'plugin', `plugins/${name}/plugin.json could not be read: ${(error as Error).message}`);
-    return null;
+    return `plugins/${name}/plugin.json could not be read: ${(error as Error).message}`;
   }
   // Comments and trailing commas, as every file in the config folder may carry.
   const parsed = readJsonc(text);
   if (!parsed.ok) {
-    log('warn', 'plugin', `plugins/${name}/plugin.json does not parse: ${parsed.error}`);
-    return null;
+    return `plugins/${name}/plugin.json does not parse: ${parsed.error}`;
   }
   const checked = checkPluginManifest(name, dir, parsed.json, taken);
   for (const note of checked.notes) log('info', 'plugin', note);
-  for (const problem of checked.problems) log('warn', 'plugin', problem);
   const manifest = checked.manifest;
-  if (!manifest?.links) return null;
+  if (manifest === null) return checked.problems.join(' ');
+  if (manifest.links === null) return `plugins/${name}/plugin.json has no links, which is all a plugin adds today`;
   const { run } = manifest.links;
   let script: Uint8Array = new Uint8Array();
   if (run !== null) {
     try {
       script = await fs.readFile(path.join(dir, run));
     } catch (error) {
-      log('warn', 'plugin', `plugins/${name}/plugin.json: links.run ${run} could not be read: ${(error as Error).message}`);
-      return null;
+      return `plugins/${name}/plugin.json: links.run ${run} could not be read: ${(error as Error).message}`;
     }
   }
   return { name, dir, manifest: { ...manifest, links: manifest.links }, revision: revisionOf(text, script), added: [], needsYou: await readTypeFiles(name, dir), options: {} };

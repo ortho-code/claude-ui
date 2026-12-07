@@ -32,7 +32,7 @@ vi.mock('../../../../src/main/plugins/runs', () => ({
 }));
 
 import { pluginsDir } from '../../../../src/main/paths';
-import { readPluginsAgain, startPluginsInForce } from '../../../../src/main/plugins/in-force';
+import { pluginsLeftOutNow, readPluginsAgain, startPluginsInForce } from '../../../../src/main/plugins/in-force';
 import type { KindManifest } from '../../../../src/shared/plugins/contract';
 import type { PluginChanges } from '../../../../src/shared/plugins/settings';
 
@@ -71,12 +71,40 @@ describe('the plugins in force', () => {
     expect(started).toHaveLength(3);
   });
 
-  it('says once in the log when the settings name a plugin no plugin is, to switch it off or give it options, and nothing for a name a plugin has', async () => {
+  it('leaves out a name the settings give that no plugin has, to switch it off or give it options, and nothing for a name a plugin has', async () => {
     plugin('todo');
-    logged.length = 0;
     await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve({ 'claude-ui/artifact': { enabled: false }, 'acme/todo': { enabled: false }, 'acme/trackr': { options: { days: 7 } } }), register: () => undefined });
-    await readPluginsAgain();
-    expect(logged.filter((line) => line.includes('settings.json'))).toEqual(['warn plugin plugins in settings.json names acme/trackr, claude-ui/artifact, which no plugin is named']);
+    expect(pluginsLeftOutNow()).toEqual([
+      { name: 'acme/trackr', why: 'plugins in settings.json names it, and no plugin has that name' },
+      { name: 'claude-ui/artifact', why: 'plugins in settings.json names it, and no plugin has that name' },
+    ]);
+  });
+
+  it('keeps each plugin left out with why, says it once in the log, and tells again when only why changed', async () => {
+    plugin('todo');
+    const manifest = path.join(pluginsDir, 'acme', 'broken', 'plugin.json');
+    mkdirSync(path.dirname(manifest), { recursive: true });
+    writeFileSync(manifest, '{ "version": 1,');
+    logged.length = 0;
+    await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve({}), register: () => undefined });
+    expect(pluginsLeftOutNow().map((left) => left.name)).toEqual(['acme/broken']);
+    expect(pluginsLeftOutNow()[0].why).toMatch(/^plugins\/acme\/broken\/plugin\.json does not parse: /);
+    expect(await readPluginsAgain()).toBe(false);
+    expect(logged.filter((line) => line.startsWith('warn plugin acme/broken is not in force: '))).toHaveLength(1);
+
+    writeFileSync(manifest, '{ "version": 1 }');
+    expect(await readPluginsAgain()).toBe(true);
+    expect(pluginsLeftOutNow()[0].why).toContain('title is missing');
+    rmSync(path.dirname(manifest), { recursive: true });
+  });
+
+  it('does not list a plugin switched off, whatever else would keep it out', async () => {
+    const manifest = path.join(pluginsDir, 'acme', 'off', 'plugin.json');
+    mkdirSync(path.dirname(manifest), { recursive: true });
+    writeFileSync(manifest, '{ "version": 1,');
+    await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve({ 'acme/off': { enabled: false } }), register: () => undefined });
+    expect(pluginsLeftOutNow().map((left) => left.name)).not.toContain('acme/off');
+    rmSync(path.dirname(manifest), { recursive: true });
   });
 
   it('hands each plugin the options the settings give it as text, leaving out and logging one with a mistake on its own, and runs it again when they change', async () => {

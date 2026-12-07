@@ -1,3 +1,4 @@
+import type { PluginLeftOut } from '../../shared/plugins/settings';
 import type { LoadedPlugin } from './runs';
 
 /**
@@ -6,15 +7,9 @@ import type { LoadedPlugin } from './runs';
  * Pure, and tested per rule.
  */
 
-/** A plugin left out, and why, one sentence for the log. */
-export interface LeftOut {
-  name: string;
-  why: string;
-}
-
 export interface Required {
   inForce: LoadedPlugin[];
-  leftOut: LeftOut[];
+  leftOut: PluginLeftOut[];
 }
 
 /** `all` the plugins read, in the order read, less those switched off by name. */
