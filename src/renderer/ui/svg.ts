@@ -1,4 +1,5 @@
 import type { TabButtonMark } from '../rules/claude';
+import { ICONS } from '../../shared/helpers/icons';
 
 /**
  * Every stroked icon in the app, drawn through one helper.
@@ -100,9 +101,7 @@ export const CHILD_ICON = strokeIcon(11, '<circle cx="4.5" cy="3.5" r="1.5" /><p
 export const PARENT_ICON = strokeIcon(11, '<circle cx="8" cy="8" r="2.2" /><circle cx="3" cy="3.5" r="1.3" /><circle cx="13" cy="3.5" r="1.3" /><circle cx="8" cy="14" r="1.3" /><path d="M6.4 6.5L4 4.5M9.6 6.5L12 4.5M8 10.2v2.5" />');
 // A superseded copy of the transcript: two pages, one behind the other, y 4 to 12 and centred on 8 as the marks above.
 export const COPY_ICON = strokeIcon(11, '<rect x="6" y="6" width="6" height="6" rx="0.8" /><path d="M4 10V4.8Q4 4 4.8 4H10" />');
-// A pull request: the line it leaves from, and the change curving back into it with an arrowhead, the conventional mark; two strokes where the fork and the branch are one, so it stays apart from both.
-// Drawn over the same height as theirs, y 4 to 12, and centred on 8,8 as they are.
-export const PR_ICON = strokeIcon(11, '<path d="M4.5 4V12" /><path d="M11.5 12V8Q11.5 5.5 8.75 5.5" /><path d="M10.25 4L8.75 5.5L10.25 7" />');
+export const PR_ICON = strokeIcon(11, ICONS.pr);
 /** A window with an arrow leaving it: open what is shown somewhere outside the app, such as an artifact's page in the browser. */
 export const outsideIcon = (size: number): string => strokeIcon(size, '<path d="M8.5 3H3.7a1.2 1.2 0 0 0-1.2 1.2v8.1a1.2 1.2 0 0 0 1.2 1.2h8.1a1.2 1.2 0 0 0 1.2-1.2V7.5" /><path d="M8 8l5.5-5.5" /><path d="M9.6 2.5h3.9v3.9" />');
 

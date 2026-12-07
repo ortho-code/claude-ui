@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { detailLines, markOf, NO_VERDICT, rollUpTone, standingOf, type Verdict } from '../../../../src/renderer/links/standing';
 import { firesForRole, prVerdict } from '../../../../src/renderer/status/pr-status';
 import type { Link } from '../../../../src/shared/links/link';
-import type { KnownLink, StandingRule } from '../../../../src/shared/plugins/contract';
+import type { KnownLink } from '../../../../src/shared/plugins/contract';
 import type { PrRole, PrStatus } from '../../../../src/shared/types';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
-import { kindManifest } from '../../../plugins';
 import { session } from '../../renderer/fixtures';
+import { PR_AS_RULES } from './pr-rules';
 
 /** The needs-you types as shipped, whose roles say whose turn a state is. */
 const REGISTRY = bundledNeedsYou();
@@ -29,29 +29,7 @@ describe('rollUpTone', () => {
   });
 });
 
-/** A PR kind as a plugin would declare it: its states, its roles, the rules that colour it, and who it waits on. */
-const STATES = ['open', 'draft', 'merged', 'closed', 'changes-requested', 'approved', 'review-required', 'checks-failed', 'checks-running', 'conflict', 'new-commits', 'review-asked'];
-const rule = (when: string, words: string, counted: string, tone: StandingRule['tone'], type: string | null = null): StandingRule => ({ when, words, counted, tone, type });
-const pr = kindManifest('pr', {
-  roles: ['own', 'reviewing', 'other'].map((value) => ({ value, words: value })),
-  fields: [{ name: 'state', words: 'its state', values: STATES.map((value) => ({ value, words: value, tokens: false })) }],
-  standing: [
-    rule('pr.state:merged', 'merged', 'merged', 'muted'),
-    rule('pr.state:closed', 'closed', 'closed', 'muted'),
-    rule('pr.state:checks-failed', 'checks failed', 'with failing checks', 'danger', 'pr.checks-failed'),
-    rule('pr.state:conflict', 'merge conflict', 'with a merge conflict', 'danger', 'pr.conflict'),
-    rule('pr.state:changes-requested', 'changes requested', 'with changes requested', 'attention', 'pr.changes-requested'),
-    rule('pr.state:draft', 'draft', 'in draft', 'normal'),
-    rule('pr.state:checks-running', 'checks running', 'with checks running', 'normal'),
-    rule('pr.state:review-required', 'review required', 'awaiting review', 'normal'),
-    rule('pr.state:approved -pr.state:conflict -pr.state:draft -pr.state:checks-running -pr.state:checks-failed', 'approved', 'approved', 'positive', 'pr.approved'),
-    rule('pr.state:approved', 'approved', 'approved', 'normal'),
-    rule('pr.state:new-commits', 'new commits since your review', 'with new commits since your review', 'again', 'pr.new-commits'),
-    rule('pr.state:review-asked', 'your review asked', 'with your review asked', 'again', 'pr.review-requested'),
-    rule('pr.state:open', 'open', 'open', 'normal'),
-  ],
-  waitsOn: { own: 'the reviewers', reviewing: 'the author', other: 'the author' },
-});
+const pr = PR_AS_RULES;
 
 /** What a forge would print of a PR in `status`: its states, `review-required` among them, and those it cannot tell. */
 function knownOf(status: PrStatus, required: number | null): KnownLink {

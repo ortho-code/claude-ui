@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "title": "Pull requests",
+  "links": {
+    "kinds": [
+      {
+        "id": "pr",
+        "icon": "pr",
+        "one": "PR",
+        "many": "PRs",
+        "how": "linked to this session",
+        "menu": "PRs",
+        "has": "links a PR",
+        "pill": { "words": "PR", "tooltip": "Show only sessions with a PR" },
+        "inTooltip": true,
+        "settles": "links a PR, and every PR it links is merged or closed",
+        "words": true,
+        "roles": [
+          { "value": "own", "words": "a PR you wrote" },
+          { "value": "reviewing", "words": "a PR you review or are asked to" },
+          { "value": "other", "words": "a PR someone else wrote, not yours to review" }
+        ],
+        "fields": [
+          {
+            "name": "state",
+            "words": "links a PR in that state",
+            "values": [
+              { "value": "open", "words": "open", "tokens": false },
+              { "value": "draft", "words": "open as a draft", "tokens": false },
+              { "value": "merged", "words": "merged", "tokens": false },
+              { "value": "closed", "words": "closed without merging", "tokens": false },
+              { "value": "changes-requested", "words": "a reviewer asks for changes", "tokens": true },
+              { "value": "approved", "words": "approved, by as many as its repository needs", "tokens": false },
+              { "value": "checks-failed", "words": "its checks failed", "tokens": false },
+              { "value": "checks-running", "words": "its checks still run", "tokens": false },
+              { "value": "conflict", "words": "it conflicts with its base", "tokens": false },
+              { "value": "new-commits", "words": "you reviewed it, and it has commits since", "tokens": false },
+              { "value": "review-asked", "words": "your review is asked", "tokens": false },
+              { "value": "review-required", "words": "it awaits the reviews its repository needs", "tokens": false }
+            ]
+          },
+          {
+            "name": "forge",
+            "words": "links a PR on that forge",
+            "values": [
+              { "value": "github", "words": "on GitHub", "tokens": false },
+              { "value": "bitbucket", "words": "on Bitbucket", "tokens": false }
+            ]
+          }
+        ],
+        "standing": [
+          { "when": "pr.state:merged", "words": "merged", "counted": "merged", "tone": "muted", "type": null },
+          { "when": "pr.state:closed", "words": "closed", "counted": "closed", "tone": "muted", "type": null },
+          { "when": "pr.state:checks-failed", "words": "checks failed", "counted": "with failing checks", "tone": "danger", "type": "pr.checks-failed" },
+          { "when": "pr.state:conflict", "words": "merge conflict", "counted": "with a merge conflict", "tone": "danger", "type": "pr.conflict" },
+          { "when": "pr.state:changes-requested", "words": "changes requested", "counted": "with changes requested", "tone": "attention", "type": "pr.changes-requested" },
+          { "when": "pr.state:draft", "words": "draft", "counted": "in draft", "tone": "normal", "type": null },
+          { "when": "pr.state:checks-running", "words": "checks running", "counted": "with checks running", "tone": "normal", "type": null },
+          { "when": "pr.state:review-required", "words": "review required", "counted": "awaiting review", "tone": "normal", "type": null },
+          { "when": "pr.state:approved -pr.state:conflict -pr.state:draft -pr.state:checks-running -pr.state:checks-failed", "words": "approved", "counted": "approved", "tone": "positive", "type": "pr.approved" },
+          { "when": "pr.state:approved", "words": "approved", "counted": "approved", "tone": "normal", "type": null },
+          { "when": "pr.state:new-commits", "words": "new commits since your review", "counted": "with new commits since your review", "tone": "again", "type": "pr.new-commits" },
+          { "when": "pr.state:review-asked", "words": "your review asked", "counted": "with your review asked", "tone": "again", "type": "pr.review-requested" },
+          { "when": "pr.state:open", "words": "open", "counted": "open", "tone": "normal", "type": null }
+        ],
+        "waitsOn": { "own": "the reviewers", "reviewing": "the author", "other": "the author" }
+      }
+    ]
+  }
+}

@@ -364,6 +364,23 @@ While `plugins` has a mistake in its shape, the switches cannot be changed, sinc
 For a plugin in force, an option it does not declare, or a value its kind cannot be, is left out on its own, the others given, and the log names it; `options` that is not an object is a mistake in the shape of `plugins`, which then is not used at all, and Settings names it in its Plugins section.
 A change to the options runs the plugin again, handed every session, as a change to its script does.
 
+## Testing a plugin
+
+A plugin the app ships keeps its tests in its own folder's `test/`, and tests itself with the plugin test kit, `src/plugin-kit/`, which does what the app does with a plugin, by the app's own code; a test imports the kit's own file and nothing past it:
+
+| Function | What it does |
+|---|---|
+| `readPlugin(dir)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, and the types of its `needs-you/` folder checked against its kinds and the app's categories; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
+| `drawnAs(plugin, kind, known, role)` | How the window colours a link of `kind` that the plugin knows as `known`, for a session whose role on it is `role`: its tone, its words, and whom it waits on. |
+
+```ts
+const plugin = await readPlugin(path.resolve(__dirname, '..'));
+expect(plugin.problems).toEqual([]);
+expect(drawnAs(plugin, 'pr', { facts: { state: ['open', 'conflict'] } }, 'own').tone).toBe('danger');
+```
+
+The kit is in the app's own repository for now, so only the plugins the app ships can use it.
+
 ## Versions
 
 `plugin.json`, the records and what the script prints each carry a `version`.

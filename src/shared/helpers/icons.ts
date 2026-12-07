@@ -31,6 +31,11 @@ export const ICONS = {
   search: '<circle cx="7" cy="7" r="4.4" /><path d="M10.4 10.4L14 14" />',
   /** A page with a heading band: an artifact's mark. */
   artifact: '<rect x="3" y="3" width="10" height="10" rx="1.5" /><path d="M3 6.5h10M6 9.5h4" />',
+  /**
+   * A pull request: the line it leaves from, and the change curving back into it with an arrowhead, the conventional mark; two strokes where the fork and the branch are one, so it stays apart from both.
+   * Drawn over the same height as theirs, y 4 to 12, and centred on 8,8 as they are.
+   */
+  pr: '<path d="M4.5 4V12" /><path d="M11.5 12V8Q11.5 5.5 8.75 5.5" /><path d="M10.25 4L8.75 5.5L10.25 7" />',
   bell: '<path d="M4 11V7.2a4 4 0 0 1 8 0V11l1.2 1.4H2.8zM6.6 14.2h2.8" />',
   /** Not for a type: the mark of an entry that cannot run, so a broken panel stands out on a rail too. */
   alert: '<path d="M8 2.4L14.2 13H1.8z" /><path d="M8 6.6v3M8 11.4h.01" />',

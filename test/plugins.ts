@@ -30,6 +30,16 @@ const artifactsManifest = ((): PluginManifest & { links: LinksPart } => {
 
 export const artifactKinds: readonly KindManifest[] = artifactsManifest.links.kinds;
 
+/** The pull-requests plugin's folder in the repo, whose manifest and needs-you types the tests read rather than copy. */
+export const PULL_REQUESTS_PLUGIN_DIR = path.resolve(__dirname, '../src/plugins/pull-requests');
+
+/** The pull-requests plugin's manifest, checked as the app checks it, against the row's own marks: it declares the kind `pr`, which the app's own kind holds until the plugin is put in force. */
+export const pullRequestsManifest = ((): PluginManifest & { links: LinksPart } => {
+  const checked = checkPluginManifest('pull-requests', PULL_REQUESTS_PLUGIN_DIR, JSON.parse(readFileSync(path.join(PULL_REQUESTS_PLUGIN_DIR, 'plugin.json'), 'utf8')), new Set(CORE_ROW_MARKS));
+  if (!checked.manifest?.links || checked.notes.length > 0) throw new Error(`the pull-requests plugin's manifest does not check: ${[...checked.problems, ...checked.notes].join(' ')}`);
+  return { ...checked.manifest, links: checked.manifest.links };
+})();
+
 /** Give the process the kinds of link main's start-up gives it: the app's, then the bundled plugin's. */
 export function registerMainKinds(): void {
   registerAppKinds(artifactKinds);
