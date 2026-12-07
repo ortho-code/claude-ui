@@ -137,7 +137,7 @@ export const OPTION_FIELDS = ['name', 'kind', 'fields', 'default', 'words'] as c
 export const DECLARABLE = ['text', 'list', 'on-off', 'number'] as const satisfies readonly OptionDecl['kind'][];
 
 /** The kinds a list's field can be in this build: no field is a list, for now, which only this check would have to allow; a list without fields holds texts. */
-export const FIELD_KINDS = ['text'] as const;
+export const FIELD_KINDS = ['text', 'number'] as const;
 
 /** How a list of declarations is checked: a manifest's `options`, or a list option's `fields`, which the one function checks alike. */
 export interface Declarations {

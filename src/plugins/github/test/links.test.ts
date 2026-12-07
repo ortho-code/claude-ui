@@ -16,7 +16,8 @@ const linked = (repository: string, n: number): HandedRecord => ({ kind: 'record
 /** A shell call claude made at `at`. */
 const shell = (command: string, at = '2026-12-07T10:00:00Z'): HandedRecord => ({ kind: 'tool', tool: 'Bash', id: 'call', at, input: { command } });
 
-const run = (sessions: Record<string, HandedRecord[]>, held: Record<string, { kind: string; url: string }[]> = {}): ReturnType<typeof runPlugin> => runPlugin(github, DIR, { sessions, held, requires: [pullRequests] });
+// GitHub is not asked here: what a session links is read from its records alone.
+const run = (sessions: Record<string, HandedRecord[]>, held: Record<string, { kind: string; url: string }[]> = {}): ReturnType<typeof runPlugin> => runPlugin(github, DIR, { sessions, held, requires: [pullRequests], options: { ask: false } });
 
 describe('the github plugin', () => {
   it('reads with no mistake or note, adding links to the pull-requests plugin’s kind', () => {

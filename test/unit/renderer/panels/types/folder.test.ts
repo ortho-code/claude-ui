@@ -78,8 +78,8 @@ describe('checkManifest', () => {
     [{ options: [{ name: 'actions', kind: 'list', fields: [{ kind: 'text' }] }] }, 'option actions: fields[0] has no name.'],
     [{ options: [{ name: 'actions', kind: 'list', fields: [{ name: 'Button', kind: 'text' }] }] }, 'option actions: field "Button" is not lowercase letters, digits and underscores, starting with a letter.'],
     [{ options: [{ name: 'actions', kind: 'list', fields: [{ name: 'button', kind: 'text' }, { name: 'button', kind: 'text' }] }] }, 'option actions: field button is declared twice.'],
-    [{ options: [{ name: 'actions', kind: 'list', fields: [{ name: 'button' }] }] }, 'option actions: field button has no kind (it can be: text).'],
-    [{ options: [{ name: 'actions', kind: 'list', fields: [{ name: 'tags', kind: 'list' }] }] }, 'option actions: field tags: kind "list" is not one a field can be in this build (it can: text).'],
+    [{ options: [{ name: 'actions', kind: 'list', fields: [{ name: 'button' }] }] }, 'option actions: field button has no kind (it can be: text, number).'],
+    [{ options: [{ name: 'actions', kind: 'list', fields: [{ name: 'tags', kind: 'list' }] }] }, 'option actions: field tags: kind "list" is not one a field can be in this build (it can: text, number).'],
   ])('refuses %j: %s', (over, problem) => {
     const checked = checkManifest(report({ ...SOUND, ...over }));
     expect(checked.problems).toEqual([AT + problem]);

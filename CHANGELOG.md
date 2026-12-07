@@ -35,7 +35,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A PR's needs-you type is a query over the PR, in the words of the query field, which `needsYou` in `settings.json` can change by its id, such as `"pr.conflict": { "when": "pr.state:conflict -pr.state:draft" }`, together with the state it must come from and whether its reasons go once the PR leaves that state.
 - A plugin can add needs-you types for its own kinds of link, in a `needs-you/` folder of its own, which `needsYou` changes by their id like the app's.
 - A plugin can declare options of its own, as a panel type does, which `plugins` in `settings.json` gives under its name and its script gets as variables.
-  A panel type's and a plugin's options can also be `on-off` or a `number`, and can have a default.
+  A panel type's and a plugin's options can also be `on-off` or a `number`, and can have a default, and a list option's field can be a `number` too.
   Settings › Plugins lists each plugin in force that has an on-off option, with a switch for each.
 - A plugin can say `focus` in its `links`, and it runs again when an app window gains focus once that long has passed since its last good run.
 - A panel row's `session` action can name a `link` of a plugin's kind, which holds the new session to it, and the plugins of that kind are handed it to show among the session's links.

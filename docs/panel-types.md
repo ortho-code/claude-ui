@@ -50,7 +50,7 @@ A `list` type's script prints a list, and the app draws it.
 | `words` | What Settings calls it beside its control, its `name` where left out; Settings draws a plugin's `on-off` options so far, and no panel type's. |
 
 An option's `kind` is one of: `text`, `list`, `on-off`, `number`.
-A field's `kind` is one of: `text`.
+A field's `kind` is one of: `text`, `number`.
 
 A `text` is a string, and an empty one is a mistake: leave the option out instead.
 An `on-off` is `true` or `false`, and the script gets it as `true` or `false`; a `number` is a JSON number, and the script gets it as JavaScript writes it, such as `2` or `0.5`.

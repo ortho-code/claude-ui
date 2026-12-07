@@ -2,9 +2,14 @@
   "version": 1,
   "title": "GitHub",
   "requires": ["pull-requests"],
+  "options": [
+    { "name": "ask", "kind": "on-off", "default": true, "words": "Ask GitHub what it says of each PR" },
+    { "name": "approvals", "kind": "list", "fields": [{ "name": "repository", "kind": "text" }, { "name": "count", "kind": "number" }] }
+  ],
   "links": {
     "adds": ["pr"],
     "records": [{ "record": "pr-link" }, { "tool": "Bash", "contains": "gh " }, { "tool": "PowerShell", "contains": "gh " }],
-    "run": "links.js"
+    "run": "links.js",
+    "focus": "1m"
   }
 }
