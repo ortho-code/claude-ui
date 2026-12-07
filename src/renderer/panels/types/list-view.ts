@@ -9,7 +9,7 @@ import { ackOnClick, sessionDotClass } from '../../status/status-dot';
 import { noteMark, showNote } from '../../status/note-mark';
 import { setTooltip } from '../../ui/tooltip';
 import type { LinkedSession, PanelHost } from '../contract';
-import { DEFAULT_BUTTONS, type DetailPart, type ListAction, type ListDocument, type ListItem, type ListSection, type RowText, type Verb } from './list-doc';
+import { DEFAULT_BUTTONS, type DetailPart, type ListAction, type ListDocument, type ListItem, type ListSection, type RowText, type Verb } from './list-shape';
 
 /** All an action says, its label and its verb: what a row's button is kept by, and what a menu item checks the row still offers when chosen. */
 const actionKey = (action: ListAction): string => JSON.stringify([action.label, action.does]);

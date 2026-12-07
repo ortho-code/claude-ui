@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ICON_NAMES } from '../../../../../src/shared/helpers/icons';
-import { readListDocument, type DetailPart } from '../../../../../src/renderer/panels/types/list-doc';
+import { readListDocument } from '../../../../../src/renderer/panels/types/list-doc';
+import type { DetailPart } from '../../../../../src/renderer/panels/types/list-shape';
 
 const item = { key: 'org/repo#1', text: 'Fix the login redirect' };
 const doc = (over: Record<string, unknown> = {}): string => JSON.stringify({ version: 1, sections: [{ items: [item] }], ...over });
