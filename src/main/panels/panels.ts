@@ -7,8 +7,8 @@ import { workingTree } from './git-state';
 import { inheritedEnv, loginShell, shellCommand, type ShellInvocation } from '../pty/shell';
 import { log } from '../logs/log';
 import { runsClosed, startRun, stopRuns, type RunSpec, type ScriptRun } from '../runs/runs';
+import { optionEnv } from '../../shared/options';
 import {
-  OPTION_NAME,
   PANEL_CONTROL_VARIABLE,
   PANEL_SESSIONS_VARIABLE,
   PANEL_VIEW_VARIABLE,
@@ -80,18 +80,6 @@ export function panelEnv(context: PanelContext, options: Record<string, string> 
   env.NO_COLOR = '1';
   env.TERM = 'dumb';
   return { ...env, ...contextEnv(context), ...optionEnv(options) };
-}
-
-/**
- * A type's options as `CLAUDE_UI_OPTION_<NAME>`, so a script reads them the way it reads the context.
- * A name that could not make a variable's is left out: the renderer's check already refused it, and this is the one place that builds the name.
- */
-export function optionEnv(options: Record<string, string>): Record<string, string> {
-  const env: Record<string, string> = {};
-  for (const [name, value] of Object.entries(options)) {
-    if (OPTION_NAME.test(name) && typeof value === 'string') env[`CLAUDE_UI_OPTION_${name.toUpperCase()}`] = value;
-  }
-  return env;
 }
 
 /** The context as flat variables, the same set for a command panel's run and a terminal panel's shell. */

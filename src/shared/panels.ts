@@ -259,12 +259,6 @@ export interface PanelContext {
  */
 export type PanelStderr = 'merged' | 'apart';
 
-/**
- * What an option a type's manifest declares may be called: the script gets it as `CLAUDE_UI_OPTION_<NAME>`, so the name has to make a variable's.
- * Here rather than with the manifest's other rules, since main holds to it too when it builds the environment.
- */
-export const OPTION_NAME = /^[a-z][a-z0-9_]*$/;
-
 export interface PanelRunRequest {
   entryId: string;
   stderr: PanelStderr;

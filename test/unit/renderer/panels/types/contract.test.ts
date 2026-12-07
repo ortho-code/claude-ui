@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FIELD_KINDS, KINDS, MANIFEST_FIELDS, MANIFEST_OPTION_KINDS, OPTION_FIELDS, checkManifest } from '../../../../../src/renderer/panels/types/folder';
+import { KINDS, MANIFEST_FIELDS, MANIFEST_OPTION_KINDS, checkManifest } from '../../../../../src/renderer/panels/types/folder';
+import { FIELD_KINDS, OPTION_FIELDS } from '../../../../../src/shared/options';
 import { CUTS, LIST_FIELDS, LIVE_FIELDS, readListDocument } from '../../../../../src/renderer/panels/types/list-doc';
 import { TONES } from '../../../../../src/renderer/ui/tone';
 import { CONTROL_NAMES } from '../../../../../src/shared/helpers/control-file';

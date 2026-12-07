@@ -1,6 +1,7 @@
 import { element } from '../../../ui/dom';
 import type { MountedPanel, PanelType } from '../../contract';
-import { optionProblems, optionsOf } from '../../options';
+import { optionsOf } from '../../options';
+import { optionProblems } from '../../../../shared/options';
 import { EditorPanel } from './panel';
 
 /**

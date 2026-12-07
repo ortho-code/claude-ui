@@ -1,35 +1,14 @@
 import type { PanelEntry, PathBase, PathKind } from '../../shared/panels';
-import { durationLabel, parseDuration } from '../../shared/helpers/durations';
+import { parseDuration } from '../../shared/helpers/durations';
 import { isFixedPath } from '../../shared/helpers/path-check';
+import { optionProblems, type OptionDecl, type OptionsDecl } from '../../shared/options';
 
 /**
  * A panel type's own settings, the entry's `options`: declared by the type, checked by the type, read by nobody else.
  *
  * THE LAYOUT READS THE LAYOUT.
- * It checks an entry's `id`, `type`, `title`, `hidden` and `icon` and hands `options` over whole; what is wrong inside them is the type's to say, through its host, when it is mounted and before it runs.
- * So one checker serves every type, driven by the type's declaration — an option cannot be known to the check and not to the type, and a type can gain one without the layout learning its name.
- * The declaration is also what a form for the file would be built from, if the app ever gets an editor.
+ * It checks an entry's `id`, `type`, `title`, `hidden` and `icon` and hands `options` over whole; what is wrong inside them is the type's to say, through its host, when it is mounted and before it runs, by the one checker every declaration takes (`shared/options.ts`).
  */
-
-export interface OptionDecl {
-  name: string;
-  /** `duration` is a whole number and a unit, `30s`, `5m` or `1h`; `choice` is one of `values`; `list` is an array of texts, or of objects of `fields`. */
-  kind: 'text' | 'path' | 'duration' | 'choice' | 'list';
-  /**
-   * For a `path`: what a relative value resolves against — the config folder, or the panel's context directory — and what it must point at.
-   * Declared beside the option so the check is not something the type has to remember.
-   */
-  against?: 'config' | 'context';
-  must?: PathKind;
-  /** For a `duration`: the shortest it may be, in ms. */
-  atLeast?: number;
-  /** For a `duration`: the longest it may be, in ms. */
-  atMost?: number;
-  /** For a `choice`: the values it may be. */
-  values?: readonly string[];
-  /** For a `list`: what each item holds, each declared as an option is, an item then an object of them; without, each item is a text. */
-  fields?: OptionDecl[];
-}
 
 /**
  * The folder a `command` or `terminal` panel runs in, when it is not the context directory itself.
@@ -74,14 +53,6 @@ export function intervalOf(options: Record<string, unknown>, fallback: string | 
 }
 
 
-/** What a type declares about its options. */
-export interface OptionsDecl {
-  name: string;
-  options: OptionDecl[];
-  /** Groups of option names of which EXACTLY ONE must be given. */
-  exactlyOne: string[][];
-}
-
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
@@ -90,84 +61,6 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
  */
 export function optionsOf(entry: PanelEntry | null): Record<string, unknown> {
   return isObject(entry?.options) ? entry.options : {};
-}
-
-/** "a and b are both given", "a, b and c are all given". */
-function doubled(given: string[]): string {
-  const list = given.length === 2 ? given.join(' and ') : `${given.slice(0, -1).join(', ')} and ${given.at(-1)}`;
-  return `${list} are ${given.length === 2 ? 'both' : 'all'} given; give one.`;
-}
-
-/**
- * What the file says wrong about a type's options, before anything is looked up on disk: every problem, not only the first, so one look says all there is to fix.
- * Pure, and tested per rule, including every refusal.
- */
-export function optionProblems(options: Record<string, unknown>, decl: OptionsDecl): string[] {
-  const problems: string[] = [];
-  const known = decl.options.map((option) => option.name);
-  for (const name of Object.keys(options)) {
-    if (known.includes(name)) continue;
-    problems.push(
-      known.length === 0
-        ? `${name} is not an option: the ${decl.name} type takes none.`
-        : `${name} is not an option of the ${decl.name} type (it has: ${known.join(', ')}).`,
-    );
-  }
-  for (const group of decl.exactlyOne) {
-    const given = group.filter((name) => options[name] !== undefined);
-    if (given.length === 0) problems.push(`One of ${group.join(' or ')} is required.`);
-    else if (given.length > 1) problems.push(doubled(given));
-  }
-  for (const option of decl.options) {
-    const value = options[option.name];
-    if (value !== undefined) problems.push(...valueProblems(option, value));
-  }
-  return problems;
-}
-
-/**
- * Everything wrong with one option's value as written, for an entry's options and for each item and field of a list, which it checks by the same rules under its full path, `actions[0].button`; `valueProblem` underneath it is the one check of a single value.
- * A list says every item's problems, not only the first; any other kind has at most one.
- */
-function valueProblems(option: OptionDecl, value: unknown): string[] {
-  if (option.kind !== 'list') {
-    const problem = valueProblem(option, value);
-    return problem ? [problem] : [];
-  }
-  if (!Array.isArray(value)) return [`${option.name} is not an array.`];
-  // Leaving the option out is how an entry says none, as it is for a text.
-  if (value.length === 0) return [`${option.name} is empty.`];
-  const { fields } = option;
-  return value.flatMap((item: unknown, index) => {
-    const at = `${option.name}[${index}]`;
-    if (!fields) return valueProblems({ name: at, kind: 'text' }, item);
-    if (!isObject(item)) return [`${at} is not an object.`];
-    const known = fields.map((field) => field.name);
-    const strangers = Object.keys(item)
-      .filter((key) => !known.includes(key))
-      .map((key) => `${at}.${key} is not a field of ${option.name} (it has: ${known.join(', ')}).`);
-    // A field an item leaves out is the type's to read as it reads an option left out.
-    return [...strangers, ...fields.flatMap((field) => (item[field.name] === undefined ? [] : valueProblems({ ...field, name: `${at}.${field.name}` }, item[field.name])))];
-  });
-}
-
-/**
- * What is wrong with one value of a kind other than `list`, or null: `valueProblems`' check of a single value, and a manifest's default `interval`'s.
- * Nothing on disk is looked at here; a path's target is `checkOptions`' to ask about.
- */
-export function valueProblem(option: OptionDecl, value: unknown): string | null {
-  if (typeof value !== 'string') return `${option.name} is not a string.`;
-  if (value.trim() === '') return `${option.name} is empty.`;
-  // Only `~` alone and `~/…` are expanded; `~user` would quietly become a folder named `~user` under the base.
-  if (option.kind === 'path' && value.startsWith('~') && value !== '~' && !value.startsWith('~/')) return `${option.name} ${value}: only ~ and ~/… are expanded.`;
-  if (option.kind === 'duration') {
-    const ms = parseDuration(value);
-    if (ms === null) return `${option.name} "${value}" is not a duration like 30s, 5m or 1h.`;
-    if (option.atLeast !== undefined && ms < option.atLeast) return `${option.name} ${value} is shorter than the ${durationLabel(option.atLeast)} it can be at the least.`;
-    if (option.atMost !== undefined && ms > option.atMost) return `${option.name} ${value} is longer than the ${durationLabel(option.atMost)} it can be at the most.`;
-  }
-  if (option.kind === 'choice' && !(option.values ?? []).includes(value)) return `${option.name} "${value}" is not one this build has (it has: ${(option.values ?? []).join(', ')}).`;
-  return null;
 }
 
 /** One path option to ask main about. */

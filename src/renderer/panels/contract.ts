@@ -3,7 +3,7 @@ import type { MenuItem } from '../ui/menu';
 import type { IconName } from '../../shared/helpers/icons';
 import type { SessionPr } from '../../shared/types';
 import type { PanelSlot } from './layout';
-import type { OptionsDecl } from './options';
+import type { OptionsDecl } from '../../shared/options';
 
 /**
  * The contract between the panel tree and every panel type, the app's own and the kinds behind the config folder's types alike: what a type declares, what the tree hands a mounted panel (its host), and what the tree drives it through.

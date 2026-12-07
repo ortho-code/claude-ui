@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { INTERVAL_OPTION, intervalOf, optionProblems, optionsOf, pathChecks, type OptionDecl, type OptionsDecl } from '../../../../src/renderer/panels/options';
+import { INTERVAL_OPTION, intervalOf, optionsOf, pathChecks } from '../../../../src/renderer/panels/options';
+import { optionProblems, type OptionDecl, type OptionsDecl } from '../../../../src/shared/options';
 import { commandType } from '../../../../src/renderer/panels/types/command';
 
 const none: OptionsDecl = { name: 'terminal', options: [], exactlyOne: [] };

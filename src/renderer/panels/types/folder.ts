@@ -1,7 +1,8 @@
-import { OPTION_NAME, typeFolder, type TypeReport } from '../../../shared/panels';
+import { typeFolder, type TypeReport } from '../../../shared/panels';
 import { ICON_NAMES, isIconName, type IconName } from '../../../shared/helpers/icons';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
-import { CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION, valueProblem, type OptionDecl } from '../options';
+import { CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION } from '../options';
+import { checkDeclarations, valueProblem, type OptionDecl } from '../../../shared/options';
 import { fieldsOf, unknownFields } from '../../../shared/helpers/fields';
 import { escapes, isFixedPath } from '../../../shared/helpers/path-check';
 import type { PanelType } from '../contract';
@@ -27,14 +28,10 @@ export type Kind = (typeof KINDS)[number];
 /** The option kinds a manifest can declare in this build. */
 export const MANIFEST_OPTION_KINDS = ['text', 'list'] as const;
 
-/** The kinds a list's field can be in this build: no field is a list, for now, which only this check would have to allow; a list without fields holds texts. */
-export const FIELD_KINDS = ['text'] as const;
-
 /**
- * The fields of `panel.json` and of an option in it, a list's field being declared as an option is: the ONE place they are named (see fields.ts), which `docs/panel-types.md` is held to by a test.
+ * The fields of `panel.json`: the ONE place they are named (see fields.ts), which `docs/panel-types.md` is held to by a test; an option's are `OPTION_FIELDS`.
  */
 export const MANIFEST_FIELDS = ['version', 'kind', 'title', 'icon', 'run', 'interval', 'options'] as const;
-export const OPTION_FIELDS = ['name', 'kind', 'fields'] as const;
 
 /** What every type of a kind takes without its manifest declaring it. */
 export const KIND_OPTIONS: Record<Kind, OptionDecl[]> = { list: [CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION] };
@@ -64,65 +61,6 @@ export interface FolderType {
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** How a list of declarations is checked: a manifest's `options`, or a list option's `fields`, which the one function checks alike. */
-interface Declarations {
-  /** What the list is called, and what one in it is: `options` and `option`, or `fields` and `field`. */
-  list: string;
-  one: string;
-  kinds: readonly string[];
-  /** Who it is that the kinds are for, in the sentence for a kind that is not one: "a manifest can declare", "a field can be". */
-  kindsFor: string;
-  /** Why a name cannot be taken, such as the kind's own options; null when it can. */
-  taken: (name: string) => string | null;
-}
-
-/** Declarations, as a manifest gives them: what they are when every one is sound, and what is wrong with them; a list's fields are checked by the same function, their sentences under the option's name. */
-function checkDeclarations(raw: unknown, how: Declarations): { declared: OptionDecl[]; problems: string[]; notes: string[] } {
-  const declared: OptionDecl[] = [];
-  const problems: string[] = [];
-  const notes: string[] = [];
-  if (raw === undefined) return { declared, problems, notes };
-  if (!Array.isArray(raw)) return { declared, problems: [`${how.list} is not an array.`], notes };
-  raw.forEach((entry: unknown, index) => {
-    if (!isObject(entry)) {
-      problems.push(`${how.list}[${index}] is not an object.`);
-      return;
-    }
-    const field = fieldsOf(entry, OPTION_FIELDS);
-    const name = field('name');
-    const kind = field('kind');
-    if (typeof name !== 'string') {
-      problems.push(`${how.list}[${index}] has no name.`);
-      return;
-    }
-    const taken = how.taken(name);
-    if (!OPTION_NAME.test(name)) problems.push(`${how.one} "${name}" is not lowercase letters, digits and underscores, starting with a letter.`);
-    else if (taken !== null) problems.push(taken);
-    else if (declared.some((other) => other.name === name)) problems.push(`${how.one} ${name} is declared twice.`);
-    if (kind === undefined) problems.push(`${how.one} ${name} has no kind (it can be: ${how.kinds.join(', ')}).`);
-    else if (!how.kinds.includes(kind as string)) problems.push(`${how.one} ${name}: kind ${JSON.stringify(kind)} is not one ${how.kindsFor} in this build (it can: ${how.kinds.join(', ')}).`);
-    for (const other of unknownFields(entry, OPTION_FIELDS)) notes.push(`${how.one} ${name}: ${other} is not a field this build reads; it is ignored.`);
-    const decl: OptionDecl = { name, kind: kind === 'list' ? 'list' : 'text' };
-    const fields = field('fields');
-    if (fields !== undefined) {
-      const under = (line: string): string => `${how.one} ${name}: ${line}`;
-      if (kind !== 'list') problems.push(under(`fields are for a list; a ${String(kind)} has none.`));
-      else if (Array.isArray(fields) && fields.length === 0) problems.push(under('fields is empty; leave it out for a list of texts.'));
-      else {
-        const checked = checkDeclarations(fields, FIELDS);
-        problems.push(...checked.problems.map(under));
-        notes.push(...checked.notes.map(under));
-        decl.fields = checked.declared;
-      }
-    }
-    declared.push(decl);
-  });
-  return { declared, problems, notes };
-}
-
-/** A list option's fields: `text` alone, under any name `OPTION_NAME` allows, the kind's own included, since a field's names are its list's own. */
-const FIELDS: Declarations = { list: 'fields', one: 'field', kinds: FIELD_KINDS, kindsFor: 'a field can be', taken: () => null };
 
 /** A manifest's declared options: any kind a manifest can declare, each once, under any name `OPTION_NAME` allows but its kind's own. */
 function checkOptionList(raw: unknown, kind: Kind | null): { declared: OptionDecl[]; problems: string[]; notes: string[] } {

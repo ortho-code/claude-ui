@@ -4,6 +4,7 @@ import { element } from '../../ui/dom';
 import { clockInLanguage, onLanguageChange } from '../../ui/locale';
 import type { PanelSlot } from '../layout';
 import { intervalOf, optionsOf } from '../options';
+import { optionValues } from '../../../shared/options';
 import type { MountedPanel, PanelHost, PanelType } from '../contract';
 import { NO_CONTEXT, endLabel, prepare, runFailed } from '../run';
 import { PanelRuns, RunPanel, type Checked, type RunAsk, type RunEnd, type RunProgress } from '../runs';
@@ -117,14 +118,7 @@ class ListPanel extends RunPanel<ListReady> {
 
   /** The options the type declares, as the entry gives them: what the script gets as `CLAUDE_UI_OPTION_<NAME>`, a text as written and a list as its JSON, since a variable holds a string. */
   private optionValues(): Record<string, string> {
-    const options = optionsOf(this.slot.entry);
-    const values: Record<string, string> = {};
-    for (const { name, kind } of this.folder.manifest?.options ?? []) {
-      const value = options[name];
-      if (kind === 'list' && Array.isArray(value)) values[name] = JSON.stringify(value);
-      else if (typeof value === 'string') values[name] = value;
-    }
-    return values;
+    return optionValues(this.folder.manifest?.options ?? [], optionsOf(this.slot.entry));
   }
 
   /**

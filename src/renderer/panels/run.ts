@@ -7,7 +7,8 @@ import type { View } from '../state/app';
 import { pickedFor } from '../state/picks';
 import { tabOnShow } from '../state/views';
 import type { PanelFolder, Where } from './contract';
-import { INTERVAL_OPTION, checkOptions, watchesGit, type OptionsDecl } from './options';
+import { INTERVAL_OPTION, checkOptions, watchesGit } from './options';
+import type { OptionsDecl } from '../../shared/options';
 
 /**
  * What the types that run something share — `command`, `terminal`, and the `list` kind behind the config folder's types: where a panel runs, when it runs again, and how a run's end is worded.

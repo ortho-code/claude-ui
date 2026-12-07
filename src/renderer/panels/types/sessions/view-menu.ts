@@ -6,7 +6,7 @@ import { openMenu, type MenuItem } from '../../../ui/menu';
 import { chevronIcon } from '../../../ui/svg';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import type { PanelHost } from '../../contract';
-import { optionProblems, type OptionDecl } from '../../options';
+import { optionProblems, type OptionDecl } from '../../../../shared/options';
 import { hostOf } from '../builtin';
 import './view-menu.css';
 
