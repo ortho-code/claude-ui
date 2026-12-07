@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-07
 - **Area:** [Build and checks](../architecture/build-and-checks.md#the-windows-checks)
+- **Partly replaced** by [0325](0325-a-plugin-is-named-by-its-vendor-and-its-own-name.md) on 2026-12-07: the tests sit in `bundled/plugins/<vendor>/<name>/test/`.
 
 ## Decision
 

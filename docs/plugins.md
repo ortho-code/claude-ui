@@ -1,6 +1,6 @@
 # Plugins of your own
 
-A folder under `plugins/` in the config folder is a plugin, named after the folder.
+A folder under `plugins/<vendor>/` in the config folder is a plugin, named by its vendor's folder and its own, such as `acme/todo`.
 What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws a session's PRs and artifacts; and types of reasons a session needs you for, by its links of those kinds.
 A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
 A plugin is shared by copying its folder, and a plugin you were sent runs as you, the way a panel type's script does, so read it before you drop it in.
@@ -11,15 +11,15 @@ A test holds its tables of `plugin.json`, the record filters, the control file a
 ## A plugin's folder
 
 ```
-plugins/todo/
+plugins/acme/todo/
   plugin.json    what the plugin adds
   links.mjs      the script that prints its links
   needs-you/     types of reasons a session needs you for, if any
 ```
 
-The folder's name is the plugin's name: lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
-A folder starting with a dot is skipped, and a link to a folder elsewhere is read as the folder, so `plugins/` can be a checkout of its own.
-The app ships a plugin of its own, `artifacts`; a folder of yours named like a plugin read before it is not read, and the log says so.
+The two folders' names are the plugin's name, `<vendor>/<name>`: the vendor is whoever makes it, a person or an organisation, so two plugins of the same name from two makers never meet, and each name is lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
+A folder starting with a dot is skipped, and a link to a folder elsewhere is read as the folder, so `plugins/` or a vendor's folder can be a checkout of its own.
+The plugins the app ships are of the vendor `claude-ui`, such as `claude-ui/artifacts`, and a `plugins/claude-ui/` folder of yours is not read; nor is a plugin folder straight in `plugins/`, one holding a `plugin.json` without a vendor's folder around it; the log says so for each.
 
 ## The manifest
 
@@ -144,7 +144,7 @@ It runs in the plugin's data folder (below), with an empty stdin, `NO_COLOR=1` a
 | Variable | Value |
 |---|---|
 | `CLAUDE_UI_RECORDS` | a file of the run's own holding the sessions it is handed and their records (below), removed when the run ends |
-| `CLAUDE_UI_PLUGIN_DATA` | a folder of the plugin's own, `plugin-data/<name>/` beside the app's data, for whatever it keeps between runs: the app makes it and never writes into it |
+| `CLAUDE_UI_PLUGIN_DATA` | a folder of the plugin's own, `plugin-data/<vendor>/<name>/` beside the app's data, for whatever it keeps between runs: the app makes it and never writes into it |
 | `CLAUDE_UI_CONTROL` | a file of the run's own, to say when it runs next (below) |
 | `CLAUDE_UI_CONFIG_ROOT` | the config folder |
 | `CLAUDE_UI_OPTION_<NAME>` | each option it declares that the settings give, by its name in capitals, as a panel type's script gets its options ([Options](#options)) |
@@ -278,7 +278,7 @@ A plugin can build on another: one declares a kind and what is shared by every s
 {
   "version": 1,
   "title": "Tracker",
-  "requires": ["tickets"],
+  "requires": ["acme/tickets"],
   "links": { "adds": ["ticket"], "run": "links.mjs", "interval": "5m" }
 }
 ```
@@ -294,7 +294,7 @@ Each plugin tells of its own links: what is known of a key (`known`) is kept fro
 A plugin's `needs-you/` folder holds types of reasons a session needs you for, one JSONC file each, which mark a session when one of its links of the plugin's kinds starts to match the type's query, as the app's own types for a PR do.
 
 ```jsonc
-// plugins/tickets/needs-you/ticket.blocked.jsonc
+// plugins/acme/tickets/needs-you/ticket.blocked.jsonc
 {
   "kind": "type",
   "id": "ticket.blocked",
@@ -334,7 +334,7 @@ The type goes with its plugin; a session's reason of it is kept meanwhile, named
 `plugins` in `settings.json` switches a plugin off by its name, the app's own included:
 
 ```json
-{ "plugins": { "artifacts": { "enabled": false } } }
+{ "plugins": { "claude-ui/artifacts": { "enabled": false } } }
 ```
 
 Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
@@ -349,13 +349,13 @@ A plugin declares settings of its own in `options`, each as a [panel type's opti
 
 <!-- checked: plugin.json -->
 ```json
-{ "version": 1, "title": "Tracker", "requires": ["tickets"], "options": [{ "name": "ask", "kind": "on-off", "default": true, "words": "Ask the tracker about each ticket" }, { "name": "days", "kind": "number" }], "links": { "adds": ["ticket"], "run": "links.mjs" } }
+{ "version": 1, "title": "Tracker", "requires": ["acme/tickets"], "options": [{ "name": "ask", "kind": "on-off", "default": true, "words": "Ask the tracker about each ticket" }, { "name": "days", "kind": "number" }], "links": { "adds": ["ticket"], "run": "links.mjs" } }
 ```
 
 `plugins` in `settings.json` gives them by the plugin's name:
 
 ```json
-{ "plugins": { "tracker": { "options": { "ask": false, "days": 7 } } } }
+{ "plugins": { "acme/tracker": { "options": { "ask": false, "days": 7 } } } }
 ```
 
 Its script gets each option as `CLAUDE_UI_OPTION_<NAME>`, here `CLAUDE_UI_OPTION_ASK=false` and `CLAUDE_UI_OPTION_DAYS=7`; an option not given is handed at its default, and one without a default is not handed, the script deciding what that means.

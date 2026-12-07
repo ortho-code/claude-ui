@@ -300,7 +300,7 @@ beforeAll(async () => {
   await fs.writeFile(path.join(testHome, 'pad', 'one.html'), '<title>First Mockup</title>');
   await fs.writeFile(path.join(dir, 'art.jsonl'), jsonl({ type: 'user', uuid: 'uart', cwd: '/tmp/projArt', message: { content: 'mock it up' } }, { type: 'assistant', uuid: 'aart', message: { content: 'drawing' } }));
   const artifact = (name: string, source = name) => ({ url: `https://claude.ai/artifact/${name}`, title: name, seq: null, source: `${testHome}/pad/${source}.html`, at: '' });
-  await writeLinks('artifacts', { ...emptyLinks(), sessions: { art: storedArtifacts([artifact('one'), artifact('two'), artifact('again', 'one')]) } });
+  await writeLinks('claude-ui/artifacts', { ...emptyLinks(), sessions: { art: storedArtifacts([artifact('one'), artifact('two'), artifact('again', 'one')]) } });
   startPlugins([artifactsPlugin()]);
 
   // lastActivity comes from the last MESSAGE, so a later system event (a background/Remote Control touch) must not push it forward.

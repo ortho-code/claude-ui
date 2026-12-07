@@ -100,7 +100,7 @@ function noteUnknownNames(all: readonly LoadedPlugin[], settings: PluginChanges)
 
 async function apply(): Promise<boolean> {
   if (start === null) return false;
-  const [all, settings] = await Promise.all([loadPlugins([bundledPluginsDir, pluginsDir], start.taken), start.settings()]);
+  const [all, settings] = await Promise.all([loadPlugins(bundledPluginsDir, pluginsDir, start.taken), start.settings()]);
   noteUnknownNames(all, settings);
   const inForce = withOptions(pluginsInForce(all, switchedOff(settings)), settings);
   const key = keyOf(inForce);

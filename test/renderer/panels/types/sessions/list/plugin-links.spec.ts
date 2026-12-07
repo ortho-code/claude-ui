@@ -16,7 +16,7 @@ const two = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Named 
 const none = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Named nowhere' });
 const items = [item('review', 'Review the plugin contract', { details: ['from 2026-12-04'] }), item('done', 'Ship phase 1', { muted: true })];
 /** What main tells of the plugins: the one the app ships, then the todo plugin. */
-const plugins = (links: StoredLink[] = items): PluginLinks[] => [artifactsReport({}), pluginReport('todo', [todo], { [two.id]: links })];
+const plugins = (links: StoredLink[] = items): PluginLinks[] => [artifactsReport({}), pluginReport('acme/todo', [todo], { [two.id]: links })];
 const fixture = { sessions: [two, none], history: { [two.id]: [], [none.id]: [] }, pluginLinks: plugins() };
 const menuLabels = '.kebab-menu:not(.submenu) .menu-item-label';
 
@@ -91,7 +91,7 @@ test("has: names a plugin's kind, in the query and in its help", async ({ app, p
 
 /** The todo kind with a field of its own, and what its plugin knows of the first item: blocked, and called otherwise than the session's link says. */
 const stated: KindManifest = { ...todo, fields: [{ name: 'state', words: 'is in that state', values: [{ value: 'open', words: 'still to do', tokens: false }, { value: 'blocked', words: 'waits on something', tokens: false }] }] };
-const knowing = (state: string): PluginLinks[] => [artifactsReport({}), pluginReport('todo', [stated], { [two.id]: items }, { known: { todo: { review: { label: 'Review the contract, again', facts: { state: [state] } } } } })];
+const knowing = (state: string): PluginLinks[] => [artifactsReport({}), pluginReport('acme/todo', [stated], { [two.id]: items }, { known: { todo: { review: { label: 'Review the contract, again', facts: { state: [state] } } } } })];
 
 test("a plugin's declared field finds the sessions by what it knows of their links, says so in the help, and follows what it next knows", async ({ app, page }) => {
   await app.boot({ ...fixture, pluginLinks: knowing('blocked') });
@@ -118,7 +118,7 @@ const ruled: KindManifest = {
 };
 const ruling = (problem: string | null = null): PluginLinks[] => [
   artifactsReport({}),
-  pluginReport('todo', [ruled], { [two.id]: items }, { problem, known: { todo: { review: { facts: { state: ['blocked'] }, details: [{ standing: true }, { text: 'since', at: '2026-11-10T08:30:00Z' }] }, done: { facts: { state: ['open'] } } } } }),
+  pluginReport('acme/todo', [ruled], { [two.id]: items }, { problem, known: { todo: { review: { facts: { state: ['blocked'] }, details: [{ standing: true }, { text: 'since', at: '2026-11-10T08:30:00Z' }] }, done: { facts: { state: ['open'] } } } } }),
 ];
 
 test("a plugin's kind with rules inks its mark by the strongest of its links and each link's dot, with the rule's words under it", async ({ app, page }) => {
@@ -140,7 +140,7 @@ test("a plugin's kind with rules says on its mark why its plugin cannot tell", a
 
 /** A needs-you type of the todo kind's own, as main joins a plugin's types to the app's: a todo item turning blocked marks the sessions naming it. */
 const BLOCKED: NeedsYouType = { id: 'todo.blocked', label: 'Todo item blocked', category: 'back-to-work', enabled: true, of: 'todo', when: 'todo.state:blocked', from: null, roles: null, settles: 'stops-matching', says: 'blocked' };
-const stating = (state: string): PluginLinks[] => [artifactsReport({}), pluginReport('todo', [stated], { [two.id]: items }, { known: { todo: { review: { facts: { state: [state] } } } } })];
+const stating = (state: string): PluginLinks[] => [artifactsReport({}), pluginReport('acme/todo', [stated], { [two.id]: items }, { known: { todo: { review: { facts: { state: [state] } } } } })];
 
 test("a plugin's needs-you type marks a session once its link starts to match, naming the link by its label and what changed", async ({ app, page }) => {
   const registry = bundledNeedsYou();
@@ -153,7 +153,7 @@ test("a plugin's needs-you type marks a session once its link starts to match, n
 });
 
 test("a plugin's links of a kind another plugin declares show under that kind's mark, with what it knows of them", async ({ app, page }) => {
-  const tracker = pluginReport('tracker', [], { [two.id]: [item('remote', 'From the tracker')] }, { known: { todo: { remote: { label: 'From the tracker, known' } } } });
+  const tracker = pluginReport('acme/tracker', [], { [two.id]: [item('remote', 'From the tracker')] }, { known: { todo: { remote: { label: 'From the tracker, known' } } } });
   await app.boot({ ...fixture, pluginLinks: [...plugins(), tracker] });
   const mark = row(page, two.title).locator('.todo-badge');
   await expect(mark).toHaveText('3');

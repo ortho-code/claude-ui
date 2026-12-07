@@ -163,7 +163,7 @@ const STARTER_NOTES: Record<SettingKey, string> = {
   needsYou: 'What you change of the needs-you categories and types the app ships, by id, such as "pr.merged": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a PR\'s type its "roles", of "own", "reviewing" and "other"',
   views: 'What you change of the views the app ships, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
   approvals: 'How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
-  plugins: 'What you change of the plugins, the app\'s and those in plugins/ in this folder, by the plugin\'s name, such as "artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
+  plugins: 'What you change of the plugins, the app\'s and those in plugins/<vendor>/ in this folder, by the plugin\'s name, its vendor\'s and its own, such as "claude-ui/artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
   unavailableItems: 'What a menu does with an item that cannot be done now: "hide" leaves it out, "dim" shows it dimmed with why in its tooltip',
 };
 

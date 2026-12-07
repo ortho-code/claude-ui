@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Area:** [Links](../architecture/sessions.md#links)
+- **Partly replaced** by [0325](0325-a-plugin-is-named-by-its-vendor-and-its-own-name.md) on 2026-12-07: its code sits in `bundled/plugins/claude-ui/artifacts/` and is built into `dist/plugins/claude-ui/artifacts/`.
 
 ## Decision
 

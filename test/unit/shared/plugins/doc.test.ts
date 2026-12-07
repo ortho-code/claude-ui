@@ -75,7 +75,7 @@ describe('docs/plugins.md', () => {
     for (const block of blocks) {
       const parsed = readJsonc(block);
       if (!parsed.ok) throw new Error(parsed.error);
-      const checked = checkPluginManifest('todo', '/plugins/todo', parsed.json, new Set());
+      const checked = checkPluginManifest('acme/todo', '/plugins/acme/todo', parsed.json, new Set());
       expect([...checked.problems, ...checked.notes]).toEqual([]);
     }
   });

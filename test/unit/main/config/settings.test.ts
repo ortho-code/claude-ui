@@ -136,9 +136,9 @@ describe('saving from Settings', () => {
     const settings = await fresh();
     const heard: unknown[] = [];
     settings.onSettingsSaved(() => void settings.pluginSettings().then((plugins) => heard.push(plugins)));
-    await settings.saveSettings({ plugins: { artifacts: { enabled: false } } });
+    await settings.saveSettings({ plugins: { 'claude-ui/artifacts': { enabled: false } } });
     await settings.saveSettings({ locale: 'not a language' });
-    await vi.waitFor(() => expect(heard).toEqual([{ artifacts: { enabled: false } }]));
+    await vi.waitFor(() => expect(heard).toEqual([{ 'claude-ui/artifacts': { enabled: false } }]));
   });
 
   it('edits one entry of needsYou alone, keeping the comments around the others', async () => {
@@ -251,7 +251,7 @@ describe('a new settings.json', () => {
         '  "views": {},',
         '  // How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
         '  "approvals": {},',
-        '  // What you change of the plugins, the app\'s and those in plugins/ in this folder, by the plugin\'s name, such as "artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
+        '  // What you change of the plugins, the app\'s and those in plugins/<vendor>/ in this folder, by the plugin\'s name, its vendor\'s and its own, such as "claude-ui/artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
         '  "plugins": {}',
         '}',
         '',

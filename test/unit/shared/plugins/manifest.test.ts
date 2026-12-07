@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
 
-const AT = 'plugins/pages/plugin.json: ';
+const AT = 'plugins/acme/pages/plugin.json: ';
 
 const KIND = { id: 'page', icon: 'file', one: 'page', many: 'pages', how: 'published here', menu: 'Pages' };
 const sound = (links: Record<string, unknown> = {}, rest: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -10,16 +10,16 @@ const sound = (links: Record<string, unknown> = {}, rest: Record<string, unknown
   links: { kinds: [KIND], records: [{ tool: 'Artifact', results: true }], run: 'links.js', ...links },
   ...rest,
 });
-const check = (json: unknown, taken: string[] = ['pr', 'artifact']): ReturnType<typeof checkPluginManifest> => checkPluginManifest('pages', '/plugins/pages', json, new Set(taken));
+const check = (json: unknown, taken: string[] = ['pr', 'artifact']): ReturnType<typeof checkPluginManifest> => checkPluginManifest('acme/pages', '/plugins/acme/pages', json, new Set(taken));
 const problems = (json: unknown, taken?: string[]): string[] => check(json, taken).problems;
 
 describe('checkPluginManifest', () => {
   it('reads a sound manifest, each left-out field at its default', () => {
     expect(check(sound())).toEqual({
-      name: 'pages',
-      dir: '/plugins/pages',
+      name: 'acme/pages',
+      dir: '/plugins/acme/pages',
       manifest: {
-        name: 'pages',
+        name: 'acme/pages',
         title: 'Pages',
         requires: [],
         links: {
@@ -38,11 +38,14 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that adds no links as one with nothing to run', () => {
-    expect(check({ version: 1, title: 'Later' }).manifest).toEqual({ name: 'pages', title: 'Later', requires: [], links: null, options: [] });
+    expect(check({ version: 1, title: 'Later' }).manifest).toEqual({ name: 'acme/pages', title: 'Later', requires: [], links: null, options: [] });
   });
 
   it('refuses a folder whose name could not be a plugin’s', () => {
-    expect(checkPluginManifest('Pages!', '/x', sound(), new Set()).problems).toEqual(['plugins/Pages! is not read: a plugin is named after its folder, and the name has to be lowercase letters, digits, dashes and underscores.']);
+    const refused = (name: string) => checkPluginManifest(name, '/x', sound(), new Set()).problems;
+    expect(refused('acme/Pages!')).toEqual(['plugins/acme/Pages! is not read: a plugin is named after its two folders, plugins/<vendor>/<name>/, and each has to be lowercase letters, digits, dashes and underscores.']);
+    expect(refused('pages')).toHaveLength(1);
+    expect(refused('acme/pages/more')).toHaveLength(1);
   });
 
   it('refuses what is not a JSON object', () => {
@@ -80,7 +83,7 @@ describe('checkPluginManifest', () => {
   it('draws a kind whose icon this build lacks with the list icon, and says so without refusing it', () => {
     const checked = check(sound({ kinds: [{ ...KIND, icon: 'rocket' }] }));
     expect(checked.manifest?.links?.kinds[0]?.icon).toBe('list');
-    expect(checked.notes).toEqual([expect.stringMatching(/^plugins\/pages\/plugin\.json: links\.kinds\[0\]\.icon "rocket" is not an icon this build has \(it has: .*\); the list icon is used\.$/)]);
+    expect(checked.notes).toEqual([expect.stringMatching(/^plugins\/acme\/pages\/plugin\.json: links\.kinds\[0\]\.icon "rocket" is not an icon this build has \(it has: .*\); the list icon is used\.$/)]);
   });
 
   it('reads a pill as words and a tooltip, and names one without both', () => {
@@ -158,14 +161,15 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads the plugins a plugin requires and the kinds of theirs it adds links to', () => {
-    expect(check(sound({ kinds: undefined, adds: ['pr'] }, { requires: ['pull-requests'] })).manifest).toMatchObject({ requires: ['pull-requests'], links: { kinds: [], adds: ['pr'], run: 'links.js' } });
+    expect(check(sound({ kinds: undefined, adds: ['pr'] }, { requires: ['claude-ui/pull-requests'] })).manifest).toMatchObject({ requires: ['claude-ui/pull-requests'], links: { kinds: [], adds: ['pr'], run: 'links.js' } });
   });
 
   it('names adds without requires, adds without a script, a requirement named twice, and a plugin requiring itself', () => {
     expect(problems(sound({ kinds: undefined, adds: ['pr'] }))).toEqual([`${AT}links.adds names kinds of other plugins, so requires has to name the plugins they are of.`]);
-    expect(problems(sound({ kinds: undefined, adds: ['pr'], run: undefined, records: undefined }, { requires: ['pull-requests'] }))).toEqual([`${AT}links.run is missing: a plugin that adds links to other kinds prints them with its script.`]);
-    expect(problems(sound({}, { requires: ['base', 'base'] }))).toEqual([`${AT}requires names base twice.`]);
-    expect(problems(sound({}, { requires: ['pages'] }))).toEqual([`${AT}requires names pages, the plugin itself.`]);
+    expect(problems(sound({ kinds: undefined, adds: ['pr'], run: undefined, records: undefined }, { requires: ['claude-ui/pull-requests'] }))).toEqual([`${AT}links.run is missing: a plugin that adds links to other kinds prints them with its script.`]);
+    expect(problems(sound({}, { requires: ['acme/base', 'acme/base'] }))).toEqual([`${AT}requires names acme/base twice.`]);
+    expect(problems(sound({}, { requires: ['acme/pages'] }))).toEqual([`${AT}requires names acme/pages, the plugin itself.`]);
+    expect(problems(sound({}, { requires: ['base'] }))).toEqual([`${AT}requires[0] base is not a plugin's name, its vendor and its own joined by a slash, such as acme/tracker.`]);
   });
 
   describe('a kind’s standing', () => {

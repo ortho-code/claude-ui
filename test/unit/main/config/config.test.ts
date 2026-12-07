@@ -22,8 +22,8 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 
 import type { BrowserWindow } from 'electron';
 import { editAppFile } from '../../../../src/main/config/app-files';
-import { checkPath, noteLayout, readLayout, readTypes, registerConfig, resolvePath } from '../../../../src/main/config/config';
-import { configRoot, defaultLayoutFile, scriptsDir, typesDir } from '../../../../src/main/paths';
+import { checkPath, noteLayout, onConfigChange, readLayout, readTypes, registerConfig, resolvePath } from '../../../../src/main/config/config';
+import { configRoot, defaultLayoutFile, pluginsDir, scriptsDir, typesDir } from '../../../../src/main/paths';
 import type { LocalLayoutRead, TypeReport } from '../../../../src/shared/panels';
 
 const write = (json: unknown): void => writeFileSync(defaultLayoutFile, typeof json === 'string' ? json : JSON.stringify(json));
@@ -224,6 +224,29 @@ describe('the watch on the config folder', () => {
       expect(sent).toEqual([]);
       writeFileSync(file, '{ "launchFlags": "--edited" }\n');
       await vi.waitFor(() => expect(sent).toHaveLength(1), { timeout: 3000 });
+    } finally {
+      stop();
+    }
+  });
+
+  it('hears an edit to a plugin’s own files in its vendor’s folder, one there at the start and one added after', async () => {
+    const heard: string[] = [];
+    onConfigChange((paths) => heard.push(...(paths ?? [])));
+    const there = path.join(pluginsDir, 'acme', 'todo');
+    mkdirSync(there, { recursive: true });
+    const window = { isDestroyed: () => false, webContents: { send: () => {} } };
+    const stop = registerConfig(() => window as unknown as BrowserWindow);
+    try {
+      await vi.waitFor(() => {
+        writeFileSync(path.join(there, 'plugin.json'), '{}');
+        expect(heard).toContain(path.join(there, 'plugin.json'));
+      }, { timeout: 3000, interval: 400 });
+      const added = path.join(pluginsDir, 'zed', 'tool');
+      mkdirSync(added, { recursive: true });
+      await vi.waitFor(() => {
+        writeFileSync(path.join(added, 'plugin.json'), '{}');
+        expect(heard).toContain(path.join(added, 'plugin.json'));
+      }, { timeout: 3000, interval: 400 });
     } finally {
       stop();
     }

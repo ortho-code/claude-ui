@@ -10,7 +10,7 @@ import type { PluginLinks, StoredLink } from '../src/shared/plugins/stored-link'
 import type { LoadedPlugin } from '../src/main/plugins/runs';
 
 /** The artifacts plugin as main loads it, ready to start. */
-export const artifactsPlugin = (): LoadedPlugin => ({ name: 'artifacts', dir: ARTIFACTS_PLUGIN_DIR, manifest: artifactsManifest, revision: 'test', added: [], needsYou: [], options: {} });
+export const artifactsPlugin = (): LoadedPlugin => ({ name: 'claude-ui/artifacts', dir: ARTIFACTS_PLUGIN_DIR, manifest: artifactsManifest, revision: 'test', added: [], needsYou: [], options: {} });
 
 /** A kind of link as a checked manifest gives it, called `id` throughout, with no pill, `has:`, settling, words, roles or fields unless `more` gives them. */
 export const kindManifest = (id: string, more: Partial<KindManifest> = {}): KindManifest => ({ id, icon: 'check', one: id, many: `${id}s`, how: 'here', menu: `${id}s`, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], standing: [], waitsOn: {}, ...more });
@@ -23,7 +23,7 @@ const ARTIFACTS_PLUGIN_DIR = path.resolve(__dirname, '../bundled/plugins/claude-
 
 /** The artifacts plugin's manifest, checked as the app checks it, against the ids of the app's own kinds and row marks. */
 const artifactsManifest = ((): PluginManifest & { links: LinksPart } => {
-  const checked = checkPluginManifest('artifacts', ARTIFACTS_PLUGIN_DIR, JSON.parse(readFileSync(path.join(ARTIFACTS_PLUGIN_DIR, 'plugin.json'), 'utf8')), new Set([PR, ...CORE_ROW_MARKS]));
+  const checked = checkPluginManifest('claude-ui/artifacts', ARTIFACTS_PLUGIN_DIR, JSON.parse(readFileSync(path.join(ARTIFACTS_PLUGIN_DIR, 'plugin.json'), 'utf8')), new Set([PR, ...CORE_ROW_MARKS]));
   if (!checked.manifest?.links) throw new Error(`the artifacts plugin's manifest does not check: ${checked.problems.join(' ')}`);
   return { ...checked.manifest, links: checked.manifest.links };
 })();
@@ -35,7 +35,7 @@ export const PULL_REQUESTS_PLUGIN_DIR = path.resolve(__dirname, '../bundled/plug
 
 /** The pull-requests plugin's manifest, checked as the app checks it, against the row's own marks: it declares the kind `pr`, which the app's own kind holds until the plugin is put in force. */
 export const pullRequestsManifest = ((): PluginManifest & { links: LinksPart } => {
-  const checked = checkPluginManifest('pull-requests', PULL_REQUESTS_PLUGIN_DIR, JSON.parse(readFileSync(path.join(PULL_REQUESTS_PLUGIN_DIR, 'plugin.json'), 'utf8')), new Set(CORE_ROW_MARKS));
+  const checked = checkPluginManifest('claude-ui/pull-requests', PULL_REQUESTS_PLUGIN_DIR, JSON.parse(readFileSync(path.join(PULL_REQUESTS_PLUGIN_DIR, 'plugin.json'), 'utf8')), new Set(CORE_ROW_MARKS));
   if (!checked.manifest?.links || checked.notes.length > 0) throw new Error(`the pull-requests plugin's manifest does not check: ${[...checked.problems, ...checked.notes].join(' ')}`);
   return { ...checked.manifest, links: checked.manifest.links };
 })();
@@ -71,5 +71,5 @@ export function storedArtifacts(artifacts: readonly TestArtifact[]): StoredLink[
 
 /** What main tells of the artifacts plugin: its kinds, and the artifacts of each session named, the one published last first. */
 export function artifactsReport(bySession: Readonly<Record<string, readonly TestArtifact[]>>): PluginLinks {
-  return pluginReport('artifacts', artifactKinds, Object.fromEntries(Object.entries(bySession).map(([id, artifacts]) => [id, storedArtifacts(artifacts)])));
+  return pluginReport('claude-ui/artifacts', artifactKinds, Object.fromEntries(Object.entries(bySession).map(([id, artifacts]) => [id, storedArtifacts(artifacts)])));
 }

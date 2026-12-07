@@ -36,6 +36,15 @@ import { checkDeclarations, DECLARABLE, type Declarations } from '../options';
  * A plugin whose manifest is wrong adds nothing, and says why; a field this build does not read is noted rather than refused, so a manifest written for a later build still loads here, and a typo is still seen.
  */
 
+/** The vendor whose plugins the app ships, which a plugin of a person's own cannot be of. */
+export const APP_VENDOR = 'claude-ui';
+
+/** Whether `name` is a plugin's name: its vendor's and its own, each lowercase letters, digits, dashes and underscores, joined by a slash, as its folder `plugins/<vendor>/<name>/` gives it. */
+function isPluginName(name: string): boolean {
+  const parts = name.split('/');
+  return parts.length === 2 && parts.every((part) => ID_PATTERN.test(part));
+}
+
 /** How often a plugin may run on its own, its `interval` and a run's `next`: at least a minute, since every run of every plugin costs a process. */
 export const PLUGIN_INTERVAL: NextBounds = { atLeast: 60_000, atMost: 24 * 3_600_000 };
 
@@ -264,16 +273,22 @@ function checkList<T>(raw: unknown, at: string, said: Said, check: (entry: unkno
   return raw.map((entry: unknown, index) => check(entry, `${at}[${index}]`)).filter((checked): checked is T => checked !== null);
 }
 
-/** A list of names, such as `requires` and `adds`: each lowercase, none twice; empty where left out. */
-function checkNames(raw: unknown, at: string, said: Said): string[] {
+/** A list of names, such as `requires` and `adds`, each one `named` allows, none twice; empty where left out. */
+function checkNames(raw: unknown, at: string, said: Said, named: (entry: unknown, at: string) => string | null): string[] {
   if (raw === undefined) return [];
-  const names = checkList(raw, at, said, (entry, place) => checkName(entry, place, said));
+  const names = checkList(raw, at, said, named);
   const seen = new Set<string>();
   for (const name of names) {
     if (seen.has(name)) said.problems.push(`${at} names ${name} twice.`);
     seen.add(name);
   }
   return names;
+}
+
+function checkPluginName(value: unknown, at: string, said: Said): string | null {
+  const name = requiredText(value, at, said);
+  if (name !== null && !isPluginName(name)) said.problems.push(`${at} ${name} is not a plugin's name, its vendor and its own joined by a slash, such as acme/tracker.`);
+  return name !== null && isPluginName(name) ? name : null;
 }
 
 function checkRun(raw: unknown, said: Said): string | null {
@@ -317,7 +332,7 @@ function checkLinks(raw: unknown, taken: ReadonlySet<string>, requires: readonly
           if (kind) ids.add(kind.id);
           return kind;
         });
-  const adds = checkNames(field('adds'), 'links.adds', said);
+  const adds = checkNames(field('adds'), 'links.adds', said, (entry, place) => checkName(entry, place, said));
   if (adds.length > 0 && requires.length === 0) said.problems.push('links.adds names kinds of other plugins, so requires has to name the plugins they are of.');
   const declares = Array.isArray(field('kinds')) && (field('kinds') as unknown[]).length > 0;
   if (!declares && adds.length === 0) said.problems.push('links has neither kinds nor adds: a plugin with links declares a kind, or adds to one a plugin it requires declares.');
@@ -345,14 +360,14 @@ export function checkPluginManifest(name: string, dir: string, json: unknown, ta
   const at = `plugins/${name}/plugin.json`;
   const said: Said = { problems: [], notes: [] };
   const named = (lines: string[]): string[] => lines.map((line) => `${at}: ${line}`);
-  if (!ID_PATTERN.test(name)) return { name, dir, manifest: null, problems: [`plugins/${name} is not read: a plugin is named after its folder, and the name has to be lowercase letters, digits, dashes and underscores.`], notes: [] };
+  if (!isPluginName(name)) return { name, dir, manifest: null, problems: [`plugins/${name} is not read: a plugin is named after its two folders, plugins/<vendor>/<name>/, and each has to be lowercase letters, digits, dashes and underscores.`], notes: [] };
   if (!isObject(json)) return { name, dir, manifest: null, problems: named(['it is not a JSON object.']), notes: [] };
   const field = fieldsOf(json, MANIFEST_FIELDS);
   const version = field('version');
   if (version === undefined) said.problems.push(`version is missing (this build reads ${PLUGIN_VERSION}).`);
   else if (version !== PLUGIN_VERSION) said.problems.push(`version ${JSON.stringify(version)} is not one this build reads (it reads ${PLUGIN_VERSION}).`);
   const title = requiredText(field('title'), 'title', said);
-  const requires = checkNames(field('requires'), 'requires', said);
+  const requires = checkNames(field('requires'), 'requires', said, (entry, place) => checkPluginName(entry, place, said));
   if (requires.includes(name)) said.problems.push(`requires names ${name}, the plugin itself.`);
   const links = checkLinks(field('links'), taken, requires, said);
   const options = checkDeclarations(field('options'), PLUGIN_OPTIONS);

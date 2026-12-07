@@ -38,9 +38,9 @@ import type { PluginChanges } from '../../../../src/shared/plugins/settings';
 
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
-/** A plugin of yours named `name`, adding a kind of the same id, its script holding `script`, declaring `options`. */
+/** A plugin of yours of the vendor acme named `name`, adding a kind of the same id, its script holding `script`, declaring `options`. */
 function plugin(name: string, script = '', options: object[] = []): void {
-  const dir = path.join(pluginsDir, name);
+  const dir = path.join(pluginsDir, 'acme', name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ version: 1, title: name, options, links: { kinds: [{ id: name, icon: 'list', one: name, many: name, how: 'here', menu: name }], run: 'links.mjs' } }));
   writeFileSync(path.join(dir, 'links.mjs'), script);
@@ -53,30 +53,30 @@ describe('the plugins in force', () => {
     let settings: PluginChanges = {};
     const registered: string[][] = [];
     const register = (kinds: readonly KindManifest[]): void => void registered.push(kinds.map((kind) => kind.id));
-    // The app's own plugin is read from src/ here, where its script is not built, so it is left out and only yours are in force.
+    // The app's own plugins are read from beside main in src/ here, where there are none, so only yours are in force.
     expect(await startPluginsInForce({ taken: new Set(['pr']), settings: () => Promise.resolve(settings), register })).toBe(true);
     expect(registered.at(-1)).toEqual(['notes', 'todo']);
-    expect(started.at(-1)).toEqual(['notes', 'todo']);
+    expect(started.at(-1)).toEqual(['acme/notes', 'acme/todo']);
 
     expect(await readPluginsAgain()).toBe(false);
 
-    settings = { notes: { enabled: false } };
+    settings = { 'acme/notes': { enabled: false } };
     expect(await readPluginsAgain()).toBe(true);
     expect(registered.at(-1)).toEqual(['todo']);
-    expect(started.at(-1)).toEqual(['todo']);
+    expect(started.at(-1)).toEqual(['acme/todo']);
 
     plugin('todo', 'console.log("changed")');
     expect(await readPluginsAgain()).toBe(true);
-    expect(started.at(-1)).toEqual(['todo']);
+    expect(started.at(-1)).toEqual(['acme/todo']);
     expect(started).toHaveLength(3);
   });
 
   it('says once in the log when the settings name a plugin no plugin is, to switch it off or give it options, and nothing for a name a plugin has', async () => {
     plugin('todo');
     logged.length = 0;
-    await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve({ artifact: { enabled: false }, todo: { enabled: false }, trackr: { options: { days: 7 } } }), register: () => undefined });
+    await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve({ 'claude-ui/artifact': { enabled: false }, 'acme/todo': { enabled: false }, 'acme/trackr': { options: { days: 7 } } }), register: () => undefined });
     await readPluginsAgain();
-    expect(logged.filter((line) => line.includes('settings.json'))).toEqual(['warn plugin plugins in settings.json names artifact, trackr, which no plugin is named']);
+    expect(logged.filter((line) => line.includes('settings.json'))).toEqual(['warn plugin plugins in settings.json names acme/trackr, claude-ui/artifact, which no plugin is named']);
   });
 
   it('hands each plugin the options the settings give it as text, leaving out and logging one with a mistake on its own, and runs it again when they change', async () => {
@@ -85,19 +85,19 @@ describe('the plugins in force', () => {
       { name: 'days', kind: 'number' },
     ]);
     logged.length = 0;
-    let settings: PluginChanges = { todo: { options: { ask: false, days: 'seven' } } };
+    let settings: PluginChanges = { 'acme/todo': { options: { ask: false, days: 'seven' } } };
     await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve(settings), register: () => undefined });
-    expect(handed.at(-1)?.todo).toEqual({ ask: 'false' });
-    expect(logged.filter((line) => line.includes('options'))).toEqual(['warn plugin plugins.todo.options in settings.json: days is not a number.']);
+    expect(handed.at(-1)?.['acme/todo']).toEqual({ ask: 'false' });
+    expect(logged.filter((line) => line.includes('options'))).toEqual(['warn plugin plugins.acme/todo.options in settings.json: days is not a number.']);
 
     const runs = started.length;
-    const before = revisions.at(-1)?.todo;
-    settings = { todo: { options: { ask: false, days: 7, colour: 'red' } } };
+    const before = revisions.at(-1)?.['acme/todo'];
+    settings = { 'acme/todo': { options: { ask: false, days: 7, colour: 'red' } } };
     expect(await readPluginsAgain()).toBe(true);
     expect(started).toHaveLength(runs + 1);
-    expect(handed.at(-1)?.todo).toEqual({ ask: 'false', days: '7' });
+    expect(handed.at(-1)?.['acme/todo']).toEqual({ ask: 'false', days: '7' });
     // A new revision hands a plugin that reads records every session again, as a changed script does.
-    expect(revisions.at(-1)?.todo).not.toBe(before);
-    expect(logged.filter((line) => line.includes('options')).at(-1)).toBe('warn plugin plugins.todo.options in settings.json: colour is not an option of the todo plugin (it has: ask, days).');
+    expect(revisions.at(-1)?.['acme/todo']).not.toBe(before);
+    expect(logged.filter((line) => line.includes('options')).at(-1)).toBe('warn plugin plugins.acme/todo.options in settings.json: colour is not an option of the acme/todo plugin (it has: ask, days).');
   });
 });

@@ -31,7 +31,7 @@ beforeAll(async () => {
   await fs.symlink(path.join(testHome, 'secret.txt'), path.join(pad, 'link.txt'));
   // Written before the publish, so the page counts as unchanged since.
   utimesSync(PAGE, new Date('2026-01-01'), new Date('2026-01-01'));
-  await writeLinks('artifacts', { ...emptyLinks(), sessions: { pub: published('https://claude.ai/artifact/page', PAGE), gone: published('https://claude.ai/artifact/gone', path.join(pad, 'gone.html')) } });
+  await writeLinks('claude-ui/artifacts', { ...emptyLinks(), sessions: { pub: published('https://claude.ai/artifact/page', PAGE), gone: published('https://claude.ai/artifact/gone', path.join(pad, 'gone.html')) } });
   startPlugins([artifactsPlugin()]);
 });
 

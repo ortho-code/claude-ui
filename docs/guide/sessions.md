@@ -115,7 +115,7 @@ The rest of the row, and a mark that only shows something, such as the scheduled
 
 ## Links from plugins
 
-- A plugin of your own, a folder in `plugins/` in the config folder, can add a kind of link to the sessions, such as the items of a todo list that name them ([Plugins of your own](../plugins.md)).
+- A plugin of your own, a folder in `plugins/<vendor>/` in the config folder, can add a kind of link to the sessions, such as the items of a todo list that name them ([Plugins of your own](../plugins.md)).
 - Its links show the way artifacts do: a mark on the row counting them, a list of them on a press, an item in the session's options, and a pill under Links and a `has:` value where the plugin gives them; each opens a page, in the browser or in the Editor, or a file in the Editor at its line, and one whose file is gone reads quieter.
 - A plugin's links are kept by the app, so they show from launch, before its script has run again.
 

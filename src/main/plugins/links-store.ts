@@ -41,7 +41,8 @@ export async function readLinks(plugin: string): Promise<LinksFile> {
 export function writeLinks(plugin: string, links: LinksFile): Promise<void> {
   const file = fileOf(plugin);
   return inTurn(file, async () => {
-    await fs.mkdir(pluginLinksDir, { recursive: true });
+    // A folder per vendor, as a plugin's name has its vendor's before a slash.
+    await fs.mkdir(path.dirname(file), { recursive: true });
     await writeFileAtomic(file, `${JSON.stringify(links)}\n`);
   });
 }

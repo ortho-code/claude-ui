@@ -157,8 +157,8 @@ export function onConfigChange(listener: ConfigChangeListener): void {
 /**
  * Create the folder, answer reads, and push a fresh report whenever anything in it changes.
  *
- * Directories are watched one by one rather than the folder recursively (recursive watch is unreliable on Linux/WSL, as watcher.ts found): the folder itself, `layouts/` for the file, `scripts/` so a script appearing or gaining its executable bit (an attribute change, MEASURED to reach a directory watch) clears its panel's error without a restart, `panel-types/` with each type's own folder, for its manifest and the script it runs, `plugins/` with each plugin's own folder alike, and `views/` for the views of yours, which the settings' read takes in — the report that follows is what tells every panel to check again.
- * Any event on the folder itself re-opens the ones below it, and any event on `panel-types/` or `plugins/` re-opens the folders in it, because a directory that was deleted and recreated leaves its old watcher pointing at nothing and a folder added there has none yet.
+ * Directories are watched one by one rather than the folder recursively (recursive watch is unreliable on Linux/WSL, as watcher.ts found): the folder itself, `layouts/` for the file, `scripts/` so a script appearing or gaining its executable bit (an attribute change, MEASURED to reach a directory watch) clears its panel's error without a restart, `panel-types/` with each type's own folder, for its manifest and the script it runs, `plugins/` with each vendor's folder and each plugin's own folder in it, and `views/` for the views of yours, which the settings' read takes in — the report that follows is what tells every panel to check again.
+ * Any event on the folder itself re-opens the ones below it, and any event on `panel-types/`, `plugins/` or a vendor's folder re-opens the folders in it, because a directory that was deleted and recreated leaves its old watcher pointing at nothing and a folder added there has none yet.
  * Events are gathered over the debounce with the paths they name, and when every one was the app's own write to one of its files, as it left it, nothing is pushed (`ownWrites`): the window already has what the app wrote, and a push would have every panel check again for nothing.
  * Answers a way to stop watching, for the tests.
  */
@@ -210,28 +210,35 @@ export function registerConfig(getWindow: () => BrowserWindow | null): () => voi
       if (failure) log('warn', 'watch', `cannot watch ${dir}: ${failure}`);
     }
   };
-  // The folders in `root` there are now, each watched; one that has gone loses its watcher.
-  const watchFoldersIn = (root: string): void => {
+  // `dir` and every folder below it watched, unwatched.
+  const unwatchWithin = (dir: string): void => {
+    for (const watched of [...watchers.keys()]) if (watched === dir || watched.startsWith(`${dir}${path.sep}`)) unwatch(watched);
+  };
+  // The folders in `root` there are now, each watched with `levels` of folders below it; one that has gone loses its watchers.
+  const watchFoldersIn = (root: string, levels: number): void => {
     void configFolders(root).then((folders) => {
       const present = new Set(folders.map(({ dir }) => dir));
-      for (const dir of [...watchers.keys()]) if (dir.startsWith(`${root}${path.sep}`) && !present.has(dir)) unwatch(dir);
-      for (const dir of present) watchDir(dir, notify);
+      for (const dir of [...watchers.keys()]) if (path.dirname(dir) === root && !present.has(dir)) unwatchWithin(dir);
+      for (const dir of present) {
+        if (levels > 1) watchWithFolders(dir, levels - 1);
+        else watchDir(dir, notify);
+      }
     });
   };
-  // `root` and each folder in it, which a new folder there joins.
-  const watchWithFolders = (root: string): void => {
+  // `root` and `levels` of folders below it, which a new folder at any of them joins.
+  const watchWithFolders = (root: string, levels: number): void => {
     watchDir(root, (file) => {
-      watchFoldersIn(root);
+      watchFoldersIn(root, levels);
       notify(file);
     });
-    watchFoldersIn(root);
+    watchFoldersIn(root, levels);
   };
   const watchBelow = (): void => {
     watchDir(layoutsDir, notify);
     watchDir(scriptsDir, notify);
     watchDir(viewsDir, notify);
-    watchWithFolders(typesDir);
-    watchWithFolders(pluginsDir);
+    watchWithFolders(typesDir, 1);
+    watchWithFolders(pluginsDir, 2);
   };
   watchDir(configRoot, (file) => {
     watchBelow();

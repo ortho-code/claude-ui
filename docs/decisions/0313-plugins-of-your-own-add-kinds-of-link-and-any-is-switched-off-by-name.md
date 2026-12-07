@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-04
 - **Area:** [Links](../architecture/sessions.md#links)
+- **Partly replaced** by [0325](0325-a-plugin-is-named-by-its-vendor-and-its-own-name.md) on 2026-12-07: a plugin of your own is a folder in `plugins/<vendor>/`, named `<vendor>/<name>` there and everywhere, and one is no longer left out for being named as one read before it.
 
 ## Decision
 

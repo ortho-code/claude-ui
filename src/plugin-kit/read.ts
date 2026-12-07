@@ -45,7 +45,7 @@ function kept(read: PluginRead, registry: NeedsYouRegistry): PluginRead {
  * The kinds of other plugins are not known here, so a kind another plugin also declares is not refused.
  */
 export async function readPlugin(dir: string): Promise<PluginRead> {
-  const name = path.basename(dir);
+  const name = `${path.basename(path.dirname(dir))}/${path.basename(dir)}`;
   const app = await appNeedsYou();
   const read = readJsonc(readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
   if (!read.ok) return kept({ manifest: null, types: [], problems: [`plugins/${name}/plugin.json does not parse: ${read.error}`], notes: [] }, app);

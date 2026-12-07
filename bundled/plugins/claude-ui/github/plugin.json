@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "GitHub",
-  "requires": ["pull-requests"],
+  "requires": ["claude-ui/pull-requests"],
   "options": [
     { "name": "ask", "kind": "on-off", "default": true, "words": "Ask GitHub what it says of each PR" },
     { "name": "approvals", "kind": "list", "fields": [{ "name": "repository", "kind": "text" }, { "name": "count", "kind": "number" }] }

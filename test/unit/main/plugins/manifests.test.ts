@@ -25,7 +25,7 @@ afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 const kindOf = (id: string) => ({ id, icon: 'list', one: id, many: `${id}s`, how: 'here', menu: id, has: null, pill: null, inTooltip: false, settles: null });
 
-/** A plugin folder `name` in `root` adding the kinds `ids`, its script beside its manifest. */
+/** A plugin folder `name`, `<vendor>/<name>`, in `root` adding the kinds `ids`, its script beside its manifest. */
 function plugin(root: string, name: string, ids: string[]): string {
   const dir = path.join(root, name);
   mkdirSync(dir, { recursive: true });
@@ -42,7 +42,7 @@ function folder(name: string): string {
   return dir;
 }
 
-const names = async (dirs: string[], taken: string[] = []) => (await loadPlugins(dirs, new Set(taken))).map((loaded) => loaded.name);
+const names = async (app: string, yours: string, taken: string[] = []) => (await loadPlugins(app, yours, new Set(taken))).map((loaded) => loaded.name);
 
 describe('bundledPluginsDir', () => {
   it('is the folder the plugin build writes, beside main’s as the build lays out src/ in dist/', () => {
@@ -55,39 +55,56 @@ describe('bundledPluginsDir', () => {
 });
 
 describe('loadPlugins', () => {
-  it('reads each folder in name order, the first folder before the second, following a linked folder and skipping a dot-folder', async () => {
+  it('reads the app’s plugins before yours, each by vendor and then by name in name order, following a linked folder and skipping a dot-folder', async () => {
     const app = folder('app-order');
     const yours = folder('yours-order');
-    plugin(app, 'shipped', ['shipped']);
-    plugin(yours, 'zeta', ['zeta']);
-    plugin(yours, 'alpha', ['alpha']);
-    symlinkSync(plugin(folder('elsewhere'), 'linked', ['linked']), path.join(yours, 'linked'));
-    plugin(yours, '.hidden', ['hidden']);
-    expect(await names([app, yours])).toEqual(['shipped', 'alpha', 'linked', 'zeta']);
+    plugin(app, 'claude-ui/shipped', ['shipped']);
+    plugin(yours, 'zed/alpha', ['zalpha']);
+    plugin(yours, 'acme/zeta', ['zeta']);
+    plugin(yours, 'acme/alpha', ['alpha']);
+    symlinkSync(plugin(folder('elsewhere'), 'linked', ['linked']), path.join(yours, 'acme', 'linked'));
+    plugin(yours, 'acme/.hidden', ['hidden']);
+    plugin(yours, '.hidden/tool', ['tool']);
+    expect(await names(app, yours)).toEqual(['claude-ui/shipped', 'acme/alpha', 'acme/linked', 'acme/zeta', 'zed/alpha']);
   });
 
-  it('leaves out whole a plugin of yours named as one the app ships, or naming a kind the app or a plugin before it has, and says why', async () => {
+  it('leaves out whole a plugin naming a kind the app or a plugin before it has, and says why', async () => {
     const app = folder('app-clash');
     const yours = folder('yours-clash');
-    plugin(app, 'artifacts', ['artifact']);
-    plugin(yours, 'artifacts', ['mine']);
-    plugin(yours, 'pages', ['artifact', 'page']);
-    plugin(yours, 'prs', ['pr']);
+    plugin(app, 'claude-ui/artifacts', ['artifact']);
+    plugin(yours, 'acme/pages', ['artifact', 'page']);
+    plugin(yours, 'acme/prs', ['pr']);
+    plugin(yours, 'acme/todo', ['todo']);
+    expect(await names(app, yours, ['pr'])).toEqual(['claude-ui/artifacts', 'acme/todo']);
+    expect(logged.some((line) => line.includes('plugins/acme/pages/plugin.json') && line.includes('artifact is a kind of link there is already'))).toBe(true);
+    expect(logged.some((line) => line.includes('plugins/acme/prs/plugin.json') && line.includes('pr is a kind of link there is already'))).toBe(true);
+  });
+
+  it('does not read a plugin of yours of the app’s vendor, and says why', async () => {
+    const app = folder('app-vendor');
+    const yours = folder('yours-vendor');
+    plugin(app, 'claude-ui/artifacts', ['artifact']);
+    plugin(yours, 'claude-ui/notes', ['notes']);
+    expect(await names(app, yours)).toEqual(['claude-ui/artifacts']);
+    expect(logged).toContain(`warn plugin ${path.join(yours, 'claude-ui')} is not read: claude-ui is the vendor of the plugins the app ships; put yours in a folder of a vendor of your own, such as plugins/acme/`);
+  });
+
+  it('does not read a plugin straight in the folder, without its vendor’s folder, and says where it goes', async () => {
+    const yours = folder('yours-flat');
     plugin(yours, 'todo', ['todo']);
-    expect(await names([app, yours], ['pr'])).toEqual(['artifacts', 'todo']);
-    expect(logged).toContain(`warn plugin ${path.join(yours, 'artifacts')} is not read: a plugin named artifacts is read already, and a plugin is switched and kept by its name`);
-    expect(logged.some((line) => line.includes('plugins/pages/plugin.json') && line.includes('artifact is a kind of link there is already'))).toBe(true);
-    expect(logged.some((line) => line.includes('plugins/prs/plugin.json') && line.includes('pr is a kind of link there is already'))).toBe(true);
+    plugin(yours, 'acme/notes', ['notes']);
+    expect(await names(folder('app-flat'), yours)).toEqual(['acme/notes']);
+    expect(logged).toContain(`warn plugin ${path.join(yours, 'todo')} is not read: a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/`);
   });
 
   it('reads a manifest with comments and trailing commas, as every file in the config folder may carry', async () => {
     const yours = folder('yours-jsonc');
-    const dir = plugin(yours, 'notes', ['notes']);
+    const dir = plugin(yours, 'acme/notes', ['notes']);
     writeFileSync(path.join(dir, 'plugin.json'), `// What the notes plugin adds.\n{ "version": 1, "title": "notes", "links": { "kinds": [${JSON.stringify(kindOf('notes'))},], "run": "links.mjs", }, }\n`);
-    expect(await names([yours])).toEqual(['notes']);
+    expect(await names(folder('app-jsonc'), yours)).toEqual(['acme/notes']);
   });
 
-  it('reads none from a folder that is not there', async () => {
-    expect(await names([path.join(base, 'not-there')])).toEqual([]);
+  it('reads none from folders that are not there', async () => {
+    expect(await names(path.join(base, 'not-there'), path.join(base, 'nor-there'))).toEqual([]);
   });
 });

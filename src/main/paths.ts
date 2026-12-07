@@ -53,11 +53,11 @@ export const statusSettingsFile = path.join(configDir, 'claude-settings.json');
 export const panelDataDir = path.join(configDir, 'panel-data');
 
 /**
- * Each plugin's last good links, a file per plugin named after it, with what each session was last handed: written by the app alone, so a plugin's output cannot damage the app's own data, and read at launch so the links show before the first run ends.
+ * Each plugin's last good links, a file per plugin named after it, `<vendor>/<name>.json`, with what each session was last handed: written by the app alone, so a plugin's output cannot damage the app's own data, and read at launch so the links show before the first run ends.
  */
 export const pluginLinksDir = path.join(configDir, 'plugin-links');
 
-/** A folder per plugin, named after it, for whatever the plugin keeps between runs: the app makes it, names it to the run, and never writes into it. */
+/** A folder per plugin, named after it, `<vendor>/<name>/`, for whatever the plugin keeps between runs: the app makes it, names it to the run, and never writes into it. */
 export const pluginDataDir = path.join(configDir, 'plugin-data');
 
 /**
@@ -80,8 +80,8 @@ export const scriptsDir = path.join(configRoot, 'scripts');
 export const typesDir = path.join(configRoot, PANEL_TYPES_FOLDER);
 
 /**
- * Plugins of a person's own, a folder each: its `plugin.json` and the script it names.
- * The folder's name is the plugin's, which `plugins` in the settings switches it by.
+ * Plugins of a person's own, a folder each in a folder of its vendor, `<vendor>/<name>/`: its `plugin.json` and the script it names.
+ * The two folders' names are the plugin's, `<vendor>/<name>`, which `plugins` in the settings switches it by.
  */
 export const pluginsDir = path.join(configRoot, 'plugins');
 

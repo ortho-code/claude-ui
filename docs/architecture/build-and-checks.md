@@ -20,7 +20,7 @@ TypeScript 7 has no JavaScript API yet, and typescript-eslint, which lints with 
 So the `typescript` name holds `@typescript/typescript6`, the package Microsoft publishes for tools in this position, and the compiler the build runs is installed as `@typescript/native`, which is what provides the `tsc` command.
 The alias goes once typescript-eslint's supported TypeScript range includes 7.
 
-`tsconfig.plugins.json` type-checks the plugins in `bundled/plugins/<vendor>/<name>/`, which stand beside what else the app ships as a person's own files would be, and esbuild bundles each shipped one's `links.ts` with the plugin contract into a single CommonJS `links.js` beside its manifest in `dist/plugins/<name>/`, so a bundled plugin's script needs nothing outside its folder, as a person's own plugin cannot.
+`tsconfig.plugins.json` type-checks the plugins in `bundled/plugins/<vendor>/<name>/`, which stand beside what else the app ships as a person's own files would be, and esbuild bundles each shipped one's `links.ts` with the plugin contract into a single CommonJS `links.js` beside its manifest in `dist/plugins/<vendor>/<name>/`, after clearing `dist/plugins/` so a plugin moved or dropped leaves nothing behind, so a bundled plugin's script needs nothing outside its folder, as a person's own plugin cannot.
 The build names the plugins it ships, `artifacts` alone so far: `pull-requests` and `github` sit beside it, type-checked and tested, while the app's own PRs still hold the kind `pr` they declare and add to.
 
 A further project, `tsconfig.test.json`, covers the test files, which are in no build project.

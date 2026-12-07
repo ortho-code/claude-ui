@@ -7,7 +7,7 @@ import type { NeedsYouFile } from '../../shared/status/needs-you';
 import { PLUGIN_NEEDS_YOU_DIR } from './needs-you';
 import { log } from '../logs/log';
 import { linkKinds } from '../../shared/links/registry';
-import { checkPluginManifest } from '../../shared/plugins/manifest';
+import { APP_VENDOR, checkPluginManifest } from '../../shared/plugins/manifest';
 import { CORE_ROW_MARKS } from '../../shared/views/view';
 import type { LoadedPlugin } from './runs';
 
@@ -22,25 +22,39 @@ export function takenKindIds(): Set<string> {
   return new Set([...linkKinds().map((kind) => kind.id), ...CORE_ROW_MARKS]);
 }
 
+/** Whether `dir` holds a manifest of its own, as a plugin's folder does. */
+const holdsManifest = (dir: string): Promise<boolean> => fs.stat(path.join(dir, 'plugin.json')).then(
+  (stat) => stat.isFile(),
+  () => false,
+);
+
 /**
- * The plugins that add links in each of `dirs`, the app's own folder first and then the person's, each folder in name order.
- * A plugin whose manifest is wrong, that adds no links, that is named as one read before it, or that names a kind of link another has taken, is left out whole, and the log says why; each one read takes its name and its kinds' ids from those the next may use, so a plugin of a person's own never takes one of a plugin the app ships that reads, switched off or not.
+ * The plugins that add links, the app's from `appDir` first and then the person's from `ownDir`, each in `<vendor>/<name>/`, vendors and then names in name order.
+ * A plugin whose manifest is wrong, that adds no links, or that names a kind of link another has taken, is left out whole, and the log says why; each one read takes its kinds' ids from those the next may use, so a plugin of a person's own never takes one of a plugin the app ships that reads, switched off or not.
+ * The person's own plugins cannot be of the app's vendor, so none is named as one the app ships; and a plugin folder straight in `plugins/`, without a vendor's folder around it, is not read, and the log says where it goes.
  */
-export async function loadPlugins(dirs: readonly string[], taken: ReadonlySet<string>): Promise<LoadedPlugin[]> {
+export async function loadPlugins(appDir: string, ownDir: string, taken: ReadonlySet<string>): Promise<LoadedPlugin[]> {
   const ids = new Set(taken);
-  const names = new Set<string>();
   const loaded: LoadedPlugin[] = [];
-  for (const dir of dirs) {
-    for (const folder of await configFolders(dir)) {
-      if (names.has(folder.name)) {
-        log('warn', 'plugin', `${folder.dir} is not read: a plugin named ${folder.name} is read already, and a plugin is switched and kept by its name`);
+  for (const { root, own } of [
+    { root: appDir, own: false },
+    { root: ownDir, own: true },
+  ]) {
+    for (const vendor of await configFolders(root)) {
+      if (own && vendor.name === APP_VENDOR) {
+        log('warn', 'plugin', `${vendor.dir} is not read: ${APP_VENDOR} is the vendor of the plugins the app ships; put yours in a folder of a vendor of your own, such as plugins/acme/`);
         continue;
       }
-      const plugin = await loadPlugin(folder.name, folder.dir, ids);
-      if (!plugin) continue;
-      names.add(plugin.name);
-      for (const kind of plugin.manifest.links.kinds) ids.add(kind.id);
-      loaded.push(plugin);
+      if (await holdsManifest(vendor.dir)) {
+        log('warn', 'plugin', `${vendor.dir} is not read: a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/${vendor.name}/`);
+        continue;
+      }
+      for (const folder of await configFolders(vendor.dir)) {
+        const plugin = await loadPlugin(`${vendor.name}/${folder.name}`, folder.dir, ids);
+        if (!plugin) continue;
+        for (const kind of plugin.manifest.links.kinds) ids.add(kind.id);
+        loaded.push(plugin);
+      }
     }
   }
   return loaded;

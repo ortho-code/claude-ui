@@ -23,7 +23,7 @@ describe('the github plugin', () => {
   it('reads with no mistake or note, adding links to the pull-requests plugin’s kind', () => {
     expect(github.problems).toEqual([]);
     expect(github.notes).toEqual([]);
-    expect(github.manifest!.requires).toEqual(['pull-requests']);
+    expect(github.manifest!.requires).toEqual(['claude-ui/pull-requests']);
     expect(github.manifest!.links!.adds).toEqual(['pr']);
   });
 
