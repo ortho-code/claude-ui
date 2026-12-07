@@ -121,7 +121,11 @@ export async function startSession(entryKey: string, request: SessionRequest, as
   }
   const id = crypto.randomUUID();
   setPanelData(entryKey, await window.claudeUi.linkPanelSession(entryKey, id, { key: request.key, label: request.label, href: request.href }, { repoRoot: answer.root, groupId: answer.groupId }));
-  if (request.pr) window.claudeUi.linkSessionPr(id, request.pr.url);
+  if (request.pr) {
+    window.claudeUi.linkSessionPr(id, request.pr.url);
+    // Held as a `link` of kind `pr` would be, so the plugins that print a PR are handed it.
+    window.claudeUi.holdSessionLink(id, 'pr', request.pr.url);
+  }
   if (request.link) window.claudeUi.holdSessionLink(id, request.link.kind, request.link.url);
   await asks.openNewSession(answer.root, answer.groupId ?? undefined, { name: answer.name.trim(), prompt: answer.prompt.trim() }, id);
 }

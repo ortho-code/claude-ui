@@ -1,3 +1,5 @@
+import type { Link } from '../../shared/links/link';
+import type { FactValue } from '../../shared/plugins/contract';
 import { categoryOf, isLinkReason } from '../../shared/status/needs-you';
 import { prKey } from '../../shared/sessions/prs';
 import type { ClosedHow, SetAside, NeedsYou, PrAuthor, PrDates, PrNames, PrRole, PrStatus } from '../../shared/types';
@@ -64,6 +66,37 @@ export interface SnapshotSession {
   /** Until when it is set aside, null for whenever; null when it is not set aside. */
   setAside: SetAside | null;
   prs: SnapshotPr[];
+  /** Its links of the plugins' kinds, kind by kind, in the order the plugins tell of them, as its rows draw them. */
+  links: SnapshotLink[];
+}
+
+/**
+ * A link a session has, as the file gives it: its kind and key, its label, where it goes, the session's role on it, whether it is settled, and what its plugin last told of it, by field, each value as told.
+ * While its plugin cannot tell, `facts` is empty and `role` and `settled` are what the session's own link says.
+ */
+export interface SnapshotLink {
+  kind: string;
+  key: string;
+  label: string;
+  opens: { url: string } | { file: string; line: number | null };
+  role: string | null;
+  settled: boolean | null;
+  facts: Record<string, string[]>;
+}
+
+const factText = (value: FactValue): string => (typeof value === 'string' ? value : value.value);
+
+function snapshotLink(link: Link, facts: Readonly<Record<string, readonly FactValue[]>> | undefined): SnapshotLink {
+  const opens = 'file' in link.opens ? { file: link.opens.file, line: link.opens.line } : { url: link.opens.url };
+  return {
+    kind: link.kind,
+    key: link.key,
+    label: link.label,
+    opens,
+    role: link.role,
+    settled: link.state?.settled ?? null,
+    facts: Object.fromEntries(Object.entries(facts ?? {}).map(([field, values]) => [field, values.map(factText)])),
+  };
 }
 
 /** A PR a session links, as the file gives it: its title and author as GitHub last gave them, null before it has, and what GitHub last said of it. */
@@ -77,7 +110,7 @@ export interface SnapshotPr {
 }
 
 /** Every field of a session in the file, each once: a record, so a field added to `SnapshotSession` cannot be left out of the list docs/panel-types.md is held to. */
-const FIELDS: Record<keyof SnapshotSession, true> = { id: true, title: true, project: true, group: true, status: true, read: true, asks: true, running: true, rank: true, muted: true, needsYou: true, setAside: true, prs: true };
+const FIELDS: Record<keyof SnapshotSession, true> = { id: true, title: true, project: true, group: true, status: true, read: true, asks: true, running: true, rank: true, muted: true, needsYou: true, setAside: true, prs: true, links: true };
 export const SNAPSHOT_FIELDS = Object.keys(FIELDS);
 
 /**
@@ -101,7 +134,7 @@ export interface SessionsSnapshot {
 }
 
 /** The slices the snapshot is made of: what a panel that watches sessions is told about. */
-export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'setAside', 'groupState', 'prStatus', 'prNames', 'settings'] as const satisfies readonly (keyof AppState)[];
+export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'setAside', 'groupState', 'prStatus', 'prNames', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
 
 /** Every session not finished, as the switcher counts them, each once, by id, so the same sessions in a new order are the same snapshot. */
 function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.get()): SessionsSnapshot {
@@ -136,6 +169,7 @@ function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.g
           const names = view.prNames.get(prKey(pr));
           return { repository: pr.repository, number: pr.number, url: pr.url, title: names?.title ?? null, author: names?.author ?? null, status: status === undefined ? null : snapshotPrStatus(status) };
         }),
+        links: [...view.pluginLinks.byKind].flatMap(([kind, bySession]) => (bySession.get(id) ?? []).map((link) => snapshotLink(link, view.pluginLinks.known.get(kind)?.known(link.key)?.facts))),
       };
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

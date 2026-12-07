@@ -40,6 +40,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin can say `focus` in its `links`, and it runs again when an app window gains focus once that long has passed since its last good run.
 - A panel row's `session` action can name a `link` of a plugin's kind, which holds the new session to it, and the plugins of that kind are handed it to show among the session's links.
 - Settings › Plugins lists each plugin that is not in force, and why, and marks its section while it lists any.
+- The sessions file a panel's script is given holds each session's `links` of the plugins' kinds, with what their plugin last told of them.
 
 ### Changed
 

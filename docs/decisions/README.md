@@ -333,3 +333,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0324](0324-a-plugin-carries-its-own-tests.md) | 2026-12-07 | A plugin carries its own tests — **Partly replaced** by [0325](0325-a-plugin-is-named-by-its-vendor-and-its-own-name.md): the tests sit in `bundled/plugins/<vendor>/<name>/test/` | [Build and checks](../architecture/build-and-checks.md#the-windows-checks) |
 | [0325](0325-a-plugin-is-named-by-its-vendor-and-its-own-name.md) | 2026-12-07 | A plugin is named by its vendor and its own name | [Links](../architecture/sessions.md#links) |
 | [0326](0326-settings-lists-the-plugins-that-are-not-in-force.md) | 2026-12-07 | Settings lists the plugins that are not in force | [Links](../architecture/sessions.md#links) |
+| [0327](0327-the-sessions-file-gives-each-sessions-links.md) | 2026-12-07 | The sessions file gives each session's links | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |

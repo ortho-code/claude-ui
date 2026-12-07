@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import type { SessionsSnapshot } from '../../../../../src/renderer/panels/snapshot';
+import type { PluginLinks } from '../../../../../src/shared/plugins/stored-link';
 import type { NeedsYou } from '../../../../../src/shared/types';
+import { kindManifest, pluginReport } from '../../../../plugins';
 import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { needsYouFile } from '../../../support/needs-you';
@@ -56,16 +58,38 @@ test('a run is given every session not finished, by id, with its title, project,
     sessions: [
       // A status the docs do not name, such as the marker a starting claude sends, is no status.
       // Its rank is null too: the order holds no such status.
-      { id: quiet.id, title: 'Speed up the search', project: PROJECT, group: null, status: null, read: false, asks: false, running: false, rank: null, muted: false, needsYou: [], setAside: SET_ASIDE, prs: [] },
+      { id: quiet.id, title: 'Speed up the search', project: PROJECT, group: null, status: null, read: false, asks: false, running: false, rank: null, muted: false, needsYou: [], setAside: SET_ASIDE, prs: [], links: [] },
       // Waiting is first in the default order, over the merge's finish-up.
       { id: asked.id, title: 'Review #1', project: PROJECT, group: { id: 'g1', name: 'Reviews' }, status: 'waiting', read: false, asks: true, running: false, rank: 0, muted: false, needsYou: [{ type: 'pr.merged', at: 1_000, pr: 'acme/app#1', category: 'finish-up' }], setAside: null, prs: [
           { ...asked.prs[0], title: null, author: null, status: { ...MERGED, ...DATED } },
           // When it opened, null since GitHub has not said.
           { ...asked.prs[1], title: 'Scheduler tick per host', author: { login: 'jan', name: null }, status: { ...REVIEWED, openedAt: null } },
         ],
+        links: [],
       },
     ],
   });
+});
+
+const TICKET = { kind: 'ticket', key: 'T-12', label: 'T-12 · Fix the login', details: [], muted: false, opens: { url: 'https://tracker.example/T-12' }, role: null, settled: null };
+const toldOfTicket = (problem: string | null): PluginLinks[] => [pluginReport('acme/tickets', [kindManifest('ticket')], { [quiet.id]: [TICKET] }, { problem, known: { ticket: { 'T-12': { role: 'owner', settled: false, facts: { state: ['blocked', { value: 'waiting', tokens: ['T-9'] }] } } } } })];
+const linksOfQuiet = async (app: App, page: Page): Promise<SessionsSnapshot['sessions'][number]['links'] | undefined> => {
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  return (await snapshotOf(app, -1 + (await runs(app, 'changes')).length)).sessions.find((one) => one.id === quiet.id)?.links;
+};
+
+test("a session's links of the plugins' kinds are given with what their plugin last told of them, each value as told", async ({ app, page }) => {
+  await bootList(app, page, LIST, { more: { ...more, pluginLinks: toldOfTicket(null) } });
+  await expect
+    .poll(() => linksOfQuiet(app, page))
+    .toEqual([{ kind: 'ticket', key: 'T-12', label: 'T-12 · Fix the login', opens: { url: 'https://tracker.example/T-12' }, role: 'owner', settled: false, facts: { state: ['blocked', 'waiting'] } }]);
+});
+
+test('a link whose plugin cannot tell now is given with no facts, and its role and settling as the session holds them', async ({ app, page }) => {
+  await bootList(app, page, LIST, { more: { ...more, pluginLinks: toldOfTicket('The tracker could not be asked') } });
+  await expect
+    .poll(() => linksOfQuiet(app, page))
+    .toEqual([{ kind: 'ticket', key: 'T-12', label: 'T-12 · Fix the login', opens: { url: 'https://tracker.example/T-12' }, role: null, settled: null, facts: {} }]);
 });
 
 test('a session asks for you as its dot and the switcher count it: waiting, ready or marked, unless read or claude is at work', async ({ app, page }) => {

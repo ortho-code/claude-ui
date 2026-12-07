@@ -120,6 +120,7 @@ test("a row's action naming a PR links a new session to it from the start, and c
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
   const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
   expect(await app.calls('linkSessionPr')).toEqual([[launch.sessionId, 'https://github.com/org/repo/pull/3']]);
+  expect(await app.calls('holdSessionLink')).toEqual([[launch.sessionId, 'pr', 'https://github.com/org/repo/pull/3']]);
 
   // Row 1 has a session already, so the dialog offers to continue it, which it is linked to as it was.
   await page.locator('.list-row', { hasText: 'Fix the login redirect' }).locator('.list-action', { hasText: 'Review' }).click();
@@ -127,6 +128,7 @@ test("a row's action naming a PR links a new session to it from the start, and c
   await page.locator('#session-ok').click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(2);
   expect(await app.calls('linkSessionPr')).toHaveLength(1);
+  expect(await app.calls('holdSessionLink')).toHaveLength(1);
 });
 
 test("a row's action naming a link of a plugin's kind holds a new session to it from the start", async ({ app, page }) => {
