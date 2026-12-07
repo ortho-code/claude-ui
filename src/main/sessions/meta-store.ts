@@ -8,6 +8,7 @@ import { normalizeUi } from '../window/ui-state';
 import { needsYouHistoryOf, needsYouOf, scheduledBySession, setAsideOf, setAsideWithPaused, storedNeedsYou, storedNeedsYouHistory } from '../status/stored-marks';
 import { matchSeenOf, type MatchSeen } from '../../shared/query/match-changes';
 import { prLinksOf, prSeenOf } from './stored-prs';
+import { heldLinksOf, type HeldLinksById } from '../../shared/links/held';
 import { keptBasesOf } from '../../shared/diff/kept';
 import type { DiffBases } from '../../shared/diff/types';
 import { appendStamped } from '../files/stamp';
@@ -100,6 +101,8 @@ export interface Meta {
    * Finishing leaves them, and they go with the session's delete.
    */
   prLinks: Record<string, SessionPr[]>;
+  /** The links of plugins' kinds the app held each session to, by session id, in the order held, which the plugins of each kind are handed (`RecordsFile.held`); finishing leaves them, and they go with the session's delete. */
+  heldLinks: HeldLinksById;
   /**
    * What was last seen of each PR the sessions link, by reference: what GitHub's answer is read against, a conflict GitHub is still working out taken as what was seen of it (`prAnswerMarks`).
    * Null before it was ever kept, the first run; emptied when PR status is turned off, so turning it on again starts from the PRs as they are then (decided 2026-10-29).
@@ -190,6 +193,7 @@ const KNOWN_KEYS = new Set([
   'kept',
   'finishedWith',
   'prLinks',
+  'heldLinks',
   'prSeen',
   'needsYouSeen',
   'groups',
@@ -219,7 +223,7 @@ function metaPath(): string {
 }
 
 function defaults(): Meta {
-  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, prLinks: {}, prSeen: null, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, prLinks: {}, heldLinks: {}, prSeen: null, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -345,6 +349,8 @@ function normalize(parsed: Record<string, unknown>): Meta {
     finishedWith: Object.fromEntries(Object.entries(parsed.finishedWith && typeof parsed.finishedWith === 'object' ? (parsed.finishedWith as Record<string, unknown>) : {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string')),
     // The same again: absent means no session linked; a link is read back from its page, so one that is no GitHub pull request page is dropped.
     prLinks: prLinksOf(parsed.prLinks),
+    // The same again: absent means no session held to a link; one that is no kind and http address is dropped.
+    heldLinks: heldLinksOf(parsed.heldLinks),
     // The same again: absent means never kept, the first run.
     prSeen: prSeenOf(parsed.prSeen),
     // The same again: absent means never kept, so the next answer looks first at what `prSeen` holds.

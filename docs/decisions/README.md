@@ -329,3 +329,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0320](0320-a-plugin-declares-options-as-a-panel-type-does.md) | 2026-12-07 | A plugin declares options as a panel type does — **Partly replaced** by [0321](0321-an-option-may-declare-its-default-and-an-on-off-must.md): an option may declare its default, and an on-off must | [Links](../architecture/sessions.md#links) |
 | [0321](0321-an-option-may-declare-its-default-and-an-on-off-must.md) | 2026-12-07 | An option may declare its default, and an on-off must | [Links](../architecture/sessions.md#links) |
 | [0322](0322-a-plugin-may-run-again-when-the-app-gains-focus.md) | 2026-12-07 | A plugin may run again when the app gains focus | [Links](../architecture/sessions.md#links) |
+| [0323](0323-a-panel-row-holds-a-session-to-a-plugins-link.md) | 2026-12-07 | A panel row holds a session to a plugin's link | [Sessions](../architecture/sessions.md#reading-sessions) |

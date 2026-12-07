@@ -158,6 +158,7 @@ It runs in the plugin's data folder (below), with an empty stdin, `NO_COLOR=1` a
 | `version` | `1`. |
 | `full` | `true` when it holds every session the app lists: on the plugin's first run, after the plugin changed, and every run of a plugin with no `records`; `false` when it holds only the sessions whose records changed since the plugin's last good run. |
 | `sessions` | Each session it holds, by its id: the records the filters asked for, in transcript order. |
+| `held` | Of the sessions it holds, those a panel's row held to a link of the plugin's kinds, its own and those it adds to, by id: each a list of `{ "kind", "url" }` ([A `session`](panel-types.md#a-session)), which the plugin prints among the session's links; a session whose held links changed is handed again, as one whose records changed. |
 
 A record is `{ "kind": "record", "record": { … } }`, the transcript's record as it is, or a call:
 

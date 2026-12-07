@@ -3,6 +3,7 @@ import { fieldsOf } from '../../../shared/helpers/fields';
 import { ICON_NAMES, isIconName } from '../../../shared/helpers/icons';
 import { prFromUrl } from '../../../shared/sessions/prs';
 import type { SessionPr } from '../../../shared/types';
+import type { HeldLink } from '../../../shared/plugins/contract';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
 import { TONES } from '../../ui/tone';
 import { CUTS, DEFAULT_BUTTONS, LIST_FIELDS, LIVE_FIELDS, type DetailPart, type ListAction, type ListDocument, type ListItem, type ListSection, type LiveValue, type RowText, type Verb } from './list-shape';
@@ -180,6 +181,25 @@ class Reader {
     return pr ?? undefined;
   }
 
+  /** A `session`'s link to hold it to: null when absent, undefined, and a problem, when it is no object of a kind and an http or https link, or a PR, which `pr` holds. */
+  heldLink(raw: unknown, at: string): HeldLink | null | undefined {
+    if (raw === undefined) return null;
+    if (!isObject(raw)) {
+      this.problems.push(`${at} is not an object of a kind and a url.`);
+      return undefined;
+    }
+    const linkField = fieldsOf(raw, LIST_FIELDS.link);
+    const kind = this.text(linkField('kind'), `${at}.kind`, true);
+    const url = this.link(linkField('url'), `${at}.url`);
+    if (kind === null || url === null) return undefined;
+    // A PR is the one kind the app holds a session to by its own field, `pr`.
+    if (kind === 'pr') {
+      this.problems.push(`${at} is a PR, which "pr" gives.`);
+      return undefined;
+    }
+    return { kind, url };
+  }
+
   /**
    * The one verb of an action or a press, by the verb's field: undefined when it names none this build has, which is a later build's and is left out as any field it does not know; null when what it names is a mistake, which is a problem too.
    * Two verbs this build has on one object is a mistake, since which one a press does would be a guess.
@@ -205,7 +225,8 @@ class Reader {
         const prompt = this.text(sessionField('prompt'), `${where}.prompt`, true);
         const sessionName = this.text(sessionField('name'), `${where}.name`);
         const pr = this.pullRequest(sessionField('pr'), `${where}.pr`);
-        return prompt !== null && pr !== undefined ? { verb: 'session', prompt, name: sessionName, pr } : null;
+        const link = this.heldLink(sessionField('link'), `${where}.link`);
+        return prompt !== null && pr !== undefined && link !== undefined ? { verb: 'session', prompt, name: sessionName, pr, link } : null;
       }
       case 'open-session': {
         const id = this.text(value, where, true);

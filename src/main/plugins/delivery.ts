@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { PLUGIN_VERSION, type HandedRecord, type KnownLink, type RecordsFile } from '../../shared/plugins/contract';
+import { PLUGIN_VERSION, type HandedRecord, type HeldLink, type KnownLink, type RecordsFile } from '../../shared/plugins/contract';
 import type { StoredKnown, StoredLink } from '../../shared/plugins/stored-link';
 
 /** The `version` of a plugin's links file (links-store.ts) that this build reads and writes. */
@@ -37,27 +37,34 @@ export interface Delivery {
   hashes: Record<string, string>;
 }
 
-const hashOf = (records: readonly HandedRecord[]): string => createHash('sha1').update(JSON.stringify(records)).digest('hex');
+/** What a session was handed, as a hash: its records, and its held links where it has any, so a session held to none hashes as it did before links could be held. */
+const hashOf = (records: readonly HandedRecord[], held: readonly HeldLink[]): string => createHash('sha1').update(JSON.stringify(held.length === 0 ? records : [records, held])).digest('hex');
 
 /**
- * What a run of plugin `name` is handed now.
+ * What a run of plugin `name` is handed now: each session's records, and the links it is held to of `kinds`, the plugin's own and those it adds to; a session whose held links changed is handed again, as one whose records did.
  * Null when it reads records, nothing changed since it was last handed them, and nothing but a change asked for the run; `forced` hands it the changed sessions, none perhaps, all the same, as its interval does.
  * `listed` is null before the first listing, when no session is known yet.
  */
-export function deliveryFor(name: string, readsRecords: boolean, revision: string, stored: LinksFile, listed: ListedRecords | null, forced: boolean): Delivery | null {
+export function deliveryFor(name: string, readsRecords: boolean, revision: string, stored: LinksFile, listed: ListedRecords | null, forced: boolean, heldLinks: HeldLinks = {}, kinds: readonly string[] = []): Delivery | null {
   const full = !readsRecords || stored.revision !== revision;
   const sessions: Record<string, HandedRecord[]> = {};
+  const held: Record<string, HeldLink[]> = {};
   const hashes: Record<string, string> = {};
   for (const [id, byPlugin] of listed ?? []) {
     const records = readsRecords ? (byPlugin[name] ?? []) : [];
-    const hash = hashOf(records);
+    const own = (heldLinks[id] ?? []).filter((link) => kinds.includes(link.kind));
+    const hash = hashOf(records, own);
     if (!full && stored.delivered[id] === hash) continue;
     sessions[id] = records;
+    if (own.length > 0) held[id] = own;
     hashes[id] = hash;
   }
   if (!full && !forced && Object.keys(sessions).length === 0) return null;
-  return { file: { version: PLUGIN_VERSION, full, sessions }, hashes };
+  return { file: { version: PLUGIN_VERSION, full, sessions, held }, hashes };
 }
+
+/** The links each session is held to, by session id, as `meta.json` keeps them. */
+export type HeldLinks = Readonly<Record<string, readonly HeldLink[]>>;
 
 /** A good run's output, as `checkLinksOutput` gives it. */
 export interface RunOutput {

@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 import type { HistoryPin, PrSeen, ScheduledTask, SessionPr, UiState } from '../../shared/types';
 import { finishedFrom, clearedSetAside, purgedSession, settledNeedsYou, togglePinned, clearedFinished, withPrLink } from '../../shared/status/session-marks';
+import { withHeldLink, type HeldLinksById } from '../../shared/links/held';
 import { withText } from '../../shared/helpers/text';
 import type { WindowBounds } from '../window/bounds';
 import { normalizeUi } from '../window/ui-state';
@@ -149,6 +150,29 @@ export function addPrLink(id: string, url: string): Promise<void> {
   });
 }
 
+/** The links of plugins' kinds the app held each session to; see `heldLinks`. */
+export function getHeldLinks(): Promise<HeldLinksById> {
+  return serialize(async () => (await readMeta()).heldLinks);
+}
+
+/** Who hears the held links whole once one is added: the plugins' runs. */
+let heldListener: ((held: HeldLinksById) => void) | null = null;
+
+/** Hear the held links whole whenever one is added. */
+export function onHeldLinks(hear: (held: HeldLinksById) => void): void {
+  heldListener = hear;
+}
+
+/** Hold a session to the link of `kind` at `url`, by `withHeldLink`'s rule, and tell who hears of it. */
+export async function addHeldLink(id: string, kind: string, url: string): Promise<void> {
+  let next: HeldLinksById = {};
+  await update('addHeldLink', (meta) => {
+    meta.heldLinks = withHeldLink(meta.heldLinks, id, { kind, url });
+    next = meta.heldLinks;
+  });
+  heldListener?.(next);
+}
+
 /** The open tabs and which of them run, in one write, so the two lists are never from different moments. */
 export function setOpenSessions(ids: string[], running: string[]): Promise<void> {
   return update('setOpenSessions', (meta) => {
@@ -278,6 +302,9 @@ export function registerMetaIpc(): void {
   });
   ipcMain.on('meta:linkSessionPr', (_event, id: unknown, url: unknown) => {
     if (typeof id === 'string' && typeof url === 'string') void addPrLink(id, url);
+  });
+  ipcMain.on('meta:holdSessionLink', (_event, id: unknown, kind: unknown, url: unknown) => {
+    if (typeof id === 'string' && typeof kind === 'string' && typeof url === 'string') void addHeldLink(id, kind, url);
   });
   ipcMain.handle('meta:getScheduledWhenStopped', () => getScheduledWhenStopped());
   ipcMain.on('meta:setScheduledWhenStopped', (_event, bySession: Record<string, unknown>) => {

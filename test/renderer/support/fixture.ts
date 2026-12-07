@@ -2,6 +2,7 @@ import { defaultUi } from '../../../src/shared/config/defaults';
 import type { FolderName } from '../../../src/shared/helpers/folders';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../../src/shared/status/needs-you';
 import type { PluginInSettings } from '../../../src/shared/plugins/settings';
+import type { HeldLinksById } from '../../../src/shared/links/held';
 import type { LayoutReport, LocalLayoutRead, NodeState, PanelData } from '../../../src/shared/panels';
 import type { Found } from '../../../src/shared/helpers/path-check';
 import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, FolderListing, SessionFileDiff, TouchedFile } from '../../../src/shared/diff/types';
@@ -56,6 +57,8 @@ export interface BridgeFixture {
   kept: Record<string, number>;
   /** Session -> the PRs the app linked it to, as meta keeps them; added by main's own rule, and merged into the listing as main merges them. */
   prLinks: Record<string, SessionPr[]>;
+  /** Session -> the links of plugins' kinds the app held it to, as meta keeps them; added by main's own rule. */
+  heldLinks: HeldLinksById;
   /** How the app closed before this window, as main's log says. */
   lastClosed: ClosedHow;
   openSessions: string[];
@@ -258,6 +261,7 @@ export function defaultFixture(): BridgeFixture {
     setAside: {},
     kept: {},
     prLinks: {},
+    heldLinks: {},
     pluginLinks: [],
     lastClosed: 'quit',
     openSessions: [],

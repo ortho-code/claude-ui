@@ -21,6 +21,9 @@ import {
   getRunningSessions,
   getPrLinks,
   addPrLink,
+  getHeldLinks,
+  addHeldLink,
+  onHeldLinks,
   getPrSeen,
   setPrSeen,
   getNeedsYouSeen,
@@ -264,6 +267,31 @@ describe('the PRs the app linked sessions to', () => {
     expect(await getPrLinks()).toEqual({});
     await writeMetaFile({ version: 3, prLinks: { a: [pr('acme/app', 1), { url: 'https://example.com/x' }, null], b: [{ url: 'https://github.com/acme/app/issues/4' }], c: 'x' } });
     expect(await getPrLinks()).toEqual({ a: [pr('acme/app', 1)] });
+  });
+});
+
+describe('the links sessions are held to', () => {
+  const ticket = (n: number): { kind: string; url: string } => ({ kind: 'ticket', url: `https://tracker.example/T-${n}` });
+
+  it("keep each session's in the order held, each once, through a finish, go with a delete, and tell who hears of them on each one added", async () => {
+    const heard: unknown[] = [];
+    onHeldLinks((held) => heard.push(held));
+    await addHeldLink('a', 'ticket', ticket(1).url);
+    await addHeldLink('a', 'ticket', ticket(2).url);
+    await addHeldLink('a', 'ticket', ticket(1).url);
+    expect(await getHeldLinks()).toEqual({ a: [ticket(1), ticket(2)] });
+    expect(heard.at(-1)).toEqual({ a: [ticket(1), ticket(2)] });
+    await finish(['a']);
+    expect((await getHeldLinks()).a).toEqual([ticket(1), ticket(2)]);
+    await purgeSession('a');
+    expect(await getHeldLinks()).toEqual({});
+  });
+
+  it('are none in a file written before they were kept, and a link that is no kind and http address is dropped', async () => {
+    await writeMetaFile({ version: 3 });
+    expect(await getHeldLinks()).toEqual({});
+    await writeMetaFile({ version: 3, heldLinks: { a: [ticket(1), { kind: 'ticket', url: 'tracker:T-2' }], b: 'x' } });
+    expect(await getHeldLinks()).toEqual({ a: [ticket(1)] });
   });
 });
 

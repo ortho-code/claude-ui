@@ -50,6 +50,7 @@ const api: ClaudeUiApi = {
   keep: (ids, at) => ipcRenderer.send('meta:keep', ids, at),
   unkeep: (ids) => ipcRenderer.send('meta:unkeep', ids),
   linkSessionPr: (id, url) => ipcRenderer.send('meta:linkSessionPr', id, url),
+  holdSessionLink: (id, kind, url) => ipcRenderer.send('meta:holdSessionLink', id, kind, url),
   getLastClosed: () => ipcRenderer.invoke('app:lastClosed'),
   getScheduledWhenStopped: () => ipcRenderer.invoke('meta:getScheduledWhenStopped'),
   setScheduledWhenStopped: (bySession) => ipcRenderer.send('meta:setScheduledWhenStopped', bySession),

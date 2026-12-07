@@ -129,6 +129,20 @@ test("a row's action naming a PR links a new session to it from the start, and c
   expect(await app.calls('linkSessionPr')).toHaveLength(1);
 });
 
+test("a row's action naming a link of a plugin's kind holds a new session to it from the start", async ({ app, page }) => {
+  const withTickets = {
+    ...LIST,
+    sections: [{ items: LIST.sections[0].items.map((item, at) => ({ ...item, actions: [{ label: 'Work', session: { prompt: `/work T-${at + 1}`, link: { kind: 'ticket', url: `https://tracker.example/T-${at + 1}` } } }] })) }],
+  };
+  await bootQueue(app, page, undefined, {}, withTickets);
+  await page.locator('.list-row', { hasText: 'Speed up the search' }).locator('.list-action', { hasText: 'Work' }).click();
+  await page.locator('#session-ok').click();
+  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
+  const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
+  expect(await app.calls('holdSessionLink')).toEqual([[launch.sessionId, 'ticket', 'https://tracker.example/T-3']]);
+  expect(await app.calls('linkSessionPr')).toEqual([]);
+});
+
 test("a row's session mark calls a session claude has not named what the session list calls it", async ({ app, page }) => {
   await bootQueue(app, page);
   await page.locator('.list-row', { hasText: 'Speed up the search' }).locator('.list-action', { hasText: 'Review' }).click();

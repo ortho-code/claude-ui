@@ -6,6 +6,7 @@ import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
 import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState } from '../../../src/shared/panels';
 import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/helpers/path-check';
 import { prKey, withPrLinks } from '../../../src/shared/sessions/prs';
+import { withHeldLink } from '../../../src/shared/links/held';
 import { finishedFrom, cameDue, clearedSetAside, keptFrom, markedSetAside, purgedSession, togglePinned, clearedFinished, unkept, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, markedSetAsideAnew, settledNeedsYou, settledTypes, withPrLink } from '../../../src/shared/status/session-marks';
 import { fileChanges, saveRefusal, SETTING_KEYS, settingProblem, settingsView, type SettingsView } from '../../../src/shared/config/settings';
 import { withText } from '../../../src/shared/helpers/text';
@@ -218,6 +219,9 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     },
     linkSessionPr: (id, url) => {
       fixture.prLinks = withPrLink(fixture.prLinks, id, url);
+    },
+    holdSessionLink: (id, kind, url) => {
+      fixture.heldLinks = withHeldLink(fixture.heldLinks, id, { kind, url });
     },
     setAsideCameDue: (now, remind) => {
       Object.assign(fixture, cameDue(fixture, now, remind));

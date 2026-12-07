@@ -12,7 +12,7 @@ import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, type KindManifest, type 
 import { PLUGIN_INTERVAL } from '../../shared/plugins/manifest';
 import type { PluginLinks } from '../../shared/plugins/stored-link';
 import type { NeedsYouFile } from '../../shared/status/needs-you';
-import { afterRun, deliveryFor, emptyLinks, type Delivery, type LinksFile, type ListedRecords } from './delivery';
+import { afterRun, deliveryFor, emptyLinks, type Delivery, type HeldLinks, type LinksFile, type ListedRecords } from './delivery';
 import { readLinks, writeLinks } from './links-store';
 import { checkLinksOutput } from './output';
 
@@ -117,6 +117,25 @@ async function tell(): Promise<void> {
   listener(links);
 }
 
+/** The links each session is held to, as `meta.json` last kept them; none before main hands them. */
+let held: HeldLinks = {};
+
+/** The kinds a plugin prints links of: those it declares and those it adds to. */
+const kindsOf = (plugin: LoadedPlugin): string[] => [...plugin.manifest.links.kinds, ...plugin.added].map((kind) => kind.id);
+
+/** The held links as they now are: each plugin of a kind whose held links changed runs, handed the sessions whose held links of its kinds changed (`deliveryFor`). */
+export function pluginsHeld(next: HeldLinks): void {
+  const ids = new Set([...Object.keys(held), ...Object.keys(next)]);
+  const changed = new Set<string>();
+  for (const id of ids) {
+    const before = JSON.stringify(held[id] ?? []);
+    if (before === JSON.stringify(next[id] ?? [])) continue;
+    for (const link of [...(held[id] ?? []), ...(next[id] ?? [])]) changed.add(link.kind);
+  }
+  held = next;
+  for (const state of states.values()) if (kindsOf(state.plugin).some((kind) => changed.has(kind))) want(state, false);
+}
+
 /** A listing is in: each plugin that reads records hears of it, and runs if what it reads changed; one whose start waited for it runs now. */
 export function pluginsListed(records: ListedRecords): void {
   listed = records;
@@ -192,7 +211,7 @@ async function runOnce(state: PluginState, forced: boolean): Promise<void> {
   const { plugin } = state;
   const stored = await state.stored;
   const records = listed;
-  const delivery = deliveryFor(plugin.name, readsRecords(plugin), plugin.revision, stored, records, forced);
+  const delivery = deliveryFor(plugin.name, readsRecords(plugin), plugin.revision, stored, records, forced, held, kindsOf(plugin));
   if (delivery === null) return;
   const { end, output, truncated } = await spawnPlugin(plugin, delivery);
   // A plugin switched off, or changed, while its run went on is no longer this one: what the run printed is not kept, nor its next run set.

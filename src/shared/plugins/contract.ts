@@ -136,6 +136,14 @@ export interface RecordsFile {
   /** Every session, as on a first run or a changed plugin; otherwise only those whose records changed since its last good run. */
   full: boolean;
   sessions: Record<string, HandedRecord[]>;
+  /** Of the sessions handed, those held to links of its kinds, the ones it declares and the ones it adds to, by a panel's row that started them; only sessions with one. */
+  held: Record<string, HeldLink[]>;
+}
+
+/** A link a session is held to by the row that started it, whatever its transcript says: the plugins of its kind print it among the session's links. */
+export interface HeldLink {
+  kind: string;
+  url: string;
 }
 
 /**

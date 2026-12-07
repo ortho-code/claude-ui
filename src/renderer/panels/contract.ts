@@ -2,6 +2,7 @@ import type { LeaveAction, TabButtonMark } from '../rules/claude';
 import type { MenuItem } from '../ui/menu';
 import type { IconName } from '../../shared/helpers/icons';
 import type { SessionPr } from '../../shared/types';
+import type { HeldLink } from '../../shared/plugins/contract';
 import type { PanelSlot } from './layout';
 import type { OptionsDecl } from '../../shared/options';
 
@@ -82,6 +83,8 @@ export interface SessionRequest {
   prompt: string;
   /** The PR the session is about, which a new session started from the request is linked to; null for none. */
   pr: SessionPr | null;
+  /** The link of a plugin's kind a new session started from the request is held to; null for none. */
+  link: HeldLink | null;
   /** Where the panel last ran, so the dialog can offer the project that folder is in; null when it has not run. */
   dir: string | null;
 }

@@ -270,7 +270,7 @@ export class ListView {
     if (!item) return;
     switch (verb.verb) {
       case 'session':
-        this.host.startSession({ from: this.context.from(), key, label: this.said(item.text), href: urlOf(item.press), name: verb.name, prompt: verb.prompt, pr: verb.pr, dir: this.context.dir() });
+        this.host.startSession({ from: this.context.from(), key, label: this.said(item.text), href: urlOf(item.press), name: verb.name, prompt: verb.prompt, pr: verb.pr, link: verb.link, dir: this.context.dir() });
         return;
       case 'open-session':
         this.host.openSession(verb.id);

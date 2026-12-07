@@ -38,6 +38,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A panel type's and a plugin's options can also be `on-off` or a `number`, and can have a default.
   Settings › Plugins lists each plugin in force that has an on-off option, with a switch for each.
 - A plugin can say `focus` in its `links`, and it runs again when an app window gains focus once that long has passed since its last good run.
+- A panel row's `session` action can name a `link` of a plugin's kind, which holds the new session to it, and the plugins of that kind are handed it to show among the session's links.
 
 ### Changed
 

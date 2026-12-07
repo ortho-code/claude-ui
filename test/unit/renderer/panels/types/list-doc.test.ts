@@ -78,7 +78,7 @@ describe('readListDocument', () => {
                 separator: ' | ',
                 press: { verb: 'open-url', url: 'https://github.com/org/repo/pull/1' },
                 tone: 'attention',
-                actions: [{ label: 'Review', does: { verb: 'session', prompt: '/review 1', name: 'Review #1', pr: null } }],
+                actions: [{ label: 'Review', does: { verb: 'session', prompt: '/review 1', name: 'Review #1', pr: null, link: null } }],
                 children: [],
                 shut: false,
               },
@@ -147,6 +147,7 @@ describe('readListDocument', () => {
         { label: 'PR', 'open-url': 'https://example.com/pr/1' },
         { label: 'Review', session: { prompt: '/review 1' } },
         { label: 'Review here', session: { prompt: '/review 1', pr: 'https://github.com/acme/app/pull/1/files' } },
+        { label: 'Work on it', session: { prompt: '/work T-1', link: { kind: 'ticket', url: 'https://tracker.example/T-1' } } },
       ],
     });
     expect(read?.press).toEqual({ verb: 'open-session', id: 'b03e5cdc' });
@@ -159,9 +160,19 @@ describe('readListDocument', () => {
       { verb: 'copy', text: 'b03e5cdc', confirm: null },
       { verb: 'open-session', id: 'b03e5cdc' },
       { verb: 'open-url', url: 'https://example.com/pr/1' },
-      { verb: 'session', prompt: '/review 1', name: null, pr: null },
-      { verb: 'session', prompt: '/review 1', name: null, pr: { repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' } },
+      { verb: 'session', prompt: '/review 1', name: null, pr: null, link: null },
+      { verb: 'session', prompt: '/review 1', name: null, pr: { repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' }, link: null },
+      { verb: 'session', prompt: '/work T-1', name: null, pr: null, link: { kind: 'ticket', url: 'https://tracker.example/T-1' } },
     ]);
+  });
+
+  it.each([
+    [{ kind: 'ticket' }, 'sections[0].items[0].press.session.link.url is missing.'],
+    [{ kind: 'ticket', url: 'tracker:T-1' }, 'sections[0].items[0].press.session.link.url "tracker:T-1" is not an http or https link.'],
+    [{ kind: 'pr', url: 'https://github.com/acme/app/pull/1' }, 'sections[0].items[0].press.session.link is a PR, which "pr" gives.'],
+    ['https://tracker.example/T-1', 'sections[0].items[0].press.session.link is not an object of a kind and a url.'],
+  ])("names a session's link %j that is no link to hold it to: %s", (link, problem) => {
+    expect(problems(doc({ sections: [{ items: [{ ...item, press: { session: { prompt: '/work', link } } }] }] }))).toContain(problem);
   });
 
   it("reads a row's texts as a string or as pieces, each a string or a live value, and the session it is by its id", () => {

@@ -293,6 +293,7 @@ describe('keep stamps', () => {
 
 const prA = { repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' };
 const prB = { repository: 'acme/app', number: 2, url: 'https://github.com/acme/app/pull/2' };
+const ticket = { kind: 'ticket', url: 'https://tracker.example/T-1' };
 
 describe('withPrLink', () => {
   it('adds the PR at a page after the session\'s others, once whatever its repository\'s capitals, and leaves the links it was given alone', () => {
@@ -310,7 +311,7 @@ describe('withPrLink', () => {
 });
 
 describe('withoutSession', () => {
-  it('forgets the session\'s pin, finished entry, note, needs-you mark and its history, set-aside mark, keep stamp and PR links, and keeps everyone else\'s', () => {
+  it('forgets the session\'s pin, finished entry, note, needs-you mark and its history, set-aside mark, keep stamp, PR links and held links, and keeps everyone else\'s', () => {
     const marks: SessionMarks = {
       pinned: ['a', 'b'],
       finished: { a: 1, b: 2 },
@@ -320,6 +321,7 @@ describe('withoutSession', () => {
       setAside: { a: { due: null, at: 1 }, b: { due: 9, at: 2 } },
       kept: { a: 3, b: 4 },
       prLinks: { a: [prA], b: [prB] },
+      heldLinks: { a: [ticket], b: [ticket] },
     };
     expect(withoutSession(marks, 'a')).toEqual({
       pinned: ['b'],
@@ -330,6 +332,7 @@ describe('withoutSession', () => {
       setAside: { b: { due: 9, at: 2 } },
       kept: { b: 4 },
       prLinks: { b: [prB] },
+      heldLinks: { b: [ticket] },
     });
     expect(marks.needsYou).toEqual({ a: [{ type: 'app.was-running', at: 1, how: 'quit' }], b: [{ type: 'app.was-running', at: 2, how: 'ended' }] });
   });
@@ -347,6 +350,7 @@ describe('purgedSession', () => {
       setAside: { a: { due: null, at: 1 } },
       kept: { a: 2 },
       prLinks: { a: [prA] },
+      heldLinks: { a: [ticket] },
       openSessions: ['a', 'b'],
       runningSessions: ['a', 'b'],
       scheduledWhenStopped: { a: tock, b: tock },
@@ -366,6 +370,7 @@ describe('purgedSession', () => {
       setAside: {},
       kept: {},
       prLinks: {},
+      heldLinks: {},
       openSessions: ['b'],
       runningSessions: ['b'],
       scheduledWhenStopped: { b: tock },

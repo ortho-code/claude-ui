@@ -1,5 +1,6 @@
 import type { PanelView } from '../contract';
 import type { SessionPr } from '../../../shared/types';
+import type { HeldLink } from '../../../shared/plugins/contract';
 import type { Tone } from '../../ui/tone';
 
 /**
@@ -17,7 +18,8 @@ export const LIST_FIELDS = {
   part: ['text', 'press', 'tooltip', 'tone'],
   action: ['label'],
   verb: ['session', 'open-session', 'open-url', 'copy'],
-  session: ['prompt', 'name', 'pr'],
+  session: ['prompt', 'name', 'pr', 'link'],
+  link: ['kind', 'url'],
   copy: ['text', 'confirm'],
   live: ['session', 'field', 'else'],
 } as const;
@@ -45,6 +47,8 @@ export type Verb =
       name: string | null;
       /** The PR the session is about, from a GitHub pull request page; null for none. */
       pr: SessionPr | null;
+      /** A link of a plugin's kind the session is held to; null for none. */
+      link: HeldLink | null;
     }
   | { verb: 'open-session'; id: string }
   | { verb: 'open-url'; url: string }

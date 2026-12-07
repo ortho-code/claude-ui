@@ -4,7 +4,7 @@ import './paths';
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import { existsSync } from 'node:fs';
 import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
-import { onPluginLinks, pluginLinksNow, pluginsListed, windowFocused } from './plugins/runs';
+import { onPluginLinks, pluginLinksNow, pluginsHeld, pluginsListed, windowFocused } from './plugins/runs';
 import { takenKindIds } from './plugins/manifests';
 import { followPluginChanges, pluginsInForceNow, startPluginsInForce } from './plugins/in-force';
 import { withPluginTypes } from './plugins/needs-you';
@@ -23,7 +23,7 @@ import { startLog, closeLog, lastClosed } from './logs/log';
 import { trimUsage } from './logs/usage';
 import { headerLines, logGpuStatus, logProcessFailures, registerRendererLog } from './logs/diagnostics';
 import { localTimestamp } from './files/stamp';
-import { getOpenSessions, getPrLinks, purgeSession, registerMetaIpc } from './sessions/meta';
+import { getHeldLinks, getOpenSessions, getPrLinks, onHeldLinks, purgeSession, registerMetaIpc } from './sessions/meta';
 import { migrateToSessionKeys } from './sessions/meta-store';
 import { registerGroupsIpc } from './sessions/groups';
 import { registerDiffIpc } from './diff/ipc';
@@ -75,6 +75,9 @@ if (!app.requestSingleInstanceLock()) {
   const launched = localTimestamp();
   startLog({ dir: logsDir, header: () => headerLines(launched) });
   pluginsRead = startPluginsInForce({ taken: appTaken, settings: pluginSettings, register: registerAppKinds });
+  // The links sessions are held to, as meta keeps them, handed with each plugin's runs, and again whenever one is added.
+  void getHeldLinks().then(pluginsHeld);
+  onHeldLinks(pluginsHeld);
   logProcessFailures();
   registerRendererLog();
   void trimUsage();

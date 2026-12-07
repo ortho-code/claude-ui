@@ -99,7 +99,7 @@ describe('a plugin’s runs', () => {
     expect(handed('todo')).toEqual([]);
     runs.pluginsListed(new Map([['s1', {}], ['s2', {}]]));
     await vi.waitFor(() => expect(existsSync(linksFile('todo'))).toBe(true), { timeout: 2_000 });
-    expect(handed('todo')).toEqual([{ handed: { version: 1, full: true, sessions: { s1: [], s2: [] } }, cwd: path.join(base, 'plugin-data', 'todo') }]);
+    expect(handed('todo')).toEqual([{ handed: { version: 1, full: true, sessions: { s1: [], s2: [] }, held: {} }, cwd: path.join(base, 'plugin-data', 'todo') }]);
     expect(stored('todo').sessions.s1).toEqual([{ kind: 'page', key: 'k-s1', label: 'L', details: [], muted: false, opens: { url: 'https://x/s1' }, role: null, settled: null }]);
   });
 
@@ -129,16 +129,28 @@ describe('a plugin’s runs', () => {
     expect(handed('unfocused')).toHaveLength(1);
   });
 
+  it('runs a plugin again when a session is held to a link of its kind, handed that session with the link, and not when one of another kind is', async () => {
+    runs.startPlugins([plugin('pages-held', ECHO, true)]);
+    runs.pluginsListed(new Map([['s1', {}], ['s2', {}]]));
+    await vi.waitFor(() => expect(handed('pages-held')).toHaveLength(1), { timeout: 2_000 });
+    runs.pluginsHeld({ s1: [{ kind: 'other', url: 'https://x/1' }] });
+    await settle();
+    expect(handed('pages-held')).toHaveLength(1);
+    runs.pluginsHeld({ s1: [{ kind: 'other', url: 'https://x/1' }], s2: [{ kind: 'page', url: 'https://x/2' }] });
+    await vi.waitFor(() => expect(handed('pages-held')).toHaveLength(2), { timeout: 2_000 });
+    expect(handed('pages-held')[1].handed).toEqual({ version: 1, full: false, sessions: { s2: [] }, held: { s2: [{ kind: 'page', url: 'https://x/2' }] } });
+  });
+
   it('runs a plugin that reads records only once a listing is in, handed the sessions whose records changed', async () => {
     runs.startPlugins([plugin('pages', ECHO, true)]);
     await settle();
     expect(existsSync(linksFile('pages'))).toBe(false);
     runs.pluginsListed(new Map<string, Record<string, HandedRecord[]>>([['s1', { pages: [call('a')] }], ['s2', {}]]));
     await vi.waitFor(() => expect(handed('pages')).toHaveLength(1), { timeout: 2_000 });
-    expect(handed('pages')[0].handed).toEqual({ version: 1, full: true, sessions: { s1: [call('a')], s2: [] } });
+    expect(handed('pages')[0].handed).toEqual({ version: 1, full: true, sessions: { s1: [call('a')], s2: [] }, held: {} });
     runs.pluginsListed(new Map([['s1', { pages: [call('a')] }], ['s2', { pages: [call('b')] }]]));
     await vi.waitFor(() => expect(handed('pages')).toHaveLength(2), { timeout: 2_000 });
-    expect(handed('pages')[1].handed).toEqual({ version: 1, full: false, sessions: { s2: [call('b')] } });
+    expect(handed('pages')[1].handed).toEqual({ version: 1, full: false, sessions: { s2: [call('b')] }, held: {} });
     await vi.waitFor(() => expect(Object.keys(stored('pages').sessions).sort()).toEqual(['s1', 's2']), { timeout: 2_000 });
   });
 
@@ -152,7 +164,7 @@ describe('a plugin’s runs', () => {
     runs.startPlugins([plugin('again', ECHO, true)]);
     runs.pluginsListed(listing);
     await vi.waitFor(() => expect(handed('again')).toHaveLength(2), { timeout: 2_000 });
-    expect(handed('again')[1].handed).toEqual({ version: 1, full: false, sessions: {} });
+    expect(handed('again')[1].handed).toEqual({ version: 1, full: false, sessions: {}, held: {} });
   });
 
   it('keeps a plugin’s last links when a run fails, and says so in the log', async () => {
