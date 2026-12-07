@@ -12,7 +12,7 @@ import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/n
 import type { ViewDef, ViewFile } from '../../shared/views/view';
 import { BY_ID_KEYS, fileEdits, saveRefusal, SETTING_KEYS, settingProblem, settingsInForce, settingsView, valuesOf, type SettingKey, type SettingsChange, type SettingsFileRead, type SettingsSaved, type SettingsView } from '../../shared/config/settings';
 import type { Settings } from '../../shared/types';
-import { switchedOff } from '../../shared/plugins/settings';
+import type { PluginChanges } from '../../shared/plugins/settings';
 
 /**
  * The app's preferences, from the config folder: `settings.json`, which you edit and Settings saves into, read by the rules in shared/config/settings.ts.
@@ -91,11 +91,11 @@ async function readYourViews(): Promise<{ files: ViewFile[]; unread: string[] }>
 }
 
 /**
- * The plugins `plugins` in the settings file switches off, by name; none where it cannot be used, which the settings' read says.
+ * What `plugins` in the settings file changes of each plugin, by name: whether it is switched off, and its options; nothing where it cannot be used, which the settings' read says.
  * Only that setting is read, since the plugins are read before the views and the needs-you types the rest of a read checks against, and waits for.
  */
-export async function switchedOffPlugins(): Promise<ReadonlySet<string>> {
-  return switchedOff(valuesOf(await readSettingsFile(settingsFile)).plugins ?? {});
+export async function pluginSettings(): Promise<PluginChanges> {
+  return valuesOf(await readSettingsFile(settingsFile)).plugins ?? {};
 }
 
 /** The settings a session starts with. */
@@ -161,7 +161,7 @@ const STARTER_NOTES: Record<SettingKey, string> = {
   needsYou: 'What you change of the needs-you categories and types the app ships, by id, such as "pr.merged": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a PR\'s type its "roles", of "own", "reviewing" and "other"',
   views: 'What you change of the views the app ships, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
   approvals: 'How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
-  plugins: 'What you change of the plugins, the app\'s and those in plugins/ in this folder, by the plugin\'s name, such as "artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again',
+  plugins: 'What you change of the plugins, the app\'s and those in plugins/ in this folder, by the plugin\'s name, such as "artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
   unavailableItems: 'What a menu does with an item that cannot be done now: "hide" leaves it out, "dim" shows it dimmed with why in its tooltip',
 };
 

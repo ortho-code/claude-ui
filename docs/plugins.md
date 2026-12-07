@@ -35,6 +35,7 @@ A manifest with a mistake adds nothing, and the log names its mistakes.
 | `title` | Required: what the plugin is called, never empty. |
 | `requires` | The plugins it needs, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none. |
 | `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin without it adds nothing yet. |
+| `options` | Settings of its own, which `plugins` in `settings.json` gives and its script gets as variables ([Options](#options)); without it, none. |
 
 ### `links`
 
@@ -145,6 +146,7 @@ It runs in the plugin's data folder (below), with an empty stdin, `NO_COLOR=1` a
 | `CLAUDE_UI_PLUGIN_DATA` | a folder of the plugin's own, `plugin-data/<name>/` beside the app's data, for whatever it keeps between runs: the app makes it and never writes into it |
 | `CLAUDE_UI_CONTROL` | a file of the run's own, to say when it runs next (below) |
 | `CLAUDE_UI_CONFIG_ROOT` | the config folder |
+| `CLAUDE_UI_OPTION_<NAME>` | each option it declares that the settings give, by its name in capitals, as a panel type's script gets its options ([Options](#options)) |
 
 ### The records
 
@@ -337,7 +339,26 @@ Its kinds go, with their marks, pills and `has:` values, and its script stops be
 A plugin requiring it goes with it ([A plugin that requires another](#a-plugin-that-requires-another)).
 A view whose query names one of its kinds shows a problem until it is switched on again, which brings its links back as it last kept them.
 Its needs-you types go too, so an entry in `needsYou` for one of them names a type there is not, which is a mistake like any other there: that entry is left out and Settings names it, until you remove it or switch the plugin on again.
-A name no plugin has is noted in the log.
+A name no plugin has, to switch off or to give options to, is noted in the log.
+
+## Options
+
+A plugin declares settings of its own in `options`, each as a [panel type's option](panel-types.md#an-option) is declared, by `name` and `kind`, of the same kinds: `text`, `list`, `on-off` and `number`.
+
+<!-- checked: plugin.json -->
+```json
+{ "version": 1, "title": "Tracker", "requires": ["tickets"], "options": [{ "name": "ask", "kind": "on-off" }, { "name": "days", "kind": "number" }], "links": { "adds": ["ticket"], "run": "links.mjs" } }
+```
+
+`plugins` in `settings.json` gives them by the plugin's name, set there by hand:
+
+```json
+{ "plugins": { "tracker": { "options": { "ask": false, "days": 7 } } } }
+```
+
+Its script gets each option given as `CLAUDE_UI_OPTION_<NAME>`, here `CLAUDE_UI_OPTION_ASK=false` and `CLAUDE_UI_OPTION_DAYS=7`; an option left out is not given, and the script decides what that means.
+For a plugin in force, an option it does not declare, or a value its kind cannot be, is left out on its own, the others given, and the log names it; `options` that is not an object is a mistake in the shape of `plugins`, which then is not used at all, and Settings names it in its Plugins section.
+A change to the options runs the plugin again, handed every session, as a change to its script does.
 
 ## Versions
 

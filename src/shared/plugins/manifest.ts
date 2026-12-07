@@ -29,6 +29,7 @@ import {
 import type { Field } from '../query/field';
 import { parseQuery } from '../query/parse';
 import { pluginKind } from './kinds';
+import { checkDeclarations, DECLARABLE, type Declarations } from '../options';
 
 /**
  * A plugin's `plugin.json`, checked the way a panel type's manifest is: every mistake named, and nothing dropped.
@@ -331,6 +332,9 @@ function checkLinks(raw: unknown, taken: ReadonlySet<string>, requires: readonly
   return { kinds, adds, records, run, interval };
 }
 
+/** A plugin's declared options: any kind a manifest can declare, each once, under any name an option may have, as a panel type's are. */
+const PLUGIN_OPTIONS: Declarations = { list: 'options', one: 'option', kinds: DECLARABLE, kindsFor: 'a manifest can declare', taken: () => null };
+
 /**
  * One plugin folder's manifest, checked; `taken` holds the ids of the kinds of link there are already, the app's and those of the plugins read before this one.
  * Pure, and tested per rule.
@@ -349,7 +353,10 @@ export function checkPluginManifest(name: string, dir: string, json: unknown, ta
   const requires = checkNames(field('requires'), 'requires', said);
   if (requires.includes(name)) said.problems.push(`requires names ${name}, the plugin itself.`);
   const links = checkLinks(field('links'), taken, requires, said);
+  const options = checkDeclarations(field('options'), PLUGIN_OPTIONS);
+  said.problems.push(...options.problems);
+  said.notes.push(...options.notes);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
   const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, requires, links } : null, problems: named(said.problems), notes: named(said.notes) };
+  return { name, dir, manifest: sound ? { name, title, requires, links, options: options.declared } : null, problems: named(said.problems), notes: named(said.notes) };
 }

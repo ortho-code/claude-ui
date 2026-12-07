@@ -69,9 +69,9 @@ describe('docs/plugins.md', () => {
     expect(sorted(tableFields('### Saying when it runs next'))).toEqual(sorted(CONTROL_NAMES));
   });
 
-  it('gives a sound plugin.json in its example', () => {
+  it('gives a sound plugin.json in each of its examples', () => {
     const blocks = checkedBlocks('plugin.json');
-    expect(blocks).toHaveLength(1);
+    expect(blocks).toHaveLength(2);
     for (const block of blocks) {
       const parsed = readJsonc(block);
       if (!parsed.ok) throw new Error(parsed.error);

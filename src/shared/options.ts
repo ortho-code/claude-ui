@@ -3,7 +3,7 @@ import { durationLabel, parseDuration } from './helpers/durations';
 import { fieldsOf, unknownFields } from './helpers/fields';
 
 /**
- * OPTIONS A SCRIPT IS GIVEN: declared by what owns the script, a panel type, checked against that declaration by one checker, and handed to the script as variables.
+ * OPTIONS A SCRIPT IS GIVEN: declared by what owns the script, a panel type or a plugin, checked against that declaration by one checker, and handed to the script as variables.
  * So one checker serves every declaration — an option cannot be known to the check and not to its owner, and an owner can gain one without the check learning its name.
  * The declaration is also what a form for the file would be built from, if the app ever gets an editor.
  */
@@ -16,8 +16,8 @@ const OPTION_NAME = /^[a-z][a-z0-9_]*$/;
 
 export interface OptionDecl {
   name: string;
-  /** `duration` is a whole number and a unit, `30s`, `5m` or `1h`; `choice` is one of `values`; `list` is an array of texts, or of objects of `fields`. */
-  kind: 'text' | 'path' | 'duration' | 'choice' | 'list';
+  /** `duration` is a whole number and a unit, `30s`, `5m` or `1h`; `choice` is one of `values`; `list` is an array of texts, or of objects of `fields`; `on-off` is true or false; `number` is a number. */
+  kind: 'text' | 'path' | 'duration' | 'choice' | 'list' | 'on-off' | 'number';
   /**
    * For a `path`: what a relative value resolves against — the config folder, or the panel's context directory — and what it must point at.
    * Declared beside the option so the check is not something the type has to remember.
@@ -37,6 +37,8 @@ export interface OptionDecl {
 /** What a type declares about its options. */
 export interface OptionsDecl {
   name: string;
+  /** What owns the options, in the sentences naming it: `type` where left out, a panel type's; `plugin` for a plugin's. */
+  owner?: string;
   options: OptionDecl[];
   /** Groups of option names of which EXACTLY ONE must be given. */
   exactlyOne: string[][];
@@ -61,8 +63,8 @@ export function optionProblems(options: Record<string, unknown>, decl: OptionsDe
     if (known.includes(name)) continue;
     problems.push(
       known.length === 0
-        ? `${name} is not an option: the ${decl.name} type takes none.`
-        : `${name} is not an option of the ${decl.name} type (it has: ${known.join(', ')}).`,
+        ? `${name} is not an option: the ${decl.name} ${decl.owner ?? 'type'} takes none.`
+        : `${name} is not an option of the ${decl.name} ${decl.owner ?? 'type'} (it has: ${known.join(', ')}).`,
     );
   }
   for (const group of decl.exactlyOne) {
@@ -108,6 +110,8 @@ function valueProblems(option: OptionDecl, value: unknown): string[] {
  * Nothing on disk is looked at here; a path's target is `checkOptions`' to ask about.
  */
 export function valueProblem(option: OptionDecl, value: unknown): string | null {
+  if (option.kind === 'on-off') return typeof value === 'boolean' ? null : `${option.name} is not true or false.`;
+  if (option.kind === 'number') return typeof value === 'number' && Number.isFinite(value) ? null : `${option.name} is not a number.`;
   if (typeof value !== 'string') return `${option.name} is not a string.`;
   if (value.trim() === '') return `${option.name} is empty.`;
   // Only `~` alone and `~/…` are expanded; `~user` would quietly become a folder named `~user` under the base.
@@ -124,6 +128,9 @@ export function valueProblem(option: OptionDecl, value: unknown): string | null 
 
 /** The fields of an option a manifest declares, a list's field being declared as an option is: the ONE place they are named (see fields.ts), which `docs/panel-types.md` is held to by a test. */
 export const OPTION_FIELDS = ['name', 'kind', 'fields'] as const;
+
+/** The kinds a manifest can declare an option of, a panel type's and a plugin's alike; the others are the app's own options'. */
+export const DECLARABLE = ['text', 'list', 'on-off', 'number'] as const satisfies readonly OptionDecl['kind'][];
 
 /** The kinds a list's field can be in this build: no field is a list, for now, which only this check would have to allow; a list without fields holds texts. */
 export const FIELD_KINDS = ['text'] as const;
@@ -169,7 +176,7 @@ export function checkDeclarations(raw: unknown, how: Declarations): { declared: 
     if (kind === undefined) problems.push(`${how.one} ${name} has no kind (it can be: ${how.kinds.join(', ')}).`);
     else if (!how.kinds.includes(kind as string)) problems.push(`${how.one} ${name}: kind ${JSON.stringify(kind)} is not one ${how.kindsFor} in this build (it can: ${how.kinds.join(', ')}).`);
     for (const other of unknownFields(entry, OPTION_FIELDS)) notes.push(`${how.one} ${name}: ${other} is not a field this build reads; it is ignored.`);
-    const decl: OptionDecl = { name, kind: kind === 'list' ? 'list' : 'text' };
+    const decl: OptionDecl = { name, kind: DECLARABLE.find((one) => one === kind && how.kinds.includes(one)) ?? 'text' };
     const fields = field('fields');
     if (fields !== undefined) {
       const under = (line: string): string => `${how.one} ${name}: ${line}`;
@@ -187,12 +194,14 @@ export function checkDeclarations(raw: unknown, how: Declarations): { declared: 
   return { declared, problems, notes };
 }
 
-/** The options `declared` that `options` gives, as the strings variables hold: a text as written and a list as its JSON. */
+/** The options `declared` that `options` gives, as the strings variables hold: a text as written, a list as its JSON, an on-off as `true` or `false` and a number as JavaScript writes it. */
 export function optionValues(declared: readonly OptionDecl[], options: Record<string, unknown>): Record<string, string> {
   const values: Record<string, string> = {};
   for (const { name, kind } of declared) {
     const value = options[name];
     if (kind === 'list' && Array.isArray(value)) values[name] = JSON.stringify(value);
+    else if (kind === 'on-off' && typeof value === 'boolean') values[name] = String(value);
+    else if (kind === 'number' && typeof value === 'number') values[name] = String(value);
     else if (typeof value === 'string') values[name] = value;
   }
   return values;

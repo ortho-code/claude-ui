@@ -2,7 +2,7 @@ import { typeFolder, type TypeReport } from '../../../shared/panels';
 import { ICON_NAMES, isIconName, type IconName } from '../../../shared/helpers/icons';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
 import { CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION } from '../options';
-import { checkDeclarations, valueProblem, type OptionDecl } from '../../../shared/options';
+import { checkDeclarations, DECLARABLE, valueProblem, type OptionDecl } from '../../../shared/options';
 import { fieldsOf, unknownFields } from '../../../shared/helpers/fields';
 import { escapes, isFixedPath } from '../../../shared/helpers/path-check';
 import type { PanelType } from '../contract';
@@ -24,9 +24,6 @@ const MANIFEST_VERSION = 1;
 
 export const KINDS = ['list'] as const;
 export type Kind = (typeof KINDS)[number];
-
-/** The option kinds a manifest can declare in this build. */
-export const MANIFEST_OPTION_KINDS = ['text', 'list'] as const;
 
 /**
  * The fields of `panel.json`: the ONE place they are named (see fields.ts), which `docs/panel-types.md` is held to by a test; an option's are `OPTION_FIELDS`.
@@ -68,7 +65,7 @@ function checkOptionList(raw: unknown, kind: Kind | null): { declared: OptionDec
   return checkDeclarations(raw, {
     list: 'options',
     one: 'option',
-    kinds: MANIFEST_OPTION_KINDS,
+    kinds: DECLARABLE,
     kindsFor: 'a manifest can declare',
     taken: (name) => (own.includes(name) ? `option ${name} is the ${kind} kind’s own; call it something else.` : null),
   });

@@ -236,7 +236,7 @@ export const SECTIONS: Section[] = [
     body: `
       <div class="dialog-group" data-setting="plugins">
         <span class="dialog-label">${SETTING_LABELS.plugins}</span>
-        <p class="dialog-detail">A plugin adds kinds of link to the sessions, such as the artifacts they published: the ones the app ships, and yours, a folder each in <code>plugins/</code> in the config folder. One is switched off by its name in <code>plugins</code> in settings.json, set there by hand, such as <code>"artifacts": { "enabled": false }</code>; its marks go, and come back with its links when it is switched on again.</p>
+        <p class="dialog-detail">A plugin adds kinds of link to the sessions, such as the artifacts they published: the ones the app ships, and yours, a folder each in <code>plugins/</code> in the config folder. One is switched off by its name in <code>plugins</code> in settings.json, set there by hand, such as <code>"artifacts": { "enabled": false }</code>; its marks go, and come back with its links when it is switched on again. A plugin's own options are given there too, under <code>"options"</code> beside <code>"enabled"</code>.</p>
         ${OPEN_CONFIG}
         <div id="settings-plugins-problems"></div>
         <div id="settings-plugins-default" class="settings-default" hidden></div>

@@ -6,9 +6,12 @@ describe('pluginsProblem', () => {
     expect(pluginsProblem({ artifacts: { enabled: false }, todo: { enabled: true }, other: {} })).toBeNull();
   });
 
-  it('names every mistake: not an object, an entry not an object, a field it does not change, and enabled not true or false', () => {
+  it('names every mistake: not an object, an entry not an object, a field it does not change, enabled not true or false, and options not an object', () => {
     expect(pluginsProblem(['artifacts'])).toBe('It has to be an object of plugin names, each an object of what it changes, such as { "artifacts": { "enabled": false } }.');
-    expect(pluginsProblem({ artifacts: false, todo: { enabled: 'no', colour: 'red' } })).toBe('artifacts is not an object. todo.colour is not something a plugin\'s entry changes; it changes "enabled". todo.enabled is not true or false.');
+    expect(pluginsProblem({ artifacts: false, todo: { enabled: 'no', colour: 'red', options: [] } })).toBe(
+      'artifacts is not an object. todo.colour is not something a plugin\'s entry changes; it changes "enabled" and "options". todo.enabled is not true or false. todo.options is not an object of option names.',
+    );
+    expect(pluginsProblem({ todo: { options: { anything: 1 } } })).toBeNull();
   });
 });
 

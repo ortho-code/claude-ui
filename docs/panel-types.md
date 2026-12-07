@@ -47,10 +47,11 @@ A `list` type's script prints a list, and the app draws it.
 | `kind` | Required: what the value is. |
 | `fields` | For a `list`: what each item holds, each declared as an option is, by `name` and `kind`; an item is then an object of them. A `list` without `fields` holds texts. `fields` on an option that is not a `list`, or an empty `fields`, is a mistake. |
 
-An option's `kind` is one of: `text`, `list`.
+An option's `kind` is one of: `text`, `list`, `on-off`, `number`.
 A field's `kind` is one of: `text`.
 
 A `text` is a string, and an empty one is a mistake: leave the option out instead.
+An `on-off` is `true` or `false`, and the script gets it as `true` or `false`; a `number` is a JSON number, and the script gets it as JavaScript writes it, such as `2` or `0.5`.
 A `list` is an array, never an empty one, of texts or, with `fields`, of objects of those fields; an object may leave a field out, and the script decides what that means, but a field the list does not declare is a mistake, named by where it is, such as `actions[0].buton`.
 
 <!-- checked: manifest -->
@@ -95,7 +96,7 @@ It runs through your login shell, the same one your sessions run in, so `PATH` i
 | `CLAUDE_UI_CWD` | the folder the script runs in |
 | `CLAUDE_UI_SESSION_ID` | the active tab's session, empty without one |
 | `CLAUDE_UI_CONFIG_ROOT` | the config folder |
-| `CLAUDE_UI_OPTION_<NAME>` | each option the type declares that the entry gives, by its name in capitals (the kind's own, `cwd`, `interval` and `watch`, are not given): a `text` as it is written, a `list` as JSON, such as `[{"button":"Research","prompt":"/research {id}"}]`, which a script reads with `JSON.parse(process.env.CLAUDE_UI_OPTION_ACTIONS ?? '[]')` |
+| `CLAUDE_UI_OPTION_<NAME>` | each option the type declares that the entry gives, by its name in capitals (the kind's own, `cwd`, `interval` and `watch`, are not given): a `text` as it is written, an `on-off` as `true` or `false`, a `number` as JavaScript writes it, a `list` as JSON, such as `[{"button":"Research","prompt":"/research {id}"}]`, which a script reads with `JSON.parse(process.env.CLAUDE_UI_OPTION_ACTIONS ?? '[]')` |
 | `CLAUDE_UI_VIEW` | the view on show, by id, among the list's `views` (below): the one picked in the panel's header or as its layout entry's `view`, else the first; before the panel has printed a list since it was last mounted, the pick as it stands, empty without one; and empty for a list offering no views |
 | `CLAUDE_UI_CONTROL` | a file of the run's own, to say when it runs next (below); unset in the rare run whose file could not be made, which the log names |
 | `CLAUDE_UI_SESSIONS` | a file of the run's own holding the sessions the app has (below), removed when the run ends; unset in the rare run whose file could not be made, which the log names |

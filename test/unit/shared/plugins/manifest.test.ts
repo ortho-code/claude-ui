@@ -29,6 +29,7 @@ describe('checkPluginManifest', () => {
           run: 'links.js',
           interval: null,
         },
+        options: [],
       },
       problems: [],
       notes: [],
@@ -36,7 +37,7 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that adds no links as one with nothing to run', () => {
-    expect(check({ version: 1, title: 'Later' }).manifest).toEqual({ name: 'pages', title: 'Later', requires: [], links: null });
+    expect(check({ version: 1, title: 'Later' }).manifest).toEqual({ name: 'pages', title: 'Later', requires: [], links: null, options: [] });
   });
 
   it('refuses a folder whose name could not be a plugin’s', () => {

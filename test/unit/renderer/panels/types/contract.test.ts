@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { KINDS, MANIFEST_FIELDS, MANIFEST_OPTION_KINDS, checkManifest } from '../../../../../src/renderer/panels/types/folder';
-import { FIELD_KINDS, OPTION_FIELDS } from '../../../../../src/shared/options';
+import { KINDS, MANIFEST_FIELDS, checkManifest } from '../../../../../src/renderer/panels/types/folder';
+import { DECLARABLE, FIELD_KINDS, OPTION_FIELDS } from '../../../../../src/shared/options';
 import { CUTS, LIST_FIELDS, LIVE_FIELDS, readListDocument } from '../../../../../src/renderer/panels/types/list-doc';
 import { TONES } from '../../../../../src/renderer/ui/tone';
 import { CONTROL_NAMES } from '../../../../../src/shared/helpers/control-file';
@@ -30,7 +30,7 @@ function tableFields(heading: string): string[] {
 function listed(prefix: string): string[] {
   const line = lines.find((text) => text.startsWith(prefix));
   expect(line, `docs/panel-types.md has no line starting "${prefix}"`).toBeDefined();
-  return [...line!.slice(line!.indexOf(':')).matchAll(/`([a-z]+)`/g)].map((match) => match[1]);
+  return [...line!.slice(line!.indexOf(':')).matchAll(/`([a-z][a-z-]*)`/g)].map((match) => match[1]);
 }
 
 /** Every JSON block the document marks `<!-- checked: kind -->`. */
@@ -59,7 +59,7 @@ describe('docs/panel-types.md', () => {
 
   it('names every kind, and every kind an option can be', () => {
     expect(sorted(listed('`kind` is one of:'))).toEqual(sorted(KINDS));
-    expect(sorted(listed("An option's `kind` is one of:"))).toEqual(sorted(MANIFEST_OPTION_KINDS));
+    expect(sorted(listed("An option's `kind` is one of:"))).toEqual(sorted(DECLARABLE));
     expect(sorted(listed("A field's `kind` is one of:"))).toEqual(sorted(FIELD_KINDS));
   });
 

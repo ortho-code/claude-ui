@@ -1,4 +1,5 @@
 import type { IconName } from '../helpers/icons';
+import type { OptionDecl } from '../options';
 
 /**
  * The plugin contract, version 1: what a plugin's `plugin.json` says, what a run of its script is handed, and what the run prints.
@@ -15,7 +16,7 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links'] as const;
+export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'options'] as const;
 export const LINKS_FIELDS = ['kinds', 'adds', 'records', 'run', 'interval'] as const;
 export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields', 'standing', 'waitsOn'] as const;
 export const RULE_FIELDS = ['when', 'words', 'counted', 'tone', 'type'] as const;
@@ -46,6 +47,8 @@ export interface PluginManifest {
   /** The plugins it needs, by name: it is in force only while each of them is, and may add links to their kinds. */
   requires: string[];
   links: LinksPart | null;
+  /** Its own settings, set in `plugins` in the settings by its name and handed to its script as `CLAUDE_UI_OPTION_<NAME>`, declared as a panel type's options are; none where left out. */
+  options: OptionDecl[];
 }
 
 /** The kinds of link a plugin declares, the kinds of the plugins it requires that it adds links to, and the one script that prints its links. */

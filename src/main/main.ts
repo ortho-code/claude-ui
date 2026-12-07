@@ -33,7 +33,7 @@ import { registerFolderIpc } from './files/folder-watch';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
-import { registerSettings, switchedOffPlugins, tellSettings } from './config/settings';
+import { pluginSettings, registerSettings, tellSettings } from './config/settings';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
 import { registerLinkIpc } from './platform/links';
@@ -74,7 +74,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   const launched = localTimestamp();
   startLog({ dir: logsDir, header: () => headerLines(launched) });
-  pluginsRead = startPluginsInForce({ taken: appTaken, switchedOff: switchedOffPlugins, register: registerAppKinds });
+  pluginsRead = startPluginsInForce({ taken: appTaken, settings: pluginSettings, register: registerAppKinds });
   logProcessFailures();
   registerRendererLog();
   void trimUsage();

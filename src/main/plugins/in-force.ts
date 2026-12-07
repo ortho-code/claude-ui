@@ -6,6 +6,8 @@ import { log } from '../logs/log';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { pluginsDir, settingsFile } from '../paths';
 import { bundledPluginsDir, loadPlugins } from './manifests';
+import { switchedOff, type PluginChanges } from '../../shared/plugins/settings';
+import { withOptions } from './options';
 import { byRequirements } from './requires';
 import { startPlugins, type LoadedPlugin } from './runs';
 
@@ -14,8 +16,8 @@ import { startPlugins, type LoadedPlugin } from './runs';
  * Read again on a change in `plugins/` or in what is switched off; the kinds are registered again and the runs started again only where that changed which plugins are in force, or what one of them is.
  */
 
-/** The plugins switched off, by name; read from the settings by whoever starts this module. */
-type SwitchedOff = () => Promise<ReadonlySet<string>>;
+/** What `plugins` in the settings changes of each plugin, by name: whether it is switched off, and its options; read from the settings by whoever starts this module. */
+type Settings = () => Promise<PluginChanges>;
 
 /** What the last lines about plugins left out for what they require said, so only a change is logged. */
 let lastLeftOut = '';
@@ -29,7 +31,7 @@ export function pluginsInForce(all: readonly LoadedPlugin[], switchedOff: Readon
   return inForce;
 }
 
-/** What tells two sets of plugins in force apart: each one's name and revision, in order, the kinds each adds to, which a required plugin's change can change, and its needs-you types' files. */
+/** What tells two sets of plugins in force apart: each one's name and revision, its options among it (options.ts), in order, the kinds each adds to, which a required plugin's change can change, and its needs-you types' files. */
 const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${JSON.stringify(plugin.added)}:${JSON.stringify(plugin.needsYou)}`).join('\n');
 
 /** The plugins in force as last applied, in their order; none before the first. */
@@ -42,7 +44,7 @@ export const pluginsInForceNow = (): readonly LoadedPlugin[] => inForceNow;
 interface Start {
   /** The ids a plugin's kind cannot take: the app's own kinds and the row's marks, read before any plugin's kinds are registered. */
   taken: ReadonlySet<string>;
-  switchedOff: SwitchedOff;
+  settings: Settings;
   /** Give the process the app's kinds of link, then these plugins' kinds. */
   register: (kinds: readonly KindManifest[]) => void;
 }
@@ -84,11 +86,13 @@ export function followPluginChanges(changed: () => void): void {
 /** What the last line about names no plugin has said, so only a change is logged. */
 let lastUnknown = '';
 
-/** Say in the log which names the settings switch off that no plugin read has, since a misspelled one switches nothing off. */
-function noteUnknownNames(all: readonly LoadedPlugin[], switchedOff: ReadonlySet<string>): void {
+/** Say in the log which names the settings give that no plugin read has, since a misspelled one switches nothing off and gives no options. */
+function noteUnknownNames(all: readonly LoadedPlugin[], settings: PluginChanges): void {
   const known = new Set(all.map((plugin) => plugin.name));
-  const unknown = [...switchedOff].filter((name) => !known.has(name)).sort();
-  const line = unknown.length === 0 ? '' : `plugins in settings.json switches off ${unknown.join(', ')}, which no plugin is named`;
+  const unknown = Object.keys(settings)
+    .filter((name) => !known.has(name))
+    .sort();
+  const line = unknown.length === 0 ? '' : `plugins in settings.json names ${unknown.join(', ')}, which no plugin is named`;
   if (line === lastUnknown) return;
   lastUnknown = line;
   if (line !== '') log('warn', 'plugin', line);
@@ -96,9 +100,9 @@ function noteUnknownNames(all: readonly LoadedPlugin[], switchedOff: ReadonlySet
 
 async function apply(): Promise<boolean> {
   if (start === null) return false;
-  const [all, switchedOff] = await Promise.all([loadPlugins([bundledPluginsDir, pluginsDir], start.taken), start.switchedOff()]);
-  noteUnknownNames(all, switchedOff);
-  const inForce = pluginsInForce(all, switchedOff);
+  const [all, settings] = await Promise.all([loadPlugins([bundledPluginsDir, pluginsDir], start.taken), start.settings()]);
+  noteUnknownNames(all, settings);
+  const inForce = withOptions(pluginsInForce(all, switchedOff(settings)), settings);
   const key = keyOf(inForce);
   if (key === applied) return false;
   if (applied !== null) log('info', 'plugin', `plugins in force: ${inForce.map((plugin) => plugin.name).join(', ') || 'none'}`);

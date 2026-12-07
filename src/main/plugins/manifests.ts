@@ -75,7 +75,7 @@ async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>)
       return null;
     }
   }
-  return { name, dir, manifest: { ...manifest, links: manifest.links }, revision: revisionOf(text, script), added: [], needsYou: await readTypeFiles(name, dir) };
+  return { name, dir, manifest: { ...manifest, links: manifest.links }, revision: revisionOf(text, script), added: [], needsYou: await readTypeFiles(name, dir), options: {} };
 }
 
 /** The files of a plugin's `needs-you/` folder; none without the folder, and a file that does not parse left out and logged. */

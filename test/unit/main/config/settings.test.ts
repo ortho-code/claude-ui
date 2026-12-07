@@ -132,13 +132,13 @@ describe('saving from Settings', () => {
     expect(await text(settingsFile)).toBe('{\n  // mine\n  "launchFlags": "--allowedTools Grep",\n  "prStatus": true\n}\n');
   });
 
-  it('tells those listening once a save is written, the plugins switched off then read from the file, and nothing for a save refused', async () => {
+  it('tells those listening once a save is written, the plugins setting then read from the file, and nothing for a save refused', async () => {
     const settings = await fresh();
-    const heard: string[][] = [];
-    settings.onSettingsSaved(() => void settings.switchedOffPlugins().then((off) => heard.push([...off])));
+    const heard: unknown[] = [];
+    settings.onSettingsSaved(() => void settings.pluginSettings().then((plugins) => heard.push(plugins)));
     await settings.saveSettings({ plugins: { artifacts: { enabled: false } } });
     await settings.saveSettings({ locale: 'not a language' });
-    await vi.waitFor(() => expect(heard).toEqual([['artifacts']]));
+    await vi.waitFor(() => expect(heard).toEqual([{ artifacts: { enabled: false } }]));
   });
 
   it('edits one entry of needsYou alone, keeping the comments around the others', async () => {
@@ -251,7 +251,7 @@ describe('a new settings.json', () => {
         '  "views": {},',
         '  // How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
         '  "approvals": {},',
-        '  // What you change of the plugins, the app\'s and those in plugins/ in this folder, by the plugin\'s name, such as "artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again',
+        '  // What you change of the plugins, the app\'s and those in plugins/ in this folder, by the plugin\'s name, such as "artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
         '  "plugins": {}',
         '}',
         '',

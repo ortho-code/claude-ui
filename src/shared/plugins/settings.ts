@@ -1,11 +1,12 @@
-/** What `plugins` in settings.json changes of a plugin, by the plugin's name: whether it is in force. */
+/** What `plugins` in settings.json changes of a plugin, by the plugin's name: whether it is in force, and its options, by their names, checked against what it declares where it is read. */
 export interface PluginChange {
   enabled?: boolean;
+  options?: Record<string, unknown>;
 }
 
 export type PluginChanges = Record<string, PluginChange>;
 
-const PLUGIN_CHANGE_FIELDS = ['enabled'];
+const PLUGIN_CHANGE_FIELDS = ['enabled', 'options'];
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -16,8 +17,9 @@ export function pluginsProblem(value: unknown): string | null {
     if (!isObject(change)) return [`${name} is not an object.`];
     const unknown = Object.keys(change).filter((field) => !PLUGIN_CHANGE_FIELDS.includes(field));
     return [
-      ...unknown.map((field) => `${name}.${field} is not something a plugin's entry changes; it changes "enabled".`),
+      ...unknown.map((field) => `${name}.${field} is not something a plugin's entry changes; it changes "enabled" and "options".`),
       ...(change.enabled === undefined || typeof change.enabled === 'boolean' ? [] : [`${name}.enabled is not true or false.`]),
+      ...(change.options === undefined || isObject(change.options) ? [] : [`${name}.options is not an object of option names.`]),
     ];
   });
   return mistakes.length === 0 ? null : mistakes.join(' ');

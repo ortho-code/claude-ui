@@ -7,6 +7,7 @@ import { runsClosed, startRun, type RunEnd, type RunSpec } from '../runs/runs';
 import { setRecordFilters } from '../sessions/plugin-records';
 import { readControl } from '../../shared/helpers/control-file';
 import { PANEL_CONTROL_VARIABLE } from '../../shared/panels';
+import { optionEnv } from '../../shared/options';
 import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, type KindManifest, type KnownLink, type LinksPart, type PluginManifest } from '../../shared/plugins/contract';
 import { PLUGIN_INTERVAL } from '../../shared/plugins/manifest';
 import type { PluginLinks } from '../../shared/plugins/stored-link';
@@ -31,6 +32,8 @@ export interface LoadedPlugin {
   added: KindManifest[];
   /** The files of its `needs-you/` folder, as read, checked once the app's own types are known (needs-you.ts); none without the folder. */
   needsYou: NeedsYouFile[];
+  /** Its options as the settings give them and its manifest declares them, as the strings its script is handed (`CLAUDE_UI_OPTION_<NAME>`); empty until it is put in force (options.ts). */
+  options: Record<string, string>;
 }
 
 /** A plugin with a script to run: one that only declares kinds has none, and is told of without ever running. */
@@ -249,7 +252,7 @@ export function pluginSpec(plugin: RunnablePlugin, records: string): RunSpec {
   const data = path.join(pluginDataDir, plugin.name);
   const env = inheritedEnv();
   delete env.COLORTERM;
-  Object.assign(env, { NO_COLOR: '1', TERM: 'dumb', [PLUGIN_DATA_VARIABLE]: data, CLAUDE_UI_CONFIG_ROOT: configRoot });
+  Object.assign(env, { NO_COLOR: '1', TERM: 'dumb', [PLUGIN_DATA_VARIABLE]: data, CLAUDE_UI_CONFIG_ROOT: configRoot }, optionEnv(plugin.options));
   const onNode = /\.m?js$/.test(script);
   if (onNode) env.ELECTRON_RUN_AS_NODE = '1';
   const shell = shellCommand(APART, [script], ARG0);

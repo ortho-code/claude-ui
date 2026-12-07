@@ -6,7 +6,7 @@ import { kindManifest } from '../../../plugins';
 
 /** A plugin called `name`, declaring `kinds`, requiring `requires` and adding links to `adds`. */
 function plugin(name: string, { kinds = [], requires = [], adds = [] }: { kinds?: KindManifest[]; requires?: string[]; adds?: string[] } = {}): LoadedPlugin {
-  return { name, dir: `/plugins/${name}`, revision: 'r1', added: [], needsYou: [], manifest: { name, title: name, requires, links: { kinds, adds, records: [], run: adds.length > 0 ? 'links.js' : null, interval: null } } };
+  return { name, dir: `/plugins/${name}`, revision: 'r1', added: [], needsYou: [], options: {}, manifest: { name, title: name, requires, links: { kinds, adds, records: [], run: adds.length > 0 ? 'links.js' : null, interval: null }, options: [] } };
 }
 
 const pr = kindManifest('pr');
