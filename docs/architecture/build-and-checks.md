@@ -52,6 +52,7 @@ Something kept on purpose says so in a `fallow-ignore` comment with its reason, 
 
 Every test is under `test/`, so `src/` is only what ships.
 `npm test` is the unit tests: vitest, in `test/unit/`, which mirrors `src/` folder for folder, fast enough to run all the time.
+A plugin the app ships carries its own tests in its folder's `test/` (`src/plugins/<name>/test/`), so it is a whole thing with them ([decided 2026-12-07](../decisions/0324-a-plugin-carries-its-own-tests.md)): vitest runs them with the others, `tsconfig.test.json` type-checks them and the plugin build leaves them out, and the layers let them import only their plugin, the plugins it requires, the contract and the plugin test kit (`src/plugin-kit/`), which does what the app does with a plugin and is in no build of the app; a check of a plugin against the app's own code stays in `test/unit/plugins/<name>/`.
 The tools the checks are made with have theirs in `test/unit/tools/`, such as the style compare's reading of a capture.
 It also runs the rules every comment and doc keeps, in `test/text/`, which test no module and so mirror nothing; `npm run test:text` runs them alone, in seconds.
 `npm run test:renderer` checks the window itself: it builds, then Playwright loads the built `dist/renderer` in a headless Chromium, a fresh page per check, with nothing on screen and no main process (`test/renderer/`).

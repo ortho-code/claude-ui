@@ -101,6 +101,17 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['src/plugins/artifacts/x.ts', '../../renderer/ui/svg', 'plugins → services'],
   ['src/shared/plugins/contract.ts', '../helpers/icons', null],
   ['src/main/x.ts', '../plugins/artifacts/artifacts', 'main → plugins'],
+  // A plugin's tests reach their plugin, the contract and the test kit, and nothing else of the app; the plugin's own code does not reach the kit, nor does the app reach a plugin's tests.
+  ['src/plugins/artifacts/test/x.test.ts', '../artifacts', null],
+  ['src/plugins/artifacts/test/x.test.ts', '../../../shared/plugins/contract', null],
+  ['src/plugins/artifacts/test/x.test.ts', '../../../plugin-kit/index', null],
+  ['src/plugins/artifacts/test/x.test.ts', '../../../shared/plugins/manifest', 'plugin-tests → shared'],
+  ['src/plugins/artifacts/test/x.test.ts', '../../../main/plugins/runs', 'plugin-tests → main'],
+  ['src/plugins/artifacts/x.ts', '../../plugin-kit/index', 'plugins → plugin-test-kit'],
+  ['src/plugin-kit/index.ts', './read', null],
+  ['src/plugin-kit/read.ts', '../shared/plugins/manifest', null],
+  ['src/shared/x.ts', '../plugin-kit/index', 'shared → plugin-test-kit'],
+  ['src/main/x.ts', '../plugins/artifacts/test/x.test', 'main → plugin-tests'],
   ['src/shared/x.ts', './plugins/contract', null],
 ];
 

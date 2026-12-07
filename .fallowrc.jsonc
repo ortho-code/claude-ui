@@ -26,11 +26,15 @@
       { "name": "main", "patterns": ["src/main/**"] },
       // Each kind of link's own code, outside the app's: only the start-ups import it.
       { "name": "kinds", "patterns": ["src/kinds/**"] },
+      // A plugin's own tests, in its folder, so the plugin is a whole thing with them.
+      { "name": "plugin-tests", "patterns": ["src/plugins/*/test/**"] },
       // A plugin bundled with the app, which reaches no more of it than a person's own plugin can: the contract.
       { "name": "plugins", "patterns": ["src/plugins/**"] },
       { "name": "preload", "patterns": ["src/preload/**"] },
       // The one file of the app a plugin's code may import.
       { "name": "plugin-contract", "patterns": ["src/shared/plugins/contract.ts"] },
+      // The app's tools for a plugin's tests, which do what the app does with a plugin: the one file of it beside the contract they may import.
+      { "name": "plugin-test-kit", "patterns": ["src/plugin-kit/**"] },
       { "name": "shared", "patterns": ["src/shared/**"] },
       // The renderer's start-ups, the main window's and a file's own window's, and the saving of the view, which reads what each panel holds.
       { "name": "start", "patterns": ["src/renderer/renderer.ts", "src/renderer/editor-window.ts", "src/renderer/window/view-saving.ts"] },
@@ -55,6 +59,10 @@
       // The contract names its icons by the app's set, and a bundled plugin reaches nothing past the contract.
       { "from": "plugin-contract", "allow": ["shared"] },
       { "from": "plugins", "allow": ["plugins", "plugin-contract"] },
+      // A plugin's tests reach the plugins and the test kit too, and nothing else of the app; the kit reaches whatever the app does with a plugin, and only a plugin's tests reach it.
+      { "from": "plugin-tests", "allow": ["plugin-tests", "plugins", "plugin-contract", "plugin-test-kit"] },
+      // A plugin's tests reach the kit by its own file alone, which eslint.config.mjs holds them to, since the layers follow its re-exports to the files behind it.
+      { "from": "plugin-test-kit", "allow": ["plugin-test-kit", "plugin-contract", "shared", "main", "services", "state"] },
       // A kind builds on the app's shared code and the window's services and store, and the app never on a kind.
       { "from": "kinds", "allow": ["kinds", "shared", "plugin-contract", "services", "state"] },
       { "from": "start", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds"] },

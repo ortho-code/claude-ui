@@ -10,5 +10,5 @@
     "rootDir": ".",
     "noUncheckedIndexedAccess": false
   },
-  "include": ["test/**/*.ts", "src/**/*.d.ts", "vitest.config.ts"]
+  "include": ["test/**/*.ts", "src/plugins/*/test/**/*.ts", "src/plugin-kit/**/*.ts", "src/**/*.d.ts", "vitest.config.ts"]
 }

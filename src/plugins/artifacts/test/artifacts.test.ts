@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { artifactLinks } from '../../../../src/plugins/artifacts/artifacts';
-import type { HandedRecord } from '../../../../src/shared/plugins/contract';
+import { artifactLinks } from '../artifacts';
+import type { HandedRecord } from '../../../shared/plugins/contract';
 
 type Result = Extract<HandedRecord, { kind: 'tool' }>['result'];
 
