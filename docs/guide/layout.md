@@ -264,7 +264,7 @@ A file you open goes to the side you pressed last, whose tab on show has the col
 The divider between the two sides drags their widths, and a double click makes them even; each session tab keeps its own split while the app runs.
 Closing the last file on a side ends the split, and the other side takes the whole width.
 
-**Move to new window** in a tab's menu takes the file out of the Editor into an Editor window of its own, to put on a second screen, say, or to keep in sight while you switch between session tabs; **Move to the window showing ‹a file›** moves it into a window you have already.
+**Move to new window** in a tab's menu takes the file out of the Editor into an Editor window of its own, to put on a second screen, say, or to keep in sight while you switch between session tabs; **Move to the window showing ‹a file›** moves it into a window you have already, and so does dragging the tab out of its window onto that one; dragging a window's tab onto the main window puts it back; a window lying over the one you drag from is not reached that way, so use the menu there.
 A window holds files in tabs, of any session, and stays as it is when you switch session tabs; opening a file a window holds shows it there, and a file outside git or an artifact names its session when you point at its tab.
 While the Editor is out of sight, not docked and its drawer closed, a file you open goes to the window you last used, as a preview, as in the Editor, unless the Editor has it open already; the window comes forward and the keys stay where they were.
 A tab in the window steps through the same files as it did in the Editor, with `j` and `k`, and the window's view and switches start as the Editor's were and are its own from then on.

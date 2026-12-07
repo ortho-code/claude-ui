@@ -22,6 +22,8 @@ interface Detached {
   shown: FileRef | null;
   /** When it last had the focus, or was made; the one with the latest is where a file sent to the last focused goes. */
   focusedAt: number;
+  /** When it last came to the top: focused, made, or brought forward without the focus; where windows overlap, the latest is taken to lie on top. */
+  raisedAt: number;
   /** The files sent before its page asked for its first one, which is when it starts to hear them: handed over then, in order. */
   waiting: EditorWindowOpen[] | null;
 }
@@ -71,11 +73,30 @@ function targetOf(request: EditorWindowOpen): Detached | undefined {
   return undefined;
 }
 
+const holds = (win: BrowserWindow, point: Electron.Point): boolean => {
+  const { x, y, width, height } = win.getBounds();
+  return point.x >= x && point.x < x + width && point.y >= y && point.y < y + height;
+};
+
+/**
+ * The window at the screen point `point`, where a tab dragged out of `from`'s window was let go of: an Editor window by its id, the main window, or none; `from`'s own window counts as none.
+ * Electron tells nothing of which window lies on top, so where windows overlap an Editor window wins over the main window, the one raised last first, and a window another app covers there counts as well.
+ */
+export function windowAt(from: WebContents | null, point: Electron.Point): number | 'main' | null {
+  const editor = live()
+    .filter((each) => each.win.webContents !== from && holds(each.win, point))
+    .sort((a, b) => b.raisedAt - a.raisedAt)[0];
+  if (editor) return editor.win.id;
+  const main = mainWindow();
+  return main && !main.isDestroyed() && main.webContents !== from && holds(main, point) ? 'main' : null;
+}
+
 /** Bring `each` forward without taking the focus, so a file sent from the main window leaves the keys where they were. */
 function bringForward(each: Detached): void {
   if (each.win.isMinimized()) each.win.restore();
   each.win.showInactive();
   each.win.moveTop();
+  each.raisedAt = Date.now();
 }
 
 /**
@@ -105,13 +126,13 @@ export async function toEditorWindow(request: EditorWindowOpen): Promise<void> {
       additionalArguments: rendererArguments(locale),
     },
   });
-  const detached: Detached = { win, file: request.file, tabs: [request.file.ref], shown: request.file.ref, focusedAt: Date.now(), waiting: [] };
+  const detached: Detached = { win, file: request.file, tabs: [request.file.ref], shown: request.file.ref, focusedAt: Date.now(), raisedAt: Date.now(), waiting: [] };
   windows.add(detached);
   watchWindow(win);
   lockToApp(win);
   // The window's title names the file it shows, which the page's own <title> would otherwise replace.
   win.on('page-title-updated', (event) => event.preventDefault());
-  win.on('focus', () => (detached.focusedAt = Date.now()));
+  win.on('focus', () => (detached.focusedAt = detached.raisedAt = Date.now()));
   win.on('closed', () => {
     windows.delete(detached);
     tellWindows();
@@ -153,6 +174,7 @@ export function registerEditorWindowIpc(main: () => BrowserWindow | null): void 
     if (shown) detached.win.setTitle(titleOf(shown));
     tellWindows();
   });
+  ipcMain.handle('editorWindow:at', (event, x: number, y: number) => windowAt(event.sender, { x, y }));
   ipcMain.on('editorWindow:back', (_event, ref: FileRef) => {
     const win = mainWindow();
     if (win && !win.isDestroyed()) win.webContents.send('editor:back', ref);

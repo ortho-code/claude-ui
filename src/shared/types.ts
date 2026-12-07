@@ -949,6 +949,8 @@ export interface ClaudeUiApi {
   onEditorWindowOpen(callback: (file: DetachedFile, keep: boolean, spot: Spot | null) => void): void;
   /** Fires in every window when the Editor windows or the files they hold change: every one of them in the main window, every other one in an Editor window. */
   onEditorWindows(callback: (windows: EditorWindowSummary[]) => void): void;
+  /** The window at the screen point `x`, `y`, where a tab dragged out of this window was let go of: an Editor window by its id, the main window, or none, this window counting as none. */
+  windowAt(x: number, y: number): Promise<number | 'main' | null>;
   /** In an Editor window: put `ref` back in the main window's Editor. */
   returnEditorFile(ref: FileRef): void;
   /** Fires in the main window when an Editor window puts a file back. */

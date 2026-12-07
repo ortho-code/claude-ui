@@ -23,6 +23,18 @@ interface Row {
   sortable: Sortable;
 }
 
+/**
+ * Where on the screen a drag was let go of, when that is outside this window, frame and title bar included; null for a release inside it, or none.
+ * On X11 the window a drag starts in hears its release wherever it happens, over another window too (probed under WSLg).
+ */
+function letGoOutside(event: Sortable.SortableEvent): { x: number; y: number } | null {
+  const release = (event as Sortable.SortableEvent & { originalEvent?: Event }).originalEvent;
+  if (!(release instanceof MouseEvent)) return null;
+  const { screenX: x, screenY: y } = release;
+  const inside = x >= window.screenX && x < window.screenX + window.outerWidth && y >= window.screenY && y < window.screenY + window.outerHeight;
+  return inside ? null : { x, y };
+}
+
 /** The strips of each drag group: the library moves a dragged tab into any of them under the pointer, so a drag out of one holds the draws of those in the group when it starts. */
 const stripsOf = new Map<string, Set<HeaderTabs>>();
 
@@ -187,9 +199,14 @@ export class HeaderTabs {
         for (const strip of reached) strip.dragging = false;
         const ids = [...event.to.querySelectorAll<HTMLElement>('.tab')].map((el) => el.dataset.tab ?? '');
         const id = event.item.dataset.tab ?? '';
+        const outside = letGoOutside(event);
         // After the drop has finished, as the tab bar does, so the library is done with the row first.
         queueMicrotask(() => {
-          if (event.from !== event.to) this.said?.moveAcross?.(id, ids.indexOf(id));
+          if (outside && this.said?.dropOutside) {
+            // The library left the tab where the pointer last carried it inside the window; drawn again, it is back where the panel says it is until the drop lands.
+            for (const strip of reached) strip.held = true;
+            this.said.dropOutside(id, outside);
+          } else if (event.from !== event.to) this.said?.moveAcross?.(id, ids.indexOf(id));
           else if (event.oldIndex !== event.newIndex) this.said?.reorder(ids);
           for (const strip of reached) strip.drawHeld();
         });

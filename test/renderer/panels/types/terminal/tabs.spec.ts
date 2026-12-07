@@ -218,6 +218,20 @@ test('a tab dragged before another moves there', async ({ app, page }) => {
   await expect(panelTabLabels(page)).toHaveText(['demo 2', 'demo']);
 });
 
+test('a tab dragged before another and let go of outside the window still moves there', async ({ app, page }) => {
+  await bootWithShell(app, page);
+  await panelTabAdd(page).click();
+  await expect(panelTabLabels(page)).toHaveText(['demo', 'demo 2']);
+  const from = (await panelTab(page, 'demo 2').boundingBox())!;
+  const to = (await panelTab(page, 'demo').boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 12 });
+  await page.mouse.move(to.x + 4, -30, { steps: 6 });
+  await page.mouse.up();
+  await expect(panelTabLabels(page)).toHaveText(['demo 2', 'demo']);
+});
+
 test('a shell asked for is filed where it was asked, though another project is on show by the time its folder is checked', async ({ app, page }) => {
   // A relative `cwd`, so making a shell asks main about its folder, which the check holds.
   await app.boot(layout({ cwd: '.' }));

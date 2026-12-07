@@ -16,6 +16,8 @@ class FakeWindow extends EventEmitter {
   raised = 0;
   minimized = false;
   destroyed = false;
+  bounds = { x: 0, y: 0, width: 0, height: 0 };
+  getBounds = (): { x: number; y: number; width: number; height: number } => this.bounds;
   constructor(readonly options: { title: string }) {
     super();
     this.title = options.title;
@@ -77,6 +79,9 @@ const windows = (): FakeWindow[] => made as FakeWindow[];
 const opened = (win: FakeWindow): string[] => win.sent.filter(([channel]) => channel === 'editorWindow:open').map(([, sent]) => ((sent as DetachedFile).ref as CheckoutFileRef).file.path);
 /** `win`'s page telling main the files it holds, the last of them on show. */
 const holds = (win: FakeWindow, ...paths: string[]): unknown => handlers.get('editorWindow:tabs')!({ sender: win.webContents }, paths.map(ref), paths.length ? ref(paths.at(-1)!) : null);
+
+/** The window main finds at the screen point `x`, `y` for a tab dragged out of `from`'s page. */
+const at = (x: number, y: number, from: FakeWindow | null): unknown => handlers.get('editorWindow:at')!({ sender: from?.webContents ?? null }, x, y);
 
 /** A window made for `path` whose page has loaded and asked for that file, from when it hears files sent to it. */
 async function loaded(path: string): Promise<FakeWindow> {
@@ -204,6 +209,31 @@ describe('an Editor window', () => {
     handlers.get('editorWindow:open')!({ sender: first.webContents }, request('src/a.ts', second.id));
     await vi.waitFor(() => expect(opened(second)).toEqual(['src/a.ts']));
     expect(opened(first)).toEqual([]);
+  });
+
+  it('is found at a point by its bounds, over the main window beneath it, and never by the page asking from inside it', async () => {
+    main.bounds = { x: 0, y: 0, width: 1000, height: 800 };
+    const win = await loaded('src/a.ts');
+    win.bounds = { x: 600, y: 100, width: 300, height: 300 };
+    expect([at(700, 200, main), at(100, 200, win), at(700, 200, win), at(1200, 200, win), at(100, 200, main)]).toEqual([win.id, 'main', 'main', null, null]);
+  });
+
+  it('at a point where two overlap is the one raised last: focused, or brought forward by a file sent to it, which leaves where the next file goes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: 1000 });
+    const first = await loaded('src/a.ts');
+    vi.setSystemTime(2000);
+    const second = await loaded('src/b.ts');
+    first.bounds = second.bounds = { x: 0, y: 0, width: 400, height: 400 };
+    expect(at(100, 100, main)).toBe(second.id);
+    vi.setSystemTime(3000);
+    first.emit('focus');
+    expect(at(100, 100, main)).toBe(first.id);
+    vi.setSystemTime(4000);
+    await toEditorWindow(request('src/c.ts', second.id, false));
+    expect(at(100, 100, main)).toBe(second.id);
+    await toEditorWindow(request('src/d.ts', 'last', false));
+    vi.useRealTimers();
+    expect(opened(first)).toEqual(['src/d.ts']);
   });
 
   it('closes with the main window, every one of them', async () => {

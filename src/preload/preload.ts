@@ -157,6 +157,7 @@ const api: ClaudeUiApi = {
   detachedTabs: (refs, shown) => ipcRenderer.send('editorWindow:tabs', refs, shown),
   onEditorWindowOpen: (callback) => ipcRenderer.on('editorWindow:open', (_event, file: DetachedFile, keep: boolean, spot: Spot | null) => callback(file, keep, spot)),
   onEditorWindows: (callback) => ipcRenderer.on('editor:windows', (_event, windows: EditorWindowSummary[]) => callback(windows)),
+  windowAt: (x, y) => ipcRenderer.invoke('editorWindow:at', x, y),
   returnEditorFile: (ref) => ipcRenderer.send('editorWindow:back', ref),
   onEditorFileReturned: (callback) => ipcRenderer.on('editor:back', (_event, ref: FileRef) => callback(ref)),
   getFolders: () => ipcRenderer.invoke('folders:get'),

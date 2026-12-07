@@ -113,6 +113,22 @@ test("an Editor window keeps its picks to itself: a switch changes how it draws,
   expect(await app.calls('setUiState')).toEqual([]);
 });
 
+/** Have main find `under` beneath the pointer from now on, as a dragged tab is let go of outside the page. */
+const underPointer = (page: Page, under: number | 'main' | null): Promise<void> =>
+  page.evaluate((value) => {
+    window.__claudeUiFixture.underPointer = value;
+  }, under);
+
+/** Drag `tab` by its label out of the page, past the window's left edge, and let go there, as over another window. */
+async function dragOutOfPage(page: Page, tab: Locator): Promise<void> {
+  const from = (await tab.locator('.tab-label').boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + from.height / 2, { steps: 6 });
+  await page.mouse.move(-30, from.y + from.height / 2, { steps: 12 });
+  await page.mouse.up();
+}
+
 /** The tabs of the Editor window. */
 const windowTabs = (page: Page): Locator => fileWindow(page).locator('.panel-tabs .tab');
 /** The paths of the files the Editor window last told main it holds, and the one on show. */
@@ -238,6 +254,50 @@ test('a file put back opens in the drawer, never in another Editor window, while
   await expect(page.locator('.drawer .editor-view')).toBeVisible();
   await expect(editorTabs(page)).toHaveText(['b.ts']);
   expect(await app.calls('toEditorWindow')).toEqual([]);
+});
+
+test('an Editor tab dragged out of the window and let go of over an Editor window moves there', async ({ app, page }) => {
+  await bootDiff(app, { since: listed }, { files, editor: { docked: true } });
+  await underPointer(page, 4);
+  await rows(page).nth(0).dblclick();
+  await rows(page).nth(1).dblclick();
+  await dragOutOfPage(page, editorTabs(page).filter({ hasText: 'a.ts' }));
+  await expect.poll(() => app.calls('toEditorWindow')).toEqual([[expect.objectContaining({ file: expect.objectContaining({ ref: expect.objectContaining({ file: expect.objectContaining({ path: 'src/a.ts' }) }) }), keep: true, into: 4 })]]);
+  await expect(editorTabs(page)).toHaveText(['b.ts']);
+});
+
+test('an Editor tab let go of outside the window over no Editor window stays where it was', async ({ app, page }) => {
+  await bootDiff(app, { since: listed }, { files, editor: { docked: true } });
+  await underPointer(page, 'main');
+  await rows(page).nth(0).dblclick();
+  await rows(page).nth(1).dblclick();
+  // Carried past b.ts first, so the library has moved it along the row before the pointer leaves the window.
+  const from = (await editorTabs(page).filter({ hasText: 'a.ts' }).locator('.tab-label').boundingBox())!;
+  const past = (await editorTabs(page).filter({ hasText: 'b.ts' }).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(past.x + past.width - 4, past.y + past.height / 2, { steps: 12 });
+  // The library's floating copy of the dragged tab is a tab too, and stays out of the row's order.
+  await expect(editorTabs(page).and(page.locator(':not(.sortable-fallback)'))).toHaveText(['b.ts', 'a.ts']);
+  await page.mouse.move(-30, past.y + past.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(() => app.calls('windowAt')).toHaveLength(1);
+  await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts']);
+  expect(await app.calls('toEditorWindow')).toEqual([]);
+});
+
+test('a tab of an Editor window let go of over the main window goes back to it, and over another Editor window moves there', async ({ app, page }) => {
+  await app.bootFileWindow(detached('a'), { fileDiffs: { [PROJECT]: files }, underPointer: 'main' });
+  await app.emit('onEditorWindowOpen', detached('b'), true, null);
+  await expect(windowTabs(page)).toHaveText(['a.ts', 'b.ts']);
+  await dragOutOfPage(page, windowTabs(page).filter({ hasText: 'a.ts' }));
+  await expect.poll(() => app.calls('returnEditorFile')).toEqual([[refOf('a')]]);
+  await expect(windowTabs(page)).toHaveText(['b.ts']);
+  await underPointer(page, 9);
+  await app.emit('onEditorWindowOpen', detached('a'), true, null);
+  await dragOutOfPage(page, windowTabs(page).filter({ hasText: 'b.ts' }));
+  await expect.poll(() => app.calls('toEditorWindow')).toEqual([[{ file: detached('b'), keep: true, spot: null, into: 9 }]]);
+  await expect(windowTabs(page)).toHaveText(['a.ts']);
 });
 
 test("an Editor tab's menu offers each Editor window, and a move there takes the tab out of the Editor", async ({ app, page }) => {

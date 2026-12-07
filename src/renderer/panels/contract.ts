@@ -249,6 +249,11 @@ export interface PanelTabs {
   reorder(ids: string[]): void;
   /** A drag carried the tab `id` into the row of another strip of the same drag group (`HeaderTabs`' `dragGroup`), at `at` among its tabs; a strip with no drag group never hears it. */
   moveAcross?(id: string, at: number): void;
+  /**
+   * A drag of the tab `id` was let go of outside its window, at the screen point `at`, as over another window; the strip draws its tabs again as said, so the tab stands where the panel last put it.
+   * A strip whose panel leaves this out takes such a drop as any other.
+   */
+  dropOutside?(id: string, at: { x: number; y: number }): void;
   /** A press on a row's label, with the cluster's key. */
   showCluster(key: string): void;
   /**

@@ -10,7 +10,7 @@ import { setTooltip } from '../../../ui/tooltip';
 import { drawDockButton } from '../../headers';
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
-import { windowMoves } from './window-moves';
+import { moveToWindow, windowMoves } from './window-moves';
 
 /** The head's close button's label and tooltip. */
 const CLOSE_ALL = 'Close all files';
@@ -25,7 +25,15 @@ const SET_ON_SHOW: ShownSet = {
   pick: (change) => store.set({ editorUi: { ...picks(), ...change } }),
   moves,
   tooltipOf: (tab) => tabTooltipOf(tab.ref),
+  droppedOutside: (tab, at) => void dropOnWindow(tab, at),
 };
+
+/** A tab let go of at `at` over an Editor window moves there, as Move to the window showing ‹its file› does, unless the session tab on show changed meanwhile; anywhere else it stays. */
+async function dropOnWindow(tab: EditorTab, at: { x: number; y: number }): Promise<void> {
+  const owner = editorSetKey();
+  const under = await window.claudeUi.windowAt(at.x, at.y);
+  if (typeof under === 'number' && editorSetKey() === owner) moveToWindow(detachedFileOf(tab.ref), under, () => changeGroup(SET_ON_SHOW, tab.key, (each) => closed(each, tab.key)));
+}
 
 /**
  * Move to the other side unless the tab is alone in an Editor that is not split (a side's only tab moved ends the split), then the moves to an Editor window of its own (`windowMoves`), which take the tab out of the Editor, as a move to the other side does.

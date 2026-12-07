@@ -7,7 +7,7 @@ import { RETURN_ICON } from '../../../ui/svg';
 import { setTooltip } from '../../../ui/tooltip';
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
-import { windowMoves } from './window-moves';
+import { moveToWindow, windowMoves } from './window-moves';
 import './detached.css';
 
 /** Its button's label and tooltip. */
@@ -71,6 +71,7 @@ export class DetachedEditor {
         this.view.redrawDocs(this.picks.ignoreWs !== before.ignoreWs);
       },
       moves: (tab) => this.moves(tab),
+      droppedOutside: (tab, at) => void this.dropOnWindow(tab, at),
       tooltipOf: (tab) => {
         const session = this.sessions.get(tab.key);
         return `${tabTooltipOf(tab.ref)}${session ? `\nSession: ${session}` : ''}`;
@@ -100,6 +101,13 @@ export class DetachedEditor {
   /** The moves to another Editor window, then Back to the main window; each takes the tab out of this one. */
   private moves(tab: EditorTab): MenuItem[] {
     return [...windowMoves(this.fileOf(tab), this.others, () => this.drop(tab)), { label: BACK, onSelect: () => this.goBack(tab) }];
+  }
+
+  /** A tab let go of at `at` over another Editor window moves there, and over the main window goes back to it, as the menu's moves do; anywhere else it stays. */
+  private async dropOnWindow(tab: EditorTab, at: { x: number; y: number }): Promise<void> {
+    const under = await window.claudeUi.windowAt(at.x, at.y);
+    if (under === 'main') this.goBack(tab);
+    else if (under !== null) moveToWindow(this.fileOf(tab), under, () => this.drop(tab));
   }
 
   private goBack(tab: EditorTab): void {

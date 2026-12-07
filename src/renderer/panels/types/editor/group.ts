@@ -20,6 +20,8 @@ export interface TabSet {
   moves(tab: EditorTab, group: EditorGroup, split: boolean): MenuItem[];
   /** What a tab's tooltip names, before the line a preview adds. */
   tooltipOf(tab: EditorTab): string;
+  /** A drag of `tab` was let go of outside its window, at the screen point `at`, as over another window. */
+  droppedOutside(tab: EditorTab, at: { x: number; y: number }): void;
 }
 
 /**
@@ -85,6 +87,10 @@ function tabsOf(set: TabSet, group: EditorGroup, split: boolean): PanelTabs {
     rename: (id) => changeGroup(set, id, (each) => kept(each, id)),
     reorder: (ids) => changeGroup(set, ids[0] ?? '', (each) => reordered(each, ids)),
     moveAcross: (id, at) => set.change((each) => movedAcross(each, id, at)),
+    dropOutside: (id, at) => {
+      const tab = group.tabs.find((each) => each.key === id);
+      if (tab) set.droppedOutside(tab, at);
+    },
     showCluster: () => {},
     folded: false,
     fold: () => {},

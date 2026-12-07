@@ -464,6 +464,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     detachedTabs: sent,
     onEditorWindowOpen: on('onEditorWindowOpen'),
     onEditorWindows: on('onEditorWindows'),
+    windowAt: () => answer(fixture.underPointer),
     returnEditorFile: sent,
     onEditorFileReturned: on('onEditorFileReturned'),
     log: sent,

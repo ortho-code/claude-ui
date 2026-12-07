@@ -137,6 +137,8 @@ export interface BridgeFixture {
   listings: Record<string, FolderListing>;
   /** What main says an Editor window was made for; null in the main window, which main names no file for. */
   detached: DetachedFile | null;
+  /** The window main finds under the pointer as a dragged tab is let go of outside the page: an Editor window by its id, the main window, or none. */
+  underPointer: number | 'main' | null;
   /** The files on disk main resolves a path a terminal prints to, by absolute path; any other path names no file. */
   diskFiles: string[];
   /** The time each file on disk was last changed, as main puts it in an artifact's frame address, by absolute path; a file left out has the time 1. */
@@ -293,6 +295,7 @@ export function defaultFixture(): BridgeFixture {
     touched: {},
     listings: {},
     detached: null,
+    underPointer: null,
     diskFiles: [],
     fileTimes: {},
     changedSources: [],

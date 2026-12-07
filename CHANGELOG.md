@@ -56,7 +56,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A restart reads again only the sessions that changed since the last run, rather than all of them; the first start after an update may read them all again.
 - Reading every session, as the first start after an update may, takes less than half the memory it did.
 - A folder in the Explorer's tree reads in the colour of the files, no longer greyed; under All files, what git ignores is greyed.
-- A file moved to a window of its own goes into an Editor window with tabs, which holds files of any session and closes once its last tab does; a tab's menu moves a file to a new window, to another window, or back to the main window.
+- A file moved to a window of its own goes into an Editor window with tabs, which holds files of any session and closes once its last tab does; a tab's menu moves a file to a new window, to another window, or back to the main window, and dragging a tab out of its window onto another one does the same.
   While the Editor is out of sight, not docked and its drawer closed, a file you open goes to the window you last used, unless the Editor has it open already, and a file a window holds always opens there.
 
 ### Fixed
