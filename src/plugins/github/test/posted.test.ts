@@ -5,7 +5,7 @@ const pr = (repository: string, number: number) => ({ repository, number, url: `
 
 describe('postedPrs', () => {
   it('links a review or comment posted with gh pr naming the repository', () => {
-    expect(postedPrs('gh pr review 36504 --repo ScientaNL/Scienta --approve')).toEqual([pr('ScientaNL/Scienta', 36504)]);
+    expect(postedPrs('gh pr review 36504 --repo Acme/Shop --approve')).toEqual([pr('Acme/Shop', 36504)]);
     expect(postedPrs("gh pr comment 12 -R acme/app --body 'Looks good'")).toEqual([pr('acme/app', 12)]);
     expect(postedPrs('gh pr review --repo=acme/app 7 --comment -b x')).toEqual([pr('acme/app', 7)]);
   });
@@ -104,8 +104,8 @@ describe('postedPrs', () => {
 describe('prCreates', () => {
   // The command session 2a3c1b9a ran on 2026-11-09, its title shortened.
   it('reads a PR created in the browser, by the repository and the branch the command names', () => {
-    const command = 'cd /repo/.claude/worktrees/fix && git push origin HEAD && gh pr create --web --repo ScientaNL/Scienta --base develop --head alleknalle:fix --title "Setup creates the host folders"';
-    expect(prCreates(command)).toEqual([{ repository: 'ScientaNL/Scienta', head: 'alleknalle:fix' }]);
+    const command = 'cd /repo/.claude/worktrees/fix && git push origin HEAD && gh pr create --web --repo Acme/Shop --base develop --head me:fix --title "Setup creates the host folders"';
+    expect(prCreates(command)).toEqual([{ repository: 'Acme/Shop', head: 'me:fix' }]);
   });
 
   it('reads the short flags and values given after an equals sign', () => {
@@ -115,8 +115,8 @@ describe('prCreates', () => {
 
   // The command session 7fc40938 ran on 2026-11-23, its title shortened: its piped output kept only gh's notice after the PR's address.
   it('reads a PR created without --web, whatever its output is cut to', () => {
-    const command = 'cd /tmp && gh pr create --draft --repo ScientaNL/Scienta --base develop --head alleknalle:renovate-holds-back --title "Renovate holds back" 2>&1 | tail -2';
-    expect(prCreates(command)).toEqual([{ repository: 'ScientaNL/Scienta', head: 'alleknalle:renovate-holds-back' }]);
+    const command = 'cd /tmp && gh pr create --draft --repo Acme/Shop --base develop --head me:renovate-holds-back --title "Renovate holds back" 2>&1 | tail -2';
+    expect(prCreates(command)).toEqual([{ repository: 'Acme/Shop', head: 'me:renovate-holds-back' }]);
   });
 
   it('reads nothing with the repository or the branch left to the checkout', () => {
@@ -181,7 +181,7 @@ describe('postedNodes', () => {
 describe('postedNumbers', () => {
   // Session bec6ee95 commented on a PR's conversation on 2026-10-30, its body file's path shortened.
   it('keeps a comment a gh api request posts under an issue’s number, which may be a PR’s', () => {
-    expect(postedNumbers('gh api -X POST repos/ScientaNL/scienta/issues/36555/comments --input /tmp/comment.json')).toEqual([{ repository: 'ScientaNL/scienta', number: 36555 }]);
+    expect(postedNumbers('gh api -X POST repos/Acme/shop/issues/36555/comments --input /tmp/comment.json')).toEqual([{ repository: 'Acme/shop', number: 36555 }]);
   });
 
   // Session 5afda3b3 commented on an issue on 2026-11-23, its body file's path shortened.

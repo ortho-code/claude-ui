@@ -326,8 +326,8 @@ describe('what was scheduled when a tab stopped', () => {
 describe('active project', () => {
   it('defaults to null and round-trips a project and back to All', async () => {
     expect(await getActiveProject()).toBeNull();
-    await setActiveProject('/home/me/dev/scienta');
-    expect(await getActiveProject()).toBe('/home/me/dev/scienta');
+    await setActiveProject('/home/me/dev/shop');
+    expect(await getActiveProject()).toBe('/home/me/dev/shop');
     await setActiveProject(null);
     expect(await getActiveProject()).toBeNull();
   });
@@ -339,8 +339,8 @@ describe('active project', () => {
 
   // The key was `activeFolder` before the project/folder split; an existing meta.json must keep its scope rather than silently reverting to All.
   it('reads the legacy activeFolder key and rewrites it under the new name', async () => {
-    await writeMetaFile({ activeFolder: '/home/me/dev/scienta' });
-    expect(await getActiveProject()).toBe('/home/me/dev/scienta');
+    await writeMetaFile({ activeFolder: '/home/me/dev/shop' });
+    expect(await getActiveProject()).toBe('/home/me/dev/shop');
     await setActiveProject('/home/me/dev/other'); // any write persists the new key
     expect(await getActiveProject()).toBe('/home/me/dev/other');
   });

@@ -3,12 +3,12 @@ import type { GhRun } from '../ask';
 import { findKey, findPrs, findQueryArgs, foundUrl, NOT_A_PR, nodeQueryArgs, numberQueryArgs, type Asked } from '../find';
 
 /** The PR session 2a3c1b9a opened in the browser on 2026-11-09, as it asked for it. */
-const FORK = { session: 's1', find: { repository: 'ScientaNL/Scienta', head: 'alleknalle:setup-creates-the-host-folders-of-nested-volumes', at: '2026-11-09T09:21:32.000Z' } };
+const FORK = { session: 's1', find: { repository: 'Acme/Shop', head: 'me:setup-creates-the-host-folders-of-nested-volumes', at: '2026-11-09T09:21:32.000Z' } };
 
 /** What GitHub answered for that branch on 2026-11-11. */
-const ANSWERED = { pullRequests: { nodes: [{ url: 'https://github.com/ScientaNL/scienta/pull/36788', createdAt: '2026-11-09T09:22:45Z', headRepositoryOwner: { login: 'alleknalle' } }] } };
+const ANSWERED = { pullRequests: { nodes: [{ url: 'https://github.com/Acme/shop/pull/36788', createdAt: '2026-11-09T09:22:45Z', headRepositoryOwner: { login: 'me' } }] } };
 
-const node = (url: string, createdAt: string, login = 'alleknalle') => ({ url, createdAt, headRepositoryOwner: { login } });
+const node = (url: string, createdAt: string, login = 'me') => ({ url, createdAt, headRepositoryOwner: { login } });
 
 const answering = (data: unknown): GhRun => ({ code: 0, stdout: JSON.stringify({ data }), stderr: '' });
 
@@ -24,9 +24,9 @@ describe('findQueryArgs', () => {
       '-f',
       'query=query($o0:String!,$n0:String!,$h0:String!){r0:repository(owner:$o0,name:$n0){pullRequests(headRefName:$h0,first:5,orderBy:{field:CREATED_AT,direction:DESC}){nodes{url createdAt headRepositoryOwner{login}}}}}',
       '-f',
-      'o0=ScientaNL',
+      'o0=Acme',
       '-f',
-      'n0=Scienta',
+      'n0=Shop',
       '-f',
       'h0=setup-creates-the-host-folders-of-nested-volumes',
     ]);
@@ -61,7 +61,7 @@ describe('numberQueryArgs', () => {
 
 describe('foundUrl', () => {
   it('takes the PR made from the fork the head names after the command ran', () => {
-    expect(foundUrl(FORK, ANSWERED)).toBe('https://github.com/ScientaNL/scienta/pull/36788');
+    expect(foundUrl(FORK, ANSWERED)).toBe('https://github.com/Acme/shop/pull/36788');
   });
 
   it('passes over a PR made before the command, or from another fork, for the newest that fits', () => {
@@ -86,7 +86,7 @@ describe('findPrs', () => {
   it('settles each PR found for what it was found for, and nothing for one not made yet', async () => {
     const other = { session: 's2', find: { repository: 'acme/app', head: 'none-yet', at: FORK.find.at } };
     const gh = () => Promise.resolve(answering({ r0: ANSWERED, r1: { pullRequests: { nodes: [] } } }));
-    expect(await settledOf([FORK, other], gh)).toEqual({ settled: [[0, 'https://github.com/ScientaNL/scienta/pull/36788']], problem: null });
+    expect(await settledOf([FORK, other], gh)).toEqual({ settled: [[0, 'https://github.com/Acme/shop/pull/36788']], problem: null });
   });
 
   it('settles nothing and says why when gh gives no answer', async () => {
@@ -101,20 +101,20 @@ describe('findPrs', () => {
       { session: 's2', find: { node: 'PR_kwDOAHFIWc8AAAABO5dE8A', at } },
       { session: 's3', find: { node: 'PRR_doesnotexist', at } },
     ];
-    const url = 'https://github.com/ScientaNL/scienta/pull/36867';
+    const url = 'https://github.com/Acme/shop/pull/36867';
     const answer = { code: 1, stdout: JSON.stringify({ data: { n0: { pullRequest: { url } }, n1: { url }, n2: null } }), stderr: "gh: Could not resolve to a node with the global id of 'PRR_doesnotexist'" };
     expect(await settledOf(posted, () => Promise.resolve(answer))).toEqual({ settled: [[0, url], [1, url]], problem: null });
   });
 
-  // Asked on 2026-11-23: zircote/swagger-php #2017 is an issue and ScientaNL/scienta #36555 a PR; a number GitHub does not know comes back null.
+  // Asked on 2026-11-23: zircote/swagger-php #2017 is an issue and Acme/shop #36555 a PR; a number GitHub does not know comes back null.
   it('settles a number a comment was posted on as the PR it is, or as no PR for an issue, and passes over a number GitHub does not know', async () => {
     const at = '2026-11-23T21:29:38.426Z';
     const posted = [
       { session: 's1', find: { repository: 'zircote/swagger-php', number: 2017, at } },
-      { session: 's2', find: { repository: 'ScientaNL/scienta', number: 36555, at } },
+      { session: 's2', find: { repository: 'Acme/shop', number: 36555, at } },
       { session: 's3', find: { repository: 'acme/app', number: 99999, at } },
     ];
-    const url = 'https://github.com/ScientaNL/scienta/pull/36555';
+    const url = 'https://github.com/Acme/shop/pull/36555';
     const data = { m0: { issueOrPullRequest: { __typename: 'Issue' } }, m1: { issueOrPullRequest: { __typename: 'PullRequest', url } }, m2: { issueOrPullRequest: null } };
     const answer = { code: 1, stdout: JSON.stringify({ data }), stderr: 'gh: Could not resolve to an issue or pull request with the number of 99999.' };
     expect(await settledOf(posted, () => Promise.resolve(answer))).toEqual({ settled: [[0, NOT_A_PR], [1, url]], problem: null });
@@ -124,7 +124,7 @@ describe('findPrs', () => {
     const gh = vi.fn((args: readonly string[]) => Promise.resolve(answering(args.some((arg) => arg.includes('node(id:')) ? { n0: { pullRequest: { url: 'https://github.com/acme/app/pull/2' } } } : { r0: ANSWERED })));
     const posted = { session: 's2', find: { node: 'PRR_kwDOAAAAAAAAAAAAone', at: FORK.find.at } };
     expect((await settledOf([FORK, posted], gh)).settled).toEqual([
-      [0, 'https://github.com/ScientaNL/scienta/pull/36788'],
+      [0, 'https://github.com/Acme/shop/pull/36788'],
       [1, 'https://github.com/acme/app/pull/2'],
     ]);
     expect(gh).toHaveBeenCalledTimes(2);

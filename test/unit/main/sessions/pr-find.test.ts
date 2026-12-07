@@ -9,12 +9,12 @@ import type { GhRun } from '../../../../src/main/sessions/pr-status';
 import type { PrToFind } from '../../../../src/shared/types';
 
 /** The PR session 2a3c1b9a opened in the browser on 2026-11-09, as it asked for it. */
-const FORK: PrToFind = { id: 's1', repository: 'ScientaNL/Scienta', head: 'alleknalle:setup-creates-the-host-folders-of-nested-volumes', at: '2026-11-09T09:21:32.000Z' };
+const FORK: PrToFind = { id: 's1', repository: 'Acme/Shop', head: 'me:setup-creates-the-host-folders-of-nested-volumes', at: '2026-11-09T09:21:32.000Z' };
 
 /** What GitHub answered for that branch on 2026-11-11. */
-const ANSWERED = { pullRequests: { nodes: [{ url: 'https://github.com/ScientaNL/scienta/pull/36788', createdAt: '2026-11-09T09:22:45Z', headRepositoryOwner: { login: 'alleknalle' } }] } };
+const ANSWERED = { pullRequests: { nodes: [{ url: 'https://github.com/Acme/shop/pull/36788', createdAt: '2026-11-09T09:22:45Z', headRepositoryOwner: { login: 'me' } }] } };
 
-const node = (url: string, createdAt: string, login = 'alleknalle') => ({ url, createdAt, headRepositoryOwner: { login } });
+const node = (url: string, createdAt: string, login = 'me') => ({ url, createdAt, headRepositoryOwner: { login } });
 
 describe('findQueryArgs', () => {
   it('asks each branch in its repository, newest first, the owner, name and branch as variables', () => {
@@ -22,9 +22,9 @@ describe('findQueryArgs', () => {
       '-f',
       'query=query($o0:String!,$n0:String!,$h0:String!){r0:repository(owner:$o0,name:$n0){pullRequests(headRefName:$h0,first:5,orderBy:{field:CREATED_AT,direction:DESC}){nodes{url createdAt headRepositoryOwner{login}}}}}',
       '-f',
-      'o0=ScientaNL',
+      'o0=Acme',
       '-f',
-      'n0=Scienta',
+      'n0=Shop',
       '-f',
       'h0=setup-creates-the-host-folders-of-nested-volumes',
     ]);
@@ -59,7 +59,7 @@ describe('numberQueryArgs', () => {
 
 describe('foundUrl', () => {
   it('takes the PR made from the fork the head names after the command ran', () => {
-    expect(foundUrl(FORK, ANSWERED)).toBe('https://github.com/ScientaNL/scienta/pull/36788');
+    expect(foundUrl(FORK, ANSWERED)).toBe('https://github.com/Acme/shop/pull/36788');
   });
 
   it('passes over a PR made before the command, or from another fork, for the newest that fits', () => {
@@ -86,8 +86,8 @@ describe('findAndLink', () => {
     const link = vi.fn(() => Promise.resolve());
     const other: PrToFind = { id: 's2', repository: 'acme/app', head: 'none-yet', at: FORK.at };
     const result = await findAndLink([FORK, other], () => Promise.resolve(answering({ r0: ANSWERED, r1: { pullRequests: { nodes: [] } } })), link);
-    expect(result).toEqual({ found: [{ asked: FORK, url: 'https://github.com/ScientaNL/scienta/pull/36788' }], notPrs: [], problem: null });
-    expect(link.mock.calls).toEqual([['s1', 'https://github.com/ScientaNL/scienta/pull/36788']]);
+    expect(result).toEqual({ found: [{ asked: FORK, url: 'https://github.com/Acme/shop/pull/36788' }], notPrs: [], problem: null });
+    expect(link.mock.calls).toEqual([['s1', 'https://github.com/Acme/shop/pull/36788']]);
   });
 
   it('links nothing and says why when gh gives no answer', async () => {
@@ -106,23 +106,23 @@ describe('findAndLink', () => {
       { id: 's2', node: 'PR_kwDOAHFIWc8AAAABO5dE8A', at },
       { id: 's3', node: 'PRR_doesnotexist', at },
     ];
-    const url = 'https://github.com/ScientaNL/scienta/pull/36867';
+    const url = 'https://github.com/Acme/shop/pull/36867';
     const answer = { code: 1, stdout: JSON.stringify({ data: { n0: { pullRequest: { url } }, n1: { url }, n2: null } }), stderr: "gh: Could not resolve to a node with the global id of 'PRR_doesnotexist'" };
     const result = await findAndLink(posted, () => Promise.resolve(answer), link);
     expect(result).toEqual({ found: [{ asked: posted[0], url }, { asked: posted[1], url }], notPrs: [], problem: null });
     expect(link.mock.calls).toEqual([['s1', url], ['s2', url]]);
   });
 
-  // Asked on 2026-11-23: zircote/swagger-php #2017 is an issue and ScientaNL/scienta #36555 a PR; a number GitHub does not know comes back null.
+  // Asked on 2026-11-23: zircote/swagger-php #2017 is an issue and Acme/shop #36555 a PR; a number GitHub does not know comes back null.
   it('links a number a comment was posted on that is a PR, says which are issues, and passes over a number GitHub does not know', async () => {
     const link = vi.fn(() => Promise.resolve());
     const at = '2026-11-23T21:29:38.426Z';
     const posted: PrToFind[] = [
       { id: 's1', repository: 'zircote/swagger-php', number: 2017, at },
-      { id: 's2', repository: 'ScientaNL/scienta', number: 36555, at },
+      { id: 's2', repository: 'Acme/shop', number: 36555, at },
       { id: 's3', repository: 'acme/app', number: 99999, at },
     ];
-    const url = 'https://github.com/ScientaNL/scienta/pull/36555';
+    const url = 'https://github.com/Acme/shop/pull/36555';
     const answer = { code: 1, stdout: JSON.stringify({ data: { m0: { issueOrPullRequest: { __typename: 'Issue' } }, m1: { issueOrPullRequest: { __typename: 'PullRequest', url } }, m2: { issueOrPullRequest: null } } }), stderr: 'gh: Could not resolve to an issue or pull request with the number of 99999.' };
     const result = await findAndLink(posted, () => Promise.resolve(answer), link);
     expect(result).toEqual({ found: [{ asked: posted[1], url }], notPrs: [posted[0]], problem: null });
@@ -132,7 +132,7 @@ describe('findAndLink', () => {
   it('asks for creates and posted ids in requests of their own', async () => {
     const gh = vi.fn((args: readonly string[]) => Promise.resolve(answering(args.some((arg) => arg.includes('node(id:')) ? { n0: { pullRequest: { url: 'https://github.com/acme/app/pull/2' } } } : { r0: ANSWERED })));
     const result = await findAndLink([FORK, { id: 's2', node: 'PRR_kwDOAAAAAAAAAAAAone', at: FORK.at }], gh);
-    expect(result.found.map((each) => each.url)).toEqual(['https://github.com/ScientaNL/scienta/pull/36788', 'https://github.com/acme/app/pull/2']);
+    expect(result.found.map((each) => each.url)).toEqual(['https://github.com/Acme/shop/pull/36788', 'https://github.com/acme/app/pull/2']);
     expect(gh).toHaveBeenCalledTimes(2);
   });
 

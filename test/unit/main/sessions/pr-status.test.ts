@@ -77,11 +77,11 @@ describe('prQueryArgs', () => {
 
 describe('answeredNodes', () => {
   it('reads what GitHub found when it did not find everything, each PR under its key', () => {
-    const nodes = answeredNodes(PARTLY_FOUND, [pr(36274, 'ScientaNL/scienta'), pr(999999, 'ScientaNL/scienta')]);
+    const nodes = answeredNodes(PARTLY_FOUND, [pr(36274, 'Acme/shop'), pr(999999, 'Acme/shop')]);
     expect(nodes).toEqual(
       new Map([
-        ['scientanl/scienta#36274', OPEN_NODE],
-        ['scientanl/scienta#999999', null],
+        ['acme/shop#36274', OPEN_NODE],
+        ['acme/shop#999999', null],
       ]),
     );
   });

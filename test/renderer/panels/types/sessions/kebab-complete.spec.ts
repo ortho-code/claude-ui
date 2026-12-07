@@ -55,7 +55,7 @@ const full = session({
   title: 'Has everything',
   isSibling: true,
   siblingIds: [sibling.id],
-  prs: [{ repository: 'ScientaNL/demo', number: 1, url: 'https://github.com/ScientaNL/demo/pull/1' }],
+  prs: [{ repository: 'Acme/demo', number: 1, url: 'https://github.com/Acme/demo/pull/1' }],
   // A worktree it changed files in, so its worktree badge lists and is a control.
   checkouts: [{ root: `${PROJECT}/.claude/worktrees/fix`, at: '2026-10-26T10:00:00.000Z', gone: false, own: false }],
 });

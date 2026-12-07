@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { openLink, throughWindows } from '../../../../src/main/platform/links';
 import type { Run } from '../../../../src/main/platform/platform';
 
-const LINK = 'https://github.com/ScientaNL/demo/pull/7';
+const LINK = 'https://github.com/Acme/demo/pull/7';
 
 /** A failure as `execFile` gives one: `ENOENT` for a program that is not there, an exit code for one that failed. */
 const failed = (code: string | number): Error => Object.assign(new Error(`failed: ${code}`), { code });

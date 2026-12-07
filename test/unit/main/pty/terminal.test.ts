@@ -235,7 +235,7 @@ describe('stopping a session', () => {
   });
 
   describe('a session another claude runs already', () => {
-    const FOUND: RunningElsewhere = { where: 'terminal', cwd: '/work/scienta', since: 1795440946000 };
+    const FOUND: RunningElsewhere = { where: 'terminal', cwd: '/work/shop', since: 1795440946000 };
     const sender = { isDestroyed: () => false, send: vi.fn() };
     const startWith = (launch: object): Promise<unknown> => handlers.get('terminal:start')!({ sender }, process.cwd(), launch) as Promise<unknown>;
     beforeEach(() => {

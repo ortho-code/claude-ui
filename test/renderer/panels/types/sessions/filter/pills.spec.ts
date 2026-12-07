@@ -12,7 +12,7 @@ const noted = session({ id: '00000000-0000-4000-8000-0000000000c5', title: 'With
 const gone = session({ id: '00000000-0000-4000-8000-0000000000c6', title: 'Its folder is gone', cwdExists: false });
 const tabbed = session({ id: '00000000-0000-4000-8000-0000000000c7', title: 'With a tab' });
 const leftWorktree = session({ id: '00000000-0000-4000-8000-0000000000c8', title: 'Left a worktree', leftWorktree: 'feature-y' });
-const withPr = session({ id: '00000000-0000-4000-8000-0000000000c9', title: 'Linked a PR', prs: [{ repository: 'ScientaNL/demo', number: 1, url: 'https://github.com/ScientaNL/demo/pull/1' }] });
+const withPr = session({ id: '00000000-0000-4000-8000-0000000000c9', title: 'Linked a PR', prs: [{ repository: 'Acme/demo', number: 1, url: 'https://github.com/Acme/demo/pull/1' }] });
 const everyone = [plain, worktree, sibling, itsSibling, noted, gone, tabbed, leftWorktree, withPr];
 const fixture = { sessions: everyone, notes: { [noted.id]: 'Remember this' }, openSessions: [tabbed.id], history: { [tabbed.id]: [] } };
 

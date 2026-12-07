@@ -6,7 +6,7 @@ import { row, tab } from '../../../../support/window';
 
 // A session another claude runs already is not resumed in a tab, since both would write their own copy of its transcript (docs/architecture/claude.md § A session another claude runs): the tab stays cold, says where the session runs, and offers a copy of it or the start regardless.
 const one = session();
-const ELSEWHERE: RunningElsewhere = { where: 'terminal', cwd: '/work/scienta', since: Date.UTC(2026, 10, 23, 13, 35) };
+const ELSEWHERE: RunningElsewhere = { where: 'terminal', cwd: '/work/shop', since: Date.UTC(2026, 10, 23, 13, 35) };
 const fixture = { sessions: [one], history: { [one.id]: [] }, elsewhere: { [one.id]: ELSEWHERE } };
 
 /** Every claude the window asked main to start: the folder, and how. */
@@ -18,7 +18,7 @@ const button = (page: Page, label: string): Locator => pane(page).locator('butto
 test('a session another claude runs is not resumed, and its tab says where it runs, offering a copy or the start regardless', async ({ app, page }) => {
   await app.boot(fixture);
   await row(page, one.title).click();
-  await expect(pane(page)).toContainText(`“${one.title}” is already running in a terminal in /work/scienta, which started `);
+  await expect(pane(page)).toContainText(`“${one.title}” is already running in a terminal in /work/shop, which started `);
   await expect(pane(page)).toContainText('Starting it here too would split its transcript in two.');
   await expect(pane(page).locator('button')).toHaveText(['Start a copy', 'Start anyway', 'Show history']);
   expect(await launches(app)).toEqual([[PROJECT, expect.objectContaining({ resumeSessionId: one.id })]]);

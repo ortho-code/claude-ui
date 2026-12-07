@@ -43,7 +43,7 @@ function processAt(pid: number, start: string, environ: string[] = []): void {
 
 /** Claude Code's record of a claude under `pid`, with the fields it writes, overridden by `fields`. */
 function entry(pid: number, fields: Record<string, unknown> = {}): void {
-  const written = { pid, sessionId: ID, cwd: '/work/scienta', startedAt: 1795440946000, procStart: '9000', kind: 'interactive', entrypoint: 'cli', pidDomain: `linux:abc:${NAMESPACE}`, ...fields };
+  const written = { pid, sessionId: ID, cwd: '/work/shop', startedAt: 1795440946000, procStart: '9000', kind: 'interactive', entrypoint: 'cli', pidDomain: `linux:abc:${NAMESPACE}`, ...fields };
   writeFileSync(join(registry, `${pid}.json`), JSON.stringify(written));
 }
 
@@ -52,7 +52,7 @@ describe('runningElsewhere', () => {
     processAt(4100, '9000');
     entry(4100);
 
-    expect(await runningElsewhere(ID, registry, proc)).toEqual({ where: 'terminal', cwd: '/work/scienta', since: 1795440946000 });
+    expect(await runningElsewhere(ID, registry, proc)).toEqual({ where: 'terminal', cwd: '/work/shop', since: 1795440946000 });
   });
 
   it('finds nothing for a session no running claude holds, while another session runs', async () => {

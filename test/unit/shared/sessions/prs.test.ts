@@ -32,7 +32,7 @@ describe('prFromUrl', () => {
 
 describe('prKey', () => {
   it('tells PRs apart without regard to their repository’s capitals', () => {
-    expect(prKey({ repository: 'ScientaNL/Scienta', number: 5 })).toBe(prKey({ repository: 'scientanl/scienta', number: 5 }));
+    expect(prKey({ repository: 'Acme/Shop', number: 5 })).toBe(prKey({ repository: 'acme/shop', number: 5 }));
     expect(prKey({ repository: 'acme/app', number: 5 })).not.toBe(prKey({ repository: 'acme/app', number: 6 }));
   });
 });
@@ -63,7 +63,7 @@ describe('spansRepositories', () => {
 describe('approvalsProblem', () => {
   it('takes repositories as owner/name, each with a whole number of 1 or more', () => {
     expect(approvalsProblem({})).toBeNull();
-    expect(approvalsProblem({ 'ScientaNL/scienta': 2, 'acme/app': 1 })).toBeNull();
+    expect(approvalsProblem({ 'Acme/shop': 2, 'acme/app': 1 })).toBeNull();
   });
 
   it('names every mistake: a value that is no object, a name that is not owner/name, a count below 1 or not whole, one repository named twice in different cases', () => {
@@ -76,8 +76,8 @@ describe('approvalsProblem', () => {
 
 describe('approvalsRequired', () => {
   it('is the repository’s number, matched in any case, and null for one not named', () => {
-    expect(approvalsRequired({ 'ScientaNL/Scienta': 2 }, 'ScientaNL/scienta')).toBe(2);
-    expect(approvalsRequired({ 'ScientaNL/Scienta': 2 }, 'acme/app')).toBeNull();
+    expect(approvalsRequired({ 'Acme/Shop': 2 }, 'Acme/shop')).toBe(2);
+    expect(approvalsRequired({ 'Acme/Shop': 2 }, 'acme/app')).toBeNull();
   });
 });
 

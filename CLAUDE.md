@@ -69,6 +69,7 @@ Check a change against `docs/principles.md`, and where it would go against a pri
   A new decision goes into `docs/decisions/` as the next number, with its line in that folder's index, and the architecture notes state what the app does and link to it rather than carry the reasoning.
   A decision it replaces, whole or in part, is marked in the same change, in the index and under its title, as that folder's `README.md` says, and is otherwise left as written.
   `test/text/claude-config.test.ts` holds them to both of the patterns it can see.
+- An example in anything committed (a doc, a comment, a test, a changelog) names no real person, account or folder of anyone's: its owner, vendor or organisation is `acme`, as in `acme/app` or `plugins/acme/todo/`.
 - Local-only content stays out of git: plans in `.plan/`, personal notes in `CLAUDE.local.md` (both gitignored globally).
 - UI conventions (menu/popover active state, the folder/project/group vocabulary, etc.) live in `docs/architecture/ui-conventions.md` § UI conventions.
 - A module's stylesheet sits beside it and is imported by it; a rule several modules draw goes in a stylesheet of its own beside what owns it, or in `base.css` when nothing does, and is never copied into each.

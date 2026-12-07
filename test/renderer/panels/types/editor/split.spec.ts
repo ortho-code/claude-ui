@@ -218,13 +218,13 @@ test('a side keeps at least 280px when the Editor narrows after a drag that made
 
 test('at its narrowest a side’s head fits its tab and the Editor’s buttons, the tab’s name giving way', async ({ app, page }) => {
   // A name long enough for its tab to reach the cap on a tab's width.
-  const long = 'src/scienta-error-content.helper.ts';
+  const long = 'src/shop-error-content.helper.ts';
   const longFiles = { ...files, [long]: fileDiff(long, [{ old: 1, new: 1, rows: ['+long line'] }], ['long line']) };
   await bootDiff(app, { since: summary({ files: [file('src/a.ts'), file(long)] }) }, { files: longFiles, editor: { docked: true } });
   await rows(page).nth(0).dblclick();
   await rows(page).nth(1).dblclick();
-  await expect(editorTabs(page)).toHaveText(['a.ts', 'scienta-error-content.helper.ts']);
-  await moveAcross(page, 'scienta-error-content.helper.ts');
+  await expect(editorTabs(page)).toHaveText(['a.ts', 'shop-error-content.helper.ts']);
+  await moveAcross(page, 'shop-error-content.helper.ts');
   await editor(page).getByRole('button', { name: 'Full screen' }).click();
   await expect(page.locator('#sidebar')).toBeHidden();
   const handle = (await divider(page).boundingBox())!;

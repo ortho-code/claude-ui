@@ -247,7 +247,7 @@ beforeAll(async () => {
 
   // The PRs a transcript links: Claude Code writes the same record again through a session, a second PR after a first, and the reader keeps a record it can use.
   // Every record sits after the first message, where the reader no longer parses an ordinary line.
-  const link = (prNumber: unknown, prRepository: unknown = 'ScientaNL/demo', prUrl: unknown = `https://github.com/ScientaNL/demo/pull/${String(prNumber)}`) => ({ type: 'pr-link', sessionId: 'pr', prNumber, prRepository, prUrl, timestamp: '2026-01-01T00:00:00.000Z' });
+  const link = (prNumber: unknown, prRepository: unknown = 'Acme/demo', prUrl: unknown = `https://github.com/Acme/demo/pull/${String(prNumber)}`) => ({ type: 'pr-link', sessionId: 'pr', prNumber, prRepository, prUrl, timestamp: '2026-01-01T00:00:00.000Z' });
   await fs.writeFile(
     path.join(dir, 'pr.jsonl'),
     jsonl(
@@ -261,8 +261,8 @@ beforeAll(async () => {
       link(0),
       link(3.5),
       link(9, ''),
-      link(9, 'ScientaNL/demo', 'javascript:alert(1)'),
-      link(9, 'ScientaNL/demo', 42),
+      link(9, 'Acme/demo', 'javascript:alert(1)'),
+      link(9, 'Acme/demo', 42),
     ),
   );
 
@@ -273,25 +273,25 @@ beforeAll(async () => {
     jsonl(
       { type: 'user', uuid: 'upo', cwd: '/tmp/projPO', message: { content: 'review it' } },
       { type: 'assistant', uuid: 'apo', message: { content: 'reviewing' } },
-      shell('Bash', 'gh api --paginate repos/ScientaNL/demo/pulls/40/comments'),
-      shell('Bash', 'gh pr review 7 --repo ScientaNL/Demo --approve'),
+      shell('Bash', 'gh api --paginate repos/Acme/demo/pulls/40/comments'),
+      shell('Bash', 'gh pr review 7 --repo Acme/Demo --approve'),
       link(7),
       link(12),
       shell('Bash', "gh api repos/other/repo/pulls/30/comments -f body='a note'"),
       shell('PowerShell', 'gh pr comment https://github.com/other/repo/pull/50 --body done'),
       // PRs opened in the browser to be created: a branch tried twice, kept at its later try, another branch, and one in a record with no time, which cannot say what came after it.
-      shell('Bash', 'gh pr create --web --repo ScientaNL/demo --head me:fix', '2026-01-03T09:00:00.000Z'),
-      shell('Bash', 'gh pr create -w -R ScientaNL/demo -H other', '2026-01-03T09:05:00.000Z'),
-      shell('Bash', 'gh pr create  --web --repo ScientaNL/demo --head me:fix', '2026-01-03T09:10:00.000Z'),
-      shell('Bash', 'gh pr create --web --repo ScientaNL/demo --head untimed'),
+      shell('Bash', 'gh pr create --web --repo Acme/demo --head me:fix', '2026-01-03T09:00:00.000Z'),
+      shell('Bash', 'gh pr create -w -R Acme/demo -H other', '2026-01-03T09:05:00.000Z'),
+      shell('Bash', 'gh pr create  --web --repo Acme/demo --head me:fix', '2026-01-03T09:10:00.000Z'),
+      shell('Bash', 'gh pr create --web --repo Acme/demo --head untimed'),
       // Reviews posted through GraphQL, which name the review only by its id: one posted twice, kept at its later post, and one in a record with no time.
       shell('Bash', "gh api graphql -f query='mutation($r:ID!){submitPullRequestReview(input:{pullRequestReviewId:$r,event:COMMENT}){clientMutationId}}' -f r=PRR_kwDOAAAAAAAAAAAAone", '2026-01-03T10:00:00.000Z'),
       shell('Bash', "gh api graphql -f query='mutation($r:ID!){addPullRequestReviewThread(input:{pullRequestReviewId:$r,path:\"a\",line:1,body:\"b\"}){thread{id}}}' -f r=PRR_kwDOAAAAAAAAAAAAone", '2026-01-03T10:05:00.000Z'),
       shell('Bash', "gh api graphql -f query='mutation($r:ID!){submitPullRequestReview(input:{pullRequestReviewId:$r,event:COMMENT}){clientMutationId}}' -f r=PRR_kwDOAAAAAAAAAAAAtwo"),
       // Comments posted by an issue's number, which may be a PR's: one posted twice, kept at its later post, and one in a record with no time.
-      shell('Bash', 'gh api repos/ScientaNL/demo/issues/60/comments -f body=first', '2026-01-03T11:00:00.000Z'),
-      shell('Bash', 'gh issue comment 60 --repo ScientaNL/Demo --body second', '2026-01-03T11:05:00.000Z'),
-      shell('Bash', 'gh issue comment 61 --repo ScientaNL/demo --body untimed'),
+      shell('Bash', 'gh api repos/Acme/demo/issues/60/comments -f body=first', '2026-01-03T11:00:00.000Z'),
+      shell('Bash', 'gh issue comment 60 --repo Acme/Demo --body second', '2026-01-03T11:05:00.000Z'),
+      shell('Bash', 'gh issue comment 61 --repo Acme/demo --body untimed'),
     ),
   );
 
@@ -329,8 +329,8 @@ describe('listSessions', () => {
   it('reads the PRs a transcript links, each once, in the order first linked, and skips a record it cannot use', async () => {
     const sessions = await listSessions();
     expect(sessions.find((s) => s.id === 'pr')?.prs).toEqual([
-      { repository: 'ScientaNL/demo', number: 12, url: 'https://github.com/ScientaNL/demo/pull/12' },
-      { repository: 'ScientaNL/demo', number: 7, url: 'https://github.com/ScientaNL/demo/pull/7' },
+      { repository: 'Acme/demo', number: 12, url: 'https://github.com/Acme/demo/pull/12' },
+      { repository: 'Acme/demo', number: 7, url: 'https://github.com/Acme/demo/pull/7' },
     ]);
     expect(sessions.find((s) => s.id === 'a')?.prs).toEqual([]);
   });
@@ -344,8 +344,8 @@ describe('listSessions', () => {
   it('links the PRs claude posted a review or comment on beside Claude Code’s, each once whatever its capitals, in the order first linked', async () => {
     const sessions = await listSessions();
     expect(sessions.find((s) => s.id === 'posted')?.prs).toEqual([
-      { repository: 'ScientaNL/Demo', number: 7, url: 'https://github.com/ScientaNL/Demo/pull/7' },
-      { repository: 'ScientaNL/demo', number: 12, url: 'https://github.com/ScientaNL/demo/pull/12' },
+      { repository: 'Acme/Demo', number: 7, url: 'https://github.com/Acme/Demo/pull/7' },
+      { repository: 'Acme/demo', number: 12, url: 'https://github.com/Acme/demo/pull/12' },
       { repository: 'other/repo', number: 30, url: 'https://github.com/other/repo/pull/30' },
       { repository: 'other/repo', number: 50, url: 'https://github.com/other/repo/pull/50' },
     ]);
@@ -354,8 +354,8 @@ describe('listSessions', () => {
   it('reads the PRs opened in the browser to be created, each branch once at its latest try, and none in a record with no time', async () => {
     const sessions = await listSessions();
     expect(sessions.find((s) => s.id === 'posted')?.prCreates).toEqual([
-      { repository: 'ScientaNL/demo', head: 'other', at: '2026-01-03T09:05:00.000Z' },
-      { repository: 'ScientaNL/demo', head: 'me:fix', at: '2026-01-03T09:10:00.000Z' },
+      { repository: 'Acme/demo', head: 'other', at: '2026-01-03T09:05:00.000Z' },
+      { repository: 'Acme/demo', head: 'me:fix', at: '2026-01-03T09:10:00.000Z' },
     ]);
     expect(sessions.find((s) => s.id === 'pr')?.prCreates).toEqual([]);
   });
@@ -368,7 +368,7 @@ describe('listSessions', () => {
 
   it('reads the numbers a comment was posted on, each once at its latest post whatever its capitals, and none in a record with no time', async () => {
     const sessions = await listSessions();
-    expect(sessions.find((s) => s.id === 'posted')?.postedNumbers).toEqual([{ repository: 'ScientaNL/Demo', number: 60, at: '2026-01-03T11:05:00.000Z' }]);
+    expect(sessions.find((s) => s.id === 'posted')?.postedNumbers).toEqual([{ repository: 'Acme/Demo', number: 60, at: '2026-01-03T11:05:00.000Z' }]);
     expect(sessions.find((s) => s.id === 'pr')?.postedNumbers).toEqual([]);
   });
 

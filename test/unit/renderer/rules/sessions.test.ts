@@ -174,24 +174,24 @@ describe('sameRow', () => {
 
 describe('folderName', () => {
   it('names a project by the last path segment', () => {
-    expect(folderName('/home/jille/development/scienta')).toBe('scienta');
-    expect(folderName('scienta')).toBe('scienta');
+    expect(folderName('/home/jille/development/shop')).toBe('shop');
+    expect(folderName('shop')).toBe('shop');
   });
 });
 
 describe('projectFor', () => {
-  const roots = ['/home/u/dev/scienta', '/home/u/dev/scienta/tools/dev-aws', '/home/u/dev/other'];
+  const roots = ['/home/u/dev/shop', '/home/u/dev/shop/tools/dev-aws', '/home/u/dev/other'];
 
   it('finds the project a folder is, or the deepest one it sits under', () => {
-    expect(projectFor(roots, '/home/u/dev/scienta')).toBe('/home/u/dev/scienta');
-    expect(projectFor(roots, '/home/u/dev/scienta/packages/api')).toBe('/home/u/dev/scienta');
-    expect(projectFor(roots, '/home/u/dev/scienta/tools/dev-aws/src')).toBe('/home/u/dev/scienta/tools/dev-aws');
+    expect(projectFor(roots, '/home/u/dev/shop')).toBe('/home/u/dev/shop');
+    expect(projectFor(roots, '/home/u/dev/shop/packages/api')).toBe('/home/u/dev/shop');
+    expect(projectFor(roots, '/home/u/dev/shop/tools/dev-aws/src')).toBe('/home/u/dev/shop/tools/dev-aws');
   });
 
   it('does not take a folder whose name only starts the same, and finds nothing for a folder outside every project', () => {
-    expect(projectFor(roots, '/home/u/dev/scienta-old')).toBeNull();
+    expect(projectFor(roots, '/home/u/dev/shop-old')).toBeNull();
     expect(projectFor(roots, '/tmp')).toBeNull();
-    expect(projectFor([], '/home/u/dev/scienta')).toBeNull();
+    expect(projectFor([], '/home/u/dev/shop')).toBeNull();
   });
 });
 
