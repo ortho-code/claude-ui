@@ -18,6 +18,8 @@ files:
   - dist/**
   - assets/**
   - bundled/**
+  # The plugins' sources and tests: the build writes what the app runs of them to dist/plugins/.
+  - '!bundled/plugins/**'
   - package.json
 
 # Predictable, space-free filenames.

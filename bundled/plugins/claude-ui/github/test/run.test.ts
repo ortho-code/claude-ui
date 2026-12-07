@@ -2,8 +2,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { HandedRecord } from '../../../shared/plugins/contract';
-import { drawnAs, readPlugin, runPlugin, type PluginRead } from '../../../plugin-kit';
+import type { HandedRecord } from '../../../../../src/shared/plugins/contract';
+import { drawnAs, readPlugin, runPlugin, type PluginRead } from '../../../../../src/plugin-kit';
 import { fakeGhProgram } from './fake-gh';
 
 const DIR = path.resolve(__dirname, '..');

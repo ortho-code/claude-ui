@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { drawnAs, readPlugin, type PluginRead } from '../../../plugin-kit';
+import { drawnAs, readPlugin, type PluginRead } from '../../../../../src/plugin-kit';
 
 let plugin: PluginRead;
 beforeAll(async () => {

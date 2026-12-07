@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { HandedRecord } from '../../../shared/plugins/contract';
-import { readPlugin, runPlugin, type PluginRead } from '../../../plugin-kit';
+import type { HandedRecord } from '../../../../../src/shared/plugins/contract';
+import { readPlugin, runPlugin, type PluginRead } from '../../../../../src/plugin-kit';
 
 const DIR = path.resolve(__dirname, '..');
 let github: PluginRead;

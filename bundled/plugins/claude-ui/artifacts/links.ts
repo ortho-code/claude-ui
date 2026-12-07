@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { PLUGIN_RECORDS_VARIABLE, PLUGIN_VERSION, type LinksOutput, type RecordsFile } from '../../shared/plugins/contract';
+import { PLUGIN_RECORDS_VARIABLE, PLUGIN_VERSION, type LinksOutput, type RecordsFile } from '../../../../src/shared/plugins/contract';
 import { artifactLinks } from './artifacts';
 
 const file = process.env[PLUGIN_RECORDS_VARIABLE];

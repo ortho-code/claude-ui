@@ -20,7 +20,7 @@ TypeScript 7 has no JavaScript API yet, and typescript-eslint, which lints with 
 So the `typescript` name holds `@typescript/typescript6`, the package Microsoft publishes for tools in this position, and the compiler the build runs is installed as `@typescript/native`, which is what provides the `tsc` command.
 The alias goes once typescript-eslint's supported TypeScript range includes 7.
 
-`tsconfig.plugins.json` type-checks the plugins in `src/plugins/`, and esbuild bundles each shipped one's `links.ts` with the plugin contract into a single CommonJS `links.js` beside its manifest in `dist/plugins/<name>/`, so a bundled plugin's script needs nothing outside its folder, as a person's own plugin cannot.
+`tsconfig.plugins.json` type-checks the plugins in `bundled/plugins/<vendor>/<name>/`, which stand beside what else the app ships as a person's own files would be, and esbuild bundles each shipped one's `links.ts` with the plugin contract into a single CommonJS `links.js` beside its manifest in `dist/plugins/<name>/`, so a bundled plugin's script needs nothing outside its folder, as a person's own plugin cannot.
 The build names the plugins it ships, `artifacts` alone so far: `pull-requests` and `github` sit beside it, type-checked and tested, while the app's own PRs still hold the kind `pr` they declare and add to.
 
 A further project, `tsconfig.test.json`, covers the test files, which are in no build project.
@@ -53,7 +53,7 @@ Something kept on purpose says so in a `fallow-ignore` comment with its reason, 
 
 Every test is under `test/`, so `src/` is only what ships.
 `npm test` is the unit tests: vitest, in `test/unit/`, which mirrors `src/` folder for folder, fast enough to run all the time.
-A plugin the app ships carries its own tests in its folder's `test/` (`src/plugins/<name>/test/`), so it is a whole thing with them ([decided 2026-12-07](../decisions/0324-a-plugin-carries-its-own-tests.md)): vitest runs them with the others, `tsconfig.test.json` type-checks them and the plugin build leaves them out, and the layers let them import only their plugin, the plugins it requires, the contract and the plugin test kit (`src/plugin-kit/`), which does what the app does with a plugin and is in no build of the app; a check of a plugin against the app's own code stays in `test/unit/plugins/<name>/`.
+A plugin the app ships carries its own tests in its folder's `test/` (`bundled/plugins/<vendor>/<name>/test/`), so it is a whole thing with them ([decided 2026-12-07](../decisions/0324-a-plugin-carries-its-own-tests.md)): vitest runs them with the others, `tsconfig.test.json` type-checks them and the plugin build leaves them out, and the layers let them import only their plugin, the plugins it requires, the contract and the plugin test kit (`src/plugin-kit/`), which does what the app does with a plugin and is in no build of the app; a check of a plugin against the app's own code stays in `test/unit/plugins/<name>/`.
 The tools the checks are made with have theirs in `test/unit/tools/`, such as the style compare's reading of a capture.
 It also runs the rules every comment and doc keeps, in `test/text/`, which test no module and so mirror nothing; `npm run test:text` runs them alone, in seconds.
 `npm run test:renderer` checks the window itself: it builds, then Playwright loads the built `dist/renderer` in a headless Chromium, a fresh page per check, with nothing on screen and no main process (`test/renderer/`).
@@ -129,9 +129,9 @@ Beyond that, a change needs only the checks below, and the window's checks only 
 
 | What changed | Beyond the hook |
 |---|---|
-| `src/main` other than `config/jsonc.ts`, `src/preload`, `test/unit`, `test/text`, `test/tools`, `scripts/`, docs | nothing |
+| `src/main` other than `config/jsonc.ts`, `src/preload`, `bundled/plugins/`, `test/unit`, `test/text`, `test/tools`, `scripts/`, docs | nothing |
 | Only comments in scripts, which `npm run comments:prove` passes | nothing |
-| `src/renderer`, `test/renderer`, `assets/`, `bundled/`, `src/main/config/jsonc.ts` | the window checks that find the labels, ids, class names and selectors it touches, with `npm run build` first |
+| `src/renderer`, `test/renderer`, `assets/`, `bundled/` other than `bundled/plugins/`, `src/main/config/jsonc.ts` | the window checks that find the labels, ids, class names and selectors it touches, with `npm run build` first |
 | `src/shared`, the store, the layout tree, a renderer module or stylesheet many others draw on, `test/renderer/support/`, `package.json`, `package-lock.json`, a `tsconfig*.json`, a tool's config, `mise.toml` | the whole of `npm run test:renderer` |
 | `test/perf`, or how the session list draws, or when the store tells its readers | `npm run test:perf` (§ The performance checks) |
 

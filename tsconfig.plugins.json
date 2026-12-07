@@ -5,8 +5,9 @@
     "moduleResolution": "Bundler",
     "lib": ["ES2022"],
     "types": ["node"],
-    "noEmit": true
+    "noEmit": true,
+    "rootDir": "."
   },
-  "include": ["src/plugins/**/*"],
-  "exclude": ["src/plugins/*/test/**"]
+  "include": ["bundled/plugins/**/*.ts"],
+  "exclude": ["bundled/plugins/*/*/test/**"]
 }

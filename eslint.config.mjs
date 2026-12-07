@@ -16,7 +16,7 @@ const WRITES_THE_PROJECT = {
 };
 
 // A plugin's own tests, in its folder so it is a whole thing with them, held to the tests' limits rather than the app code's.
-const PLUGIN_TESTS = 'src/plugins/*/test/**/*.ts';
+const PLUGIN_TESTS = 'bundled/plugins/*/*/test/**/*.ts';
 
 export default defineConfig(
   // test-results/ is Playwright's output, which a run of the window's checks deletes at its start, so a lint walking the tree beside one failed on the folder gone under it.
@@ -50,9 +50,9 @@ export default defineConfig(
     },
   },
   // A file past this many lines of code is split along the areas it serves, or says at its top why it belongs together (`eslint-disable max-lines -- <why>`), so growing past it is a choice someone wrote down rather than drift (decision 0203).
-  { files: ['src/**/*.ts'], ignores: [PLUGIN_TESTS], rules: { 'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }] } },
+  { files: ['src/**/*.ts', 'bundled/plugins/**/*.ts'], ignores: [PLUGIN_TESTS], rules: { 'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }] } },
   // A function past this many lines of code is split along the steps it takes, or says above it why it belongs together (`eslint-disable-next-line max-lines-per-function -- <why>`); tests are left out, since a `describe` holds all its tests in one function (decision 0207).
-  { files: ['src/**/*.ts'], ignores: [PLUGIN_TESTS], rules: { 'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }] } },
+  { files: ['src/**/*.ts', 'bundled/plugins/**/*.ts'], ignores: [PLUGIN_TESTS], rules: { 'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }] } },
   { files: ['test/**/*.ts', PLUGIN_TESTS], rules: { 'max-lines': ['error', { max: 700, skipBlankLines: true, skipComments: true }] } },
   // A session is opened one way, through the `openSession` ask, which shows its project and then its tab (decision 0308): only the terminal area reaches its tabs directly, and only the switcher writes the project on show, so no surface can open a tab without its project.
   // A file matching a later block takes that block's list instead of this one, so each later block repeats the restriction it still owes.

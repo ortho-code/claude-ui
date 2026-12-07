@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { registerAppKinds } from '../src/kinds';
 import { PR } from '../src/kinds/github/kind';
-import { artifactLinks } from '../src/plugins/artifacts/artifacts';
+import { artifactLinks } from '../bundled/plugins/claude-ui/artifacts/artifacts';
 import { CORE_ROW_MARKS } from '../src/shared/views/view';
 import type { HandedRecord, KindManifest, LinksPart, PluginManifest } from '../src/shared/plugins/contract';
 import { checkPluginManifest } from '../src/shared/plugins/manifest';
@@ -19,7 +19,7 @@ export const kindManifest = (id: string, more: Partial<KindManifest> = {}): Kind
 export const pluginReport = (plugin: string, kinds: readonly KindManifest[], sessions: Readonly<Record<string, readonly StoredLink[]>>, more: Partial<PluginLinks> = {}): PluginLinks => ({ plugin, kinds, sessions, known: {}, problem: null, ...more });
 
 /** The artifacts plugin's folder in the repo, whose manifest the tests read rather than copy; by `__dirname`, which both the unit tests and the window's checks give a module. */
-const ARTIFACTS_PLUGIN_DIR = path.resolve(__dirname, '../src/plugins/artifacts');
+const ARTIFACTS_PLUGIN_DIR = path.resolve(__dirname, '../bundled/plugins/claude-ui/artifacts');
 
 /** The artifacts plugin's manifest, checked as the app checks it, against the ids of the app's own kinds and row marks. */
 const artifactsManifest = ((): PluginManifest & { links: LinksPart } => {
@@ -31,7 +31,7 @@ const artifactsManifest = ((): PluginManifest & { links: LinksPart } => {
 export const artifactKinds: readonly KindManifest[] = artifactsManifest.links.kinds;
 
 /** The pull-requests plugin's folder in the repo, whose manifest and needs-you types the tests read rather than copy. */
-export const PULL_REQUESTS_PLUGIN_DIR = path.resolve(__dirname, '../src/plugins/pull-requests');
+export const PULL_REQUESTS_PLUGIN_DIR = path.resolve(__dirname, '../bundled/plugins/claude-ui/pull-requests');
 
 /** The pull-requests plugin's manifest, checked as the app checks it, against the row's own marks: it declares the kind `pr`, which the app's own kind holds until the plugin is put in force. */
 export const pullRequestsManifest = ((): PluginManifest & { links: LinksPart } => {

@@ -1,4 +1,4 @@
-import type { HandedRecord, HeldLink, PrintedLink } from '../../shared/plugins/contract';
+import type { HandedRecord, HeldLink, PrintedLink } from '../../../../src/shared/plugins/contract';
 import { keyOf, nameOf, prFromUrl, spansRepositories, type Pr } from './prs';
 import type { Status } from './status';
 import { SessionPrs, type ToFind } from './transcript';

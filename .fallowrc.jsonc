@@ -1,7 +1,7 @@
 {
   "minimumVersion": "3.42.0",
   // Run by hand when the icon changes, from no script in package.json; and each plugin's script, which the app runs by its manifest, a plugin not shipped yet included.
-  "supportEntry": ["scripts/make-icon.mjs", "src/plugins/*/links.ts"],
+  "supportEntry": ["scripts/make-icon.mjs", "bundled/plugins/*/*/links.ts"],
   // The window's checks bundle it at run time from a path in test/renderer/support/harness.ts, and the bridge's stand-in comes in through it.
   "dynamicallyLoaded": ["test/renderer/support/install.ts"],
   // The stylesheets the build writes beside each bundle; they are not there before a build.
@@ -15,7 +15,7 @@
     "require-suppression-reason": "error"
   },
   // The github plugin holds copies of the app's own GitHub code, which a plugin's code cannot import, while both exist.
-  "duplicates": { "ignore": ["src/plugins/github/**"] },
+  "duplicates": { "ignore": ["bundled/plugins/claude-ui/github/**"] },
   // Follows calls through a type, such as the settings dialog's fields, which the plain analysis took for unused.
   "typeAware": { "enabled": true, "projects": ["tsconfig.main.json", "tsconfig.renderer.json", "tsconfig.plugins.json", "tsconfig.test.json"] },
   // The layers: which folder of src/ may import which, `import type` included (docs/architecture/processes.md § Processes).
@@ -29,9 +29,9 @@
       // Each kind of link's own code, outside the app's: only the start-ups import it.
       { "name": "kinds", "patterns": ["src/kinds/**"] },
       // A plugin's own tests, in its folder, so the plugin is a whole thing with them.
-      { "name": "plugin-tests", "patterns": ["src/plugins/*/test/**"] },
+      { "name": "plugin-tests", "patterns": ["bundled/plugins/*/*/test/**"] },
       // A plugin bundled with the app, which reaches no more of it than a person's own plugin can: the contract.
-      { "name": "plugins", "patterns": ["src/plugins/**"] },
+      { "name": "plugins", "patterns": ["bundled/plugins/**"] },
       { "name": "preload", "patterns": ["src/preload/**"] },
       // The one file of the app a plugin's code may import.
       { "name": "plugin-contract", "patterns": ["src/shared/plugins/contract.ts"] },

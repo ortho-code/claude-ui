@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterAll, beforeEach } from 'vitest';
-import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 
 // A throwaway folder for the plugin folders a test makes, and every line logged.
@@ -45,8 +45,12 @@ function folder(name: string): string {
 const names = async (dirs: string[], taken: string[] = []) => (await loadPlugins(dirs, new Set(taken))).map((loaded) => loaded.name);
 
 describe('bundledPluginsDir', () => {
-  it('is the folder beside main’s that holds the plugins the app ships, as the build lays out src/ in dist/', () => {
-    expect(existsSync(path.join(bundledPluginsDir, 'artifacts', 'plugin.json'))).toBe(true);
+  it('is the folder the plugin build writes, beside main’s as the build lays out src/ in dist/', () => {
+    const root = path.resolve(__dirname, '../../../..');
+    const { scripts } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+    const outdir = /--outdir=(\S+)/.exec(scripts['build:plugins'])?.[1];
+    expect(outdir).toBeDefined();
+    expect(path.relative(path.join(root, 'src'), bundledPluginsDir)).toBe(path.relative('dist', outdir!));
   });
 });
 
