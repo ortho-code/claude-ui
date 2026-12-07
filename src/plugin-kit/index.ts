@@ -5,3 +5,4 @@
 
 export { readPlugin, type PluginRead } from './read';
 export { drawnAs } from './draw';
+export { runPlugin } from './run';

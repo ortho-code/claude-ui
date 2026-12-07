@@ -1,7 +1,7 @@
 {
   "minimumVersion": "3.42.0",
-  // Run by hand when the icon changes, from no script in package.json.
-  "supportEntry": ["scripts/make-icon.mjs"],
+  // Run by hand when the icon changes, from no script in package.json; and each plugin's script, which the app runs by its manifest, a plugin not shipped yet included.
+  "supportEntry": ["scripts/make-icon.mjs", "src/plugins/*/links.ts"],
   // The window's checks bundle it at run time from a path in test/renderer/support/harness.ts, and the bridge's stand-in comes in through it.
   "dynamicallyLoaded": ["test/renderer/support/install.ts"],
   // The stylesheets the build writes beside each bundle; they are not there before a build.
@@ -14,6 +14,8 @@
     // A fallow-ignore says why, as every eslint-disable here does.
     "require-suppression-reason": "error"
   },
+  // The github plugin holds copies of the app's own GitHub code, which a plugin's code cannot import, while both exist.
+  "duplicates": { "ignore": ["src/plugins/github/**"] },
   // Follows calls through a type, such as the settings dialog's fields, which the plain analysis took for unused.
   "typeAware": { "enabled": true, "projects": ["tsconfig.main.json", "tsconfig.renderer.json", "tsconfig.plugins.json", "tsconfig.test.json"] },
   // The layers: which folder of src/ may import which, `import type` included (docs/architecture/processes.md § Processes).

@@ -372,6 +372,7 @@ A plugin the app ships keeps its tests in its own folder's `test/`, and tests it
 |---|---|
 | `readPlugin(dir)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, and the types of its `needs-you/` folder checked against its kinds and the app's categories; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
 | `drawnAs(plugin, kind, known, role)` | How the window colours a link of `kind` that the plugin knows as `known`, for a session whose role on it is `role`: its tone, its words, and whom it waits on. |
+| `runPlugin(plugin, dir, { sessions, held, options, requires, data, env })` | Runs its script once as the app does, handed `sessions` and `held` as a full run, with its `options`: what the app keeps of the run, its links, what it knows of them, its `problem` and when it runs next, checked against its kinds and those of the plugins in `requires` it adds to; or why the app refuses the whole output. `data` is its data folder, kept between runs where a test gives one, and `env` adds variables, such as a stand-in for a program it runs. |
 
 ```ts
 const plugin = await readPlugin(path.resolve(__dirname, '..'));

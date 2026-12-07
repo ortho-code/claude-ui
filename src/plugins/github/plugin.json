@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "title": "GitHub",
+  "requires": ["pull-requests"],
+  "links": {
+    "adds": ["pr"],
+    "records": [{ "record": "pr-link" }, { "tool": "Bash", "contains": "gh " }, { "tool": "PowerShell", "contains": "gh " }],
+    "run": "links.js"
+  }
+}
