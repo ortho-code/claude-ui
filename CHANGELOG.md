@@ -59,6 +59,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A folder in the Explorer's tree reads in the colour of the files, no longer greyed; under All files, what git ignores is greyed.
 - A file moved to a window of its own goes into an Editor window with tabs, which holds files of any session and closes once its last tab does; a tab's menu moves a file to a new window, to another window, or back to the main window, and dragging a tab out of its window onto another one does the same.
   While the Editor is out of sight, not docked and its drawer closed, a file you open goes to the window you last used, unless the Editor has it open already, and a file a window holds always opens there.
+- An entry of `needsYou` or `views` in `settings.json` with a mistake is left out on its own, and Settings names it, while your other entries are used; one mistake no longer set aside all of them.
 
 ### Fixed
 

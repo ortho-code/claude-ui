@@ -10,7 +10,7 @@ import { settingsFile, settingsLocalFile, viewsDir } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { ViewDef, ViewFile } from '../../shared/views/view';
-import { fileEdits, saveRefusal, SETTING_KEYS, settingProblem, settingsInForce, settingsView, valuesOf, type SettingKey, type SettingsChange, type SettingsFileRead, type SettingsSaved, type SettingsView } from '../../shared/config/settings';
+import { BY_ID_KEYS, fileEdits, saveRefusal, SETTING_KEYS, settingProblem, settingsInForce, settingsView, valuesOf, type SettingKey, type SettingsChange, type SettingsFileRead, type SettingsSaved, type SettingsView } from '../../shared/config/settings';
 import type { Settings } from '../../shared/types';
 import { switchedOff } from '../../shared/plugins/settings';
 
@@ -41,7 +41,12 @@ let lastLine = '';
  * A setting's value is never written, since a flag's can hold text nobody meant to hand over; Settings says what is wrong with it.
  */
 function noteSettings(view: SettingsView): void {
-  const parts = [...view.notes, ...SETTING_KEYS.filter((key) => view[key].problem !== null).map((key) => `${key} in ${view.file.name} is not used, Settings says why`), ...view.yourViews.problems.map((problem) => `views/${problem}`)];
+  const parts = [
+    ...view.notes,
+    ...SETTING_KEYS.filter((key) => view[key].problem !== null).map((key) => `${key} in ${view.file.name} is not used, Settings says why`),
+    ...BY_ID_KEYS.filter((key) => view.idProblems[key].length > 0).map((key) => `${key} in ${view.file.name} has entries that are not used, Settings says why`),
+    ...view.yourViews.problems.map((problem) => `views/${problem}`),
+  ];
   const line = parts.join('; ');
   if (line === lastLine) return;
   const had = lastLine !== '';

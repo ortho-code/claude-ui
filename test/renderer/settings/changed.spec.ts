@@ -78,6 +78,14 @@ test('Only what differs shows the strength order’s mistake under it, though th
   await expect(dialog.locator('#settings-strength-problems')).toContainText('The order in settings.json is not used');
 });
 
+test('Only what differs shows a needsYou entry left out, though it changes nothing that is used', async ({ app, page }) => {
+  await app.boot({ settings: file({ needsYou: { 'app.nope': { enabled: false } } }) });
+  const dialog = await openSettings(page, 'Needs you');
+  await dialog.getByRole('switch', { name: 'Only what differs' }).check();
+  await expect(dialog.locator('#settings-needs-you-problems')).toBeVisible();
+  await expect(dialog.locator('#settings-needs-you-problems')).toContainText('"app.nope": nothing the app ships has the id "app.nope"');
+});
+
 test('Cancel after a Reset writes nothing, and the next open offers the Reset again', async ({ app, page }) => {
   await app.boot({ settings: file({ approvals: { 'acme/app': 2 } }) });
   let dialog = await openSettings(page, 'Version control');

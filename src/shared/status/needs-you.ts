@@ -246,10 +246,10 @@ export function needsYouRegistry(files: readonly NeedsYouFile[], rolesOf: RolesO
 export type NeedsYouChange = Partial<Pick<NeedsYouCategory, 'label' | 'order' | 'enabled'> & Pick<NeedsYouType, 'category' | 'settles'> & { when: string; from: string; roles: string[] }>;
 
 /**
- * The bundled categories and types with `changes`, `needsYou` in settings.json, applied by id, field by field (`overriddenById`), and what is wrong with them, each named by its id.
+ * The bundled categories and types with `changes`, `needsYou` in settings.json, applied by id, field by field (`overriddenById`), the ids of the entries used, and what is wrong with the others, each named by its id.
  * A type may only name a category there is; categories come in their order again afterwards, so a changed `order` moves one.
  */
-export function withChanges(registry: NeedsYouRegistry, changes: Readonly<Record<string, unknown>>, rolesOf: RolesOf = APP_ROLES): { registry: NeedsYouRegistry; problems: string[] } {
+export function withChanges(registry: NeedsYouRegistry, changes: Readonly<Record<string, unknown>>, rolesOf: RolesOf = APP_ROLES): { registry: NeedsYouRegistry; used: string[]; problems: string[] } {
   // Each entry as an override named by its id; one that holds no object is left as it is, for the rule to name.
   const overrides = Object.entries(changes).map(([id, fields]) => ({ name: JSON.stringify(id), json: typeof fields === 'object' && fields !== null && !Array.isArray(fields) ? { ...fields, id } : fields }));
   const categoryIds = new Set(registry.categories.map((category) => category.id));
@@ -264,7 +264,7 @@ export function withChanges(registry: NeedsYouRegistry, changes: Readonly<Record
       return of === null ? 'belongs only to a type with "of"' : check(value, of);
     };
   const query = ofLink((value) => (isText(value) ? null : 'is not text'));
-  const { items, problems } = overriddenById(
+  const { items, used, problems } = overriddenById(
     [...registry.categories.map((category) => ({ ...category, kind: 'category' as const })), ...registry.types.map((type) => ({ ...type, kind: 'type' as const }))],
     overrides,
     {
@@ -284,7 +284,7 @@ export function withChanges(registry: NeedsYouRegistry, changes: Readonly<Record
   const types = items.flatMap((item): NeedsYouType[] =>
     item.kind === 'type' ? [{ id: item.id, label: item.label, category: item.category, enabled: item.enabled, of: item.of, when: item.when, from: item.from, roles: item.roles === null ? null : [...item.roles], settles: item.settles, says: item.says }] : [],
   );
-  return { registry: { categories, types }, problems };
+  return { registry: { categories, types }, used, problems };
 }
 
 /**

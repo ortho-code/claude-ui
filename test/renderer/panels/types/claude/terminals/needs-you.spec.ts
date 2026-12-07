@@ -278,14 +278,12 @@ test('a type switched off settles the marks it made at launch, and one switched 
   await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.needsYou)).toEqual({});
 });
 
-// Used whole or not at all, as the strength order and the looks are (decided 2026-11-08).
-test('a needsYou with a mistake is not used at all, every type marking as the app ships it, and Settings names why under Needs you', async ({ app, page }) => {
-  await app.boot({ ...fixture, settings: needsYouFile(switchedOff('app.was-running', 'app.nope')) });
-  await expect(row(page, one.title).locator('.nudge')).toHaveClass(/\bneeds\b/);
+test('a needsYou entry with a mistake is left out and Settings names why under Needs you, while the other entries are used', async ({ app, page }) => {
+  await app.boot({ ...fixture, needsYou: { [one.id]: [mark] }, settings: needsYouFile(switchedOff('app.was-running', 'app.nope')) });
+  await expect(row(page, one.title).locator('.nudge')).not.toHaveClass(/\bneeds\b/);
+  expect(await app.calls('settleNeedsYouTypes')).toEqual([[['app.was-running']]]);
   await expect(page.locator('#toast')).toBeHidden();
   const dialog = await openSettings(page, 'Needs you');
   await expect(dialog.getByRole('tab', { name: 'Needs you' })).toHaveClass(/\bhas-mistake\b/);
-  await expect(dialog.locator('#settings-needs-you-problems')).toHaveText(
-    'What needsYou in settings.json changes is not used, so every category and type is as the app ships it: "app.nope": nothing the app ships has the id "app.nope"',
-  );
+  await expect(dialog.locator('#settings-needs-you-problems')).toHaveText('Not used, in needsYou in settings.json: "app.nope": nothing the app ships has the id "app.nope"');
 });

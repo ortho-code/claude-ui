@@ -1,7 +1,7 @@
 import { parseLaunchFlags } from '../../../shared/config/flags';
 import { presetsProblem } from '../../../shared/status/set-aside';
 import { timeOfDay } from '../../../shared/helpers/time';
-import { changedSettings, fileChanges, languageTag, sameValue, type ChangedSetting, type LeaveButton, type RunningAtLaunch, type SetAsideNews, type SetAsideRunning, type SettingsChange, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
+import { changedSettings, fileChanges, isByIdKey, languageTag, sameValue, type ChangedSetting, type SettingKey, type LeaveButton, type RunningAtLaunch, type SetAsideNews, type SetAsideRunning, type SettingsChange, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
 import type { Settings } from '../../../shared/types';
 import { element } from '../../ui/dom';
 import { runModal, listen } from '../../ui/modal';
@@ -296,18 +296,23 @@ function renderDefaults(view: SettingsView, change: SettingsChange): void {
 /** Fill the dialog from the settings as they stand: each setting's field, what is wrong with those set only by hand, a mark on each section holding such a mistake, and under the title what is wrong with the file as a whole. */
 function render(view: SettingsView): void {
   for (const field of fields) field.render(view);
-  for (const { id, keys } of SECTIONS) tabOf(id).classList.toggle('has-mistake', keys.some((key) => view[key].problem !== null));
+  const hasMistake = (key: SettingKey): boolean => view[key].problem !== null || (isByIdKey(key) && view.idProblems[key].length > 0);
+  for (const { id, keys } of SECTIONS) tabOf(id).classList.toggle('has-mistake', keys.some(hasMistake));
   // Each under its own group, so Only what differs, which shows a group by its setting, never hides one setting's mistake behind the other's.
   lines(settingsDotsProblems, 'dialog-error', view.looks.problem === null ? [] : [`The looks in ${view.file.name} are not used: ${view.looks.problem}`]);
   lines(settingsStrengthProblems, 'dialog-error', view.strength.problem === null ? [] : [`The order in ${view.file.name} is not used: ${view.strength.problem}`]);
   lines(settingsApprovalsProblems, 'dialog-error', view.approvals.problem === null ? [] : [`The approvals in ${view.file.name} are not used: ${view.approvals.problem}`]);
   lines(settingsPluginsProblems, 'dialog-error', view.plugins.problem === null ? [] : [`What plugins in ${view.file.name} changes is not used, so every plugin is in force: ${view.plugins.problem}`]);
-  lines(settingsNeedsYouProblems, 'dialog-error', view.needsYou.problem === null ? [] : [`What needsYou in ${view.file.name} changes is not used, so every category and type is as the app ships it: ${view.needsYou.problem}`]);
+  lines(settingsNeedsYouProblems, 'dialog-error', [
+    ...(view.needsYou.problem === null ? [] : [`What needsYou in ${view.file.name} changes is not used, so every category and type is as the app ships it: ${view.needsYou.problem}`]),
+    ...view.idProblems.needsYou.map((problem) => `Not used, in needsYou in ${view.file.name}: ${problem}`),
+  ]);
   // Main's read applies `needsYou` to what the app ships; the window's own copy stands in for a view made without it.
   const registry = view.needsYouRegistry ?? store.get().needsYouTypes;
   renderNeedsYouList(registry, view.idChanges.needsYou);
   lines(settingsViewsProblems, 'dialog-error', [
     ...(view.views.problem === null ? [] : [`What views in ${view.file.name} changes is not used, so every view is as the app ships it: ${view.views.problem}`]),
+    ...view.idProblems.views.map((problem) => `Not used, in views in ${view.file.name}: ${problem}`),
     ...view.yourViews.problems.map((problem) => `Not used, in views/: ${problem}`),
   ]);
   // Main's read applies `views` to what the app ships and adds yours; the window's own copy stands in for a view made without them.

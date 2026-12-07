@@ -269,17 +269,28 @@ describe('needsYou', () => {
     expect(typeOf(view, 'pr.closed')).toEqual(bundled.types.find((type) => type.id === 'pr.closed'));
   });
 
-  it('is not used at all for one entry with a mistake, every category and type as the app ships it, saying why', () => {
-    const view = settingsView(holding({ needsYou: { 'pr.merged': { enabled: false }, 'pr.merge': { enabled: false } } }), 0, bundled);
-    expect(view.needsYou).toEqual({ value: {}, problem: '"pr.merge": nothing the app ships has the id "pr.merge"' });
-    expect(view.needsYouRegistry).toEqual(bundled);
-    expect(settingsInForce(view).needsYou).toEqual({});
+  it('leaves out each entry with a mistake, saying why, and uses the others', () => {
+    const needsYou = { 'pr.merged': { enabled: false }, 'pr.merge': { enabled: false }, 'pr.conflict': { when: 'pr.state:sideways' }, 'pr.closed': { roles: ['boss'] } };
+    const view = settingsView(holding({ needsYou }), 0, bundled);
+    expect(view.needsYou).toEqual({ value: needsYou, problem: null });
+    expect(view.idProblems.needsYou).toEqual([
+      '"pr.merge": nothing the app ships has the id "pr.merge"',
+      '"pr.closed": "roles" names "boss", which is not one of "own", "reviewing", "other"',
+      expect.stringMatching(/^"pr\.conflict": "when" does not read: /),
+    ]);
+    expect(typeOf(view, 'pr.merged')?.enabled).toBe(false);
+    for (const id of ['pr.conflict', 'pr.closed']) expect(typeOf(view, id)).toEqual(bundled.types.find((type) => type.id === id));
+    expect(view.idChanges.needsYou).toEqual({ 'pr.merged': ['enabled'] });
   });
 
-  it('has to be an object of objects, checked so without what the app ships, as for a save', () => {
-    expect(settingProblem('needsYou', { 'pr.merged': false })).toBe('It has to be an object of ids, each an object of the fields it changes, such as { "pr.merged": { "enabled": false } }.');
+  it('has to be an object, checked so without what the app ships, as for a save, and leaves out on its own an entry that holds no object', () => {
+    expect(settingProblem('needsYou', ['pr.merged'])).toBe('It has to be an object of ids, each an object of the fields it changes, such as { "pr.merged": { "enabled": false } }.');
     expect(settingProblem('needsYou', { 'pr.nothing': { enabled: false } })).toBeNull();
     expect(settingsView(holding({ needsYou: { 'pr.nothing': { enabled: false } } })).needsYouRegistry).toBeNull();
+    const view = settingsView(holding({ needsYou: { 'pr.merged': false, 'pr.closed': { enabled: false } } }), 0, bundled);
+    expect(view.needsYou.problem).toBeNull();
+    expect(view.idProblems.needsYou).toEqual(['"pr.merged": holds no object']);
+    expect(typeOf(view, 'pr.closed')?.enabled).toBe(false);
   });
 
   it('is what the strength order and the looks are checked against: a category it moves or switches off is still one', () => {
@@ -347,11 +358,14 @@ describe('views', () => {
     expect(view.viewsInForce?.find((one) => one.id === 'finished')?.name).toBe('Done');
   });
 
-  it('leave every view as the app ships it when what the file changes cannot be used whole, and say why', () => {
-    const view = read({ finished: { name: 'Done' }, recent: { query: 'is:pin' } });
-    expect(view.views.problem).toMatch(/^"recent": "query" does not read: /);
-    expect(view.viewsInForce).toEqual(bundledViews());
-    expect(changedSettings(view).find((row) => row.key === 'views')?.problem).toMatch(/^"recent"/);
+  it('leave out each entry with a mistake, its view as the app ships it, saying why, and use the others', () => {
+    const view = read({ finished: { name: 'Done' }, recent: { query: 'is:pin' }, review: { name: 'Look back', sections: { nope: { name: 'Nope' } } } });
+    expect(view.views.problem).toBeNull();
+    expect(view.idProblems.views).toEqual([expect.stringMatching(/^"review": section "nope": /), expect.stringMatching(/^"recent": "query" does not read: /)]);
+    const shipped = bundledViews();
+    expect(view.viewsInForce?.find((one) => one.id === 'finished')?.name).toBe('Done');
+    for (const id of ['recent', 'review']) expect(view.viewsInForce?.find((one) => one.id === id)).toEqual(shipped.find((one) => one.id === id));
+    expect(changedSettings(view).filter((row) => row.key === 'views').map((row) => row.id)).toEqual(['finished']);
   });
 
   it('list each id changed once, leaving out one named to no effect, a section too', () => {

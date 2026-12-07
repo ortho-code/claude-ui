@@ -63,9 +63,10 @@ test('the session list draws Unfinished and Recent as views changes them', async
   await expect(page.locator('#sessions .session .card-title')).toHaveCount(2);
 });
 
-test('a views that cannot be used whole says why, and every view stays as the app ships it', async ({ app, page }) => {
+test('a views entry with a mistake is left out and Settings says why, while the other entries are used', async ({ app, page }) => {
   await app.boot({ settings: file({ views: { finished: { name: 'Done' }, recent: { query: 'is:pin' } } }) });
   const dialog = await openSettings(page, 'Sessions');
-  await expect(dialog.locator('#settings-views-problems')).toContainText('What views in settings.json changes is not used, so every view is as the app ships it: "recent": "query" does not read');
-  await expect(viewRow(dialog, 'finished').locator('.settings-tag')).toHaveCount(0);
+  await expect(dialog.locator('#settings-views-problems')).toContainText('Not used, in views in settings.json: "recent": "query" does not read');
+  await expect(viewRow(dialog, 'finished').locator('.settings-tag')).not.toHaveCount(0);
+  await expect(viewRow(dialog, 'recent').locator('.settings-tag')).toHaveCount(0);
 });

@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-05
 - **Area:** [Status cues](../architecture/status-cues.md#status-cues)
+- **Partly replaced** by [0319](0319-a-setting-changed-by-id-uses-every-entry-that-reads.md) on 2026-12-07: not every setting's value is either used or not; `needsYou` and `views` use each entry that reads.
 
 ## Decision
 

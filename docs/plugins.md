@@ -336,7 +336,7 @@ The type goes with its plugin; a session's reason of it is kept meanwhile, named
 Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
 A plugin requiring it goes with it ([A plugin that requires another](#a-plugin-that-requires-another)).
 A view whose query names one of its kinds shows a problem until it is switched on again, which brings its links back as it last kept them.
-Its needs-you types go too, so an entry in `needsYou` for one of them names a type there is not, which is a mistake like any other there: every `needsYou` change is set aside and Settings says why, until you remove the entry or switch the plugin on again.
+Its needs-you types go too, so an entry in `needsYou` for one of them names a type there is not, which is a mistake like any other there: that entry is left out and Settings names it, until you remove it or switch the plugin on again.
 A name no plugin has is noted in the log.
 
 ## Versions

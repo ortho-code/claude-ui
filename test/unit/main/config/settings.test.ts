@@ -112,6 +112,14 @@ describe('reading the settings', () => {
     await settings.readSettings();
     expect(logged.at(-1)).toBe('info settings the settings file read without a mistake');
   });
+
+  it('logs a needsYou with an entry left out, the others used', async () => {
+    writeFileSync(settingsFile, '{ "needsYou": { "app.nope": { "enabled": false }, "pr.merged": { "enabled": false } } }\n');
+    const settings = await launch();
+    const view = await settings.readSettings();
+    expect(view.needsYouRegistry?.types.find((type) => type.id === 'pr.merged')?.enabled).toBe(false);
+    expect(logged.filter((line) => line.startsWith('warn settings '))).toEqual(['warn settings needsYou in settings.json has entries that are not used, Settings says why']);
+  });
 });
 
 describe('saving from Settings', () => {

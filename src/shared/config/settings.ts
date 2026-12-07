@@ -23,9 +23,9 @@ export type SettingKey = keyof Settings;
 /**
  * The settings whose value is an object of ids, each changing one thing the app ships field by field, so Settings shows each id changed on a row of its own with a Reset of its own (`ChangedSetting.id`).
  */
-const BY_ID_KEYS = ['needsYou', 'views'] as const satisfies readonly SettingKey[];
+export const BY_ID_KEYS = ['needsYou', 'views'] as const satisfies readonly SettingKey[];
 export type ByIdKey = (typeof BY_ID_KEYS)[number];
-const isByIdKey = (key: SettingKey): key is ByIdKey => (BY_ID_KEYS as readonly SettingKey[]).includes(key);
+export const isByIdKey = (key: SettingKey): key is ByIdKey => (BY_ID_KEYS as readonly SettingKey[]).includes(key);
 
 export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'prStatus', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'needsYou', 'views', 'approvals', 'plugins'];
 
@@ -106,14 +106,16 @@ export type SettingsView = SettingViews & {
   notes: string[];
   /** The file as read, so the window can say when it does not parse, and a save can be refused for a key it names more than once. */
   file: Omit<SettingsFileRead, 'json' | 'duplicates'> & { duplicates: string[] };
-  /** The needs-you categories and types in force: the ones the app ships, with `needsYou` applied where it can be used; null for a view made without them. */
+  /** The needs-you categories and types in force: the ones the app ships, with each entry of `needsYou` applied that can be used; null for a view made without them. */
   needsYouRegistry: NeedsYouRegistry | null;
-  /** The views in force: the ones the app ships, with `views` applied where it can be used; null for a view made without them. */
+  /** The views in force: the ones the app ships, with each entry of `views` applied that can be used; null for a view made without them. */
   viewsInForce: ViewDef[] | null;
   /** Of the views in force, the ids of yours, from view files in the config folder's `views/`, and what is wrong with any of those files, each named by its file. */
   yourViews: { ids: string[]; problems: string[] };
   /** For each setting changed by id, by id, the fields it gives a value other than what the app ships, an id it names to no effect, such as `{ "enabled": true }` on a needs-you type that is on, left out; every field it names, for a view made without what the app ships. */
   idChanges: Record<ByIdKey, Record<string, string[]>>;
+  /** For each setting changed by id, what is wrong with each entry of it that is not used, named by its id; the setting itself is in force, its other entries used. */
+  idProblems: Record<ByIdKey, string[]>;
 };
 
 /** A save from Settings: the value of each setting it asks for. */
@@ -155,14 +157,14 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
     const why = looksProblem(value, null);
     return why === null ? { ok: true, value: structuredClone(value as Record<string, Look>) } : { ok: false, why };
   },
-  // Only its shape here: what each entry may change is checked against the categories and types the app ships, where they are given (`settingsView`).
+  // Only that it is an object here: each entry, its own shape included, is checked against the categories and types the app ships, where they are given (`settingsView`), so an entry that holds no object is left out on its own.
   needsYou: (value) =>
-    isObject(value) && Object.values(value).every(isObject)
+    isObject(value)
       ? { ok: true, value: structuredClone(value) as Record<string, NeedsYouChange> }
       : { ok: false, why: 'It has to be an object of ids, each an object of the fields it changes, such as { "pr.merged": { "enabled": false } }.' },
-  // Only its shape here, as for `needsYou`: what each entry may change is checked against the views the app ships, where they are given (`settingsView`).
+  // Only that it is an object here, as for `needsYou`: each entry is checked against the views the app ships, where they are given (`settingsView`).
   views: (value) =>
-    isObject(value) && Object.values(value).every(isObject)
+    isObject(value)
       ? { ok: true, value: structuredClone(value) as Record<string, ViewChange> }
       : { ok: false, why: 'It has to be an object of view ids, each an object of the fields it changes, such as { "review": { "enabled": false } }.' },
   approvals: (value) => {
@@ -227,7 +229,7 @@ export function valuesOf(file: SettingsFileRead, notes: string[] = [], problems 
 
 /**
  * The settings in force from `file`, each its value there or the default, and what is wrong with the file, as main's read number `read` found it.
- * With the needs-you categories and types the app ships, `bundled`, `needsYou` is checked against them and applied, used whole or not at all, and a category the strength order names, or an id the looks name, that the result does not have is a mistake too.
+ * With the needs-you categories and types the app ships, `bundled`, `needsYou` is checked against them and applied entry by entry, each entry with a mistake left out and named and the others used, and a category the strength order names, or an id the looks name, that the result does not have is a mistake too.
  * With the views the app ships, `bundledViews`, `views` is checked against them and applied the same way, its queries read by the fields of the needs-you types in force.
  */
 export function settingsView(
@@ -241,11 +243,7 @@ export function settingsView(
   const problems = new Map<SettingKey, string>();
   const values = valuesOf(file, notes, problems);
   const changed = bundled === null || values.needsYou === undefined ? null : withChangesChecked(bundled, values.needsYou);
-  if (changed !== null && changed.problems.length > 0) {
-    delete values.needsYou;
-    problems.set('needsYou', changed.problems.join('; '));
-  }
-  const registry = changed === null || changed.problems.length > 0 ? bundled : changed.registry;
+  const registry = changed?.registry ?? bundled;
   const unknownCategory = values.strength === undefined ? null : strengthProblem(values.strength, registry);
   if (unknownCategory !== null) {
     delete values.strength;
@@ -257,11 +255,7 @@ export function settingsView(
     problems.set('looks', unknownId);
   }
   const changedViews = bundledViews === null || values.views === undefined ? null : viewsWithChanges(bundledViews, values.views, coreFields(registry ?? NO_NEEDS_YOU_TYPES));
-  if (changedViews !== null && changedViews.problems.length > 0) {
-    delete values.views;
-    problems.set('views', changedViews.problems.join('; '));
-  }
-  const shippedInForce = bundledViews === null ? null : changedViews === null || changedViews.problems.length > 0 ? [...bundledViews] : changedViews.views;
+  const shippedInForce = bundledViews === null ? null : (changedViews?.views ?? [...bundledViews]);
   // Yours are read by the same fields and come after the shipped ones, by id; without the shipped ones none can be told apart from them, so none is used.
   const withYours = shippedInForce === null || yours === null ? null : withYourViews(shippedInForce, yours.files, yours.unread, coreFields(registry ?? NO_NEEDS_YOU_TYPES));
   const viewsInForce = withYours?.views ?? shippedInForce;
@@ -272,7 +266,8 @@ export function settingsView(
     const found = bundled?.categories.find((category) => category.id === id) ?? bundled?.types.find((type) => type.id === id);
     return found === undefined ? undefined : new Map(Object.entries(found));
   };
-  const idChanges: Record<ByIdKey, Record<string, string[]>> = { needsYou: changedFields(values.needsYou ?? {}, shipped), views: changedViewFields(bundledViews, values.views ?? {}) };
+  const idChanges: Record<ByIdKey, Record<string, string[]>> = { needsYou: changedFields(usedOf(values.needsYou, changed), shipped), views: changedViewFields(bundledViews, usedOf(values.views, changedViews)) };
+  const idProblems: Record<ByIdKey, string[]> = { needsYou: changed?.problems ?? [], views: changedViews?.problems ?? [] };
   return {
     launchFlags: viewOf('launchFlags'),
     runningSessionsAtLaunch: viewOf('runningSessionsAtLaunch'),
@@ -299,7 +294,13 @@ export function settingsView(
     viewsInForce,
     yourViews: { ids: withYours?.ids ?? [], problems: withYours?.problems ?? [] },
     idChanges,
+    idProblems,
   };
+}
+
+/** The entries of a setting changed by id that were used, by `applied`; every entry, for a view made without what the app ships. */
+function usedOf<T extends object>(entries: Readonly<Record<string, T>> | undefined, applied: { used: readonly string[] } | null): Record<string, T> {
+  return Object.fromEntries(Object.entries(entries ?? {}).filter(([id]) => applied === null || applied.used.includes(id)));
 }
 
 /** By id, the fields of `changes` whose value differs from what the app ships of that id (`shipped`), an id with none left out; every field, for an id `shipped` does not know. */

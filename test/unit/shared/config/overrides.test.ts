@@ -12,6 +12,7 @@ describe('override by id', () => {
   it('changes only the fields a file names, and leaves every other field and item as shipped', () => {
     expect(overriddenById(shipped, [{ name: 'a.json', json: { id: 'a', enabled: false } }], fields)).toEqual({
       items: [{ id: 'a', kind: 'type', label: 'A', enabled: false }, shipped[1]],
+      used: ['a'],
       problems: [],
     });
   });
@@ -29,7 +30,7 @@ describe('override by id', () => {
       [{ id: 'b', enabled: false }, 'a view has no "enabled" to change'],
       [{ id: 'a', label: 'fine', enabled: 'no' }, '"enabled" is not true or false'],
     ];
-    for (const [json, problem] of cases) expect(overriddenById(shipped, [{ name: 'x.json', json }], fields)).toEqual({ items: shipped, problems: [`x.json: ${problem}`] });
+    for (const [json, problem] of cases) expect(overriddenById(shipped, [{ name: 'x.json', json }], fields)).toEqual({ items: shipped, used: [], problems: [`x.json: ${problem}`] });
   });
 
   it('uses neither of two files changing one id, and names both', () => {
@@ -38,6 +39,6 @@ describe('override by id', () => {
       { name: 'two.json', json: { id: 'a', enabled: false } },
       { name: 'b.json', json: { id: 'b', label: 'Bee' } },
     ];
-    expect(overriddenById(shipped, files, fields)).toEqual({ items: [shipped[0], { ...shipped[1], label: 'Bee' }], problems: ['one.json, two.json: all change "a", so none is used'] });
+    expect(overriddenById(shipped, files, fields)).toEqual({ items: [shipped[0], { ...shipped[1], label: 'Bee' }], used: ['b'], problems: ['one.json, two.json: all change "a", so none is used'] });
   });
 });

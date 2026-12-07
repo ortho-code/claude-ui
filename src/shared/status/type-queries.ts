@@ -50,7 +50,28 @@ export function needsYouFromFiles(files: readonly NeedsYouFile[]): { registry: N
   return queriesCheckedNow(needsYouRegistry(files, rolesNow));
 }
 
-/** The bundled categories and types with `needsYou` in settings.json applied (`withChanges`), and then checked by their queries, so a `when` changed to one that does not read, or a role its kind does not name, is a mistake of `needsYou`'s. */
-export function withChangesChecked(bundled: NeedsYouRegistry, changes: Readonly<Record<string, unknown>>): { registry: NeedsYouRegistry; problems: string[] } {
-  return queriesCheckedNow(withChanges(bundled, changes, rolesNow));
+/**
+ * The bundled categories and types with `needsYou` in settings.json applied (`withChanges`), the ids of the entries used, and then checked by their queries, so a `when` changed to one that does not read, or a role its kind does not name, is a mistake of that entry's.
+ * An entry that makes its type's query not read is left out, and its type stays as the app ships it, as an entry with any other mistake does.
+ */
+export function withChangesChecked(bundled: NeedsYouRegistry, changes: Readonly<Record<string, unknown>>): { registry: NeedsYouRegistry; used: string[]; problems: string[] } {
+  const kinds = linkKinds().map((kind) => kind.id);
+  const entries = { ...changes };
+  const leftOut: string[] = [];
+  for (;;) {
+    const applied = withChanges(bundled, entries, rolesNow);
+    const fields = coreFields(applied.registry);
+    const unread = applied.registry.types.flatMap((type) => {
+      const problem = applied.used.includes(type.id) ? queriesProblem(type, fields, kinds) : null;
+      return problem === null ? [] : [{ id: type.id, problem }];
+    });
+    if (unread.length === 0) {
+      const checked = queriesCheckedNow(applied);
+      return { registry: checked.registry, used: applied.used, problems: [...checked.problems, ...leftOut] };
+    }
+    for (const { id, problem } of unread) {
+      delete entries[id];
+      leftOut.push(`"${id}": ${problem}`);
+    }
+  }
 }

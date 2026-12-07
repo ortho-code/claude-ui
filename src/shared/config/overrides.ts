@@ -21,11 +21,11 @@ export interface Override {
 export type FieldCheck = (value: unknown, id: string) => string | null;
 
 /**
- * The shipped items with each override's changes applied, and what is wrong with the overrides.
- * An override is used whole or not at all (decided 2026-11-05 for the settings, the same here): one that holds no object, names no id the app ships, changes `kind`, names a field its kind does not have or gives one a value that cannot be used is left out and named; two naming one id are both left out and named, since which should win is not for the app to guess.
+ * The shipped items with each override's changes applied, the ids of those an override changed (`used`), and what is wrong with the overrides.
+ * Each override is used whole or not at all, and the others whatever it holds (decided 2026-12-07): one that holds no object, names no id the app ships, changes `kind`, names a field its kind does not have or gives one a value that cannot be used is left out and named; two naming one id are both left out and named, since which should win is not for the app to guess.
  * `fields` says, per kind, the fields an override may change and how each is checked; `id` and `kind` never change.
  */
-export function overriddenById<T extends Overridable>(shipped: readonly T[], overrides: readonly Override[], fields: Readonly<Record<string, Readonly<Record<string, FieldCheck>>>>): { items: T[]; problems: string[] } {
+export function overriddenById<T extends Overridable>(shipped: readonly T[], overrides: readonly Override[], fields: Readonly<Record<string, Readonly<Record<string, FieldCheck>>>>): { items: T[]; used: string[]; problems: string[] } {
   const problems: string[] = [];
   const byId = new Map(shipped.map((item) => [item.id, item]));
   const read: { name: string; id: string; changes: Record<string, unknown> }[] = [];
@@ -42,7 +42,7 @@ export function overriddenById<T extends Overridable>(shipped: readonly T[], ove
   for (const { name, id } of read) names.set(id, [...(names.get(id) ?? []), name]);
   for (const [id, sharing] of names) if (sharing.length > 1) problems.push(`${sharing.join(', ')}: all change "${id}", so none is used`);
   const changed = new Map(read.filter(({ id }) => names.get(id)!.length === 1).map(({ id, changes }) => [id, changes]));
-  return { items: shipped.map((item) => (changed.has(item.id) ? { ...item, ...changed.get(item.id) } : item)), problems };
+  return { items: shipped.map((item) => (changed.has(item.id) ? { ...item, ...changed.get(item.id) } : item)), used: [...changed.keys()], problems };
 }
 
 /** What is wrong with one override's object, or null for one that can be used. */

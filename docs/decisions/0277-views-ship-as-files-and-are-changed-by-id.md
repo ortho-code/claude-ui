@@ -3,6 +3,7 @@
 - **Date:** 2026-11-28
 - **Area:** [Views with sections](../architecture/session-list.md#views-with-sections)
 - **Partly replaced** by [0284](0284-the-sessions-panel-lists-its-views.md) on 2026-11-29: a view has no place among the views and is not switched off; the sessions panel lists which it shows.
+- **Partly replaced** by [0319](0319-a-setting-changed-by-id-uses-every-entry-that-reads.md) on 2026-12-07: a change that cannot be used whole leaves out only its entries with a mistake, and the others are used.
 
 ## Decision
 

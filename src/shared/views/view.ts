@@ -206,34 +206,40 @@ export function withYourViews(inForce: readonly ViewDef[], files: readonly ViewF
 export type ViewChange = Partial<Omit<ViewDef, 'id' | 'sections'>> & { sections?: Record<string, Partial<Omit<ViewSection, 'id'>>> };
 
 /**
- * The views the app ships with `changes`, `views` in settings.json, applied by id, field by field (`overriddenById`), and what is wrong with them, each named by its id.
+ * The views the app ships with `changes`, `views` in settings.json, applied by id, field by field (`overriddenById`), the ids of the entries used, and what is wrong with the others, each named by its id.
  * `sections` is changed the same way one level down, by each section's id: a field named replaces the shipped one's, every other stays, so a later version's change to a section left alone still arrives; a section can be changed, not added or taken away.
- * Used whole or not at all, as `needsYou` is.
+ * Each entry is used whole or not at all, its sections with it, and the others whatever it holds, as `needsYou`'s are.
  */
-export function viewsWithChanges(shipped: readonly ViewDef[], changes: Readonly<Record<string, unknown>>, fields: FieldRegistry): { views: ViewDef[]; problems: string[] } {
+export function viewsWithChanges(shipped: readonly ViewDef[], changes: Readonly<Record<string, unknown>>, fields: FieldRegistry): { views: ViewDef[]; used: string[]; problems: string[] } {
   const problems: string[] = [];
   const sectionsChanged = new Map<string, readonly ViewSection[]>();
   const checks = viewChecks(fields);
   const views = shipped.map((view) => ({ ...view, kind: 'view' }));
-  const overrides = Object.entries(changes).map(([id, fieldsOf]) => {
-    if (!isObject(fieldsOf)) return { name: JSON.stringify(id), json: fieldsOf };
+  const overrides = Object.entries(changes).flatMap(([id, fieldsOf]) => {
+    if (!isObject(fieldsOf)) return [{ name: JSON.stringify(id), json: fieldsOf }];
     const { sections, ...rest } = fieldsOf;
     const view = shipped.find((one) => one.id === id);
-    if (view?.sections !== undefined && (rest.groupBy !== undefined || rest.sort !== undefined)) problems.push(`${JSON.stringify(id)}: a view with sections has no "groupBy" or "sort" to change`);
+    if (view?.sections !== undefined && (rest.groupBy !== undefined || rest.sort !== undefined)) {
+      problems.push(`${JSON.stringify(id)}: a view with sections has no "groupBy" or "sort" to change`);
+      return [];
+    }
     if (sections !== undefined && view !== undefined) {
       const changed = sectionsWithChanges(view, sections, fields);
-      if ('problem' in changed) problems.push(`${JSON.stringify(id)}: ${changed.problem}`);
-      else sectionsChanged.set(id, changed.sections);
+      if ('problem' in changed) {
+        problems.push(`${JSON.stringify(id)}: ${changed.problem}`);
+        return [];
+      }
+      sectionsChanged.set(id, changed.sections);
     }
-    return { name: JSON.stringify(id), json: { ...rest, id } };
+    return [{ name: JSON.stringify(id), json: { ...rest, id } }];
   });
   const applied = overriddenById(views, overrides, { view: checks });
   problems.push(...applied.problems);
   const result = applied.items.map((item) => {
     const view = withoutKind(item) as ViewDef;
-    return sectionsChanged.has(view.id) ? ({ ...view, sections: sectionsChanged.get(view.id) } as ViewDef) : view;
+    return sectionsChanged.has(view.id) && applied.used.includes(view.id) ? ({ ...view, sections: sectionsChanged.get(view.id) } as ViewDef) : view;
   });
-  return { views: inOrder(result), problems };
+  return { views: inOrder(result), used: applied.used, problems };
 }
 
 /** `item` without the `kind` that `overriddenById` asks of what it changes, which a view and a section do not carry. */

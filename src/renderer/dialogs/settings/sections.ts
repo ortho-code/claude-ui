@@ -1,4 +1,4 @@
-import { changedSettings, LEAVE_BUTTON, RUNNING_AT_LAUNCH, SET_ASIDE_NEWS, SET_ASIDE_RUNNING, UNAVAILABLE_ITEMS, UNDO_RUNNING, type LeaveButton, type RunningAtLaunch, type SetAsideNews, type SetAsideRunning, type SettingKey, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
+import { BY_ID_KEYS, changedSettings, LEAVE_BUTTON, RUNNING_AT_LAUNCH, SET_ASIDE_NEWS, SET_ASIDE_RUNNING, UNAVAILABLE_ITEMS, UNDO_RUNNING, type LeaveButton, type RunningAtLaunch, type SetAsideNews, type SetAsideRunning, type SettingKey, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
 import { store } from '../../state/app';
 // The section list's entries are menu rows.
 import '../../ui/menu-row.css';
@@ -351,7 +351,8 @@ showSection(shown);
 export function showOnlyWhatDiffers(view: SettingsView): void {
   const only = settingsOnlyDiffers.checked;
   const rows = changedSettings(view);
-  const keys = new Set(rows.map((row) => row.key));
+  // A setting changed by id with an entry left out shows too, so the line naming that entry is never hidden.
+  const keys = new Set([...rows.map((row) => row.key), ...BY_ID_KEYS.filter((key) => view.idProblems[key].length > 0)]);
   const ids = new Set(rows.flatMap((row) => (row.id === null ? [] : [`${row.key}\0${row.id}`])));
   for (const group of settingsDialog.querySelectorAll<HTMLElement>('.settings-section [data-setting]')) group.hidden = only && !keys.has(group.dataset.setting as SettingKey);
   for (const row of settingsDialog.querySelectorAll<HTMLElement>('[data-id-of]')) row.hidden = only && !ids.has(`${row.dataset.idOf}\0${row.dataset.id}`);
