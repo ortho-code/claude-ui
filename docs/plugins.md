@@ -46,6 +46,7 @@ A manifest with a mistake adds nothing, and the log names its mistakes.
 | `records` | What the script is handed of each session's transcript (below); without it, the script is handed every session with no records, every run. |
 | `run` | The script, a path relative to the plugin's folder that does not climb out of it with `..`; a plugin with `adds`, `records` or an `interval` needs one, and one that only declares kinds, whose links other plugins print, has none. |
 | `interval` | How often it runs again on its own, as `5m` or `1h`, from `1m` to `24h`; without one, it runs only at the other moments [What the app does with it](#what-the-app-does-with-it) lists. |
+| `focus` | How long after its last good run an app window gaining focus runs it again, as `1m` or `1h`, from `1m` to `24h`, for a plugin that asks an outside service what it knows; without one, focus runs nothing. |
 
 `links` needs `kinds` or `adds`, or both.
 
@@ -261,7 +262,7 @@ A link whose `file`, or whose `editor.source`, is gone when the session list is 
 ## What the app does with it
 
 The app reads `plugins/` as it starts, and again whenever something in it or in a plugin's own folder, or `settings.json`, changes; a change deeper in a plugin's folder is read the next time they are.
-A plugin's script runs once the session list has been read for the first time; again when the records it asks for change, on its `interval`, and when its last run said (`next`); and from the start whenever the plugin itself changed, its `plugin.json` or its script.
+A plugin's script runs once the session list has been read for the first time; again when the records it asks for change, on its `interval`, when its last run said (`next`), and when an app window gains focus once its `focus` has passed since its last good run; and from the start whenever the plugin itself changed, its `plugin.json` or its script.
 At most two plugin scripts run at once, and one still going after 60 seconds is stopped.
 
 A run that fails keeps the plugin's last links, and the log says why: one that exits other than 0, one stopped, one writing 1 MB or more on stdout and stderr together, and one printing anything that breaks a rule above, which refuses its whole output.

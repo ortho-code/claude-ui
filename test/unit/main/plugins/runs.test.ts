@@ -41,7 +41,7 @@ function plugin(name: string, script: string, records = false): RunnablePlugin {
   const dir = path.join(base, 'sources', name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'links.mjs'), script);
-  return { name, dir, revision: 'r1', added: [], needsYou: [], options: {}, manifest: { name, title: name, requires: [], links: { kinds: [KIND], adds: [], records: records ? [{ tool: 'Artifact', results: true }] : [], run: 'links.mjs', interval: null }, options: [] } };
+  return { name, dir, revision: 'r1', added: [], needsYou: [], options: {}, manifest: { name, title: name, requires: [], links: { kinds: [KIND], adds: [], records: records ? [{ tool: 'Artifact', results: true }] : [], run: 'links.mjs', interval: null, focus: null }, options: [] } };
 }
 
 const linksFile = (name: string): string => path.join(base, 'plugin-links', `${name}.json`);
@@ -110,6 +110,23 @@ describe('a plugin’s runs', () => {
     runs.pluginsListed(new Map([['s1', {}]]));
     await settle();
     expect(handed('once')).toHaveLength(1);
+  });
+
+  it('runs a plugin with a focus again when a window gains focus once that long has passed since its last good run, and not before', async () => {
+    const focused = { ...plugin('focused', ECHO), manifest: { ...plugin('focused', ECHO).manifest, links: { ...plugin('focused', ECHO).manifest.links, focus: 60_000 } } };
+    runs.startPlugins([focused, plugin('unfocused', ECHO)]);
+    runs.pluginsListed(new Map([['s1', {}]]));
+    await vi.waitFor(() => expect(handed('focused')).toHaveLength(1), { timeout: 2_000 });
+    await vi.waitFor(() => expect(handed('unfocused')).toHaveLength(1), { timeout: 2_000 });
+    await settle();
+
+    runs.windowFocused(Date.now() + 30_000);
+    await settle();
+    expect(handed('focused')).toHaveLength(1);
+
+    runs.windowFocused(Date.now() + 60_000);
+    await vi.waitFor(() => expect(handed('focused')).toHaveLength(2), { timeout: 2_000 });
+    expect(handed('unfocused')).toHaveLength(1);
   });
 
   it('runs a plugin that reads records only once a listing is in, handed the sessions whose records changed', async () => {
@@ -251,7 +268,7 @@ describe('telling of a plugin’s links', () => {
   });
 
   it('tells of a plugin that only declares kinds, in its place, with no links, and never runs it', async () => {
-    const declares: LoadedPlugin = { ...plugin('declares', ECHO), manifest: { name: 'declares', title: 'declares', requires: [], links: { kinds: [KIND], adds: [], records: [], run: null, interval: null }, options: [] } };
+    const declares: LoadedPlugin = { ...plugin('declares', ECHO), manifest: { name: 'declares', title: 'declares', requires: [], links: { kinds: [KIND], adds: [], records: [], run: null, interval: null, focus: null }, options: [] } };
     const told: unknown[] = [];
     runs.onPluginLinks((links) => told.push(links));
     runs.startPlugins([declares, plugin('after', ECHO)]);

@@ -37,6 +37,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin can declare options of its own, as a panel type does, which `plugins` in `settings.json` gives under its name and its script gets as variables.
   A panel type's and a plugin's options can also be `on-off` or a `number`, and can have a default.
   Settings › Plugins lists each plugin in force that has an on-off option, with a switch for each.
+- A plugin can say `focus` in its `links`, and it runs again when an app window gains focus once that long has passed since its last good run.
 
 ### Changed
 

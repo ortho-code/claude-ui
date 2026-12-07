@@ -61,6 +61,8 @@ interface PluginState {
   /** What asked for the run waiting: a change of records only, or something that runs it whatever changed. */
   forced: boolean;
   timer: NodeJS.Timeout | null;
+  /** When its last run whose output was kept ended, which a window gaining focus measures its `focus` from; null before the first this launch. */
+  lastGood: number | null;
 }
 
 const states = new Map<string, PluginState>();
@@ -89,7 +91,7 @@ export function startPlugins(plugins: readonly LoadedPlugin[]): void {
   const runnable = plugins.filter(runs);
   setRecordFilters(new Map(runnable.filter(readsRecords).map((plugin) => [plugin.name, plugin.manifest.links.records])));
   for (const plugin of runnable) {
-    const state: PluginState = { plugin, stored: readLinks(plugin.name), running: false, queued: false, forced: false, timer: null };
+    const state: PluginState = { plugin, stored: readLinks(plugin.name), running: false, queued: false, forced: false, timer: null, lastGood: null };
     states.set(plugin.name, state);
     want(state, true);
   }
@@ -119,6 +121,18 @@ async function tell(): Promise<void> {
 export function pluginsListed(records: ListedRecords): void {
   listed = records;
   for (const state of states.values()) if (readsRecords(state.plugin) || state.forced) want(state, false);
+}
+
+/**
+ * An app window gained focus: run each plugin whose `focus` has passed since its last good run, or that has had none this launch, as a forced run, so what it asks of an outside service is asked again when you come back to the app.
+ * One whose run is under way or waiting is left to it.
+ */
+export function windowFocused(at = Date.now()): void {
+  for (const state of states.values()) {
+    const { focus } = state.plugin.manifest.links;
+    if (focus === null || state.running || state.queued) continue;
+    if (state.lastGood === null || at - state.lastGood >= focus) want(state, true);
+  }
 }
 
 /** Ask for a run of a plugin: at once if there is room, else once one ends; asked again while it runs, it runs again after. */
@@ -192,6 +206,7 @@ async function runOnce(state: PluginState, forced: boolean): Promise<void> {
     log('warn', 'plugin', `${plugin.name} printed links this build cannot keep, so it keeps its last: ${checked.refused}`);
     return;
   }
+  state.lastGood = Date.now();
   const known = await withoutOthersKeys(plugin, checked.known);
   const { next, unknown } = afterRun(stored, delivery, { ...checked, known }, plugin.revision, readsRecords(plugin), records);
   if (unknown.length > 0) log('info', 'plugin', `${plugin.name} printed links for ${unknown.length} session(s) the app does not list; they are left out`);

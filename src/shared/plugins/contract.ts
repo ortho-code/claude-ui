@@ -17,7 +17,7 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
 export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'options'] as const;
-export const LINKS_FIELDS = ['kinds', 'adds', 'records', 'run', 'interval'] as const;
+export const LINKS_FIELDS = ['kinds', 'adds', 'records', 'run', 'interval', 'focus'] as const;
 export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields', 'standing', 'waitsOn'] as const;
 export const RULE_FIELDS = ['when', 'words', 'counted', 'tone', 'type'] as const;
 export const DETAIL_FIELDS = ['text', 'at', 'standing'] as const;
@@ -63,6 +63,8 @@ export interface LinksPart {
   run: string | null;
   /** How often it runs again on its own, in ms; null for only when its records change. */
   interval: number | null;
+  /** How long after its last good run an app window gaining focus runs it again, in ms; null for never on focus. */
+  focus: number | null;
 }
 
 /** What the window draws a kind by, and what `has:` says of it. */

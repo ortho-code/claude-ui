@@ -28,6 +28,7 @@ describe('checkPluginManifest', () => {
           records: [{ tool: 'Artifact', results: true }],
           run: 'links.js',
           interval: null,
+          focus: null,
         },
         options: [],
       },
@@ -121,6 +122,12 @@ describe('checkPluginManifest', () => {
     expect(problems(sound({ interval: 5 }))).toEqual([`${AT}links.interval 5 is not a duration like 5m or 1h.`]);
   });
 
+  it('reads a focus by the same bounds as an interval, and names one without a script', () => {
+    expect(check(sound({ focus: '1m' })).manifest?.links?.focus).toBe(60_000);
+    expect(problems(sound({ focus: '10s' }))).toEqual([`${AT}links.focus 10s is shorter than the 1m it can be at the least.`]);
+    expect(problems(sound({ run: undefined, records: undefined, focus: '1m' }))).toEqual([`${AT}links.focus is for a script, and links.run is missing.`]);
+  });
+
   it('notes a field this build does not read, at every level, and still reads the plugin', () => {
     const checked = check(sound({ later: 1, kinds: [{ ...KIND, colour: 'red' }], records: [{ tool: 'Bash', when: 'now' }] }, { panels: [] }));
     expect(checked.manifest).not.toBeNull();
@@ -147,7 +154,7 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that only declares kinds, with no script, whose links other plugins print', () => {
-    expect(check(sound({ run: undefined, records: undefined })).manifest?.links).toMatchObject({ kinds: [{ id: 'page' }], adds: [], records: [], run: null, interval: null });
+    expect(check(sound({ run: undefined, records: undefined })).manifest?.links).toMatchObject({ kinds: [{ id: 'page' }], adds: [], records: [], run: null, interval: null, focus: null });
   });
 
   it('reads the plugins a plugin requires and the kinds of theirs it adds links to', () => {

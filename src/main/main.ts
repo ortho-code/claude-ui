@@ -4,7 +4,7 @@ import './paths';
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import { existsSync } from 'node:fs';
 import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
-import { onPluginLinks, pluginLinksNow, pluginsListed } from './plugins/runs';
+import { onPluginLinks, pluginLinksNow, pluginsListed, windowFocused } from './plugins/runs';
 import { takenKindIds } from './plugins/manifests';
 import { followPluginChanges, pluginsInForceNow, startPluginsInForce } from './plugins/in-force';
 import { withPluginTypes } from './plugins/needs-you';
@@ -204,6 +204,8 @@ void app.whenReady().then(async () => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0 && !reopening) void reopen();
   });
+  // Coming back to the app is when what a plugin asks of an outside service matters again.
+  app.on('browser-window-focus', () => windowFocused());
 });
 
 /** How long past the kill grace a quit, or a window opened again, waits, for a SIGKILL sent at the end of it to land and be seen. */

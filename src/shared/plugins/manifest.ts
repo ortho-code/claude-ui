@@ -287,12 +287,13 @@ function checkRun(raw: unknown, said: Said): string | null {
   return run;
 }
 
-function checkInterval(raw: unknown, said: Said): number | null {
+/** A duration of `links.<name>`, `interval` or `focus`, in ms, within the bounds every plugin run has (`PLUGIN_INTERVAL`); null where left out or not one. */
+function checkInterval(raw: unknown, name: string, said: Said): number | null {
   if (raw === undefined || raw === null) return null;
   const ms = typeof raw === 'string' ? parseDuration(raw) : null;
-  if (typeof raw !== 'string' || ms === null) said.problems.push(`links.interval ${JSON.stringify(raw)} is not a duration like 5m or 1h.`);
-  else if (ms < PLUGIN_INTERVAL.atLeast) said.problems.push(`links.interval ${raw} is shorter than the ${durationLabel(PLUGIN_INTERVAL.atLeast)} it can be at the least.`);
-  else if (ms > PLUGIN_INTERVAL.atMost) said.problems.push(`links.interval ${raw} is longer than the ${durationLabel(PLUGIN_INTERVAL.atMost)} it can be at the most.`);
+  if (typeof raw !== 'string' || ms === null) said.problems.push(`links.${name} ${JSON.stringify(raw)} is not a duration like 5m or 1h.`);
+  else if (ms < PLUGIN_INTERVAL.atLeast) said.problems.push(`links.${name} ${raw} is shorter than the ${durationLabel(PLUGIN_INTERVAL.atLeast)} it can be at the least.`);
+  else if (ms > PLUGIN_INTERVAL.atMost) said.problems.push(`links.${name} ${raw} is longer than the ${durationLabel(PLUGIN_INTERVAL.atMost)} it can be at the most.`);
   else return ms;
   return null;
 }
@@ -325,11 +326,12 @@ function checkLinks(raw: unknown, taken: ReadonlySet<string>, requires: readonly
   if (field('run') === undefined) {
     if (adds.length > 0) said.problems.push('links.run is missing: a plugin that adds links to other kinds prints them with its script.');
     if (records.length > 0) said.problems.push('links.records is for a script, and links.run is missing.');
-    if (field('interval') !== undefined) said.problems.push('links.interval is for a script, and links.run is missing.');
+    for (const timed of ['interval', 'focus'] as const) if (field(timed) !== undefined) said.problems.push(`links.${timed} is for a script, and links.run is missing.`);
   }
-  const interval = checkInterval(field('interval'), said);
+  const interval = checkInterval(field('interval'), 'interval', said);
+  const focus = checkInterval(field('focus'), 'focus', said);
   for (const other of unknownFields(raw, LINKS_FIELDS)) said.notes.push(`links: ${other} is not a field this build reads; it is ignored.`);
-  return { kinds, adds, records, run, interval };
+  return { kinds, adds, records, run, interval, focus };
 }
 
 /** A plugin's declared options: any kind a manifest can declare, each once, under any name an option may have, as a panel type's are. */
