@@ -32,7 +32,7 @@ Anything a user may want otherwise is a setting, an option or a panel type of th
 
 ## The app observes; you decide
 
-What the app shows about a session is what it and its plugins can read or ask: claude's status from its hooks, a PR from Claude Code's own link, a review or comment the session posted on it, or the PR a panel row named when it started the session, and from what GitHub says of it.
+What the app shows about a session is what it and its plugins can read or ask: claude's status from its hooks, and a plugin's links from what it reads: the app hands it a session's transcript records and the links a panel row held the session to, and the shipped plugins' links come from those, with what each plugin's own source says of them.
 
 - Where something cannot be known reliably, the app says so or shows nothing, rather than a guess: in a folder several sessions share, git knows that a file changed, not which session changed it.
 - Finishing, setting aside, grouping and naming are yours: the app can offer them at the moment they are cheap, but never does them on a timer or in a sweep.
@@ -75,4 +75,4 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 - A panel type draws in its own panel only; a plugin of your own can add a kind of link, with its mark on a session's row, its item in the session's menu and its filter, and types of reasons that mark a session as needing you by those links, but nothing else yet: no action, view or panel.
 - The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
-- Which reasons can mark a session as needing you is the app's and its plugins': `needsYou` in your settings switches off or changes any of them, a PR's query included, but a reason of your own outside a plugin cannot be added yet, and claude asking or being ready always shows on its dot.
+- Which reasons can mark a session as needing you is the app's and its plugins': `needsYou` in your settings switches off or changes any of them, a plugin's type's query included, but a reason of your own outside a plugin cannot be added yet, and claude asking or being ready always shows on its dot.

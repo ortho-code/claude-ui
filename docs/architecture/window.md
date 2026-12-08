@@ -101,7 +101,7 @@ The calendars take their first weekday from it (`Intl.Locale(tag).getWeekInfo()`
 
 ## Links
 
-Every link the window opens, a PR in a menu, a link in a terminal or the history, a panel's row, goes to main, which opens http(s) links only (`src/main/platform/links.ts`), except a link to a file in a session tab's terminal or its history, which opens in the Editor ([§ The `terminal` type](panels.md#the-terminal-type)), and a list panel's link that is no web address, which the window drops.
+Every link the window opens, a plugin's link in a menu, a link in a terminal or the history, a panel's row, goes to main, which opens http(s) links only (`src/main/platform/links.ts`), except a link to a file in a session tab's terminal or its history, which opens in the Editor ([§ The `terminal` type](panels.md#the-terminal-type)), and a list panel's link that is no web address, which the window drops.
 **Under WSL main hands a link to Windows' own handler for it**, `rundll32.exe url.dll,FileProtocolHandler`, the call `xdg-open` makes there too (xdg-utils 1.2.1), but made by the app, so that a call Windows does not take fails where the app can see it ([decided 2026-11-13](../decisions/0221-links-open-through-windows-under-wsl.md)).
 Elsewhere it uses Electron's `shell.openExternal`.
 **A link that could not be handed on says so**: main logs it, and the window shows "Couldn't open <link>: <why>" in a toast.

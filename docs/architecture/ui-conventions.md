@@ -31,7 +31,7 @@ Only where they differ, compared by all an item shows, since a redraw replaces e
 That includes the relative times a session's menu shows, its last activity and its siblings', which move with the clock rather than the store, so the first change to the store after one of them ticks over draws the menu again.
 An open submenu goes with the row it hangs from, and is opened again under the row drawn in its place while an available item with the same label still has one, so it stays under the pointer wherever that row is drawn where it was; a parent whose label changed, such as Siblings with a new count, is another item, and its submenu stays closed.
 A menu whose items are gone, or whose trigger has left the page, closes at the next change to the store, which is the same moment for a trigger the store's own repaint removed.
-The other menus, the sibling and PR lists opened from a row's badges, the group jump, the new-session caret and a list row's sessions, are drawn once, when they open.
+The other menus, the sibling and link lists opened from a row's marks, the group jump, the new-session caret and a list row's sessions, are drawn once, when they open.
 A list panel's rows are not in the store, so its kebab follows a run only at the next change to the store after it; its items ask for their action only while the row still offers them, so the lag shows a stale item, never runs one.
 
 **One appearance, one rule.**
