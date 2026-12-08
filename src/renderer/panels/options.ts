@@ -1,7 +1,8 @@
 import type { PanelEntry, PathBase, PathKind } from '../../shared/panels';
 import { parseDuration } from '../../shared/helpers/durations';
 import { isFixedPath } from '../../shared/helpers/path-check';
-import { optionProblems, type OptionDecl, type OptionsDecl } from '../../shared/options';
+import { optionProblems, type OptionsDecl } from '../../shared/options';
+import type { OptionDecl } from '../../shared/plugins/contract';
 
 /**
  * A panel type's own settings, the entry's `options`: declared by the type, checked by the type, read by nobody else.

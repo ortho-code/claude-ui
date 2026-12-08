@@ -99,7 +99,7 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/shared/editor/refs', 'plugins → shared'],
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/main/plugins/runs', 'plugins → main'],
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/renderer/ui/svg', 'plugins → services'],
-  ['src/shared/plugins/contract.ts', '../helpers/icons', null],
+  ['src/shared/plugins/contract.ts', '../helpers/icons', 'plugin-contract → shared'],
   ['src/main/x.ts', '../../bundled/plugins/claude-ui/artifacts/artifacts', 'main → plugins'],
   // A plugin's tests reach their plugin, the contract and the test kit, and nothing else of the app; the plugin's own code does not reach the kit, nor does the app reach a plugin's tests.
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../artifacts', null],

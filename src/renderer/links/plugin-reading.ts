@@ -1,6 +1,7 @@
 import { fileOfLink, type Link } from '../../shared/links/link';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { NOTHING_KNOWN, type KnownOfKind } from '../../shared/plugins/known';
+import { kindIcon } from '../../shared/plugins/manifest';
 import { ICONS } from '../../shared/helpers/icons';
 import type { SessionSummary } from '../../shared/types';
 import { momentInLanguage } from '../ui/locale';
@@ -63,7 +64,7 @@ export function pluginReading(kind: KindManifest): LinkReading {
     facts: (view) => view.pluginLinks.known.get(kind.id) ?? NOTHING_KNOWN,
     drawing: {
       className: `${kind.id}-badge`,
-      icon: strokeIcon(MARK_ICON_SIZE, ICONS[kind.icon]),
+      icon: strokeIcon(MARK_ICON_SIZE, ICONS[kindIcon(kind)]),
       one: kind.one,
       many: kind.many,
       how: kind.how,

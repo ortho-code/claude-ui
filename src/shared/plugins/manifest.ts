@@ -51,6 +51,9 @@ export const PLUGIN_INTERVAL: NextBounds = { atLeast: 60_000, atMost: 24 * 3_600
 /** The icon a kind whose `icon` this build does not have is drawn with. */
 const FALLBACK_ICON: IconName = 'list';
 
+/** The icon a kind is drawn with: its own, or `FALLBACK_ICON` for one this build does not have, as its manifest's check said. */
+export const kindIcon = (kind: KindManifest): IconName => (isIconName(kind.icon) ? kind.icon : FALLBACK_ICON);
+
 /** One plugin folder, checked: the manifest when it is sound, and what to say about the folder either way. */
 export interface CheckedPlugin {
   name: string;

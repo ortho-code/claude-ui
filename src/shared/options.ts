@@ -1,4 +1,4 @@
-import type { PathKind } from './panels';
+import type { OptionDecl } from './plugins/contract';
 import { durationLabel, parseDuration } from './helpers/durations';
 import { fieldsOf, unknownFields } from './helpers/fields';
 
@@ -14,29 +14,6 @@ import { fieldsOf, unknownFields } from './helpers/fields';
  */
 const OPTION_NAME = /^[a-z][a-z0-9_]*$/;
 
-export interface OptionDecl {
-  name: string;
-  /** `duration` is a whole number and a unit, `30s`, `5m` or `1h`; `choice` is one of `values`; `list` is an array of texts, or of objects of `fields`; `on-off` is true or false; `number` is a number. */
-  kind: 'text' | 'path' | 'duration' | 'choice' | 'list' | 'on-off' | 'number';
-  /**
-   * For a `path`: what a relative value resolves against — the config folder, or the panel's context directory — and what it must point at.
-   * Declared beside the option so the check is not something the type has to remember.
-   */
-  against?: 'config' | 'context';
-  must?: PathKind;
-  /** For a `duration`: the shortest it may be, in ms. */
-  atLeast?: number;
-  /** For a `duration`: the longest it may be, in ms. */
-  atMost?: number;
-  /** For a `choice`: the values it may be. */
-  values?: readonly string[];
-  /** For a `list`: what each item holds, each declared as an option is, an item then an object of them; without, each item is a text. */
-  fields?: OptionDecl[];
-  /** The value it has while not given, a value of its kind, handed to the script and shown by Settings in its place; required for an `on-off`, whose switch always shows one. */
-  default?: unknown;
-  /** What Settings calls it, beside its control; its name where left out. */
-  words?: string;
-}
 
 /** What a type declares about its options. */
 export interface OptionsDecl {

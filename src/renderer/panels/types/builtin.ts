@@ -1,6 +1,7 @@
 import type { IconName } from '../../../shared/helpers/icons';
 import { optionsOf } from '../options';
-import { optionProblems, type OptionDecl } from '../../../shared/options';
+import { optionProblems } from '../../../shared/options';
+import type { OptionDecl } from '../../../shared/plugins/contract';
 import type { MountedPanel, PanelHost, PanelType } from '../contract';
 import type { NudgeStatus } from '../../status/rollup';
 import { isNeeds } from '../../status/shown';

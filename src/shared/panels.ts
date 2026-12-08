@@ -1,3 +1,4 @@
+import type { OptionDecl } from './plugins/contract';
 /**
  * Panels: the layout file's shape, what main reports about one read of it, and how a `command` panel's run reaches the renderer.
  *
@@ -179,7 +180,7 @@ export interface PanelState {
 export type PathBase = 'config' | { dir: string };
 
 /** What a path option must point at. */
-export type PathKind = 'executable' | 'directory';
+export type PathKind = NonNullable<OptionDecl['must']>;
 
 /**
  * How one path option checked out.

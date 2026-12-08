@@ -56,8 +56,8 @@
       { "from": "main", "allow": ["main", "shared", "plugin-contract"] },
       { "from": "preload", "allow": ["preload", "shared", "plugin-contract"] },
       { "from": "shared", "allow": ["shared", "plugin-contract"] },
-      // The contract names its icons by the app's set, and a bundled plugin reaches nothing past the contract.
-      { "from": "plugin-contract", "allow": ["shared"] },
+      // The contract stands on its own, and a bundled plugin reaches nothing past it.
+      { "from": "plugin-contract", "allow": ["plugin-contract"] },
       { "from": "plugins", "allow": ["plugins", "plugin-contract"] },
       // A plugin's tests reach the plugins and the test kit too, and nothing else of the app; the kit reaches whatever the app does with a plugin, and only a plugin's tests reach it.
       { "from": "plugin-tests", "allow": ["plugin-tests", "plugins", "plugin-contract", "plugin-test-kit"] },

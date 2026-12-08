@@ -9,7 +9,7 @@ import { projName } from '../../state/views';
 import { problemSaid, TerminalShell, type ShellOwner } from './terminal-shell';
 import './terminal.css';
 import { CWD_OPTION, optionsOf } from '../options';
-import type { OptionDecl } from '../../../shared/options';
+import type { OptionDecl } from '../../../shared/plugins/contract';
 import { isFixedPath } from '../../../shared/helpers/path-check';
 import type { MountedPanel, PanelHost, PanelTab, PanelType, Where } from '../contract';
 import { NO_CONTEXT, prepare, resolveContext, runContext } from '../run';

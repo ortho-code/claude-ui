@@ -1,4 +1,4 @@
-import type { OptionDecl } from '../options';
+import type { OptionDecl } from './contract';
 
 /** What `plugins` in settings.json changes of a plugin, by the plugin's name: whether it is in force, and its options, by their names, checked against what it declares where it is read. */
 export interface PluginChange {

@@ -1,5 +1,5 @@
 import type { SettingsView } from '../../../shared/config/settings';
-import type { OptionDecl } from '../../../shared/options';
+import type { OptionDecl } from '../../../shared/plugins/contract';
 import type { PluginChanges } from '../../../shared/plugins/settings';
 import { element } from '../../ui/dom';
 import { listen } from '../../ui/modal';

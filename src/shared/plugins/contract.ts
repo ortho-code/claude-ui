@@ -1,5 +1,3 @@
-import type { IconName } from '../helpers/icons';
-import type { OptionDecl } from '../options';
 
 /**
  * The plugin contract, version 1: what a plugin's `plugin.json` says, what a run of its script is handed, and what the run prints.
@@ -70,7 +68,7 @@ export interface LinksPart {
 /** What the window draws a kind by, and what `has:` says of it. */
 export interface KindManifest {
   id: string;
-  icon: IconName;
+  icon: string;
   one: string;
   many: string;
   how: string;
@@ -201,4 +199,29 @@ export interface PrintedLink {
   opens: PrintedOpens;
   role?: string | null;
   settled?: boolean | null;
+}
+
+/** An option a plugin, or a panel type, declares: its name, its kind, and what a value of it may be. */
+export interface OptionDecl {
+  name: string;
+  /** `duration` is a whole number and a unit, `30s`, `5m` or `1h`; `choice` is one of `values`; `list` is an array of texts, or of objects of `fields`; `on-off` is true or false; `number` is a number. */
+  kind: 'text' | 'path' | 'duration' | 'choice' | 'list' | 'on-off' | 'number';
+  /**
+   * For a `path`: what a relative value resolves against — the config folder, or the panel's context directory — and what it must point at.
+   * Declared beside the option so the check is not something the type has to remember.
+   */
+  against?: 'config' | 'context';
+  must?: 'executable' | 'directory';
+  /** For a `duration`: the shortest it may be, in ms. */
+  atLeast?: number;
+  /** For a `duration`: the longest it may be, in ms. */
+  atMost?: number;
+  /** For a `choice`: the values it may be. */
+  values?: readonly string[];
+  /** For a `list`: what each item holds, each declared as an option is, an item then an object of them; without, each item is a text. */
+  fields?: OptionDecl[];
+  /** The value it has while not given, a value of its kind, handed to the script and shown by Settings in its place; required for an `on-off`, whose switch always shows one. */
+  default?: unknown;
+  /** What Settings calls it, beside its control; its name where left out. */
+  words?: string;
 }
