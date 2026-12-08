@@ -24,7 +24,7 @@ Capitals do not matter anywhere else: not in a field's name, its values, a day o
 
 ## Words
 
-Each word must be in one of a session's texts: its title, its first prompt, its folder, its note, its group's name, or a PR it links, by its number or `owner/repo#number` and, while GitHub is asked ([Settings](settings.md)), by its title.
+Each word must be in one of a session's texts: its title, its first prompt, its folder, its note, its group's name, or a link it has, of a kind whose plugin lets words search its links, by its label or a name its plugin gives it.
 A word is matched as part of a text, so `log` finds "login"; quote a phrase to find it whole.
 A session's id is matched from its start or its end only, so a pasted id, or a short form of one cut from either end, finds the session, while a short number does not match every id it happens to be in.
 
@@ -65,28 +65,28 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | | `sibling` | shares its conversation with other sessions |
 | | `parent` | is a parent, the session a piece of work hangs from |
 | | `child` | is under a parent, in its piece of work |
-| | `ready-to-finish` | links a PR, and every PR it links is merged or closed |
-| `has:` | `artifact`, `pr`, `note` | published an artifact, links a PR, or has a note |
+| | `ready-to-finish` | has a link of a kind that settles, and every such link it has is settled, as each kind says |
+| `has:` | a kind of link, `note` | has a link of that kind, or has a note; each kind that gives one, as its plugin says it |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |
 | `needs:` | `any` | needs you for any reason, read ones included, or whose claude waits for you, or is ready and not marked read |
 | | a category: `your-turn`, `back-to-work`, `ready-to-merge`, `look-again`, `reminders`, `finish-up` | needs you for a reason in that category |
-| | a type: `claude.asks`, `claude.ready`, `pr.checks-failed`, `pr.conflict`, `pr.changes-requested`, `pr.approved`, `pr.new-commits`, `pr.review-requested`, `pr.reopened`, `pr.merged`, `pr.closed`, `app.was-running`, `app.reminder` | needs you for that reason |
+| | a type: `claude.asks`, `claude.ready`, `app.was-running`, `app.reminder`, or a plugin's | needs you for that reason |
 | `project:` | `current`, or text | is in the project on show, or in every project while All is on show; or is in a project whose name holds the text |
 | `group:` | text | is in a group whose name holds it |
 | `title:` | text | has a title that holds it |
 | `active:` | a day | was last active then |
 | `kept:` | a day | was last kept out of the review then |
 | `due:` | a day | comes back from being set aside then |
-| `pr:` | `own`, `reviewing`, `other`, a number, `owner/repo#number` | links a PR you wrote, review or are asked to, or neither; or that PR |
-| `pr.state:` | `open`, `draft`, `merged`, `closed`, `changes-requested`, `approved`, `checks-failed`, `checks-running`, `conflict`, `new-commits`, `review-asked`, `review-required` | links a PR in that state, as GitHub says it, `approved` counting the approvals the github plugin's `approvals` in [Settings](settings.md) asks for, `review-required` one that awaits the reviews its repository needs, `new-commits` one you reviewed that has commits since, `review-asked` one whose request for your review stands |
-| `pr.forge:` | `github`, `bitbucket` | links a PR on that forge |
+| `<kind>:` | a role of the kind, or a link's key or name | has a link of that kind you have that role on, or one with that key or a name its plugin gives it; a field per kind of link that has roles |
+| `<kind>.<field>:` | the field's values | has a link of that kind holding that value, as its plugin says it |
 
 `needs:` lists the categories and types the app ships, as `needsYou` in [Settings](settings.md) changes them ([Status and what needs you](status.md)); the card beside the field lists the ones in force when it opens.
-`pr:own`, `pr:reviewing`, `pr:other`, `pr.state:` and `is:ready-to-finish` need GitHub to be asked, the github plugin's `ask` in Settings: without it, no PR has a known state or role; `pr:` with a number or `owner/repo#number` matches the PRs a session links either way.
+A role, a field's value and `is:ready-to-finish` are what a link's plugin knows of it: a link its plugin says nothing of matches `<kind>:` only by its key, and words only by its label.
+The fields of the kinds the app ships plugins for are with each plugin ([Plugins the app ships](shipped-plugins.md)).
 
 ## The pills and the date presets
 
-Each pill writes its term into the field: pinned `is:pinned`, open `is:working`, live `is:running`, set aside `is:set-aside`, worktree `is:worktree`, siblings `is:sibling`, artifact `has:artifact`, linked PR `has:pr`, noted `has:note`, folder gone `is:gone`.
+Each pill writes its term into the field: pinned `is:pinned`, open `is:working`, live `is:running`, set aside `is:set-aside`, worktree `is:worktree`, siblings `is:sibling`, noted `has:note`, folder gone `is:gone`, and a pill per kind of link that gives one, writing its `has:` value.
 A pill shows on while its term is in every part of the query, and pressing it adds its term to every part, or takes it out of every part, so on `is:running OR is:set-aside` the pinned pill gives `is:running is:pinned OR is:set-aside is:pinned`.
 The date presets write `active:today`, `active:>=today-7d` and `active:>=today-30d`, and Custom writes the days you pick on the calendar.
 There is no Finished pill: the finished sessions are the Finished view, picked from the view menu.
