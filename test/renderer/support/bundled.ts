@@ -7,7 +7,11 @@ import { readJsonc } from '../../../src/main/config/jsonc';
  * A file that does not parse throws, naming it: it is a mistake in the app.
  */
 export function bundledFiles(folder: string): { name: string; json: unknown }[] {
-  const dir = path.resolve(__dirname, '../../../bundled', folder);
+  return jsoncFilesIn(path.resolve(__dirname, '../../../bundled', folder));
+}
+
+/** Every `.jsonc` file in `dir`, in the order of their names, each read with main's own reader; a file that does not parse throws, naming it. */
+export function jsoncFilesIn(dir: string): { name: string; json: unknown }[] {
   return readdirSync(dir)
     .filter((name) => name.endsWith('.jsonc'))
     .sort()

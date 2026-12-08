@@ -1,0 +1,2 @@
+// A ticket the session links has failing checks; yours.
+{ "kind": "type", "id": "ticket.failing", "label": "Ticket checks failing", "says": "has failing checks", "category": "back-to-work", "of": "ticket", "when": "ticket.state:failing", "roles": ["owner"] }

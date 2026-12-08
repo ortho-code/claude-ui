@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_LOOKS, DEFAULT_STRENGTH, PALETTE, expandedStrength, lookIds, looksProblem, resolvedLooks, strengthProblem, type Look } from '../../../../src/shared/status/looks';
 import { withChanges } from '../../../../src/shared/status/needs-you';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { ticketsNeedsYou } from '../../../tickets';
 
-const registry = bundledNeedsYou();
+const registry = ticketsNeedsYou();
 const ordered = (...middle: string[]): string[] => ['waiting', 'busy', 'background', ...middle, 'ready', 'closed'];
 
 describe('expandedStrength', () => {
@@ -63,7 +63,7 @@ describe('resolvedLooks', () => {
     expect([...looks.keys()]).toEqual(lookIds(registry));
     expect(looks.get('busy')).toEqual(DEFAULT_LOOKS.busy);
     expect(looks.get('finish-up')).toEqual(needsYou);
-    expect(looks.get('pr.merged')).toEqual(needsYou);
+    expect(looks.get('ticket.done')).toEqual(needsYou);
     expect(looks.has('your-turn')).toBe(false);
     expect(looks.has('claude.asks')).toBe(false);
   });
@@ -71,24 +71,24 @@ describe('resolvedLooks', () => {
   it("takes a field a category leaves out from needs-you's look, so a peach category still pulses, and its types follow it", () => {
     const looks = resolved({ 'back-to-work': { colour: 'peach' } });
     expect(looks.get('back-to-work')).toEqual({ ...needsYou, colour: PALETTE.peach });
-    expect(looks.get('pr.conflict')).toEqual({ ...needsYou, colour: PALETTE.peach });
-    expect(looks.get('pr.merged')).toEqual(needsYou);
+    expect(looks.get('ticket.blocked')).toEqual({ ...needsYou, colour: PALETTE.peach });
+    expect(looks.get('ticket.done')).toEqual(needsYou);
   });
 
   it('takes what a look leaves out from the one it looks like before its category, and copies no further than the fields', () => {
-    const looks = resolved({ 'pr.changes-requested': { mark: 'bug', colour: 'red' }, 'pr.checks-failed': { looksLike: 'pr.changes-requested' }, 'back-to-work': { pulse: false } });
-    expect(looks.get('pr.changes-requested')).toEqual({ ...needsYou, mark: 'bug', colour: PALETTE.red, pulse: false });
-    expect(looks.get('pr.checks-failed')).toEqual({ ...needsYou, mark: 'bug', colour: PALETTE.red, pulse: false });
-    expect(looks.get('pr.conflict')).toEqual({ ...needsYou, pulse: false });
+    const looks = resolved({ 'ticket.rejected': { mark: 'bug', colour: 'red' }, 'ticket.failing': { looksLike: 'ticket.rejected' }, 'back-to-work': { pulse: false } });
+    expect(looks.get('ticket.rejected')).toEqual({ ...needsYou, mark: 'bug', colour: PALETTE.red, pulse: false });
+    expect(looks.get('ticket.failing')).toEqual({ ...needsYou, mark: 'bug', colour: PALETTE.red, pulse: false });
+    expect(looks.get('ticket.blocked')).toEqual({ ...needsYou, pulse: false });
   });
 
   it("draws a category that looks like a status as that status, a still green dot for ready, and a later change to the status reaches it", () => {
-    expect(resolved({ 'finish-up': { looksLike: 'ready' } }).get('pr.merged')).toEqual(DEFAULT_LOOKS.ready);
-    expect(resolved({ 'finish-up': { looksLike: 'ready' }, ready: { colour: '#ABCDEF' } }).get('pr.merged')).toEqual({ ...DEFAULT_LOOKS.ready, colour: '#abcdef' });
+    expect(resolved({ 'finish-up': { looksLike: 'ready' } }).get('ticket.done')).toEqual(DEFAULT_LOOKS.ready);
+    expect(resolved({ 'finish-up': { looksLike: 'ready' }, ready: { colour: '#ABCDEF' } }).get('ticket.done')).toEqual({ ...DEFAULT_LOOKS.ready, colour: '#abcdef' });
   });
 
   it("draws what looks like an id the categories do not have as a category would, from your needs-you look", () => {
-    expect(resolved({ 'pr.merged': { looksLike: 'plugin.reviewed' }, 'needs-you': { colour: 'teal' } }).get('pr.merged')).toEqual({ ...needsYou, colour: PALETTE.teal });
+    expect(resolved({ 'ticket.done': { looksLike: 'plugin.reviewed' }, 'needs-you': { colour: 'teal' } }).get('ticket.done')).toEqual({ ...needsYou, colour: PALETTE.teal });
   });
 
   it("carries background's core to what looks like it, and a core of its own as #rrggbb", () => {
@@ -115,7 +115,7 @@ describe('looksProblem', () => {
     [{ ready: { pulse: 'yes' } }, '"ready": "pulse" has to be true or false.'],
     [{ ready: { looksLike: 'ready' } }, '"ready" cannot look like itself.'],
     [{ ready: { looksLike: 'merged' } }, '"ready" looks like "merged", which is neither a status, "needs-you", a category nor a type.'],
-    [{ 'finish-up': { looksLike: 'pr.merged' }, 'pr.merged': { looksLike: 'finish-up' } }, '"finish-up", "pr.merged" look like each other in a circle.'],
+    [{ 'finish-up': { looksLike: 'ticket.done' }, 'ticket.done': { looksLike: 'finish-up' } }, '"finish-up", "ticket.done" look like each other in a circle.'],
   ])('names the mistake in %j', (looks, why) => {
     expect(looksProblem(looks, registry)).toBe(why);
   });

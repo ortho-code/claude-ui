@@ -24,24 +24,21 @@ export const pluginReport = (plugin: string, kinds: readonly KindManifest[], ses
 /** The artifacts plugin's folder in the repo, whose manifest the tests read rather than copy; by `__dirname`, which both the unit tests and the window's checks give a module. */
 const ARTIFACTS_PLUGIN_DIR = path.resolve(__dirname, '../bundled/plugins/claude-ui/artifacts');
 
-/** The artifacts plugin's manifest, checked as the app checks it, against the ids of the app's own kinds and row marks. */
-const artifactsManifest = ((): PluginManifest & { links: LinksPart } => {
-  const checked = checkPluginManifest('claude-ui/artifacts', ARTIFACTS_PLUGIN_DIR, JSON.parse(readFileSync(path.join(ARTIFACTS_PLUGIN_DIR, 'plugin.json'), 'utf8')), new Set(CORE_ROW_MARKS));
-  if (!checked.manifest?.links) throw new Error(`the artifacts plugin's manifest does not check: ${checked.problems.join(' ')}`);
+/** The manifest of the plugin `name` in `dir`, checked as the app checks one, against the row's own marks; a manifest the check refuses or notes anything of throws, saying what. */
+export function checkedManifest(name: string, dir: string): PluginManifest & { links: LinksPart } {
+  const checked = checkPluginManifest(name, dir, JSON.parse(readFileSync(path.join(dir, 'plugin.json'), 'utf8')), new Set(CORE_ROW_MARKS));
+  if (!checked.manifest?.links || checked.notes.length > 0) throw new Error(`${name}'s manifest does not check: ${[...checked.problems, ...checked.notes].join(' ')}`);
   return { ...checked.manifest, links: checked.manifest.links };
-})();
+}
+
+const artifactsManifest = checkedManifest('claude-ui/artifacts', ARTIFACTS_PLUGIN_DIR);
 
 export const artifactKinds: readonly KindManifest[] = artifactsManifest.links.kinds;
 
 /** The pull-requests plugin's folder in the repo, whose manifest and needs-you types the tests read rather than copy. */
 const PULL_REQUESTS_PLUGIN_DIR = path.resolve(__dirname, '../bundled/plugins/claude-ui/pull-requests');
 
-/** The pull-requests plugin's manifest, checked as the app checks it, against the row's own marks. */
-export const pullRequestsManifest = ((): PluginManifest & { links: LinksPart } => {
-  const checked = checkPluginManifest('claude-ui/pull-requests', PULL_REQUESTS_PLUGIN_DIR, JSON.parse(readFileSync(path.join(PULL_REQUESTS_PLUGIN_DIR, 'plugin.json'), 'utf8')), new Set(CORE_ROW_MARKS));
-  if (!checked.manifest?.links || checked.notes.length > 0) throw new Error(`the pull-requests plugin's manifest does not check: ${[...checked.problems, ...checked.notes].join(' ')}`);
-  return { ...checked.manifest, links: checked.manifest.links };
-})();
+export const pullRequestsManifest = checkedManifest('claude-ui/pull-requests', PULL_REQUESTS_PLUGIN_DIR);
 
 /** The kinds of link of the plugins the app ships, in the order main reads them: artifacts, then the pull-requests plugin's `pr`. */
 export const appPluginKinds = (): readonly KindManifest[] => [...artifactKinds, ...pullRequestsManifest.links.kinds];
@@ -66,7 +63,7 @@ export interface TestPr {
 export const prKeyOf = (pr: Pick<TestPr, 'n' | 'repository'>): string => `github.com/${(pr.repository ?? 'acme/app').toLowerCase()}#${pr.n}`;
 
 /** The link the github plugin prints of `pr` for a session, labelled by its number and title as it labels one. */
-export function storedPr(pr: TestPr): StoredLink {
+function storedPr(pr: TestPr): StoredLink {
   const repository = pr.repository ?? 'acme/app';
   return { kind: 'pr', key: prKeyOf(pr), label: `#${pr.n}${pr.title === undefined ? '' : ` · ${pr.title}`}`, details: [], muted: false, opens: { url: `https://github.com/${repository}/pull/${pr.n}` }, role: null, settled: null };
 }

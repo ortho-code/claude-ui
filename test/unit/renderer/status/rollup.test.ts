@@ -8,7 +8,7 @@ describe('nudgeOf', () => {
   it('counts a live status, muted once read, and nothing for a session with none', () => {
     const table: [string | undefined, unread: string | null, read: string | null][] = [
       ['waiting', 'waiting', null],
-      ['needs:pr.merged', 'needs:pr.merged', null],
+      ['needs:ticket.done', 'needs:ticket.done', null],
       ['ready', 'ready', null],
       // Busy cannot be read (toggleAck), so the mark is never there to mute it.
       ['busy', 'busy', 'busy'],
@@ -40,9 +40,9 @@ describe('the default strength order', () => {
   const reasonSets: NeedsYou[][] = [
     [],
     [wasRunning],
-    [{ type: 'pr.merged', at: 3, link: { kind: 'pr', key: 'acme/app#1' } }],
+    [{ type: 'ticket.done', at: 3, link: { kind: 'ticket', key: 'T-1' } }],
     [
-      { type: 'pr.conflict', at: 2, link: { kind: 'pr', key: 'acme/app#1' } },
+      { type: 'ticket.blocked', at: 2, link: { kind: 'ticket', key: 'T-1' } },
       { type: 'app.reminder', at: 4 },
     ],
   ];
@@ -61,17 +61,17 @@ describe('the default strength order', () => {
 
 describe('strongestNudge', () => {
   it('ranks waiting over needs over ready over busy', () => {
-    expect(strongestNudge(['busy', 'ready', 'needs:pr.merged', 'waiting'], APP_ORDER)).toBe('waiting');
-    expect(strongestNudge(['busy', 'ready', 'needs:pr.merged'], APP_ORDER)).toBe('needs:pr.merged');
+    expect(strongestNudge(['busy', 'ready', 'needs:ticket.done', 'waiting'], APP_ORDER)).toBe('waiting');
+    expect(strongestNudge(['busy', 'ready', 'needs:ticket.done'], APP_ORDER)).toBe('needs:ticket.done');
     expect(strongestNudge(['busy', 'ready'], APP_ORDER)).toBe('ready');
     expect(strongestNudge([null], APP_ORDER)).toBeNull();
   });
 
   it('ranks the categories in the order, and what asks for you over what works whatever the order says of them', () => {
-    expect(strongestNudge(['needs:pr.merged', 'needs:pr.conflict'], APP_ORDER)).toBe('needs:pr.conflict');
-    expect(strongestNudge(['needs:pr.merged', 'needs:pr.conflict'], strengthOf(['waiting', 'finish-up', 'busy', 'background', 'needs-you', 'ready', 'closed']))).toBe('needs:pr.merged');
-    expect(strongestNudge(['busy', 'needs:pr.merged'], strengthOf(['busy', 'waiting', 'background', 'needs-you', 'ready', 'closed']))).toBe('needs:pr.merged');
-    expect(strongestNudge(['needs:pr.merged', 'ready'], strengthOf(['waiting', 'busy', 'background', 'ready', 'needs-you', 'closed']))).toBe('ready');
+    expect(strongestNudge(['needs:ticket.done', 'needs:ticket.blocked'], APP_ORDER)).toBe('needs:ticket.blocked');
+    expect(strongestNudge(['needs:ticket.done', 'needs:ticket.blocked'], strengthOf(['waiting', 'finish-up', 'busy', 'background', 'needs-you', 'ready', 'closed']))).toBe('needs:ticket.done');
+    expect(strongestNudge(['busy', 'needs:ticket.done'], strengthOf(['busy', 'waiting', 'background', 'needs-you', 'ready', 'closed']))).toBe('needs:ticket.done');
+    expect(strongestNudge(['needs:ticket.done', 'ready'], strengthOf(['waiting', 'busy', 'background', 'ready', 'needs-you', 'closed']))).toBe('ready');
   });
 });
 

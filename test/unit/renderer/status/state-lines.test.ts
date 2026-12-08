@@ -1,6 +1,6 @@
 import { beforeAll, describe, it, expect } from 'vitest';
 import type { NeedsYou } from '../../../../src/shared/types';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { ticketsNeedsYou } from '../../../tickets';
 import { settingsView } from '../../../../src/shared/config/settings';
 import { store } from '../../../../src/renderer/state/app';
 import { needsYouLines, setAsideLabel, setAsideUntil, stateLines, statusLabel, type DotStates, type LinkWords } from '../../../../src/renderer/status/state-lines';
@@ -46,15 +46,15 @@ describe('statusLabel', () => {
   });
 });
 
-const registry = bundledNeedsYou();
+const registry = ticketsNeedsYou();
 
-/** A PR's reason, of `types` at `at`, keyed as the github plugin keys PR `n`. */
-const pr = (n: number, at: number, ...types: string[]): NeedsYou[] => types.map((type) => ({ type, at, link: { kind: 'pr', key: `github.com/acme/app#${n}` } }));
+/** Ticket T-`n`'s reasons, of `types` at `at`. */
+const ticket = (n: number, at: number, ...types: string[]): NeedsYou[] => types.map((type) => ({ type, at, link: { kind: 'ticket', key: `T-${n}` } }));
 
-/** What a line names links by: a kind of link as its plugin declares it, a PR by its number as the github plugin labels it, any other link by `labels`, and each type by what it says, as the shipped types say it. */
+/** What a line names links by: a kind of link as its plugin declares it, a ticket called by a word in capitals, by its key, any other link by `labels`, and each type by what it says, as the fixture's types say it. */
 const wordsWith = (labels: Record<string, string> = {}): LinkWords => ({
-  one: (kind) => ({ todo: 'todo item', pr: 'PR' })[kind],
-  label: (link) => labels[link.key] ?? (link.kind === 'pr' ? `#${link.key.split('#')[1]}` : undefined),
+  one: (kind) => ({ todo: 'todo item', ticket: 'QA ticket' })[kind],
+  label: (link) => labels[link.key] ?? (link.kind === 'ticket' ? link.key : undefined),
   says: (type) => (type === 'todo.blocked' ? 'blocked' : (registry.types.find((each) => each.id === type)?.says ?? type)),
 });
 
@@ -71,24 +71,24 @@ describe('needsYouLines', () => {
     expect(texts([{ type: 'app.reminder', at: new Date(2026, 10, 2, 9).getTime() }])).toEqual(['Reminder for ma 2 nov, 09:00']);
   });
 
-  it("says which PR changed and into what, by its category's place in the order, newest first within one", () => {
+  it("says which link changed and into what, by its category's place in the order, newest first within one", () => {
     // One answer's changes are a reason each at one moment, named together in the same order whatever order they are kept in.
-    const reasons = [wasRunning, ...pr(1, 8, 'pr.approved'), ...pr(2, 1, 'pr.merged'), ...pr(3, 2, 'pr.reopened'), ...pr(4, 3, 'pr.changes-requested'), ...pr(5, 4, 'pr.conflict'), ...pr(6, 0, 'pr.approved', 'pr.checks-failed')];
+    const reasons = [wasRunning, ...ticket(1, 8, 'ticket.review'), ...ticket(2, 1, 'ticket.done'), ...ticket(3, 2, 'ticket.reopened'), ...ticket(4, 3, 'ticket.rejected'), ...ticket(5, 4, 'ticket.blocked'), ...ticket(6, 0, 'ticket.review', 'ticket.failing')];
     expect(texts(reasons)).toEqual([
-      'PR #5 — merge conflict',
-      'PR #4 — changes requested',
-      'PR #6 — checks failed, approved',
-      'PR #1 — approved',
-      'PR #3 — reopened',
+      'QA ticket T-5 — is blocked',
+      'QA ticket T-4 — was sent back',
+      'QA ticket T-6 — has failing checks, is ready for review',
+      'QA ticket T-1 — is ready for review',
+      'QA ticket T-3 — is open again',
       'Was running when the app quit',
-      'PR #2 — merged',
+      'QA ticket T-2 — is done',
     ]);
   });
 
   it("names one answer's changes in the order's order too", () => {
-    const reasons = pr(7, 1, 'pr.reopened', 'pr.approved');
-    expect(texts(reasons)).toEqual(['PR #7 — approved, reopened']);
-    expect(needsYouLines(reasons, APP_ORDER, wordsWith())[0]?.state).toBe('needs:pr.approved');
+    const reasons = ticket(7, 1, 'ticket.reopened', 'ticket.review');
+    expect(texts(reasons)).toEqual(['QA ticket T-7 — is ready for review, is open again']);
+    expect(needsYouLines(reasons, APP_ORDER, wordsWith())[0]?.state).toBe('needs:ticket.review');
   });
 
   it("names a plugin's link by what its kind calls one and its label, each type by what it says, one moment's on one line", () => {
@@ -98,17 +98,17 @@ describe('needsYouLines', () => {
 
   it("names a plugin's link by its key while no label is known, and its kind by its id where the window does not know it", () => {
     expect(needsYouLines([{ type: 'todo.blocked', at: 1, link: { kind: 'todo', key: 'review' } }], APP_ORDER, wordsWith()).map((line) => line.text)).toEqual(['todo item review — blocked']);
-    expect(needsYouLines([{ type: 'x.y', at: 1, link: { kind: 'ticket', key: 'T-1' } }], APP_ORDER, wordsWith()).map((line) => line.text)).toEqual(['ticket T-1 — x.y']);
+    expect(needsYouLines([{ type: 'x.y', at: 1, link: { kind: 'story', key: 'S-1' } }], APP_ORDER, wordsWith()).map((line) => line.text)).toEqual(['story S-1 — x.y']);
   });
 
   it('follows an order of your own', () => {
-    const reasons: NeedsYou[] = [wasRunning, ...pr(2, 0, 'pr.merged')];
-    expect(texts(reasons, strengthOf(['waiting', 'finish-up', 'busy', 'background', 'needs-you', 'ready', 'closed']))).toEqual(['PR #2 — merged', 'Was running when the app quit']);
+    const reasons: NeedsYou[] = [wasRunning, ...ticket(2, 0, 'ticket.done')];
+    expect(texts(reasons, strengthOf(['waiting', 'finish-up', 'busy', 'background', 'needs-you', 'ready', 'closed']))).toEqual(['QA ticket T-2 — is done', 'Was running when the app quit']);
   });
 
-  it("names a PR's changes from different answers on lines of their own", () => {
-    const reasons = [...pr(1, 1, 'pr.checks-failed'), ...pr(1, 2, 'pr.approved')];
-    expect(texts(reasons)).toEqual(['PR #1 — checks failed', 'PR #1 — approved']);
+  it("names a ticket's changes from different answers on lines of their own", () => {
+    const reasons = [...ticket(1, 1, 'ticket.failing'), ...ticket(1, 2, 'ticket.review')];
+    expect(texts(reasons)).toEqual(['QA ticket T-1 — has failing checks', 'QA ticket T-1 — is ready for review']);
   });
 
   it('lists reasons of one category newest first', () => {
@@ -129,7 +129,7 @@ describe('stateLines', () => {
   });
 
   it('leads each reason with Needs you, keeping a word of its kind written in capitals', () => {
-    expect(texts({ reasons: pr(2, 0, 'pr.merged') })).toEqual(['Needs you — PR #2 — merged']);
+    expect(texts({ reasons: ticket(2, 0, 'ticket.done') })).toEqual(['Needs you — QA ticket T-2 — is done']);
   });
 
   it('leaves a reason bare for a surface whose heading says it, the status and the read mark as ever', () => {

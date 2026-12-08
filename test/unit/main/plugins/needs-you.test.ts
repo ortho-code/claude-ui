@@ -11,7 +11,7 @@ import { withPluginTypes } from '../../../../src/main/plugins/needs-you';
 import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
 import type { KindManifest } from '../../../../src/shared/plugins/contract';
 import type { NeedsYouFile } from '../../../../src/shared/status/needs-you';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { appNeedsYou } from '../../../renderer/support/needs-you';
 import { artifactKinds, kindManifest } from '../../../plugins';
 
 const ticket: KindManifest = kindManifest('ticket', {
@@ -28,7 +28,7 @@ const file = (id: string, more: object = {}): NeedsYouFile => ({ name: `${id}.js
 
 describe('withPluginTypes', () => {
   it("adds a plugin's types to the app's, in the order of their ids, the app's categories as they were", () => {
-    const app = bundledNeedsYou();
+    const app = appNeedsYou();
     const joined = withPluginTypes(app, [plugin([file('ticket.blocked', { roles: ['owner'] })])]);
     expect(joined.categories).toEqual(app.categories);
     expect(joined.types.map((type) => type.id)).toEqual([...app.types.map((type) => type.id), 'ticket.blocked'].sort());
@@ -36,7 +36,7 @@ describe('withPluginTypes', () => {
 
   it('leaves out, and logs, a type whose query does not read, and one with a role its kind does not have', () => {
     logged.length = 0;
-    const joined = withPluginTypes(bundledNeedsYou(), [plugin([file('ticket.odd', { when: 'ticket.state:gone' }), file('ticket.boss', { roles: ['boss'] })])]);
+    const joined = withPluginTypes(appNeedsYou(), [plugin([file('ticket.odd', { when: 'ticket.state:gone' }), file('ticket.boss', { roles: ['boss'] })])]);
     expect(joined.types.some((type) => type.of === 'ticket')).toBe(false);
     expect(logged).toEqual([
       'warn plugin plugins/tickets/needs-you/ticket.boss.jsonc: "roles" names "boss", which is not one of "owner"',
@@ -45,7 +45,7 @@ describe('withPluginTypes', () => {
   });
 
   it('gives the app its own types, unchanged, without any plugin', () => {
-    const app = bundledNeedsYou();
+    const app = appNeedsYou();
     expect(withPluginTypes(app, [])).toBe(app);
   });
 });

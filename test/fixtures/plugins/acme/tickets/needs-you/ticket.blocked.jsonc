@@ -1,0 +1,2 @@
+// A ticket the session links became blocked; yours, since another's is its owner's to unblock.
+{ "kind": "type", "id": "ticket.blocked", "label": "Ticket blocked", "says": "is blocked", "category": "back-to-work", "of": "ticket", "when": "ticket.state:blocked", "roles": ["owner"] }

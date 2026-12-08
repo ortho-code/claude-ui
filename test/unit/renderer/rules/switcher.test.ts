@@ -110,7 +110,7 @@ describe('projectsForSwitcher', () => {
   });
 
   it('counts per project and in all the sessions that ask for you and those at work, by what each one\'s dot shows', () => {
-    const mark = [{ type: 'pr.merged' as const, at: 1, link: { kind: 'pr', key: 'o/r#1' } }];
+    const mark = [{ type: 'ticket.done' as const, at: 1, link: { kind: 'ticket', key: 'o/r#1' } }];
     const statuses = new Map([
       ['waiting', 'waiting'],
       ['ready', 'ready'],

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { store } from '../../../../src/renderer/state/app';
 import { filterQuery, queryReads } from '../../../../src/renderer/state/filter-query';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { ticketsNeedsYou } from '../../../tickets';
 import { bundledViews } from '../../../renderer/support/views';
 
-const needsYouTypes = bundledNeedsYou();
+const needsYouTypes = ticketsNeedsYou();
 const read = (query: string): ReturnType<typeof filterQuery> => filterQuery({ needsYouTypes, filter: { ...store.get().filter, query } });
 
 describe('filterQuery', () => {

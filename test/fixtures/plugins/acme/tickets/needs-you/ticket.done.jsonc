@@ -1,0 +1,2 @@
+// A ticket the session links is done, for every role.
+{ "kind": "type", "id": "ticket.done", "label": "Ticket done", "says": "is done", "category": "finish-up", "of": "ticket", "when": "ticket.state:done", "roles": ["owner", "watcher"], "settles": "stays" }

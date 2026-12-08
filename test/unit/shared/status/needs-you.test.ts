@@ -3,8 +3,8 @@ import { firesFor, needsYouRegistry, pluginTypes, typeIsOn, withChanges } from '
 
 const category = (id: string, order: number, more: object = {}) => ({ name: `${id}.jsonc`, json: { kind: 'category', id, label: id, order, ...more } });
 const type = (id: string, cat: string, more: object = {}) => ({ name: `${id}.jsonc`, json: { kind: 'type', id, label: id, category: cat, ...more } });
-/** A type that fires per PR the session links, when it starts to be in `state`. */
-const prType = (id: string, cat: string, state: string, more: object = {}) => type(id, cat, { of: 'pr', when: `pr.state:${state}`, ...more });
+/** A type that fires per ticket the session links, when it starts to be in `state`. */
+const perTicket = (id: string, cat: string, state: string, more: object = {}) => type(id, cat, { of: 'ticket', when: `ticket.state:${state}`, ...more });
 
 /** What an event type reads as: no link, no query, every role, and the default settling, which it never uses. */
 const EVENT = { of: null, when: null, from: null, roles: null, settles: 'stops-matching', says: null } as const;
@@ -24,11 +24,11 @@ describe('the needs-you categories and types, checked', () => {
   });
 
   it('reads a type that fires per link: its kind, its query, the query it must match before, its roles and what settles it', () => {
-    const { registry, problems } = needsYouRegistry([category('c', 1), prType('pr.reopened', 'c', 'open', { from: 'pr.state:closed', roles: ['own', 'reviewing'], settles: 'stays' }), prType('pr.conflict', 'c', 'conflict')]);
+    const { registry, problems } = needsYouRegistry([category('c', 1), perTicket('ticket.reopened', 'c', 'open', { from: 'ticket.state:done', roles: ['owner', 'watcher'], settles: 'stays' }), perTicket('ticket.blocked', 'c', 'blocked')]);
     expect(problems).toEqual([]);
     expect(registry.types).toEqual([
-      { id: 'pr.conflict', label: 'pr.conflict', category: 'c', enabled: true, of: 'pr', when: 'pr.state:conflict', from: null, roles: null, settles: 'stops-matching', says: null },
-      { id: 'pr.reopened', label: 'pr.reopened', category: 'c', enabled: true, of: 'pr', when: 'pr.state:open', from: 'pr.state:closed', roles: ['own', 'reviewing'], settles: 'stays', says: null },
+      { id: 'ticket.blocked', label: 'ticket.blocked', category: 'c', enabled: true, of: 'ticket', when: 'ticket.state:blocked', from: null, roles: null, settles: 'stops-matching', says: null },
+      { id: 'ticket.reopened', label: 'ticket.reopened', category: 'c', enabled: true, of: 'ticket', when: 'ticket.state:open', from: 'ticket.state:done', roles: ['owner', 'watcher'], settles: 'stays', says: null },
     ]);
   });
 
@@ -40,21 +40,21 @@ describe('the needs-you categories and types, checked', () => {
 
   it('leaves out a type whose fields that fire it per link are missing, misplaced or wrong, and names it', () => {
     const cases: [object, string][] = [
-      [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', roles: ['own'] }, '"roles" belongs only to a type with "of"'],
+      [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', roles: ['owner'] }, '"roles" belongs only to a type with "of"'],
       [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', when: 'is:pinned' }, '"when" belongs only to a type with "of"'],
       [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', settles: 'stays' }, '"settles" belongs only to a type with "of"'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr' }, '"when" is missing or empty'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 3, when: 'pr.state:conflict' }, '"of" is not text'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', from: '' }, '"from" is not text'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', settles: 'never' }, '"settles" is "never", not "stops-matching" or "stays"'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', roles: [] }, '"roles" is not a list of one or more of "own", "reviewing", "other"'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', roles: 'own' }, '"roles" is not a list of one or more of "own", "reviewing", "other"'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', roles: ['own', 'author'] }, '"roles" names "author", which is not one of "own", "reviewing", "other"'],
-      [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', roles: ['own', 'own'] }, '"roles" names a role more than once'],
+      [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 'ticket' }, '"when" is missing or empty'],
+      [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 3, when: 'ticket.state:blocked' }, '"of" is not text'],
+      [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 'ticket', when: 'ticket.state:blocked', from: '' }, '"from" is not text'],
+      [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 'ticket', when: 'ticket.state:blocked', settles: 'never' }, '"settles" is "never", not "stops-matching" or "stays"'],
+      [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 'ticket', when: 'ticket.state:blocked', roles: [] }, '"roles" is not a list of one or more of "owner", "watcher", "reader"'],
+      [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 'ticket', when: 'ticket.state:blocked', roles: 'owner' }, '"roles" is not a list of one or more of "owner", "watcher", "reader"'],
+      [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 'ticket', when: 'ticket.state:blocked', roles: ['owner', 'author'] }, '"roles" names "author", which is not one of "owner", "watcher", "reader"'],
+      [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 'ticket', when: 'ticket.state:blocked', roles: ['owner', 'owner'] }, '"roles" names a role more than once'],
       [{ kind: 'type', id: 'story.done', label: 'x', category: 'c', of: 'story', when: 'has:story', roles: [''] }, '"roles" is not a list of one or more roles'],
     ];
-    // The PR kind names its roles, as the pull-requests plugin declares them; a story names none.
-    const rolesOf = (of: string): readonly string[] | null => (of === 'pr' ? ['own', 'reviewing', 'other'] : null);
+    // The ticket kind names its roles, as its plugin declares them; a story names none.
+    const rolesOf = (of: string): readonly string[] | null => (of === 'ticket' ? ['owner', 'watcher', 'reader'] : null);
     for (const [json, problem] of cases) {
       const { registry, problems } = needsYouRegistry([category('c', 1), { name: 'bad.jsonc', json }], rolesOf);
       expect(problems).toEqual([`bad.jsonc: ${problem}`]);
@@ -117,23 +117,23 @@ describe('the needs-you categories and types with needsYou applied', () => {
   });
 
   it('changes the query, the query before, the roles and the settling of a type that fires per link, and names an entry giving them to one that does not', () => {
-    const prs = needsYouRegistry([category('early', 10), prType('pr.conflict', 'early', 'conflict', { roles: ['own'] }), type('t.one', 'early')]).registry;
-    const { registry: read, problems } = withChanges(prs, {
-      'pr.conflict': { when: 'pr.state:conflict -pr.state:draft', from: 'pr.state:open', roles: ['own', 'reviewing'], settles: 'stays' },
-      't.one': { roles: ['own'] },
+    const tickets = needsYouRegistry([category('early', 10), perTicket('ticket.blocked', 'early', 'blocked', { roles: ['owner'] }), type('t.one', 'early')]).registry;
+    const { registry: read, problems } = withChanges(tickets, {
+      'ticket.blocked': { when: 'ticket.state:blocked -ticket.state:stale', from: 'ticket.state:open', roles: ['owner', 'watcher'], settles: 'stays' },
+      't.one': { roles: ['owner'] },
     });
     expect(problems).toEqual(['"t.one": "roles" belongs only to a type with "of"']);
     expect(read.types).toEqual([
-      { id: 'pr.conflict', label: 'pr.conflict', category: 'early', enabled: true, of: 'pr', when: 'pr.state:conflict -pr.state:draft', from: 'pr.state:open', roles: ['own', 'reviewing'], settles: 'stays', says: null },
       { id: 't.one', label: 't.one', category: 'early', enabled: true, ...EVENT },
+      { id: 'ticket.blocked', label: 'ticket.blocked', category: 'early', enabled: true, of: 'ticket', when: 'ticket.state:blocked -ticket.state:stale', from: 'ticket.state:open', roles: ['owner', 'watcher'], settles: 'stays', says: null },
     ]);
   });
 
   it('names an entry changing what settles a type to something it cannot be, or its query to no text', () => {
-    const prs = needsYouRegistry([category('early', 10), prType('pr.conflict', 'early', 'conflict')]).registry;
-    expect(withChanges(prs, { 'pr.conflict': { settles: 'never' } }).problems).toEqual(['"pr.conflict": "settles" is "never", not "stops-matching" or "stays"']);
-    expect(withChanges(prs, { 'pr.conflict': { when: '' } }).problems).toEqual(['"pr.conflict": "when" is not text']);
-    expect(withChanges(prs, { 'pr.conflict': { of: 'story' } }).problems).toEqual(['"pr.conflict": a type has no "of" to change']);
+    const tickets = needsYouRegistry([category('early', 10), perTicket('ticket.blocked', 'early', 'blocked')]).registry;
+    expect(withChanges(tickets, { 'ticket.blocked': { settles: 'never' } }).problems).toEqual(['"ticket.blocked": "settles" is "never", not "stops-matching" or "stays"']);
+    expect(withChanges(tickets, { 'ticket.blocked': { when: '' } }).problems).toEqual(['"ticket.blocked": "when" is not text']);
+    expect(withChanges(tickets, { 'ticket.blocked': { of: 'story' } }).problems).toEqual(['"ticket.blocked": a type has no "of" to change']);
   });
 
   it('names an entry that moves a type to no category, changes what a kind does not have, holds no object or names no id the app ships, and leaves it unused', () => {
@@ -161,14 +161,14 @@ describe('the needs-you categories and types with needsYou applied', () => {
     expect(typeIsOn(registry, 'unknown')).toBe(true);
   });
 
-  it('says a PR’s type fires for the roles it lists, for every role where it lists none, and for no role not known where it lists some', () => {
-    const prs = needsYouRegistry([category('early', 10), prType('pr.conflict', 'early', 'conflict', { roles: ['own'] }), prType('pr.merged', 'early', 'merged')]).registry;
-    expect(firesFor(prs, 'pr.conflict', 'own')).toBe(true);
-    expect(firesFor(prs, 'pr.conflict', 'reviewing')).toBe(false);
-    expect(firesFor(prs, 'pr.conflict', null)).toBe(false);
-    expect(firesFor(prs, 'pr.merged', 'other')).toBe(true);
-    expect(firesFor(prs, 'pr.merged', null)).toBe(true);
-    expect(firesFor(prs, 'pr.unknown', 'other')).toBe(true);
+  it('says a link’s type fires for the roles it lists, for every role where it lists none, and for no role not known where it lists some', () => {
+    const tickets = needsYouRegistry([category('early', 10), perTicket('ticket.blocked', 'early', 'blocked', { roles: ['owner'] }), perTicket('ticket.done', 'early', 'done')]).registry;
+    expect(firesFor(tickets, 'ticket.blocked', 'owner')).toBe(true);
+    expect(firesFor(tickets, 'ticket.blocked', 'watcher')).toBe(false);
+    expect(firesFor(tickets, 'ticket.blocked', null)).toBe(false);
+    expect(firesFor(tickets, 'ticket.done', 'reader')).toBe(true);
+    expect(firesFor(tickets, 'ticket.done', null)).toBe(true);
+    expect(firesFor(tickets, 'ticket.unknown', 'reader')).toBe(true);
   });
 });
 
@@ -188,13 +188,13 @@ describe("a plugin's needs-you types", () => {
 
   it('leaves out a category, a type of another kind or none, one in a category there is not, a taken id, and a role its kind does not have, naming each', () => {
     const { types, problems } = pluginTypes(
-      [category('mine', 9), ticketType('ticket.of-pr', { of: 'pr' }), type('ticket.event', 'soon'), ticketType('ticket.nowhere', { category: 'never' }), ticketType('app.reminder'), ticketType('ticket.boss', { roles: ['boss'] })],
+      [category('mine', 9), ticketType('ticket.of-story', { of: 'story' }), type('ticket.event', 'soon'), ticketType('ticket.nowhere', { category: 'never' }), ticketType('app.reminder'), ticketType('ticket.boss', { roles: ['boss'] })],
       scope,
     );
     expect(types).toEqual([]);
     expect(problems).toEqual([
       'mine.jsonc: a plugin adds types, not categories',
-      'ticket.of-pr.jsonc: "of" is "pr", which is no kind of this plugin\'s own',
+      'ticket.of-story.jsonc: "of" is "story", which is no kind of this plugin\'s own',
       'ticket.event.jsonc: "of" is null, which is no kind of this plugin\'s own',
       'ticket.nowhere.jsonc: no category has the id "never"',
       'app.reminder.jsonc: the id "app.reminder" is taken already',

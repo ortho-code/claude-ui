@@ -5,7 +5,7 @@ const none = new Map<string, string[]>();
 
 describe('a style capture key', () => {
   it('keeps a class with a dot in its name whole, as the capture escapes it', () => {
-    const line = String.raw`#list > span.look-pr\.changes-requested.needs.nudge | color: red`;
+    const line = String.raw`#list > span.look-ticket\.rejected.needs.nudge | color: red`;
     expect(renamed(line, none)).toBe(line);
   });
 
@@ -16,11 +16,11 @@ describe('a style capture key', () => {
 
   it('renames a class beside one with a dot in its name, and leaves the value alone', () => {
     const renames = new Map([['nudge', ['dot']]]);
-    expect(renamed(String.raw`#list > span.look-pr\.closed.nudge | content: ".nudge"`, renames)).toBe(String.raw`#list > span.dot.look-pr\.closed | content: ".nudge"`);
+    expect(renamed(String.raw`#list > span.look-ticket\.dropped.nudge | content: ".nudge"`, renames)).toBe(String.raw`#list > span.dot.look-ticket\.dropped | content: ".nudge"`);
   });
 
   it('renames a class with a dot in its name by that name', () => {
-    const renames = new Map([['look-pr.closed', ['look-pr.shut']]]);
-    expect(renamed(String.raw`span.look-pr\.closed.nudge`, renames)).toBe(String.raw`span.look-pr\.shut.nudge`);
+    const renames = new Map([['look-ticket.dropped', ['look-ticket.shut']]]);
+    expect(renamed(String.raw`span.look-ticket\.dropped.nudge`, renames)).toBe(String.raw`span.look-ticket\.shut.nudge`);
   });
 });

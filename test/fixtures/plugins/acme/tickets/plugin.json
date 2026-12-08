@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "title": "Tickets",
+  "links": {
+    "kinds": [
+      {
+        "id": "ticket",
+        "icon": "list",
+        "one": "ticket",
+        "many": "tickets",
+        "how": "named in this session",
+        "menu": "Tickets",
+        "has": "links a ticket",
+        "pill": { "words": "Ticket", "tooltip": "Show only sessions with a ticket" },
+        "inTooltip": true,
+        "settles": "links a ticket, and every ticket it links is done",
+        "words": true,
+        "roles": [
+          { "value": "owner", "words": "a ticket you own" },
+          { "value": "watcher", "words": "a ticket you watch" }
+        ],
+        "fields": [
+          {
+            "name": "state",
+            "words": "links a ticket in that state",
+            "values": [
+              { "value": "open", "words": "open", "tokens": false },
+              { "value": "blocked", "words": "blocked", "tokens": false },
+              { "value": "failing", "words": "its checks fail", "tokens": false },
+              { "value": "rejected", "words": "sent back by its reviewer", "tokens": false },
+              { "value": "review", "words": "ready for review", "tokens": false },
+              { "value": "commented", "words": "someone commented", "tokens": true },
+              { "value": "stale", "words": "untouched for a week", "tokens": false },
+              { "value": "done", "words": "done", "tokens": false },
+              { "value": "dropped", "words": "dropped without being done", "tokens": false }
+            ]
+          }
+        ],
+        "standing": [
+          { "when": "ticket.state:done", "words": "done", "counted": "done", "tone": "muted", "type": null },
+          { "when": "ticket.state:dropped", "words": "dropped", "counted": "dropped", "tone": "muted", "type": null },
+          { "when": "ticket.state:failing", "words": "checks failing", "counted": "with failing checks", "tone": "danger", "type": "ticket.failing" },
+          { "when": "ticket.state:blocked", "words": "blocked", "counted": "blocked", "tone": "danger", "type": "ticket.blocked" },
+          { "when": "ticket.state:rejected", "words": "sent back", "counted": "sent back", "tone": "attention", "type": "ticket.rejected" },
+          { "when": "ticket.state:review -ticket.state:blocked", "words": "ready for review", "counted": "ready for review", "tone": "positive", "type": "ticket.review" },
+          { "when": "ticket.state:commented", "words": "commented", "counted": "with a comment", "tone": "again", "type": "ticket.commented" },
+          { "when": "ticket.state:stale", "words": "stale", "counted": "stale", "tone": "normal", "type": null },
+          { "when": "ticket.state:open", "words": "open", "counted": "open", "tone": "normal", "type": null }
+        ],
+        "waitsOn": { "owner": "the reviewers", "watcher": "the owner" }
+      }
+    ]
+  }
+}

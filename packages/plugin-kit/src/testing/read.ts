@@ -1,8 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { readJsonc, readJsoncFolder } from '../../../../src/main/config/jsonc';
-import type { PluginManifest } from '@claude-ui/plugin-kit';
+import type { KindManifest, PluginManifest } from '@claude-ui/plugin-kit';
+import type { LinkKind } from '../../../../src/shared/links/link';
+import { linkKinds, registerKinds } from '../../../../src/shared/links/registry';
+import { pluginKind } from '../../../../src/shared/plugins/kinds';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
+import { coreFields } from '../../../../src/shared/query/fields';
+import { withQueriesChecked } from '../../../../src/shared/status/type-queries';
 import { needsYouRegistry, pluginTypes, type NeedsYouRegistry, type NeedsYouType } from '../../../../src/shared/status/needs-you';
 import { CORE_ROW_MARKS } from '../../../../src/shared/views/view';
 
@@ -65,6 +70,29 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
     // The app's own types of the plugin's kinds give way to the plugin's, as they will once it is in force.
     taken: new Set(app.types.filter((type) => type.of === null || !ownKinds.has(type.of)).map((type) => type.id)),
   });
-  const registry: NeedsYouRegistry = { ...app, types: [...app.types.filter((type) => type.of === null || !ownKinds.has(type.of)), ...types] };
-  return kept({ name, manifest: checked.manifest, types, problems: [...checked.problems, ...folder.unread, ...problems], notes: checked.notes }, registry);
+  const others = app.types.filter((type) => type.of === null || !ownKinds.has(type.of));
+  const queried = queriesChecked(types, { ...app, types: others }, kinds);
+  const registry: NeedsYouRegistry = { ...app, types: [...others, ...queried.types] };
+  return kept({ name, manifest: checked.manifest, types: queried.types, problems: [...checked.problems, ...folder.unread, ...problems, ...queried.problems], notes: checked.notes }, registry);
+}
+
+/**
+ * `types` with each whose query, or query before, does not read by the fields of `kinds` and the app's left out and named, as main checks a plugin's types (`withPluginTypes`).
+ * The query's fields come from the kinds of link the process has registered, so `kinds` are registered for the check, and what was registered before is put back.
+ */
+function queriesChecked(types: NeedsYouType[], app: NeedsYouRegistry, kinds: readonly KindManifest[]): { types: NeedsYouType[]; problems: string[] } {
+  if (types.length === 0) return { types, problems: [] };
+  let before: readonly LinkKind[] | null;
+  try {
+    before = linkKinds();
+  } catch {
+    before = null;
+  }
+  registerKinds([...(before ?? []).filter((kind) => !kinds.some((own) => own.id === kind.id)), ...kinds.map(pluginKind)]);
+  try {
+    const checked = withQueriesChecked({ categories: [], types }, coreFields({ ...app, types: [...app.types, ...types] }), kinds.map((kind) => kind.id));
+    return { types: checked.registry.types, problems: checked.problems.map((problem) => `plugin's type ${problem}`) };
+  } finally {
+    if (before !== null) registerKinds(before);
+  }
 }

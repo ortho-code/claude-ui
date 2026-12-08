@@ -1,0 +1,2 @@
+// A ticket the session links was sent back by its reviewer; yours.
+{ "kind": "type", "id": "ticket.rejected", "label": "Ticket sent back", "says": "was sent back", "category": "back-to-work", "of": "ticket", "when": "ticket.state:rejected", "roles": ["owner"] }

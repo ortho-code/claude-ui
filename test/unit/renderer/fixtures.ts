@@ -2,7 +2,7 @@ import { DEFAULT_STRENGTH, expandedStrength } from '../../../src/shared/status/l
 import { categoryOf } from '../../../src/shared/status/needs-you';
 import type { NeedsYou, SessionSummary } from '../../../src/shared/types';
 import type { Strength } from '../../../src/renderer/status/shown';
-import { bundledNeedsYou } from '../../renderer/support/needs-you';
+import { ticketsNeedsYou } from '../../tickets';
 
 export function session(over: Partial<SessionSummary> = {}): SessionSummary {
   return {
@@ -34,7 +34,7 @@ export function session(over: Partial<SessionSummary> = {}): SessionSummary {
 
 /** The strength order with the app's own categories, as `strengthNow` builds it. */
 export function strengthOf(list: readonly string[] = DEFAULT_STRENGTH): Strength {
-  const registry = bundledNeedsYou();
+  const registry = ticketsNeedsYou();
   return { order: expandedStrength(list, registry), categoryOf: (type) => categoryOf(registry, type) };
 }
 

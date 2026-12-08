@@ -1,0 +1,2 @@
+// A done ticket the session links was opened again.
+{ "kind": "type", "id": "ticket.reopened", "label": "Ticket opened again", "says": "is open again", "category": "look-again", "of": "ticket", "when": "ticket.state:open", "from": "ticket.state:done", "roles": ["owner", "watcher"] }

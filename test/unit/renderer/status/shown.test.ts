@@ -12,14 +12,14 @@ describe('shownState', () => {
   });
 
   it("shows the strongest category's newest reason, one look's changes in the order they were marked in", () => {
-    const merged: NeedsYou = { type: 'pr.merged', at: 9, link: { kind: 'pr', key: 'acme/app#1' } };
-    const conflict: NeedsYou = { type: 'pr.conflict', at: 2, link: { kind: 'pr', key: 'acme/app#2' } };
-    const checks: NeedsYou = { type: 'pr.checks-failed', at: 5, link: { kind: 'pr', key: 'acme/app#3' } };
-    expect(shownState(undefined, [merged, conflict], APP_ORDER)).toBe('needs:pr.conflict');
-    expect(shownState(undefined, [conflict, checks], APP_ORDER)).toBe('needs:pr.checks-failed');
-    const sameLook: NeedsYou = { ...conflict, at: 5, link: { kind: 'pr', key: 'acme/app#3' } };
-    expect(shownState(undefined, [checks, sameLook], APP_ORDER)).toBe('needs:pr.checks-failed');
-    expect(shownState(undefined, [sameLook, checks], APP_ORDER)).toBe('needs:pr.conflict');
+    const merged: NeedsYou = { type: 'ticket.done', at: 9, link: { kind: 'ticket', key: 'T-1' } };
+    const conflict: NeedsYou = { type: 'ticket.blocked', at: 2, link: { kind: 'ticket', key: 'T-2' } };
+    const checks: NeedsYou = { type: 'ticket.failing', at: 5, link: { kind: 'ticket', key: 'T-3' } };
+    expect(shownState(undefined, [merged, conflict], APP_ORDER)).toBe('needs:ticket.blocked');
+    expect(shownState(undefined, [conflict, checks], APP_ORDER)).toBe('needs:ticket.failing');
+    const sameLook: NeedsYou = { ...conflict, at: 5, link: { kind: 'ticket', key: 'T-3' } };
+    expect(shownState(undefined, [checks, sameLook], APP_ORDER)).toBe('needs:ticket.failing');
+    expect(shownState(undefined, [sameLook, checks], APP_ORDER)).toBe('needs:ticket.blocked');
   });
 
   it('follows an order of your own: a category over busy, or ready over the categories', () => {
