@@ -35,7 +35,7 @@ test('the help starts folded at the foot of the filters, and unfolds to the synt
   await expect(field(page, 'is').locator('.query-help-value')).toHaveText(['working', 'running', 'asking', 'finished', 'set-aside', 'pinned', 'worktree', 'gone', 'sibling', 'parent', 'child', 'ready-to-finish']);
   await expect(field(page, 'needs').locator('.query-help-value').filter({ hasText: /^finish-up$/ })).toHaveCount(1);
   await expect(field(page, 'active').locator('.query-help-value')).toHaveText(['today', '>=today-7d', '<today-30d']);
-  await expect(field(page, 'pr')).toContainText('or a number, owner/repo#12');
+  await expect(field(page, 'ticket')).toContainText('or a number, owner/repo#12');
   await expect(field(page, 'project').locator('.query-help-value')).toHaveText(['current']);
   await expect(field(page, 'project')).toContainText('or text, as part of it');
   await expect(field(page, 'group')).toContainText('text, as part of it');
@@ -67,8 +67,8 @@ test("a value pressed in the help adds its term to the query, as a pill's term",
   await openHelp(page);
   await field(page, 'is').locator('.query-help-value', { hasText: /^pinned$/ }).click();
   await expect(page.locator('#search')).toHaveValue('is:pinned');
-  await field(page, 'has').locator('.query-help-value', { hasText: /^pr$/ }).click();
-  await expect(page.locator('#search')).toHaveValue('is:pinned has:pr');
+  await field(page, 'has').locator('.query-help-value', { hasText: /^ticket$/ }).click();
+  await expect(page.locator('#search')).toHaveValue('is:pinned has:ticket');
   await expect(page.locator(card)).toBeVisible();
 });
 

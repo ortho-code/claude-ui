@@ -64,7 +64,7 @@ describe('has:, status: and needs:', () => {
   });
 
   it("lists has:'s values as the kinds of link were given, then the note", () => {
-    expect(fields.fields.get('has')?.values?.map((value) => value.value)).toEqual(['artifact', 'pr', 'ticket', 'page', 'note']);
+    expect(fields.fields.get('has')?.values?.map((value) => value.value)).toEqual(['ticket', 'page', 'note']);
   });
 
   it("holds status: for what the session's claude is doing", () => {

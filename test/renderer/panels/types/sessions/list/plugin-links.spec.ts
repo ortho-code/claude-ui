@@ -2,11 +2,10 @@ import type { KindManifest } from '../../../../../../src/shared/plugins/contract
 import type { PluginLinks, StoredLink } from '../../../../../../src/shared/plugins/stored-link';
 import type { NeedsYouType } from '../../../../../../src/shared/status/needs-you';
 import { HOME, session } from '../../../../support/fixture';
-import { bundledNeedsYou } from '../../../../support/needs-you';
 import { expect, test } from '../../../../support/harness';
 import { row } from '../../../../support/window';
 import { kindManifest, pluginReport } from '../../../../../plugins';
-import { ticketsReport } from '../../../../../tickets';
+import { ticketsNeedsYou, ticketsReport } from '../../../../../tickets';
 import { editor, editorTabs, fileDiff, sessionFile } from '../../explorer/explorer';
 
 // A plugin's kind of link is drawn as the app's own are (docs/architecture/sessions.md § Links): a mark counting a session's links, a list of them from the mark and the session's options, a pill under Links, and `has:`; its kinds come and go with what main tells of the plugins.
@@ -144,7 +143,7 @@ const BLOCKED: NeedsYouType = { id: 'todo.blocked', label: 'Todo item blocked', 
 const stating = (state: string): PluginLinks[] => [ticketsReport({}), pluginReport('acme/todo', [stated], { [two.id]: items }, { known: { todo: { review: { facts: { state: [state] } } } } })];
 
 test("a plugin's needs-you type marks a session once its link starts to match, naming the link by its label and what changed", async ({ app, page }) => {
-  const registry = bundledNeedsYou();
+  const registry = ticketsNeedsYou();
   await app.boot({ ...fixture, pluginLinks: stating('open'), bundledNeedsYou: { ...registry, types: [...registry.types, BLOCKED] }, needsYouSeen: {} });
   await expect.poll(async () => (await app.calls('setNeedsYouSeen')).length).toBeGreaterThan(0);
   await app.emit('onPluginLinks', stating('blocked'));

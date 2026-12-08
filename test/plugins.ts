@@ -1,14 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { artifactLinks } from '../bundled/plugins/claude-ui/artifacts/artifacts';
 import { CORE_ROW_MARKS } from '../src/shared/views/view';
-import type { FactValue, HandedRecord, KindManifest, KnownLink, LinksPart, PluginManifest } from '../src/shared/plugins/contract';
+import type { KindManifest, LinksPart, PluginManifest } from '../src/shared/plugins/contract';
 import { checkPluginManifest } from '../src/shared/plugins/manifest';
 import type { PluginLinks, StoredLink } from '../src/shared/plugins/stored-link';
-import type { LoadedPlugin } from '../src/main/plugins/runs';
-
-/** The artifacts plugin as main loads it, ready to start. */
-export const artifactsPlugin = (): LoadedPlugin => ({ name: 'claude-ui/artifacts', dir: ARTIFACTS_PLUGIN_DIR, manifest: artifactsManifest, revision: 'test', added: [], needsYou: [], options: {} });
 
 /** A kind of link as a checked manifest gives it, called `id` throughout, with no pill, `has:`, settling, words, roles or fields unless `more` gives them. */
 export const kindManifest = (id: string, more: Partial<KindManifest> = {}): KindManifest => ({ id, icon: 'check', one: id, many: `${id}s`, how: 'here', menu: `${id}s`, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], standing: [], waitsOn: {}, page: { scripts: [], styles: [], fonts: [] }, ...more });
@@ -16,99 +11,9 @@ export const kindManifest = (id: string, more: Partial<KindManifest> = {}): Kind
 /** What main tells of a plugin: its kinds, its links by session, and nothing known of them beyond, unless `more` gives it. */
 export const pluginReport = (plugin: string, kinds: readonly KindManifest[], sessions: Readonly<Record<string, readonly StoredLink[]>>, more: Partial<PluginLinks> = {}): PluginLinks => ({ plugin, kinds, sessions, known: {}, problem: null, ...more });
 
-/** The artifacts plugin's folder in the repo, whose manifest the tests read rather than copy; by `__dirname`, which both the unit tests and the window's checks give a module. */
-const ARTIFACTS_PLUGIN_DIR = path.resolve(__dirname, '../bundled/plugins/claude-ui/artifacts');
-
 /** The manifest of the plugin `name` in `dir`, checked as the app checks one, against the row's own marks; a manifest the check refuses or notes anything of throws, saying what. */
 export function checkedManifest(name: string, dir: string): PluginManifest & { links: LinksPart } {
   const checked = checkPluginManifest(name, dir, JSON.parse(readFileSync(path.join(dir, 'plugin.json'), 'utf8')), new Set(CORE_ROW_MARKS));
   if (!checked.manifest?.links || checked.notes.length > 0) throw new Error(`${name}'s manifest does not check: ${[...checked.problems, ...checked.notes].join(' ')}`);
   return { ...checked.manifest, links: checked.manifest.links };
-}
-
-const artifactsManifest = checkedManifest('claude-ui/artifacts', ARTIFACTS_PLUGIN_DIR);
-
-export const artifactKinds: readonly KindManifest[] = artifactsManifest.links.kinds;
-
-/** The pull-requests plugin's folder in the repo, whose manifest and needs-you types the tests read rather than copy. */
-const PULL_REQUESTS_PLUGIN_DIR = path.resolve(__dirname, '../bundled/plugins/claude-ui/pull-requests');
-
-export const pullRequestsManifest = checkedManifest('claude-ui/pull-requests', PULL_REQUESTS_PLUGIN_DIR);
-
-/** The kinds of link of the plugins the app ships, in the order main reads them: artifacts, then the pull-requests plugin's `pr`. */
-export const appPluginKinds = (): readonly KindManifest[] => [...artifactKinds, ...pullRequestsManifest.links.kinds];
-
-/** A PR as a test gives it: its number, in `repository` or acme/app, and what the github plugin tells of it, each left out where it tells nothing. */
-export interface TestPr {
-  n: number;
-  repository?: string;
-  title?: string;
-  role?: string | null;
-  settled?: boolean | null;
-  state?: FactValue[];
-  untold?: string[];
-}
-
-/** A PR's key as the github plugin keys it. */
-const prKeyOf = (pr: Pick<TestPr, 'n' | 'repository'>): string => `github.com/${(pr.repository ?? 'acme/app').toLowerCase()}#${pr.n}`;
-
-/** The link the github plugin prints of `pr` for a session, labelled by its number and title as it labels one. */
-function storedPr(pr: TestPr): StoredLink {
-  const repository = pr.repository ?? 'acme/app';
-  return { kind: 'pr', key: prKeyOf(pr), label: `#${pr.n}${pr.title === undefined ? '' : ` · ${pr.title}`}`, details: [], muted: false, opens: { url: `https://github.com/${repository}/pull/${pr.n}` }, role: null, settled: null };
-}
-
-/** What the github plugin tells of `pr`: what it is named by, its facts, and only what the test gives beside them. */
-function knownPr(pr: TestPr): KnownLink {
-  const repository = pr.repository ?? 'acme/app';
-  return {
-    names: [String(pr.n), `${repository}#${pr.n}`],
-    facts: { state: pr.state ?? [], forge: ['github'] },
-    ...(pr.role === undefined ? {} : { role: pr.role }),
-    ...(pr.settled === undefined ? {} : { settled: pr.settled }),
-    ...(pr.untold === undefined ? {} : { untold: { state: pr.untold } }),
-  };
-}
-
-/**
- * What main tells of the github plugin: the PRs of each session named, and what it knows of each, as `known` takes it; `problem` where it could not ask.
- * It declares no kind: the pull-requests plugin declares `pr`, whose report goes before it (`prsReports`).
- */
-function prsReport(bySession: Readonly<Record<string, readonly TestPr[]>>, problem: string | null = null): PluginLinks {
-  const all = Object.values(bySession).flat();
-  return pluginReport('claude-ui/github', [], Object.fromEntries(Object.entries(bySession).map(([id, prs]) => [id, prs.map(storedPr)])), { problem, known: { pr: Object.fromEntries(all.map((pr) => [prKeyOf(pr), knownPr(pr)])) } });
-}
-
-/** The two reports main gives for the PRs of each session named: the pull-requests plugin's, which declares the kind `pr` and prints no links, then the github plugin's (`prsReport`). */
-export function prsReports(bySession: Readonly<Record<string, readonly TestPr[]>>, problem: string | null = null): PluginLinks[] {
-  return [pluginReport('claude-ui/pull-requests', pullRequestsManifest.links.kinds, {}), prsReport(bySession, problem)];
-}
-
-/** An artifact a session published, as a test gives it. */
-export interface TestArtifact {
-  url: string;
-  title: string;
-  seq: number | null;
-  source: string;
-  at: string;
-}
-
-/** A publish of `artifact` as the plugin is handed it. */
-const handed = (artifact: TestArtifact, index: number): HandedRecord => ({
-  kind: 'tool',
-  tool: 'Artifact',
-  id: `publish-${index}`,
-  at: artifact.at,
-  input: { file_path: artifact.source },
-  result: { error: false, value: { url: artifact.url, path: artifact.source, title: artifact.title, ...(artifact.seq === null ? {} : { seq: artifact.seq }) }, at: artifact.at },
-});
-
-/** A session's artifacts, the one published last first, as the app keeps the links the plugin prints of them. */
-export function storedArtifacts(artifacts: readonly TestArtifact[]): StoredLink[] {
-  return artifactLinks([...artifacts].reverse().map(handed)).map((link) => ({ kind: 'artifact', details: [], muted: false, role: null, settled: null, ...link }));
-}
-
-/** What main tells of the artifacts plugin: its kinds, and the artifacts of each session named, the one published last first. */
-export function artifactsReport(bySession: Readonly<Record<string, readonly TestArtifact[]>>): PluginLinks {
-  return pluginReport('claude-ui/artifacts', artifactKinds, Object.fromEntries(Object.entries(bySession).map(([id, artifacts]) => [id, storedArtifacts(artifacts)])));
 }

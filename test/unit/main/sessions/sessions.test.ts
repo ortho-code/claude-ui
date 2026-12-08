@@ -14,7 +14,7 @@ import { emptyLinks } from '../../../../src/main/plugins/delivery';
 import { writeLinks } from '../../../../src/main/plugins/links-store';
 import { startPlugins } from '../../../../src/main/plugins/runs';
 import { findTranscript, listSessions } from '../../../../src/main/sessions/sessions';
-import { artifactsPlugin, storedArtifacts } from '../../../plugins';
+import { editorPage, TICKETS, ticketsPlugin } from '../../../tickets';
 import { jsonl, logged, projectsDir, summarized, testHome } from './sessions-home';
 
 beforeAll(async () => {
@@ -295,13 +295,13 @@ beforeAll(async () => {
     ),
   );
 
-  // A session with links that open pages in the Editor, as the artifacts plugin stored them: one page's file is there, the other's is gone, and a second link to the file that is there.
+  // A session with links that open pages in the Editor, as a plugin stored them: one page's file is there, the other's is gone, and a second link to the file that is there.
   await fs.mkdir(path.join(testHome, 'pad'), { recursive: true });
   await fs.writeFile(path.join(testHome, 'pad', 'one.html'), '<title>First Mockup</title>');
   await fs.writeFile(path.join(dir, 'art.jsonl'), jsonl({ type: 'user', uuid: 'uart', cwd: '/tmp/projArt', message: { content: 'mock it up' } }, { type: 'assistant', uuid: 'aart', message: { content: 'drawing' } }));
-  const artifact = (name: string, source = name) => ({ url: `https://claude.ai/artifact/${name}`, title: name, seq: null, source: `${testHome}/pad/${source}.html`, at: '' });
-  await writeLinks('claude-ui/artifacts', { ...emptyLinks(), sessions: { art: storedArtifacts([artifact('one'), artifact('two'), artifact('again', 'one')]) } });
-  startPlugins([artifactsPlugin()]);
+  const page = (name: string, source = name): ReturnType<typeof editorPage> => editorPage(`https://pages.acme.test/${name}`, `${testHome}/pad/${source}.html`, '', name, null);
+  await writeLinks(TICKETS, { ...emptyLinks(), sessions: { art: [page('one'), page('two'), page('again', 'one')] } });
+  startPlugins([ticketsPlugin()]);
 
   // lastActivity comes from the last MESSAGE, so a later system event (a background/Remote Control touch) must not push it forward.
   await fs.writeFile(

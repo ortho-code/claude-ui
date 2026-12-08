@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { promises as fs, mkdirSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { readJsonc } from '../../../../src/main/config/jsonc';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { ticketsNeedsYou } from '../../../tickets';
 import { bundledViews } from '../../../renderer/support/views';
 
 // A real folder, so settings.json, the old settings.local.json and meta.json are read from disk as main reads them.
@@ -55,7 +55,7 @@ const launch = async (): Promise<typeof import('../../../../src/main/config/sett
   const settings = await fresh();
   settings.registerSettings(
     () => null,
-    () => Promise.resolve(bundledNeedsYou()),
+    () => Promise.resolve(ticketsNeedsYou()),
     () => Promise.resolve(bundledViews()),
   );
   return settings;
@@ -114,10 +114,10 @@ describe('reading the settings', () => {
   });
 
   it('logs a needsYou with an entry left out, the others used', async () => {
-    writeFileSync(settingsFile, '{ "needsYou": { "app.nope": { "enabled": false }, "pr.merged": { "enabled": false } } }\n');
+    writeFileSync(settingsFile, '{ "needsYou": { "app.nope": { "enabled": false }, "ticket.done": { "enabled": false } } }\n');
     const settings = await launch();
     const view = await settings.readSettings();
-    expect(view.needsYouRegistry?.types.find((type) => type.id === 'pr.merged')?.enabled).toBe(false);
+    expect(view.needsYouRegistry?.types.find((type) => type.id === 'ticket.done')?.enabled).toBe(false);
     expect(logged.filter((line) => line.startsWith('warn settings '))).toEqual(['warn settings needsYou in settings.json has entries that are not used, Settings says why']);
   });
 });
@@ -430,7 +430,7 @@ describe('telling the window', () => {
     const stop = config.registerConfig(() => window as never);
     settings.registerSettings(
       () => window as never,
-      () => Promise.resolve(bundledNeedsYou()),
+      () => Promise.resolve(ticketsNeedsYou()),
       () => Promise.resolve(bundledViews()),
     );
     try {
@@ -457,7 +457,7 @@ describe('telling the window', () => {
     const stop = config.registerConfig(() => window as never);
     settings.registerSettings(
       () => window as never,
-      () => Promise.resolve(bundledNeedsYou()),
+      () => Promise.resolve(ticketsNeedsYou()),
       () => Promise.resolve(bundledViews()),
     );
     try {

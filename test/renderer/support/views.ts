@@ -1,8 +1,7 @@
 import { bundledFiles } from './bundled';
 import { coreFields } from '../../../src/shared/query/fields';
 import { viewsOf, type ViewDef } from '../../../src/shared/views/view';
-import { registerMainKinds } from '../../tickets';
-import { bundledNeedsYou } from './needs-you';
+import { registerMainKinds, ticketsNeedsYou } from '../../tickets';
 
 // The checks' own process reads the views as main does, so it is given the kinds of link as main's start-up gives them.
 registerMainKinds();
@@ -12,7 +11,7 @@ registerMainKinds();
  * Read here, on the side of the checks, since the stand-in for main runs in the page and has no files.
  */
 export function bundledViews(): ViewDef[] {
-  const { views, problems } = viewsOf(bundledFiles('views'), coreFields(bundledNeedsYou()));
+  const { views, problems } = viewsOf(bundledFiles('views'), coreFields(ticketsNeedsYou()));
   if (problems.length > 0) throw new Error(problems.join('\n'));
   return views;
 }

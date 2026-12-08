@@ -12,15 +12,16 @@ import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
 import type { KindManifest } from '../../../../src/shared/plugins/contract';
 import type { NeedsYouFile } from '../../../../src/shared/status/needs-you';
 import { appNeedsYou } from '../../../renderer/support/bundled';
-import { artifactKinds, kindManifest } from '../../../plugins';
+import { kindManifest } from '../../../plugins';
+import { registerMainKinds } from '../../../tickets';
 
 const ticket: KindManifest = kindManifest('ticket', {
   roles: [{ value: 'owner', words: 'yours' }],
   fields: [{ name: 'state', words: 'its state', values: [{ value: 'blocked', words: 'blocked', tokens: false }] }],
 });
 
-beforeAll(() => registerAppKinds([...artifactKinds, ticket]));
-afterAll(() => registerAppKinds(artifactKinds));
+beforeAll(() => registerAppKinds([ticket]));
+afterAll(registerMainKinds);
 
 /** A plugin of the kind `ticket` whose `needs-you/` folder holds `files`. */
 const plugin = (files: NeedsYouFile[]): LoadedPlugin => ({ name: 'tickets', dir: '/plugins/tickets', revision: 'r', added: [], needsYou: files, options: {}, manifest: { name: 'tickets', title: 'Tickets', requires: [], links: { kinds: [ticket], adds: [], records: [], run: 'links.mjs', interval: null, focus: null }, options: [] } });

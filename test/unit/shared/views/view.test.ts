@@ -45,7 +45,7 @@ describe('a view file', () => {
   it("lets a section leave out the app's own marks and each kind of link's by its id, and names every one it can where one is not", () => {
     const hiding = (hides: unknown): unknown => ({ ...sectioned, sections: [{ ...sectioned.sections[0], hides }] });
     expect(read(hiding(['pin', 'ticket', 'page', 'superseded'])).problems).toEqual([]);
-    expect(read(hiding(['story'])).problems).toEqual(['v0.jsonc: a section "a": "hides" is not a list of "pin", "artifact", "pr", "ticket", "page", "note", "set-aside", "worktree", "siblings", "clock", "superseded"']);
+    expect(read(hiding(['story'])).problems).toEqual(['v0.jsonc: a section "a": "hides" is not a list of "pin", "ticket", "page", "note", "set-aside", "worktree", "siblings", "clock", "superseded"']);
   });
 });
 

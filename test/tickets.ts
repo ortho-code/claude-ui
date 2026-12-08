@@ -4,7 +4,7 @@ import type { PluginLinks, StoredLink } from '../src/shared/plugins/stored-link'
 import type { LoadedPlugin } from '../src/main/plugins/runs';
 import { pluginTypes, type NeedsYouRegistry } from '../src/shared/status/needs-you';
 import { registerAppKinds } from '../src/kinds';
-import { appPluginKinds, checkedManifest, pluginReport } from './plugins';
+import { checkedManifest, pluginReport } from './plugins';
 import { appNeedsYou, jsoncFilesIn } from './renderer/support/bundled';
 
 /**
@@ -93,7 +93,7 @@ export function ticketsNeedsYou(): NeedsYouRegistry {
   return { ...registry, types: [...registry.types, ...placed.types].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) };
 }
 
-/** Give the process the kinds of link main's start-up gives the tests: those of the plugins the app ships and of the tickets fixture. */
+/** Give the process the kinds of link main's start-up gives the tests: the tickets fixture's. */
 export function registerMainKinds(): void {
-  registerAppKinds([...appPluginKinds(), ...ticketKinds]);
+  registerAppKinds(ticketKinds);
 }
