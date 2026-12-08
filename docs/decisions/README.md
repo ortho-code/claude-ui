@@ -337,3 +337,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0328](0328-prs-are-plugins-the-app-ships.md) | 2026-12-08 | PRs are plugins the app ships | [Reading sessions](../architecture/sessions.md#reading-sessions) |
 | [0329](0329-a-plugin-is-written-against-the-plugin-kit-package.md) | 2026-12-09 | A plugin is written against the plugin kit package | [Processes](../architecture/processes.md#processes) |
 | [0330](0330-the-editor-shows-a-links-page-under-a-policy-its-kind-declares.md) | 2026-12-09 | The Editor shows a link's page under a policy its kind declares | [The `editor` type](../architecture/panels.md#the-editor-type) |
+| [0331](0331-the-shipped-plugins-carry-the-apps-version.md) | 2026-12-09 | The shipped plugins carry the app's version | [Build](../architecture/build-and-checks.md#build) |

@@ -79,6 +79,7 @@ Check a change against `docs/principles.md`, and where it would go against a pri
   Entries go under `### Added`, `### Changed` or `### Fixed` — never a `chore` or `refactor` heading, which are commit categories and have no audience here.
   **Versions run newest-first** (the standard's own rule, and what puts `## Unreleased` where it is edited), but **entries inside a version run OLDEST-first**, in the order the work happened — the standard says nothing about that, and a release reads as what was done to it rather than as a ranking.
   An internal change with no visible effect gets no entry at all; if it fixed something visible on the way, the entry is that visible thing.
+  A shipped plugin keeps a changelog of its own in the same form, `bundled/plugins/<vendor>/<name>/CHANGELOG.md`, and an entry about what a plugin does goes there, not in the app's; its version is the app's, which a release sets (`docs/decisions/0331-the-shipped-plugins-carry-the-apps-version.md`).
   **One bullet per entry, one sentence per line**: a second sentence goes on the next line, indented under the bullet, and the release notes show it on a line of its own too, since GitHub renders a line break in them.
   Say what changed, and add a clause of why only where it changes what the reader should do.
   The reasoning belongs in `docs/architecture/`, which is where someone goes to understand the code — a changelog is read while deciding whether to update.

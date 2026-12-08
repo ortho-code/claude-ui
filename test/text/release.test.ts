@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { root } from './tracked';
 
 /**
- * What a release reads from the repository, kept in step: the version `package.json` and both of its places in `package-lock.json` carry, `## Unreleased` as the changelog's first section, and the newest version's section, which `release.yml` publishes as the release notes, found by the workflow's own program and holding entries.
+ * What a release reads from the repository, kept in step: the version `package.json` and both of its places in `package-lock.json` carry, which each shipped plugin's `package.json` carries too, `## Unreleased` as the changelog's first section, and the newest version's section, which `release.yml` publishes as the release notes, found by the workflow's own program and holding entries.
  */
 
 const read = (file: string): string => readFileSync(join(root, file), 'utf8');
@@ -39,6 +39,12 @@ describe('a release', () => {
   it('carries one version in package.json and in both places of package-lock.json', () => {
     const versions = versionsOf(manifest, JSON.parse(read('package-lock.json')) as Parameters<typeof versionsOf>[1]);
     expect(new Set(Object.values(versions))).toEqual(new Set([manifest.version]));
+  });
+
+  it("gives every plugin the app ships the app's version", () => {
+    const plugins = readdirSync(join(root, 'bundled/plugins')).flatMap((vendor) => readdirSync(join(root, 'bundled/plugins', vendor)).map((name) => `bundled/plugins/${vendor}/${name}/package.json`));
+    expect(plugins.length).toBeGreaterThan(0);
+    expect(Object.fromEntries(plugins.map((file) => [file, (JSON.parse(read(file)) as { version: string }).version]))).toEqual(Object.fromEntries(plugins.map((file) => [file, manifest.version])));
   });
 
   it('keeps Unreleased first, and the newest version below it is the one package.json carries', () => {
