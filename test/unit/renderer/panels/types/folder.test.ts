@@ -140,12 +140,22 @@ describe('folderTypes', () => {
   it('adds a type per folder beside the built-ins, named after the folder', () => {
     const { types, notes } = folderTypes([report(SOUND)], builtins);
     expect(Object.keys(types)).toEqual(['command', 'reviews']);
-    expect(notes).toEqual([]);
+    expect(notes).toEqual(['panel-types/ still works but is going: move reviews each into a plugin, list it in that plugin’s panels, and name it <vendor>/<plugin>/reviews in the layout.']);
     const reviews = types.reviews;
     expect(reviews).toMatchObject({ name: 'reviews', icon: 'check', exactlyOne: [] });
     expect(reviews.defaultTitle({})).toBe('Reviews');
     // The list kind's own options first, then the manifest's.
     expect(reviews.options.map((option) => option.name)).toEqual(['cwd', 'interval', 'watch', 'for']);
+  });
+
+  it('says once that panel-types/ is going, naming every type read from it, and nothing of a folder not read or of a plugin’s type', () => {
+    const carried = { ...report({ ...SOUND, run: 'list.mjs' }), name: 'acme/board/board', plugin: 'acme/board', folder: 'plugins/acme/board' };
+    const { notes } = folderTypes([report(SOUND), report(SOUND, { name: 'todo' }), report(SOUND, { name: 'command' })], builtins, [carried]);
+    expect(notes).toEqual([
+      'panel-types/command is not read: command is a type the app has built in.',
+      'panel-types/ still works but is going: move reviews and todo each into a plugin, list it in that plugin’s panels, and name it <vendor>/<plugin>/<name> in the layout.',
+    ]);
+    expect(folderTypes([], builtins, [carried]).notes).toEqual([]);
   });
 
   it('keeps a type whose manifest is wrong, so its entries say why where they stand', () => {

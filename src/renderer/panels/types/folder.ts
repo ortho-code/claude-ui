@@ -169,6 +169,12 @@ function folderType(folder: FolderType, revision: string): PanelType {
   return type;
 }
 
+/** What the window says of the types still in `panel-types/`, once for them all, while that folder is read: it is to go, and where each type goes instead. */
+function deprecationNote(names: readonly string[]): string {
+  const each = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
+  return `panel-types/ still works but is going: move ${each} each into a plugin, list it in that plugin’s panels, and name it <vendor>/<plugin>/${names.length === 1 ? names[0]! : '<name>'} in the layout.`;
+}
+
 /**
  * Every type there is for one read of the config folder: the built-ins, each type folder as a type of the same name, and each type a plugin in force lists, by its full name.
  * A folder that cannot be a type at all is not read, and said so in `notes`, which go under the whole layout since no single entry is where it went wrong; a plugin's type's folder name was checked with its plugin's manifest, and its full name, holding slashes, meets no built-in's.
@@ -183,6 +189,8 @@ export function folderTypes(reports: TypeReport[], builtins: Record<string, Pane
       notes.push(`${typeFolder(report.name)} is not read: ${report.name} is a type the app has built in.`);
     } else types[report.name] = folderType(checkManifest(report), revisionOf(report));
   }
+  const deprecated = reports.filter((report) => Object.hasOwn(types, report.name) && !Object.hasOwn(builtins, report.name)).map((report) => report.name);
+  if (deprecated.length > 0) notes.push(deprecationNote(deprecated));
   for (const report of pluginReports) types[report.name] = folderType(checkManifest(report), revisionOf(report));
   return { types, notes };
 }

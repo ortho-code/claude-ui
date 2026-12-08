@@ -77,6 +77,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The sessions file a panel's script is given no longer holds `prs`, and a reason names its `link` in place of `pr` (UPGRADING.md).
 - The query help's examples use only fields the app always has, and a field of a kind of link says it also takes a link's name, where it gave a PR's form for every kind.
 - The comments a new `settings.json` is written with give no PR as an example: `needsYou` names a category, and says a type of a kind of link takes the roles its kind has.
+- `panel-types/` is deprecated: its types still work, under a note naming them, until a later release stops reading it.
+  [Moving a type into a plugin](docs/panel-types.md#moving-a-type-into-a-plugin) says how to move one.
 
 ### Fixed
 

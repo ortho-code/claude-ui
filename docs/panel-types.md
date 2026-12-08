@@ -2,6 +2,7 @@
 
 A folder under `panel-types/` in the config folder is a panel type, named after the folder, which the layout file then uses like any built-in type.
 A plugin carries panel types the same way, each a folder its `plugin.json` lists in `panels`, named after the plugin and the folder, such as `acme/todo/todo` ([Plugins of your own](plugins.md)); where such a type differs, this document says so.
+`panel-types/` is going: it still works, with a note under the window naming the types read from it, and a later release stops reading it ([Moving a type into a plugin](#moving-a-type-into-a-plugin)).
 A type is shared by copying its folder, and a type you were sent runs as you, the way a script in `scripts/` does, so read it before you drop it in.
 Everything a panel does beyond running its script — opening a link, starting a Claude session — is something you press.
 
@@ -367,6 +368,15 @@ A session that is gone — deleted in the app, cleaned up by Claude Code's own t
 
 `panel.json` and the list each carry a `version`.
 What a later version of the app adds is added as new fields, which this version ignores; a change that would break a type written for this version is a new `version`, which this version refuses, saying so.
+
+## Moving a type into a plugin
+
+A type in `panel-types/` moves into a plugin of your own in four steps, in this order, the type's folder itself unchanged:
+
+- Move its folder into the plugin's, anywhere in it, such as `panel-types/commits/` to `plugins/acme/git/commits/`; a plugin is a folder of its vendor's with a `plugin.json` of at least `{ "version": 1, "title": "Git" }` ([Plugins of your own](plugins.md)).
+- List the folder in the plugin's `panels`: `"panels": ["commits"]`.
+- Make its script JavaScript, a `.js` or `.mjs` file, which runs on the app's own Node with the app's environment: a script that needs your shell's `PATH` or a folder's tools, such as a token mise sets there, gets what it needs itself, or starts what it needs with `child_process`.
+- Name it in the layout by the plugin and the folder, `"type": "acme/git/commits"`, keeping each entry's `id`, so its panels keep which row started which session.
 
 ## An example: recent commits
 

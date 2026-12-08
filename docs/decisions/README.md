@@ -76,7 +76,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0068](0068-detail-lines-of-parts.md) | 2026-10-14 | A row's detail is lines of parts, with no string form | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
 | [0069](0069-list-option-as-json.md) | 2026-10-14 | A list option reaches the script as JSON | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
 | [0070](0070-list-says-how-many-buttons.md) | 2026-10-14 | A list says how many of a row's actions are buttons | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
-| [0071](0071-panel-types-folder-name.md) | 2026-10-14 | Panel types live in panel-types/ | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
+| [0071](0071-panel-types-folder-name.md) | 2026-10-14 | Panel types live in panel-types/ — **Partly replaced** by [0336](0336-panel-types-is-deprecated.md): `panel-types/` is deprecated, a panel type's home being a plugin | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
 | [0072](0072-a-project-is-listed-while-it-has-sessions.md) | 2026-10-15 | A project is listed while it has sessions | [App-side metadata and session groups](../architecture/sessions.md#app-side-metadata-and-session-groups) |
 | [0073](0073-header-actions-take-ordinary-hover.md) | 2026-10-15 | The sidebar's header actions take the ordinary button's hover | [Sizes and shapes](../architecture/ui-conventions.md#sizes-and-shapes) |
 | [0074](0074-rail-and-view-glyph-never-blue.md) | 2026-10-15 | A rail icon's and a view switch's glyph never turns blue | [Sizes and shapes](../architecture/ui-conventions.md#sizes-and-shapes) |
@@ -341,3 +341,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0333](0333-a-plugins-manifest-names-every-file-the-app-reads-of-it.md) | 2026-12-08 | A plugin's manifest names every file the app reads of it | [Plugins of your own](../plugins.md#a-plugins-folder) |
 | [0334](0334-every-script-a-plugin-runs-is-javascript-on-the-apps-own-node.md) | 2026-12-08 | Every script a plugin runs is JavaScript on the app's own Node | [Links](../architecture/sessions.md#links) |
 | [0335](0335-a-plugin-carries-panel-types.md) | 2026-12-08 | A plugin carries panel types | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
+| [0336](0336-panel-types-is-deprecated.md) | 2026-12-08 | panel-types/ is deprecated | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |

@@ -50,7 +50,7 @@ test('a long line of notes scrolls within part of the group, leaving the list in
   await app.emit('onPanelRun', 'queue', token, { kind: 'exit', code: 0, signal: null });
 
   // A failed run's line wears the same class, hidden while the run did not fail.
-  const line = page.locator('.panel-note:not(.list-failed)');
+  const line = page.locator('.panel-note:not(.list-failed)', { hasText: notes[0] });
   await expect(line.getByText(notes[0])).toBeVisible();
   const group = (await page.locator('.panel-group', { has: line }).boundingBox())!;
   const box = (await line.boundingBox())!;

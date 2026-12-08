@@ -1,6 +1,7 @@
 # Panel types live in panel-types/
 
 - **Date:** 2026-10-14
+- **Partly replaced** by [0336](0336-panel-types-is-deprecated.md) on 2026-12-08: `panel-types/` is deprecated, a panel type's home being a plugin.
 - **Area:** [Types from the config folder](../architecture/panels.md#types-from-the-config-folder)
 
 ## Decision

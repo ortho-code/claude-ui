@@ -59,7 +59,7 @@ test("an edit of the entry's view while the app runs is what the next run asks f
 
 test("an entry's view the list does not offer is named under the panel, and the list's first is shown", async ({ app, page }) => {
   await bootList(app, page, listed(VIEWS), { entry: { view: 'tre' } });
-  await expect(page.locator('.panel-note:not(.list-failed)')).toContainText('view "tre" on changes is not one of the views its list offers (flat, tree); its first is shown until another is picked.');
+  await expect(page.locator('.panel-note:not(.list-failed)', { hasText: 'view "tre"' })).toContainText('view "tre" on changes is not one of the views its list offers (flat, tree); its first is shown until another is picked.');
   await expect(buttons(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
 });
 

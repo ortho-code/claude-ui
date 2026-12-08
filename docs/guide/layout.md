@@ -310,4 +310,6 @@ A row that names a session shows its note mark too while it has a note, as the s
 A plugin can carry panel types too, beside the kinds of link it adds: each folder its `plugin.json` lists in `panels` ([Plugins of your own](../plugins.md)), which the layout names after the plugin and the folder, such as `{ "id": "todo", "type": "acme/todo/todo" }`.
 Its script is JavaScript and runs on the app's own Node; while the plugin is switched off, a panel of its type says so where it would be.
 
+`panel-types/` is going: it still works, with a note under the window naming the types read from it, until a later release stops reading it; [Moving a type into a plugin](../panel-types.md#moving-a-type-into-a-plugin) says how.
+
 A type you were sent runs as you, the way a script in `scripts/` does, so read it before you drop it in; everything a panel does beyond running its script, such as opening a link or starting a session, is something you press.

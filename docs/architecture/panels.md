@@ -601,6 +601,7 @@ Main reads the manifests in the same pass as the layout file and hands them over
 **A plugin carries types too** ([decided 2026-12-08](../decisions/0335-a-plugin-carries-panel-types.md)): each folder its `plugin.json` lists in `panels` is a type, named `<vendor>/<plugin>/<folder>` so no two plugins' types meet, read afresh with every layout read from the plugins in force (`pluginTypes`, `src/main/plugins/panels.ts`) and checked by the same `checkManifest`, its mistakes named at its folder in the plugin.
 Its script is JavaScript, run on the app's own Node with the plugin's data folder ([decided 2026-12-08](../decisions/0334-every-script-a-plugin-runs-is-javascript-on-the-apps-own-node.md)), so it needs no executable bit; main lets it start only while its plugin is in force and the script lies inside a folder it lists (`pluginPanelRun`).
 An entry naming a type of a plugin not in force says why, the plugin's name being the start of the type's (`validateEntry`).
+`panel-types/` is deprecated for it ([decided 2026-12-08](../decisions/0336-panel-types-is-deprecated.md)): still read, with one note under the window naming the types read from it (`folderTypes`), until a later release stops reading it.
 
 **The kind decides the rest.**
 A manifest names what kind of panel it is, and the kind brings its own options and behaviour; `list` is the one kind so far.
