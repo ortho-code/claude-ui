@@ -6,8 +6,8 @@ const words = (...values: string[]): FieldSyntax => ({ kind: 'word', values: val
 
 const vocabulary: Vocabulary = new Map<string, FieldSyntax>([
   ['is', words('pinned', 'running', 'set-aside', 'working')],
-  ['pr', { ...words('own', 'reviewing', 'other'), accepts: (value) => /^\d+$/.test(value) }],
-  ['pr.state', words('merged', 'closed', 'open')],
+  ['ticket', { ...words('owner', 'watcher', 'other'), accepts: (value) => /^\d+$/.test(value) }],
+  ['ticket.state', words('done', 'dropped', 'open')],
   ['active', { kind: 'moment' }],
   ['group', { kind: 'text' }],
 ]);
@@ -44,11 +44,11 @@ describe('parseQuery', () => {
   });
 
   it('reads a comma as any of a field\'s values', () => {
-    expect(shape('pr.state:merged,closed')).toEqual([['pr.state:merged,closed']]);
+    expect(shape('ticket.state:done,dropped')).toEqual([['ticket.state:done,dropped']]);
   });
 
   it('takes a value beyond a field\'s list where the field accepts it', () => {
-    expect(shape('pr:123 pr:own')).toEqual([['pr:123', 'pr:own']]);
+    expect(shape('ticket:123 ticket:owner')).toEqual([['ticket:123', 'ticket:owner']]);
   });
 
   it('reads a quoted value with its spaces, without its quotes', () => {

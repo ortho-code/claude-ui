@@ -43,7 +43,7 @@ describe('checkLinksOutput', () => {
 
   it('asks a plugin of several kinds to name each link’s, and refuses a kind it does not add', () => {
     expect(problem(out({ s1: [LINK] }), kinds('page', 'draft'))).toBe('sessions.s1[0].kind is missing: this plugin adds page, draft.');
-    expect(problem(out({ s1: [{ ...LINK, kind: 'pr' }] }))).toBe('sessions.s1[0].kind "pr" is not a kind this plugin adds (it adds: page).');
+    expect(problem(out({ s1: [{ ...LINK, kind: 'story' }] }))).toBe('sessions.s1[0].kind "story" is not a kind this plugin adds (it adds: page).');
   });
 
   it('refuses a link without a key, a label or somewhere to go', () => {

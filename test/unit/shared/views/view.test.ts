@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { coreFields } from '../../../../src/shared/query/fields';
 import { APP_VIEW_ORDER, viewsOf, viewsWithChanges, type ViewDef } from '../../../../src/shared/views/view';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { ticketsNeedsYou } from '../../../tickets';
 import { bundledViews } from '../../../renderer/support/views';
 
-const fields = coreFields(bundledNeedsYou());
+const fields = coreFields(ticketsNeedsYou());
 const read = (...json: unknown[]): ReturnType<typeof viewsOf> => viewsOf(json.map((one, at) => ({ name: `v${at}.jsonc`, json: one })), fields);
 const flat = { id: 'mine', name: 'Mine', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
 const sectioned = { id: 'split', name: 'Split', query: '', sections: [{ id: 'a', name: 'A', query: 'is:pinned', sort: 'activity', lines: 'time' }] };
@@ -44,8 +44,8 @@ describe('a view file', () => {
 
   it("lets a section leave out the app's own marks and each kind of link's by its id, and names every one it can where one is not", () => {
     const hiding = (hides: unknown): unknown => ({ ...sectioned, sections: [{ ...sectioned.sections[0], hides }] });
-    expect(read(hiding(['pin', 'pr', 'artifact', 'superseded'])).problems).toEqual([]);
-    expect(read(hiding(['story'])).problems).toEqual(['v0.jsonc: a section "a": "hides" is not a list of "pin", "artifact", "pr", "note", "set-aside", "worktree", "siblings", "clock", "superseded"']);
+    expect(read(hiding(['pin', 'ticket', 'page', 'superseded'])).problems).toEqual([]);
+    expect(read(hiding(['story'])).problems).toEqual(['v0.jsonc: a section "a": "hides" is not a list of "pin", "artifact", "pr", "ticket", "page", "note", "set-aside", "worktree", "siblings", "clock", "superseded"']);
   });
 });
 

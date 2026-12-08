@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { registerAppKinds } from '../src/kinds';
 import { artifactLinks } from '../bundled/plugins/claude-ui/artifacts/artifacts';
 import { approvalsOf, knownOf } from '../bundled/plugins/claude-ui/github/known';
 import { keyOf, prFromUrl, type Pr } from '../bundled/plugins/claude-ui/github/prs';
@@ -43,11 +42,6 @@ export const pullRequestsManifest = checkedManifest('claude-ui/pull-requests', P
 /** The kinds of link of the plugins the app ships, in the order main reads them: artifacts, then the pull-requests plugin's `pr`. */
 export const appPluginKinds = (): readonly KindManifest[] => [...artifactKinds, ...pullRequestsManifest.links.kinds];
 
-/** Give the process the kinds of link main's start-up gives it: those of the plugins the app ships. */
-export function registerMainKinds(): void {
-  registerAppKinds(appPluginKinds());
-}
-
 /** A PR as a test gives it: its number, in `repository` or acme/app, and what the github plugin tells of it, each left out where it tells nothing. */
 export interface TestPr {
   n: number;
@@ -60,7 +54,7 @@ export interface TestPr {
 }
 
 /** A PR's key as the github plugin keys it. */
-export const prKeyOf = (pr: Pick<TestPr, 'n' | 'repository'>): string => `github.com/${(pr.repository ?? 'acme/app').toLowerCase()}#${pr.n}`;
+const prKeyOf = (pr: Pick<TestPr, 'n' | 'repository'>): string => `github.com/${(pr.repository ?? 'acme/app').toLowerCase()}#${pr.n}`;
 
 /** The link the github plugin prints of `pr` for a session, labelled by its number and title as it labels one. */
 function storedPr(pr: TestPr): StoredLink {

@@ -1,7 +1,7 @@
 import { bundledFiles } from './bundled';
 import { coreFields } from '../../../src/shared/query/fields';
 import { viewsOf, type ViewDef } from '../../../src/shared/views/view';
-import { registerMainKinds } from '../../plugins';
+import { registerMainKinds } from '../../tickets';
 import { bundledNeedsYou } from './needs-you';
 
 // The checks' own process reads the views as main does, so it is given the kinds of link as main's start-up gives them.

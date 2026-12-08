@@ -174,11 +174,11 @@ describe('what the needs-you types last saw', () => {
   it('is null in a file written before it was kept, is kept in place of what was before, and drops a pair that does not read', async () => {
     await writeMetaFile({ version: 3 });
     expect(await getNeedsYouSeen()).toBeNull();
-    const seen = { 'pr.conflict': { query: 'pr.state:conflict\n', pairs: { 'a\nacme/app#7': { m: true, t: [] } } } };
+    const seen = { 'ticket.blocked': { query: 'ticket.state:blocked\n', pairs: { 'a\nT-7': { m: true, t: [] } } } };
     await setNeedsYouSeen(seen);
     expect(await getNeedsYouSeen()).toEqual(seen);
-    await writeMetaFile({ version: 3, needsYouSeen: { 'pr.conflict': { query: 'q', pairs: { 'a\nx': { m: 1 } } } } });
-    expect(await getNeedsYouSeen()).toEqual({ 'pr.conflict': { query: 'q', pairs: {} } });
+    await writeMetaFile({ version: 3, needsYouSeen: { 'ticket.blocked': { query: 'q', pairs: { 'a\nx': { m: 1 } } } } });
+    expect(await getNeedsYouSeen()).toEqual({ 'ticket.blocked': { query: 'q', pairs: {} } });
   });
 });
 

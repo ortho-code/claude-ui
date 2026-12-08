@@ -3,12 +3,14 @@ import type { FactValue, KindManifest, KnownLink } from '../src/shared/plugins/c
 import type { PluginLinks, StoredLink } from '../src/shared/plugins/stored-link';
 import { pluginTypes, type NeedsYouRegistry } from '../src/shared/status/needs-you';
 import { appNeedsYou } from './renderer/support/needs-you';
-import { checkedManifest, pluginReport } from './plugins';
+import { registerAppKinds } from '../src/kinds';
+import { appPluginKinds, checkedManifest, pluginReport } from './plugins';
 import { jsoncFilesIn } from './renderer/support/bundled';
 
 /**
  * A plugin of tickets, `acme/tickets`, that the app's own tests drive whatever a plugin's kind of link does, so they name no plugin the app ships.
  * Its kind `ticket` has two roles, a state with a value that carries tokens, a standing with a rule per tone, and eight needs-you types: several in one category, one for a role, one whose reasons stay, one with tokens, one for every role, one with `from`.
+ * Its kind `page` has none of those and never settles, a second kind beside it.
  */
 
 /** The fixture plugin's folder, whose manifest and needs-you types the tests read rather than copy; by `__dirname`, which both the unit tests and the window's checks give a module. */
@@ -16,6 +18,7 @@ export const TICKETS_DIR = path.resolve(__dirname, 'fixtures/plugins/acme/ticket
 
 export const TICKETS = 'acme/tickets';
 
+/** The fixture's kinds, `ticket` then `page`. */
 export const ticketKinds: readonly KindManifest[] = checkedManifest(TICKETS, TICKETS_DIR).links.kinds;
 
 /** A ticket as a test gives it: its number, and what the plugin tells of it, each left out where it tells nothing. */
@@ -48,10 +51,15 @@ function knownTicket(ticket: TestTicket): KnownLink {
   };
 }
 
-/** What main tells of the fixture plugin: its kind, the tickets of each session named, and what it knows of each; `problem` where it cannot tell. */
-export function ticketsReport(bySession: Readonly<Record<string, readonly TestTicket[]>>, problem: string | null = null): PluginLinks {
+/** A page a session wrote, by its title, which the plugin prints as a link of the kind `page`. */
+const storedPage = (title: string): StoredLink => ({ kind: 'page', key: `page:${title}`, label: title, details: [], muted: false, opens: { url: `https://pages.acme.test/${encodeURIComponent(title)}` }, role: null, settled: null });
+
+/** What main tells of the fixture plugin: its kinds, the tickets of each session named and, after them, the pages of each named in `pages`, by title; what it knows of each ticket; `problem` where it cannot tell. */
+export function ticketsReport(bySession: Readonly<Record<string, readonly TestTicket[]>>, problem: string | null = null, pages: Readonly<Record<string, readonly string[]>> = {}): PluginLinks {
   const all = Object.values(bySession).flat();
-  return pluginReport(TICKETS, ticketKinds, Object.fromEntries(Object.entries(bySession).map(([id, tickets]) => [id, tickets.map(storedTicket)])), { problem, known: { ticket: Object.fromEntries(all.map((ticket) => [ticketKeyOf(ticket.n), knownTicket(ticket)])) } });
+  const ids = [...new Set([...Object.keys(bySession), ...Object.keys(pages)])];
+  const sessions = Object.fromEntries(ids.map((id) => [id, [...(bySession[id] ?? []).map(storedTicket), ...(pages[id] ?? []).map(storedPage)]]));
+  return pluginReport(TICKETS, ticketKinds, sessions, { problem, known: { ticket: Object.fromEntries(all.map((ticket) => [ticketKeyOf(ticket.n), knownTicket(ticket)])) } });
 }
 
 /** The fixture's needs-you type files, in the order of their names, each read with main's own reader. */
@@ -61,8 +69,17 @@ export const ticketTypeFiles = (): { name: string; json: unknown }[] => jsoncFil
 export function ticketsNeedsYou(): NeedsYouRegistry {
   const registry = appNeedsYou();
   const files = ticketTypeFiles();
-  const kind = ticketKinds[0];
-  const placed = pluginTypes(files, { kinds: [kind.id], rolesOf: () => kind.roles.map((role) => role.value), categories: new Set(registry.categories.map((category) => category.id)), taken: new Set(registry.types.map((type) => type.id)) });
+  const placed = pluginTypes(files, {
+    kinds: ticketKinds.map((kind) => kind.id),
+    rolesOf: (of) => ticketKinds.find((kind) => kind.id === of)?.roles.map((role) => role.value) ?? null,
+    categories: new Set(registry.categories.map((category) => category.id)),
+    taken: new Set(registry.types.map((type) => type.id)),
+  });
   if (placed.problems.length > 0) throw new Error(`the tickets fixture's needs-you types do not place: ${placed.problems.join(' ')}`);
   return { ...registry, types: [...registry.types, ...placed.types].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) };
+}
+
+/** Give the process the kinds of link main's start-up gives the tests: those of the plugins the app ships and of the tickets fixture. */
+export function registerMainKinds(): void {
+  registerAppKinds([...appPluginKinds(), ...ticketKinds]);
 }

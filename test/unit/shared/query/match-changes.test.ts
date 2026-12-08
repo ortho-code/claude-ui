@@ -3,12 +3,12 @@ import { coreFields } from '../../../../src/shared/query/fields';
 import { holdsOfLink, matchChanges, matchingNow, matchSeenOf, pairKey, type MatchSeen, type Watched } from '../../../../src/shared/query/match-changes';
 import { parseQuery, type Query } from '../../../../src/shared/query/parse';
 import type { SessionSummary } from '../../../../src/shared/types';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { ticketsNeedsYou } from '../../../tickets';
 import { session } from '../../renderer/fixtures';
 import { ticketsReport } from '../../../tickets';
 import { facts } from './facts';
 
-const fields = coreFields(bundledNeedsYou());
+const fields = coreFields(ticketsNeedsYou());
 
 /** The tickets each session made here links, by number: what the tickets plugin prints of it. */
 const linkedNumbers = new Map<string, number[]>();

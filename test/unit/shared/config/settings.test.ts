@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { changedSettings, fileChanges, fileEdits, sameValue, saveRefusal, settingProblem, settingsInForce, settingsView, type SettingsFileRead } from '../../../../src/shared/config/settings';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { ticketsNeedsYou } from '../../../tickets';
 import { bundledViews } from '../../../renderer/support/views';
 
 const missing: SettingsFileRead = { name: 'settings.json', status: 'missing', error: null, json: null };
@@ -207,13 +207,13 @@ describe('the strength order', () => {
   const mine = ['waiting', 'back-to-work', 'busy', 'background', 'needs-you', 'ready', 'closed'];
 
   it("is the file's where it reads, checked against the categories where they are given", () => {
-    expect(settingsView(holding({ strength: mine }), 0, bundledNeedsYou()).strength).toEqual({ value: mine, problem: null });
+    expect(settingsView(holding({ strength: mine }), 0, ticketsNeedsYou()).strength).toEqual({ value: mine, problem: null });
     expect(settingsView(holding({ strength: mine }), 0).strength).toEqual({ value: mine, problem: null });
   });
 
   it('keeps the default, the whole list unused, for a list with a mistake, saying why', () => {
     const wrong = ['waiting', 'back-to-wrok', ...mine.slice(2)];
-    expect(settingsView(holding({ strength: wrong }), 0, bundledNeedsYou()).strength).toEqual({
+    expect(settingsView(holding({ strength: wrong }), 0, ticketsNeedsYou()).strength).toEqual({
       value: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'],
       problem: '"back-to-wrok" is neither a status, "needs-you" nor a needs-you category.',
     });
@@ -222,17 +222,17 @@ describe('the strength order', () => {
 });
 
 describe('the looks', () => {
-  const mine = { 'finish-up': { colour: 'green' }, 'pr.merged': { mark: 'check' } };
+  const mine = { 'finish-up': { colour: 'green' }, 'ticket.done': { mark: 'check' } };
 
   it("are the file's where they read, checked against the categories and types where they are given", () => {
-    expect(settingsView(holding({ looks: mine }), 0, bundledNeedsYou()).looks).toEqual({ value: mine, problem: null });
-    expect(settingsView(holding({ looks: { 'pr.merdged': { colour: 'green' } } }), 0).looks.problem).toBeNull();
+    expect(settingsView(holding({ looks: mine }), 0, ticketsNeedsYou()).looks).toEqual({ value: mine, problem: null });
+    expect(settingsView(holding({ looks: { 'ticket.dnoe': { colour: 'green' } } }), 0).looks.problem).toBeNull();
   });
 
   it('keep the default, every look unused, for looks with a mistake, saying why', () => {
-    expect(settingsView(holding({ looks: { ...mine, 'pr.merdged': { colour: 'green' } } }), 0, bundledNeedsYou()).looks).toEqual({
+    expect(settingsView(holding({ looks: { ...mine, 'ticket.dnoe': { colour: 'green' } } }), 0, ticketsNeedsYou()).looks).toEqual({
       value: {},
-      problem: '"pr.merdged" is neither a status, "needs-you", a category nor a type.',
+      problem: '"ticket.dnoe" is neither a status, "needs-you", a category nor a type.',
     });
     expect(settingsView(holding({ looks: { ready: { colour: 'orange' } } })).looks.problem).toBe(
       '"ready": "colour" has to be one of "rosewater", "flamingo", "pink", "mauve", "red", "maroon", "peach", "yellow", "green", "teal", "sky", "sapphire", "blue", "lavender", "muted", or "#rrggbb".',
@@ -241,7 +241,7 @@ describe('the looks', () => {
 });
 
 describe('needsYou', () => {
-  const bundled = bundledNeedsYou();
+  const bundled = ticketsNeedsYou();
   const typeOf = (view: ReturnType<typeof settingsView>, id: string) => view.needsYouRegistry?.types.find((type) => type.id === id);
 
   it('is nothing changed without the file, the categories and types in force the ones the app ships', () => {
@@ -251,35 +251,35 @@ describe('needsYou', () => {
   });
 
   it('switches off and changes what the app ships by id, the rest as it ships', () => {
-    const view = settingsView(holding({ needsYou: { 'pr.merged': { enabled: false }, 'pr.approved': { roles: ['own', 'reviewing'] } } }), 0, bundled);
+    const view = settingsView(holding({ needsYou: { 'ticket.done': { enabled: false }, 'ticket.review': { roles: ['owner', 'watcher'] } } }), 0, bundled);
     expect(view.needsYou.problem).toBeNull();
-    expect(typeOf(view, 'pr.merged')?.enabled).toBe(false);
-    expect(typeOf(view, 'pr.approved')?.roles).toEqual(['own', 'reviewing']);
-    expect(typeOf(view, 'pr.closed')).toEqual(bundled.types.find((type) => type.id === 'pr.closed'));
+    expect(typeOf(view, 'ticket.done')?.enabled).toBe(false);
+    expect(typeOf(view, 'ticket.review')?.roles).toEqual(['owner', 'watcher']);
+    expect(typeOf(view, 'ticket.dropped')).toEqual(bundled.types.find((type) => type.id === 'ticket.dropped'));
   });
 
   it('leaves out each entry with a mistake, saying why, and uses the others', () => {
-    const needsYou = { 'pr.merged': { enabled: false }, 'pr.merge': { enabled: false }, 'pr.conflict': { when: 'pr.state:sideways' }, 'pr.closed': { roles: ['boss'] } };
+    const needsYou = { 'ticket.done': { enabled: false }, 'ticket.don': { enabled: false }, 'ticket.blocked': { when: 'ticket.state:sideways' }, 'ticket.dropped': { roles: ['boss'] } };
     const view = settingsView(holding({ needsYou }), 0, bundled);
     expect(view.needsYou).toEqual({ value: needsYou, problem: null });
     expect(view.idProblems.needsYou).toEqual([
-      '"pr.merge": nothing the app ships has the id "pr.merge"',
-      '"pr.closed": "roles" names "boss", which is not one of "own", "reviewing", "other"',
-      expect.stringMatching(/^"pr\.conflict": "when" does not read: /),
+      '"ticket.don": nothing the app ships has the id "ticket.don"',
+      '"ticket.dropped": "roles" names "boss", which is not one of "owner", "watcher"',
+      expect.stringMatching(/^"ticket\.blocked": "when" does not read: /),
     ]);
-    expect(typeOf(view, 'pr.merged')?.enabled).toBe(false);
-    for (const id of ['pr.conflict', 'pr.closed']) expect(typeOf(view, id)).toEqual(bundled.types.find((type) => type.id === id));
-    expect(view.idChanges.needsYou).toEqual({ 'pr.merged': ['enabled'] });
+    expect(typeOf(view, 'ticket.done')?.enabled).toBe(false);
+    for (const id of ['ticket.blocked', 'ticket.dropped']) expect(typeOf(view, id)).toEqual(bundled.types.find((type) => type.id === id));
+    expect(view.idChanges.needsYou).toEqual({ 'ticket.done': ['enabled'] });
   });
 
   it('has to be an object, checked so without what the app ships, as for a save, and leaves out on its own an entry that holds no object', () => {
-    expect(settingProblem('needsYou', ['pr.merged'])).toBe('It has to be an object of ids, each an object of the fields it changes, such as { "pr.merged": { "enabled": false } }.');
-    expect(settingProblem('needsYou', { 'pr.nothing': { enabled: false } })).toBeNull();
-    expect(settingsView(holding({ needsYou: { 'pr.nothing': { enabled: false } } })).needsYouRegistry).toBeNull();
-    const view = settingsView(holding({ needsYou: { 'pr.merged': false, 'pr.closed': { enabled: false } } }), 0, bundled);
+    expect(settingProblem('needsYou', ['ticket.done'])).toBe('It has to be an object of ids, each an object of the fields it changes, such as { "<type id>": { "enabled": false } }.');
+    expect(settingProblem('needsYou', { 'ticket.nothing': { enabled: false } })).toBeNull();
+    expect(settingsView(holding({ needsYou: { 'ticket.nothing': { enabled: false } } })).needsYouRegistry).toBeNull();
+    const view = settingsView(holding({ needsYou: { 'ticket.done': false, 'ticket.dropped': { enabled: false } } }), 0, bundled);
     expect(view.needsYou.problem).toBeNull();
-    expect(view.idProblems.needsYou).toEqual(['"pr.merged": holds no object']);
-    expect(typeOf(view, 'pr.closed')?.enabled).toBe(false);
+    expect(view.idProblems.needsYou).toEqual(['"ticket.done": holds no object']);
+    expect(typeOf(view, 'ticket.dropped')?.enabled).toBe(false);
   });
 
   it('is what the strength order and the looks are checked against: a category it moves or switches off is still one', () => {
@@ -292,7 +292,7 @@ describe('needsYou', () => {
 describe('sameValue', () => {
   it('compares a list item by item and an object key by key, in any order, so a save of an object setting as it stands writes nothing', () => {
     expect(sameValue({ 'acme/app': 2, 'acme/web': 1 }, { 'acme/web': 1, 'acme/app': 2 })).toBe(true);
-    expect(sameValue({ 'pr.merged': { enabled: false } }, { 'pr.merged': { enabled: true } })).toBe(false);
+    expect(sameValue({ 'ticket.done': { enabled: false } }, { 'ticket.done': { enabled: true } })).toBe(false);
     expect(sameValue({ a: 1 }, { a: 1, b: 2 })).toBe(false);
     expect(sameValue(['in 2h', 'whenever'], ['whenever', 'in 2h'])).toBe(false);
     const view = settingsView(holding({ plugins: { 'acme/tracker': { enabled: false } }, looks: { ready: { colour: 'teal' } } }));
@@ -320,21 +320,21 @@ describe('changedSettings', () => {
   });
 
   it('lists needsYou once per id it changes', () => {
-    expect(changedSettings(settingsView(holding({ needsYou: { 'pr.merged': { enabled: false }, 'pr.approved': { roles: ['own', 'reviewing'] } } }), 0, bundledNeedsYou()))).toEqual([
-      { key: 'needsYou', id: 'pr.merged', value: { enabled: false }, fallback: null, problem: null },
-      { key: 'needsYou', id: 'pr.approved', value: { roles: ['own', 'reviewing'] }, fallback: null, problem: null },
+    expect(changedSettings(settingsView(holding({ needsYou: { 'ticket.done': { enabled: false }, 'ticket.review': { roles: ['owner', 'watcher'] } } }), 0, ticketsNeedsYou()))).toEqual([
+      { key: 'needsYou', id: 'ticket.done', value: { enabled: false }, fallback: null, problem: null },
+      { key: 'needsYou', id: 'ticket.review', value: { roles: ['owner', 'watcher'] }, fallback: null, problem: null },
     ]);
   });
 
   it('leaves out an id needsYou names to no effect, and an entry Reset emptied', () => {
-    const view = settingsView(holding({ needsYou: { 'pr.merged': {}, 'pr.closed': { enabled: true }, 'pr.approved': { roles: ['own'], label: 'Approved' } } }), 0, bundledNeedsYou());
-    expect(view.idChanges.needsYou).toEqual({ 'pr.approved': ['label'] });
-    expect(changedSettings(view).map((row) => row.id)).toEqual(['pr.approved']);
+    const view = settingsView(holding({ needsYou: { 'ticket.done': {}, 'ticket.dropped': { enabled: true }, 'ticket.review': { roles: ['owner'], label: 'Ready' } } }), 0, ticketsNeedsYou());
+    expect(view.idChanges.needsYou).toEqual({ 'ticket.review': ['label'] });
+    expect(changedSettings(view).map((row) => row.id)).toEqual(['ticket.review']);
   });
 });
 
 describe('views', () => {
-  const read = (views: unknown): ReturnType<typeof settingsView> => settingsView(holding({ views }), 0, bundledNeedsYou(), bundledViews());
+  const read = (views: unknown): ReturnType<typeof settingsView> => settingsView(holding({ views }), 0, ticketsNeedsYou(), bundledViews());
 
   it('are the views the app ships with what the file changes of them applied by id, its sections by theirs', () => {
     const view = read({ review: { sections: { untouched: { name: 'Untouched 14+ days', query: 'active:<today-14d' } } }, finished: { name: 'Done' } });
@@ -366,7 +366,7 @@ describe('views', () => {
 
 describe('views of yours', () => {
   const mine = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
-  const read = (files: { name: string; json: unknown }[], unread: string[] = []): ReturnType<typeof settingsView> => settingsView(missing, 0, bundledNeedsYou(), bundledViews(), { files, unread });
+  const read = (files: { name: string; json: unknown }[], unread: string[] = []): ReturnType<typeof settingsView> => settingsView(missing, 0, ticketsNeedsYou(), bundledViews(), { files, unread });
 
   it('come after the views the app ships, by id, and are listed as yours', () => {
     const view = read([{ name: 'pinned.jsonc', json: mine }]);
@@ -395,10 +395,10 @@ describe('views of yours', () => {
 
 describe('fileEdits', () => {
   it('edits an object setting entry by entry, so the entries left alone keep their text, and any other setting whole', () => {
-    const view = settingsView(holding({ needsYou: { 'pr.merged': { enabled: false }, 'pr.closed': { enabled: false } }, locale: 'nl-NL' }), 0, bundledNeedsYou());
-    expect(fileEdits(view, { needsYou: { 'pr.merged': {}, 'pr.closed': { enabled: false } }, locale: 'en-GB' })).toEqual([
+    const view = settingsView(holding({ needsYou: { 'ticket.done': { enabled: false }, 'ticket.dropped': { enabled: false } }, locale: 'nl-NL' }), 0, ticketsNeedsYou());
+    expect(fileEdits(view, { needsYou: { 'ticket.done': {}, 'ticket.dropped': { enabled: false } }, locale: 'en-GB' })).toEqual([
       { path: ['locale'], value: 'en-GB' },
-      { path: ['needsYou', 'pr.merged'], value: {} },
+      { path: ['needsYou', 'ticket.done'], value: {} },
     ]);
   });
 

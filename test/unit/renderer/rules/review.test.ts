@@ -3,30 +3,29 @@ import type { QueryFacts } from '../../../../src/shared/query/facts';
 import { coreFields } from '../../../../src/shared/query/fields';
 import type { SessionSummary } from '../../../../src/shared/types';
 import { sectionsOf, type SectionedView } from '../../../../src/renderer/rules/sectioned-view';
-import { prsReports, type TestPr } from '../../../plugins';
-import { ASK_OFF, notesOf } from './notes';
+import { CANNOT_TELL, notesOf } from './notes';
 import { bundledView } from '../../../renderer/support/views';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
 import { ago, facts, NOW, only } from '../../shared/query/facts';
 import { session as fixture } from '../fixtures';
 
 // The Review view as the app ships it (`bundled/views/review.jsonc`): which sessions each of its sections holds, and in what order.
 const DAY = 86_400_000;
-const fields = coreFields(bundledNeedsYou());
+const fields = coreFields(ticketsNeedsYou());
 const REVIEW = bundledView('review') as SectionedView;
 
-const STATES: Record<number, string[]> = { 1: ['merged'], 2: ['closed'], 3: ['open'] };
+const STATES: Record<number, string[]> = { 1: ['done'], 2: ['dropped'], 3: ['open'] };
 
-/** Each session's PRs, by number, as the github plugin tells of them, merged and closed ones settled. */
-const linkedPrs = new Map<string, TestPr[]>();
+/** Each session's tickets, by number, as the tickets plugin tells of them, done and dropped ones settled. */
+const linkedTickets = new Map<string, TestTicket[]>();
 
-function session(id: string, days: number, prs: number[] = []): SessionSummary {
-  linkedPrs.set(id, prs.map((n) => ({ n, state: STATES[n], settled: !STATES[n].includes('open') })));
+function session(id: string, days: number, tickets: number[] = []): SessionSummary {
+  linkedTickets.set(id, tickets.map((n) => ({ n, state: STATES[n], settled: !STATES[n].includes('open') })));
   return fixture({ id, title: id, lastActivity: ago(days) });
 }
 
-const known = (over: Partial<QueryFacts> = {}): QueryFacts => facts({ plugins: prsReports(Object.fromEntries(linkedPrs)), ...over });
-const ready = notesOf(prsReports({ ready: [{ n: 1, state: ['merged'], settled: true }] }));
+const known = (over: Partial<QueryFacts> = {}): QueryFacts => facts({ plugins: [ticketsReport(Object.fromEntries(linkedTickets))], ...over });
+const ready = notesOf([ticketsReport({ ready: [{ n: 1, state: ['done'], settled: true }] })]);
 
 const sections = (sessions: SessionSummary[], over: Partial<QueryFacts> = {}): ReturnType<typeof sectionsOf> => sectionsOf(REVIEW, sessions, fields, known(over), ready);
 const ids = (shown: ReturnType<typeof sectionsOf>): string[][] => shown.map((section) => section.rows.map((row) => row.id));
@@ -57,8 +56,8 @@ describe('the sections', () => {
 });
 
 describe("the sections' lines", () => {
-  it('Ready to finish says why it cannot answer, as any section reading what GitHub says, and Untouched says nothing', () => {
-    const shown = sectionsOf(REVIEW, [session('a', 40, [1])], fields, known(), notesOf(prsReports({ a: [{ n: 1 }] }, ASK_OFF)));
-    expect(shown.map((set) => set.note)).toEqual([ASK_OFF, null]);
+  it('Ready to finish says why it cannot answer, as any section reading what a plugin tells, and Untouched says nothing', () => {
+    const shown = sectionsOf(REVIEW, [session('a', 40, [1])], fields, known(), notesOf([ticketsReport({ a: [{ n: 1 }] }, CANNOT_TELL)]));
+    expect(shown.map((set) => set.note)).toEqual([CANNOT_TELL, null]);
   });
 });

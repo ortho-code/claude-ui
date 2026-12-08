@@ -163,7 +163,7 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
   needsYou: (value) =>
     isObject(value)
       ? { ok: true, value: structuredClone(value) as Record<string, NeedsYouChange> }
-      : { ok: false, why: 'It has to be an object of ids, each an object of the fields it changes, such as { "pr.merged": { "enabled": false } }.' },
+      : { ok: false, why: 'It has to be an object of ids, each an object of the fields it changes, such as { "<type id>": { "enabled": false } }.' },
   // Only that it is an object here, as for `needsYou`: each entry is checked against the views the app ships, where they are given (`settingsView`).
   views: (value) =>
     isObject(value)

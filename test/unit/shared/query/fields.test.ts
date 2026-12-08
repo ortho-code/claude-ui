@@ -5,12 +5,11 @@ import { coreFields } from '../../../../src/shared/query/fields';
 import { onlyLink } from '../../../../src/shared/query/link-facts';
 import { parseQuery } from '../../../../src/shared/query/parse';
 import type { SessionSummary } from '../../../../src/shared/types';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
 import { session } from '../../renderer/fixtures';
-import { artifactsReport, prsReports, type TestPr } from '../../../plugins';
 import { ago, facts, NOW, only } from './facts';
 
-const fields = coreFields(bundledNeedsYou());
+const fields = coreFields(ticketsNeedsYou());
 
 const a = session({ id: 'a', title: 'a' });
 const b = session({ id: 'b', title: 'b' });
@@ -22,10 +21,10 @@ function found(text: string, known: Parameters<typeof facts>[0] = {}, sessions: 
   return sessions.filter((each) => matches(each, query, fields, facts(known))).map((each) => each.id);
 }
 
-/** The artifacts plugin telling of one artifact on each session named. */
-const published = (...ids: string[]) => ({ plugins: [artifactsReport(Object.fromEntries(ids.map((id) => [id, [{ url: 'https://claude.ai/artifact/x', title: 'Mockup', seq: 1, source: '/pad/x.html', at: '' }]])))] });
-/** The github plugin telling of each session's PRs. */
-const prs = (bySession: Record<string, TestPr[]>) => ({ plugins: prsReports(bySession) });
+/** The tickets plugin telling of one page on each session named. */
+const paged = (...ids: string[]) => ({ plugins: [ticketsReport({}, null, Object.fromEntries(ids.map((id) => [id, ['Mockup']])))] });
+/** The tickets plugin telling of each session's tickets. */
+const tickets = (bySession: Record<string, TestTicket[]>) => ({ plugins: [ticketsReport(bySession)] });
 
 describe('is:', () => {
   it('holds each state for the session in it', () => {
@@ -45,27 +44,27 @@ describe('is:', () => {
     expect(found('-is:working -is:finished', { tabbed: only('a'), finished: only('b') }, [a, b, session({ id: 'c' })])).toEqual(['c']);
   });
 
-  it('holds ready-to-finish where every PR linked is merged or closed, and none where one is open, unknown or none is linked', () => {
-    const merged = { n: 1, state: ['merged'], settled: true };
-    const linked = prs({ settled: [merged, { n: 2, state: ['closed'], settled: true }], open: [merged, { n: 3, state: ['open'], settled: false }], unknown: [merged, { n: 9 }] });
+  it('holds ready-to-finish where every link of a kind that settles is settled, and none where one is open, unknown or none is linked', () => {
+    const done = { n: 1, state: ['done'], settled: true };
+    const linked = tickets({ settled: [done, { n: 2, state: ['dropped'], settled: true }], open: [done, { n: 3, state: ['open'], settled: false }], unknown: [done, { n: 9 }] });
     expect(found('is:ready-to-finish', linked, ['settled', 'open', 'unknown', 'none'].map((id) => session({ id })))).toEqual(['settled']);
   });
 
-  it('holds ready-to-finish whatever artifacts a session published, which neither settle it nor hold it back', () => {
-    const linked = prsReports({ settled: [{ n: 1, state: ['merged'], settled: true }] });
-    expect(found('is:ready-to-finish', { plugins: [...linked, ...published('settled', 'artifact').plugins] }, [session({ id: 'settled' }), session({ id: 'artifact' })])).toEqual(['settled']);
+  it('holds ready-to-finish whatever links of a kind that never settles a session has, which neither settle it nor hold it back', () => {
+    const linked = ticketsReport({ settled: [{ n: 1, state: ['done'], settled: true }] }, null, { settled: ['Mockup'], paged: ['Mockup'] });
+    expect(found('is:ready-to-finish', { plugins: [linked] }, [session({ id: 'settled' }), session({ id: 'paged' })])).toEqual(['settled']);
   });
 });
 
 describe('has:, status: and needs:', () => {
-  it('holds has: for a PR linked, an artifact published and a note kept', () => {
-    expect(found('has:pr', prs({ a: [{ n: 1 }] }))).toEqual(['a']);
-    expect(found('has:artifact', published('b'))).toEqual(['b']);
+  it('holds has: for a link of each kind and a note kept', () => {
+    expect(found('has:ticket', tickets({ a: [{ n: 1 }] }))).toEqual(['a']);
+    expect(found('has:page', paged('b'))).toEqual(['b']);
     expect(found('has:note', { note: (s) => (s.id === 'a' ? 'why' : undefined) })).toEqual(['a']);
   });
 
   it("lists has:'s values as the kinds of link were given, then the note", () => {
-    expect(fields.fields.get('has')?.values?.map((value) => value.value)).toEqual(['artifact', 'pr', 'ticket', 'note']);
+    expect(fields.fields.get('has')?.values?.map((value) => value.value)).toEqual(['artifact', 'pr', 'ticket', 'page', 'note']);
   });
 
   it("holds status: for what the session's claude is doing", () => {
@@ -73,9 +72,9 @@ describe('has:, status: and needs:', () => {
   });
 
   it("holds needs: for any reason, a type or its category, claude's own ask counted as its type", () => {
-    const merged = { reasons: (s: SessionSummary) => (s.id === 'a' ? [{ type: 'pr.merged' as const, at: 1, link: { kind: 'pr', key: 'acme/app#1' } }] : []) };
+    const merged = { reasons: (s: SessionSummary) => (s.id === 'a' ? [{ type: 'ticket.done' as const, at: 1, link: { kind: 'ticket', key: 'T-1' } }] : []) };
     expect(found('needs:any', merged)).toEqual(['a']);
-    expect(found('needs:pr.merged', merged)).toEqual(['a']);
+    expect(found('needs:ticket.done', merged)).toEqual(['a']);
     expect(found('needs:finish-up', merged)).toEqual(['a']);
     expect(found('needs:your-turn', merged)).toEqual([]);
     expect(found('needs:ANY', merged)).toEqual(['a']);
@@ -111,7 +110,7 @@ describe('names', () => {
 
 describe('is:asking', () => {
   it('holds for a session that asks for you now, and not for one with reasons it does not ask for', () => {
-    const reason = { type: 'pr.merged', at: 1, link: { kind: 'pr', key: 'acme/app#1' } } as const;
+    const reason = { type: 'ticket.done', at: 1, link: { kind: 'ticket', key: 'T-1' } } as const;
     expect(found('is:asking', { asking: only('a'), reasons: () => [reason] })).toEqual(['a']);
   });
 });
@@ -137,52 +136,46 @@ describe('moments', () => {
   });
 });
 
-describe('pr: and pr.state:', () => {
+describe('a kind\'s own fields: ticket: and ticket.state:', () => {
   const mine = session({ id: 'a' });
   const theirs = session({ id: 'b' });
-  const known = prs({ a: [{ n: 12, repository: 'Acme/App', role: 'own', state: ['open', 'approved'] }], b: [{ n: 34, role: 'reviewing', state: ['open', 'checks-failed'] }] });
+  const known = tickets({ a: [{ n: 12, role: 'owner', state: ['open', 'review'] }], b: [{ n: 34, role: 'watcher', state: ['open', 'failing'] }] });
 
-  it('holds pr: by your role, by number, and by reference without regard to the capitals of its repository', () => {
-    expect(found('pr:own', known, [mine, theirs])).toEqual(['a']);
-    expect(found('pr:34', known, [mine, theirs])).toEqual(['b']);
-    expect(found('pr:acme/app#12', known, [mine, theirs])).toEqual(['a']);
+  it('holds ticket: by your role, by number, and by key without regard to capitals', () => {
+    expect(found('ticket:owner', known, [mine, theirs])).toEqual(['a']);
+    expect(found('ticket:34', known, [mine, theirs])).toEqual(['b']);
+    expect(found('ticket:t-12', known, [mine, theirs])).toEqual(['a']);
   });
 
-  it('holds pr.state: for a PR in any of the states named', () => {
-    expect(found('pr.state:approved', known, [mine, theirs])).toEqual(['a']);
-    expect(found('pr.state:merged,checks-failed', known, [mine, theirs])).toEqual(['b']);
+  it('holds ticket.state: for a ticket in any of the states named', () => {
+    expect(found('ticket.state:review', known, [mine, theirs])).toEqual(['a']);
+    expect(found('ticket.state:done,failing', known, [mine, theirs])).toEqual(['b']);
   });
 
-  it('holds pr.state: for commits since your review and your review asked', () => {
-    const reviewed = prs({ a: [{ n: 12, repository: 'Acme/App', state: ['open', 'new-commits'] }], b: [{ n: 34, state: ['open', 'review-asked'] }] });
-    expect(found('pr.state:new-commits', reviewed, [mine, theirs])).toEqual(['a']);
-    expect(found('pr.state:review-asked', reviewed, [mine, theirs])).toEqual(['b']);
-  });
-
-  it('gives the reviews asking for changes as the tokens of pr.state:changes-requested, and none known where GitHub did not say for one', () => {
+  it('gives the tokens a value carries as its tokens, and none known where the plugin did not say them for one', () => {
     const both = session({ id: 'both' });
-    const state = fields.fields.get('pr.state')!;
-    const asking = (byNumber: Record<number, string[] | null>) => prs({ both: [12, 34].map((n) => ({ n, state: [{ value: 'changes-requested', tokens: byNumber[n] ?? null }] })) });
-    expect(state.tokensOf?.(both, 'changes-requested', facts(asking({ 12: ['PRR_a'], 34: ['PRR_b'] })))).toEqual(['PRR_a', 'PRR_b']);
-    expect(state.tokensOf?.(both, 'changes-requested', facts(asking({ 12: ['PRR_a'], 34: null })))).toBeNull();
-    expect(state.tokensOf?.(both, 'approved', facts(asking({ 12: ['PRR_a'] })))).toEqual([]);
+    const state = fields.fields.get('ticket.state')!;
+    const commented = (byNumber: Record<number, string[] | null>) => tickets({ both: [12, 34].map((n) => ({ n, state: [{ value: 'commented', tokens: byNumber[n] ?? null }] })) });
+    expect(state.tokensOf?.(both, 'commented', facts(commented({ 12: ['c1'], 34: ['c2'] })))).toEqual(['c1', 'c2']);
+    expect(state.tokensOf?.(both, 'commented', facts(commented({ 12: ['c1'], 34: null })))).toBeNull();
+    expect(state.tokensOf?.(both, 'review', facts(commented({ 12: ['c1'] })))).toEqual([]);
   });
 
-  it('holds role and state on one PR together only once the query reads that one PR (`onlyLink`)', () => {
+  it('holds role and state on one ticket together only once the query reads that one ticket (`onlyLink`)', () => {
     const two = session({ id: 'two' });
-    const split = facts(prs({ two: [{ n: 12, role: 'own', state: ['open'] }, { n: 34, role: 'reviewing', state: ['changes-requested'] }] }));
-    const query = parseQuery('pr:own pr.state:changes-requested', fields.fields);
+    const split = facts(tickets({ two: [{ n: 12, role: 'owner', state: ['open'] }, { n: 34, role: 'watcher', state: ['rejected'] }] }));
+    const query = parseQuery('ticket:owner ticket.state:rejected', fields.fields);
     expect(matches(two, query, fields, split)).toBe(true);
     const [first, second] = split.links(two);
     expect([matches(two, query, fields, onlyLink(split, first)), matches(two, query, fields, onlyLink(split, second))]).toEqual([false, false]);
-    const together = facts(prs({ two: [{ n: 12, role: 'own', state: ['open'] }, { n: 34, role: 'own', state: ['changes-requested'] }] }));
+    const together = facts(tickets({ two: [{ n: 12, role: 'owner', state: ['open'] }, { n: 34, role: 'owner', state: ['rejected'] }] }));
     expect(matches(two, query, fields, onlyLink(together, together.links(two)[1]))).toBe(true);
   });
 
-  it('leaves links of another kind as they are when it narrows to one PR', () => {
+  it('leaves links of another kind as they are when it narrows to one ticket', () => {
     const both = session({ id: 'b' });
-    const known = facts({ plugins: [...prs({ b: [{ n: 12 }, { n: 34 }] }).plugins, ...published('b').plugins] });
-    expect(onlyLink(known, known.links(both)[0]).links(both).map((link) => link.kind)).toEqual(['pr', 'artifact']);
+    const known = facts({ plugins: [ticketsReport({ b: [{ n: 12 }, { n: 34 }] }, null, { b: ['Mockup'] })] });
+    expect(onlyLink(known, known.links(both)[0]).links(both).map((link) => link.kind)).toEqual(['ticket', 'page']);
   });
 });
 
@@ -207,18 +200,18 @@ describe('free words', () => {
     expect(found('2908', {}, [idOf])).toEqual([]);
   });
 
-  it("holds a phrase never across a PR's reference and its title, which are texts of their own", () => {
-    const titled = prs({ a: [{ n: 12, title: 'Fix the tick' }] });
-    expect(found('"#12 Fix"', titled)).toEqual([]);
+  it("holds a phrase never across a link's name and its title, which are texts of their own", () => {
+    const titled = tickets({ a: [{ n: 12, title: 'Fix the tick' }] });
+    expect(found('"T-12 Fix"', titled)).toEqual([]);
     expect(found('"Fix the"', titled)).toEqual(['a']);
   });
 
-  it("holds a word in the note, the group's name, the folder and a PR's number or title", () => {
+  it("holds a word in the note, the group's name, the folder and a link's name or title", () => {
     expect(found('why', { note: (s) => (s.id === 'a' ? 'why so' : undefined) })).toEqual(['a']);
     expect(found('shelf', { groupName: (s) => (s.id === 'b' ? 'Shelf' : undefined) })).toEqual(['b']);
     expect(found('work/app', {}, [titled, joined])).toEqual(['a']);
-    expect(found('36773', prs({ a: [{ n: 36773 }] }))).toEqual(['a']);
-    expect(found('scheduler', prs({ a: [{ n: 36773, title: 'Scheduler tick' }] }))).toEqual(['a']);
+    expect(found('36773', tickets({ a: [{ n: 36773 }] }))).toEqual(['a']);
+    expect(found('scheduler', tickets({ a: [{ n: 36773, title: 'Scheduler tick' }] }))).toEqual(['a']);
   });
 });
 

@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { store, type TabState } from '../../../../src/renderer/state/app';
 import { queryFacts, queryFields, type QueryView } from '../../../../src/renderer/state/query-facts';
 import { indexPluginLinks } from '../../../../src/renderer/links/plugin-index';
-import { artifactsReport, prKeyOf, prsReports } from '../../../plugins';
-import { bundledNeedsYou } from '../../../renderer/support/needs-you';
+import { ticketsNeedsYou, ticketsReport } from '../../../tickets';
 import { session, wasRunning } from '../fixtures';
 
 const a = session({ id: 'a', repoRoot: '/work/claude-ui' });
@@ -80,18 +79,18 @@ describe('queryFacts', () => {
 
   it("reads a session's links of every plugin, kind by kind, each with its label, role and settling as its plugin last told them", () => {
     const linked = session({ id: 'linked' });
-    const index = indexPluginLinks([artifactsReport({ linked: [{ url: 'https://claude.ai/artifact/x', title: 'X', seq: 1, source: '/pad/x.html', at: '' }] }), ...prsReports({ linked: [{ n: 1, title: 'Tick per host', role: 'reviewing', settled: true, state: ['merged'] }] })]);
+    const index = indexPluginLinks([ticketsReport({ linked: [{ n: 1, title: 'Tick per host', role: 'watcher', settled: true, state: ['done'] }] }, null, { linked: ['X'] })]);
     const facts = queryFacts(view({ pluginLinks: index }));
     expect(facts.links(linked).map(({ kind, key, label, role, state }) => ({ kind, key, label, role, state }))).toEqual([
-      { kind: 'artifact', key: 'https://claude.ai/artifact/x', label: 'X · v1', role: null, state: null },
-      { kind: 'pr', key: prKeyOf({ n: 1 }), label: '#1 · Tick per host', role: 'reviewing', state: { settled: true } },
+      { kind: 'ticket', key: 'T-1', label: 'T-1 · Tick per host', role: 'watcher', state: { settled: true } },
+      { kind: 'page', key: 'page:X', label: 'X', role: null, state: null },
     ]);
   });
 });
 
 describe('queryFields', () => {
   it('makes the fields again only when the needs-you categories and types change', () => {
-    const registry = bundledNeedsYou();
+    const registry = ticketsNeedsYou();
     const first = queryFields({ needsYouTypes: registry });
     expect(queryFields({ needsYouTypes: registry })).toBe(first);
     expect(queryFields({ needsYouTypes: { ...registry } })).not.toBe(first);

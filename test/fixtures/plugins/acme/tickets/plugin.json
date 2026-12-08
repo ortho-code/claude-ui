@@ -48,6 +48,18 @@
           { "when": "ticket.state:open", "words": "open", "counted": "open", "tone": "normal", "type": null }
         ],
         "waitsOn": { "owner": "the reviewers", "watcher": "the owner" }
+      },
+      {
+        "id": "page",
+        "icon": "list",
+        "one": "page",
+        "many": "pages",
+        "how": "written in this session",
+        "menu": "Pages",
+        "has": "wrote a page",
+        "pill": { "words": "Page", "tooltip": "Show only sessions that wrote a page" },
+        "inTooltip": false,
+        "settles": null
       }
     ]
   }

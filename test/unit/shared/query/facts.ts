@@ -21,7 +21,7 @@ export const only =
 
 /**
  * Facts of a session that is nothing but itself: no tab, not pinned, no marks, no reasons, no links; each case overrides what it is about.
- * Its links are those `plugins` tell of it, such as its PRs (`prsReport`), with what each plugin knows of its kinds.
+ * Its links are those `plugins` tell of it, such as its tickets (`ticketsReport`), with what each plugin knows of its kinds.
  */
 export function facts({ plugins = [], ...over }: Partial<QueryFacts> & { plugins?: readonly PluginLinks[] } = {}): QueryFacts {
   const links = new WeakMap<SessionSummary, readonly Link[]>();
