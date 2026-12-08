@@ -15,9 +15,10 @@ plugins/acme/todo/
   plugin.json    what the plugin adds, naming every other file the app reads of it
   links.mjs      the script that prints its links
   needs-you/     types of reasons a session needs you for, if any
+  panels/todo/   a panel type, a folder each, if any
 ```
 
-`plugin.json` leads: the app reads what it names, by its path inside the folder, and nothing else, so the folder is laid out as its maker likes; `needs-you/` above is a habit, not a rule.
+`plugin.json` leads: the app reads what it names, by its path inside the folder, and nothing else, so the folder is laid out as its maker likes; `needs-you/` and `panels/<name>/` above are a habit, not a rule, which `plugin.json` names as `"needsYou": ["needs-you/todo.due.jsonc"]` and `"panels": ["panels/todo"]`.
 
 The two folders' names are the plugin's name, `<vendor>/<name>`: the vendor is whoever makes it, a person or an organisation, so two plugins of the same name from two makers never meet, and each name is lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
 A folder starting with a dot is skipped, and a link to a folder elsewhere is read as the folder, so `plugins/` or a vendor's folder can be a checkout of its own.
