@@ -1,0 +1,11 @@
+{
+  "name": "@claude-ui/plugin-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What a claude-ui plugin is written and tested against: the plugin contract, and tools that read, run and draw a plugin as the app does.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  }
+}

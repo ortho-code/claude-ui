@@ -3,6 +3,7 @@
 - **Date:** 2026-12-07
 - **Area:** [Build and checks](../architecture/build-and-checks.md#the-windows-checks)
 - **Partly replaced** by [0325](0325-a-plugin-is-named-by-its-vendor-and-its-own-name.md) on 2026-12-07: the tests sit in `bundled/plugins/<vendor>/<name>/test/`.
+- **Partly replaced** by [0329](0329-a-plugin-is-written-against-the-plugin-kit-package.md) on 2026-12-09: the tests import their plugin and the plugin kit package, `@claude-ui/plugin-kit/testing` in `packages/plugin-kit/`, not the plugins it requires.
 
 ## Decision
 

@@ -59,8 +59,10 @@ export default defineConfig(
   { files: ['src/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB, WRITES_THE_PROJECT] }] } },
   { files: ['src/renderer/panels/types/claude/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [WRITES_THE_PROJECT] }] } },
   { files: ['src/renderer/panels/types/sessions/switcher.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB] }] } },
-  // A plugin's tests reach the test kit by its own file, what it promises them, never by the files that do it, which may change underneath.
-  { files: [PLUGIN_TESTS], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['**/plugin-kit/*'], message: "Import the plugin test kit by its own file ('…/plugin-kit'), what it promises a plugin's tests." }] }] } },
+  // A plugin reaches its own folder and the plugin kit by its package name, as a plugin from outside the app would: its script the contract alone, its tests the kit's testing part too.
+  // fallow's layers are one glob for every plugin, so they cannot hold a plugin to its own folder; this holds for any plugin folder.
+  { files: ['bundled/plugins/*/*/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/*'], message: "A plugin's script imports its own folder and '@claude-ui/plugin-kit' alone." }] }] } },
+  { files: [PLUGIN_TESTS], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/testing/*'], message: "A plugin's tests import their own plugin, '@claude-ui/plugin-kit' and '@claude-ui/plugin-kit/testing' alone." }] }] } },
   {
     files: ['**/*.test.ts'],
     extends: [vitest.configs.recommended],

@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, PLUGIN_VERSION, type KnownLink, type LinksOutput, type RecordsFile } from '../../../../src/shared/plugins/contract';
+import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, PLUGIN_VERSION, type KnownLink, type LinksOutput, type RecordsFile } from '@claude-ui/plugin-kit';
 import { askGithub, runGh } from './ask';
 import { FIND_FOR_MS, findKey, findPrs, NOT_A_PR, type Asked } from './find';
 import { approvalsOf, knownOf, namesOf, nextRun } from './known';

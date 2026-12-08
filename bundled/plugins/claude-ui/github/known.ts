@@ -1,4 +1,4 @@
-import type { DetailLine, FactValue, KnownLink } from '../../../../src/shared/plugins/contract';
+import type { DetailLine, FactValue, KnownLink } from '@claude-ui/plugin-kit';
 import type { Pr } from './prs';
 import type { OpenStatus, Role, Status } from './status';
 

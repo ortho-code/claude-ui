@@ -8,6 +8,6 @@
     "noEmit": true,
     "rootDir": "."
   },
-  "include": ["bundled/plugins/**/*.ts"],
+  "include": ["bundled/plugins/**/*.ts", "packages/plugin-kit/src/index.ts"],
   "exclude": ["bundled/plugins/*/*/test/**"]
 }

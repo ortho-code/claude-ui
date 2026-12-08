@@ -1,7 +1,7 @@
-import { standingOf } from '../renderer/links/standing';
-import type { Link } from '../shared/links/link';
-import type { KnownLink, StandingTone } from '../shared/plugins/contract';
-import type { SessionSummary } from '../shared/types';
+import { standingOf } from '../../../../src/renderer/links/standing';
+import type { Link } from '../../../../src/shared/links/link';
+import type { KnownLink, StandingTone } from '@claude-ui/plugin-kit';
+import type { SessionSummary } from '../../../../src/shared/types';
 import { registryOf, type PluginRead } from './read';
 
 /** How the window draws a link: its tone, its words, and whom it waits on. */

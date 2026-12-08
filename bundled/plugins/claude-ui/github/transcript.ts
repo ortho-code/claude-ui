@@ -1,4 +1,4 @@
-import type { HandedRecord } from '../../../../src/shared/plugins/contract';
+import type { HandedRecord } from '@claude-ui/plugin-kit';
 import { postedNodes, postedNumbers, postedPrs, prCreates } from './posted';
 import { keyOf, type Pr } from './prs';
 

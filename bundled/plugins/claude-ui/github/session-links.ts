@@ -1,4 +1,4 @@
-import type { HandedRecord, HeldLink, PrintedLink } from '../../../../src/shared/plugins/contract';
+import type { HandedRecord, HeldLink, PrintedLink } from '@claude-ui/plugin-kit';
 import { keyOf, nameOf, prFromUrl, type Pr } from './prs';
 import type { Status } from './status';
 import { SessionPrs, type ToFind } from './transcript';

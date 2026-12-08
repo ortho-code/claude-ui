@@ -104,13 +104,17 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   // A plugin's tests reach their plugin, the contract and the test kit, and nothing else of the app; the plugin's own code does not reach the kit, nor does the app reach a plugin's tests.
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../artifacts', null],
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../src/shared/plugins/contract', null],
-  ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../src/plugin-kit/index', null],
+  ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../packages/plugin-kit/src/testing/index', null],
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../src/shared/plugins/manifest', 'plugin-tests → shared'],
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../src/main/plugins/runs', 'plugin-tests → main'],
-  ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/plugin-kit/index', 'plugins → plugin-test-kit'],
-  ['src/plugin-kit/index.ts', './read', null],
-  ['src/plugin-kit/read.ts', '../shared/plugins/manifest', null],
-  ['src/shared/x.ts', '../plugin-kit/index', 'shared → plugin-test-kit'],
+  ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../packages/plugin-kit/src/testing/index', 'plugins → plugin-test-kit'],
+  ['packages/plugin-kit/src/testing/index.ts', './read', null],
+  ['packages/plugin-kit/src/testing/read.ts', '../../../../src/shared/plugins/manifest', null],
+  ['src/shared/x.ts', '../../packages/plugin-kit/src/testing/index', 'shared → plugin-test-kit'],
+  // The kit's own file, which gives a plugin the contract by the package's name, reaches the contract alone.
+  ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../packages/plugin-kit/src/index', null],
+  ['packages/plugin-kit/src/index.ts', '../../../src/shared/plugins/contract', null],
+  ['packages/plugin-kit/src/index.ts', '../../../src/shared/types', 'plugin-contract → shared'],
   ['src/main/x.ts', '../../bundled/plugins/claude-ui/artifacts/test/x.test', 'main → plugin-tests'],
   ['src/shared/x.ts', './plugins/contract', null],
 ];

@@ -1,4 +1,4 @@
-import type { HandedRecord, PrintedLink } from '../../../../src/shared/plugins/contract';
+import type { HandedRecord, PrintedLink } from '@claude-ui/plugin-kit';
 
 /** A page a session published, as its latest publish left it. */
 interface Published {

@@ -368,7 +368,7 @@ A change to the options runs the plugin again, handed every session, as a change
 
 ## Testing a plugin
 
-A plugin the app ships keeps its tests in its own folder's `test/`, and tests itself with the plugin test kit, `src/plugin-kit/`, which does what the app does with a plugin, by the app's own code; a test imports the kit's own file and nothing past it:
+A plugin the app ships keeps its tests in its own folder's `test/`, and tests itself with the plugin kit's testing part, `@claude-ui/plugin-kit/testing` (`packages/plugin-kit/`), which does what the app does with a plugin, by the app's own code; a plugin imports its own folder and the kit by its package name, nothing else, its script the contract, `@claude-ui/plugin-kit`, alone:
 
 | Function | What it does |
 |---|---|
@@ -382,7 +382,7 @@ expect(plugin.problems).toEqual([]);
 expect(drawnAs(plugin, 'pr', { facts: { state: ['open', 'conflict'] } }, 'own').tone).toBe('danger');
 ```
 
-The kit is in the app's own repository for now, so only the plugins the app ships can use it.
+The kit is not published yet, so only the plugins the app ships can use it.
 
 ## Versions
 

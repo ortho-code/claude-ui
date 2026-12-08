@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { readJsonc, readJsoncFolder } from '../main/config/jsonc';
-import type { PluginManifest } from '../shared/plugins/contract';
-import { checkPluginManifest } from '../shared/plugins/manifest';
-import { needsYouRegistry, pluginTypes, type NeedsYouRegistry, type NeedsYouType } from '../shared/status/needs-you';
-import { CORE_ROW_MARKS } from '../shared/views/view';
+import { readJsonc, readJsoncFolder } from '../../../../src/main/config/jsonc';
+import type { PluginManifest } from '@claude-ui/plugin-kit';
+import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
+import { needsYouRegistry, pluginTypes, type NeedsYouRegistry, type NeedsYouType } from '../../../../src/shared/status/needs-you';
+import { CORE_ROW_MARKS } from '../../../../src/shared/views/view';
 
 /** A plugin as the app reads it: its checked manifest, its needs-you types placed in the app's categories, and what the app would log about either, its mistakes apart from its notes. */
 export interface PluginRead {
@@ -28,7 +28,7 @@ export function registryOf(plugin: PluginRead): NeedsYouRegistry {
 
 /** The needs-you categories and types the app ships, from its `bundled/needs-you/`, which a plugin's types are placed in and checked against. */
 async function appNeedsYou(): Promise<NeedsYouRegistry> {
-  const { files } = await readJsoncFolder(path.resolve(__dirname, '../../bundled/needs-you'));
+  const { files } = await readJsoncFolder(path.resolve(__dirname, '../../../../bundled/needs-you'));
   const { registry, problems } = needsYouRegistry(files);
   if (problems.length > 0) throw new Error(`the app's own needs-you types do not read: ${problems.join(' ')}`);
   return registry;

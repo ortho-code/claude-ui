@@ -3,13 +3,13 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { buildSync } from 'esbuild';
-import { checkLinksOutput } from '../main/plugins/output';
-import { readControl, type NextRun } from '../shared/helpers/control-file';
-import { optionEnv, optionValues } from '../shared/options';
-import { PANEL_CONTROL_VARIABLE } from '../shared/panels';
-import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, PLUGIN_VERSION, type HandedRecord, type HeldLink, type KnownLink, type RecordsFile } from '../shared/plugins/contract';
-import { PLUGIN_INTERVAL } from '../shared/plugins/manifest';
-import type { StoredLink } from '../shared/plugins/stored-link';
+import { checkLinksOutput } from '../../../../src/main/plugins/output';
+import { readControl, type NextRun } from '../../../../src/shared/helpers/control-file';
+import { optionEnv, optionValues } from '../../../../src/shared/options';
+import { PANEL_CONTROL_VARIABLE } from '../../../../src/shared/panels';
+import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, PLUGIN_VERSION, type HandedRecord, type HeldLink, type KnownLink, type RecordsFile } from '@claude-ui/plugin-kit';
+import { PLUGIN_INTERVAL } from '../../../../src/shared/plugins/manifest';
+import type { StoredLink } from '../../../../src/shared/plugins/stored-link';
 import type { PluginRead } from './read';
 
 /** What a run of a plugin is handed: each session's records, the links a panel's row held a session to, and its options as the settings would give them. */

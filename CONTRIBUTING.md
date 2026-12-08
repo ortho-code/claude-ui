@@ -58,7 +58,7 @@ Both scripts follow the app's startup until its window is up, and the dev one al
 - `src/renderer/panels` — the layout tree and the panel types: `panels/types/sessions` (the sidebar), `panels/types/claude` (the Claude tabs), and the others.
 - `src/shared` — what both sides use: `types.ts` and `panels.ts` at its root, which every side reads, then `sessions/`, `status/`, `config/`, `views/` and `diff/` by area, as in `src/main`, `query/` for the session list's query language, `editor/` for what the Editor opens, and `helpers/` for small pure helpers; main's rules the window's checks answer with live here too.
 - `src/kinds` — the registration of the plugins' kinds of link, for every process (`index.ts`) and for the window (`window.ts`, `in-window.ts`, `plugins.ts`); only the start-ups import it.
-- `src/plugin-kit` — the tools a plugin's tests use to read, run and draw a plugin as the app does.
+- `packages/plugin-kit` — what a plugin is written and tested against, imported by its package name `@claude-ui/plugin-kit`: the contract, and under `testing` the tools a plugin's tests use to read, run and draw a plugin as the app does.
 - `bundled/` — what the app ships written as a person's own files would be: needs-you types in `needs-you/`, views in `views/`, and the plugins it ships in `plugins/<vendor>/<name>/`, each with its own tests in its `test/`.
 - `test/` — the tests: unit tests in `test/unit/`, mirroring `src/`, the rules every comment and doc keeps in `test/text/`, and the window's checks in `test/renderer/`, filed by the panel or surface they check.
 - `docs/` — architecture and design notes.
