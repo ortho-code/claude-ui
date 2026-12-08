@@ -460,7 +460,7 @@ export interface UiState {
 
 import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData, PanelLink, PanelRunEvent, PanelRunRequest, PanelShells, PanelState, PathBase, PathCheck, PathKind, WorkingTree } from './panels';
 import type { FolderName } from './helpers/folders';
-import type { ArtifactFrame } from './editor/artifacts';
+import type { PageFrame } from './editor/pages';
 import type { FileRef, Spot } from './editor/refs';
 import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, FolderListing, PathCheckout, SessionFileDiff, TouchedFile } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
@@ -774,8 +774,8 @@ export interface ClaudeUiApi {
   sessionFileDiff(session: string, file: string, context: number, ignoreWs: boolean): Promise<SessionFileDiff>;
   /** Each of `candidates` as the absolute path of a file on disk, a relative one read from `dir` and one starting `~/` from the home folder; null where there is no file (src/main/files/resolve.ts). */
   resolvePaths(dir: string, candidates: string[]): Promise<(string | null)[]>;
-  /** The page of the artifact at `url` that session `session` published, for the Editor's frame (src/main/files/artifact-frames.ts). */
-  artifactFrame(session: string, url: string): Promise<ArtifactFrame>;
+  /** The page at `url` that a link of session `session` opens in the Editor, for its frame (src/main/files/page-frames.ts). */
+  pageFrame(session: string, url: string): Promise<PageFrame>;
   /** The checkout the absolute path `file` is in; null for a path no repository holds, or one its repository ignores. */
   pathCheckout(file: string): Promise<PathCheckout | null>;
   /** Every file session `session`'s file tools, its subagents' included, read or changed with a call that succeeded; none for a session with no transcript (src/main/sessions/touched.ts). */

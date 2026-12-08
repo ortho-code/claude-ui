@@ -19,7 +19,7 @@ describe('the plugins’ links as the window indexes them', () => {
     const published = link('page', 'a', { opens: { url: 'https://x/a', editor: { source: '/s/a.html', at: '2026-12-03T10:00:00Z', title: 'A', seq: 2 } }, settled: true });
     const index = indexPluginLinks([report('pages', [kind('page')], { s1: [published, link('page', 'b')] })]);
     expect(index.byKind.get('page')?.get('s1')).toEqual([
-      { kind: 'page', key: 'a', label: 'A', details: [], muted: false, opens: { url: 'https://x/a', editor: { kind: 'artifact', session: 's1', url: 'https://x/a', title: 'A', seq: 2, source: '/s/a.html' } }, role: null, state: { settled: true } },
+      { kind: 'page', key: 'a', label: 'A', details: [], muted: false, opens: { url: 'https://x/a', editor: { kind: 'page', session: 's1', url: 'https://x/a', title: 'A', seq: 2, source: '/s/a.html' } }, role: null, state: { settled: true } },
       { kind: 'page', key: 'b', label: 'B', details: [], muted: false, opens: { url: 'https://x/b' }, role: null, state: null },
     ]);
   });

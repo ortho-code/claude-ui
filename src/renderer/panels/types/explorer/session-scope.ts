@@ -106,7 +106,7 @@ export class SessionScope implements ListedScope {
 /** A file's absolute path, from the folder of its group and its path there. */
 export const joined = (folder: string, path: string): string => (folder === '/' ? `/${path}` : `${folder}/${path}`);
 
-/** The absolute path of the file an Editor tab shows, a checkout's or one outside git; null for an artifact or no tab. */
+/** The absolute path of the file an Editor tab shows, a checkout's or one outside git; null for a page or no tab. */
 export function filePathOf(shown: FileRef | undefined): string | null {
   return shown?.kind === 'checkout' ? joined(shown.root, shown.file.path) : shown?.kind === 'session' ? shown.path : null;
 }

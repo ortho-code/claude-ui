@@ -1,4 +1,4 @@
-import type { ArtifactRef } from '../editor/refs';
+import type { PageRef } from '../editor/refs';
 import type { QueryFacts } from '../query/facts';
 import type { Field } from '../query/field';
 import type { SessionSummary } from '../types';
@@ -16,7 +16,7 @@ export interface Link {
   label: string;
   /** What a list says of it under its name, and the row's tooltip after it; empty for nothing, and where the link was read for a query rather than to be drawn. */
   details: readonly string[];
-  /** It reads quieter in a list, as an artifact whose source is gone does. */
+  /** It reads quieter in a list, as a link whose file is gone does. */
   muted: boolean;
   /** Where a press on it goes. */
   opens: LinkOpens;
@@ -27,7 +27,7 @@ export interface Link {
 }
 
 /** A page, in the browser or, with `editor`, in the Editor with the page as the way out; or a file in the Editor, at `line` where given. */
-export type LinkOpens = { url: string; editor?: ArtifactRef } | { file: string; line: number | null };
+export type LinkOpens = { url: string; editor?: PageRef } | { file: string; line: number | null };
 
 /** The file on disk a link opens, or shows its page from; null for a page in the browser alone. */
 export const fileOfLink = (opens: LinkOpens): string | null => ('file' in opens ? opens.file : (opens.editor?.source ?? null));

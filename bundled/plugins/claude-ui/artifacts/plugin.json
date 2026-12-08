@@ -13,7 +13,12 @@
         "has": "published an artifact",
         "pill": { "words": "Artifact", "tooltip": "Show only sessions that published an artifact" },
         "inTooltip": false,
-        "settles": null
+        "settles": null,
+        "page": {
+          "scripts": ["https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net/npm/", "https://unpkg.com", "https://cdn.tailwindcss.com", "https://code.jquery.com"],
+          "styles": ["https://fonts.googleapis.com"],
+          "fonts": ["https://fonts.gstatic.com"]
+        }
       }
     ],
     "records": [{ "tool": "Artifact", "results": true }],

@@ -42,6 +42,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - Settings › Plugins lists each plugin that is not in force, and why, and marks its section while it lists any.
 - The sessions file a panel's script is given holds each session's `links` of the plugins' kinds, with what their plugin last told of them.
 - `pr.state:review-required` finds the sessions linking a PR that awaits the reviews its repository needs, and `pr.forge:github` one on GitHub.
+- A kind in a plugin's `plugin.json` can declare `page`: the hosts a page its links open in the Editor may load scripts, stylesheets and fonts from.
+  Without it, such a page loads from its own folder alone; the artifacts plugin declares the hosts an artifact loads from, as before.
 
 ### Changed
 

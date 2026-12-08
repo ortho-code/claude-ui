@@ -141,7 +141,7 @@ const api: ClaudeUiApi = {
   watchFolders: (owner, dirs) => ipcRenderer.send('files:watchFolders', owner, dirs),
   onFolderChanged: (callback) => ipcRenderer.on('files:folderChanged', (_event, dir: string) => callback(dir)),
   resolvePaths: (dir, candidates) => ipcRenderer.invoke('files:resolve', dir, candidates),
-  artifactFrame: (session, url) => ipcRenderer.invoke('artifacts:frame', session, url),
+  pageFrame: (session, url) => ipcRenderer.invoke('pages:frame', session, url),
   diffCommits: (dir, against) => ipcRenderer.invoke('diff:commits', dir, against),
   diffBaseCandidates: (dir) => ipcRenderer.invoke('diff:baseCandidates', dir),
   diffBaseCount: (dir, ref) => ipcRenderer.invoke('diff:baseCount', dir, ref),

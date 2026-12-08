@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-02
 - **Partly replaced** by [0312](0312-artifacts-are-a-plugin-the-app-ships.md) on 2026-12-03: main gives a frame for a page a link the session's plugins last printed opens in the Editor, not for a publish its transcript records.
+- **Partly replaced** by [0330](0330-the-editor-shows-a-links-page-under-a-policy-its-kind-declares.md) on 2026-12-09: the page is a link's page of any kind, and the hosts it may load scripts, stylesheets and fonts from are those its kind declares, the artifacts plugin declaring the ones here.
 - **Area:** [The `editor` type](../architecture/panels.md#the-editor-type)
 
 ## Decision

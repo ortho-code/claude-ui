@@ -29,7 +29,7 @@ export const ICONS = {
   server: '<rect x="2.4" y="2.6" width="11.2" height="4.4" rx="1.2" /><rect x="2.4" y="9" width="11.2" height="4.4" rx="1.2" /><path d="M5 4.8h.01M5 11.2h.01" />',
   play: '<path d="M5 3.4l7 4.6-7 4.6z" />',
   search: '<circle cx="7" cy="7" r="4.4" /><path d="M10.4 10.4L14 14" />',
-  /** A page with a heading band: an artifact's mark. */
+  /** A page with a heading band. */
   artifact: '<rect x="3" y="3" width="10" height="10" rx="1.5" /><path d="M3 6.5h10M6 9.5h4" />',
   /**
    * A pull request: the line it leaves from, and the change curving back into it with an arrowhead, the conventional mark; two strokes where the fork and the branch are one, so it stays apart from both.

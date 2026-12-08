@@ -1,5 +1,5 @@
-import type { ArtifactFrame } from '../../../../../shared/editor/artifacts';
-import type { ArtifactRef, FileRef, Spot } from '../../../../../shared/editor/refs';
+import type { PageFrame } from '../../../../../shared/editor/pages';
+import type { PageRef, FileRef, Spot } from '../../../../../shared/editor/refs';
 import { element } from '../../../../ui/dom';
 import { outsideIcon } from '../../../../ui/svg';
 import { setTooltip } from '../../../../ui/tooltip';
@@ -9,7 +9,7 @@ import type { Doc, DocHost, DocView } from '../file/doc';
 import { SessionDoc } from '../file/session-doc';
 import './doc.css';
 
-/** What the tab shows: the artifact's page, or the file it was published from. */
+/** What the tab shows: the page, or the file it is shown from. */
 type Shown = 'page' | 'source';
 
 const SHOWN = [
@@ -18,27 +18,27 @@ const SHOWN = [
 ] as const;
 
 /** What stands in the page's place while its frame is asked for, and where there is none. */
-const ASKING = 'Reading the artifact…';
-const GONE = 'The file it was published from is no longer on disk.';
-const NOT_RECORDED = "This session's transcript does not record publishing it.";
-/** The line over a page whose source changed after the publish. */
-const CHANGED = 'Changed since it was published, so this may differ from the page on claude.ai.';
+const ASKING = 'Reading the page…';
+const GONE = 'The file it is shown from is no longer on disk.';
+const NOT_LINKED = 'No link of this session opens this page now.';
+/** The line over a page whose file changed after its link was given. */
+const CHANGED = 'Its file changed since the link was given, so this may differ from the page at its address.';
 
 /** The frame's sandbox: its scripts run, in an origin of their own, with no way to the app, to the window around it, or to open anything. */
 const SANDBOX = 'allow-scripts';
 
 /**
- * AN ARTIFACT'S TAB in the Editor: the page a session published, drawn in a sandboxed frame from the file it was published from, which main serves (src/main/files/artifact-frames.ts), so it shows that file as it is now; or that file itself, as any file the session changed is shown (`SessionDoc`).
+ * A PAGE'S TAB in the Editor: the page a link of the session opens there (`opens.editor`), drawn in a sandboxed frame from the file it is shown from, which main serves (src/main/files/page-frames.ts), so it shows that file as it is now; or that file itself, as any file the session changed is shown (`SessionDoc`).
  * The page is asked for again on Reload and each time the tab comes into sight; nothing watches the file.
  */
-export class ArtifactDoc implements Doc {
-  readonly kind = 'artifact';
+export class PageDoc implements Doc {
+  readonly kind = 'page';
   readonly view: DocView;
-  private readonly el = element('div', 'artifact-doc');
-  private readonly bar = element('div', 'artifact-bar');
+  private readonly el = element('div', 'page-doc');
+  private readonly bar = element('div', 'page-bar');
   private readonly switcher = element('div', 'panel-views');
-  private readonly line = element('span', 'artifact-line');
-  private readonly page = element('div', 'artifact-page');
+  private readonly line = element('span', 'page-line');
+  private readonly page = element('div', 'page-page');
   private shown: Shown = 'page';
   /** The source's file view, made the first time it is shown. */
   private source: SessionDoc | null = null;
@@ -47,12 +47,12 @@ export class ArtifactDoc implements Doc {
   private released = false;
 
   constructor(
-    private ref: ArtifactRef,
+    private ref: PageRef,
     private readonly host: DocHost,
   ) {
     const reload = actionButton('Reload');
     reload.addEventListener('click', () => this.refresh(true));
-    const outside = element('button', 'icon-btn compact artifact-outside');
+    const outside = element('button', 'icon-btn compact page-outside');
     outside.type = 'button';
     outside.innerHTML = outsideIcon(14);
     outside.setAttribute('aria-label', 'Open in browser');
@@ -72,7 +72,7 @@ export class ArtifactDoc implements Doc {
   }
 
   showRef(ref: FileRef): Promise<void> {
-    if (ref.kind !== 'artifact' || (ref.url === this.ref.url && ref.session === this.ref.session && ref.source === this.ref.source && ref.seq === this.ref.seq)) return Promise.resolve();
+    if (ref.kind !== 'page' || (ref.url === this.ref.url && ref.session === this.ref.session && ref.source === this.ref.source && ref.seq === this.ref.seq)) return Promise.resolve();
     this.ref = ref;
     this.source?.release();
     this.source = null;
@@ -105,19 +105,19 @@ export class ArtifactDoc implements Doc {
     if (this.shown !== 'page' || this.released) return;
     const ask = ++this.asks;
     if (!this.page.querySelector('iframe')) this.say(ASKING);
-    void window.claudeUi.artifactFrame(this.ref.session, this.ref.url).then((frame) => {
+    void window.claudeUi.pageFrame(this.ref.session, this.ref.url).then((frame) => {
       if (ask === this.asks && this.shown === 'page' && !this.released) this.draw(frame, again);
     });
   }
 
-  private draw(frame: ArtifactFrame, again: boolean): void {
+  private draw(frame: PageFrame, again: boolean): void {
     this.line.textContent = frame.changed ? CHANGED : '';
     if (frame.src === null) {
-      this.say(frame.published ? GONE : NOT_RECORDED, true);
+      this.say(frame.linked ? GONE : NOT_LINKED, true);
       return;
     }
     if (!again && this.page.querySelector('iframe')?.getAttribute('src') === frame.src) return;
-    const iframe = element('iframe', 'artifact-frame');
+    const iframe = element('iframe', 'page-frame');
     iframe.setAttribute('sandbox', SANDBOX);
     iframe.title = this.ref.title;
     iframe.src = frame.src;
@@ -126,7 +126,7 @@ export class ArtifactDoc implements Doc {
 
   /** Put a sentence in the page's place, with a button to open the page in the browser where `outside`. */
   private say(text: string, outside = false): void {
-    const note = element('div', 'pane-placeholder artifact-note');
+    const note = element('div', 'pane-placeholder page-note');
     const words = element('p');
     words.textContent = text;
     note.append(words);

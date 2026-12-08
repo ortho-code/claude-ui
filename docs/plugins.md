@@ -72,6 +72,7 @@ Its `id` cannot be one a kind of the app's, or of a plugin read before it, alrea
 | `fields` | Its fields over what is known of each link (below), each `<id>.<name>:` in the query. |
 | `standing` | What colours a link of it, its mark and its dot, strongest first, each a rule (below); without it, its mark is the count alone. |
 | `waitsOn` | Who a link waits on, by the session's role on it, such as `{ "own": "the reviewers" }`, said where the strongest rule holding of it is someone else's to act on. |
+| `page` | What a page a link of it opens in the Editor (`opens.editor`) may load from beyond its own folder: `scripts`, `styles` and `fonts`, each a list of https origins or paths under one, such as `{ "scripts": ["https://unpkg.com"] }`; an entry that is not one is left out and noted; without it, a page loads from its own folder alone. |
 
 ### A role
 
@@ -245,18 +246,18 @@ A text, or an object:
 | Field | Meaning |
 |---|---|
 | `url` | A page, opened in the browser; give `url` or `file`, not both. |
-| `editor` | With `url`: the page opens in the Editor instead, shown from the file it was published from (below), with the browser at its item's end. |
+| `editor` | With `url`: the page opens in the Editor instead, shown from a file on disk (below), with the browser at its item's end; it loads from its own folder and the hosts its kind declares (`page`). |
 | `file` | A file, by its absolute path, opened in the Editor. |
 | `line` | With `file`: the line it opens at. |
 
-A link whose `file`, or whose `editor.source`, is gone when the session list is read shows quieter, as an artifact whose file was cleared does.
+A link whose `file`, or whose `editor.source`, is gone when the session list is read shows quieter.
 
 ### `editor`
 
 | Field | Meaning |
 |---|---|
-| `source` | Required: the file the page was published from, by its absolute path, which the Editor shows the page from. |
-| `at` | Required: when it was published (ISO), or `""`; a file changed after it says the page may differ from the published one. |
+| `source` | Required: the file the Editor shows the page from, by its absolute path. |
+| `at` | Required: when the link was given (ISO), or `""`; a file changed after it says the page may differ from the one at its address. |
 | `title` | Required: the page's title, which names its Editor tab. |
 | `seq` | Its version number, shown after the title; `null` for none. |
 

@@ -57,7 +57,7 @@ test('with no session tab on show, an artifact picked opens in the Editor all th
   await row(page, two.title).locator('.artifact-badge').click();
   await page.locator('.kebab-menu button', { hasText: 'Panel Mockup' }).click();
   await expect(page.locator('.editor-view .panel-tabs .tab')).toHaveText(['Panel Mockup · v2']);
-  await expect(page.locator('.editor-view iframe.artifact-frame')).toBeVisible();
+  await expect(page.locator('.editor-view iframe.page-frame')).toBeVisible();
   expect(await app.calls('openExternal')).toEqual([]);
 });
 

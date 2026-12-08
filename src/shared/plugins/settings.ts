@@ -36,7 +36,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 
 /** Whether `value` may be `plugins`, and if not, every mistake in it. */
 export function pluginsProblem(value: unknown): string | null {
-  if (!isObject(value)) return 'It has to be an object of plugin names, each an object of what it changes, such as { "claude-ui/artifacts": { "enabled": false } }.';
+  if (!isObject(value)) return 'It has to be an object of plugin names, each an object of what it changes, such as { "<vendor>/<name>": { "enabled": false } }.';
   const mistakes = Object.entries(value).flatMap(([name, change]) => {
     if (!isObject(change)) return [`${name} is not an object.`];
     const unknown = Object.keys(change).filter((field) => !PLUGIN_CHANGE_FIELDS.includes(field));

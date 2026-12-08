@@ -21,7 +21,7 @@ export const NO_PLUGIN_LINKS: PluginLinkIndex = { byKind: new Map(), known: new 
 function opensOf(opens: StoredLink['opens'], session: string): LinkOpens {
   if ('file' in opens) return { file: opens.file, line: opens.line ?? null };
   if (opens.editor === undefined) return { url: opens.url };
-  return { url: opens.url, editor: { kind: 'artifact', session, url: opens.url, title: opens.editor.title, seq: opens.editor.seq, source: opens.editor.source } };
+  return { url: opens.url, editor: { kind: 'page', session, url: opens.url, title: opens.editor.title, seq: opens.editor.seq, source: opens.editor.source } };
 }
 
 /**

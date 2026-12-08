@@ -16,7 +16,8 @@ export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
 export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'options'] as const;
 export const LINKS_FIELDS = ['kinds', 'adds', 'records', 'run', 'interval', 'focus'] as const;
-export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields', 'standing', 'waitsOn'] as const;
+export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields', 'standing', 'waitsOn', 'page'] as const;
+export const PAGE_FIELDS = ['scripts', 'styles', 'fonts'] as const;
 export const RULE_FIELDS = ['when', 'words', 'counted', 'tone', 'type'] as const;
 export const DETAIL_FIELDS = ['text', 'at', 'standing'] as const;
 export const PILL_FIELDS = ['words', 'tooltip'] as const;
@@ -89,6 +90,15 @@ export interface KindManifest {
   standing: StandingRule[];
   /** Who a link waits on, by the session's role on it, where the strongest rule holding of it is someone else's to act on. */
   waitsOn: Record<string, string>;
+  /** What a page a link of it opens in the Editor (`opens.editor`) may load from beyond its own folder; none where left out. */
+  page: KindPage;
+}
+
+/** The hosts a page may load from, each an https origin or a path under one, such as `https://unpkg.com` or `https://cdn.jsdelivr.net/npm/`: its scripts, its stylesheets and its fonts. */
+export interface KindPage {
+  scripts: string[];
+  styles: string[];
+  fonts: string[];
 }
 
 /** The ink a link takes: a tone, or `again`, the look of the needs-you type whose rule it is. */

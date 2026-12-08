@@ -1,12 +1,12 @@
-/* An artifact's tab: a bar of its own over the page, as a file's tab has its header over the diff, and the page filling the rest. */
-.artifact-doc {
+/* A page's tab: a bar of its own over the page, as a file's tab has its header over the diff, and the page filling the rest. */
+.page-doc {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
 }
 
-.artifact-bar {
+.page-bar {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -15,7 +15,7 @@
 }
 
 /* Why the page may not be the one on claude.ai, in the waiting ink, filling the bar between the switch and its buttons. */
-.artifact-line {
+.page-line {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -25,15 +25,15 @@
   color: var(--waiting);
 }
 
-.artifact-page {
+.page-page {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
 }
 
-/* The page on its own white, as a browser draws a page that sets no background, since an artifact paints its own and many leave the body to the browser. */
-.artifact-frame {
+/* The page on its own white, as a browser draws a page that sets no background, since a page often leaves the body to the browser. */
+.page-frame {
   flex: 1;
   width: 100%;
   border: none;

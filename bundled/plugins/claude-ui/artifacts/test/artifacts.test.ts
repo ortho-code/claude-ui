@@ -1,6 +1,8 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { artifactLinks } from '../artifacts';
 import type { HandedRecord } from '@claude-ui/plugin-kit';
+import { readPlugin } from '@claude-ui/plugin-kit/testing';
 
 type Result = Extract<HandedRecord, { kind: 'tool' }>['result'];
 
@@ -45,5 +47,17 @@ describe('artifactLinks', () => {
 
   it('names a page by its url where its title is blank or missing', () => {
     expect(artifactLinks([call('p1', {}, answered(page('blank', '  ')))]).map((link) => link.label)).toEqual(['https://claude.ai/artifact/blank']);
+  });
+});
+
+describe('the artifact kind', () => {
+  it('lets a page load scripts from the hosts claude.ai lets an artifact load them from, and stylesheets and fonts from Google Fonts', async () => {
+    const plugin = await readPlugin(path.resolve(__dirname, '..'));
+    expect(plugin.problems).toEqual([]);
+    expect(plugin.manifest?.links?.kinds[0]?.page).toEqual({
+      scripts: ['https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net/npm/', 'https://unpkg.com', 'https://cdn.tailwindcss.com', 'https://code.jquery.com'],
+      styles: ['https://fonts.googleapis.com'],
+      fonts: ['https://fonts.gstatic.com'],
+    });
   });
 });

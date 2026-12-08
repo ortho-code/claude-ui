@@ -27,6 +27,7 @@ import {
   type StandingTone,
 } from './contract';
 import type { Field } from '../query/field';
+import { checkKindPage } from './kind-page';
 import { parseQuery } from '../query/parse';
 import { pluginKind } from './kinds';
 import { checkDeclarations, DECLARABLE, type Declarations } from '../options';
@@ -130,9 +131,11 @@ function checkKind(raw: unknown, at: string, taken: ReadonlySet<string>, said: S
   if (typeof words !== 'boolean') said.problems.push(`${at}.words is not true or false.`);
   const roles = field('roles') === undefined ? [] : checkNamedList(field('roles'), `${at}.roles`, said, 'value', (entry, place) => checkRole(entry, place, said));
   const fields = field('fields') === undefined ? [] : checkNamedList(field('fields'), `${at}.fields`, said, 'name', (entry, place) => checkField(entry, place, said));
+  const page = checkKindPage(field('page'), at);
+  said.notes.push(...page.notes);
   for (const other of unknownFields(raw, KIND_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
   if (said.problems.length > before || id === null || one === null || many === null || how === null || menu === null) return null;
-  const kind: KindManifest = { id, icon, one, many, how, menu, has, pill, inTooltip: inTooltip === true, settles, words: words === true, roles, fields, standing: [], waitsOn: {} };
+  const kind: KindManifest = { id, icon, one, many, how, menu, has, pill, inTooltip: inTooltip === true, settles, words: words === true, roles, fields, standing: [], waitsOn: {}, page: page.page };
   const standing = field('standing') === undefined ? [] : checkList(field('standing'), `${at}.standing`, said, (entry, place) => checkRule(entry, place, kind, said));
   const waitsOn = checkWaitsOn(field('waitsOn'), `${at}.waitsOn`, roles, said);
   return said.problems.length > before ? null : { ...kind, standing, waitsOn };

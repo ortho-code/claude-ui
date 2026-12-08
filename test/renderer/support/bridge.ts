@@ -360,13 +360,13 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     },
     watchFolders: sent,
     onFolderChanged: on('onFolderChanged'),
-    // An artifact's frame is there for a page a link of the session the fixture's plugins tell of opens in the Editor, while its source is on disk, at an address that changes with the file's time, as main's (src/main/files/artifact-frames.ts).
-    artifactFrame: (session, url) => {
-      const artifact = editorPageOf(fixture.pluginLinks, session, url);
-      if (!artifact) return answer({ src: null, gone: false, changed: false, published: false });
-      if (!fixture.diskFiles.includes(artifact.source)) return answer({ src: null, gone: true, changed: false, published: true });
-      const name = artifact.source.slice(artifact.source.lastIndexOf('/') + 1);
-      return answer({ src: `claude-ui-artifact://fixture/${encodeURIComponent(name)}?at=${fixture.fileTimes[artifact.source] ?? 1}`, gone: false, changed: fixture.changedSources.includes(artifact.source), published: true });
+    // A page's frame is there for a page a link of the session the fixture's plugins tell of opens in the Editor, while its file is on disk, at an address that changes with the file's time, as main's (src/main/files/page-frames.ts).
+    pageFrame: (session, url) => {
+      const page = editorPageOf(fixture.pluginLinks, session, url);
+      if (!page) return answer({ src: null, gone: false, changed: false, linked: false });
+      if (!fixture.diskFiles.includes(page.source)) return answer({ src: null, gone: true, changed: false, linked: true });
+      const name = page.source.slice(page.source.lastIndexOf('/') + 1);
+      return answer({ src: `claude-ui-page://fixture/${encodeURIComponent(name)}?at=${fixture.fileTimes[page.source] ?? 1}`, gone: false, changed: fixture.changedSources.includes(page.source), linked: true });
     },
     // A path a terminal prints names a file when the fixture has it on disk, read as main reads it: from the folder, or from home for `~/`.
     resolvePaths: (dir, candidates) =>

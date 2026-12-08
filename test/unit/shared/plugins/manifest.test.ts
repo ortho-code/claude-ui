@@ -23,7 +23,7 @@ describe('checkPluginManifest', () => {
         title: 'Pages',
         requires: [],
         links: {
-          kinds: [{ ...KIND, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], standing: [], waitsOn: {} }],
+          kinds: [{ ...KIND, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], standing: [], waitsOn: {}, page: { scripts: [], styles: [], fonts: [] } }],
           adds: [],
           records: [{ tool: 'Artifact', results: true }],
           run: 'links.js',

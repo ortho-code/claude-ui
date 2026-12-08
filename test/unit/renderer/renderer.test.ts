@@ -84,7 +84,7 @@ const ORDER = [
   'src/renderer/panels/types/editor/file/hunks.css',
   'src/renderer/panels/types/editor/file/steps.css',
   'src/renderer/panels/types/editor/file/file-view.css',
-  'src/renderer/panels/types/editor/artifact/doc.css',
+  'src/renderer/panels/types/editor/page/doc.css',
   'src/renderer/panels/types/editor/group.css',
   'src/renderer/panels/types/editor/view.css',
   'src/renderer/panels/types/editor/panel.css',

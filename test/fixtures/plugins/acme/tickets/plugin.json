@@ -59,7 +59,8 @@
         "has": "wrote a page",
         "pill": { "words": "Page", "tooltip": "Show only sessions that wrote a page" },
         "inTooltip": false,
-        "settles": null
+        "settles": null,
+        "page": { "scripts": ["https://scripts.acme.test/lib/"], "styles": ["https://styles.acme.test"], "fonts": ["https://fonts.acme.test"] }
       }
     ]
   }

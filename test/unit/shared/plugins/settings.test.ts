@@ -7,7 +7,7 @@ describe('pluginsProblem', () => {
   });
 
   it('names every mistake: not an object, an entry not an object, a field it does not change, enabled not true or false, and options not an object', () => {
-    expect(pluginsProblem(['artifacts'])).toBe('It has to be an object of plugin names, each an object of what it changes, such as { "claude-ui/artifacts": { "enabled": false } }.');
+    expect(pluginsProblem(['artifacts'])).toBe('It has to be an object of plugin names, each an object of what it changes, such as { "<vendor>/<name>": { "enabled": false } }.');
     expect(pluginsProblem({ 'claude-ui/artifacts': false, 'acme/todo': { enabled: 'no', colour: 'red', options: [] } })).toBe(
       'claude-ui/artifacts is not an object. acme/todo.colour is not something a plugin\'s entry changes; it changes "enabled" and "options". acme/todo.enabled is not true or false. acme/todo.options is not an object of option names.',
     );

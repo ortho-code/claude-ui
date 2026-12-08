@@ -27,7 +27,7 @@ import { getHeldLinks, getOpenSessions, onHeldLinks, purgeSession, registerMetaI
 import { migrateToSessionKeys } from './sessions/meta-store';
 import { registerGroupsIpc } from './sessions/groups';
 import { registerDiffIpc } from './diff/ipc';
-import { declareArtifactScheme, registerArtifactFrames } from './files/artifact-frames';
+import { declarePageScheme, registerPageFrames } from './files/page-frames';
 import { registerFilesIpc } from './files/resolve';
 import { registerFolderIpc } from './files/folder-watch';
 import { registerMarksIpc } from './status/marks';
@@ -147,10 +147,10 @@ registerPanelsIpc();
 registerDiffIpc();
 registerFilesIpc();
 registerFolderIpc();
-declareArtifactScheme();
+declarePageScheme();
 
 void app.whenReady().then(async () => {
-  registerArtifactFrames();
+  registerPageFrames();
   installAppMenu();
   // Feeds the macOS About item, which the app menu above provides for free.
   app.setAboutPanelOptions({ applicationName: 'Claude UI', applicationVersion: app.getVersion() });
