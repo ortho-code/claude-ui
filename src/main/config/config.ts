@@ -155,10 +155,7 @@ export function onConfigChange(listener: ConfigChangeListener): void {
 }
 
 /**
- * Create the folder, answer reads, and push a fresh report whenever anything in it changes.
- *
- * Directories are watched one by one rather than the folder recursively (recursive watch is unreliable on Linux/WSL, as watcher.ts found): the folder itself, `layouts/` for the file, `scripts/` so a script appearing or gaining its executable bit (an attribute change, MEASURED to reach a directory watch) clears its panel's error without a restart, `panel-types/` with each type's own folder, for its manifest and the script it runs, `plugins/` with each vendor's folder and each plugin's own folder in it, and `views/` for the views of yours, which the settings' read takes in — the report that follows is what tells every panel to check again.
- * Any event on the folder itself re-opens the ones below it, and any event on `panel-types/`, `plugins/` or a vendor's folder re-opens the folders in it, because a directory that was deleted and recreated leaves its old watcher pointing at nothing and a folder added there has none yet.
+ * Create the folder, answer reads, and push a fresh report whenever anything in it changes (`watchConfigFolder`).
  * Events are gathered over the debounce with the paths they name, and when every one was the app's own write to one of its files, as it left it, nothing is pushed (`ownWrites`): the window already has what the app wrote, and a push would have every panel check again for nothing.
  * Answers a way to stop watching, for the tests.
  */
@@ -168,7 +165,6 @@ export function registerConfig(getWindow: () => BrowserWindow | null): () => voi
   ipcMain.handle('config:getLayout', () => readAndNoteLayout());
   ipcMain.handle('config:checkPath', (_event, value: string, base: PathBase, must: PathKind) => checkPath(value, base, must));
 
-  const watchers = new Map<string, FSWatcher>();
   let timer: NodeJS.Timeout | null = null;
   // What the events since the last push named; null once one named nothing, which could have been anything.
   let changed: Set<string> | null = new Set();
@@ -189,6 +185,22 @@ export function registerConfig(getWindow: () => BrowserWindow | null): () => voi
       })();
     }, 300);
   };
+  const stopWatching = watchConfigFolder(notify);
+  return () => {
+    if (timer) clearTimeout(timer);
+    stopWatching();
+  };
+}
+
+/**
+ * Watch the config folder, telling `notify` of each event with the path it names, or null for one that names none.
+ *
+ * Directories are watched one by one rather than the folder recursively (recursive watch is unreliable on Linux/WSL, as watcher.ts found): the folder itself, `layouts/` for the file, `scripts/` so a script appearing or gaining its executable bit (an attribute change, MEASURED to reach a directory watch) clears its panel's error without a restart, `panel-types/` with each type's own folder, for its manifest and the script it runs, `plugins/` with each vendor's folder and each plugin's own folder in it, and `views/` for the views of yours, which the settings' read takes in — the report that follows is what tells every panel to check again.
+ * Any event on the folder itself re-opens the ones below it, and any event on `panel-types/`, `plugins/` or a vendor's folder re-opens the folders in it, because a directory that was deleted and recreated leaves its old watcher pointing at nothing and a folder added there has none yet.
+ * Answers a way to stop watching.
+ */
+function watchConfigFolder(notify: (file: string | null) => void): () => void {
+  const watchers = new Map<string, FSWatcher>();
   const unwatch = (dir: string): void => {
     watchers.get(dir)?.close();
     watchers.delete(dir);
@@ -246,7 +258,6 @@ export function registerConfig(getWindow: () => BrowserWindow | null): () => voi
   });
   watchBelow();
   return () => {
-    if (timer) clearTimeout(timer);
     for (const dir of [...watchers.keys()]) unwatch(dir);
   };
 }
