@@ -1,4 +1,5 @@
 import { ID_PATTERN, LAYOUT_VERSION, parseSize, type Layout, type LayoutNode, type LayoutReport, type NodeSize, type PanelEntry } from '../../shared/panels';
+import type { PluginLeftOut } from '../../shared/plugins/settings';
 import { ICON_NAMES, isIconName, type IconName } from '../../shared/helpers/icons';
 import type { PanelTypeDecl } from './contract';
 
@@ -150,7 +151,7 @@ const ENTRY_FIELDS = new Set(['id', 'type', 'title', 'hidden', 'icon', 'view', '
  * The entry's `options` are its type's: checked here only for being an object, and by the type itself for everything inside, once it is mounted.
  * `seen` holds every id met so far in the file, nodes included, for the uniqueness rule; `fallbackKey` is what the slot is keyed by when its id is not usable.
  */
-export function validateEntry(raw: unknown, index: number, types: Record<string, PanelTypeDecl>, seen: Set<string>, fallbackKey = `#${index}`): PanelSlot {
+export function validateEntry(raw: unknown, index: number, types: Record<string, PanelTypeDecl>, seen: Set<string>, fallbackKey = `#${index}`, pluginsOut: readonly PluginLeftOut[] = []): PanelSlot {
   const problems: string[] = [];
   const notes: string[] = [];
   if (!isObject(raw)) {
@@ -166,7 +167,10 @@ export function validateEntry(raw: unknown, index: number, types: Record<string,
   if (raw.type === undefined) problems.push('type is missing.');
   else if (typeof raw.type !== 'string') problems.push('type is not a string.');
   else if (!Object.hasOwn(types, raw.type)) {
-    problems.push(`type "${raw.type}" is not a type this build knows (it knows: ${Object.keys(types).join(', ')}).`);
+    const named = raw.type;
+    // A plugin's type is named after its plugin, so one of a plugin not in force says why rather than reading as a type nobody has.
+    const plugin = pluginsOut.find((left) => named.startsWith(`${left.name}/`));
+    problems.push(plugin ? `type "${named}" is a type of ${plugin.name}, which is not in force: ${plugin.why}.` : `type "${named}" is not a type this build knows (it knows: ${Object.keys(types).join(', ')}).`);
   } else type = types[raw.type]!;
 
   if (raw.title !== undefined && typeof raw.title !== 'string') problems.push('title is not a string.');
@@ -282,7 +286,10 @@ class Resolver {
   /** Singleton type → the key of the slot that placed it. */
   readonly placed = new Map<string, string>();
 
-  constructor(private readonly types: Record<string, PanelTypeDecl>) {}
+  constructor(
+    private readonly types: Record<string, PanelTypeDecl>,
+    private readonly pluginsOut: readonly PluginLeftOut[],
+  ) {}
 
   /** `key` is the node's position, used when its id is not; `title` is what to call it when it has no id to go by. */
   node(raw: unknown, key: string, title: string): ResolvedNode {
@@ -340,7 +347,7 @@ class Resolver {
   }
 
   private group(common: NodeCommon, title: string, entries: unknown[], active: string | null, collapsible: boolean, folded: boolean): ResolvedGroup {
-    const slots = entries.map((raw, index) => validateEntry(raw, index, this.types, this.seen, `${common.id}/${index}`));
+    const slots = entries.map((raw, index) => validateEntry(raw, index, this.types, this.seen, `${common.id}/${index}`, this.pluginsOut));
     for (const slot of slots) {
       const type = slot.type ? this.types[slot.type] : null;
       if (!(type?.singleton || type?.addedBeside) || slot.problems.length > 0) continue;
@@ -493,7 +500,7 @@ function addSingleton(root: ResolvedNode, type: PanelTypeDecl): ResolvedNode {
  * `problems`, when given, is a file that could not be read as a layout at all: `json` is then the default layout, and one degraded group saying why sits beside it where a right-hand side would, so the window stays usable while the file is fixed.
  */
 function resolveRoot(json: unknown, types: Record<string, PanelTypeDecl>, report: LayoutReport, notes: string[], problems: string[] = []): LayoutView {
-  const resolver = new Resolver(types);
+  const resolver = new Resolver(types, report.plugins.out);
   let root = resolver.node(json, '#root', 'root');
   root.notes.push(...notes);
   for (const type of Object.values(types)) {

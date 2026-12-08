@@ -469,6 +469,12 @@ describe('one entry', () => {
     expect(entry(raw).problems).toContain(problem);
   });
 
+  it('says why a type of a plugin not in force is not there, and names any other unknown type as one nobody has', () => {
+    const out = [{ name: 'acme/todo', why: 'it is switched off in the settings' }];
+    expect(validateEntry({ id: 'a', type: 'acme/todo/todo' }, 0, TYPES, new Set(), '#0', out).problems).toEqual(['type "acme/todo/todo" is a type of acme/todo, which is not in force: it is switched off in the settings.']);
+    expect(validateEntry({ id: 'a', type: 'acme/todos/todo' }, 0, TYPES, new Set(), '#0', out).problems).toEqual(['type "acme/todos/todo" is not a type this build knows (it knows: sessions, claude, command).']);
+  });
+
   it('refuses the name of something every object has, rather than taking it for a type', () => {
     for (const type of ['toString', 'constructor', '__proto__']) {
       expect(entry({ id: 'a', type }).problems).toEqual([`type "${type}" is not a type this build knows (it knows: sessions, claude, command).`]);

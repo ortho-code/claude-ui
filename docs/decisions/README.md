@@ -340,3 +340,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0332](0332-a-plugin-says-what-is-known-of-its-links-and-declares-the-fields-that-read-it.md) | 2026-12-06 | A plugin says what is known of its links, and declares the fields that read it | [Links](../architecture/sessions.md#links) |
 | [0333](0333-a-plugins-manifest-names-every-file-the-app-reads-of-it.md) | 2026-12-08 | A plugin's manifest names every file the app reads of it | [Plugins of your own](../plugins.md#a-plugins-folder) |
 | [0334](0334-every-script-a-plugin-runs-is-javascript-on-the-apps-own-node.md) | 2026-12-08 | Every script a plugin runs is JavaScript on the app's own Node | [Links](../architecture/sessions.md#links) |
+| [0335](0335-a-plugin-carries-panel-types.md) | 2026-12-08 | A plugin carries panel types | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |

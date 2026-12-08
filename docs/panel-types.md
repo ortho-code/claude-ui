@@ -1,6 +1,7 @@
 # Panel types of your own
 
 A folder under `panel-types/` in the config folder is a panel type, named after the folder, which the layout file then uses like any built-in type.
+A plugin carries panel types the same way, each a folder its `plugin.json` lists in `panels`, named after the plugin and the folder, such as `acme/todo/todo` ([Plugins of your own](plugins.md)); where such a type differs, this document says so.
 A type is shared by copying its folder, and a type you were sent runs as you, the way a script in `scripts/` does, so read it before you drop it in.
 Everything a panel does beyond running its script — opening a link, starting a Claude session — is something you press.
 
@@ -19,6 +20,7 @@ panel-types/commits/
 
 The folder's name is the type's name: lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
 A folder named like a built-in type (`sessions`, `claude`, `editor`, `command`, `terminal`, `explorer`, `session-view`) is not read, and a note under the window says so.
+A type a plugin carries is named after its plugin and the last folder of the path its `panels` lists, such as `acme/todo/todo`, so it never meets a built-in's name; it is shared with its plugin, not by copying its folder alone.
 
 ## The manifest
 
@@ -32,7 +34,7 @@ One JSON object, which may carry comments (`//` and `/* */`) and trailing commas
 | `kind` | Required: what kind of panel the type is. |
 | `title` | What a panel of the type is called when its layout entry gives no `title`, never empty; the entry's id without either. |
 | `icon` | Its icon on a strip of icons, by name from the app's set (see [the layout file](guide/layout.md#the-layout-file)); `list` without one, and in place of one this version does not have, which is noted. |
-| `run` | Required: the script, a path relative to the type's folder and inside it, and executable. |
+| `run` | Required: the script, a path relative to the type's folder and inside it, and executable; in a plugin, a `.js` or `.mjs` file, which need not be executable. |
 | `interval` | How often a panel of the type runs again on its own, as `30s`, `5m` or `1h`, from `10s` to `24h`; without one it runs only at the other moments [What the app does with it](#what-the-app-does-with-it) lists. |
 | `options` | Settings of the type's own, which a layout entry gives under `options` and the script gets as variables. |
 
@@ -88,7 +90,8 @@ A `list` is written as one, here for the `actions` declared above:
 
 ## What the script is given
 
-It runs through your login shell, the same one your sessions run in, so `PATH` is the same; in the folder `cwd` says; with stdin closed; with `NO_COLOR=1` and `TERM=dumb` set; and with these variables:
+It runs through your login shell, the same one your sessions run in, so `PATH` is the same; in the folder `cwd` says; with stdin closed; with `NO_COLOR=1` and `TERM=dumb` set; and with these variables.
+A type a plugin carries runs on the app's own Node instead, with the app's environment rather than your login shell's and `ELECTRON_RUN_AS_NODE=1` added, which an Electron program it starts inherits, and only while its plugin is in force; the rest holds as for any type.
 
 ### Variables
 
@@ -102,6 +105,7 @@ It runs through your login shell, the same one your sessions run in, so `PATH` i
 | `CLAUDE_UI_VIEW` | the view on show, by id, among the list's `views` (below): the one picked in the panel's header or as its layout entry's `view`, else the first; before the panel has printed a list since it was last mounted, the pick as it stands, empty without one; and empty for a list offering no views |
 | `CLAUDE_UI_CONTROL` | a file of the run's own, to say when it runs next (below); unset in the rare run whose file could not be made, which the log names |
 | `CLAUDE_UI_SESSIONS` | a file of the run's own holding the sessions the app has (below), removed when the run ends; unset in the rare run whose file could not be made, which the log names |
+| `CLAUDE_UI_PLUGIN_DATA` | for a type a plugin carries, the plugin's own data folder, the one its links script gets ([Plugins of your own](plugins.md#variables)); unset for any other |
 
 `CLAUDE_UI` itself is not set, so a `claude -p` the script runs is not taken for one of the app's sessions.
 

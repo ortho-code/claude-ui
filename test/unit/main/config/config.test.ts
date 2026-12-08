@@ -168,6 +168,13 @@ describe('checkPath', () => {
     chmodSync(path.join(scriptsDir, 'later.sh'), 0o755);
     expect((await checkPath('scripts/later.sh', 'config', 'executable')).problem).toBeNull();
   });
+
+  it('takes a file that may not run where only a file is asked, as a plugin’s script is, and still names a folder or nothing there', async () => {
+    writeFileSync(path.join(scriptsDir, 'read.mjs'), '', { mode: 0o644 });
+    expect((await checkPath('scripts/read.mjs', 'config', 'file')).problem).toBeNull();
+    expect((await checkPath('scripts', 'config', 'file')).problem).toBe('scripts is not a file');
+    expect((await checkPath('scripts/gone.mjs', 'config', 'file')).problem).toBe('scripts/gone.mjs not found');
+  });
 });
 
 describe('noteLayout', () => {

@@ -145,8 +145,9 @@ describe('what reaches the shell', () => {
       if (match) named.push(match[1]);
     }
     expect(start).toBeGreaterThanOrEqual(0);
-    // The context, the run's own control file beside it, and a list panel's view and sessions file.
-    const run = [...Object.keys(contextEnv({ projectRoot: '/repo', cwd: '/repo', sessionId: 's' })), PANEL_CONTROL_VARIABLE, PANEL_VIEW_VARIABLE, PANEL_SESSIONS_VARIABLE];
+    // The context, the run's own control file beside it, a list panel's view and sessions file, and what a type a plugin carries gets beyond them.
+    const carried = Object.keys(panelSpawn({ plugin: 'acme/board', script: '/p/list.mjs' }, 'apart', '/d').env).filter((name) => name.startsWith('CLAUDE_UI_'));
+    const run = [...Object.keys(contextEnv({ projectRoot: '/repo', cwd: '/repo', sessionId: 's' })), PANEL_CONTROL_VARIABLE, PANEL_VIEW_VARIABLE, PANEL_SESSIONS_VARIABLE, ...carried];
     expect(named.filter((name) => name !== 'CLAUDE_UI_OPTION_<NAME>').sort()).toEqual(run.sort());
     expect(named).toContain('CLAUDE_UI_OPTION_<NAME>');
   });

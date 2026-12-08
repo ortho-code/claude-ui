@@ -180,8 +180,8 @@ export interface PanelState {
 /** What a relative path option resolves against: the config folder, or a directory the panel names. */
 export type PathBase = 'config' | { dir: string };
 
-/** What a path option must point at. */
-export type PathKind = NonNullable<OptionDecl['must']>;
+/** What a path must point at: an option's `must`, or a file whether or not it may run, as a plugin's script that the app's own Node reads. */
+export type PathKind = NonNullable<OptionDecl['must']> | 'file';
 
 /**
  * How one path option checked out.

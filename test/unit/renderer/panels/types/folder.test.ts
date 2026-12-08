@@ -20,10 +20,24 @@ describe('checkManifest', () => {
     expect(checkManifest(report(SOUND))).toEqual({
       name: 'reviews',
       dir: '/cfg/panel-types/reviews',
+      folder: 'panel-types/reviews',
+      plugin: null,
       manifest: { kind: 'list', title: 'Reviews', icon: 'check', run: 'queue', interval: '5m', options: [{ name: 'for', kind: 'text' }] },
       problems: [],
       notes: [],
     });
+  });
+
+  it('reads a type a plugin carries by its folder in the plugin, and names a script of it that is not JavaScript', () => {
+    const carried = { ...report({ ...SOUND, run: 'list.mjs' }), name: 'acme/board/board', plugin: 'acme/board', folder: 'plugins/acme/board/ui/board' };
+    expect(checkManifest(carried)).toMatchObject({ name: 'acme/board/board', folder: 'plugins/acme/board/ui/board', plugin: 'acme/board', problems: [] });
+    expect(checkManifest({ ...carried, json: SOUND }).problems).toEqual(['plugins/acme/board/ui/board/panel.json: run queue is not a .js or .mjs file, which every script acme/board runs is, on the app’s own Node.']);
+    expect(checkManifest({ ...carried, status: 'missing', json: null }).problems).toEqual(['plugins/acme/board/ui/board has no panel.json.']);
+  });
+
+  it('places the types the plugins in force carry by their full names, beside the folders of panel-types/', () => {
+    const carried = { ...report({ ...SOUND, run: 'list.mjs' }), name: 'acme/board/board', plugin: 'acme/board', folder: 'plugins/acme/board' };
+    expect(Object.keys(folderTypes([report(SOUND)], {}, [carried]).types)).toEqual(['reviews', 'acme/board/board']);
   });
 
   it('needs only a version, a kind and a script', () => {

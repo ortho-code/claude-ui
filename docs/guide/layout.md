@@ -84,7 +84,7 @@ A panel that cannot run wears `alert` whatever it names, so a broken one stands 
 - `session-view` shows a view of your sessions as the session list's own rows, named by its id in `show`; `"show": "now"` is Now, see [Now](sessions.md#now), and a view of your own is shown by its id the same way.
   Place as many as you like: `{ "id": "now", "type": "session-view", "options": { "show": "now" } }`.
   An id no view has is said in the panel.
-- A folder under `panel-types/` in the config folder is a type of your own, named after the folder; see [Panel types of your own](#panel-types-of-your-own) below.
+- A folder under `panel-types/` in the config folder is a type of your own, named after the folder, and a type a plugin carries is named after the plugin and its folder, such as `acme/todo/todo`; see [Panel types of your own](#panel-types-of-your-own) below.
 
 This one puts a shell in a drawer under the terminal area and two commands behind icons on the right, and lets the sidebar, the drawer and the right side fold:
 
@@ -306,5 +306,8 @@ A row that started a session then shows that session's status and leads back to 
 A row that names a session shows its note mark too while it has a note, as the session list does, so a note on why it waits is a hover away.
 
 [Panel types of your own](../panel-types.md) is the whole of it: what goes in the folder, what the script is given and prints, what the app does with it, and an example type to copy.
+
+A plugin can carry panel types too, beside the kinds of link it adds: each folder its `plugin.json` lists in `panels` ([Plugins of your own](../plugins.md)), which the layout names after the plugin and the folder, such as `{ "id": "todo", "type": "acme/todo/todo" }`.
+Its script is JavaScript and runs on the app's own Node; while the plugin is switched off, a panel of its type says so where it would be.
 
 A type you were sent runs as you, the way a script in `scripts/` does, so read it before you drop it in; everything a panel does beyond running its script, such as opening a link or starting a session, is something you press.

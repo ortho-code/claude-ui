@@ -1,4 +1,4 @@
-import { PANEL_OUTPUT_CAP, PANEL_TIMEOUT_MS, typeFolder, type PanelContext, type PanelRunEvent } from '../../../shared/panels';
+import { PANEL_OUTPUT_CAP, PANEL_TIMEOUT_MS, type PanelContext, type PanelRunEvent } from '../../../shared/panels';
 import { stripAnsi } from '../../ui/ansi';
 import { element } from '../../ui/dom';
 import { clockInLanguage, onLanguageChange } from '../../ui/locale';
@@ -131,9 +131,9 @@ class ListPanel extends RunPanel<ListReady> {
     if (!manifest) return { problems: this.folder.problems, ready: null };
     const [prepared, script] = await Promise.all([
       prepare(optionsOf(this.slot.entry), this.type, this.host.where()),
-      window.claudeUi.checkPath(manifest.run, { dir: this.folder.dir }, 'executable'),
+      window.claudeUi.checkPath(manifest.run, { dir: this.folder.dir }, this.folder.plugin === null ? 'executable' : 'file'),
     ]);
-    const problems = [...prepared.problems, ...(script.problem ? [`${typeFolder(this.folder.name)}: run ${script.problem}.`] : [])];
+    const problems = [...prepared.problems, ...(script.problem ? [`${this.folder.folder}: run ${script.problem}.`] : [])];
     this.host.setFolder(problems.length === 0 ? (prepared.folder ?? null) : null);
     return { problems, ready: problems.length === 0 && prepared.run ? { context: prepared.run, script: script.path } : null, retry: prepared.retry, watched: prepared.watched };
   }
@@ -164,7 +164,8 @@ class ListPanel extends RunPanel<ListReady> {
     this.stderr = '';
     this.show();
     // Apart: stdout alone is the document, and stderr is kept for the reason a failure gives.
-    return { stderr: 'apart', source: { script }, context, options: this.optionValues(), view: this.viewToRun(), sessions: this.host.sessionsSnapshot() };
+    const source = this.folder.plugin === null ? { script } : { plugin: this.folder.plugin, script };
+    return { stderr: 'apart', source, context, options: this.optionValues(), view: this.viewToRun(), sessions: this.host.sessionsSnapshot() };
   }
 
   progress(event: RunProgress): void {

@@ -32,7 +32,7 @@ export function pathProblem(value: string, must: PathKind, found: Found): string
   if (found === 'missing') return `${value} not found`;
   if (must === 'directory') return found === 'directory' ? null : `${value} is not a folder`;
   if (found !== 'file' && found !== 'executable') return `${value} is not a file`;
-  return found === 'executable' ? null : `${value} is not executable`;
+  return found === 'executable' || must === 'file' ? null : `${value} is not executable`;
 }
 
 /** Whether a path value names one place whatever is selected: absolute, or under the home directory. */

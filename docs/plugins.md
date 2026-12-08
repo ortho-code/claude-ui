@@ -1,7 +1,7 @@
 # Plugins of your own
 
 A folder under `plugins/<vendor>/` in the config folder is a plugin, named by its vendor's folder and its own, such as `acme/todo`.
-What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; and types of reasons a session needs you for, by its links of those kinds.
+What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; and panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)).
 A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
 A plugin is shared by copying its folder, and a plugin you were sent runs as you, the way a panel type's script does, so read it before you drop it in.
 
@@ -141,7 +141,7 @@ A transcript line is read for a filter only when its raw text could match, so a 
 
 ## What the script is given
 
-Every script a plugin runs, its links' and its panels', is a `.js` or `.mjs` file, which runs on the app's own Node, so no Node need be installed and every machine runs one version; a links `run` naming any other is a mistake in `plugin.json`, and a panel's is refused when it would run.
+Every script a plugin runs, its links' and its panels', is a `.js` or `.mjs` file, which runs on the app's own Node, so no Node need be installed and every machine runs one version; a links `run` naming any other is a mistake in `plugin.json`, and a panel's a mistake in its `panel.json`.
 It gets the app's environment, not your login shell's, so what a shell's startup files or a folder's tools set, such as a token, the script reads or asks for itself; one in another language, or on a Node of your own, is started from such a file with `child_process`.
 The links script runs in the plugin's data folder (below), with an empty stdin, `NO_COLOR=1` and `TERM=dumb` set, and these variables:
 

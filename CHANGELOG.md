@@ -40,6 +40,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The sessions file a panel's script is given holds each session's `links` of the plugins' kinds, with what their plugin last told of them.
 - A kind in a plugin's `plugin.json` can declare `page`: the hosts a page its links open in the Editor may load scripts, stylesheets and fonts from.
   Without it, such a page loads from its own folder alone.
+- A plugin can carry panel types, each a folder its `plugin.json` lists in `panels`, which the layout places as `<vendor>/<plugin>/<folder>`, such as `acme/todo/todo`.
+  A panel of a plugin switched off says so where it would be.
 
 ### Changed
 

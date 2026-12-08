@@ -598,6 +598,10 @@ A test reads the document's tables and its lists of kinds and tones against the 
 A folder named like a built-in type, or with a name that cannot be a type's, is not read, and a note under the whole layout says so, since no single entry is where it went wrong.
 Main reads the manifests in the same pass as the layout file and hands them over raw, as it does the layout, so the renderer resolves the layout knowing every type at once and never shows an entry as a type nobody has for the moment between two reads.
 
+**A plugin carries types too** ([decided 2026-12-08](../decisions/0335-a-plugin-carries-panel-types.md)): each folder its `plugin.json` lists in `panels` is a type, named `<vendor>/<plugin>/<folder>` so no two plugins' types meet, read afresh with every layout read from the plugins in force (`pluginTypes`, `src/main/plugins/panels.ts`) and checked by the same `checkManifest`, its mistakes named at its folder in the plugin.
+Its script is JavaScript, run on the app's own Node with the plugin's data folder ([decided 2026-12-08](../decisions/0334-every-script-a-plugin-runs-is-javascript-on-the-apps-own-node.md)), so it needs no executable bit; main lets it start only while its plugin is in force and the script lies inside a folder it lists (`pluginPanelRun`).
+An entry naming a type of a plugin not in force says why, the plugin's name being the start of the type's (`validateEntry`).
+
 **The kind decides the rest.**
 A manifest names what kind of panel it is, and the kind brings its own options and behaviour; `list` is the one kind so far.
 So `cwd`, `interval` and `watch` are the list kind's own, not something every panel takes: a shell has nothing to re-run, so the `terminal` type takes `cwd` and a `scope` of its own, while the `command` type takes all three, as the same declarations.
@@ -613,7 +617,7 @@ That is the decision the whole shape rests on ([decided 2026-09-29](../decisions
 It is also why nothing a script prints is ever markup: every row is built as text.
 
 **Stdout alone is the list.**
-A list run asks the runner to keep stderr apart: the script's stdout and stderr go to two pipes of their own, and the login shell's own output is discarded, so nothing an rc file prints can land in front of the document (measured against the real shell).
+A list run asks the runner to keep stderr apart: the script's stdout and stderr go to two pipes of their own, and the login shell's own output is discarded, so nothing an rc file prints can land in front of the document (measured against the real shell); a plugin's type has no shell in front of it, its script's stdout and stderr being the app's Node's own.
 The `command` type still merges the two, in arrival order, since it shows what was printed.
 Stderr's end is kept as the reason a failure gives: mise, for one, writes the task line there on every run.
 

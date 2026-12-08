@@ -35,7 +35,7 @@ async function lookAt(resolved: string, must: PathKind): Promise<Found> {
   }
   if (stat.isDirectory()) return 'directory';
   if (!stat.isFile()) return 'other';
-  if (must === 'directory') return 'file';
+  if (must !== 'executable') return 'file';
   try {
     await fs.access(resolved, constants.X_OK);
     return 'executable';

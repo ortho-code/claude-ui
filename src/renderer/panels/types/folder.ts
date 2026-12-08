@@ -1,4 +1,5 @@
-import { typeFolder, type TypeReport } from '../../../shared/panels';
+import { typeFolder, type PluginTypeReport, type TypeReport } from '../../../shared/panels';
+import { isNodeScript } from '../../../shared/plugins/manifest';
 import { ICON_NAMES, isIconName, type IconName } from '../../../shared/helpers/icons';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
 import { CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION } from '../options';
@@ -10,7 +11,7 @@ import type { PanelType } from '../contract';
 import { mountList } from './list';
 
 /**
- * Panel types of a person's own, from the config folder's `panel-types/`: a folder each, holding a `panel.json` manifest and the script it runs.
+ * Panel types of a person's own, from the config folder's `panel-types/` and from the folders the plugins in force list in `panels`: a folder each, holding a `panel.json` manifest and the script it runs.
  *
  * THE FOLDER'S NAME IS THE TYPE'S NAME, so the two cannot disagree, and a type is shared by copying its folder.
  * THE KIND DECIDES THE REST: a manifest says what kind of panel it is, and the kind brings its own options and behaviour.
@@ -51,6 +52,10 @@ export interface Manifest {
 export interface FolderType {
   name: string;
   dir: string;
+  /** Where the folder is, as its mistakes name it: `panel-types/<name>`, or a plugin's `plugins/<vendor>/<plugin>/<path>`. */
+  folder: string;
+  /** The plugin carrying it, `<vendor>/<plugin>`, whose rules its script runs by: JavaScript on the app's own Node; null for one in `panel-types/`. */
+  plugin: string | null;
   manifest: Manifest | null;
   /** What stops the type's panels running, one sentence each, each naming the file. */
   problems: string[];
@@ -76,10 +81,12 @@ function checkOptionList(raw: unknown, kind: Kind | null): { declared: OptionDec
  * One type folder's manifest, checked.
  * Pure, and tested per rule.
  */
-export function checkManifest(report: TypeReport): FolderType {
-  const at = `${typeFolder(report.name)}/panel.json`;
-  const folder = { name: report.name, dir: report.dir, manifest: null, notes: [] };
-  if (report.status === 'missing') return { ...folder, problems: [`${typeFolder(report.name)} has no panel.json.`] };
+export function checkManifest(report: TypeReport | PluginTypeReport): FolderType {
+  const where = 'plugin' in report ? report.folder : typeFolder(report.name);
+  const plugin = 'plugin' in report ? report.plugin : null;
+  const at = `${where}/panel.json`;
+  const folder = { name: report.name, dir: report.dir, folder: where, plugin, manifest: null, notes: [] };
+  if (report.status === 'missing') return { ...folder, problems: [`${where} has no panel.json.`] };
   if (report.status === 'unparsable') return { ...folder, problems: [`${at} does not parse: ${report.error ?? 'it could not be read'}.`] };
   const json = report.json;
   if (!isObject(json)) return { ...folder, problems: [`${at} is not a JSON object.`] };
@@ -118,6 +125,7 @@ export function checkManifest(report: TypeReport): FolderType {
   else if (rawRun.trim() === '') problems.push('run is empty.');
   // Inside the folder, so a type is whole when its folder is copied and nobody's script is reached through somebody else's type.
   else if (isFixedPath(rawRun) || escapes(rawRun)) problems.push(`run ${rawRun} is not inside the type’s folder; give a path relative to it.`);
+  else if (plugin !== null && !isNodeScript(rawRun)) problems.push(`run ${rawRun} is not a .js or .mjs file, which every script ${plugin} runs is, on the app’s own Node.`);
   else run = rawRun;
 
   const interval = field('interval') ?? null;
@@ -162,10 +170,10 @@ function folderType(folder: FolderType, revision: string): PanelType {
 }
 
 /**
- * Every type there is for one read of the config folder: the built-ins, and each type folder as a type of the same name.
- * A folder that cannot be a type at all is not read, and said so in `notes`, which go under the whole layout since no single entry is where it went wrong.
+ * Every type there is for one read of the config folder: the built-ins, each type folder as a type of the same name, and each type a plugin in force lists, by its full name.
+ * A folder that cannot be a type at all is not read, and said so in `notes`, which go under the whole layout since no single entry is where it went wrong; a plugin's type's folder name was checked with its plugin's manifest, and its full name, holding slashes, meets no built-in's.
  */
-export function folderTypes(reports: TypeReport[], builtins: Record<string, PanelType>): { types: Record<string, PanelType>; notes: string[] } {
+export function folderTypes(reports: TypeReport[], builtins: Record<string, PanelType>, pluginReports: readonly PluginTypeReport[] = []): { types: Record<string, PanelType>; notes: string[] } {
   const types: Record<string, PanelType> = { ...builtins };
   const notes: string[] = [];
   for (const report of reports) {
@@ -175,5 +183,6 @@ export function folderTypes(reports: TypeReport[], builtins: Record<string, Pane
       notes.push(`${typeFolder(report.name)} is not read: ${report.name} is a type the app has built in.`);
     } else types[report.name] = folderType(checkManifest(report), revisionOf(report));
   }
+  for (const report of pluginReports) types[report.name] = folderType(checkManifest(report), revisionOf(report));
   return { types, notes };
 }

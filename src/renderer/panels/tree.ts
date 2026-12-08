@@ -200,7 +200,7 @@ export function treeSessionsChanged(): void {
 }
 
 function apply(next: LayoutReport): void {
-  const found = folderTypes(next.types, BUILTIN_TYPES);
+  const found = folderTypes(next.types, BUILTIN_TYPES, next.plugins.types);
   const view = resolveLayout(next, found.types, found.notes);
   // A file that does not parse keeps the last good layout up: the message names the file and the parser's position, and stays until a read succeeds, because the condition does not clear on its own.
   if (view.kind === 'unparsable') {
