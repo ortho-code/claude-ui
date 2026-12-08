@@ -6,27 +6,29 @@ import { openSettings } from '../support/settings';
 
 // What Settings shows but cannot change yet (decided 2026-11-08): the needs-you categories and types in force under Needs you, and the strength order in force under Appearance, each drawn in its look.
 const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
+/** The tickets plugin in force, so its kind's types are the window's. */
+
 const fill = (dot: Locator): Promise<string> => dot.evaluate((element) => getComputedStyle(element).backgroundColor);
 
-test('Needs you lists every category in Now’s order with its types, saying which are off, which PRs they fire for, and what needsYou changed', async ({ app, page }) => {
-  await app.boot({ settings: settingsFileWith('settings.json', { needsYou: { 'pr.merged': { enabled: false }, 'pr.approved': { roles: ['own', 'reviewing'] } } }) });
+test('Needs you lists every category in Now’s order with its types, saying which are off, which links they fire for, and what needsYou changed', async ({ app, page }) => {
+  await app.boot({ settings: settingsFileWith('settings.json', { needsYou: { 'ticket.done': { enabled: false }, 'ticket.review': { roles: ['watcher'] } } }) });
   const list = (await openSettings(page, 'Needs you')).locator('#settings-needs-you-list');
   await expect(list.locator('.settings-category-row .settings-row-id')).toHaveText(['your-turn', 'back-to-work', 'ready-to-merge', 'look-again', 'reminders', 'finish-up']);
 
-  const merged = list.locator('.settings-type-row', { hasText: 'pr.merged' });
+  const merged = list.locator('.settings-type-row', { hasText: 'ticket.done' });
   await expect(merged.locator('.settings-tag')).toHaveText(['off', 'changed: enabled']);
-  const approved = list.locator('.settings-type-row', { hasText: 'pr.approved' });
-  await expect(approved.locator('.settings-tag')).toHaveText(['for a PR you wrote, a PR you review or are asked to', 'changed: roles']);
-  const closed = list.locator('.settings-type-row', { hasText: 'pr.closed' });
+  const approved = list.locator('.settings-type-row', { hasText: 'ticket.review' });
+  await expect(approved.locator('.settings-tag')).toHaveText(['for a ticket you watch', 'changed: roles']);
+  const closed = list.locator('.settings-type-row', { hasText: 'ticket.dropped' });
   await expect(closed.locator('.settings-tag')).toHaveCount(0);
   await expect(list.locator('.settings-type-row', { hasText: 'claude.asks' }).locator('.settings-tag')).toHaveText(["claude's status"]);
 });
 
 test('a type is drawn in its look, and one of Your turn’s as the status it is', async ({ app, page }) => {
-  await app.boot({ settings: settingsFileWith('settings.json', { looks: { 'pr.merged': { colour: 'teal' } } }) });
+  await app.boot({ settings: settingsFileWith('settings.json', { looks: { 'ticket.done': { colour: 'teal' } } }) });
   const list = (await openSettings(page, 'Needs you')).locator('#settings-needs-you-list');
-  expect(await fill(list.locator('.settings-type-row', { hasText: 'pr.merged' }).locator('.nudge'))).toBe(rgb(PALETTE.teal));
-  expect(await fill(list.locator('.settings-type-row', { hasText: 'pr.closed' }).locator('.nudge'))).toBe(rgb(PALETTE.mauve));
+  expect(await fill(list.locator('.settings-type-row', { hasText: 'ticket.done' }).locator('.nudge'))).toBe(rgb(PALETTE.teal));
+  expect(await fill(list.locator('.settings-type-row', { hasText: 'ticket.dropped' }).locator('.nudge'))).toBe(rgb(PALETTE.mauve));
   await expect(list.locator('.settings-type-row', { hasText: 'claude.asks' }).locator('.nudge')).toHaveClass(/\bwaiting\b/);
 });
 
@@ -37,10 +39,10 @@ test('Appearance lists the strength order in force, needs-you opened into the ca
 });
 
 test('the lists follow settings.json while Settings is open', async ({ app, page }) => {
-  await app.boot();
+  await app.boot({});
   const dialog = await openSettings(page, 'Needs you');
-  const merged = dialog.locator('#settings-needs-you-list .settings-type-row', { hasText: 'pr.merged' });
+  const merged = dialog.locator('#settings-needs-you-list .settings-type-row', { hasText: 'ticket.done' });
   await expect(merged.locator('.settings-tag')).toHaveCount(0);
-  await app.settingsOnDisk(settingsFileWith('settings.json', { needsYou: { 'pr.merged': { enabled: false } } }));
+  await app.settingsOnDisk(settingsFileWith('settings.json', { needsYou: { 'ticket.done': { enabled: false } } }));
   await expect(merged.locator('.settings-tag').first()).toHaveText('off');
 });

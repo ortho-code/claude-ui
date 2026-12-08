@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test';
 import type { SessionsSnapshot } from '../../../../../src/renderer/panels/snapshot';
 import type { PluginLinks } from '../../../../../src/shared/plugins/stored-link';
 import type { NeedsYou } from '../../../../../src/shared/types';
-import { githubSaid, kindManifest, pluginReport } from '../../../../plugins';
+import { kindManifest, pluginReport } from '../../../../plugins';
+import { ticketsReport } from '../../../../tickets';
 import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { needsYouFile } from '../../../support/needs-you';
@@ -12,12 +13,9 @@ import { bootList, print, type PrintedList } from './list';
 
 // A list panel's run is given the sessions the app has, in a file of its own, and `watch: sessions` runs it again once that would say something new (docs/panel-types.md § The sessions).
 const asked = session({ id: '00000000-0000-4000-8000-0000000000b2', title: 'Review #1' });
-const MERGED = { state: 'merged' as const, role: 'own' as const };
-const DATED = { openedAt: '2026-11-02T09:00:00Z', settledAt: '2026-11-09T13:02:00Z' };
-const REVIEWED = { state: 'open' as const, role: 'reviewing' as const, draft: false, review: 'changes-requested' as const, checks: 'passed' as const, conflict: false, approvals: 1, newCommits: true, reviewAsked: false };
 const quiet = session({ id: '00000000-0000-4000-8000-0000000000b1', title: '', firstMessage: 'Speed up the search' });
 const shelved = session({ id: '00000000-0000-4000-8000-0000000000b3', title: 'Archived' });
-const REASON = { type: 'pr.merged' as const, at: 1_000, link: { kind: 'pr', key: 'github.com/acme/app#1' } };
+const REASON = { type: 'ticket.done' as const, at: 1_000, link: { kind: 'ticket', key: 'T-1' } };
 const SET_ASIDE = { due: null, at: 2_000 };
 const more = {
   sessions: [asked, quiet, shelved],
@@ -26,18 +24,22 @@ const more = {
   needsYou: { [asked.id]: [REASON] },
   setAside: { [quiet.id]: SET_ASIDE },
   groupState: { groups: [{ id: 'g1', name: 'Reviews', repoRoot: PROJECT }], groupOf: { [asked.id]: 'g1' } },
-  // The github plugin telling of the session's two PRs.
-  pluginLinks: githubSaid(
-    { [asked.id]: ['https://github.com/acme/app/pull/1', 'https://github.com/acme/app/pull/2'] },
-    { 'https://github.com/acme/app/pull/1': { ...MERGED, ...DATED }, 'https://github.com/acme/app/pull/2': { ...REVIEWED, changesRequested: ['PRR_b'], title: 'Scheduler tick per host', author: { login: 'jan', name: null } } },
-  ),
+  // The tickets plugin telling of the session's two tickets.
+  pluginLinks: [
+    ticketsReport({
+      [asked.id]: [
+        { n: 1, role: 'owner', settled: true, state: ['done'] },
+        { n: 2, title: 'Scheduler tick per host', role: 'watcher', settled: false, state: ['open', { value: 'commented', tokens: ['c2'] }, 'review'] },
+      ],
+    }),
+  ],
   history: { [asked.id]: [], [quiet.id]: [], [shelved.id]: [] },
 };
 const LIST: PrintedList = { version: 1, sections: [{ items: [{ key: 'one', text: 'One' }] }] };
 
 const snapshotOf = async (app: App, index: number): Promise<SessionsSnapshot> => JSON.parse((await runs(app, 'changes'))[index].sessions ?? 'null') as SessionsSnapshot;
 
-// A PR is given as a link of kind pr, with what the github plugin tells of it.
+// A ticket is given as a link of kind ticket, with what the tickets plugin tells of it.
 test('a run is given every session not finished, by id, with its title, project, group, status, read mark, whether it asks and runs, needs-you and set-aside marks and links', async ({ app, page }) => {
   await bootList(app, page, LIST, { more });
   // Pressed until the plugin's links, which the first run may come before, are in the snapshot.
@@ -46,7 +48,7 @@ test('a run is given every session not finished, by id, with its title, project,
       await page.getByRole('button', { name: 'Refresh' }).click();
       return (await snapshotOf(app, -1 + (await runs(app, 'changes')).length)).sessions[1]?.links[0]?.facts.state?.[0];
     })
-    .toBe('merged');
+    .toBe('done');
   const { length } = await runs(app, 'changes');
   expect(await snapshotOf(app, length - 1)).toEqual({
     version: 1,
@@ -55,10 +57,10 @@ test('a run is given every session not finished, by id, with its title, project,
       // Its rank is null too: the order holds no such status.
       { id: quiet.id, title: 'Speed up the search', project: PROJECT, group: null, status: null, read: false, asks: false, running: false, rank: null, muted: false, needsYou: [], setAside: SET_ASIDE, links: [] },
       // Waiting is first in the default order, over the merge's finish-up.
-      { id: asked.id, title: 'Review #1', project: PROJECT, group: { id: 'g1', name: 'Reviews' }, status: 'waiting', read: false, asks: true, running: false, rank: 0, muted: false, needsYou: [{ type: 'pr.merged', at: 1_000, link: REASON.link, category: 'finish-up' }], setAside: null,
+      { id: asked.id, title: 'Review #1', project: PROJECT, group: { id: 'g1', name: 'Reviews' }, status: 'waiting', read: false, asks: true, running: false, rank: 0, muted: false, needsYou: [{ type: 'ticket.done', at: 1_000, link: REASON.link, category: 'finish-up' }], setAside: null,
         links: [
-          { kind: 'pr', key: 'github.com/acme/app#1', label: '#1', opens: { url: 'https://github.com/acme/app/pull/1' }, role: 'own', settled: true, facts: { state: ['merged'], forge: ['github'] } },
-          { kind: 'pr', key: 'github.com/acme/app#2', label: '#2 · Scheduler tick per host', opens: { url: 'https://github.com/acme/app/pull/2' }, role: 'reviewing', settled: false, facts: { state: ['open', 'changes-requested', 'new-commits'], forge: ['github'] } },
+          { kind: 'ticket', key: 'T-1', label: 'T-1', opens: { url: 'https://tickets.acme.test/T-1' }, role: 'owner', settled: true, facts: { state: ['done'] } },
+          { kind: 'ticket', key: 'T-2', label: 'T-2 · Scheduler tick per host', opens: { url: 'https://tickets.acme.test/T-2' }, role: 'watcher', settled: false, facts: { state: ['open', 'commented', 'review'] } },
         ],
       },
     ],
@@ -90,7 +92,7 @@ test('a session asks for you as its dot and the switcher count it: waiting, read
   const id = (n: number): string => `00000000-0000-4000-8000-0000000000e${n}`;
   const cases = { waiting: id(1), ready: id(2), marked: id(3), busyMarked: id(4), readWaiting: id(5), busy: id(6) };
   const sessions = Object.entries(cases).map(([title, each]) => session({ id: each, title }));
-  const mark = [{ type: 'pr.merged' as const, at: 1_000, link: { kind: 'pr', key: 'acme/app#9' } }];
+  const mark = [{ type: 'ticket.done' as const, at: 1_000, link: { kind: 'ticket', key: 'T-9' } }];
   await bootList(app, page, LIST, {
     more: {
       sessions,
@@ -127,7 +129,7 @@ const [conflicted, merged, ready] = ranked(rankId, ['conflicted', 'merged', 'rea
 const rankFixture = {
   sessions: [conflicted, merged, ready],
   statuses: { [ready.id]: 'ready' },
-  needsYou: { [conflicted.id]: [{ type: 'pr.conflict' as const, at: 1_000, link: { kind: 'pr', key: 'acme/app#3' } }], [merged.id]: [{ type: 'pr.merged' as const, at: 1_000, link: { kind: 'pr', key: 'acme/app#4' } }] },
+  needsYou: { [conflicted.id]: [{ type: 'ticket.blocked' as const, at: 1_000, link: { kind: 'ticket', key: 'T-3' } }], [merged.id]: [{ type: 'ticket.done' as const, at: 1_000, link: { kind: 'ticket', key: 'T-4' } }] },
   history: { [conflicted.id]: [], [merged.id]: [], [ready.id]: [] },
 };
 const ranks = (snapshot: SessionsSnapshot): Record<string, number | null> => Object.fromEntries(snapshot.sessions.map((each) => [each.title, each.rank]));
@@ -148,13 +150,13 @@ test("a category's order changed in settings changes the ranks it gives", async 
 
 test("a session's reasons come in the order the app ranks them, its strongest category first", async ({ app, page }) => {
   const both = session({ id: rankId(4), title: 'both' });
-  await bootList(app, page, LIST, { more: { sessions: [both], needsYou: { [both.id]: [{ type: 'pr.merged', at: 2_000, link: { kind: 'pr', key: 'acme/app#5' } }, { type: 'pr.checks-failed', at: 1_000, link: { kind: 'pr', key: 'acme/app#6' } }] }, history: { [both.id]: [] } } });
-  expect((await refreshed(app, page)).sessions[0].needsYou.map((reason) => reason.type)).toEqual(['pr.checks-failed', 'pr.merged']);
+  await bootList(app, page, LIST, { more: { sessions: [both], needsYou: { [both.id]: [{ type: 'ticket.done', at: 2_000, link: { kind: 'ticket', key: 'T-5' } }, { type: 'ticket.failing', at: 1_000, link: { kind: 'ticket', key: 'T-6' } }] }, history: { [both.id]: [] } } });
+  expect((await refreshed(app, page)).sessions[0].needsYou.map((reason) => reason.type)).toEqual(['ticket.failing', 'ticket.done']);
 });
 
 const mutedId = (n: number): string => `00000000-0000-4000-8000-0000000000d${n}`;
 const [before, news, plain] = ranked(mutedId, ['before', 'news', 'plain']);
-const MARKED = (at: number): NeedsYou => ({ type: 'pr.merged', at, link: { kind: 'pr', key: 'acme/app#7' } });
+const MARKED = (at: number): NeedsYou => ({ type: 'ticket.done', at, link: { kind: 'ticket', key: 'T-7' } });
 const mutedFixture = {
   sessions: [before, news, plain],
   needsYou: { [before.id]: [MARKED(1_000)], [news.id]: [MARKED(3_000)], [plain.id]: [MARKED(1_000)] },

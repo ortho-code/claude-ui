@@ -11,7 +11,7 @@ import { withPluginTypes } from '../../../../src/main/plugins/needs-you';
 import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
 import type { KindManifest } from '../../../../src/shared/plugins/contract';
 import type { NeedsYouFile } from '../../../../src/shared/status/needs-you';
-import { appNeedsYou } from '../../../renderer/support/needs-you';
+import { appNeedsYou } from '../../../renderer/support/bundled';
 import { artifactKinds, kindManifest } from '../../../plugins';
 
 const ticket: KindManifest = kindManifest('ticket', {

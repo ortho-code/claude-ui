@@ -7,6 +7,7 @@ import { defaultFixture, type BridgeEvent, type BridgeEventArgs, type BridgeFixt
 import { bundledNeedsYou } from './needs-you';
 import { bundledViews } from './views';
 import { artifactsReport, prsReports } from '../../plugins';
+import { ticketsReport } from '../../tickets';
 
 /** The window as it ships: `npm run build`'s output, which `npm run test:renderer` builds first. */
 const DIST = path.resolve(__dirname, '../../../dist/renderer');
@@ -64,7 +65,7 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     await page.route(`${ORIGIN}/**`, serve);
 
     const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
-      await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: bundledNeedsYou(), bundledViews: bundledViews(), pluginLinks: [artifactsReport({}), ...prsReports({})], ...overrides });
+      await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: bundledNeedsYou(), bundledViews: bundledViews(), pluginLinks: [ticketsReport({}), artifactsReport({}), ...prsReports({})], ...overrides });
       await page.addInitScript({ content: installScript });
       await page.goto(`${ORIGIN}/${html}`);
     };

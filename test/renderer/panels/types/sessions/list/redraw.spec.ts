@@ -1,4 +1,4 @@
-import { githubSaid } from '../../../../../plugins';
+import { ticketsReport } from '../../../../../tickets';
 import { session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { pickView, row } from '../../../../support/window';
@@ -69,12 +69,12 @@ const far = many[50];
 test('a row that changed out of sight says so once it is scrolled into sight', async ({ app, page }) => {
   await app.boot({ sessions: many });
   await expect(row(page, far.title)).not.toBeInViewport();
-  await expect(row(page, far.title).locator('.pr-badge')).toBeHidden();
+  await expect(row(page, far.title).locator('.ticket-badge')).toBeHidden();
 
   // A PR linked while it is out of sight: its mark is no part of the row's time, which the row redraws on its own.
-  await app.emit('onPluginLinks', githubSaid({ [far.id]: ['https://github.com/acme/app/pull/7'] }, {}));
+  await app.emit('onPluginLinks', [ticketsReport({ [far.id]: [{ n: 7 }] })]);
   await row(page, far.title).evaluate((each) => each.scrollIntoView());
-  await expect(row(page, far.title).locator('.pr-badge')).toBeVisible();
+  await expect(row(page, far.title).locator('.ticket-badge')).toBeVisible();
 });
 
 test("a row out of sight while the minute's clock ticks says the time as it is now once it is scrolled into sight", async ({ app, page }) => {
@@ -93,11 +93,11 @@ test('a row owed an update while out of sight, drawn flat in Recent since, keeps
   await app.boot({ sessions: many, activeProject: null });
   await expect(row(page, far.title)).not.toBeInViewport();
   // A change while it is out of sight, which it is owed until it comes into sight.
-  await app.emit('onPluginLinks', githubSaid({ [far.id]: ['https://github.com/acme/app/pull/7'] }, {}));
+  await app.emit('onPluginLinks', [ticketsReport({ [far.id]: [{ n: 7 }] })]);
 
   await pickView(page, 'Recent');
   await row(page, far.title).evaluate((each) => each.scrollIntoView());
-  await expect(row(page, far.title).locator('.pr-badge')).toBeVisible();
+  await expect(row(page, far.title).locator('.ticket-badge')).toBeVisible();
   await expect(row(page, far.title).locator('.meta-text')).toHaveText(/^demo · /);
 });
 

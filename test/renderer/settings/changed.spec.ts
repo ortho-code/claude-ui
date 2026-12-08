@@ -4,6 +4,8 @@ import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { openSettings } from '../support/settings';
 
+/** The tickets plugin in force, so its kind's types are the window's. */
+
 // What differs from the defaults (decided 2026-11-08): under each setting that differs, its default and a Reset that puts it back when you save; and a switch that narrows every section to those settings.
 const file = (json: unknown): SettingsFileRead => settingsFileWith('settings.json', json);
 const onDisk = (page: Page): Promise<unknown> => page.evaluate(() => window.__claudeUiFixture.settings.json);
@@ -11,17 +13,17 @@ const defaultOf = (dialog: Locator, key: string): Locator => dialog.locator(`#se
 const needsYouRow = (dialog: Locator, id: string): Locator => dialog.locator(`#settings-needs-you-list [data-id-of="needsYou"][data-id="${id}"]`);
 
 test('a setting that differs from the default says the default under it, and one at its default says nothing', async ({ app, page }) => {
-  await app.boot({ settings: file({ leaveButton: 'none', needsYou: { 'pr.merged': { enabled: false } } }) });
+  await app.boot({ settings: file({ leaveButton: 'none', needsYou: { 'ticket.done': { enabled: false } } }) });
   const dialog = await openSettings(page, 'Sessions');
   await expect(defaultOf(dialog, 'leaveButton')).toBeVisible();
   await expect(defaultOf(dialog, 'leaveButton').locator('.settings-default-value')).toHaveText('"stop-close"');
   await expect(defaultOf(dialog, 'setAside')).toBeHidden();
   await dialog.getByRole('tab', { name: 'Needs you' }).click();
-  await expect(needsYouRow(dialog, 'pr.merged').locator('.settings-default-value')).toHaveText('as the app ships it');
-  await expect(needsYouRow(dialog, 'pr.closed').locator('.settings-default')).toBeHidden();
+  await expect(needsYouRow(dialog, 'ticket.done').locator('.settings-default-value')).toHaveText('as the app ships it');
+  await expect(needsYouRow(dialog, 'ticket.dropped').locator('.settings-default')).toBeHidden();
 
   await app.settingsOnDisk(file({}));
-  await expect(needsYouRow(dialog, 'pr.merged').locator('.settings-default')).toBeHidden();
+  await expect(needsYouRow(dialog, 'ticket.done').locator('.settings-default')).toBeHidden();
 });
 
 test('a value the file gives that is not used says the default in force under the reason', async ({ app, page }) => {
@@ -56,18 +58,18 @@ test('Reset on a setting without a field writes its default with Save, the other
 });
 
 test('Reset on one id of needsYou, on its row, empties that entry and keeps the others, and an emptied one is no change', async ({ app, page }) => {
-  await app.boot({ settings: file({ needsYou: { 'pr.merged': { enabled: false }, 'pr.closed': { enabled: false } } }) });
+  await app.boot({ settings: file({ needsYou: { 'ticket.done': { enabled: false }, 'ticket.dropped': { enabled: false } } }) });
   let dialog = await openSettings(page, 'Needs you');
-  await needsYouRow(dialog, 'pr.merged').getByRole('button', { name: 'Reset' }).click();
-  await expect(needsYouRow(dialog, 'pr.merged').getByRole('button')).toHaveText('Reset pending');
-  await expect(needsYouRow(dialog, 'pr.closed').getByRole('button')).toHaveText('Reset');
+  await needsYouRow(dialog, 'ticket.done').getByRole('button', { name: 'Reset' }).click();
+  await expect(needsYouRow(dialog, 'ticket.done').getByRole('button')).toHaveText('Reset pending');
+  await expect(needsYouRow(dialog, 'ticket.dropped').getByRole('button')).toHaveText('Reset');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
-  expect(await onDisk(page)).toEqual({ needsYou: { 'pr.merged': {}, 'pr.closed': { enabled: false } } });
+  expect(await onDisk(page)).toEqual({ needsYou: { 'ticket.done': {}, 'ticket.dropped': { enabled: false } } });
 
   dialog = await openSettings(page, 'Needs you');
-  await expect(needsYouRow(dialog, 'pr.merged').locator('.settings-default')).toBeHidden();
-  await expect(needsYouRow(dialog, 'pr.merged').locator('.settings-tag')).toHaveCount(0);
+  await expect(needsYouRow(dialog, 'ticket.done').locator('.settings-default')).toBeHidden();
+  await expect(needsYouRow(dialog, 'ticket.done').locator('.settings-tag')).toHaveCount(0);
 });
 
 test('Only what differs shows the strength order’s mistake under it, though the looks are as they ship', async ({ app, page }) => {
@@ -106,7 +108,7 @@ test('Cancel after a Reset writes nothing, and the next open offers the Reset ag
 });
 
 test('Only what differs narrows each section to its settings that differ, counts them in the list, and dims a section with none', async ({ app, page }) => {
-  await app.boot({ settings: file({ locale: 'nl-NL', leaveButton: 'none', setAside: ['in 2h'], needsYou: { 'pr.merged': { enabled: false } } }) });
+  await app.boot({ settings: file({ locale: 'nl-NL', leaveButton: 'none', setAside: ['in 2h'], needsYou: { 'ticket.done': { enabled: false } } }) });
   const dialog = await openSettings(page, 'General');
   const general = dialog.getByRole('tabpanel', { name: 'General' });
   await dialog.getByRole('switch', { name: 'Only what differs' }).check();
@@ -119,13 +121,13 @@ test('Only what differs narrows each section to its settings that differ, counts
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bdimmed\b/);
 
   await dialog.getByRole('tab', { name: 'Needs you' }).click();
-  await expect(needsYouRow(dialog, 'pr.merged')).toBeVisible();
+  await expect(needsYouRow(dialog, 'ticket.done')).toBeVisible();
   await expect(needsYouRow(dialog, 'finish-up')).toBeVisible();
-  await expect(needsYouRow(dialog, 'pr.closed')).toBeHidden();
+  await expect(needsYouRow(dialog, 'ticket.dropped')).toBeHidden();
   await expect(needsYouRow(dialog, 'back-to-work')).toBeHidden();
 
   await dialog.getByRole('switch', { name: 'Only what differs' }).uncheck();
-  await expect(needsYouRow(dialog, 'pr.closed')).toBeVisible();
+  await expect(needsYouRow(dialog, 'ticket.dropped')).toBeVisible();
   await expect(needsYouRow(dialog, 'back-to-work')).toBeVisible();
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).not.toHaveClass(/\bdimmed\b/);
 });

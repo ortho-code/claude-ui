@@ -1,5 +1,4 @@
-import type { Status } from '../../../../../../bundled/plugins/claude-ui/github/status';
-import { githubSaid } from '../../../../../plugins';
+import { ticketsReport } from '../../../../../tickets';
 import { session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { row } from '../../../../support/window';
@@ -20,17 +19,16 @@ test("a row's tooltip is on the row, its name, its line and when it was last act
   await expect(row(page, one.title)).toHaveAttribute('data-tooltip', `${one.title}\n1 h ago · Opus 5.5\nLast active: wo 30 sep, 10:00`);
 });
 
-test("a row's tooltip says its state, its PRs with their dates and its whole note, and its marks keep their own", async ({ app, page }) => {
+test("a row's tooltip says its state, the links of a kind that says so with their dates, and its whole note, and its marks keep their own", async ({ app, page }) => {
   await page.clock.install({ time: ACTIVE + 5 * MINUTE });
   const linked = session({ ...one });
-  const merged: Status = { state: 'merged', role: 'own', title: 'Ship it', settledAt: '2026-09-29T12:02:00Z' };
-  const page7 = 'https://github.com/acme/app/pull/7';
-  await app.boot({ sessions: [linked], statuses: { [linked.id]: 'ready' }, notes: { [linked.id]: 'Waiting for the release\nthen finish' }, pluginLinks: githubSaid({ [linked.id]: [page7] }, { [page7]: merged }) });
+  const done = { n: 7, title: 'Ship it', role: 'owner' as const, settled: true, state: ['done'], details: ['acme/tickets', { standing: true as const, at: '2026-09-29T12:02:00Z' }] };
+  await app.boot({ sessions: [linked], statuses: { [linked.id]: 'ready' }, notes: { [linked.id]: 'Waiting for the release\nthen finish' }, pluginLinks: [ticketsReport({ [linked.id]: [done] })] });
   await expect(row(page, linked.title)).toHaveAttribute(
     'data-tooltip',
-    [linked.title, '5 min ago · Opus 5.5', 'At its prompt', 'Last active: wo 30 sep, 10:00', '#7 · Ship it — acme/app · merged di 29 sep, 14:02', 'Note: Waiting for the release\nthen finish'].join('\n'),
+    [linked.title, '5 min ago · Opus 5.5', 'At its prompt', 'Last active: wo 30 sep, 10:00', 'T-7 · Ship it — acme/tickets · done di 29 sep, 14:02', 'Note: Waiting for the release\nthen finish'].join('\n'),
   );
-  await expect(row(page, linked.title).locator('.pr-badge')).toHaveAttribute('data-tooltip', /^1 PR linked to this session/);
+  await expect(row(page, linked.title).locator('.ticket-badge')).toHaveAttribute('data-tooltip', /^1 ticket named in this session/);
   await expect(row(page, linked.title).locator('.pin')).toHaveAttribute('data-tooltip', 'Pin');
 });
 

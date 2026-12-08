@@ -1,34 +1,31 @@
 import type { Locator, Page } from '@playwright/test';
-import type { OpenStatus, Status } from '../../../../../../bundled/plugins/claude-ui/github/status';
 import { HOME, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { pickView, row, titles } from '../../../../support/window';
-import { artifactsReport, githubSaid, type TestArtifact } from '../../../../../plugins';
+import { editorPage, ticketsReport, type TestTicket } from '../../../../../tickets';
 
-// What a session touches, its PRs and its artifacts, drawn side by side on one row, in its menus and in queries, each kind as the app draws it (docs/architecture/sessions.md § Reading sessions).
+// What a session touches, links of two kinds, drawn side by side on one row, in its menus and in queries, each kind as its plugin declares it (docs/architecture/sessions.md § Links): the tickets fixture's `ticket`, with roles, a standing and its links in the row's tooltip, and its `page`, plain, each page opening in the Editor.
 const MINUTE = 60_000;
-const pr = (repository: string, number: number): string => `https://github.com/${repository}/pull/${number}`;
-const artifact = (name: string, title: string, seq: number | null): TestArtifact => ({ url: `https://claude.ai/artifact/${name}`, title, seq, source: `${HOME}/pad/${name}.html`, at: '2026-12-01T10:00:00.000Z' });
-const openFailing: OpenStatus = { state: 'open', role: 'own', draft: false, review: 'review-required', checks: 'failed', conflict: false, approvals: 0, newCommits: false, reviewAsked: false, changesRequested: [], title: 'Faster parser' };
+const page = (name: string, title: string, seq: number | null): ReturnType<typeof editorPage> & { source: string } => ({ ...editorPage(`https://pages.acme.test/${name}`, `${HOME}/pad/${name}.html`, '2026-12-01T10:00:00.000Z', title, seq), source: `${HOME}/pad/${name}.html` });
+const failing: TestTicket = { n: 12, title: 'Faster parser', role: 'owner', settled: false, state: ['open', 'failing'], details: ['other/tickets', { standing: true }] };
 
-const mockup = artifact('mockup', 'Panel Mockup', 2);
-const early = artifact('early', 'Early Page', null);
+const mockup = page('mockup', 'Panel Mockup', 2);
+const early = page('early', 'Early Page', null);
 const both = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Touched both', goneFiles: [early.source] });
-const prOnly = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Touched a PR' });
-const artifactOnly = session({ id: '00000000-0000-4000-8000-0000000000c3', title: 'Touched an artifact' });
+const ticketOnly = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Touched a ticket' });
+const pageOnly = session({ id: '00000000-0000-4000-8000-0000000000c3', title: 'Touched a page' });
 const none = session({ id: '00000000-0000-4000-8000-0000000000c4', title: 'Touched nothing' });
-const all = [both, prOnly, artifactOnly, none];
+const all = [both, ticketOnly, pageOnly, none];
 const fixture = {
   sessions: all,
   pluginLinks: [
-    artifactsReport({ [both.id]: [mockup, early], [artifactOnly.id]: [artifact('single', 'Single Page', 1)] }),
-    ...githubSaid(
-      { [both.id]: [pr('acme/app', 7), pr('other/lib', 12)], [prOnly.id]: [pr('acme/app', 3)] },
+    ticketsReport(
       {
-        [pr('acme/app', 7)]: { state: 'merged', role: 'own', title: 'Ship it', settledAt: '2026-09-29T12:02:00Z' },
-        [pr('other/lib', 12)]: openFailing,
-        [pr('acme/app', 3)]: { state: 'closed', role: 'other', title: 'Old idea', settledAt: '2026-09-28T09:00:00Z' },
-      } satisfies Record<string, Status>,
+        [both.id]: [{ n: 7, title: 'Ship it', role: 'owner', settled: true, state: ['done'], details: ['acme/tickets', { standing: true, at: '2026-09-29T12:02:00Z' }] }, failing],
+        [ticketOnly.id]: [{ n: 3, title: 'Old idea', role: 'watcher', settled: true, state: ['dropped'], details: ['acme/tickets', { standing: true, at: '2026-09-28T09:00:00Z' }] }],
+      },
+      null,
+      { [both.id]: [mockup, early], [pageOnly.id]: [page('single', 'Single Page', 1)] },
     ),
   ],
   history: Object.fromEntries(all.map((s) => [s.id, []])),
@@ -42,8 +39,8 @@ type Mark = { hidden: true } | { text: string; classes: string; tooltip: string 
 const markOf = (mark: Locator): Promise<Mark> =>
   mark.evaluate((el): Mark => ((el as HTMLElement).hidden ? { hidden: true } : { text: el.textContent, classes: el.getAttribute('class') ?? '', tooltip: el.getAttribute('data-tooltip') }));
 
-const prMark = (text: string, tone: string, tooltip: string): Mark => ({ text, classes: `menu-badge pr-badge link-ink tone-${tone}`, tooltip });
-const artifactMark = (text: string, tooltip: string): Mark => ({ text, classes: 'menu-badge artifact-badge', tooltip });
+const ticketMark = (text: string, tone: string, tooltip: string): Mark => ({ text, classes: `menu-badge ticket-badge link-ink tone-${tone}`, tooltip });
+const pageMark = (text: string, tooltip: string): Mark => ({ text, classes: 'menu-badge page-badge', tooltip });
 const HIDDEN: Mark = { hidden: true };
 
 /** The items of the menu open on top, each its parts' classes and words, and the label of the button at its end where it has one. */
@@ -61,109 +58,109 @@ async function closeMenus(page: Page): Promise<void> {
   await expect(page.locator('.kebab-menu')).toHaveCount(0);
 }
 
-test('a row draws its PR mark and its artifact mark, each its own count, colour and tooltip', async ({ app, page }) => {
+test('a row draws a mark for each kind, each its own count, colour and tooltip', async ({ app, page: on }) => {
   await app.boot(fixture);
-  await expect(row(page, both.title).locator('.pr-badge')).toHaveClass(/tone-danger/);
-  const marks = async (title: string): Promise<unknown> => ({ pr: await markOf(row(page, title).locator('.pr-badge')), artifact: await markOf(row(page, title).locator('.artifact-badge')) });
-  expect({ both: await marks(both.title), prOnly: await marks(prOnly.title), artifactOnly: await marks(artifactOnly.title), none: await marks(none.title) }).toEqual({
+  await expect(row(on, both.title).locator('.ticket-badge')).toHaveClass(/tone-danger/);
+  const marks = async (title: string): Promise<unknown> => ({ ticket: await markOf(row(on, title).locator('.ticket-badge')), page: await markOf(row(on, title).locator('.page-badge')) });
+  expect({ both: await marks(both.title), ticketOnly: await marks(ticketOnly.title), pageOnly: await marks(pageOnly.title), none: await marks(none.title) }).toEqual({
     both: {
-      pr: prMark('2', 'danger', '2 PRs linked to this session — 1 with failing checks — click to list them'),
-      artifact: artifactMark('2', '2 artifacts published in this session — click to list them'),
+      ticket: ticketMark('2', 'danger', '2 tickets named in this session — 1 with failing checks — click to list them'),
+      page: pageMark('2', '2 pages written in this session — click to list them'),
     },
-    prOnly: { pr: prMark('1', 'muted', '1 PR linked to this session — 1 closed — click to list them'), artifact: HIDDEN },
-    artifactOnly: { pr: HIDDEN, artifact: artifactMark('1', '1 artifact published in this session — click to list them') },
-    none: { pr: HIDDEN, artifact: HIDDEN },
+    ticketOnly: { ticket: ticketMark('1', 'muted', '1 ticket named in this session — 1 dropped — click to list them'), page: HIDDEN },
+    pageOnly: { ticket: HIDDEN, page: pageMark('1', '1 page written in this session — click to list them') },
+    none: { ticket: HIDDEN, page: HIDDEN },
   });
 });
 
-test("each mark lists its own kind, and the session's options list both, alike from the row and from the tab", async ({ app, page }) => {
+test("each mark lists its own kind, and the session's options list both, alike from the row and from the tab", async ({ app, page: on }) => {
   await app.boot({ ...fixture, openSessions: [both.id] });
-  await expect(row(page, both.title).locator('.pr-badge')).toHaveClass(/tone-danger/);
+  await expect(row(on, both.title).locator('.ticket-badge')).toHaveClass(/tone-danger/);
 
-  await row(page, both.title).locator('.pr-badge').click();
-  const prList = await menuOnTop(page);
-  await closeMenus(page);
-  await row(page, both.title).locator('.artifact-badge').click();
-  const artifactList = await menuOnTop(page);
-  await closeMenus(page);
-  expect({ prList, artifactList }).toEqual({
-    prList: [
-      { parts: [['nudge link-dot link-ink tone-muted', ''], ['menu-item-label', '#7 · Ship it'], ['menu-item-detail', 'acme/app · merged di 29 sep, 14:02']], trail: null },
-      { parts: [['nudge link-dot link-ink tone-danger', ''], ['menu-item-label', '#12 · Faster parser'], ['menu-item-detail', 'other/lib · checks failed']], trail: null },
+  await row(on, both.title).locator('.ticket-badge').click();
+  const ticketList = await menuOnTop(on);
+  await closeMenus(on);
+  await row(on, both.title).locator('.page-badge').click();
+  const pageList = await menuOnTop(on);
+  await closeMenus(on);
+  expect({ ticketList, pageList }).toEqual({
+    ticketList: [
+      { parts: [['nudge link-dot link-ink tone-muted', ''], ['menu-item-label', 'T-7 · Ship it'], ['menu-item-detail', 'acme/tickets · done di 29 sep, 14:02']], trail: null },
+      { parts: [['nudge link-dot link-ink tone-danger', ''], ['menu-item-label', 'T-12 · Faster parser'], ['menu-item-detail', 'other/tickets · checks failing']], trail: null },
     ],
-    artifactList: [
+    pageList: [
       { parts: [['menu-item-label', 'Panel Mockup · v2']], trail: 'Open in browser' },
       { parts: [['menu-item-label muted', 'Early Page']], trail: 'Open in browser' },
     ],
   });
 
-  for (const kebab of [row(page, both.title).locator('.session-kebab'), page.locator('.tab', { hasText: both.title }).locator('.tab-kebab')]) {
+  for (const kebab of [row(on, both.title).locator('.session-kebab'), on.locator('.tab', { hasText: both.title }).locator('.tab-kebab')]) {
     await kebab.click();
-    const labels = await page.locator('.kebab-menu').last().locator('.menu-item-label').allTextContents();
-    expect(labels.filter((label) => /^(PRs|Artifacts)/.test(label))).toEqual(['Artifacts (2)', 'PRs (2)']);
-    await page.locator('.kebab-menu button', { hasText: 'PRs (2)' }).click();
-    expect(await menuOnTop(page)).toEqual(prList);
-    await page.locator('.kebab-menu button', { hasText: 'Artifacts (2)' }).click();
-    expect(await menuOnTop(page)).toEqual(artifactList);
-    await closeMenus(page);
+    const labels = await on.locator('.kebab-menu').last().locator('.menu-item-label').allTextContents();
+    expect(labels.filter((label) => /^(Tickets|Pages)/.test(label))).toEqual(['Tickets (2)', 'Pages (2)']);
+    await on.locator('.kebab-menu button', { hasText: 'Tickets (2)' }).click();
+    expect(await menuOnTop(on)).toEqual(ticketList);
+    await on.locator('.kebab-menu button', { hasText: 'Pages (2)' }).click();
+    expect(await menuOnTop(on)).toEqual(pageList);
+    await closeMenus(on);
   }
 });
 
-test("a row's tooltip names its PRs with what GitHub said, and not its artifacts", async ({ app, page }) => {
-  await page.clock.install({ time: ACTIVE + 5 * MINUTE });
+test("a row's tooltip names the links of a kind that says so, with what its plugin knows of them, and not the others", async ({ app, page: on }) => {
+  await on.clock.install({ time: ACTIVE + 5 * MINUTE });
   await app.boot(fixture);
-  await expect(row(page, both.title).locator('.pr-badge')).toHaveClass(/tone-danger/);
-  expect((await row(page, both.title).getAttribute('data-tooltip'))?.split('\n')).toEqual([
+  await expect(row(on, both.title).locator('.ticket-badge')).toHaveClass(/tone-danger/);
+  expect((await row(on, both.title).getAttribute('data-tooltip'))?.split('\n')).toEqual([
     'Touched both',
     '5 min ago · Opus 5.5',
     'Last active: wo 30 sep, 10:00',
-    '#7 · Ship it — acme/app · merged di 29 sep, 14:02',
-    '#12 · Faster parser — other/lib · checks failed',
+    'T-7 · Ship it — acme/tickets · done di 29 sep, 14:02',
+    'T-12 · Faster parser — other/tickets · checks failing',
   ]);
 });
 
-test('has:, is:ready-to-finish and free words find sessions by their PRs and artifacts', async ({ app, page }) => {
+test('has:, is:ready-to-finish and free words find sessions by their links', async ({ app, page: on }) => {
   await app.boot(fixture);
-  await expect(row(page, both.title).locator('.pr-badge')).toHaveClass(/tone-danger/);
+  await expect(row(on, both.title).locator('.ticket-badge')).toHaveClass(/tone-danger/);
   const found: Record<string, string[]> = {};
-  for (const query of ['has:pr', 'has:artifact', 'is:ready-to-finish', 'faster', 'other/lib#12', 'mockup']) {
-    await page.locator('#search').fill(query);
-    await expect(page.locator('#search')).toHaveValue(query);
-    found[query] = await titles(page).allTextContents();
+  for (const query of ['has:ticket', 'has:page', 'is:ready-to-finish', 'faster', 'T-12', 'mockup']) {
+    await on.locator('#search').fill(query);
+    await expect(on.locator('#search')).toHaveValue(query);
+    found[query] = await titles(on).allTextContents();
   }
   expect(found).toEqual({
-    'has:pr': [both.title, prOnly.title],
-    'has:artifact': [both.title, artifactOnly.title],
-    'is:ready-to-finish': [prOnly.title],
+    'has:ticket': [both.title, ticketOnly.title],
+    'has:page': [both.title, pageOnly.title],
+    'is:ready-to-finish': [ticketOnly.title],
     faster: [both.title],
-    'other/lib#12': [both.title],
-    // An artifact's title is no free word.
+    'T-12': [both.title],
+    // A page's title is no free word, since its kind says none.
     mockup: [],
   });
 });
 
-test("a section that leaves out a kind's mark leaves out that kind's alone, and the view card names it by what the kind calls its links", async ({ app, page }) => {
-  const quiet = { id: 'quiet', name: 'Quiet', query: '', sections: [{ id: 'all', name: 'All', query: '', sort: 'activity', lines: 'time', hides: ['pr'] }] };
+test("a section that leaves out a kind's mark leaves out that kind's alone, and the view card names it by what the kind calls its links", async ({ app, page: on }) => {
+  const quiet = { id: 'quiet', name: 'Quiet', query: '', sections: [{ id: 'all', name: 'All', query: '', sort: 'activity', lines: 'time', hides: ['ticket'] }] };
   await app.boot({ ...fixture, yourViews: [{ name: 'quiet.jsonc', json: quiet }] });
-  await pickView(page, 'Quiet');
-  await expect(row(page, both.title).locator('.artifact-badge')).toBeVisible();
-  await expect(row(page, both.title).locator('.pr-badge')).toBeHidden();
-  await page.locator('#view-card-toggle').click();
-  await expect(page.locator('#view-card .view-card-section')).toContainText('PRs');
+  await pickView(on, 'Quiet');
+  await expect(row(on, both.title).locator('.page-badge')).toBeVisible();
+  await expect(row(on, both.title).locator('.ticket-badge')).toBeHidden();
+  await on.locator('#view-card-toggle').click();
+  await expect(on.locator('#view-card .view-card-section')).toContainText('Leaves outtickets');
 });
 
-test("the query's help lists has:'s values and the PR fields among the fields, in their order", async ({ app, page }) => {
+test("the query's help lists has:'s values and a kind's fields among the fields, in their order", async ({ app, page: on }) => {
   await app.boot(fixture);
-  await page.locator('#filter-toggle').click();
-  await page.locator('#filters-card #query-help > summary').click();
-  const help = page.locator('#filters-card #query-help');
+  await on.locator('#filter-toggle').click();
+  await on.locator('#filters-card #query-help > summary').click();
+  const help = on.locator('#filters-card #query-help');
   await expect(help.locator('h3')).toHaveText(['Syntax', 'Fields']);
   const fields = (await help.locator('tr code').allTextContents()).filter((code) => /^[\w.]+:$/.test(code));
-  const has = await help.locator('tr', { has: page.locator('code', { hasText: /^has:$/ }) }).locator('.query-help-value').allTextContents();
-  const pills = await page.locator('.facet-pills button').allTextContents();
+  const has = await help.locator('tr', { has: on.locator('code', { hasText: /^has:$/ }) }).locator('.query-help-value').allTextContents();
+  const pills = await on.locator('.facet-pills button').allTextContents();
   expect({ fields, has, pills }).toEqual({
-    fields: ['is:', 'has:', 'status:', 'needs:', 'project:', 'group:', 'title:', 'active:', 'kept:', 'due:', 'pr:', 'pr.state:', 'pr.forge:'],
-    has: ['artifact', 'pr', 'note'],
-    pills: ['Working', 'Running', 'Set aside', 'Artifact', 'PR', 'Siblings', 'Pinned', 'Noted', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
+    fields: ['is:', 'has:', 'status:', 'needs:', 'project:', 'group:', 'title:', 'active:', 'kept:', 'due:', 'ticket:', 'ticket.state:'],
+    has: ['ticket', 'page', 'note'],
+    pills: ['Working', 'Running', 'Set aside', 'Ticket', 'Page', 'Siblings', 'Pinned', 'Noted', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
   });
 });

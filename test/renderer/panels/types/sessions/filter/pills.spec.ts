@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { artifactsReport, githubSaid } from '../../../../../plugins';
+import { ticketsReport } from '../../../../../tickets';
 import { session, sorted } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { sortedTitles, tabLabel } from '../../../../support/window';
@@ -13,9 +13,9 @@ const noted = session({ id: '00000000-0000-4000-8000-0000000000c5', title: 'With
 const gone = session({ id: '00000000-0000-4000-8000-0000000000c6', title: 'Its folder is gone', cwdExists: false });
 const tabbed = session({ id: '00000000-0000-4000-8000-0000000000c7', title: 'With a tab' });
 const leftWorktree = session({ id: '00000000-0000-4000-8000-0000000000c8', title: 'Left a worktree', leftWorktree: 'feature-y' });
-const withPr = session({ id: '00000000-0000-4000-8000-0000000000c9', title: 'Linked a PR' });
-const everyone = [plain, worktree, sibling, itsSibling, noted, gone, tabbed, leftWorktree, withPr];
-const fixture = { sessions: everyone, notes: { [noted.id]: 'Remember this' }, openSessions: [tabbed.id], history: { [tabbed.id]: [] }, pluginLinks: [artifactsReport({}), ...githubSaid({ [withPr.id]: ['https://github.com/Acme/demo/pull/1'] }, {})] };
+const withTicket = session({ id: '00000000-0000-4000-8000-0000000000c9', title: 'Named a ticket' });
+const everyone = [plain, worktree, sibling, itsSibling, noted, gone, tabbed, leftWorktree, withTicket];
+const fixture = { sessions: everyone, notes: { [noted.id]: 'Remember this' }, openSessions: [tabbed.id], history: { [tabbed.id]: [] }, pluginLinks: [ticketsReport({ [withTicket.id]: [{ n: 1 }] })] };
 
 /** Press a pill, see the list it leaves, and press it again for the whole list back. */
 async function pressAndBack(page: Page, pill: string, shows: string[]): Promise<void> {
@@ -31,7 +31,7 @@ async function pressAndBack(page: Page, pill: string, shows: string[]): Promise<
 for (const [pill, name, shows] of [
   ['worktree-filter', 'worktree', sorted(worktree, leftWorktree)],
   ['sibling-filter', 'siblings', sorted(sibling, itsSibling)],
-  ['pr-filter', 'PR', sorted(withPr)],
+  ['ticket-filter', 'ticket', sorted(withTicket)],
   ['note-filter', 'note', sorted(noted)],
   ['gone-filter', 'gone', sorted(gone)],
   ['open-filter', 'open', sorted(tabbed)],

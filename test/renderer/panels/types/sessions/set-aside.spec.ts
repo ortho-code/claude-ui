@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { githubSaid } from '../../../../plugins';
+import { ticketsReport } from '../../../../tickets';
 import { DIMMED, session, settingsFileWith } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { lookOf, token } from '../../../support/looks';
@@ -361,19 +361,19 @@ test('a moment that comes while the app runs shows when it comes, the next one a
 test('with setAsideNews "wait", news after the set-aside mark stays muted and uncounted until its day comes', async ({ app, page }) => {
   await page.clock.install({ time: new Date(2026, 9, 30, 8, 0) });
   const due = new Date(2026, 9, 30, 8, 10).getTime();
-  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { setAsideNews: 'wait' }), needsYou: { [one.id]: [{ type: 'pr.conflict', at: 20, link: { kind: 'pr', key: 'github.com/acme/app#7' } }] }, setAside: { [one.id]: { due, at: 10 } }, pluginLinks: githubSaid({ [one.id]: ['https://github.com/acme/app/pull/7'] }, {}) });
+  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { setAsideNews: 'wait' }), needsYou: { [one.id]: [{ type: 'ticket.blocked', at: 20, link: { kind: 'ticket', key: 'T-7' } }] }, setAside: { [one.id]: { due, at: 10 } }, pluginLinks: [ticketsReport({ [one.id]: [{ n: 7, role: 'owner', state: ['blocked'] }] })] });
   const dot = row(page, one.title).locator('.nudge');
-  await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — PR #7 — merge conflict (read)');
+  await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — is blocked (read)');
   await expect(dot).toHaveClass(/\backed\b/);
   await page.clock.fastForward('11:00');
-  await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — PR #7 — merge conflict');
+  await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — is blocked');
   await expect(dot).not.toHaveClass(/\backed\b/);
 });
 
 test('with setAsideNews "show", the default, news after the set-aside mark shows and counts at once', async ({ app, page }) => {
-  await app.boot({ ...fixture, needsYou: { [one.id]: [{ type: 'pr.conflict', at: 20, link: { kind: 'pr', key: 'github.com/acme/app#7' } }] }, setAside: { [one.id]: { due: null, at: 10 } }, pluginLinks: githubSaid({ [one.id]: ['https://github.com/acme/app/pull/7'] }, {}) });
+  await app.boot({ ...fixture, needsYou: { [one.id]: [{ type: 'ticket.blocked', at: 20, link: { kind: 'ticket', key: 'T-7' } }] }, setAside: { [one.id]: { due: null, at: 10 } }, pluginLinks: [ticketsReport({ [one.id]: [{ n: 7, role: 'owner', state: ['blocked'] }] })] });
   const dot = row(page, one.title).locator('.nudge');
-  await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — PR #7 — merge conflict');
+  await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — is blocked');
   await expect(dot).not.toHaveClass(/\backed\b/);
 });
 

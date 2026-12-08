@@ -1,12 +1,11 @@
 import path from 'node:path';
-import type { FactValue, KindManifest, KnownLink } from '../src/shared/plugins/contract';
+import type { DetailLine, FactValue, KindManifest, KnownLink } from '../src/shared/plugins/contract';
 import type { PluginLinks, StoredLink } from '../src/shared/plugins/stored-link';
 import type { LoadedPlugin } from '../src/main/plugins/runs';
 import { pluginTypes, type NeedsYouRegistry } from '../src/shared/status/needs-you';
-import { appNeedsYou } from './renderer/support/needs-you';
 import { registerAppKinds } from '../src/kinds';
 import { appPluginKinds, checkedManifest, pluginReport } from './plugins';
-import { jsoncFilesIn } from './renderer/support/bundled';
+import { appNeedsYou, jsoncFilesIn } from './renderer/support/bundled';
 
 /**
  * A plugin of tickets, `acme/tickets`, that the app's own tests drive whatever a plugin's kind of link does, so they name no plugin the app ships.
@@ -35,6 +34,8 @@ export interface TestTicket {
   settled?: boolean | null;
   state?: FactValue[];
   untold?: string[];
+  /** The lines under its name, as the plugin tells them. */
+  details?: DetailLine[];
 }
 
 /** A ticket's key, as the plugin keys it. */
@@ -54,23 +55,24 @@ function knownTicket(ticket: TestTicket): KnownLink {
     ...(ticket.role === undefined ? {} : { role: ticket.role }),
     ...(ticket.settled === undefined ? {} : { settled: ticket.settled }),
     ...(ticket.untold === undefined ? {} : { untold: { state: ticket.untold } }),
+    ...(ticket.details === undefined ? {} : { details: ticket.details }),
   };
 }
 
 /** A page a session wrote, by its title, which the plugin prints as a link of the kind `page` that opens its address in the browser. */
 const storedPage = (title: string): StoredLink => ({ kind: 'page', key: `page:${title}`, label: title, details: [], muted: false, opens: { url: `https://pages.acme.test/${encodeURIComponent(title)}` }, role: null, settled: null });
 
-/** A page at `url` that opens in the Editor, shown from the file `source`, its link given at `at`, called `title` at version `seq`, as the plugin prints it. */
-export const editorPage = (url: string, source: string, at: string, title = 'Page', seq = 1): StoredLink => ({ kind: 'page', key: url, label: `${title} · v${seq}`, details: [], muted: false, opens: { url, editor: { source, at, title, seq } }, role: null, settled: null });
+/** A page at `url` that opens in the Editor, shown from the file `source`, its link given at `at`, called `title` at version `seq` where it has one, as the plugin prints it. */
+export const editorPage = (url: string, source: string, at: string, title = 'Page', seq: number | null = 1): StoredLink => ({ kind: 'page', key: url, label: seq === null ? title : `${title} · v${seq}`, details: [], muted: false, opens: { url, editor: { source, at, title, seq } }, role: null, settled: null });
 
 /** What main tells of the fixture plugin when its links are `bySession`, as given, with nothing known of them. */
 export const ticketsLinks = (bySession: Readonly<Record<string, readonly StoredLink[]>>): PluginLinks => pluginReport(TICKETS, ticketKinds, bySession);
 
-/** What main tells of the fixture plugin: its kinds, the tickets of each session named and, after them, the pages of each named in `pages`, by title; what it knows of each ticket; `problem` where it cannot tell. */
-export function ticketsReport(bySession: Readonly<Record<string, readonly TestTicket[]>>, problem: string | null = null, pages: Readonly<Record<string, readonly string[]>> = {}): PluginLinks {
+/** What main tells of the fixture plugin: its kinds, the tickets of each session named and, after them, the pages of each named in `pages`, by title or as the link itself (`editorPage`); what it knows of each ticket; `problem` where it cannot tell. */
+export function ticketsReport(bySession: Readonly<Record<string, readonly TestTicket[]>>, problem: string | null = null, pages: Readonly<Record<string, readonly (string | StoredLink)[]>> = {}): PluginLinks {
   const all = Object.values(bySession).flat();
   const ids = [...new Set([...Object.keys(bySession), ...Object.keys(pages)])];
-  const sessions = Object.fromEntries(ids.map((id) => [id, [...(bySession[id] ?? []).map(storedTicket), ...(pages[id] ?? []).map(storedPage)]]));
+  const sessions = Object.fromEntries(ids.map((id) => [id, [...(bySession[id] ?? []).map(storedTicket), ...(pages[id] ?? []).map((page) => (typeof page === 'string' ? storedPage(page) : page))]]));
   return pluginReport(TICKETS, ticketKinds, sessions, { problem, known: { ticket: Object.fromEntries(all.map((ticket) => [ticketKeyOf(ticket.n), knownTicket(ticket)])) } });
 }
 
