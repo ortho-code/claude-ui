@@ -1,10 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { artifactLinks } from '../bundled/plugins/claude-ui/artifacts/artifacts';
-import { approvalsOf, knownOf } from '../bundled/plugins/claude-ui/github/known';
-import { keyOf, prFromUrl, type Pr } from '../bundled/plugins/claude-ui/github/prs';
-import { linksOf } from '../bundled/plugins/claude-ui/github/session-links';
-import type { Status } from '../bundled/plugins/claude-ui/github/status';
 import { CORE_ROW_MARKS } from '../src/shared/views/view';
 import type { FactValue, HandedRecord, KindManifest, KnownLink, LinksPart, PluginManifest } from '../src/shared/plugins/contract';
 import { checkPluginManifest } from '../src/shared/plugins/manifest';
@@ -86,31 +82,6 @@ function prsReport(bySession: Readonly<Record<string, readonly TestPr[]>>, probl
 /** The two reports main gives for the PRs of each session named: the pull-requests plugin's, which declares the kind `pr` and prints no links, then the github plugin's (`prsReport`). */
 export function prsReports(bySession: Readonly<Record<string, readonly TestPr[]>>, problem: string | null = null): PluginLinks[] {
   return [pluginReport('claude-ui/pull-requests', pullRequestsManifest.links.kinds, {}), prsReport(bySession, problem)];
-}
-
-/**
- * What main tells of the two PR plugins after a run of the github plugin in which GitHub said `statuses`, by each PR's page, of the PRs each session links, by page: its links per session and what it knows of each, by the plugin's own reading (`linksOf`, `knownOf`), with the approvals each repository needs; `problem` where it could not ask.
- * A PR GitHub said nothing of is linked with nothing known of it.
- */
-export function githubSaid(bySession: Readonly<Record<string, readonly string[]>>, statuses: Readonly<Record<string, Status>>, more: { problem?: string | null; approvals?: Record<string, number> } = {}): PluginLinks[] {
-  const prOf = (url: string): Pr => {
-    const pr = prFromUrl(url);
-    if (pr === null) throw new Error(`${url} is no PR's page`);
-    return pr;
-  };
-  const approvals = approvalsOf(JSON.stringify(Object.entries(more.approvals ?? {}).map(([repository, count]) => ({ repository, count }))));
-  const byKey = new Map(Object.entries(statuses).map(([url, status]) => [keyOf(prOf(url)), status]));
-  const sessions = Object.fromEntries(Object.entries(bySession).map(([id, urls]) => [id, linksOf(urls.map(prOf), byKey).map((link): StoredLink => ({ ...link, kind: 'pr', details: link.details ?? [], muted: false, role: null, settled: null }))]));
-  const known = Object.fromEntries(
-    Object.values(bySession)
-      .flat()
-      .map(prOf)
-      .flatMap((pr) => {
-        const status = byKey.get(keyOf(pr));
-        return status === undefined ? [] : [[keyOf(pr), knownOf(pr, status, approvals)]];
-      }),
-  );
-  return [pluginReport('claude-ui/pull-requests', pullRequestsManifest.links.kinds, {}), pluginReport('claude-ui/github', [], sessions, { problem: more.problem ?? null, known: { pr: known } })];
 }
 
 /** An artifact a session published, as a test gives it. */

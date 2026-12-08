@@ -14,8 +14,9 @@ import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugin
 import type { PluginRead, RunResult } from '../testing';
 
 export { expect } from '@playwright/test';
-export { session } from '../../../../test/renderer/support/fixture';
+export { HOME, session } from '../../../../test/renderer/support/fixture';
 export { menuItem, row, rowMark, rows, tab, tabs } from '../../../../test/renderer/support/window';
+export { lookOf, token } from '../../../../test/renderer/support/looks';
 
 /** What a check boots the window with: the plugins in force, as `readPlugin` read them, in the order main reads them; what each one's last run printed, by its name, none for a plugin that has not run; and the rest of the fixture. */
 export type PluginBoot = { plugins: readonly PluginRead[]; runs?: Readonly<Record<string, RunResult>>; sessions?: SessionSummary[] } & Omit<Partial<BridgeFixture>, 'pluginLinks' | 'bundledNeedsYou' | 'pluginsInForce'>;

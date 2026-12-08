@@ -8,10 +8,10 @@ import { openSettings } from '../support/settings';
 const onDisk = (page: Page): Promise<unknown> => page.evaluate(() => window.__claudeUiFixture.settings.json);
 
 test('a mistake in plugins shows under its group and marks the Plugins section', async ({ app, page }) => {
-  await app.boot({ settings: settingsFileWith('settings.json', { plugins: { 'claude-ui/artifacts': { enabled: 'no' } } }) });
+  await app.boot({ settings: settingsFileWith('settings.json', { plugins: { 'acme/tickets': { enabled: 'no' } } }) });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
-  await expect(dialog.locator('#settings-plugins-problems')).toHaveText('What plugins in settings.json changes is not used, so every plugin is in force: claude-ui/artifacts.enabled is not true or false.');
+  await expect(dialog.locator('#settings-plugins-problems')).toHaveText('What plugins in settings.json changes is not used, so every plugin is in force: acme/tickets.enabled is not true or false.');
 });
 
 test('each plugin left out shows with why under the group, after a mistake in plugins, and marks the Plugins section', async ({ app, page }) => {
@@ -19,11 +19,11 @@ test('each plugin left out shows with why under the group, after a mistake in pl
     { name: 'acme/tracker', why: 'it requires acme/tickets, which no plugin is named' },
     { name: 'plugins/todo/', why: 'a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/' },
   ];
-  await app.boot({ pluginsLeftOut: leftOut, settings: settingsFileWith('settings.json', { plugins: { 'claude-ui/artifacts': { enabled: 'no' } } }) });
+  await app.boot({ pluginsLeftOut: leftOut, settings: settingsFileWith('settings.json', { plugins: { 'acme/tickets': { enabled: 'no' } } }) });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
   await expect(dialog.locator('#settings-plugins-problems > *')).toHaveText([
-    'What plugins in settings.json changes is not used, so every plugin is in force: claude-ui/artifacts.enabled is not true or false.',
+    'What plugins in settings.json changes is not used, so every plugin is in force: acme/tickets.enabled is not true or false.',
     'acme/tracker is not in force: it requires acme/tickets, which no plugin is named',
     'plugins/todo/ is not in force: a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/',
   ]);
@@ -62,7 +62,7 @@ test("a switch turned off saves the option, and turned back to its default takes
 });
 
 test('a switch cannot be changed while plugins has a mistake in its shape, since a save would write every entry of it', async ({ app, page }) => {
-  await app.boot({ pluginsInForce: [tracker], settings: settingsFileWith('settings.json', { plugins: { 'claude-ui/artifacts': { enabled: false }, 'acme/tracker': { enabled: 'no' } } }) });
+  await app.boot({ pluginsInForce: [tracker], settings: settingsFileWith('settings.json', { plugins: { 'acme/tickets': { enabled: false }, 'acme/tracker': { enabled: 'no' } } }) });
   await openSettings(page, 'Plugins');
   await expect(switchOf(page)).toBeDisabled();
 });
@@ -83,7 +83,7 @@ test('a Reset of plugins puts the switches back at their defaults, and a switch 
 });
 
 test('plugins switched off in settings.json show no mistake', async ({ app, page }) => {
-  await app.boot({ settings: settingsFileWith('settings.json', { plugins: { 'claude-ui/artifacts': { enabled: false } } }) });
+  await app.boot({ settings: settingsFileWith('settings.json', { plugins: { 'acme/tickets': { enabled: false } } }) });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).not.toHaveClass(/\bhas-mistake\b/);
   await expect(dialog.locator('#settings-plugins-problems')).toHaveText('');

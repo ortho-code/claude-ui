@@ -7,7 +7,7 @@ export const linked = (n: number): HandedRecord => ({ kind: 'record', record: { 
 export const CONFLICTED = {
   state: 'OPEN',
   title: 'Fix the login',
-  author: { login: 'jille', name: 'Jille' },
+  author: { login: 'acme-dev', name: 'Acme Developer' },
   createdAt: '2026-12-01T09:00:00Z',
   isDraft: false,
   reviewDecision: 'APPROVED',

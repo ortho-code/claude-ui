@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "title": "Forge",
+  "requires": ["claude-ui/pull-requests"],
+  "links": {
+    "adds": ["pr"],
+    "records": [{ "record": "forge-link" }],
+    "run": "links.js"
+  }
+}
