@@ -58,7 +58,7 @@ vi.mock('node:child_process', () => ({
     child.options = options;
     const pipe = (): FakePipe => Object.assign(new EventEmitter(), { destroy: vi.fn() });
     child.stdout = pipe();
-    child.stdio = [null, child.stdout, null, pipe(), pipe()];
+    child.stdio = [null, child.stdout, pipe(), pipe(), pipe()];
     child.end = (code, signal = null) => {
       child.emit('exit', code, signal);
       child.emit('close', code, signal);
@@ -68,11 +68,15 @@ vi.mock('node:child_process', () => ({
   },
 }));
 
-import { registerPanelsIpc, stopAllPanels, panelInvocation, panelEnv, contextEnv } from '../../../../src/main/panels/panels';
+import { registerPanelsIpc, stopAllPanels, panelInvocation, panelEnv, contextEnv, panelSpawn, type PluginPanelCheck } from '../../../../src/main/panels/panels';
 import { PANEL_CONTROL_CAP, PANEL_CONTROL_VARIABLE, PANEL_OUTPUT_CAP, PANEL_SESSIONS_VARIABLE, PANEL_TIMEOUT_MS, PANEL_VIEW_VARIABLE, type PanelRunEvent, type PanelRunRequest } from '../../../../src/shared/panels';
 import { KILL_GRACE_MS } from '../../../../src/main/pty/shell';
 
 const CONTEXT = { projectRoot: process.cwd(), cwd: process.cwd(), sessionId: 'sess-1' };
+/** The data folder of the one plugin in force, acme/board. */
+const BOARD_DATA = '/tmp/claude-ui-test/plugin-data/acme/board';
+/** As main answers: acme/board in force with a type in `/plugins/acme/board/ui/`, nothing else. */
+const BOARD_ONLY: PluginPanelCheck = (plugin, script) => (plugin === 'acme/board' && script.startsWith('/plugins/acme/board/ui/') ? { data: BOARD_DATA } : `${plugin} is not in force, so its panel types do not run`);
 const SHELL = process.env.SHELL ?? '/bin/bash';
 
 describe('what reaches the shell', () => {
@@ -100,6 +104,20 @@ describe('what reaches the shell', () => {
   it('apart, sends the command’s stdout and stderr to fds 3 and 4 and closes both before it runs, in either form', () => {
     expect(panelInvocation({ script: '/opt/tools/status' }, 'apart').args[3]).toBe('exec 1>&3 2>&4 3>&- 4>&-; exec "$1"');
     expect(panelInvocation({ command: 'true' }, 'apart').args[3]).toBe('exec 1>&3 2>&4 3>&- 4>&-; exec "$1" -c "$2"');
+  });
+
+  it('runs a plugin’s type’s script on the app’s own Node, not the shell, with its plugin’s data folder, its stdout its output and its stderr apart', () => {
+    expect(panelSpawn({ plugin: 'acme/board', script: '/plugins/acme/board/ui/list.mjs' }, 'apart', BOARD_DATA)).toEqual({
+      file: process.execPath,
+      args: ['/plugins/acme/board/ui/list.mjs'],
+      env: { ELECTRON_RUN_AS_NODE: '1', CLAUDE_UI_PLUGIN_DATA: BOARD_DATA },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      pipes: [
+        [1, 'output'],
+        [2, 'stderr'],
+      ],
+    });
+    expect(panelSpawn({ script: '/opt/tools/status' }, 'apart', null)).toMatchObject({ file: SHELL, env: {} });
   });
 
   it('asks for plain text, names the context, and does NOT mark the run as a claude-ui session', () => {
@@ -171,7 +189,7 @@ describe('a run', () => {
     spawned.length = 0;
     sent = [];
     logged.length = 0;
-    registerPanelsIpc();
+    registerPanelsIpc(BOARD_ONLY);
     kill = vi.spyOn(process, 'kill').mockImplementation(() => true);
   });
   afterEach(() => {
@@ -292,7 +310,7 @@ describe('a run', () => {
     vi.resetModules();
     const fresh = await import('../../../../src/main/panels/panels');
     const freshRuns = await import('../../../../src/main/runs/runs');
-    fresh.registerPanelsIpc();
+    fresh.registerPanelsIpc(BOARD_ONLY);
     fresh.stopAllPanels();
     expect(start({ entryId: 'after-close' }).child.options.cwd).toBe(process.cwd());
     const before = spawned.length;
@@ -309,7 +327,7 @@ describe('a run', () => {
     const { execFile } = await import('node:child_process');
     const fresh = await import('../../../../src/main/panels/panels');
     const freshRuns = await import('../../../../src/main/runs/runs');
-    fresh.registerPanelsIpc();
+    fresh.registerPanelsIpc(BOARD_ONLY);
     const tree = (): Promise<unknown> => handlers.get('panel:tree')!({}, process.cwd()) as Promise<unknown>;
     vi.mocked(execFile).mockClear();
     void tree();
@@ -324,6 +342,22 @@ describe('a run', () => {
     const { token } = start({ context: { ...CONTEXT, cwd: '/definitely/not/here' } });
     expect(spawned).toHaveLength(0);
     expect(events(token)).toEqual([{ kind: 'exit', code: null, signal: null, error: '/definitely/not/here is not there' }]);
+  });
+
+  it('refuses a plugin’s type whose plugin is not in force, naming why, and spawns nothing', () => {
+    const { token } = start({ entryId: 'off', source: { plugin: 'acme/off', script: '/plugins/acme/off/list.mjs' } });
+    expect(spawned).toHaveLength(0);
+    expect(events(token)).toEqual([{ kind: 'exit', code: null, signal: null, error: 'acme/off is not in force, so its panel types do not run' }]);
+    expect(logged).toContain('warn panel off refused: acme/off is not in force, so its panel types do not run');
+  });
+
+  it('runs a plugin’s type in force on the app’s own Node in the panel’s folder, its plugin’s data folder made and handed to it', () => {
+    rmSync(BOARD_DATA, { recursive: true, force: true });
+    const { child } = start({ entryId: 'board', source: { plugin: 'acme/board', script: '/plugins/acme/board/ui/list.mjs' }, stderr: 'apart' });
+    expect(child.file).toBe(process.execPath);
+    expect(child.options.cwd).toBe(CONTEXT.cwd);
+    expect(child.options.env).toMatchObject({ ELECTRON_RUN_AS_NODE: '1', CLAUDE_UI_PLUGIN_DATA: BOARD_DATA, CLAUDE_UI_CWD: CONTEXT.cwd });
+    expect(statSync(BOARD_DATA).isDirectory()).toBe(true);
   });
 
   it('reports a spawn Node refuses before there is a process as an exit with the error, and logs it, so the panel is not left busy', () => {

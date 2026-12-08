@@ -11,7 +11,7 @@ const { base } = await vi.hoisted(async () => {
 
 vi.mock('electron', () => ({ app: { getPath: () => base, setPath: () => undefined }, ipcMain: { handle: () => undefined } }));
 
-import { pluginTypeFolders, pluginTypes, SWITCHED_OFF } from '../../../../src/main/plugins/panels';
+import { pluginPanelRun, pluginTypeFolders, pluginTypes, SWITCHED_OFF } from '../../../../src/main/plugins/panels';
 import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
 
 afterAll(() => rmSync(base, { recursive: true, force: true }));
@@ -40,6 +40,19 @@ describe('pluginTypes', () => {
       { name: 'acme/broken', why: 'plugins/acme/broken/plugin.json does not parse' },
       { name: 'acme/todo', why: SWITCHED_OFF },
     ]);
+  });
+});
+
+describe('pluginPanelRun', () => {
+  it('lets a script inside a listed folder of a plugin in force run, with the plugin’s data folder, and names why not for another plugin or a script elsewhere', () => {
+    const board = inForce('acme/run', ['ui/archive', '.']);
+    const own = inForce('acme/own', ['ui/archive']);
+    expect(pluginPanelRun([board], 'acme/run', path.join(board.dir, 'ui/archive/list.mjs'))).toEqual({ data: path.join(base, 'plugin-data', 'acme/run') });
+    expect(pluginPanelRun([board], 'acme/run', path.join(board.dir, 'links.mjs'))).toEqual({ data: path.join(base, 'plugin-data', 'acme/run') });
+    expect(pluginPanelRun([own], 'acme/own', path.join(own.dir, 'links.mjs'))).toBe(`${path.join(own.dir, 'links.mjs')} is not inside a panel type acme/own lists`);
+    expect(pluginPanelRun([own], 'acme/own', path.join(base, 'elsewhere/list.mjs'))).toBe(`${path.join(base, 'elsewhere/list.mjs')} is not inside a panel type acme/own lists`);
+    expect(pluginPanelRun([own], 'acme/off', path.join(own.dir, 'ui/archive/list.mjs'))).toBe('acme/off is not in force, so its panel types do not run');
+    expect(pluginPanelRun([own], 'acme/own', path.join(own.dir, 'ui/archive/list.sh'))).toBe(`${path.join(own.dir, 'ui/archive/list.sh')} is not a .js or .mjs file, which every script a plugin runs is`);
   });
 });
 

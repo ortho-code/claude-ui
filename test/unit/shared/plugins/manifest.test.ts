@@ -139,6 +139,11 @@ describe('checkPluginManifest', () => {
     expect(problems(sound({ run: '/usr/bin/links' }))).toEqual([`${AT}links.run /usr/bin/links is not inside the plugin's folder; give a path relative to it.`]);
   });
 
+  it('reads a .js or .mjs script, and names any other, since every script a plugin runs is JavaScript on the app’s own Node', () => {
+    expect(check(sound({ run: 'links.mjs' })).manifest?.links?.run).toBe('links.mjs');
+    expect(problems(sound({ run: 'links.sh' }))).toEqual([`${AT}links.run links.sh is not a .js or .mjs file, which every script a plugin runs is, on the app's own Node; start one in another language from such a file.`]);
+  });
+
   it('reads an interval of a minute to a day, in ms, and names one outside that or not a duration', () => {
     expect(check(sound({ interval: '5m' })).manifest?.links?.interval).toBe(300_000);
     expect(problems(sound({ interval: '30s' }))).toEqual([`${AT}links.interval 30s is shorter than the 1m it can be at the least.`]);

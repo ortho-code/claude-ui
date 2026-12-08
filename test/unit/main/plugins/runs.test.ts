@@ -340,16 +340,4 @@ describe('pluginSpec', () => {
     const spec = runs.pluginSpec({ ...plugin('node', ECHO), options: { ask: 'false' } }, '{}');
     expect(spec.env.CLAUDE_UI_OPTION_ASK).toBe('false');
   });
-
-  it('runs any other script through the login shell, its output on pipes of its own', () => {
-    const shelled = plugin('shell', '');
-    const spec = runs.pluginSpec({ ...shelled, manifest: { ...shelled.manifest, links: { ...shelled.manifest.links, run: 'links.sh' } } }, '{}');
-    expect(spec.file).toBe(process.env.SHELL ?? '/bin/bash');
-    expect(spec.args.at(-1)).toBe(path.join(base, 'sources', 'shell', 'links.sh'));
-    expect(spec.pipes).toEqual([
-      [3, 'output'],
-      [4, 'stderr'],
-    ]);
-    expect(spec.env).not.toHaveProperty('ELECTRON_RUN_AS_NODE');
-  });
 });

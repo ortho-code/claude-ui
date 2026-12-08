@@ -7,7 +7,7 @@ import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExi
 import { onPluginLinks, pluginLinksNow, pluginsHeld, pluginsListed, windowFocused } from './plugins/runs';
 import { takenKindIds } from './plugins/manifests';
 import { followPluginChanges, pluginsInForceNow, pluginsLeftOutNow, pluginsSwitchedOffNow, startPluginsInForce } from './plugins/in-force';
-import { pluginTypeFolders, pluginTypes } from './plugins/panels';
+import { pluginPanelRun, pluginTypeFolders, pluginTypes } from './plugins/panels';
 import { withPluginTypes } from './plugins/needs-you';
 import { readHistory } from './sessions/transcript';
 import { readCopy } from './sessions/superseded-copies';
@@ -144,7 +144,7 @@ registerGeometry(currentWindow);
 registerClipboardIpc();
 registerLinkIpc();
 registerTerminalIpc();
-registerPanelsIpc();
+registerPanelsIpc((plugin, script) => pluginPanelRun(pluginsInForceNow(), plugin, script));
 registerDiffIpc();
 registerFilesIpc();
 registerFolderIpc();

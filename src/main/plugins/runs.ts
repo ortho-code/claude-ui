@@ -1,8 +1,9 @@
 import { mkdirSync } from 'node:fs';
 import * as path from 'node:path';
 import { configRoot, pluginDataDir } from '../paths';
-import { inheritedEnv, shellCommand } from '../pty/shell';
+import { inheritedEnv } from '../pty/shell';
 import { log } from '../logs/log';
+import { nodeScript } from '../runs/node-script';
 import { runsClosed, startRun, type RunEnd, type RunSpec } from '../runs/runs';
 import { setRecordFilters } from '../sessions/plugin-records';
 import { readControl } from '../../shared/helpers/control-file';
@@ -47,11 +48,6 @@ const MAX_AT_ONCE = 2;
 const PLUGIN_TIMEOUT_MS = 60_000;
 /** Output beyond this stops the run: a plugin prints links, not a log. */
 const PLUGIN_OUTPUT_CAP = 1024 * 1024;
-
-/** `$0` for the shell: names the process in any error the shell itself prints. */
-const ARG0 = 'claude-ui-plugin';
-/** As a panel that parses what it prints runs: the script's stdout and stderr on pipes of their own, so nothing an rc file prints lands in front of its output (panels.ts). */
-const APART = 'exec 1>&3 2>&4 3>&- 4>&-; exec "$1"';
 
 interface PluginState {
   plugin: RunnablePlugin;
@@ -280,34 +276,23 @@ function schedule(state: PluginState, next: number | 'off' | null): void {
   if (ms !== null) state.timer = setTimeout(() => want(state, true), ms);
 }
 
-/** The run for a plugin's script: a JavaScript file on the app's own Node, so no Node need be installed; anything else through the login shell, as a panel type's script. */
+/** The run for a plugin's script, a JavaScript file its manifest names, on the app's own Node (`nodeScript`). */
 export function pluginSpec(plugin: RunnablePlugin, records: string): RunSpec {
-  const script = path.join(plugin.dir, plugin.manifest.links.run);
+  const node = nodeScript(path.join(plugin.dir, plugin.manifest.links.run));
   const data = path.join(pluginDataDir, plugin.name);
   const env = inheritedEnv();
   delete env.COLORTERM;
-  Object.assign(env, { NO_COLOR: '1', TERM: 'dumb', [PLUGIN_DATA_VARIABLE]: data, CLAUDE_UI_CONFIG_ROOT: configRoot }, optionEnv(plugin.options));
-  const onNode = /\.m?js$/.test(script);
-  if (onNode) env.ELECTRON_RUN_AS_NODE = '1';
-  const shell = shellCommand(APART, [script], ARG0);
+  Object.assign(env, { NO_COLOR: '1', TERM: 'dumb', [PLUGIN_DATA_VARIABLE]: data, CLAUDE_UI_CONFIG_ROOT: configRoot }, optionEnv(plugin.options), node.env);
   return {
     area: 'plugin',
     name: plugin.name,
-    file: onNode ? process.execPath : shell.file,
-    args: onNode ? [script] : shell.args,
+    file: node.file,
+    args: node.args,
     // Its own data folder: a bundled plugin's folder can sit inside the app's archive, which is no folder to run in.
     cwd: data,
     env,
-    stdio: onNode ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
-    pipes: onNode
-      ? [
-          [1, 'output'],
-          [2, 'stderr'],
-        ]
-      : [
-          [3, 'output'],
-          [4, 'stderr'],
-        ],
+    stdio: node.stdio,
+    pipes: node.pipes,
     files: [
       { kind: 'control', variable: PANEL_CONTROL_VARIABLE, content: '' },
       // Required: a run without it would be stored as having been handed sessions it never saw.

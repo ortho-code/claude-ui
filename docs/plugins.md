@@ -141,8 +141,9 @@ A transcript line is read for a filter only when its raw text could match, so a 
 
 ## What the script is given
 
-A script ending in `.js` or `.mjs` runs on the app's own Node, so no Node need be installed; any other runs through your login shell, and has to be executable.
-It runs in the plugin's data folder (below), with an empty stdin, `NO_COLOR=1` and `TERM=dumb` set, and these variables:
+Every script a plugin runs, its links' and its panels', is a `.js` or `.mjs` file, which runs on the app's own Node, so no Node need be installed and every machine runs one version; a links `run` naming any other is a mistake in `plugin.json`, and a panel's is refused when it would run.
+It gets the app's environment, not your login shell's, so what a shell's startup files or a folder's tools set, such as a token, the script reads or asks for itself; one in another language, or on a Node of your own, is started from such a file with `child_process`.
+The links script runs in the plugin's data folder (below), with an empty stdin, `NO_COLOR=1` and `TERM=dumb` set, and these variables:
 
 ### Variables
 

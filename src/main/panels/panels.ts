@@ -1,13 +1,15 @@
 import { ipcMain, type WebContents } from 'electron';
 import type { StdioOptions } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { configRoot } from '../paths';
 import { resolvePath } from '../config/config';
 import { workingTree } from './git-state';
 import { inheritedEnv, loginShell, shellCommand, type ShellInvocation } from '../pty/shell';
 import { log } from '../logs/log';
+import { nodeScript } from '../runs/node-script';
 import { runsClosed, startRun, stopRuns, type RunSpec, type ScriptRun } from '../runs/runs';
 import { optionEnv } from '../../shared/options';
+import { PLUGIN_DATA_VARIABLE } from '../../shared/plugins/contract';
 import {
   PANEL_CONTROL_VARIABLE,
   PANEL_SESSIONS_VARIABLE,
@@ -59,11 +61,21 @@ const PIPES: Record<PanelStderr, RunSpec['pipes']> = {
 /** `$0` for the shell: names the process in any error the shell itself prints. */
 const ARG0 = 'claude-ui-panel';
 
+/** What runs through the login shell: every source but a plugin's type's script. */
+type ShellSource = Exclude<PanelSource, { plugin: string }>;
+
+/**
+ * Whether a plugin's type's script may run, as main knows the plugins: its plugin's data folder when the plugin is in force and the script lies inside a folder of a type it lists, else why not; given by main's start-up.
+ */
+export type PluginPanelCheck = (plugin: string, script: string) => { data: string } | string;
+
+let pluginPanel: PluginPanelCheck = (plugin) => `${plugin} is not in force`;
+
 /**
  * The exact spawn for a source.
  * Pure, so a test can pin what reaches the shell.
  */
-export function panelInvocation(source: PanelSource, stderr: PanelStderr = 'merged'): ShellInvocation {
+export function panelInvocation(source: ShellSource, stderr: PanelStderr = 'merged'): ShellInvocation {
   if ('command' in source) return shellCommand(FIRST[stderr] + RUN_LINE, [loginShell(), source.command], ARG0);
   return shellCommand(FIRST[stderr] + RUN_SCRIPT, [resolvePath(source.script, 'config')], ARG0);
 }
@@ -116,21 +128,31 @@ function emit(current: PanelRun, event: PanelRunEvent): void {
   current.sender.send('panel:run', current.entryId, current.token, event);
 }
 
-/** The run for an entry's request: what it spawns, with its files and its environment. */
-function panelSpec(request: PanelRunRequest, stderr: PanelStderr): RunSpec {
-  const { file, args } = panelInvocation(request.source, stderr);
-  const env = panelEnv(request.context, request.options);
+/**
+ * The spawn for a source: a plugin's type's script on the app's own Node (`nodeScript`), with its plugin's data folder, its stdout its output and its stderr apart; any other through the login shell (`panelInvocation`).
+ * Exported for the tests.
+ */
+export function panelSpawn(source: PanelSource, stderr: PanelStderr, data: string | null): Pick<RunSpec, 'file' | 'args' | 'stdio' | 'pipes'> & { env: Record<string, string> } {
+  if (!('plugin' in source)) return { ...panelInvocation(source, stderr), env: {}, stdio: STDIO[stderr], pipes: PIPES[stderr] };
+  const node = nodeScript(source.script);
+  return { ...node, env: { ...node.env, ...(data === null ? {} : { [PLUGIN_DATA_VARIABLE]: data }) } };
+}
+
+/** The run for an entry's request: what it spawns, with its files and its environment; `data` is a plugin's type's data folder. */
+function panelSpec(request: PanelRunRequest, stderr: PanelStderr, data: string | null): RunSpec {
+  const spawn = panelSpawn(request.source, stderr, data);
+  const env = { ...panelEnv(request.context, request.options), ...spawn.env };
   // A list panel's view, set even when empty, as the session id is; a kind without views asks with none and its run is given none.
   if (request.view !== undefined) env[PANEL_VIEW_VARIABLE] = request.view;
   return {
     area: 'panel',
     name: request.entryId,
-    file,
-    args,
+    file: spawn.file,
+    args: spawn.args,
     cwd: request.context.cwd,
     env,
-    stdio: STDIO[stderr],
-    pipes: PIPES[stderr],
+    stdio: spawn.stdio,
+    pipes: spawn.pipes,
     files: [{ kind: 'control', variable: PANEL_CONTROL_VARIABLE, content: '' }, ...(request.sessions === undefined ? [] : [{ kind: 'sessions' as const, variable: PANEL_SESSIONS_VARIABLE, content: request.sessions }])],
     capBytes: PANEL_OUTPUT_CAP,
     timeoutMs: PANEL_TIMEOUT_MS,
@@ -160,10 +182,22 @@ export function run(sender: WebContents, request: PanelRunRequest): void {
     tell({ kind: 'exit', code: null, signal: null, error });
     return;
   }
+  // A plugin's type runs only while its plugin is in force, and only a script of a type it lists.
+  let data: string | null = null;
+  if ('plugin' in request.source) {
+    const checked = pluginPanel(request.source.plugin, request.source.script);
+    if (typeof checked === 'string') {
+      log('warn', 'panel', `${request.entryId} refused: ${checked}`);
+      tell({ kind: 'exit', code: null, signal: null, error: checked });
+      return;
+    }
+    data = checked.data;
+    mkdirSync(data, { recursive: true });
+  }
   // Anything but `apart` is the one pipe, as every run was before the choice existed.
   const stderr: PanelStderr = request.stderr === 'apart' ? 'apart' : 'merged';
   const current: PanelRun = { entryId: request.entryId, token: request.token, sender, muted: false, run: null };
-  current.run = startRun<PanelStop>(panelSpec(request, stderr), {
+  current.run = startRun<PanelStop>(panelSpec(request, stderr, data), {
     output: (kind, text) => emit(current, { kind, text }),
     truncated: () => emit(current, { kind: 'truncated' }),
     end: (event) => {
@@ -189,7 +223,9 @@ function treeOf(dir: string): Promise<WorkingTree> {
   return runsClosed() ? Promise.resolve({ kind: 'failed', error: 'the app is quitting' }) : workingTree(dir);
 }
 
-export function registerPanelsIpc(): void {
+/** `check` says whether a plugin's type's script may run. */
+export function registerPanelsIpc(check: PluginPanelCheck): void {
+  pluginPanel = check;
   ipcMain.on('panel:run', (event, request: PanelRunRequest) => run(event.sender, request));
   ipcMain.on('panel:stop', (_event, entryId: string) => stop(entryId));
   ipcMain.handle('panel:tree', (_event, dir: string) => treeOf(dir));

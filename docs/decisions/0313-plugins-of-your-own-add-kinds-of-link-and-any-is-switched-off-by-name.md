@@ -4,6 +4,7 @@
 - **Area:** [Links](../architecture/sessions.md#links)
 - **Partly replaced** by [0325](0325-a-plugin-is-named-by-its-vendor-and-its-own-name.md) on 2026-12-07: a plugin of your own is a folder in `plugins/<vendor>/`, named `<vendor>/<name>` there and everywhere, and one is no longer left out for being named as one read before it.
 - **Partly replaced** by [0326](0326-settings-lists-the-plugins-that-are-not-in-force.md) on 2026-12-07: a mistake that keeps a plugin out is listed in Settings › Plugins as well as the log.
+- **Partly replaced** by [0334](0334-every-script-a-plugin-runs-is-javascript-on-the-apps-own-node.md) on 2026-12-08: every script a plugin runs is a `.js` or `.mjs` file on the app's own Node; none runs through the login shell.
 
 ## Decision
 

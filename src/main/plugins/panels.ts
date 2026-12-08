@@ -1,7 +1,8 @@
 import * as path from 'node:path';
 import { readType } from '../config/config';
+import { pluginDataDir } from '../paths';
 import type { PluginTypeReport, PluginTypesReport } from '../../shared/panels';
-import { panelTypeName } from '../../shared/plugins/manifest';
+import { isNodeScript, panelTypeName } from '../../shared/plugins/manifest';
 import type { PluginLeftOut } from '../../shared/plugins/settings';
 import type { LoadedPlugin } from './runs';
 
@@ -28,6 +29,20 @@ export async function pluginTypes({ inForce, leftOut, off }: PluginsNow): Promis
     ),
   );
   return { types, out: [...leftOut, ...off.map((name) => ({ name, why: SWITCHED_OFF }))] };
+}
+
+/**
+ * Whether `script` may start as a panel type of `plugin`: the plugin's data folder while it is in force and the script is JavaScript inside a folder of a type it lists, else why not.
+ */
+export function pluginPanelRun(inForce: readonly LoadedPlugin[], plugin: string, script: string): { data: string } | string {
+  const found = inForce.find((each) => each.name === plugin);
+  if (found === undefined) return `${plugin} is not in force, so its panel types do not run`;
+  if (!isNodeScript(script)) return `${script} is not a .js or .mjs file, which every script a plugin runs is`;
+  const inside = found.manifest.panels.some((entry) => {
+    const relative = path.relative(path.join(found.dir, entry), script);
+    return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+  });
+  return inside ? { data: path.join(pluginDataDir, plugin) } : `${script} is not inside a panel type ${plugin} lists`;
 }
 
 /** The folders of the panel types the plugins in force list, for the watch; a plugin's own folder, which `.` names, is watched already. */

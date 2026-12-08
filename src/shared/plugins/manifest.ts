@@ -331,8 +331,14 @@ function checkPanels(raw: unknown, plugin: string, said: Said): string[] {
   return panels;
 }
 
+/** Whether a script runs on the app's own Node, which every script a plugin runs does: a `.js` or `.mjs` file. */
+export const isNodeScript = (script: string): boolean => /\.m?js$/.test(script);
+
 function checkRun(raw: unknown, said: Said): string | null {
-  return raw === undefined ? null : checkInside(raw, 'links.run', said);
+  const run = raw === undefined ? null : checkInside(raw, 'links.run', said);
+  if (run === null || isNodeScript(run)) return run;
+  said.problems.push(`links.run ${run} is not a .js or .mjs file, which every script a plugin runs is, on the app's own Node; start one in another language from such a file.`);
+  return null;
 }
 
 /** A duration of `links.<name>`, `interval` or `focus`, in ms, within the bounds every plugin run has (`PLUGIN_INTERVAL`); null where left out or not one. */

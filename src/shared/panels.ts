@@ -257,8 +257,8 @@ export interface LayoutReport {
   local: LocalLayoutRead;
 }
 
-/** What a `command` panel runs: exactly one of the two, as its options gave it. */
-export type PanelSource = { command: string } | { script: string };
+/** What a panel runs: a `command` panel's command or script, as its options gave it, through the login shell; or the script of a type a plugin carries, by its absolute path, on the app's own Node. */
+export type PanelSource = { command: string } | { script: string } | { plugin: string; script: string };
 
 /**
  * Where a run happens, and the flat fields the command gets in its environment as `CLAUDE_UI_*`.
