@@ -20,8 +20,6 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - New session from here, in the menu of a session not finished, starts a session under the same parent, making the session a parent first where it is not in a piece of work yet.
 - Finishing a parent finishes the sessions under it too, after a question that names them, which `askBeforeFinishingParent` in Settings can turn off; making the parent unfinished brings them back.
   Its finished children show as a "Finished N" line under it in Unfinished.
-- The pages claude publishes as artifacts show on the session's row, counted, and in its options, and `has:artifact` finds the sessions with one.
-  Picking one opens it in the Editor, drawn from the file it was published from, or opens its page on claude.ai from the button beside it.
 - A button beside the view menu shows the view on show in a card beside the list: its query, how it groups and sorts or each of its sections, where it comes from, and your filter under it.
   It shows why a filter finds nothing in a view, such as `is:finished` on Unfinished.
 - The drawer the history and the Editor open in has a Full screen button in its head, which puts it over the whole window as a panel's full screen does, until you press it again, close the drawer, or go to another panel.
@@ -29,10 +27,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A changed file wears its letter, and a folder holding one a dot.
 - Plugins of your own, a folder each in `plugins/` in the config folder, add kinds of link to the sessions, such as the items of a todo list that name them: a mark on the row, a list, an item in the session's options, a pill and a `has:` value, each link opening a page or a file in the Editor at its line.
   [Plugins of your own](docs/plugins.md) is the contract a plugin is written against.
-- `plugins` in `settings.json` switches a plugin off by its name, the artifacts the app ships included, and Settings has a Plugins section that says so.
+- `plugins` in `settings.json` switches a plugin off by its name, the plugins the app ships included, and Settings has a Plugins section that says so.
 - A panel's icon can be `artifact`.
-- `pr.state:new-commits` finds the sessions linking a PR you reviewed that has commits since, and `pr.state:review-asked` one whose request for your review stands.
-- A PR's needs-you type is a query over the PR, in the words of the query field, which `needsYou` in `settings.json` can change by its id, such as `"pr.conflict": { "when": "pr.state:conflict -pr.state:draft" }`, together with the state it must come from and whether its reasons go once the PR leaves that state.
 - A plugin can add needs-you types for its own kinds of link, in a `needs-you/` folder of its own, which `needsYou` changes by their id like the app's.
 - A plugin can declare options of its own, as a panel type does, which `plugins` in `settings.json` gives under its name and its script gets as variables.
   A panel type's and a plugin's options can also be `on-off` or a `number`, and can have a default, and a list option's field can be a `number` too.
@@ -41,9 +37,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A panel row's `session` action can name a `link` of a plugin's kind, which holds the new session to it, and the plugins of that kind are handed it to show among the session's links.
 - Settings › Plugins lists each plugin that is not in force, and why, and marks its section while it lists any.
 - The sessions file a panel's script is given holds each session's `links` of the plugins' kinds, with what their plugin last told of them.
-- `pr.state:review-required` finds the sessions linking a PR that awaits the reviews its repository needs, and `pr.forge:github` one on GitHub.
 - A kind in a plugin's `plugin.json` can declare `page`: the hosts a page its links open in the Editor may load scripts, stylesheets and fonts from.
-  Without it, such a page loads from its own folder alone; the artifacts plugin declares the hosts an artifact loads from, as before.
+  Without it, such a page loads from its own folder alone.
 
 ### Changed
 
@@ -72,13 +67,9 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - An entry of `needsYou` or `views` in `settings.json` with a mistake is left out on its own, and Settings names it, while your other entries are used; one mistake no longer set aside all of them.
 - A plugin is named by its vendor and its own name, such as `acme/todo`, and sits in `plugins/<vendor>/<name>/`; the plugins the app ships are `claude-ui/…`.
   A plugin folder straight in `plugins/` is no longer read (UPGRADING.md).
-- PRs come from two plugins the app ships, `claude-ui/pull-requests` and `claude-ui/github`, which `plugins` in `settings.json` can switch off like any other.
-  `prStatus` and `approvals` are now the github plugin's options `ask` and `approvals`, moved there on their own, and asking GitHub is a switch in Settings › Plugins, where the Version control section was.
-- A PR is listed as `#7 · title` with its repository on the line under it, and a reason names it the same way, "PR #7 · Fix the login — merged".
-- A session's marks, its options and the pills list artifacts before PRs.
-- What GitHub last said of each PR is kept between launches, so a merged PR is not asked again after a restart.
-- A change to the approvals a repository needs marks a PR it makes approved, as a change on GitHub would.
-- A PR that changes while asking GitHub is off, or while GitHub cannot be asked, marks its sessions once GitHub answers again, where switching asking off used to forget what was seen.
+- PRs and artifacts come from three plugins the app ships, `claude-ui/pull-requests`, `claude-ui/github` and `claude-ui/artifacts`, which `plugins` in `settings.json` can switch off like any other, each with its own changelog: [pull-requests](bundled/plugins/claude-ui/pull-requests/CHANGELOG.md), [github](bundled/plugins/claude-ui/github/CHANGELOG.md) and [artifacts](bundled/plugins/claude-ui/artifacts/CHANGELOG.md).
+  `prStatus` and `approvals` in `settings.json` are now the github plugin's options `ask` and `approvals`, moved there on their own, and asking GitHub is a switch in Settings › Plugins, where the Version control section was.
+- A session's marks, its options and the pills list each plugin's kinds in the order the plugins are read.
 - A panel row's `session` can name any http or https page as its `pr`, where only a GitHub pull request page was accepted; the github plugin shows a GitHub one.
 - The sessions file a panel's script is given no longer holds `prs`, and a reason names its `link` in place of `pr` (UPGRADING.md).
 - The query help's examples use only fields the app always has, and a field of a kind of link says it also takes a link's name, where it gave a PR's form for every kind.
