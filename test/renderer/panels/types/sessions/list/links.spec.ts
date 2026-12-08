@@ -1,33 +1,38 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PrStatus, SessionPr } from '../../../../../../src/shared/types';
+import type { OpenStatus, Status } from '../../../../../../bundled/plugins/claude-ui/github/status';
 import { HOME, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { pickView, row, titles } from '../../../../support/window';
-import { artifactsReport, type TestArtifact } from '../../../../../plugins';
+import { artifactsReport, githubSaid, type TestArtifact } from '../../../../../plugins';
 
 // What a session touches, its PRs and its artifacts, drawn side by side on one row, in its menus and in queries, each kind as the app draws it (docs/architecture/sessions.md § Reading sessions).
 const MINUTE = 60_000;
-const pr = (repository: string, number: number): SessionPr => ({ repository, number, url: `https://github.com/${repository}/pull/${number}` });
+const pr = (repository: string, number: number): string => `https://github.com/${repository}/pull/${number}`;
 const artifact = (name: string, title: string, seq: number | null): TestArtifact => ({ url: `https://claude.ai/artifact/${name}`, title, seq, source: `${HOME}/pad/${name}.html`, at: '2026-12-01T10:00:00.000Z' });
-const openFailing: PrStatus = { state: 'open', role: 'own', draft: false, review: 'review-required', checks: 'failed', conflict: false, approvals: 0, newCommits: false, reviewAsked: false, changesRequested: [], title: 'Faster parser' };
+const openFailing: OpenStatus = { state: 'open', role: 'own', draft: false, review: 'review-required', checks: 'failed', conflict: false, approvals: 0, newCommits: false, reviewAsked: false, changesRequested: [], title: 'Faster parser' };
 
 const mockup = artifact('mockup', 'Panel Mockup', 2);
 const early = artifact('early', 'Early Page', null);
-const both = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Touched both', prs: [pr('acme/app', 7), pr('other/lib', 12)], goneFiles: [early.source] });
-const prOnly = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Touched a PR', prs: [pr('acme/app', 3)] });
+const both = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Touched both', goneFiles: [early.source] });
+const prOnly = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Touched a PR' });
 const artifactOnly = session({ id: '00000000-0000-4000-8000-0000000000c3', title: 'Touched an artifact' });
 const none = session({ id: '00000000-0000-4000-8000-0000000000c4', title: 'Touched nothing' });
 const all = [both, prOnly, artifactOnly, none];
 const fixture = {
   sessions: all,
-  pluginLinks: [artifactsReport({ [both.id]: [mockup, early], [artifactOnly.id]: [artifact('single', 'Single Page', 1)] })],
+  pluginLinks: [
+    artifactsReport({ [both.id]: [mockup, early], [artifactOnly.id]: [artifact('single', 'Single Page', 1)] }),
+    ...githubSaid(
+      { [both.id]: [pr('acme/app', 7), pr('other/lib', 12)], [prOnly.id]: [pr('acme/app', 3)] },
+      {
+        [pr('acme/app', 7)]: { state: 'merged', role: 'own', title: 'Ship it', settledAt: '2026-09-29T12:02:00Z' },
+        [pr('other/lib', 12)]: openFailing,
+        [pr('acme/app', 3)]: { state: 'closed', role: 'other', title: 'Old idea', settledAt: '2026-09-28T09:00:00Z' },
+      } satisfies Record<string, Status>,
+    ),
+  ],
   history: Object.fromEntries(all.map((s) => [s.id, []])),
   diskFiles: [mockup.source],
-  prStatuses: {
-    'acme/app#7': { state: 'merged', role: 'own', title: 'Ship it', settledAt: '2026-09-29T12:02:00Z' },
-    'other/lib#12': openFailing,
-    'acme/app#3': { state: 'closed', role: 'other', title: 'Old idea', settledAt: '2026-09-28T09:00:00Z' },
-  } satisfies Record<string, PrStatus>,
 };
 const ACTIVE = Date.parse(both.lastActivity);
 
@@ -83,8 +88,8 @@ test("each mark lists its own kind, and the session's options list both, alike f
   await closeMenus(page);
   expect({ prList, artifactList }).toEqual({
     prList: [
-      { parts: [['nudge link-dot link-ink tone-muted', ''], ['menu-item-label', 'acme/app#7 · Ship it'], ['menu-item-detail', 'merged di 29 sep, 14:02']], trail: null },
-      { parts: [['nudge link-dot link-ink tone-danger', ''], ['menu-item-label', 'other/lib#12 · Faster parser'], ['menu-item-detail', 'checks failed']], trail: null },
+      { parts: [['nudge link-dot link-ink tone-muted', ''], ['menu-item-label', '#7 · Ship it'], ['menu-item-detail', 'acme/app · merged di 29 sep, 14:02']], trail: null },
+      { parts: [['nudge link-dot link-ink tone-danger', ''], ['menu-item-label', '#12 · Faster parser'], ['menu-item-detail', 'other/lib · checks failed']], trail: null },
     ],
     artifactList: [
       { parts: [['menu-item-label', 'Panel Mockup · v2']], trail: 'Open in browser' },
@@ -95,7 +100,7 @@ test("each mark lists its own kind, and the session's options list both, alike f
   for (const kebab of [row(page, both.title).locator('.session-kebab'), page.locator('.tab', { hasText: both.title }).locator('.tab-kebab')]) {
     await kebab.click();
     const labels = await page.locator('.kebab-menu').last().locator('.menu-item-label').allTextContents();
-    expect(labels.filter((label) => /^(PRs|Artifacts)/.test(label))).toEqual(['PRs (2)', 'Artifacts (2)']);
+    expect(labels.filter((label) => /^(PRs|Artifacts)/.test(label))).toEqual(['Artifacts (2)', 'PRs (2)']);
     await page.locator('.kebab-menu button', { hasText: 'PRs (2)' }).click();
     expect(await menuOnTop(page)).toEqual(prList);
     await page.locator('.kebab-menu button', { hasText: 'Artifacts (2)' }).click();
@@ -112,8 +117,8 @@ test("a row's tooltip names its PRs with what GitHub said, and not its artifacts
     'Touched both',
     '5 min ago · Opus 5.5',
     'Last active: wo 30 sep, 10:00',
-    'acme/app#7 · Ship it — merged di 29 sep, 14:02',
-    'other/lib#12 · Faster parser — checks failed',
+    '#7 · Ship it — acme/app · merged di 29 sep, 14:02',
+    '#12 · Faster parser — other/lib · checks failed',
   ]);
 });
 
@@ -157,8 +162,8 @@ test("the query's help lists has:'s values and the PR fields among the fields, i
   const has = await help.locator('tr', { has: page.locator('code', { hasText: /^has:$/ }) }).locator('.query-help-value').allTextContents();
   const pills = await page.locator('.facet-pills button').allTextContents();
   expect({ fields, has, pills }).toEqual({
-    fields: ['is:', 'has:', 'status:', 'needs:', 'project:', 'group:', 'title:', 'active:', 'kept:', 'due:', 'pr:', 'pr.state:'],
-    has: ['pr', 'artifact', 'note'],
-    pills: ['Working', 'Running', 'Set aside', 'PR', 'Artifact', 'Siblings', 'Pinned', 'Noted', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
+    fields: ['is:', 'has:', 'status:', 'needs:', 'project:', 'group:', 'title:', 'active:', 'kept:', 'due:', 'pr:', 'pr.state:', 'pr.forge:'],
+    has: ['artifact', 'pr', 'note'],
+    pills: ['Working', 'Running', 'Set aside', 'Artifact', 'PR', 'Siblings', 'Pinned', 'Noted', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
   });
 });

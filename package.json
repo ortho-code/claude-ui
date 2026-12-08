@@ -9,7 +9,7 @@
   "scripts": {
     "build:main": "tsc -p tsconfig.main.json && node scripts/build-id.mjs dist",
     "build:renderer": "tsc --noEmit -p tsconfig.renderer.json && esbuild src/renderer/renderer.ts src/renderer/editor-window.ts --bundle --format=esm --minify --outdir=dist/renderer --sourcemap && cp src/renderer/index.html src/renderer/editor-window.html assets/icon.png dist/renderer/",
-    "build:plugins": "tsc -p tsconfig.plugins.json && rm -rf dist/plugins && esbuild bundled/plugins/claude-ui/artifacts/links.ts bundled/plugins/claude-ui/artifacts/plugin.json --bundle --platform=node --format=cjs --loader:.json=copy --outbase=bundled/plugins --outdir=dist/plugins",
+    "build:plugins": "tsc -p tsconfig.plugins.json && rm -rf dist/plugins && esbuild bundled/plugins/*/*/links.ts bundled/plugins/*/*/plugin.json bundled/plugins/*/*/needs-you/*.jsonc --bundle --platform=node --format=cjs --loader:.json=copy --loader:.jsonc=copy --outbase=bundled/plugins --outdir=dist/plugins",
     "build": "npm run build:main && npm run build:renderer && npm run build:plugins",
     "start": "npm run build && electron . --no-sandbox",
     "test": "tsc --noEmit -p tsconfig.test.json && vitest run",

@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-05
 - **Area:** [Status cues](../architecture/status-cues.md#status-cues)
+- **Partly replaced** by [0328](0328-prs-are-plugins-the-app-ships.md) on 2026-12-08: no answer is looked at again quietly, so a change to a plugin's options, such as the approvals a repository needs, can mark once the plugin runs again; a PR's types are looked at when its plugin's links change, as every kind's are.
 
 ## Decision
 

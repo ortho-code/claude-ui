@@ -41,6 +41,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A panel row's `session` action can name a `link` of a plugin's kind, which holds the new session to it, and the plugins of that kind are handed it to show among the session's links.
 - Settings › Plugins lists each plugin that is not in force, and why, and marks its section while it lists any.
 - The sessions file a panel's script is given holds each session's `links` of the plugins' kinds, with what their plugin last told of them.
+- `pr.state:review-required` finds the sessions linking a PR that awaits the reviews its repository needs, and `pr.forge:github` one on GitHub.
 
 ### Changed
 
@@ -69,6 +70,15 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - An entry of `needsYou` or `views` in `settings.json` with a mistake is left out on its own, and Settings names it, while your other entries are used; one mistake no longer set aside all of them.
 - A plugin is named by its vendor and its own name, such as `acme/todo`, and sits in `plugins/<vendor>/<name>/`; the plugins the app ships are `claude-ui/…`.
   A plugin folder straight in `plugins/` is no longer read (UPGRADING.md).
+- PRs come from two plugins the app ships, `claude-ui/pull-requests` and `claude-ui/github`, which `plugins` in `settings.json` can switch off like any other.
+  `prStatus` and `approvals` are now the github plugin's options `ask` and `approvals`, moved there on their own, and asking GitHub is a switch in Settings › Plugins, where the Version control section was.
+- A PR is listed as `#7 · title` with its repository on the line under it, and a reason names it the same way, "PR #7 · Fix the login — merged".
+- A session's marks, its options and the pills list artifacts before PRs.
+- What GitHub last said of each PR is kept between launches, so a merged PR is not asked again after a restart.
+- A change to the approvals a repository needs marks a PR it makes approved, as a change on GitHub would.
+- A PR that changes while asking GitHub is off, or while GitHub cannot be asked, marks its sessions once GitHub answers again, where switching asking off used to forget what was seen.
+- A panel row's `session` can name any http or https page as its `pr`, where only a GitHub pull request page was accepted; the github plugin shows a GitHub one.
+- The sessions file a panel's script is given no longer holds `prs`, and a reason names its `link` in place of `pr` (UPGRADING.md).
 
 ### Fixed
 
@@ -77,7 +87,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A link claude sends or writes in a reply to a file, such as `docs/guide.md#install`, opens in the Editor at that heading or line, where it said only http and https links open, or did nothing in the history.
   A link to a file that is not there says so, and so does a link in the history that is neither a file nor a web address, such as an email address.
 - A `session-view` panel without `show`, with a `show` that is not text, or with an option it does not have, and an `editor` panel with any option, name the mistake in their place, where they showed Now without a usable `show` and otherwise ignored the mistake.
-- A pinned heading with rounded corners, such as a group's, a list panel's section's or a part's in Settings, turns square along its top while pinned, so the rows scrolling under it no longer show in its top corners.
+- A pinned heading with rounded corners, such as a group's or a list panel's section's, turns square along its top while pinned, so the rows scrolling under it no longer show in its top corners.
 - In a narrow Explorer over more than one checkout, Collapse all and the jump to a checkout stay on the line of the two menus, and wrap together where they do not fit, where the jump used to drop to a line of its own.
 - A checkout's row in the Explorer keeps its branch mark whole beside a question set on its own, where the question's mark covered it once the name left the branch no room, and its marks sit level with its name.
   In a wide Explorer that question follows the branch, where it sat out in the middle of the row.

@@ -22,6 +22,9 @@ To keep what such a plugin kept between runs, move its folder in `plugin-data/` 
 
 Only if `plugins` in `settings.json` names `artifacts`: write `claude-ui/artifacts` there; Settings › Plugins lists the old name as one no plugin has.
 
+Only if a panel type of yours reads the sessions file's `prs`, or a reason's `pr`: read a session's PRs from `links` instead, its links of kind `pr`, and a reason's PR from its `link`, whose `key` is now `github.com/owner/name#7` in lower case.
+The sessions file no longer holds `prs`, and a reason no longer holds `pr`.
+
 ## To 0.2.0, on macOS only
 
 Delete the old Claude UI from Applications before installing this one.

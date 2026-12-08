@@ -68,10 +68,10 @@ test("a session's options list its links of a plugin's kind under the kind's own
   await expect(page.locator('.kebab-menu.submenu .menu-item-label')).toHaveText(['Review the plugin contract', 'Ship phase 1']);
 });
 
-test("a plugin's kind has a pill under Links, after the app's own, writing its has: term", async ({ app, page }) => {
+test("a plugin's kind has a pill under Links, in the plugins' order, writing its has: term", async ({ app, page }) => {
   await app.boot(fixture);
   await page.locator('#filter-toggle').click();
-  await expect(page.locator('#link-pills button')).toHaveText(['PR', 'Artifact', 'Todo']);
+  await expect(page.locator('#link-pills button')).toHaveText(['Artifact', 'Todo']);
   await page.locator('#link-pills').getByRole('button', { name: 'Todo' }).click();
   await expect(page.locator('#search')).toHaveValue('has:todo');
   await expect(row(page, two.title)).toBeVisible();
@@ -174,13 +174,13 @@ test("a plugin's kind going takes its mark, its pill and its has: value with it,
   await expect(row(page, none.title)).toHaveCount(0);
 
   await app.emit('onPluginLinks', [artifactsReport({})]);
-  await expect(page.locator('#link-pills button')).toHaveText(['PR', 'Artifact']);
+  await expect(page.locator('#link-pills button')).toHaveText(['Artifact']);
   await expect(page.locator('#query-problems li')).toHaveText(['todo is not a value of has:.']);
   await page.locator('#search').fill('');
   await expect(row(page, two.title).locator('.todo-badge')).toHaveCount(0);
 
   await app.emit('onPluginLinks', plugins());
-  await expect(page.locator('#link-pills button')).toHaveText(['PR', 'Artifact', 'Todo']);
+  await expect(page.locator('#link-pills button')).toHaveText(['Artifact', 'Todo']);
   await expect(row(page, two.title).locator('.todo-badge')).toHaveText('2');
 });
 

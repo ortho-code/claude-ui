@@ -21,6 +21,20 @@ describe('the pull-requests plugin', () => {
     expect(plugin.types.map((type) => type.id)).toEqual(['pr.approved', 'pr.changes-requested', 'pr.checks-failed', 'pr.closed', 'pr.conflict', 'pr.merged', 'pr.new-commits', 'pr.reopened', 'pr.review-requested']);
   });
 
+  it('fires the types that ask the author to act only for your own PRs, those about your review for a PR you review, and the rest for every role, each in its category', () => {
+    expect(Object.fromEntries(plugin.types.map((type) => [type.id, [type.category, type.roles]]))).toEqual({
+      'pr.approved': ['ready-to-merge', ['own']],
+      'pr.changes-requested': ['back-to-work', ['own']],
+      'pr.checks-failed': ['back-to-work', ['own']],
+      'pr.closed': ['finish-up', ['own', 'reviewing', 'other']],
+      'pr.conflict': ['back-to-work', ['own']],
+      'pr.merged': ['finish-up', ['own', 'reviewing', 'other']],
+      'pr.new-commits': ['look-again', ['reviewing']],
+      'pr.reopened': ['look-again', ['own', 'reviewing', 'other']],
+      'pr.review-requested': ['look-again', ['reviewing']],
+    });
+  });
+
   it('mutes a merged or closed PR, whoever it is', () => {
     expect(drawnAs(plugin, 'pr', known('merged'), 'own')).toEqual({ tone: 'muted', words: 'merged', waitsOn: null });
     expect(drawnAs(plugin, 'pr', known('closed'), 'other')).toEqual({ tone: 'muted', words: 'closed', waitsOn: null });

@@ -1,5 +1,5 @@
 import type { HandedRecord, HeldLink, PrintedLink } from '../../../../src/shared/plugins/contract';
-import { keyOf, nameOf, prFromUrl, spansRepositories, type Pr } from './prs';
+import { keyOf, nameOf, prFromUrl, type Pr } from './prs';
 import type { Status } from './status';
 import { SessionPrs, type ToFind } from './transcript';
 
@@ -29,12 +29,11 @@ export function sessionOf(records: readonly HandedRecord[], held: readonly HeldL
   return { prs: withPrs(heldPrs, read.all), toFind: read.toFind };
 }
 
-/** A session's PRs as links: each named by its number, with its repository where the session's PRs span two, and its title where GitHub said it; each opening its page. */
+/** A session's PRs as links: each named by its number, and its title where GitHub said it, its repository on the line under it, which shows while nothing more is known of it; each opening its page. */
 export function linksOf(prs: readonly Pr[], statuses: ReadonlyMap<string, Status>): PrintedLink[] {
-  const withRepository = spansRepositories(prs);
   return prs.map((pr) => {
     const title = statuses.get(keyOf(pr))?.title;
-    const name = nameOf(pr, withRepository);
-    return { kind: PR, key: keyOf(pr), label: title === undefined || title === '' ? name : `${name} · ${title}`, opens: { url: pr.url } };
+    const name = nameOf(pr);
+    return { kind: PR, key: keyOf(pr), label: title === undefined || title === '' ? name : `${name} · ${title}`, details: [pr.repository], opens: { url: pr.url } };
   });
 }

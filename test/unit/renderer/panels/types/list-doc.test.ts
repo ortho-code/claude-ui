@@ -161,7 +161,7 @@ describe('readListDocument', () => {
       { verb: 'open-session', id: 'b03e5cdc' },
       { verb: 'open-url', url: 'https://example.com/pr/1' },
       { verb: 'session', prompt: '/review 1', name: null, pr: null, link: null },
-      { verb: 'session', prompt: '/review 1', name: null, pr: { repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' }, link: null },
+      { verb: 'session', prompt: '/review 1', name: null, pr: { kind: 'pr', url: 'https://github.com/acme/app/pull/1/files' }, link: null },
       { verb: 'session', prompt: '/work T-1', name: null, pr: null, link: { kind: 'ticket', url: 'https://tracker.example/T-1' } },
     ]);
   });
@@ -169,7 +169,6 @@ describe('readListDocument', () => {
   it.each([
     [{ kind: 'ticket' }, 'sections[0].items[0].press.session.link.url is missing.'],
     [{ kind: 'ticket', url: 'tracker:T-1' }, 'sections[0].items[0].press.session.link.url "tracker:T-1" is not an http or https link.'],
-    [{ kind: 'pr', url: 'https://github.com/acme/app/pull/1' }, 'sections[0].items[0].press.session.link is a PR, which "pr" gives.'],
     ['https://tracker.example/T-1', 'sections[0].items[0].press.session.link is not an object of a kind and a url.'],
   ])("names a session's link %j that is no link to hold it to: %s", (link, problem) => {
     expect(problems(doc({ sections: [{ items: [{ ...item, press: { session: { prompt: '/work', link } } }] }] }))).toContain(problem);
@@ -280,7 +279,7 @@ describe('readListDocument', () => {
     [{ sections: [{ items: [{ ...item, actions: [{ session: { prompt: 'x' } }] }] }] }, 'sections[0].items[0].actions[0].label is missing.'],
     [{ sections: [{ items: [{ ...item, actions: [{ label: 'Review', session: {} }] }] }] }, 'sections[0].items[0].actions[0].session.prompt is missing.'],
     [{ sections: [{ items: [{ ...item, actions: [{ label: 'Review', session: 'x' }] }] }] }, 'sections[0].items[0].actions[0].session is not an object.'],
-    [{ sections: [{ items: [{ ...item, actions: [{ label: 'Review', session: { prompt: 'x', pr: 'https://github.com/acme/app/issues/1' } }] }] }] }, 'sections[0].items[0].actions[0].session.pr "https://github.com/acme/app/issues/1" is not a GitHub pull request page.'],
+    [{ sections: [{ items: [{ ...item, actions: [{ label: 'Review', session: { prompt: 'x', pr: 'github:acme/app#1' } }] }] }] }, 'sections[0].items[0].actions[0].session.pr "github:acme/app#1" is not an http or https link.'],
     [{ sections: [{ items: [{ ...item, actions: [{ label: 'Review', session: { prompt: 'x', pr: 7 } }] }] }] }, 'sections[0].items[0].actions[0].session.pr is not a string.'],
     [{ sections: [{ items: [{ ...item, actions: [{ label: 'Both', copy: 'x', 'open-session': 'y' }] }] }] }, 'sections[0].items[0].actions[0] has open-session and copy, and a press does one.'],
     [{ sections: [{ items: [{ ...item, actions: [{ label: 'Open', 'open-session': '' }] }] }] }, 'sections[0].items[0].actions[0].open-session is empty.'],

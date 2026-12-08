@@ -1,5 +1,4 @@
 import type { PanelView } from '../contract';
-import type { SessionPr } from '../../../shared/types';
 import type { HeldLink } from '../../../shared/plugins/contract';
 import type { Tone } from '../../ui/tone';
 
@@ -45,8 +44,8 @@ export type Verb =
       prompt: string;
       /** The session's name (`--name`); the app's own new-session label without one. */
       name: string | null;
-      /** The PR the session is about, from a GitHub pull request page; null for none. */
-      pr: SessionPr | null;
+      /** The PR the session is about, held as a link of kind `pr`; null for none. */
+      pr: HeldLink | null;
       /** A link of a plugin's kind the session is held to; null for none. */
       link: HeldLink | null;
     }

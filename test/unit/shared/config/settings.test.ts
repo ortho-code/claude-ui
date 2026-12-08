@@ -12,13 +12,9 @@ describe('the settings in force', () => {
     expect(view.launchFlags).toEqual({ value: '', problem: null });
     expect(view.notes).toEqual([]);
     // What was running when the app closed comes back marked as needing you until someone chooses otherwise.
-    expect(settingsInForce(view)).toEqual({ launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, approvals: {}, plugins: {}, unavailableItems: 'hide' });
+    expect(settingsInForce(view)).toEqual({ launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, unavailableItems: 'hide' });
   });
 
-  it("take the file's approvals by repository, none unless told otherwise, and none of an object with a mistake", () => {
-    expect(settingsView(holding({ approvals: { 'acme/app': 2 } })).approvals).toEqual({ value: { 'acme/app': 2 }, problem: null });
-    expect(settingsView(holding({ approvals: { 'acme/app': 2, acme: 1 } })).approvals).toEqual({ value: {}, problem: '"acme" is not a repository written as owner/name.' });
-  });
 
   it("take a language of the file in its usual case, the system's unless told otherwise, and leave out one that is no language tag", () => {
     expect(settingsView(holding({ locale: 'en-GB' })).locale).toEqual({ value: 'en-GB', problem: null });
@@ -123,13 +119,6 @@ describe('the settings in force', () => {
     }
   });
 
-  it('ask GitHub for PR status unless the file says not to, and leave out a value that is not true or false', () => {
-    expect(settingsView(missing).prStatus.value).toBe(true);
-    expect(settingsView(holding({ prStatus: false })).prStatus.value).toBe(false);
-    for (const wrong of ['false', 0, null]) {
-      expect(settingsView(holding({ prStatus: wrong })).prStatus).toEqual({ value: true, problem: 'It has to be true or false.' });
-    }
-  });
 
   it('name the setting it replaced as one the app does not have, rather than reading it', () => {
     expect(settingsView(holding({ resumeRunningSessionsOnStartup: false })).notes).toEqual(['settings.json: "resumeRunningSessionsOnStartup" is not a setting the app has.']);
@@ -151,10 +140,10 @@ describe('the settings in force', () => {
   });
 
   it('name a setting the file names more than once as a note, the last one read', () => {
-    const view = settingsView({ ...holding({ prStatus: false }), duplicates: ['prStatus'] });
-    expect(view.prStatus.value).toBe(false);
-    expect(view.notes).toEqual(['settings.json names "prStatus" more than once: the last is the one read, and Settings refuses a save that would change it until only one is left.']);
-    expect(view.file.duplicates).toEqual(['prStatus']);
+    const view = settingsView({ ...holding({ askBeforeFinishingParent: false }), duplicates: ['askBeforeFinishingParent'] });
+    expect(view.askBeforeFinishingParent.value).toBe(false);
+    expect(view.notes).toEqual(['settings.json names "askBeforeFinishingParent" more than once: the last is the one read, and Settings refuses a save that would change it until only one is left.']);
+    expect(view.file.duplicates).toEqual(['askBeforeFinishingParent']);
   });
 
   it('name a setting the app does not have, and a file that holds no object, as notes', () => {
@@ -185,15 +174,15 @@ describe('the settings in force', () => {
 describe('what a save writes into the file', () => {
   it('writes a value that differs from the one in force', () => {
     expect(fileChanges(settingsView(holding({ launchFlags: '--mine' })), { launchFlags: '--other' })).toEqual([{ key: 'launchFlags', value: '--other' }]);
-    expect(fileChanges(settingsView(missing), { prStatus: false })).toEqual([{ key: 'prStatus', value: false }]);
+    expect(fileChanges(settingsView(missing), { askBeforeFinishingParent: false })).toEqual([{ key: 'askBeforeFinishingParent', value: false }]);
   });
 
   it('writes the default over another value the file holds, so the line stays', () => {
-    expect(fileChanges(settingsView(holding({ prStatus: false })), { prStatus: true })).toEqual([{ key: 'prStatus', value: true }]);
+    expect(fileChanges(settingsView(holding({ askBeforeFinishingParent: false })), { askBeforeFinishingParent: true })).toEqual([{ key: 'askBeforeFinishingParent', value: true }]);
   });
 
   it('writes nothing for a value already in force, from the file or the default, so no key only repeats the default', () => {
-    expect(fileChanges(settingsView(holding({ launchFlags: '--mine' })), { launchFlags: '--mine', runningSessionsAtLaunch: 'cold', prStatus: true })).toEqual([]);
+    expect(fileChanges(settingsView(holding({ launchFlags: '--mine' })), { launchFlags: '--mine', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true })).toEqual([]);
     expect(fileChanges(settingsView(missing), {})).toEqual([]);
   });
 
@@ -202,9 +191,9 @@ describe('what a save writes into the file', () => {
   });
 
   it('is refused when it would write a setting the file names more than once, and not for one it leaves as it is', () => {
-    const view = settingsView({ ...holding({ prStatus: false, launchFlags: '--mine' }), duplicates: ['prStatus', 'launchFlags'] });
-    expect(saveRefusal(view, { prStatus: true, launchFlags: '--other' })).toBe('settings.json names "launchFlags" and "prStatus" more than once, so nothing was saved: leave one of each, then save again.');
-    expect(saveRefusal(view, { prStatus: false, launchFlags: '--mine', runningSessionsAtLaunch: 'start' })).toBeNull();
+    const view = settingsView({ ...holding({ askBeforeFinishingParent: false, launchFlags: '--mine' }), duplicates: ['askBeforeFinishingParent', 'launchFlags'] });
+    expect(saveRefusal(view, { askBeforeFinishingParent: true, launchFlags: '--other' })).toBe('settings.json names "launchFlags" and "askBeforeFinishingParent" more than once, so nothing was saved: leave one of each, then save again.');
+    expect(saveRefusal(view, { askBeforeFinishingParent: false, launchFlags: '--mine', runningSessionsAtLaunch: 'start' })).toBeNull();
   });
 
   it('is refused for a value the setting may not hold', () => {
@@ -306,23 +295,23 @@ describe('sameValue', () => {
     expect(sameValue({ 'pr.merged': { enabled: false } }, { 'pr.merged': { enabled: true } })).toBe(false);
     expect(sameValue({ a: 1 }, { a: 1, b: 2 })).toBe(false);
     expect(sameValue(['in 2h', 'whenever'], ['whenever', 'in 2h'])).toBe(false);
-    const view = settingsView(holding({ approvals: { 'acme/app': 2 }, looks: { ready: { colour: 'teal' } } }));
-    expect(fileChanges(view, { approvals: { 'acme/app': 2 }, looks: { ready: { colour: 'teal' } } })).toEqual([]);
-    expect(fileChanges(view, { approvals: {} })).toEqual([{ key: 'approvals', value: {} }]);
+    const view = settingsView(holding({ plugins: { 'acme/tracker': { enabled: false } }, looks: { ready: { colour: 'teal' } } }));
+    expect(fileChanges(view, { plugins: { 'acme/tracker': { enabled: false } }, looks: { ready: { colour: 'teal' } } })).toEqual([]);
+    expect(fileChanges(view, { plugins: {} })).toEqual([{ key: 'plugins', value: {} }]);
   });
 });
 
 describe('changedSettings', () => {
   it('lists nothing without the file, nor for a file the starter wrote with every default', () => {
     expect(changedSettings(settingsView(missing))).toEqual([]);
-    expect(changedSettings(settingsView(holding({ launchFlags: '', setAside: ['tomorrow', 'in 1w', 'whenever'], looks: {}, approvals: {} })))).toEqual([]);
+    expect(changedSettings(settingsView(holding({ launchFlags: '', setAside: ['tomorrow', 'in 1w', 'whenever'], looks: {}, plugins: {} })))).toEqual([]);
   });
 
   it('lists each setting that differs from the default with that default, a value read as the default not among them', () => {
-    expect(changedSettings(settingsView(holding({ locale: 'nl-NL', leaveButton: 'none', runningSessionsAtLaunch: 'pause', approvals: { 'acme/app': 2 } })))).toEqual([
+    expect(changedSettings(settingsView(holding({ locale: 'nl-NL', leaveButton: 'none', runningSessionsAtLaunch: 'pause', plugins: { 'acme/tracker': { enabled: false } } })))).toEqual([
       { key: 'leaveButton', id: null, value: 'none', fallback: 'stop-close', problem: null },
       { key: 'locale', id: null, value: 'nl-NL', fallback: '', problem: null },
-      { key: 'approvals', id: null, value: { 'acme/app': 2 }, fallback: {}, problem: null },
+      { key: 'plugins', id: null, value: { 'acme/tracker': { enabled: false } }, fallback: {}, problem: null },
     ]);
   });
 
@@ -414,7 +403,7 @@ describe('fileEdits', () => {
   });
 
   it('writes a setting whole when the file’s value is not used, since there are no entries of it to keep', () => {
-    const view = settingsView(holding({ approvals: { acme: 2 } }));
-    expect(fileEdits(view, { approvals: {} })).toEqual([{ path: ['approvals'], value: {} }]);
+    const view = settingsView(holding({ plugins: { 'acme/tracker': false } }));
+    expect(fileEdits(view, { plugins: {} })).toEqual([{ path: ['plugins'], value: {} }]);
   });
 });

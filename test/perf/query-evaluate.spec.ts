@@ -6,6 +6,7 @@ import type { SessionSummary } from '../../src/shared/types';
 import { bundledNeedsYou } from '../renderer/support/needs-you';
 import { session } from '../unit/renderer/fixtures';
 import { facts, only } from '../unit/shared/query/facts';
+import { appPluginKinds, prsReports } from '../plugins';
 import { expect, test } from './support/fixture';
 import { loadNote, quantile, report } from './support/measure';
 
@@ -33,16 +34,15 @@ const sessions: SessionSummary[] = Array.from({ length: 1000 }, (_, i) =>
     repoRoot: `/work/project-${i % 9}`,
     cwd: `/work/project-${i % 9}`,
     lastActivity: new Date(Date.now() - (i % 90) * DAY).toISOString(),
-    prs: i % 4 === 0 ? [{ repository: 'acme/app', number: i, url: '' }] : [],
   }),
 );
 
 test('a query with every field over 1,000 sessions evaluates within its budget', ({ throttle }) => {
   // A pure function in the test's own Node process, which the browser's CPU throttle does not reach.
   test.skip(throttle > 1, 'measured at the machine speed only');
-  registerAppKinds();
+  registerAppKinds(appPluginKinds());
   const fields = coreFields(bundledNeedsYou());
-  const known = facts({ now: Date.now(), pinned: only('s3', 's30'), groupName: (s) => (Number(s.id.slice(1)) % 5 === 0 ? 'Shelf' : undefined), github: { role: () => 'own' } });
+  const known = facts({ now: Date.now(), pinned: only('s3', 's30'), groupName: (s) => (Number(s.id.slice(1)) % 5 === 0 ? 'Shelf' : undefined), plugins: prsReports(Object.fromEntries(sessions.flatMap((s, i) => (i % 4 === 0 ? [[s.id, [{ n: i, role: 'own', state: ['merged'], settled: true }]]] : [])))) });
   const times: number[] = [];
   for (let run = 0; run < WARM_UP + RUNS; run++) {
     const start = performance.now();

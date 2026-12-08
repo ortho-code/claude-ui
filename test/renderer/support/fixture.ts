@@ -10,7 +10,7 @@ import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { PluginLinks } from '../../../src/shared/plugins/stored-link';
 import type { MatchSeen } from '../../../src/shared/query/match-changes';
-import type { ClaudeUiApi, ClosedHow, DetachedFile, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, PrSeen, PrStatus, RunningElsewhere, ScheduledTask, SessionPr, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
+import type { ClaudeUiApi, ClosedHow, DetachedFile, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.
@@ -47,18 +47,12 @@ export interface BridgeFixture {
    * A check tells of a change with `emit('onPluginLinks', …)`.
    */
   pluginLinks: PluginLinks[];
-  /** What was last seen of the PRs, by key (`prKey`), as meta keeps it; null for never, the first run. */
-  prSeen: PrSeen | null;
-  /** How many reads of it fail before one answers, as a `meta.json` that cannot be read would. */
-  prSeenReadFails: number;
-  /** What the needs-you types last saw, as meta keeps it; null for never, so the first answer looks first at `prSeen`. */
+  /** What the needs-you types last saw, as meta keeps it; null for never, the first look. */
   needsYouSeen: MatchSeen | null;
   /** Session -> the day it comes back and when it was set aside, as meta keeps it; marked, cleared and come due by main's own rules. */
   setAside: Record<string, SetAside>;
   /** Session -> when it was last kept out of the review, as meta keeps it; stamped and taken off by main's own rules. */
   kept: Record<string, number>;
-  /** Session -> the PRs the app linked it to, as meta keeps them; added by main's own rule, and merged into the listing as main merges them. */
-  prLinks: Record<string, SessionPr[]>;
   /** Session -> the links of plugins' kinds the app held it to, as meta keeps them; added by main's own rule. */
   heldLinks: HeldLinksById;
   /** How the app closed before this window, as main's log says. */
@@ -84,16 +78,6 @@ export interface BridgeFixture {
   groupState: GroupsGiven;
   projectOrder: string[];
   statuses: Record<string, string>;
-  /** What GitHub says of each PR, by its key (`prKey`), as main would answer for it; a PR left out has no status. */
-  prStatuses: Record<string, PrStatus>;
-  /** Why main could not ask GitHub, as it would say; null for nothing wrong. */
-  prProblem: string | null;
-  /** The page of the PR each branch opened in the browser became, by `<repository>\n<head>`, as main would find it; one left out has no PR yet. */
-  createdPrs: Record<string, string>;
-  /** The page of the PR each posted review or comment id belongs to, by its id, as main would find it; one left out is an id GitHub does not know. */
-  nodePrs: Record<string, string>;
-  /** What each number a comment was posted on is, by `<repository>#<number>`, as main would find it: the page of the PR it is, or null for an issue; one left out is a number GitHub does not know. */
-  numberPrs: Record<string, string | null>;
   historyPins: Record<string, HistoryPin>;
   /** Session id -> its transcript's exchanges, as main reads them; a listed session left out has no history the stand-in can answer for, and one the listing does not have has no transcript yet. */
   history: Record<string, Exchange[]>;
@@ -201,11 +185,7 @@ export function session(overrides: Partial<SessionSummary> = {}): SessionSummary
     isSibling: false,
     siblingIds: [],
     supersededCopies: [],
-    prs: [],
     goneFiles: [],
-    prCreates: [],
-    postedNodes: [],
-    postedNumbers: [],
     postCompactHeads: [],
     cwdExists: true,
     repoRootExists: true,
@@ -257,13 +237,9 @@ export function defaultFixture(): BridgeFixture {
     yourViews: [],
     pluginsInForce: [],
     pluginsLeftOut: [],
-    // Kept before, so a check with linked PRs sees no first run unless it asks for one.
-    prSeen: {},
-    prSeenReadFails: 0,
     needsYouSeen: null,
     setAside: {},
     kept: {},
-    prLinks: {},
     heldLinks: {},
     pluginLinks: [],
     lastClosed: 'quit',
@@ -283,11 +259,6 @@ export function defaultFixture(): BridgeFixture {
     groupState: { groups: [], groupOf: {}, parents: [], parentOf: {} },
     projectOrder: [one.repoRoot],
     statuses: {},
-    prStatuses: {},
-    prProblem: null,
-    createdPrs: {},
-    nodePrs: {},
-    numberPrs: {},
     historyPins: {},
     history: {},
     layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], local: noLocalLayout() },

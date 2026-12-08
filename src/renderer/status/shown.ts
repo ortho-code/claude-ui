@@ -1,5 +1,5 @@
 import { DEFAULT_STRENGTH, expandedStrength, NEEDS_YOU } from '../../shared/status/looks';
-import { NO_NEEDS_YOU_TYPES, PR_TYPES } from '../../shared/status/needs-you';
+import { NO_NEEDS_YOU_TYPES } from '../../shared/status/needs-you';
 import type { NeedsYou } from '../../shared/types';
 
 /** A needs-you reason as a dot shows it: `needs:` and its type, so what a dot shows stays one word a surface can compare, and the type is there for its look. */
@@ -33,13 +33,10 @@ export function rankOf(state: string | undefined, strength: Strength): number {
   return at === -1 ? Number.POSITIVE_INFINITY : at;
 }
 
-/** Where a PR type is named among those found in one answer, strongest first (`PR_TYPES`); any other type before them all. */
-const prPlace = (type: string): number => Object.keys(PR_TYPES).indexOf(type);
-
-/** A session's reasons as the order ranks them: by their category's place, then newest first, and within one answer in the order the PR types are named in. */
+/** A session's reasons as the order ranks them: by their category's place, then newest first, and within one look in the order they were marked in. */
 export function rankedReasons(reasons: readonly NeedsYou[], strength: Strength): NeedsYou[] {
   const rank = (reason: NeedsYou): number => rankOf(needsShown(reason.type), strength);
-  return [...reasons].sort((a, b) => rank(a) - rank(b) || b.at - a.at || prPlace(a.type) - prPlace(b.type));
+  return [...reasons].sort((a, b) => rank(a) - rank(b) || b.at - a.at);
 }
 
 /**

@@ -19,13 +19,9 @@ import {
   purgeSession,
   getOpenSessions,
   getRunningSessions,
-  getPrLinks,
-  addPrLink,
   getHeldLinks,
   addHeldLink,
   onHeldLinks,
-  getPrSeen,
-  setPrSeen,
   getNeedsYouSeen,
   setNeedsYouSeen,
   getScheduledWhenStopped,
@@ -186,87 +182,21 @@ describe('what the needs-you types last saw', () => {
   });
 });
 
-describe('what was last seen of the PRs', () => {
-  it('is null in a file written before it was kept, which is the first run', async () => {
-    await writeMetaFile({ version: 3 });
-    expect(await getPrSeen()).toBeNull();
+describe('what an older build kept of PRs', () => {
+  const page = (n: number): string => `https://github.com/acme/app/pull/${n}`;
+
+  it("reads each session's linked PRs as links of kind pr it is held to, after its own, each once, an entry that is no http link dropped", async () => {
+    const ticket = { kind: 'ticket', url: 'https://tracker.example/T-1' };
+    await writeMetaFile({ version: 3, heldLinks: { a: [ticket, { kind: 'pr', url: page(2) }] }, prLinks: { a: [{ url: page(1) }, { url: page(2) }, null, { url: 'mailto:x' }], b: [{ repository: 'acme/app', number: 3, url: page(3) }], c: 'x' } });
+    expect(await getHeldLinks()).toEqual({ a: [ticket, { kind: 'pr', url: page(2) }, { kind: 'pr', url: page(1) }], b: [{ kind: 'pr', url: page(3) }] });
   });
 
-  it('reads each PR under its key, `prKey`, one PR kept under two spellings once', async () => {
-    await writeMetaFile({ version: 3, prSeen: { 'Acme/App#7': { state: 'merged', role: 'own' }, 'acme/app#7': { state: 'closed', role: 'own' }, 'acme/app#8': { state: 'merged', role: 'own' } } });
-    expect(await getPrSeen()).toEqual({ 'acme/app#7': { state: 'merged', role: 'own' }, 'acme/app#8': { state: 'merged', role: 'own' } });
-  });
-
-  it('is kept in place of what was before, and stays empty once emptied', async () => {
-    const approved = { state: 'open' as const, role: 'reviewing' as const, draft: false, review: 'approved' as const, checks: 'running' as const, conflict: null, approvals: 2, newCommits: true, reviewAsked: false, changesRequested: ['PRR_b'] };
-    await setPrSeen({ 'acme/app#7': { state: 'merged', role: 'own' } });
-    await setPrSeen({ 'acme/app#8': approved });
-    expect(await getPrSeen()).toEqual({ 'acme/app#8': approved });
-    await setPrSeen({});
-    expect(await getPrSeen()).toEqual({});
-  });
-
-  it('drops an entry this build cannot read as a status', async () => {
-    await writeMetaFile({
-      version: 3,
-      prSeen: {
-        'acme/app#7': { state: 'closed' },
-        'acme/app#8': { state: 'nonsense' },
-        'acme/app#9': { state: 'open', draft: false, review: 'nonsense', checks: null, conflict: null },
-        'acme/app#10': { state: 'open', review: null, checks: null, conflict: null },
-        'acme/app#11': { state: 'merged', role: 'nonsense' },
-        'acme/app#12': { state: 'open', role: 'own', draft: false, review: null, checks: null, conflict: null, approvals: -1 },
-        'acme/app#13': { state: 'open', role: 'own', draft: false, review: null, checks: null, conflict: null, changesRequested: [7] },
-      },
-    });
-    expect(await getPrSeen()).toEqual({ 'acme/app#7': { state: 'closed', role: null } });
-  });
-
-  it('keeps what a PR is called and who opened it, and drops either where it is not of its shape', async () => {
-    const author = { login: 'jan', name: null };
-    await setPrSeen({ 'acme/app#7': { state: 'merged', role: 'own', title: 'Scheduler tick per host', author } });
-    expect(await getPrSeen()).toEqual({ 'acme/app#7': { state: 'merged', role: 'own', title: 'Scheduler tick per host', author } });
-    await writeMetaFile({ version: 3, prSeen: { 'acme/app#8': { state: 'closed', role: 'own', title: 8, author: { name: 'Jan' } } } });
-    expect(await getPrSeen()).toEqual({ 'acme/app#8': { state: 'closed', role: 'own' } });
-  });
-
-  // The window writes what was seen again only when it reads differently, field order included, so a status must read back as it was kept.
-  it('keeps when a PR opened and settled, and reads a status back as it was kept, in its order', async () => {
-    const dated = { title: 'Scheduler tick per host', openedAt: '2026-11-02T09:00:00Z', settledAt: '2026-11-09T13:02:00Z', state: 'merged' as const, role: 'own' as const };
-    const open = { openedAt: '2026-11-10T07:30:00Z', state: 'open' as const, role: 'own' as const, draft: false, review: null, checks: null, conflict: false, approvals: 0, newCommits: false, reviewAsked: false, changesRequested: [] };
-    await setPrSeen({ 'acme/app#7': dated, 'acme/app#8': open });
-    expect(JSON.stringify(await getPrSeen())).toBe(JSON.stringify({ 'acme/app#7': dated, 'acme/app#8': open }));
-    await writeMetaFile({ version: 3, prSeen: { 'acme/app#9': { state: 'closed', role: 'own', openedAt: 7, settledAt: null } } });
-    expect(await getPrSeen()).toEqual({ 'acme/app#9': { state: 'closed', role: 'own' } });
-  });
-
-  // As a build before roles kept them.
-  it('reads a status kept without the role and review fields as not knowing them', async () => {
-    await writeMetaFile({ version: 3, prSeen: { 'acme/app#7': { state: 'open', draft: false, review: 'approved', checks: null, conflict: false } } });
-    expect(await getPrSeen()).toEqual({ 'acme/app#7': { state: 'open', role: null, draft: false, review: 'approved', checks: null, conflict: false, approvals: null, newCommits: null, reviewAsked: null, changesRequested: null } });
-  });
-});
-
-describe('the PRs the app linked sessions to', () => {
-  const pr = (repository: string, number: number) => ({ repository, number, url: `https://github.com/${repository}/pull/${number}` });
-
-  it('keep each session\'s in the order linked, each once, through a finish, and go with a delete', async () => {
-    await addPrLink('a', pr('acme/app', 1).url);
-    await addPrLink('a', pr('acme/app', 2).url);
-    await addPrLink('a', pr('Acme/App', 1).url);
-    await addPrLink('b', pr('acme/app', 3).url);
-    expect(await getPrLinks()).toEqual({ a: [pr('acme/app', 1), pr('acme/app', 2)], b: [pr('acme/app', 3)] });
-    await finish(['a']);
-    expect((await getPrLinks()).a).toEqual([pr('acme/app', 1), pr('acme/app', 2)]);
-    await purgeSession('a');
-    expect(await getPrLinks()).toEqual({ b: [pr('acme/app', 3)] });
-  });
-
-  it('are none in a file written before they were kept, and a link that is no GitHub pull request page is dropped', async () => {
-    await writeMetaFile({ version: 3 });
-    expect(await getPrLinks()).toEqual({});
-    await writeMetaFile({ version: 3, prLinks: { a: [pr('acme/app', 1), { url: 'https://example.com/x' }, null], b: [{ url: 'https://github.com/acme/app/issues/4' }], c: 'x' } });
-    expect(await getPrLinks()).toEqual({ a: [pr('acme/app', 1)] });
+  it('writes neither the linked PRs nor what was seen of them again', async () => {
+    await writeMetaFile({ version: 3, prLinks: { a: [{ url: page(1) }] }, prSeen: { 'acme/app#1': { state: 'merged', role: 'own' } } });
+    await setNote('a', 'why');
+    const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as Record<string, unknown>;
+    expect([written.prLinks, written.prSeen]).toEqual([undefined, undefined]);
+    expect(written.heldLinks).toEqual({ a: [{ kind: 'pr', url: page(1) }] });
   });
 });
 

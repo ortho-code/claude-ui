@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, PLUGIN_VERSION, type KnownLink, type LinksOutput, type RecordsFile } from '../../../../src/shared/plugins/contract';
 import { askGithub, runGh } from './ask';
 import { FIND_FOR_MS, findKey, findPrs, NOT_A_PR, type Asked } from './find';
-import { approvalsOf, knownOf, nextRun } from './known';
+import { approvalsOf, knownOf, namesOf, nextRun } from './known';
 import { keyOf, prFromUrl, type Pr } from './prs';
 import { readFound, readSeen, sessionsNow, writeFound, writeSeen } from './seen';
 import { linksOf, sessionOf, withPrs, type SessionRead } from './session-links';
@@ -14,6 +14,9 @@ function given(name: string): string {
   if (value === undefined) throw new Error(`${name} is not set: this script is run by the app, which sets it.`);
   return value;
 }
+
+/** What the plugin says while asking is switched off, which a section reading what GitHub says of a PR, and a PR's mark, show in place of it. */
+const ASK_OFF = 'Asking GitHub is switched off in Settings › Plugins';
 
 /** The minutes `next` writes for a wait in ms. */
 const written = (next: number | 'off'): string => (next === 'off' ? 'off' : `${next / 60_000}m`);
@@ -36,7 +39,7 @@ async function main(): Promise<void> {
   const ask = process.env.CLAUDE_UI_OPTION_ASK !== 'false';
   const found = readFound(data);
   const toPrint = new Set(handedRead.keys());
-  let problem: string | null = null;
+  let problem: string | null = ask ? null : ASK_OFF;
   let stillToFind = false;
   if (ask) {
     const now = Date.now();
@@ -72,6 +75,10 @@ async function main(): Promise<void> {
       const status = statuses.get(key);
       known[key] = status === undefined ? null : knownOf(pr, status, approvals);
     }
+  } else {
+    // What was last seen names each PR by its title still; nothing more of it is told, since a status may be stale.
+    statuses = readSeen(data);
+    for (const [key, pr] of all) known[key] = { names: namesOf(pr) };
   }
   const next = ask ? nextRun([...all.keys()], statuses, problem) : 'off';
   // What is still to find is looked for again in five minutes at the latest.

@@ -2,17 +2,13 @@ import { expandedStrength, NEEDS_YOU, YOUR_TURN_STATUS } from '../../../shared/s
 import type { NeedsYouRegistry } from '../../../shared/status/needs-you';
 import type { ViewDef } from '../../../shared/views/view';
 import type { ByIdKey } from '../../../shared/config/settings';
-import { PR_ROLES } from '../../../shared/sessions/prs';
-import type { PrRole } from '../../../shared/types';
+import { store } from '../../state/app';
 import { element } from '../../ui/dom';
 import { statusLabel } from '../../status/state-lines';
 import { stateClass } from '../../status/status-dot';
 import { settingsNeedsYouList, settingsViewsList } from './sections';
 
 const settingsStrengthList = document.getElementById('settings-strength-list')!;
-
-/** The words for the roles a PR's type fires for. */
-const ROLE_WORDS: Record<PrRole, string> = { own: 'your own PRs', reviewing: 'PRs you review', other: "anyone else's" };
 
 /** A dot drawn as a session's dot showing `state` is, in its look (`stateClass`). */
 const dotFor = (state: string): HTMLElement => element('span', `nudge single ${stateClass(state)}`);
@@ -63,7 +59,9 @@ export function renderNeedsYouList(registry: NeedsYouRegistry, changes: Readonly
       block.append(idRow(listRow('settings-category-row', `needs:${category.id}`, category.label, category.id, [...(category.enabled ? [] : ['off']), ...changedLine(changes, category.id)]), 'needsYou', category.id));
       for (const type of registry.types.filter((t) => t.category === category.id)) {
         const status = YOUR_TURN_STATUS[type.id];
-        const roles = type.roles === null || type.roles.length === PR_ROLES.length ? [] : [`for ${type.roles.map((role) => (ROLE_WORDS as Readonly<Record<string, string>>)[role] ?? role).join(', ')}`];
+        // A type for some of its kind's roles names them in the words its kind gives them.
+        const kind = store.get().pluginKinds.find((each) => each.id === type.of);
+        const roles = type.roles === null || kind === undefined || type.roles.length === kind.roles.length ? [] : [`for ${type.roles.map((role) => kind.roles.find((each) => each.value === role)?.words ?? role).join(', ')}`];
         const drawn = status === undefined ? [] : ["claude's status"];
         block.append(idRow(listRow('settings-type-row', status ?? `needs:${type.id}`, type.label, type.id, [...(type.enabled ? [] : ['off']), ...roles, ...drawn, ...changedLine(changes, type.id)]), 'needsYou', type.id));
       }

@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PrStatus, SessionPr } from '../../../../../../src/shared/types';
+import type { Status } from '../../../../../../bundled/plugins/claude-ui/github/status';
+import { artifactsReport, githubSaid } from '../../../../../plugins';
 import { HOME, PROJECT, session, settingsFileWith } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { pickView, row, toastButton } from '../../../../support/window';
@@ -9,22 +10,21 @@ const DAY = 86_400_000;
 // Wednesday 4 November 2026, noon, in the window's own time zone.
 const NOW = new Date(2026, 10, 4, 12, 0);
 const ago = (days: number): string => new Date(NOW.getTime() - days * DAY).toISOString();
-const pr = (number: number): SessionPr => ({ repository: 'acme/app', number, url: `https://github.com/acme/app/pull/${number}` });
+const pr = (number: number): string => `https://github.com/acme/app/pull/${number}`;
 
-const ready = session({ id: '00000000-0000-4000-8000-0000000000e1', title: 'Merged work', lastActivity: ago(3), prs: [pr(1)] });
+const ready = session({ id: '00000000-0000-4000-8000-0000000000e1', title: 'Merged work', lastActivity: ago(3) });
 const old = session({ id: '00000000-0000-4000-8000-0000000000e2', title: 'Old idea', lastActivity: ago(41) });
 const fresh = session({ id: '00000000-0000-4000-8000-0000000000e3', title: 'Fresh work', lastActivity: ago(2) });
-const open = session({ id: '00000000-0000-4000-8000-0000000000e4', title: 'Open PR', lastActivity: ago(5), prs: [pr(2)] });
+const open = session({ id: '00000000-0000-4000-8000-0000000000e4', title: 'Open PR', lastActivity: ago(5) });
 const OTHER = `${HOME}/projects/other`;
 const elsewhere = session({ id: '00000000-0000-4000-8000-0000000000e5', title: 'Elsewhere old', cwd: OTHER, repoRoot: OTHER, lastActivity: ago(60) });
 const all = [ready, old, fresh, open, elsewhere];
-const MERGED: PrStatus = { state: 'merged', role: 'own' };
-const OPEN: PrStatus = { state: 'open', role: 'own', draft: false, review: null, checks: null, conflict: false, approvals: 0, newCommits: false, reviewAsked: false, changesRequested: [] };
+const MERGED: Status = { state: 'merged', role: 'own' };
+const OPEN: Status = { state: 'open', role: 'own', draft: false, review: null, checks: null, conflict: false, approvals: 0, newCommits: false, reviewAsked: false, changesRequested: [] };
 const fixture = {
   sessions: all,
   projectOrder: [PROJECT, OTHER],
-  prSeen: { 'acme/app#1': MERGED, 'acme/app#2': OPEN },
-  prStatuses: { 'acme/app#1': { ...MERGED, title: 'Ship the scheduler', settledAt: ago(1) }, 'acme/app#2': OPEN },
+  pluginLinks: [artifactsReport({}), ...githubSaid({ [ready.id]: [pr(1)], [open.id]: [pr(2)] }, { [pr(1)]: { ...MERGED, title: 'Ship the scheduler', settledAt: ago(1) }, [pr(2)]: OPEN })],
   history: Object.fromEntries(all.map((s) => [s.id, []])),
 };
 
@@ -135,11 +135,11 @@ test('Set aside… and Finished take a row out too', async ({ app, page }) => {
   await expect(page.locator('#sessions .session')).toHaveCount(0);
 });
 
-test('with PR status off, Ready to finish holds nothing and its line says why', async ({ app, page }) => {
-  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { prStatus: false }) });
+test('with asking GitHub switched off, Ready to finish holds nothing and its line says why', async ({ app, page }) => {
+  await app.boot({ ...fixture, pluginLinks: [artifactsReport({}), ...githubSaid({ [ready.id]: [pr(1)], [open.id]: [pr(2)] }, {}, { problem: 'Asking GitHub is switched off in Settings › Plugins' })] });
   await pickView(page, 'Review');
   await expect(setRows(page, 'Ready to finish')).toHaveCount(0);
-  await expect(page.locator('.flat-section .flat-note').first()).toHaveText("PR status is off in Settings, so what GitHub says of these sessions' PRs is not known.");
+  await expect(page.locator('.flat-section .flat-note').first()).toHaveText('Asking GitHub is switched off in Settings › Plugins');
   await expect(setRows(page, 'Untouched 30+ days')).toHaveText([old.title]);
 });
 

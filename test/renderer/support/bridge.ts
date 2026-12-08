@@ -5,9 +5,8 @@ import { attachedToParent, carriedOver, detachedFromParent, finishedWithAfter, m
 import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
 import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState } from '../../../src/shared/panels';
 import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/helpers/path-check';
-import { prKey, withPrLinks } from '../../../src/shared/sessions/prs';
 import { withHeldLink } from '../../../src/shared/links/held';
-import { finishedFrom, cameDue, clearedSetAside, keptFrom, markedSetAside, purgedSession, togglePinned, clearedFinished, unkept, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, markedSetAsideAnew, settledNeedsYou, settledTypes, withPrLink } from '../../../src/shared/status/session-marks';
+import { finishedFrom, cameDue, clearedSetAside, keptFrom, markedSetAside, purgedSession, togglePinned, clearedFinished, unkept, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, markedSetAsideAnew, settledNeedsYou, settledTypes } from '../../../src/shared/status/session-marks';
 import { fileChanges, saveRefusal, SETTING_KEYS, settingProblem, settingsView, type SettingsView } from '../../../src/shared/config/settings';
 import { withText } from '../../../src/shared/helpers/text';
 import { soundDiffPicks } from '../../../src/shared/diff/picks';
@@ -98,7 +97,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   const READ = 1;
 
   const api: ClaudeUiApi = {
-    listSessions: () => answer(withPrLinks(fixture.sessions, fixture.prLinks)),
+    listSessions: () => answer(fixture.sessions),
     // Where the answer starts is main's own rule, `readFrom`; a fixture transcript never changes after its one read, so nothing in it is ever marked as changed.
     // A session the listing does not have has no transcript, which is main's empty answer; one it has needs its history in the fixture.
     getHistory: (id, known, generation, copy) => {
@@ -186,16 +185,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     restoreNeedsYou: (id, reasons) => {
       Object.assign(fixture, restoredNeedsYou(fixture, id, reasons));
     },
-    getPrSeen: () => {
-      if (fixture.prSeenReadFails > 0) {
-        fixture.prSeenReadFails -= 1;
-        return Promise.reject(new Error('meta.json could not be read'));
-      }
-      return answer(fixture.prSeen);
-    },
-    setPrSeen: (seen) => {
-      fixture.prSeen = seen;
-    },
     getNeedsYouSeen: () => answer(fixture.needsYouSeen),
     setNeedsYouSeen: (seen) => {
       fixture.needsYouSeen = seen;
@@ -216,9 +205,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     },
     unkeep: (ids) => {
       fixture.kept = unkept(fixture.kept, ids);
-    },
-    linkSessionPr: (id, url) => {
-      fixture.prLinks = withPrLink(fixture.prLinks, id, url);
     },
     holdSessionLink: (id, kind, url) => {
       fixture.heldLinks = withHeldLink(fixture.heldLinks, id, { kind, url });
@@ -289,28 +275,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     pickFolder: () => answer(fixture.pickFolder),
     openExternal: sent,
     onOpenFailed: on('onOpenFailed'),
-    // Main answers for the PRs asked about only, each one's last status by its key (`prKey`, `PrStatuses.ask`, src/main/sessions/pr-status.ts), so the fixture keeps them by key too; it also leaves out a PR whose repository is not `owner/name`, which no fixture links.
-    prStatuses: (prs) =>
-      answer({
-        statuses: Object.fromEntries(
-          prs
-            .map(prKey)
-            .filter((key) => Object.hasOwn(fixture.prStatuses, key))
-            .map((key) => [key, fixture.prStatuses[key]]),
-        ),
-        problem: fixture.prProblem,
-      }),
-    // Main links each PR it finds to its session as the app's own link, and answers what it found and what GitHub said is no PR (`findAndLink`, src/main/sessions/pr-find.ts); while it cannot ask GitHub it finds nothing and says why.
-    findPrs: (toFind) => {
-      if (fixture.prProblem !== null) return answer({ found: [], notPrs: [], problem: fixture.prProblem });
-      const answers = toFind.map((asked) => {
-        const [prs, key]: [Record<string, string | null>, string] = 'node' in asked ? [fixture.nodePrs, asked.node] : 'head' in asked ? [fixture.createdPrs, `${asked.repository}\n${asked.head}`] : [fixture.numberPrs, `${asked.repository}#${asked.number}`];
-        return { asked, url: Object.hasOwn(prs, key) ? prs[key] : undefined };
-      });
-      const found = answers.flatMap(({ asked, url }) => (typeof url === 'string' ? [{ asked, url }] : []));
-      for (const { asked, url } of found) fixture.prLinks = withPrLink(fixture.prLinks, asked.id, url);
-      return answer({ found, notPrs: answers.flatMap(({ asked, url }) => (url === null ? [asked] : [])), problem: null });
-    },
     getAllStatuses: () => answer(fixture.statuses),
     onSessionStatus: on('onSessionStatus'),
     onSessionStart: on('onSessionStart'),

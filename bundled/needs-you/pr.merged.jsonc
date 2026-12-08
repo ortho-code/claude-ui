@@ -1,2 +1,0 @@
-// A PR the session links was merged.
-{ "kind": "type", "id": "pr.merged", "label": "PR merged", "category": "finish-up", "of": "pr", "when": "pr.state:merged", "roles": ["own", "reviewing", "other"], "settles": "stays" }

@@ -1,14 +1,15 @@
-import type { SessionPr } from '../../../../../../src/shared/types';
+import { artifactsReport, githubSaid } from '../../../../../plugins';
 import { session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { row, tab } from '../../../../support/window';
 
-// A session's PRs come from its transcript (docs/architecture/sessions.md § Reading sessions): its row carries a mark counting them, the mark lists them, and picking one opens its page.
-const pr = (number: number): SessionPr => ({ repository: 'Acme/demo', number, url: `https://github.com/Acme/demo/pull/${number}` });
-const two = session({ id: '00000000-0000-4000-8000-0000000000d1', title: 'Linked two PRs', prs: [pr(12), pr(7)] });
-const one = session({ id: '00000000-0000-4000-8000-0000000000d2', title: 'Linked one PR', prs: [pr(3)] });
+// A session's PRs are the links the github plugin prints of it (docs/architecture/sessions.md § Links): its row carries a mark counting them, the mark lists them, and picking one opens its page.
+const pr = (number: number): string => `https://github.com/Acme/demo/pull/${number}`;
+const two = session({ id: '00000000-0000-4000-8000-0000000000d1', title: 'Linked two PRs' });
+const one = session({ id: '00000000-0000-4000-8000-0000000000d2', title: 'Linked one PR' });
 const none = session({ id: '00000000-0000-4000-8000-0000000000d3', title: 'Linked none' });
-const fixture = { sessions: [two, one, none], history: { [two.id]: [], [one.id]: [], [none.id]: [] } };
+const linked = { [two.id]: [pr(12), pr(7)], [one.id]: [pr(3)] };
+const fixture = { sessions: [two, one, none], history: { [two.id]: [], [one.id]: [], [none.id]: [] }, pluginLinks: [artifactsReport({}), ...githubSaid(linked, {})] };
 
 test("a session's PRs show as a mark on its row, counted, with the count in its tooltip, and a session without one has none", async ({ app, page }) => {
   await app.boot(fixture);
@@ -58,10 +59,10 @@ test('the options of a session without a PR have no PRs item', async ({ app, pag
   await expect(page.locator('.kebab-menu button', { hasText: /^PRs/ })).toHaveCount(0);
 });
 
-test('a PR the transcript links while the app runs shows on the row', async ({ app, page }) => {
+test("a PR the plugin's next run links shows on the row", async ({ app, page }) => {
   await app.boot(fixture);
   const mark = row(page, none.title).locator('.pr-badge');
   await expect(mark).toBeHidden();
-  await app.listOnDisk([two, one, { ...none, prs: [pr(20)] }]);
+  await app.emit('onPluginLinks', [artifactsReport({}), ...githubSaid({ ...linked, [none.id]: [pr(20)] }, {})]);
   await expect(mark).toHaveText('1');
 });

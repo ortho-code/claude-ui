@@ -1,55 +1,58 @@
 import { describe, it, expect } from 'vitest';
 
+import { approvalsOf, knownOf } from '../../../../bundled/plugins/claude-ui/github/known';
+import { withKnownConflict, type OpenStatus, type Status } from '../../../../bundled/plugins/claude-ui/github/status';
+import { indexPluginLinks } from '../../../../src/renderer/links/plugin-index';
 import { store } from '../../../../src/renderer/state/app';
-import { prAnswerMarks, type MarkingView } from '../../../../src/renderer/status/pr-marking';
-import { linkedPrs } from '../../../../src/renderer/status/pr-status';
-import { settingsView } from '../../../../src/shared/config/settings';
+import { linksChangeMarks, type MarkingView } from '../../../../src/renderer/status/links-marking';
+import type { KnownLink } from '../../../../src/shared/plugins/contract';
 import type { MatchSeen } from '../../../../src/shared/query/match-changes';
-import type { Approvals } from '../../../../src/shared/sessions/prs';
 import { isLinkReason, withChanges, type NeedsYouChange, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
 import { markedWithHistory, resolvedNeedsYou, type NeedsYouMarks } from '../../../../src/shared/status/session-marks';
-import type { NeedsYou, PrSeen, PrStatus, PrStatusRead, SessionPr, SessionSummary } from '../../../../src/shared/types';
+import type { NeedsYou, SessionSummary } from '../../../../src/shared/types';
+import { pluginReport, prKeyOf, pullRequestsManifest, storedPr } from '../../../plugins';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { session } from '../fixtures';
 
 /**
- * What the PRs' answers from GitHub do to the needs-you marks, told as scenarios: sessions, then answers in turn, then the reasons that stand and what each session's history says.
- * The driver below is the one part that knows how the marking is reached; the scenarios say only what a person would see.
+ * What the github plugin's answers from GitHub do to the needs-you marks, told as scenarios: sessions, then answers in turn, then the reasons that stand and what each session's history says.
+ * The driver below is the one part that knows how the marking is reached: the plugin's own reading of an answer (`knownOf`, `withKnownConflict`), and the window's marking of what it tells (`linksChangeMarks`); the scenarios say only what a person would see.
  */
 
 /** Everything the scenarios can vary about the world an answer lands in. */
 interface Setting {
   sessions: SessionSummary[];
   finished?: string[];
-  /** The sessions with a tab, as main says them on the first answer ever. */
+  /** The sessions with a tab, as main says them on a kind's first look. */
   open?: string[];
   setAside?: string[];
   registry?: NeedsYouRegistry;
-  approvals?: Approvals;
+  /** The approvals each repository needs, as the plugin's `approvals` option gives them. */
+  approvals?: Record<string, number>;
 }
 
-/** What was last seen of the PRs, what the types last saw, and the marks with their history. */
+/** What the plugin last saw of the PR and told of it, what the types last saw, and the marks with their history. */
 interface World {
   setting: Setting;
-  seen: PrSeen | null;
+  seen: Status | null;
+  known: KnownLink | null;
   matchSeen: MatchSeen | null;
   marks: NeedsYouMarks;
   at: number;
 }
 
-const REF = 'acme/app#7';
-const PR7: SessionPr = { repository: 'acme/app', number: 7, url: 'https://github.com/acme/app/pull/7' };
+const PR7 = { repository: 'acme/app', number: 7, url: 'https://github.com/acme/app/pull/7' };
 
 /** An open PR of yours waiting on a review: not a draft, its checks passed, no conflict, nothing about your review. */
-function open(overrides: Partial<Extract<PrStatus, { state: 'open' }>> = {}): PrStatus {
+function open(overrides: Partial<OpenStatus> = {}): Status {
   return { state: 'open', role: 'own', draft: false, review: 'review-required', checks: 'passed', conflict: false, approvals: 0, newCommits: false, reviewAsked: false, changesRequested: [], ...overrides };
 }
 
-const MERGED: PrStatus = { state: 'merged', role: 'own' };
-const CLOSED: PrStatus = { state: 'closed', role: 'own' };
+const MERGED: Status = { state: 'merged', role: 'own' };
+const CLOSED: Status = { state: 'closed', role: 'own' };
 
 /** A session linking PR #7. */
-const linking7 = (id: string): SessionSummary => session({ id, prs: [PR7] });
+const linking7 = (id: string): SessionSummary => session({ id });
 
 /** The shipped types with `changes` applied by id, as `needsYou` in settings.json does. */
 function typesWith(changes: Record<string, NeedsYouChange>): NeedsYouRegistry {
@@ -58,42 +61,45 @@ function typesWith(changes: Record<string, NeedsYouChange>): NeedsYouRegistry {
   return registry;
 }
 
-/** A world in which GitHub has been asked before, but not yet about any PR the sessions link. */
-const world = (setting: Setting): World => ({ setting, seen: {}, matchSeen: {}, marks: { needsYou: {}, needsYouHistory: {} }, at: 1000 });
+/** A world in which the types have looked before, but the plugin has not yet told of the PR the sessions link. */
+const world = (setting: Setting): World => ({ setting, seen: null, known: null, matchSeen: {}, marks: { needsYou: {}, needsYouHistory: {} }, at: 1000 });
 
-/** The first launch ever: nothing was ever seen of any PR. */
-const firstLaunch = (setting: Setting): World => ({ ...world(setting), seen: null, matchSeen: null });
+/** The first launch ever: the types never looked. */
+const firstLaunch = (setting: Setting): World => ({ ...world(setting), matchSeen: null });
 
-/** The store as the window holds it when the answer lands: the sessions, the marks, the types and the approvals each repository needs. */
-function viewOf(w: World, read: PrStatusRead): MarkingView {
+/** The store as the window holds it once the plugin told of #7: the sessions, the marks, the types, and the two PR plugins' reports. */
+function viewOf(w: World, known: KnownLink | null, problem: string | null): MarkingView {
   const { setting } = w;
-  const settings = settingsView({ name: 'settings.json', status: 'read', error: null, json: { approvals: setting.approvals ?? {} } });
+  const github = pluginReport('claude-ui/github', [], Object.fromEntries(setting.sessions.map((each) => [each.id, [storedPr({ n: 7 })]])), { problem, known: known === null ? {} : { pr: { [prKeyOf({ n: 7 })]: known } } });
+  const kinds = pullRequestsManifest.links.kinds;
   return {
     ...store.get(),
     sessions: setting.sessions,
     finished: new Map((setting.finished ?? []).map((id) => [id, 1])),
     needsYou: new Map(Object.entries(w.marks.needsYou)),
     needsYouTypes: setting.registry ?? bundledNeedsYou(),
-    settings,
-    prStatus: read,
+    pluginKinds: kinds,
+    pluginLinks: indexPluginLinks([pluginReport('claude-ui/pull-requests', kinds, {}), github]),
   };
 }
 
-/** The world after GitHub answered `status` for #7, or failed with `problem`, carried out as the window carries it out: settle, keep what is seen, mark. */
-function answered(before: World, status: PrStatus, problem: string | null = null): World {
+/** The world after GitHub answered `status` for #7, or the plugin could not ask with `problem`, its last word kept, carried out as the window carries it out: settle, keep what is seen, mark. */
+function answered(before: World, status: Status, problem: string | null = null): World {
   const { setting } = before;
   const at = before.at + 1000;
-  const read = { statuses: { [REF]: status }, problem };
-  const done = prAnswerMarks({ prSeen: before.seen, matchSeen: before.matchSeen, prs: linkedPrs(setting.sessions), read, view: viewOf(before, read), at });
+  const seen = problem === null ? withKnownConflict(status, before.seen ?? undefined) : before.seen;
+  const approvals = approvalsOf(JSON.stringify(Object.entries(setting.approvals ?? {}).map(([repository, count]) => ({ repository, count }))));
+  const known = problem === null && seen !== null ? knownOf(PR7, seen, approvals) : before.known;
+  const done = linksChangeMarks({ matchSeen: before.matchSeen, view: viewOf(before, known, problem), at });
   let marks = resolvedNeedsYou(before.marks, done.resolved, at);
   const waiting = new Set([...(setting.open ?? []), ...(setting.setAside ?? [])]);
   for (const mark of done.marks) marks = markedWithHistory(marks, mark.ids, mark.reasons, at);
   for (const mark of done.firstRun) marks = markedWithHistory(marks, mark.ids.filter((id) => waiting.has(id)), mark.reasons, at);
-  return { setting, seen: done.prSeen ?? before.seen, matchSeen: done.matchSeen ?? before.matchSeen, marks, at };
+  return { setting, seen, known, matchSeen: done.matchSeen ?? before.matchSeen, marks, at };
 }
 
 /** `world` after each of `statuses` in turn. */
-const after = (start: World, ...statuses: PrStatus[]): World => statuses.reduce((w, status) => answered(w, status), start);
+const after = (start: World, ...statuses: Status[]): World => statuses.reduce((w, status) => answered(w, status), start);
 
 /** The reasons each session has now, by type, in the order they stand. */
 const standing = (w: World): Record<string, string[]> => Object.fromEntries(Object.entries(w.marks.needsYou).map(([id, reasons]) => [id, reasons.map((reason: NeedsYou) => reason.type)]));
@@ -101,7 +107,7 @@ const standing = (w: World): Record<string, string[]> => Object.fromEntries(Obje
 /** What settled each session's reasons, newest first, as `type by`. */
 const history = (w: World): Record<string, string[]> => Object.fromEntries(Object.entries(w.marks.needsYouHistory).map(([id, settled]) => [id, settled.map((entry) => `${entry.type} ${entry.by}`)]));
 
-describe('what an answer from GitHub marks', () => {
+describe("what the github plugin's answer from GitHub marks", () => {
   it('marks every unfinished session that links the PR, and no finished one', () => {
     const w = after(world({ sessions: [linking7('a'), linking7('b'), linking7('c')], finished: ['c'] }), open(), open({ checks: 'failed' }));
     expect(standing(w)).toEqual({ a: ['pr.checks-failed'], b: ['pr.checks-failed'] });
@@ -127,11 +133,11 @@ describe('what an answer from GitHub marks', () => {
   });
 
   it('marks a type only for the roles it lists, and not at all once switched off', () => {
-    const others = (role: 'own' | 'other'): PrStatus => open({ role });
+    const others = (role: 'own' | 'other'): Status => open({ role });
     expect(standing(after(world({ sessions: [linking7('a')] }), others('other'), open({ role: 'other', conflict: true })))).toEqual({});
     expect(standing(after(world({ sessions: [linking7('a')] }), others('own'), open({ conflict: true })))).toEqual({ a: ['pr.conflict'] });
     expect(standing(after(world({ sessions: [linking7('a')], registry: typesWith({ 'pr.conflict': { enabled: false } }) }), open(), open({ conflict: true })))).toEqual({});
-    const reviewing = (review: 'review-required' | 'approved'): PrStatus => open({ role: 'reviewing', review, approvals: review === 'approved' ? 1 : 0 });
+    const reviewing = (review: 'review-required' | 'approved'): Status => open({ role: 'reviewing', review, approvals: review === 'approved' ? 1 : 0 });
     expect(standing(after(world({ sessions: [linking7('a')], registry: typesWith({ 'pr.approved': { roles: ['own', 'reviewing'] } }) }), reviewing('review-required'), reviewing('approved')))).toEqual({ a: ['pr.approved'] });
   });
 
@@ -147,7 +153,7 @@ describe('what an answer from GitHub marks', () => {
   });
 
   it('marks changes requested again for a new review asking for them, and not for one of two going', () => {
-    const asking = (...ids: string[]): PrStatus => open({ review: 'changes-requested', changesRequested: ids });
+    const asking = (...ids: string[]): Status => open({ review: 'changes-requested', changesRequested: ids });
     const twice = after(world({ sessions: [linking7('a')] }), open(), asking('PRR_a'), asking('PRR_a', 'PRR_b'));
     expect(history(twice)).toEqual({ a: ['pr.changes-requested replaced'] });
     expect(standing(twice)).toEqual({ a: ['pr.changes-requested'] });
@@ -155,14 +161,14 @@ describe('what an answer from GitHub marks', () => {
   });
 
   it('marks commits since your review once, and not again for a second push before your next review', () => {
-    const reviewed = (newCommits: boolean): PrStatus => open({ role: 'reviewing', newCommits });
+    const reviewed = (newCommits: boolean): Status => open({ role: 'reviewing', newCommits });
     const w = after(world({ sessions: [linking7('a')] }), reviewed(false), reviewed(true), reviewed(true));
     expect({ standing: standing(w), history: history(w) }).toEqual({ standing: { a: ['pr.new-commits'] }, history: {} });
   });
 
   it('settles failing checks, a conflict and changes requested once GitHub stops saying them, and leaves an approval standing', () => {
     const start = after(world({ sessions: [linking7('a')] }), open());
-    const each = (status: PrStatus, then: PrStatus): { standing: Record<string, string[]>; history: Record<string, string[]> } => {
+    const each = (status: Status, then: Status): { standing: Record<string, string[]>; history: Record<string, string[]> } => {
       const w = after(start, status, then);
       return { standing: standing(w), history: history(w) };
     };
@@ -175,12 +181,6 @@ describe('what an answer from GitHub marks', () => {
   it('replaces a standing reason with the PR’s next change, which settles it as replaced', () => {
     const w = after(world({ sessions: [linking7('a')] }), open(), open({ review: 'approved', approvals: 1 }), MERGED);
     expect({ standing: standing(w), history: history(w) }).toEqual({ standing: { a: ['pr.merged'] }, history: { a: ['pr.approved replaced'] } });
-  });
-
-  it('marks nothing from the repository’s number of approvals changing while the PR stays as it was', () => {
-    const approved = open({ review: 'approved', approvals: 2 });
-    const before = after(world({ sessions: [linking7('a')], approvals: { 'acme/app': 3 } }), approved);
-    expect(standing(answered({ ...before, setting: { ...before.setting, approvals: {} } }, approved))).toEqual({});
   });
 
   it('takes a conflict GitHub is still working out as what it was, so one that stays marks once', () => {
@@ -211,15 +211,14 @@ describe('what an answer from GitHub marks', () => {
   });
 
   it('marks a request for your review when it comes, and not again while it stands', () => {
-    const reviewed = (reviewAsked: boolean): PrStatus => open({ role: 'reviewing', reviewAsked });
+    const reviewed = (reviewAsked: boolean): Status => open({ role: 'reviewing', reviewAsked });
     const w = after(world({ sessions: [linking7('a')] }), reviewed(false), reviewed(true), reviewed(true));
     expect({ standing: standing(w), history: history(w) }).toEqual({ standing: { a: ['pr.review-requested'] }, history: {} });
   });
 
-  it('names the PR in a reason as the session spells it, whatever capitals GitHub answers under', () => {
-    const shouting = session({ id: 'a', prs: [{ ...PR7, repository: 'Acme/App' }] });
-    const w = after(world({ sessions: [shouting] }), open(), open({ conflict: true }));
-    expect(w.marks.needsYou.a.map((reason) => (isLinkReason(reason) ? reason.link : null))).toEqual([{ kind: 'pr', key: 'Acme/App#7' }]);
+  it('names the PR in a reason by its key, as the github plugin keys it', () => {
+    const w = after(world({ sessions: [linking7('a')] }), open(), open({ conflict: true }));
+    expect(w.marks.needsYou.a.map((reason) => (isLinkReason(reason) ? reason.link : null))).toEqual([{ kind: 'pr', key: 'github.com/acme/app#7' }]);
   });
 
   it('keeps a conflict reason while GitHub works the conflict out, and settles all three it can take back once the PR is merged', () => {
@@ -240,12 +239,6 @@ describe('what an answer from GitHub marks', () => {
     const before = after(world({ sessions: [linking7('a')] }), open());
     const w = answered({ ...before, setting: { ...before.setting, sessions: [linking7('a'), linking7('b')] } }, open({ conflict: true }));
     expect(standing(w)).toEqual({ a: ['pr.conflict'], b: ['pr.conflict'] });
-  });
-
-  it('marks a change while the app was closed on the first answer after what the types saw was first kept, against what was seen of the PR', () => {
-    const upgraded = { ...world({ sessions: [linking7('a')] }), seen: { [REF]: open() }, matchSeen: null };
-    expect(standing(answered(upgraded, open({ conflict: true })))).toEqual({ a: ['pr.conflict'] });
-    expect(standing(answered(upgraded, open()))).toEqual({});
   });
 
   it('marks a conflict that comes after GitHub was still working it out on a PR that had none', () => {

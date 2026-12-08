@@ -5,7 +5,6 @@ import { coreFields } from '../query/fields';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouChange, type NeedsYouRegistry } from '../status/needs-you';
 import { withChangesChecked } from '../status/type-queries';
 import { changedViewFields, viewsWithChanges, withYourViews, type ViewChange, type ViewDef, type ViewFile } from '../views/view';
-import { approvalsProblem } from '../sessions/prs';
 import { pluginsProblem, type PluginChanges, type PluginInSettings, type PluginLeftOut, type PluginsForSettings } from '../plugins/settings';
 import { presetsProblem } from '../status/set-aside';
 import { timeOfDay } from '../helpers/time';
@@ -27,7 +26,7 @@ export const BY_ID_KEYS = ['needsYou', 'views'] as const satisfies readonly Sett
 export type ByIdKey = (typeof BY_ID_KEYS)[number];
 export const isByIdKey = (key: SettingKey): key is ByIdKey => (BY_ID_KEYS as readonly SettingKey[]).includes(key);
 
-export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'prStatus', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'needsYou', 'views', 'approvals', 'plugins'];
+export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'needsYou', 'views', 'plugins'];
 
 /**
  * The choices for the sessions that were running when the app closed (`Settings.runningSessionsAtLaunch`), in the order Settings offers them: start them again, or bring their tabs back cold.
@@ -136,7 +135,6 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
   },
   // `mark`, `pause` (what `mark` was called while those sessions came back paused) and `leave` were the choices while the setting also said whether they were marked, and read as `cold`, which brings the tabs back as all three did; whether they are marked is now the type's (decided 2026-11-06), and none was released.
   runningSessionsAtLaunch: (value) => oneOf(RUNNING_AT_LAUNCH)(value === 'mark' || value === 'pause' || value === 'leave' ? 'cold' : value),
-  prStatus: (value) => (typeof value === 'boolean' ? { ok: true, value } : { ok: false, why: 'It has to be true or false.' }),
   askBeforeFinishingParent: (value) => (typeof value === 'boolean' ? { ok: true, value } : { ok: false, why: 'It has to be true or false.' }),
   leaveButton: oneOf(LEAVE_BUTTON),
   undoRunning: oneOf(UNDO_RUNNING),
@@ -171,10 +169,6 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
     isObject(value)
       ? { ok: true, value: structuredClone(value) as Record<string, ViewChange> }
       : { ok: false, why: 'It has to be an object of view ids, each an object of the fields it changes, such as { "review": { "enabled": false } }.' },
-  approvals: (value) => {
-    const why = approvalsProblem(value);
-    return why === null ? { ok: true, value: { ...(value as Record<string, number>) } } : { ok: false, why };
-  },
   // Only its shape: a name no plugin has is listed with the plugins left out by the plugins' read, since which plugins there are is the folders'.
   plugins: (value) => {
     const why = pluginsProblem(value);
@@ -276,7 +270,6 @@ export function settingsView(
   return {
     launchFlags: viewOf('launchFlags'),
     runningSessionsAtLaunch: viewOf('runningSessionsAtLaunch'),
-    prStatus: viewOf('prStatus'),
     askBeforeFinishingParent: viewOf('askBeforeFinishingParent'),
     leaveButton: viewOf('leaveButton'),
     undoRunning: viewOf('undoRunning'),
@@ -289,7 +282,6 @@ export function settingsView(
     looks: viewOf('looks'),
     needsYou: viewOf('needsYou'),
     views: viewOf('views'),
-    approvals: viewOf('approvals'),
     plugins: viewOf('plugins'),
     unavailableItems: viewOf('unavailableItems'),
     read,
@@ -325,7 +317,7 @@ function changedFields(changes: Readonly<Record<string, object>>, shipped: (id: 
 
 /** The settings in force, as a session is started with them. */
 export function settingsInForce(view: SettingsView): Settings {
-  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, prStatus: view.prStatus.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, setAsideRunning: view.setAsideRunning.value, setAsideNews: view.setAsideNews.value, setAside: view.setAside.value, setAsideTime: view.setAsideTime.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, approvals: view.approvals.value, plugins: view.plugins.value, unavailableItems: view.unavailableItems.value };
+  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, setAsideRunning: view.setAsideRunning.value, setAsideNews: view.setAsideNews.value, setAside: view.setAside.value, setAsideTime: view.setAsideTime.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, plugins: view.plugins.value, unavailableItems: view.unavailableItems.value };
 }
 
 /**

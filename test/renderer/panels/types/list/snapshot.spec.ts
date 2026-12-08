@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { SessionsSnapshot } from '../../../../../src/renderer/panels/snapshot';
 import type { PluginLinks } from '../../../../../src/shared/plugins/stored-link';
 import type { NeedsYou } from '../../../../../src/shared/types';
-import { kindManifest, pluginReport } from '../../../../plugins';
+import { githubSaid, kindManifest, pluginReport } from '../../../../plugins';
 import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { needsYouFile } from '../../../support/needs-you';
@@ -11,20 +11,13 @@ import { runs } from '../../layout/layout';
 import { bootList, print, type PrintedList } from './list';
 
 // A list panel's run is given the sessions the app has, in a file of its own, and `watch: sessions` runs it again once that would say something new (docs/panel-types.md § The sessions).
-const asked = session({
-  id: '00000000-0000-4000-8000-0000000000b2',
-  title: 'Review #1',
-  prs: [
-    { repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' },
-    { repository: 'acme/app', number: 2, url: 'https://github.com/acme/app/pull/2' },
-  ],
-});
+const asked = session({ id: '00000000-0000-4000-8000-0000000000b2', title: 'Review #1' });
 const MERGED = { state: 'merged' as const, role: 'own' as const };
 const DATED = { openedAt: '2026-11-02T09:00:00Z', settledAt: '2026-11-09T13:02:00Z' };
 const REVIEWED = { state: 'open' as const, role: 'reviewing' as const, draft: false, review: 'changes-requested' as const, checks: 'passed' as const, conflict: false, approvals: 1, newCommits: true, reviewAsked: false };
 const quiet = session({ id: '00000000-0000-4000-8000-0000000000b1', title: '', firstMessage: 'Speed up the search' });
 const shelved = session({ id: '00000000-0000-4000-8000-0000000000b3', title: 'Archived' });
-const REASON = { type: 'pr.merged' as const, at: 1_000, link: { kind: 'pr', key: 'acme/app#1' } };
+const REASON = { type: 'pr.merged' as const, at: 1_000, link: { kind: 'pr', key: 'github.com/acme/app#1' } };
 const SET_ASIDE = { due: null, at: 2_000 };
 const more = {
   sessions: [asked, quiet, shelved],
@@ -33,23 +26,25 @@ const more = {
   needsYou: { [asked.id]: [REASON] },
   setAside: { [quiet.id]: SET_ASIDE },
   groupState: { groups: [{ id: 'g1', name: 'Reviews', repoRoot: PROJECT }], groupOf: { [asked.id]: 'g1' } },
-  // Already seen as it is, so the first answer marks nothing new.
-  prSeen: { 'acme/app#1': MERGED, 'acme/app#2': { ...REVIEWED, changesRequested: ['PRR_b'] } },
-  prStatuses: { 'acme/app#1': { ...MERGED, ...DATED }, 'acme/app#2': { ...REVIEWED, changesRequested: ['PRR_b'], title: 'Scheduler tick per host', author: { login: 'jan', name: null } } },
+  // The github plugin telling of the session's two PRs.
+  pluginLinks: githubSaid(
+    { [asked.id]: ['https://github.com/acme/app/pull/1', 'https://github.com/acme/app/pull/2'] },
+    { 'https://github.com/acme/app/pull/1': { ...MERGED, ...DATED }, 'https://github.com/acme/app/pull/2': { ...REVIEWED, changesRequested: ['PRR_b'], title: 'Scheduler tick per host', author: { login: 'jan', name: null } } },
+  ),
   history: { [asked.id]: [], [quiet.id]: [], [shelved.id]: [] },
 };
 const LIST: PrintedList = { version: 1, sections: [{ items: [{ key: 'one', text: 'One' }] }] };
 
 const snapshotOf = async (app: App, index: number): Promise<SessionsSnapshot> => JSON.parse((await runs(app, 'changes'))[index].sessions ?? 'null') as SessionsSnapshot;
 
-// A PR's status is given without the ids of the reviews asking for changes, with when it opened and settled, and its title and author beside it.
-test('a run is given every session not finished, by id, with its title, project, group, status, read mark, whether it asks and runs, needs-you and set-aside marks and PRs', async ({ app, page }) => {
+// A PR is given as a link of kind pr, with what the github plugin tells of it.
+test('a run is given every session not finished, by id, with its title, project, group, status, read mark, whether it asks and runs, needs-you and set-aside marks and links', async ({ app, page }) => {
   await bootList(app, page, LIST, { more });
-  // Pressed until GitHub's answer, which the first run may come before, is in the snapshot.
+  // Pressed until the plugin's links, which the first run may come before, are in the snapshot.
   await expect
     .poll(async () => {
       await page.getByRole('button', { name: 'Refresh' }).click();
-      return (await snapshotOf(app, -1 + (await runs(app, 'changes')).length)).sessions[1]?.prs[0]?.status?.state;
+      return (await snapshotOf(app, -1 + (await runs(app, 'changes')).length)).sessions[1]?.links[0]?.facts.state?.[0];
     })
     .toBe('merged');
   const { length } = await runs(app, 'changes');
@@ -58,14 +53,13 @@ test('a run is given every session not finished, by id, with its title, project,
     sessions: [
       // A status the docs do not name, such as the marker a starting claude sends, is no status.
       // Its rank is null too: the order holds no such status.
-      { id: quiet.id, title: 'Speed up the search', project: PROJECT, group: null, status: null, read: false, asks: false, running: false, rank: null, muted: false, needsYou: [], setAside: SET_ASIDE, prs: [], links: [] },
+      { id: quiet.id, title: 'Speed up the search', project: PROJECT, group: null, status: null, read: false, asks: false, running: false, rank: null, muted: false, needsYou: [], setAside: SET_ASIDE, links: [] },
       // Waiting is first in the default order, over the merge's finish-up.
-      { id: asked.id, title: 'Review #1', project: PROJECT, group: { id: 'g1', name: 'Reviews' }, status: 'waiting', read: false, asks: true, running: false, rank: 0, muted: false, needsYou: [{ type: 'pr.merged', at: 1_000, pr: 'acme/app#1', category: 'finish-up' }], setAside: null, prs: [
-          { ...asked.prs[0], title: null, author: null, status: { ...MERGED, ...DATED } },
-          // When it opened, null since GitHub has not said.
-          { ...asked.prs[1], title: 'Scheduler tick per host', author: { login: 'jan', name: null }, status: { ...REVIEWED, openedAt: null } },
+      { id: asked.id, title: 'Review #1', project: PROJECT, group: { id: 'g1', name: 'Reviews' }, status: 'waiting', read: false, asks: true, running: false, rank: 0, muted: false, needsYou: [{ type: 'pr.merged', at: 1_000, link: REASON.link, category: 'finish-up' }], setAside: null,
+        links: [
+          { kind: 'pr', key: 'github.com/acme/app#1', label: '#1', opens: { url: 'https://github.com/acme/app/pull/1' }, role: 'own', settled: true, facts: { state: ['merged'], forge: ['github'] } },
+          { kind: 'pr', key: 'github.com/acme/app#2', label: '#2 · Scheduler tick per host', opens: { url: 'https://github.com/acme/app/pull/2' }, role: 'reviewing', settled: false, facts: { state: ['open', 'changes-requested', 'new-commits'], forge: ['github'] } },
         ],
-        links: [],
       },
     ],
   });
@@ -216,7 +210,7 @@ test('a session runs while a tab holds it with its claude started, and not once 
 /** Boot with the panel watching sessions and its first run ended, the clock in the check's hands. */
 async function bootWatching(app: App, page: Page): Promise<void> {
   await page.clock.install();
-  await bootList(app, page, LIST, { entry: { options: { watch: 'sessions' } }, more: { ...more, prStatuses: {}, prSeen: null } });
+  await bootList(app, page, LIST, { entry: { options: { watch: 'sessions' } }, more: { ...more, pluginLinks: [] } });
 }
 
 test('watching sessions, a change runs the panel again once nothing more has changed for 2 seconds, with the new snapshot', async ({ app, page }) => {
@@ -256,7 +250,7 @@ test('watching sessions, a change while a run goes runs the panel again 2 second
 
 test('a panel not watching sessions is given them, and a change does not run it', async ({ app, page }) => {
   await page.clock.install();
-  await bootList(app, page, LIST, { more: { ...more, prStatuses: {}, prSeen: null } });
+  await bootList(app, page, LIST, { more: { ...more, pluginLinks: [] } });
   expect((await snapshotOf(app, 0)).sessions).toHaveLength(2);
   await app.emit('onSessionStatus', asked.id, 'ready', '', 'Stop');
   await page.clock.fastForward(5_000);

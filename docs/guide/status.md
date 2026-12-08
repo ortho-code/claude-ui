@@ -12,7 +12,7 @@
 
 A session marked as needing you has a mauve dot on its row and its tab, saying why on hover, such as that it was running when the app quit, also when the app ended without quitting.
 The mark stays through a resume and a restart until you act on the session, such as typing a prompt there, closing its tab, leaving claude yourself, a `/clear`, marking it finished, or choosing Clear needs you in its kebab, and a click on the dot only marks it seen.
-A PR's failing checks, merge conflict or requested changes go by themselves once GitHub no longer says them, such as when the checks run again, while PR status is on and a session still links the PR.
+A PR's failing checks, merge conflict or requested changes go by themselves once GitHub no longer says them, such as when the checks run again, while GitHub is asked and a session still links the PR.
 
 Each reason a session is marked as needing you for is of a type, and each type belongs to a category:
 
@@ -51,7 +51,8 @@ Every reason, whatever its type says, also goes when you act on the session, whe
 }
 ```
 
-A change to a type, or to the approvals a repository needs, marks nothing by itself: only a PR that comes into the state afterwards does.
+A change to a type marks nothing by itself: only a PR that comes into the state afterwards does.
+A change to the approvals a repository needs can mark: a PR the new number makes approved marks as if GitHub had just approved it.
 A PR's type fires only for the `roles` it lists, your role on the PR: `"own"` for yours, `"reviewing"` for someone else's you reviewed or are asked to review, and `"other"` for someone else's with neither.
 Failing checks, a conflict, changes requested and approved fire for `["own"]`, since on someone else's PR they are its author's to act on; new commits since your review and your review asked fire for `["reviewing"]`; reopened, merged and closed fire for all three.
 New commits since your review mark once per review: a second push before you review again marks nothing more.

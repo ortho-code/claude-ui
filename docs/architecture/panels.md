@@ -626,7 +626,7 @@ The interval is ten seconds to a day: at least ten seconds, so a typo cannot sta
 
 **The sessions it is given.**
 Every run gets the sessions the app has, in a file named in `CLAUDE_UI_SESSIONS`, so a type can choose its rows from them; live values keep the rows it chose current between runs, without a run ([decided 2026-11-02](../decisions/0152-sessions-snapshot-per-run.md)).
-It is built per run by the window (`panels/snapshot.ts`), which alone holds every part of it together: the session list, statuses, read marks, needs-you and set-aside marks, groups, PR statuses, and each session's links of the plugins' kinds with what their plugin last told of them ([decided 2026-12-07](../decisions/0327-the-sessions-file-gives-each-sessions-links.md)).
+It is built per run by the window (`panels/snapshot.ts`), which alone holds every part of it together: the session list, statuses, read marks, needs-you and set-aside marks, groups, and each session's links of the plugins' kinds with what their plugin last told of them ([decided 2026-12-07](../decisions/0327-the-sessions-file-gives-each-sessions-links.md)).
 Main writes it to a file made as the control file is, readable by the user alone, and removes it when the run ends; a crash, or a write that fails partway, leaves it behind with the rest of the temp folder.
 It is data, never the app's words: a reason is its `reason`, `at` and PR changes, since the app's own lines (`needsYouLines`) open with "Needs you —", which is the tooltip's and wrong under a Needs you heading.
 The fields are the ones a type needed, sorted by id so a new order is no change; pins, notes, worktrees and when a session was last active stay out until a type asks, the last above all, since it changes on every message.

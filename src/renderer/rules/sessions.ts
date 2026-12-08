@@ -49,16 +49,8 @@ const AFFECTS_ROW: Record<keyof SessionSummary, boolean> = {
   siblingIds: true,
   // Drawn as the superseded copy mark, which comes and goes with the copy's file and its count changes as the session runs on.
   supersededCopies: true,
-  // Drawn as the PR mark, and a running session can link one.
-  prs: true,
   // A link's source can go between listings, which dims its item.
   goneFiles: true,
-  // Not drawn, but the window asks GitHub for the PR each one becomes, so a new one has to reach the store.
-  prCreates: true,
-  // Not drawn either, and asked about the same way: GitHub says which PR each posted id belongs to.
-  postedNodes: true,
-  // Not drawn either: GitHub says whether each number a comment was posted on is a PR.
-  postedNumbers: true,
   // Both change what the row IS — a session whose folder is gone cannot be opened, and says so — and both can flip while the app is running, with nothing in the transcript moving to announce it.
   cwdExists: true,
   repoRootExists: true,
@@ -85,7 +77,7 @@ export function rowLine(session: SessionSummary): string {
   return line;
 }
 
-/** A field as text for the signature: `String` reads a list of objects, such as `prs`, as `[object Object]` whatever they hold, so one swapped for another would not move it. */
+/** A field as text for the signature: `String` reads a list of objects, such as `checkouts`, as `[object Object]` whatever they hold, so one swapped for another would not move it. */
 function fieldText(value: SessionSummary[keyof SessionSummary]): string {
   return Array.isArray(value) ? JSON.stringify(value) : String(value);
 }

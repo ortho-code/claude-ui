@@ -2,6 +2,7 @@ import { test as base, expect } from '../../renderer/support/harness';
 import type { App } from '../../renderer/support/harness';
 import { HOME, session, type BridgeFixture } from '../../renderer/support/fixture';
 import type { NeedsYou, SessionSummary } from '../../../src/shared/types';
+import { artifactsReport, prsReports } from '../../plugins';
 
 /** What a project of the performance checks sets: how many times Chromium slows the window's CPU, 1 for none. */
 export interface PerfOptions {
@@ -35,7 +36,6 @@ function sessionList(count = 1000, now = Date.now()): Partial<BridgeFixture> {
       cwd: projects[i % PROJECTS],
       repoRoot: projects[i % PROJECTS],
       lastActivity: new Date(now - i * HOUR).toISOString(),
-      prs: i % 6 === 0 ? [{ repository: 'acme/app', number: i, url: `https://github.com/acme/app/pull/${i}` }] : [],
     }),
   );
   const groups = projects.flatMap((repoRoot, p) => [0, 1, 2].map((g) => ({ id: `g${p}-${g}`, name: `Group ${g}`, repoRoot })));
@@ -49,6 +49,8 @@ function sessionList(count = 1000, now = Date.now()): Partial<BridgeFixture> {
     finished: Object.fromEntries(sessions.filter((_, i) => i % 7 === 0).map((s) => [s.id, now - 1_000])),
     needsYou: Object.fromEntries(sessions.filter((_, i) => i % 20 === 1).map((s) => [s.id, needing])),
     history: Object.fromEntries(sessions.map((s) => [s.id, []])),
+    // Every sixth session links a PR of its own, as the github plugin tells of it.
+    pluginLinks: [artifactsReport({}), ...prsReports(Object.fromEntries(sessions.flatMap((s, i) => (i % 6 === 0 ? [[s.id, [{ n: i, state: ['open'], role: 'own' }]]] : []))))],
   };
 }
 

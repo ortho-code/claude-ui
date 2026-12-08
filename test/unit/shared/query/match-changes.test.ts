@@ -1,19 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import { coreFields } from '../../../../src/shared/query/fields';
-import type { PrState } from '../../../../src/shared/query/facts';
 import { holdsOfLink, matchChanges, matchingNow, matchSeenOf, pairKey, type MatchSeen, type Watched } from '../../../../src/shared/query/match-changes';
 import { parseQuery, type Query } from '../../../../src/shared/query/parse';
 import type { SessionSummary } from '../../../../src/shared/types';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { session } from '../../renderer/fixtures';
+import { prsReports } from '../../../plugins';
 import { facts } from './facts';
 
 const fields = coreFields(bundledNeedsYou());
 
-const pr = (number: number): SessionSummary['prs'][number] => ({ repository: 'acme/app', number, url: `https://github.com/acme/app/pull/${number}` });
+/** The PRs of acme/app each session made here links, by number: what the github plugin prints of it. */
+const linkedNumbers = new Map<string, number[]>();
 
 /** A session linking the PRs numbered. */
-const linking = (id: string, ...numbers: number[]): SessionSummary => session({ id, prs: numbers.map(pr) });
+const linking = (id: string, ...numbers: number[]): SessionSummary => {
+  linkedNumbers.set(id, numbers);
+  return session({ id });
+};
 
 const parsed = (text: string): Query => {
   const query = parseQuery(text, fields.fields);
@@ -26,19 +30,26 @@ const watching = (id: string, when: string, from: string | null = null): Watched
 
 /** What GitHub says of each PR, by number: its states, the reviews asking for changes where given, and the states it cannot tell. */
 interface Github {
-  states: Record<number, PrState[]>;
+  states: Record<number, string[]>;
   asking?: Record<number, string[] | null>;
-  untold?: Record<number, PrState[]>;
+  untold?: Record<number, string[]>;
 }
 
-/** The facts of a look at GitHub saying `github`. */
+/** The facts of a look at GitHub saying `github`, as the github plugin tells them of each session's PRs; changes requested with the reviews asking for them as its tokens, none known where not given. */
 const factsOf = (github: Github) =>
   facts({
-    github: {
-      states: (each) => new Set(github.states[each.number] ?? []),
-      reviewsAsking: (each) => github.asking?.[each.number] ?? null,
-      untold: (each) => new Set(github.untold?.[each.number] ?? []),
-    },
+    plugins: prsReports(
+      Object.fromEntries(
+        [...linkedNumbers].map(([id, numbers]) => [
+          id,
+          numbers.map((n) => ({
+            n,
+            state: (github.states[n] ?? []).map((state) => (state === 'changes-requested' ? { value: state, tokens: github.asking?.[n] ?? null } : state)),
+            ...(github.untold?.[n] === undefined ? {} : { untold: github.untold[n] }),
+          })),
+        ]),
+      ),
+    ),
   });
 
 /** One look at `sessions` with GitHub saying `github`, from what was `seen`. */
@@ -66,7 +77,7 @@ describe('what started matching', () => {
   it('records a link seen for the first time and starts nothing, whatever it matches', () => {
     const first = look([linking('a', 7)], [conflict], { states: { 7: ['open', 'conflict'] } }, {});
     expect(said(first)).toEqual([]);
-    expect(first.seen.conflict.pairs[pairKey('a', 'acme/app#7')]).toEqual({ m: true, t: [] });
+    expect(first.seen.conflict.pairs[pairKey('a', 'github.com/acme/app#7')]).toEqual({ m: true, t: [] });
   });
 
   it('starts a link that comes to match, and says nothing while it goes on matching or once it no longer does', () => {

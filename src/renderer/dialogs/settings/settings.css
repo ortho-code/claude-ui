@@ -180,23 +180,6 @@
   font-weight: 700;
 }
 
-/* A part of a section, such as one forge's in Version control, under a heading in the session list's group bar's look, pinned under the section's name while its own settings scroll; it unpins when its part has scrolled away.
-   Its bar is --bg, the dialog's --surface inverted, as a group's is --surface on the list's --bg. */
-.settings-part + .settings-part {
-  margin-top: 14px;
-}
-
-.settings-part-heading {
-  position: sticky;
-  top: var(--settings-heading-height);
-  z-index: 1;
-  margin: 0 0 12px;
-  padding: 7px 14px;
-  --bar-fill: var(--bg);
-  font-size: var(--text-body);
-  font-weight: 650;
-}
-
 /* The read-only lists, Needs you's categories and types and Appearance's order: a row each, its dot in its look, its name, its id and short lines after it. */
 .settings-list {
   margin: 0;

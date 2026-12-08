@@ -16,7 +16,7 @@ test('Needs you lists every category in Now’s order with its types, saying whi
   const merged = list.locator('.settings-type-row', { hasText: 'pr.merged' });
   await expect(merged.locator('.settings-tag')).toHaveText(['off', 'changed: enabled']);
   const approved = list.locator('.settings-type-row', { hasText: 'pr.approved' });
-  await expect(approved.locator('.settings-tag')).toHaveText(['for your own PRs, PRs you review', 'changed: roles']);
+  await expect(approved.locator('.settings-tag')).toHaveText(['for a PR you wrote, a PR you review or are asked to', 'changed: roles']);
   const closed = list.locator('.settings-type-row', { hasText: 'pr.closed' });
   await expect(closed.locator('.settings-tag')).toHaveCount(0);
   await expect(list.locator('.settings-type-row', { hasText: 'claude.asks' }).locator('.settings-tag')).toHaveText(["claude's status"]);

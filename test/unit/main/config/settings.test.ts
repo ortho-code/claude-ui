@@ -33,7 +33,7 @@ const jsonc = async (file: string): Promise<unknown> => {
   const read = readJsonc(await fs.readFile(file, 'utf8'));
   return read.ok ? read.json : read.error;
 };
-const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true, askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, approvals: {}, plugins: {}, unavailableItems: 'hide' };
+const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, unavailableItems: 'hide' };
 const text = (file: string): Promise<string> => fs.readFile(file, 'utf8');
 const gone = (file: string): Promise<void> => expect(fs.access(file)).rejects.toThrow();
 const moves = async (): Promise<unknown> => ((await json(metaFile)) as { moved: unknown }).moved;
@@ -80,12 +80,12 @@ describe('reading the settings', () => {
     const settings = await fresh();
     const first = await settings.readSettings();
     const startedBefore = settings.readSettings();
-    const saved = await settings.saveSettings({ prStatus: false });
+    const saved = await settings.saveSettings({ askBeforeFinishingParent: false });
     const before = await startedBefore;
     expect(first.read).toBe(1);
     expect(before.read).toBeGreaterThan(first.read);
     expect(saved.view.read).toBeGreaterThan(before.read);
-    expect(saved.view.prStatus.value).toBe(false);
+    expect(saved.view.askBeforeFinishingParent.value).toBe(false);
   });
 
   it('keeps what the file last read in force while it does not parse, and drops it once the file is gone', async () => {
@@ -124,12 +124,12 @@ describe('reading the settings', () => {
 
 describe('saving from Settings', () => {
   it('writes settings.json as an edit of its text, keeping what a person wrote there', async () => {
-    writeFileSync(settingsFile, '{\n  // mine\n  "launchFlags": "--mine",\n  "prStatus": true\n}\n');
+    writeFileSync(settingsFile, '{\n  // mine\n  "launchFlags": "--mine",\n  "askBeforeFinishingParent": true\n}\n');
     const settings = await fresh();
     const saved = await settings.saveSettings({ launchFlags: '--allowedTools Grep' });
     expect(saved.refused).toBeNull();
     expect(saved.view.launchFlags).toEqual({ value: '--allowedTools Grep', problem: null });
-    expect(await text(settingsFile)).toBe('{\n  // mine\n  "launchFlags": "--allowedTools Grep",\n  "prStatus": true\n}\n');
+    expect(await text(settingsFile)).toBe('{\n  // mine\n  "launchFlags": "--allowedTools Grep",\n  "askBeforeFinishingParent": true\n}\n');
   });
 
   it('tells those listening once a save is written, the plugins setting then read from the file, and nothing for a save refused', async () => {
@@ -151,13 +151,13 @@ describe('saving from Settings', () => {
 
   it('makes settings.json when there is none, holding only what differs from the default', async () => {
     const settings = await fresh();
-    await settings.saveSettings({ launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: false });
-    expect(await json(settingsFile)).toEqual({ prStatus: false });
+    await settings.saveSettings({ launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: false });
+    expect(await json(settingsFile)).toEqual({ askBeforeFinishingParent: false });
   });
 
   it('writes nothing for a save that changes nothing', async () => {
     const settings = await fresh();
-    const saved = await settings.saveSettings({ launchFlags: '', runningSessionsAtLaunch: 'cold', prStatus: true });
+    const saved = await settings.saveSettings({ launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true });
     expect(saved.refused).toBeNull();
     await gone(settingsFile);
   });
@@ -191,14 +191,14 @@ describe('saving from Settings', () => {
   });
 
   it('names a key settings.json names more than once, and refuses a save that would write it, writing nothing', async () => {
-    writeFileSync(settingsFile, '{\n  "prStatus": true,\n  "prStatus": false\n}\n');
+    writeFileSync(settingsFile, '{\n  "askBeforeFinishingParent": true,\n  "askBeforeFinishingParent": false\n}\n');
     const settings = await fresh();
     const view = await settings.readSettings();
-    expect(view.prStatus.value).toBe(false);
-    expect(view.notes).toEqual(['settings.json names "prStatus" more than once: the last is the one read, and Settings refuses a save that would change it until only one is left.']);
-    const saved = await settings.saveSettings({ prStatus: true });
-    expect(saved.refused).toBe('settings.json names "prStatus" more than once, so nothing was saved: leave one of each, then save again.');
-    expect(await text(settingsFile)).toBe('{\n  "prStatus": true,\n  "prStatus": false\n}\n');
+    expect(view.askBeforeFinishingParent.value).toBe(false);
+    expect(view.notes).toEqual(['settings.json names "askBeforeFinishingParent" more than once: the last is the one read, and Settings refuses a save that would change it until only one is left.']);
+    const saved = await settings.saveSettings({ askBeforeFinishingParent: true });
+    expect(saved.refused).toBe('settings.json names "askBeforeFinishingParent" more than once, so nothing was saved: leave one of each, then save again.');
+    expect(await text(settingsFile)).toBe('{\n  "askBeforeFinishingParent": true,\n  "askBeforeFinishingParent": false\n}\n');
   });
 
   it('refuses to write into a settings.json a person left holding no object, saying so', async () => {
@@ -221,8 +221,6 @@ describe('a new settings.json', () => {
         '  "launchFlags": "",',
         '  // What a launch does with the sessions that were running when the app closed: "cold" brings their tabs back without starting them, "start" starts them again; either way they are marked as needing you, unless "needsYou" below switches "app.was-running" off',
         '  "runningSessionsAtLaunch": "cold",',
-        '  // Whether the app asks GitHub, with gh, what it says of the PRs your sessions link, which colours their marks and lets the PR types mark a session as needing you when one changes, such as merged or changes requested; turned on, it starts from the PRs as they are then',
-        '  "prStatus": true,',
         '  // Whether finishing a parent asks first, naming the sessions under it that finish with it: true or false; a finish from the bar of selecting several asks anyway where it would finish a child that was not ticked',
         '  "askBeforeFinishingParent": true,',
         '  // What a tab\'s button does: "stop-close" stops a running session and then closes the tab, "stop-finish" stops it and then marks its session finished, "close" and "finish" do so in one press, and "none" leaves it to the tab\'s menu',
@@ -249,8 +247,6 @@ describe('a new settings.json', () => {
         '  "needsYou": {},',
         '  // What you change of the views the app ships, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
         '  "views": {},',
-        '  // How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
-        '  "approvals": {},',
         '  // What you change of the plugins, the app\'s and those in plugins/<vendor>/ in this folder, by the plugin\'s name, its vendor\'s and its own, such as "claude-ui/artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
         '  "plugins": {}',
         '}',
@@ -261,10 +257,10 @@ describe('a new settings.json', () => {
   });
 
   it('is not written over a settings.json that is there, even one that does not parse', async () => {
-    writeFileSync(settingsFile, '{ "prStatus": fals');
+    writeFileSync(settingsFile, '{ "askBeforeFinishingParent": fals');
     const settings = await launch();
     await settings.readSettings();
-    expect(await text(settingsFile)).toBe('{ "prStatus": fals');
+    expect(await text(settingsFile)).toBe('{ "askBeforeFinishingParent": fals');
   });
 
   it('is written again at the next launch after settings.json is taken away', async () => {
@@ -272,7 +268,7 @@ describe('a new settings.json', () => {
     await settings.readSettings();
     await fs.rm(settingsFile);
     settings = await launch();
-    expect((await settings.readSettings()).prStatus.value).toBe(true);
+    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
     expect(await jsonc(settingsFile)).toEqual(defaults);
   });
 });
@@ -324,78 +320,103 @@ describe('the move from meta.json', () => {
   });
 });
 
+describe("the move of GitHub's settings into the github plugin's options", () => {
+  it("writes prStatus off as ask and approvals as a list into the plugin's options, once, and takes both out of the file", async () => {
+    writeFileSync(settingsFile, '{ "prStatus": false, "approvals": { "acme/app": 2 } }\n');
+    const settings = await launch();
+    await settings.readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ plugins: { 'claude-ui/github': { options: { ask: false, approvals: [{ repository: 'acme/app', count: 2 }] } } } });
+    expect(await moves()).toContain('githubSettings');
+  });
+
+  it('keeps an option the plugin is given already over the one the move would write', async () => {
+    writeFileSync(settingsFile, '{ "prStatus": false, "plugins": { "claude-ui/github": { "options": { "ask": true } } } }\n');
+    const settings = await launch();
+    await settings.readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ plugins: { 'claude-ui/github': { options: { ask: true } } } });
+  });
+
+  it('moves them from an older settings.local.json too, over the ones settings.json gives', async () => {
+    writeFileSync(settingsFile, '{ "approvals": { "acme/app": 3 } }\n');
+    writeFileSync(localFile, '{ "prStatus": false, "approvals": { "acme/app": 2 } }\n');
+    const settings = await launch();
+    await settings.readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ plugins: { 'claude-ui/github': { options: { ask: false, approvals: [{ repository: 'acme/app', count: 2 }] } } } });
+  });
+});
+
 describe('the move from settings.local.json', () => {
   const backup = path.join(dataDir, 'backups', 'config', 'settings.local.json.bak');
 
   it('writes what it holds into settings.json over the file’s own, keeping its comments, and takes it away, its text kept', async () => {
     writeFileSync(settingsFile, '{\n  // mine\n  "launchFlags": "--mine"\n}\n');
-    writeFileSync(localFile, '{ "launchFlags": "--app", "prStatus": false }\n');
+    writeFileSync(localFile, '{ "launchFlags": "--app", "askBeforeFinishingParent": false }\n');
     const settings = await launch();
     const view = await settings.readSettings();
-    expect([view.launchFlags.value, view.prStatus.value]).toEqual(['--app', false]);
+    expect([view.launchFlags.value, view.askBeforeFinishingParent.value]).toEqual(['--app', false]);
     expect(await text(settingsFile)).toContain('// mine');
     await gone(localFile);
-    expect(await text(backup)).toBe('{ "launchFlags": "--app", "prStatus": false }\n');
-    expect(await moves()).toEqual(['launchFlags', 'settingsLocal']);
+    expect(await text(backup)).toBe('{ "launchFlags": "--app", "askBeforeFinishingParent": false }\n');
+    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings']);
   });
 
   it('leaves out a value it holds that cannot be used', async () => {
-    writeFileSync(localFile, '{ "launchFlags": "--resume x", "prStatus": false }\n');
+    writeFileSync(localFile, '{ "launchFlags": "--resume x", "askBeforeFinishingParent": false }\n');
     const settings = await launch();
     await settings.readSettings();
-    expect(await jsonc(settingsFile)).toEqual({ ...defaults, prStatus: false });
+    expect(await jsonc(settingsFile)).toEqual({ ...defaults, askBeforeFinishingParent: false });
   });
 
   it('waits for a launch where settings.json parses, and until then what it holds is not in force', async () => {
     writeFileSync(settingsFile, '{ "launchFlags": "--a"\n "x": 1 }\n');
-    writeFileSync(localFile, '{ "prStatus": false }\n');
+    writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
     let settings = await launch();
-    expect((await settings.readSettings()).prStatus.value).toBe(true);
-    expect(await text(localFile)).toBe('{ "prStatus": false }\n');
+    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
+    expect(await text(localFile)).toBe('{ "askBeforeFinishingParent": false }\n');
     expect(await moves()).toEqual(['launchFlags']);
     expect(logged).toContain('warn settings settings.json does not parse, so what settings.local.json holds was not moved into it and is not in force; the move is tried again at the next launch');
 
     writeFileSync(settingsFile, '{}\n');
     settings = await launch();
-    expect((await settings.readSettings()).prStatus.value).toBe(false);
+    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(false);
     await gone(localFile);
   });
 
   it('waits for a launch where settings.json names no setting it would write more than once', async () => {
-    writeFileSync(settingsFile, '{ "prStatus": true, "prStatus": true }\n');
-    writeFileSync(localFile, '{ "prStatus": false }\n');
+    writeFileSync(settingsFile, '{ "askBeforeFinishingParent": true, "askBeforeFinishingParent": true }\n');
+    writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
     let settings = await launch();
-    expect((await settings.readSettings()).prStatus.value).toBe(true);
-    expect(await text(settingsFile)).toBe('{ "prStatus": true, "prStatus": true }\n');
-    expect(await text(localFile)).toBe('{ "prStatus": false }\n');
+    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
+    expect(await text(settingsFile)).toBe('{ "askBeforeFinishingParent": true, "askBeforeFinishingParent": true }\n');
+    expect(await text(localFile)).toBe('{ "askBeforeFinishingParent": false }\n');
     expect(logged).toContain('warn settings settings.json names a setting the move would write more than once, so what settings.local.json holds was not moved into it and is not in force; the move is tried again at the next launch');
 
-    writeFileSync(settingsFile, '{ "prStatus": true }\n');
+    writeFileSync(settingsFile, '{ "askBeforeFinishingParent": true }\n');
     settings = await launch();
-    expect((await settings.readSettings()).prStatus.value).toBe(false);
+    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(false);
     await gone(localFile);
   });
 
   it('waits for a launch where it parses itself', async () => {
-    writeFileSync(localFile, '{ "prStatus": false');
+    writeFileSync(localFile, '{ "askBeforeFinishingParent": false');
     let settings = await launch();
-    expect((await settings.readSettings()).prStatus.value).toBe(true);
-    expect(await moves()).toEqual(['launchFlags']);
+    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
+    expect(await moves()).toEqual(['launchFlags', 'githubSettings']);
     expect(logged).toContain('warn settings settings.local.json does not parse, so what it holds was not moved into settings.json and is not in force; the move is tried again at the next launch');
 
-    writeFileSync(localFile, '{ "prStatus": false }\n');
+    writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
     settings = await launch();
-    expect((await settings.readSettings()).prStatus.value).toBe(false);
+    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(false);
     await gone(localFile);
   });
 
   it('is made once: a settings.local.json made after it is not read', async () => {
     let settings = await launch();
     await settings.readSettings();
-    expect(await moves()).toEqual(['launchFlags', 'settingsLocal']);
-    writeFileSync(localFile, '{ "prStatus": false }\n');
+    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings']);
+    writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
     settings = await launch();
-    expect((await settings.readSettings()).prStatus.value).toBe(true);
+    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
   });
 });
 

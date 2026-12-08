@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { githubSaid } from '../../../../plugins';
 import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
 import { expect, test, type App } from '../../../support/harness';
 import { OTHER, railItem, withLayout } from '../../layout/layout';
@@ -89,9 +90,8 @@ test("a section's heading has no menu, as the sidebar's has for selecting", asyn
 });
 
 test("a row shows its PR, note and menu, and not the pin, the set-aside mark or the siblings mark, which the sidebar's row shows", async ({ app, page }) => {
-  const pr = { repository: 'acme/app', number: 7, url: 'https://github.com/acme/app/pull/7' };
-  const marked = session({ id: asideHere.id, title: asideHere.title, prs: [pr], isSibling: true, siblingIds: ['00000000-0000-4000-8000-0000000000b9'] });
-  await boot(app, { sessions: [asking, marked, askingThere, quiet], notes: { [asideHere.id]: 'A note' } });
+  const marked = session({ id: asideHere.id, title: asideHere.title, isSibling: true, siblingIds: ['00000000-0000-4000-8000-0000000000b9'] });
+  await boot(app, { sessions: [asking, marked, askingThere, quiet], notes: { [asideHere.id]: 'A note' }, pluginLinks: githubSaid({ [asideHere.id]: ['https://github.com/acme/app/pull/7'] }, {}) });
   const row = section(page, 'Not now').locator('.session');
   const sidebarRow = page.locator('#sessions .session', { hasText: asideHere.title });
   for (const mark of ['.pr-badge', '.note-badge', '.session-kebab']) await expect(row.locator(mark).first()).toBeVisible();
@@ -243,12 +243,13 @@ for (const { options, problem } of [
   });
 }
 
-test('a section changed to ask what GitHub says of a PR says on its heading why it cannot answer while PR status is off', async ({ app, page }) => {
-  const linked = session({ id: '00000000-0000-4000-8000-0000000000a5', title: 'Links a PR', prs: [{ repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' }] });
+test('a section changed to ask what GitHub says of a PR says on its heading why it cannot answer while asking GitHub is switched off', async ({ app, page }) => {
+  const linked = session({ id: '00000000-0000-4000-8000-0000000000a5', title: 'Links a PR' });
   await boot(app, {
     sessions: [asking, asideHere, askingThere, quiet, linked],
-    settings: settingsFileWith('settings.json', { prStatus: false, views: { now: { sections: { running: { query: 'project:current pr.state:merged' } } } } }),
+    settings: settingsFileWith('settings.json', { views: { now: { sections: { running: { query: 'project:current pr.state:merged' } } } } }),
+    pluginLinks: githubSaid({ [linked.id]: ['https://github.com/acme/app/pull/1'] }, {}, { problem: 'Asking GitHub is switched off in Settings › Plugins' }),
   });
-  await expect(section(page, 'Running').locator('.flat-note')).toHaveText("PR status is off in Settings, so what GitHub says of these sessions' PRs is not known.");
+  await expect(section(page, 'Running').locator('.flat-note')).toHaveText('Asking GitHub is switched off in Settings › Plugins');
   await expect(section(page, 'Needs you').locator('.flat-note')).toBeHidden();
 });

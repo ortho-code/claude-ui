@@ -17,12 +17,6 @@ export interface ScheduledTask {
  */
 export type ClosedHow = 'quit' | 'ended' | 'unknown';
 
-/** The needs-you types of a PR's change (bundled/needs-you/): something that needs you appearing in its status, or a closed PR opened again (`pr.reopened`). */
-export type PrNeedsYouType = 'pr.checks-failed' | 'pr.conflict' | 'pr.changes-requested' | 'pr.approved' | 'pr.reopened' | 'pr.new-commits' | 'pr.review-requested' | 'pr.merged' | 'pr.closed';
-
-/** A PR's change in the words the app says it in, "PR #7 checks failed", and in which `meta.json` kept it before reasons had types. */
-export type PrChange = 'checks failed' | 'merge conflict' | 'changes requested' | 'merged' | 'closed' | 'approved' | 'reopened' | 'new commits since your review' | 'your review asked again';
-
 /**
  * One reason a session needs you, by its type (bundled/needs-you/), and when it was marked (epoch ms); for a reminder, the moment it was due.
  * A session keeps every reason it was marked for, as a list; claude asking and claude ready are types too, but read from its status and never kept here.
@@ -49,9 +43,6 @@ export type SettledBy = 'prompt' | 'cleared' | 'closed' | 'moved' | 'finished' |
 
 /** A reason as it stood, with when it was settled (epoch ms) and by what: one entry of a session's needs-you history. */
 export type SettledNeedsYou = NeedsYou & { settled: number; by: SettledBy };
-
-/** What GitHub was last seen to say of each PR, by its key (`prKey`): what a change is told from. */
-export type PrSeen = Record<string, PrStatus>;
 
 /** A session set aside: the moment it comes back as needing you (epoch ms), or null for whenever, and when it was marked (epoch ms). */
 export interface SetAside {
@@ -120,28 +111,8 @@ export interface SessionSummary {
   siblingIds: string[];
   /** The copies of its transcript another copy of it replaced, which Claude Code keeps for a while, oldest first; empty when none. */
   supersededCopies: SupersededCopy[];
-  /**
-   * The PRs the session's transcript links, from Claude Code's `pr-link` records and the reviews and comments claude posted with a `gh` command naming the PR's repository, each once whatever its repository's capitals, in the order first linked; empty when none.
-   * A link says the session worked on the PR, not who opened it.
-   */
-  prs: SessionPr[];
   /** The files the session's links open, or show their page from in the Editor, that were no longer files on disk when the list was last read; empty when none. */
   goneFiles: string[];
-  /**
-   * The PRs the session created, by a `gh pr create` naming the repository and the branch, with or without `--web`, each once, the latest command for it kept; empty when none.
-   * The command's output cannot be relied on to name the PR, so the window asks GitHub for the one made from that branch after it ran and links it as the app's own.
-   */
-  prCreates: PendingPr[];
-  /**
-   * The ids a review or comment the session posted through GraphQL names, each once, the latest command for it kept; empty when none.
-   * The command names no PR, so the window asks GitHub which PR each id belongs to and links it as the app's own.
-   */
-  postedNodes: PendingNode[];
-  /**
-   * The issues or PRs the session posted a comment on by number, each once, the latest command for it kept; empty when none.
-   * GitHub numbers issues and PRs from one count, so the window asks it whether each is a PR, and links one that is as the app's own.
-   */
-  postedNumbers: PendingNumber[];
   /**
    * First user/assistant uuid after each compaction boundary.
    * A fork of a compacted session adopts one of these as its own conversationId, which is how such a fork is linked into the family.
@@ -170,112 +141,6 @@ export interface SessionCheckout {
   gone: boolean;
   /** The worktree the session's mark names: the one it runs in, or the one it left. */
   own: boolean;
-}
-
-/** A pull request a session's transcript links. */
-export interface SessionPr {
-  /** `owner/repo`, as the record spells it. */
-  repository: string;
-  number: number;
-  /** The PR's page. */
-  url: string;
-}
-
-/** A PR a session created, the PR itself still to find: the repository it is for, the branch it is from, `owner:branch` for a fork's, and when the command ran (ISO), which the PR is made after. */
-export interface PendingPr {
-  repository: string;
-  head: string;
-  at: string;
-}
-
-/** A review, review thread, review comment or PR that a session posted on through GraphQL, which names it only by its id (`PRR_…`, `PRRT_…`, `PRRC_…`, `PR_…`), and when the command ran (ISO). */
-export interface PendingNode {
-  node: string;
-  at: string;
-}
-
-/** An issue or PR a session posted a comment on by number, which does not say which of the two it is, and when the command ran (ISO). */
-export interface PendingNumber {
-  repository: string;
-  number: number;
-  at: string;
-}
-
-/** A PR the window asks main to find, with the session it is for: one it created, the one a posted id belongs to, or one a comment posted by number may be. */
-export type PrToFind = (PendingPr | PendingNode | PendingNumber) & { id: string };
-
-/**
- * What main found of the PRs asked for: each found one, as it was asked for, with the page of the PR now linked to its session; each GitHub said is no PR, a number that is an issue, as it was asked for; and why the asking failed, null when it did not.
- */
-export interface PrsFound {
-  found: { asked: PrToFind; url: string }[];
-  notPrs: PrToFind[];
-  problem: string | null;
-}
-
-/**
- * Your role on a PR, as GitHub says it for the login `gh` runs as: you wrote it; someone else wrote it and you submitted a review on it or are asked to review it; or someone else wrote it and neither holds.
- */
-export type PrRole = 'own' | 'reviewing' | 'other';
-
-/** Who opened a PR: their GitHub login, and the name they set on their profile, null where they set none or are not a person, such as a bot. */
-export interface PrAuthor {
-  login: string;
-  name: string | null;
-}
-
-/** What a PR is called and who opened it, each absent where it is not known: GitHub left it out, or the status was kept by a build that did not ask it. */
-export interface PrNames {
-  title?: string;
-  author?: PrAuthor;
-}
-
-/**
- * When a PR was opened, and when it settled: merged or closed, as its state says; each absent where it is not known, as with `PrNames`.
- * The app's own names rather than a forge's, so each forge fills them from what it has.
- */
-export interface PrDates {
-  openedAt?: string;
-  settledAt?: string;
-}
-
-/**
- * What GitHub says of a PR a session links.
- * A merged or closed PR carries its state, your role, its names and its dates alone, since nothing else about it changes how the app shows it.
- * A field that is null is not known: GitHub left it out, or the status was kept by a build that did not ask it.
- */
-export type PrStatus = PrNames &
-  PrDates &
-  (
-  | { state: 'merged' | 'closed'; role: PrRole | null }
-  | {
-      state: 'open';
-      role: PrRole | null;
-      draft: boolean;
-      /** Its review decision; null when GitHub gives none. */
-      review: 'approved' | 'changes-requested' | 'review-required' | null;
-      /** The checks and statuses on its last commit, rolled up by GitHub; null for none. */
-      checks: 'passed' | 'failed' | 'running' | null;
-      /** Whether it conflicts with its base; null while GitHub is still working that out. */
-      conflict: boolean | null;
-      /** How many reviewers with write access have a latest review that approves. */
-      approvals: number | null;
-      /** Whether you have a submitted review on it and its head is no longer the commit that review was on; false without such a review. */
-      newCommits: boolean | null;
-      /** Whether a request for your review stands. */
-      reviewAsked: boolean | null;
-      /** The ids of the latest reviews that ask for changes, one per reviewer with write access. */
-      changesRequested: string[] | null;
-    }
-  );
-
-/** A PR as GitHub is asked about it. */
-export type PrRef = Pick<SessionPr, 'repository' | 'number'>;
-
-/** What main answers when asked about PRs: the last status GitHub gave for each, by its key (`prKey`), and why a request this time got no answer (the first that failed, those after it not made), null when every one answered. */
-export interface PrStatusRead {
-  statuses: Record<string, PrStatus>;
-  problem: string | null;
 }
 
 /**
@@ -485,8 +350,6 @@ export interface Settings {
    * The other tabs come back without starting whichever it is.
    */
   runningSessionsAtLaunch: RunningAtLaunch;
-  /** Whether the app asks GitHub, with `gh`, what it says of the PRs the sessions link, which colours their marks and marks a session as needing you when one changes; off, it asks nothing, every mark keeps the accent and nothing is marked. */
-  prStatus: boolean;
   /** Whether finishing a parent asks first, naming the sessions under it that finish with it; a finish from the bar of selecting several asks anyway where it would finish a child that was not ticked. */
   askBeforeFinishingParent: boolean;
   /** What a tab's button does: stop a running session and then close the tab or mark its session finished, close or finish in one press, claude asked to leave first, or no button at all, leaving it to the tab's menu. */
@@ -511,8 +374,6 @@ export interface Settings {
   needsYou: Record<string, NeedsYouChange>;
   /** What you change of the views the app ships, by id, each entry the fields it changes, and of its sections by each one's id, such as `"name": "Lately"` (shared/views/view.ts). */
   views: Record<string, ViewChange>;
-  /** How many approvals a PR needs before it counts as approved, by repository as `owner/name`; a repository not named counts as approved when GitHub says so (shared/sessions/prs.ts). */
-  approvals: Record<string, number>;
   /** What you change of the plugins, the app's and your own, by the plugin's name, such as `"enabled": false` (shared/plugins/settings.ts). */
   plugins: PluginChanges;
   /** What a menu does with an item that cannot be taken now: leaves it out, or shows it dimmed with why on its hover. */
@@ -676,10 +537,6 @@ export interface ClaudeUiApi {
   clearNeedsYou(id: string, by: SettledBy): void;
   /** Put a session's reasons back as they were, each from its own time, as Undo of a close or a finish does, and take them back off its history. */
   restoreNeedsYou(id: string, reasons: NeedsYou[]): void;
-  /** What was last seen of the PRs the sessions link; null before it was ever kept, which is the first run. */
-  getPrSeen(): Promise<PrSeen | null>;
-  /** Keep what was last seen of the PRs, in place of what was kept before. */
-  setPrSeen(seen: PrSeen): void;
   /** What the needs-you types last saw of the sessions' links; null before it was ever kept. */
   getNeedsYouSeen(): Promise<MatchSeen | null>;
   /** Keep what the needs-you types last saw, in place of what was kept before. */
@@ -698,8 +555,6 @@ export interface ClaudeUiApi {
   keep(ids: string[], at?: number): void;
   /** Take sessions' keep stamps off, in one write, as Keep's Undo does. */
   unkeep(ids: string[]): void;
-  /** Link a session to the PR at `url`, a GitHub pull request page, unless it is linked to it already; the listing gives it among the session's PRs from the first listing that names the session. */
-  linkSessionPr(id: string, url: string): void;
   /** Hold a session to the link of a plugin's `kind` at `url`, unless it is held to it already; the plugins of that kind are handed it and print it among the session's links. */
   holdSessionLink(id: string, kind: string, url: string): void;
   /** Settle the set-aside marks that have come due by `now` (`cameDue`): each goes, and, while `remind` says the reminder's type is on, a session not marked as needing you is marked with a reminder. */
@@ -820,10 +675,6 @@ export interface ClaudeUiApi {
   openExternal(url: string): void;
   /** A link `openExternal` could not hand on, and what went wrong. */
   onOpenFailed(callback: (url: string, problem: string) => void): void;
-  /** What GitHub says of `prs`, asked with `gh` (`src/main/sessions/pr-status.ts`); a merged one is not asked again while the app runs. */
-  prStatuses(prs: PrRef[]): Promise<PrStatusRead>;
-  /** Find the PRs sessions created, or posted on by an id, asked with `gh` (`src/main/sessions/pr-find.ts`), each found one linked to its session as the app's own link. */
-  findPrs(toFind: PrToFind[]): Promise<PrsFound>;
   /** Current status per session id (busy | ready | background | waiting). */
   getAllStatuses(): Promise<Record<string, string>>;
   /**

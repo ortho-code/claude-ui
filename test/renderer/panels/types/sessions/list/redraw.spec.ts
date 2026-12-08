@@ -1,3 +1,4 @@
+import { githubSaid } from '../../../../../plugins';
 import { session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { pickView, row } from '../../../../support/window';
@@ -71,7 +72,7 @@ test('a row that changed out of sight says so once it is scrolled into sight', a
   await expect(row(page, far.title).locator('.pr-badge')).toBeHidden();
 
   // A PR linked while it is out of sight: its mark is no part of the row's time, which the row redraws on its own.
-  await app.listOnDisk(many.map((s) => (s === far ? { ...s, prs: [{ repository: 'acme/app', number: 7, url: 'https://github.com/acme/app/pull/7' }] } : s)));
+  await app.emit('onPluginLinks', githubSaid({ [far.id]: ['https://github.com/acme/app/pull/7'] }, {}));
   await row(page, far.title).evaluate((each) => each.scrollIntoView());
   await expect(row(page, far.title).locator('.pr-badge')).toBeVisible();
 });
@@ -92,7 +93,7 @@ test('a row owed an update while out of sight, drawn flat in Recent since, keeps
   await app.boot({ sessions: many, activeProject: null });
   await expect(row(page, far.title)).not.toBeInViewport();
   // A change while it is out of sight, which it is owed until it comes into sight.
-  await app.listOnDisk(many.map((s) => (s === far ? { ...s, prs: [{ repository: 'acme/app', number: 7, url: 'https://github.com/acme/app/pull/7' }] } : s)));
+  await app.emit('onPluginLinks', githubSaid({ [far.id]: ['https://github.com/acme/app/pull/7'] }, {}));
 
   await pickView(page, 'Recent');
   await row(page, far.title).evaluate((each) => each.scrollIntoView());

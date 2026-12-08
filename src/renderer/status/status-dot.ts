@@ -1,4 +1,3 @@
-import { referenceKey } from '../../shared/sessions/prs';
 import type { NudgeStatus } from './rollup';
 import { isNeeds, showsRead } from './shown';
 import { setAsideLabel, stateLines, type LinkWords, type StateLine } from './state-lines';
@@ -40,13 +39,12 @@ export function applyStatus(dot: HTMLElement, id: string, view: LinesView & View
   setTooltip(dot, statusText(id, view));
 }
 
-/** What a session's state lines are read from: its dot's states, the titles of the PRs its reasons name, and the labels of the plugins' links. */
-export type LinesView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'tabs' | 'settings' | 'needsYouTypes' | 'prNames' | 'pluginLinks'>;
+/** What a session's state lines are read from: its dot's states and the labels of the plugins' links. */
+export type LinesView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'tabs' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
-/** What a reason's line names its link and its change by, from `view`: a PR's title where `titled`, what a kind calls one link as its reading draws it, a link's label as the store holds it, and what a type says. */
-function linkWordsOf(view: LinesView, titled: boolean): LinkWords {
+/** What a reason's line names its link and its change by, from `view`: what a kind calls one link as its reading draws it, a link's label as the store holds it, and what a type says. */
+function linkWordsOf(view: LinesView): LinkWords {
   return {
-    title: (reference) => (titled ? view.prNames.get(referenceKey(reference))?.title : undefined),
     one: (kind) => linkReadings().find((reading) => reading.kind === kind)?.drawing.one,
     label: (link) => {
       for (const links of view.pluginLinks.byKind.get(link.kind)?.values() ?? []) {
@@ -62,8 +60,8 @@ function linkWordsOf(view: LinesView, titled: boolean): LinkWords {
   };
 }
 
-/** Every state a session's dot can show, a line each, in the strength order (`stateLines`), each reason led with "Needs you — " where `reasonsLed`, and a PR named with its title where `titled`. */
-function linesOf(id: string, view: LinesView, reasonsLed = true, titled = true): (StateLine & { read: boolean })[] {
+/** Every state a session's dot can show, a line each, in the strength order (`stateLines`), each reason led with "Needs you — " where `reasonsLed`. */
+function linesOf(id: string, view: LinesView, reasonsLed = true): (StateLine & { read: boolean })[] {
   const tab = tabWith(id, view);
   return stateLines(
     {
@@ -75,17 +73,17 @@ function linesOf(id: string, view: LinesView, reasonsLed = true, titled = true):
       muted: mutedNeedsYou(view).has(id),
     },
     strengthNow(view),
-    linkWordsOf(view, titled),
+    linkWordsOf(view),
     reasonsLed,
   );
 }
 
 /**
- * Every state a session is in, a line each, for a row that lists them under its title in a section whose heading says why it is there: its dot's lines without "Needs you — " before a reason and a PR by its number alone, whose title its row's tooltip has, then its set-aside mark; a line is read where the tooltip marks it so.
+ * Every state a session is in, a line each, for a row that lists them under its title in a section whose heading says why it is there: its dot's lines without "Needs you — " before a reason, then its set-aside mark; a line is read where the tooltip marks it so.
  */
 export function rowStateLines(id: string, view: LinesView & View<'setAside'>): { text: string; read: boolean }[] {
   const setAside = view.setAside.get(id);
-  return [...linesOf(id, view, false, false).map(({ text, read }) => ({ text, read })), ...(setAside ? [{ text: setAsideLabel(setAside), read: false }] : [])];
+  return [...linesOf(id, view, false).map(({ text, read }) => ({ text, read })), ...(setAside ? [{ text: setAsideLabel(setAside), read: false }] : [])];
 }
 
 /** What a session's dot says, as its tooltip: every state it is in, the one it shows first; null for nothing to report. */

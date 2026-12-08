@@ -65,12 +65,14 @@ function toldByKind(reports: readonly PluginLinks[]): Map<string, Map<string, To
   return told;
 }
 
-/** What a query reads of a kind's keys: what was told of each, nothing while the plugin that told it cannot tell. */
+/** What a query reads of a kind's keys: what was told of each; while the plugin that told it cannot tell, only the names it is found by, which do not go stale the way a state does. */
 function knownNowOf(keys: ReadonlyMap<string, Told> | undefined): KnownOfKind {
   return {
     known: (key) => {
       const each = keys?.get(key);
-      return each?.problem === null ? each.link : undefined;
+      if (each === undefined) return undefined;
+      if (each.problem === null) return each.link;
+      return each.link.names === undefined ? undefined : { names: each.link.names };
     },
   };
 }

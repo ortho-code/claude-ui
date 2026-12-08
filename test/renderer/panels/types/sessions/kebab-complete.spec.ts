@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { artifactsReport, githubSaid } from '../../../../plugins';
 import { PROJECT, session, onFinished } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { groupHeading, pickView, projectHeading, row, tab, tabLabel } from '../../../support/window';
@@ -55,11 +56,10 @@ const full = session({
   title: 'Has everything',
   isSibling: true,
   siblingIds: [sibling.id],
-  prs: [{ repository: 'Acme/demo', number: 1, url: 'https://github.com/Acme/demo/pull/1' }],
   // A worktree it changed files in, so its worktree badge lists and is a control.
   checkouts: [{ root: `${PROJECT}/.claude/worktrees/fix`, at: '2026-10-26T10:00:00.000Z', gone: false, own: false }],
 });
-const fixture = { sessions: [full, sibling], openSessions: [full.id], notes: { [full.id]: 'a note' }, history: { [full.id]: [] } };
+const fixture = { sessions: [full, sibling], openSessions: [full.id], notes: { [full.id]: 'a note' }, history: { [full.id]: [] }, pluginLinks: [artifactsReport({}), ...githubSaid({ [full.id]: ['https://github.com/Acme/demo/pull/1'] }, {})] };
 
 /**
  * Every control on `surface` is one the table knows, and the item it names is in the menu `kebab` opens, available where the control is; and so is the item for a press on the surface itself, `press`, where it has one.

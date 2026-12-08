@@ -1,2 +1,2 @@
 // A closed PR the session links was opened again.
-{ "kind": "type", "id": "pr.reopened", "label": "PR opened again", "category": "look-again", "of": "pr", "when": "pr.state:open", "from": "pr.state:closed", "roles": ["own", "reviewing", "other"], "settles": "stays" }
+{ "kind": "type", "id": "pr.reopened", "label": "PR opened again", "says": "reopened", "category": "look-again", "of": "pr", "when": "pr.state:open", "from": "pr.state:closed", "roles": ["own", "reviewing", "other"], "settles": "stays" }

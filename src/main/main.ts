@@ -23,7 +23,7 @@ import { startLog, closeLog, lastClosed } from './logs/log';
 import { trimUsage } from './logs/usage';
 import { headerLines, logGpuStatus, logProcessFailures, registerRendererLog } from './logs/diagnostics';
 import { localTimestamp } from './files/stamp';
-import { getHeldLinks, getOpenSessions, getPrLinks, onHeldLinks, purgeSession, registerMetaIpc } from './sessions/meta';
+import { getHeldLinks, getOpenSessions, onHeldLinks, purgeSession, registerMetaIpc } from './sessions/meta';
 import { migrateToSessionKeys } from './sessions/meta-store';
 import { registerGroupsIpc } from './sessions/groups';
 import { registerDiffIpc } from './diff/ipc';
@@ -37,9 +37,6 @@ import { pluginSettings, registerSettings, tellSettings } from './config/setting
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
 import { registerLinkIpc } from './platform/links';
-import { registerPrFind } from './sessions/pr-find';
-import { registerPrStatus } from './sessions/pr-status';
-import { withPrLinks } from '../shared/sessions/prs';
 import { registerStatusIpc, clearStatuses } from './status/status';
 import { installStatusHooks } from './status/hooks';
 import { registerSessionsWatcher } from './sessions/watcher';
@@ -112,7 +109,7 @@ ipcMain.handle('sessions:list', async () => {
   const sessions = await listSessions();
   // The plugins that read records hear of each listing, which is when main has read what changed.
   pluginsListed(listedRecords());
-  return withPrLinks(sessions, await getPrLinks());
+  return sessions;
 });
 ipcMain.handle('history:get', async (_event, id: string, known: number, generation: number, copy?: unknown): Promise<HistorySlice> => {
   const file = await findTranscript(id);
@@ -193,8 +190,6 @@ void app.whenReady().then(async () => {
     return new Set(ids.filter((_, index) => found[index]));
   });
   registerFolders();
-  registerPrStatus();
-  registerPrFind();
   ipcMain.handle('plugins:links', () => pluginLinksNow());
   // A window not up yet when they change asks for them as it starts.
   onPluginLinks((links) => {

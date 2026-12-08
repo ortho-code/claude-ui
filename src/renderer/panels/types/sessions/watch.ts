@@ -5,7 +5,6 @@ import { applyDatePickerMinDate, closeFilters, filtersFollow, linkPillsFollow } 
 import { watchList } from './list';
 import { watchViewMenu } from './view-menu';
 import { watchViewCard } from './view-card';
-import { watchPrStatus } from './pr-status';
 import { watchLinkMarking } from '../../../state/link-marking';
 
 /**
@@ -18,7 +17,6 @@ export const sessionsWatch = {
     // The tabs are among them: a session with no transcript yet is in its project only through its tab.
     store.watch(['sessions', 'finished', 'pendingDeletes', 'tabs'], fallBackIfEmptied, { reads: ['activeProject'] });
     // What GitHub says of the PRs the listing links, asked as they change and on a timer after.
-    watchPrStatus();
     // The plugins' kinds marking sessions as needing you, as their links or what is known of them change.
     watchLinkMarking();
   },

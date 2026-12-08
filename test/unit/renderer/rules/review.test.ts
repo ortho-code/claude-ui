@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { PrState, QueryFacts } from '../../../../src/shared/query/facts';
+import type { QueryFacts } from '../../../../src/shared/query/facts';
 import { coreFields } from '../../../../src/shared/query/fields';
 import type { SessionSummary } from '../../../../src/shared/types';
 import { sectionsOf, type SectionedView } from '../../../../src/renderer/rules/sectioned-view';
-import { githubNotes, githubView } from '../../kinds/github/note';
+import { prsReports, type TestPr } from '../../../plugins';
+import { ASK_OFF, notesOf } from './notes';
 import { bundledView } from '../../../renderer/support/views';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { ago, facts, NOW, only } from '../../shared/query/facts';
@@ -14,13 +15,18 @@ const DAY = 86_400_000;
 const fields = coreFields(bundledNeedsYou());
 const REVIEW = bundledView('review') as SectionedView;
 
+const STATES: Record<number, string[]> = { 1: ['merged'], 2: ['closed'], 3: ['open'] };
+
+/** Each session's PRs, by number, as the github plugin tells of them, merged and closed ones settled. */
+const linkedPrs = new Map<string, TestPr[]>();
+
 function session(id: string, days: number, prs: number[] = []): SessionSummary {
-  return fixture({ id, title: id, lastActivity: ago(days), prs: prs.map((number) => ({ repository: 'acme/app', number, url: `https://github.com/acme/app/pull/${number}` })) });
+  linkedPrs.set(id, prs.map((n) => ({ n, state: STATES[n], settled: !STATES[n].includes('open') })));
+  return fixture({ id, title: id, lastActivity: ago(days) });
 }
 
-const STATES: Record<number, PrState[]> = { 1: ['merged'], 2: ['closed'], 3: ['open'] };
-const known = (over: Partial<QueryFacts> = {}): QueryFacts => facts({ github: { states: (pr) => new Set(STATES[pr.number] ?? []) }, ...over });
-const ready = githubNotes(githubView(true, { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: null }));
+const known = (over: Partial<QueryFacts> = {}): QueryFacts => facts({ plugins: prsReports(Object.fromEntries(linkedPrs)), ...over });
+const ready = notesOf(prsReports({ ready: [{ n: 1, state: ['merged'], settled: true }] }));
 
 const sections = (sessions: SessionSummary[], over: Partial<QueryFacts> = {}): ReturnType<typeof sectionsOf> => sectionsOf(REVIEW, sessions, fields, known(over), ready);
 const ids = (shown: ReturnType<typeof sectionsOf>): string[][] => shown.map((section) => section.rows.map((row) => row.id));
@@ -52,7 +58,7 @@ describe('the sections', () => {
 
 describe("the sections' lines", () => {
   it('Ready to finish says why it cannot answer, as any section reading what GitHub says, and Untouched says nothing', () => {
-    const shown = sectionsOf(REVIEW, [session('a', 40, [1])], fields, known(), githubNotes(githubView(false)));
-    expect(shown.map((set) => set.note)).toEqual(["PR status is off in Settings, so what GitHub says of these sessions' PRs is not known.", null]);
+    const shown = sectionsOf(REVIEW, [session('a', 40, [1])], fields, known(), notesOf(prsReports({ a: [{ n: 1 }] }, ASK_OFF)));
+    expect(shown.map((set) => set.note)).toEqual([ASK_OFF, null]);
   });
 });

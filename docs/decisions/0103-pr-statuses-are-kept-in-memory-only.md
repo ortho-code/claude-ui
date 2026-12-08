@@ -2,6 +2,7 @@
 
 - **Date:** 2026-10-22
 - **Area:** [Reading sessions](../architecture/sessions.md#reading-sessions)
+- **Replaced** by [0328](0328-prs-are-plugins-the-app-ships.md) on 2026-12-08: the github plugin keeps what GitHub last said of each PR in its data folder, so a launch asks again only what could still change.
 
 ## Decision
 

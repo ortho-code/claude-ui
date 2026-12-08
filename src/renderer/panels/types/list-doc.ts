@@ -1,8 +1,6 @@
 import type { PanelView } from '../contract';
 import { fieldsOf } from '../../../shared/helpers/fields';
 import { ICON_NAMES, isIconName } from '../../../shared/helpers/icons';
-import { prFromUrl } from '../../../shared/sessions/prs';
-import type { SessionPr } from '../../../shared/types';
 import type { HeldLink } from '../../../shared/plugins/contract';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
 import { TONES } from '../../ui/tone';
@@ -171,17 +169,14 @@ class Reader {
     return href;
   }
 
-  /** A `session`'s PR: null when absent, undefined, and a problem, when it is not a GitHub pull request page. */
-  pullRequest(raw: unknown, at: string): SessionPr | null | undefined {
+  /** A `session`'s PR, held as a link of kind `pr`, which the plugins printing PRs are handed: null when absent, undefined, and a problem, when it is no http or https link. */
+  pullRequest(raw: unknown, at: string): HeldLink | null | undefined {
     if (raw === undefined) return null;
-    const href = this.text(raw, at, true);
-    if (href === null) return undefined;
-    const pr = prFromUrl(href);
-    if (pr === null) this.problems.push(`${at} "${href}" is not a GitHub pull request page.`);
-    return pr ?? undefined;
+    const url = this.link(raw, at);
+    return url === null ? undefined : { kind: 'pr', url };
   }
 
-  /** A `session`'s link to hold it to: null when absent, undefined, and a problem, when it is no object of a kind and an http or https link, or a PR, which `pr` holds. */
+  /** A `session`'s link to hold it to: null when absent, undefined, and a problem, when it is no object of a kind and an http or https link. */
   heldLink(raw: unknown, at: string): HeldLink | null | undefined {
     if (raw === undefined) return null;
     if (!isObject(raw)) {
@@ -192,11 +187,6 @@ class Reader {
     const kind = this.text(linkField('kind'), `${at}.kind`, true);
     const url = this.link(linkField('url'), `${at}.url`);
     if (kind === null || url === null) return undefined;
-    // A PR is the one kind the app holds a session to by its own field, `pr`.
-    if (kind === 'pr') {
-      this.problems.push(`${at} is a PR, which "pr" gives.`);
-      return undefined;
-    }
     return { kind, url };
   }
 

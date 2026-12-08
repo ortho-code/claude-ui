@@ -1,2 +1,0 @@
-// A PR the session links was approved; yours, since another's is its author's to merge.
-{ "kind": "type", "id": "pr.approved", "label": "PR approved", "category": "ready-to-merge", "of": "pr", "when": "pr.state:approved", "roles": ["own"], "settles": "stays" }

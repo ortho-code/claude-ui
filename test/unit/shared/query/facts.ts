@@ -1,5 +1,3 @@
-import { PR, type GithubFacts } from '../../../../src/kinds/github/kind';
-import { prLinks } from '../../../../src/kinds/github/window';
 import { indexPluginLinks } from '../../../../src/renderer/links/plugin-index';
 import type { Link } from '../../../../src/shared/links/link';
 import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
@@ -22,11 +20,10 @@ export const only =
     ids.includes(session.id);
 
 /**
- * Facts of a session that is nothing but itself: no tab, not pinned, no marks, no reasons, nothing GitHub says of a PR known; each case overrides what it is about.
- * Its links are its PRs, read by GitHub's reader with `github`, what GitHub says of them, and then the links `plugins` tell of it, with what each plugin knows of its kinds.
+ * Facts of a session that is nothing but itself: no tab, not pinned, no marks, no reasons, no links; each case overrides what it is about.
+ * Its links are those `plugins` tell of it, such as its PRs (`prsReport`), with what each plugin knows of its kinds.
  */
-export function facts({ github: given = {}, plugins = [], ...over }: Partial<QueryFacts> & { github?: Partial<GithubFacts>; plugins?: readonly PluginLinks[] } = {}): QueryFacts {
-  const github: GithubFacts = { role: () => null, states: () => new Set(), title: () => undefined, reviewsAsking: () => null, untold: () => new Set(), ...given };
+export function facts({ plugins = [], ...over }: Partial<QueryFacts> & { plugins?: readonly PluginLinks[] } = {}): QueryFacts {
   const links = new WeakMap<SessionSummary, readonly Link[]>();
   const { byKind, known } = indexPluginLinks(plugins);
   const pluginLinks = (session: SessionSummary): Link[] => [...byKind.values()].flatMap((sessions) => sessions.get(session.id) ?? []);
@@ -34,11 +31,11 @@ export function facts({ github: given = {}, plugins = [], ...over }: Partial<Que
     ...linkOnlyFacts(
       // Read once per session, as the window's facts read them once per evaluation.
       (session) => {
-        const read = links.get(session) ?? [...prLinks(session, github), ...pluginLinks(session)];
+        const read = links.get(session) ?? pluginLinks(session);
         links.set(session, read);
         return read;
       },
-      (kind) => (kind === PR ? github : known.get(kind)),
+      (kind) => known.get(kind),
     ),
     now: NOW,
     projectName: (session) => session.repoRoot.split('/').pop() ?? '',

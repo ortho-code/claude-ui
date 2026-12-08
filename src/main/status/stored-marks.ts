@@ -1,24 +1,49 @@
-import type { ClosedHow, NeedsYou, PrChange, PrNeedsYouType, ReasonLink, ScheduledTask, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
+import type { ClosedHow, NeedsYou, ReasonLink, ScheduledTask, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
 import { scheduledTasksOf } from '../../shared/status/scheduled';
 import { HISTORY_KEPT } from '../../shared/status/session-marks';
-import { isLinkReason, isPrType, PR_TYPES } from '../../shared/status/needs-you';
+import { isLinkReason } from '../../shared/status/needs-you';
 
 const CLOSED_HOWS: readonly ClosedHow[] = ['quit', 'ended', 'unknown'];
 
+/** The PR types, each with the words an older build kept its change in before reasons had types, and still writes beside a reason for a build before reasons named a link. */
+const OLDER_PR_WORDS: Readonly<Record<string, string>> = {
+  'pr.checks-failed': 'checks failed',
+  'pr.conflict': 'merge conflict',
+  'pr.changes-requested': 'changes requested',
+  'pr.merged': 'merged',
+  'pr.closed': 'closed',
+  'pr.reopened': 'reopened',
+  'pr.new-commits': 'new commits since your review',
+  'pr.review-requested': 'your review asked again',
+  'pr.approved': 'approved',
+};
+
 /** A PR's change in its older words, as its type. */
-const PR_TYPE_OF = new Map(Object.entries(PR_TYPES).map(([type, change]) => [change, type as PrNeedsYouType]));
+const PR_TYPE_OF = new Map(Object.entries(OLDER_PR_WORDS).map(([type, words]) => [words, type]));
+
+const isPrType = (type: string): boolean => Object.hasOwn(OLDER_PR_WORDS, type);
 
 /** The kind of link a PR's reason names, in the form stored before reasons named any kind's link. */
 const PR_KIND = 'pr';
 
-/** A stored reason's link: as `link` names it, or a PR as the form before it, `pr`, does; null for neither. */
+/** Where a PR's key says its forge, as the github plugin keys a PR; an older build kept `owner/name#n` alone, spelt as the session spelt it. */
+const GITHUB_HOST = 'github.com/';
+
+/** A PR's key as the github plugin keys it: an older build's `owner/name#n` with its forge before it, in lower case; any other key as it is. */
+const prKeyNow = (key: string): string => (key.includes('/') && !key.toLowerCase().startsWith(GITHUB_HOST) && key.split('/').length === 2 ? `${GITHUB_HOST}${key}`.toLowerCase() : key);
+
+/** A stored reason's link: as `link` names it, or a PR as the form before it, `pr`, does; null for neither; a PR's key as the github plugin keys it (`prKeyNow`). */
 function linkOf(link: unknown, pr: unknown): ReasonLink | null {
   if (typeof link === 'object' && link !== null) {
     const { kind, key } = link as Record<string, unknown>;
-    return typeof kind === 'string' && typeof key === 'string' ? { kind, key } : null;
+    if (typeof kind !== 'string' || typeof key !== 'string') return null;
+    return { kind, key: kind === PR_KIND ? prKeyNow(key) : key };
   }
-  return typeof pr === 'string' ? { kind: PR_KIND, key: pr } : null;
+  return typeof pr === 'string' ? { kind: PR_KIND, key: prKeyNow(pr) } : null;
 }
+
+/** A PR's key as an older build kept it, `owner/name#n`, which it reads a reason's PR by. */
+const olderPrKey = (key: string): string => (key.startsWith(GITHUB_HOST) ? key.slice(GITHUB_HOST.length) : key);
 
 /**
  * One stored reason as the reasons it reads as, none for one this build cannot read: by its type, or in the older form from before reasons had types, where how the app closed was the reason itself and a PR's changes were one reason holding them all, one reason per change now (decided 2026-11-06).
@@ -39,7 +64,7 @@ function reasonsOf(item: unknown): NeedsYou[] {
   if (CLOSED_HOWS.includes(reason as ClosedHow)) return [{ type: 'app.was-running', at, how: reason as ClosedHow }];
   if (reason === 'reminder') return [{ type: 'app.reminder', at }];
   if (reason !== 'pr' || link === null || !Array.isArray(changes) || changes.length === 0) return [];
-  const types = changes.map((change) => PR_TYPE_OF.get(change as PrChange));
+  const types = changes.map((change) => (typeof change === 'string' ? PR_TYPE_OF.get(change) : undefined));
   return types.every((t) => t !== undefined) ? types.map((t) => ({ type: t, at, link })) : [];
 }
 
@@ -81,7 +106,7 @@ export function needsYouHistoryOf(raw: unknown): Record<string, SettledNeedsYou[
  */
 export function storedNeedsYou(needsYou: Record<string, NeedsYou[]>): Record<string, object[]> {
   const older = (reason: NeedsYou): object => {
-    if (isLinkReason(reason)) return reason.link.kind === PR_KIND && isPrType(reason.type) ? { reason: 'pr', changes: [PR_TYPES[reason.type]], pr: reason.link.key } : {};
+    if (isLinkReason(reason)) return reason.link.kind === PR_KIND && isPrType(reason.type) ? { reason: 'pr', changes: [OLDER_PR_WORDS[reason.type]], pr: olderPrKey(reason.link.key) } : {};
     return 'how' in reason ? { reason: reason.how } : { reason: 'reminder' };
   };
   return Object.fromEntries(Object.entries(needsYou).map(([id, reasons]) => [id, reasons.map((reason) => ({ ...reason, ...older(reason) }))]));
@@ -89,7 +114,7 @@ export function storedNeedsYou(needsYou: Record<string, NeedsYou[]>): Record<str
 
 /** The settled reasons as they are written: a PR's with `pr` beside its link, which a build from before reasons named a link reads its history by. */
 export function storedNeedsYouHistory(history: Record<string, SettledNeedsYou[]>): Record<string, object[]> {
-  return Object.fromEntries(Object.entries(history).map(([id, settled]) => [id, settled.map((reason) => (isLinkReason(reason) && reason.link.kind === PR_KIND ? { ...reason, pr: reason.link.key } : reason))]));
+  return Object.fromEntries(Object.entries(history).map(([id, settled]) => [id, settled.map((reason) => (isLinkReason(reason) && reason.link.kind === PR_KIND ? { ...reason, pr: olderPrKey(reason.link.key) } : reason))]));
 }
 
 /** Session -> its set-aside mark, from whatever was stored, an entry with a time left out or a day that is not a number dropped. */

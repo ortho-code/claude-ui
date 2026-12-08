@@ -64,7 +64,7 @@ function queryOf(text: string | null, fields: FieldRegistry): ReturnType<typeof 
 }
 
 /** What tells a type's queries from those it had when it was last seen: `when` and `from` as written. */
-export const queryTextOf = (type: Pick<NeedsYouType, 'when' | 'from'>): string => [type.when, type.from ?? ''].join('\n');
+const queryTextOf = (type: Pick<NeedsYouType, 'when' | 'from'>): string => [type.when, type.from ?? ''].join('\n');
 
 /** The types' queries to watch, on or off alike, so a type switched on marks only what starts to match after (decided 2026-12-05). */
 function watchedOf(input: MarkingInput): Watched[] {

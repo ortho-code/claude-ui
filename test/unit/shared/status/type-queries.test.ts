@@ -4,7 +4,10 @@ import { needsYouRegistry } from '../../../../src/shared/status/needs-you';
 import { needsYouFromFiles, withChangesChecked, withQueriesChecked } from '../../../../src/shared/status/type-queries';
 import { bundledFiles } from '../../../renderer/support/bundled';
 import { registerAppKinds } from '../../../../src/kinds';
-import { artifactKinds, kindManifest } from '../../../plugins';
+import { appPluginKinds, kindManifest } from '../../../plugins';
+
+/** The needs-you files the app ships, then the pull-requests plugin's, which main places among them. */
+const shipped = () => [...bundledFiles('needs-you'), ...bundledFiles('plugins/claude-ui/pull-requests/needs-you')];
 
 const ticket = kindManifest('ticket', {
   roles: [{ value: 'owner', words: 'yours' }],
@@ -15,8 +18,8 @@ const category = { name: 'c.jsonc', json: { kind: 'category', id: 'c', label: 'c
 const type = (id: string, more: object) => ({ name: `${id}.jsonc`, json: { kind: 'type', id, label: id, category: 'c', ...more } });
 
 describe("the needs-you types' queries, checked", () => {
-  it('reads every query of the types the app ships, each of the nine PR types firing per PR', () => {
-    const { registry, problems } = needsYouFromFiles(bundledFiles('needs-you'));
+  it("reads every query of the types the app ships and of the pull-requests plugin's, each of the nine PR types firing per PR", () => {
+    const { registry, problems } = needsYouFromFiles(shipped());
     expect(problems).toEqual([]);
     expect(registry.types.filter((each) => each.of === 'pr').map((each) => each.id)).toEqual([
       'pr.approved',
@@ -49,7 +52,7 @@ describe("the needs-you types' queries, checked", () => {
   });
 
   it("names a needsYou entry that changes a type's query to one that does not read", () => {
-    const { registry: bundled } = needsYouFromFiles(bundledFiles('needs-you'));
+    const { registry: bundled } = needsYouFromFiles(shipped());
     expect(withChangesChecked(bundled, { 'pr.conflict': { when: 'pr.state:conflict -pr.state:draft' } }).problems).toEqual([]);
     const { problems } = withChangesChecked(bundled, { 'pr.conflict': { when: 'pr.state:sideways' } });
     expect(problems).toHaveLength(1);
@@ -57,13 +60,13 @@ describe("the needs-you types' queries, checked", () => {
   });
 
   it("names a needsYou entry that gives a plugin's type a role its kind does not name", () => {
-    registerAppKinds([...artifactKinds, ticket]);
+    registerAppKinds([...appPluginKinds(), ticket]);
     try {
       const { registry: bundled } = needsYouFromFiles([...bundledFiles('needs-you'), type('ticket.blocked', { category: 'back-to-work', of: 'ticket', when: 'ticket.state:blocked' })]);
       expect(withChangesChecked(bundled, { 'ticket.blocked': { roles: ['owner'] } }).problems).toEqual([]);
       expect(withChangesChecked(bundled, { 'ticket.blocked': { roles: ['boss'] } }).problems).toEqual(['"ticket.blocked": "roles" names "boss", which is not one of "owner"']);
     } finally {
-      registerAppKinds(artifactKinds);
+      registerAppKinds(appPluginKinds());
     }
   });
 });

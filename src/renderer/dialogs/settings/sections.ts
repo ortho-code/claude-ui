@@ -2,7 +2,6 @@ import { BY_ID_KEYS, changedSettings, LEAVE_BUTTON, RUNNING_AT_LAUNCH, SET_ASIDE
 import { store } from '../../state/app';
 // The section list's entries are menu rows.
 import '../../ui/menu-row.css';
-import '../../ui/pinned-bar.css';
 
 /** Each choice for the sessions that were running when the app closed, in words: the dropdown's options. */
 const RUNNING_LABELS: Record<RunningAtLaunch, string> = {
@@ -44,13 +43,12 @@ const UNAVAILABLE_ITEMS_LABELS: Record<UnavailableItems, string> = {
   dim: 'Show them dimmed',
 };
 
-type SectionId = 'general' | 'sessions' | 'needs-you' | 'appearance' | 'version-control' | 'plugins' | 'logs';
+type SectionId = 'general' | 'sessions' | 'needs-you' | 'appearance' | 'plugins' | 'logs';
 
 /** Each setting's words. */
 const SETTING_LABELS: Record<SettingKey, string> = {
   launchFlags: 'Default launch flags',
   runningSessionsAtLaunch: 'Sessions running when the app closed',
-  prStatus: 'PR status from GitHub',
   askBeforeFinishingParent: 'Ask before finishing a parent',
   leaveButton: 'Leave button',
   undoRunning: 'When Undo brings back a tab whose claude was running',
@@ -63,7 +61,6 @@ const SETTING_LABELS: Record<SettingKey, string> = {
   looks: 'Status dots: the looks',
   needsYou: 'What can mark a session',
   views: 'Views',
-  approvals: 'Approvals',
   plugins: 'Plugins switched off',
   unavailableItems: 'Menu items that cannot be done now',
 };
@@ -206,27 +203,6 @@ export const SECTIONS: Section[] = [
         <ol id="settings-strength-list" class="settings-list"></ol>
         <div id="settings-strength-problems"></div>
         <div id="settings-strength-default" class="settings-default" hidden></div>
-      </div>`,
-  },
-  {
-    id: 'version-control',
-    label: 'Version control',
-    keys: ['prStatus', 'approvals'],
-    body: `
-      <div class="settings-part">
-        <h3 class="settings-part-heading pinned-bar">GitHub</h3>
-        <div class="dialog-group">
-          <span class="dialog-label">Pull requests</span>
-          <p class="dialog-detail">A session's PR badge takes the colour of what GitHub says of its PRs, such as changes requested, failing checks or merged, and a PR changing like that marks the session as needing you. The app asks with gh, on your own login. Turned on, it starts from the PRs as they are then.</p>
-          <label id="settings-pr-status-row" class="dialog-choice"><input id="settings-pr-status" class="settings-switch" type="checkbox" role="switch" /> ${SETTING_LABELS.prStatus}</label>
-        </div>
-        <div class="dialog-group" data-setting="approvals">
-          <span class="dialog-label">${SETTING_LABELS.approvals}</span>
-          <p class="dialog-detail">How many approvals a repository's PRs need before they count as approved is <code>approvals</code> in settings.json, set there by hand; a repository it does not name counts as approved when GitHub says so.</p>
-          ${OPEN_CONFIG}
-          <div id="settings-approvals-problems"></div>
-          <div id="settings-approvals-default" class="settings-default" hidden></div>
-        </div>
       </div>`,
   },
   {

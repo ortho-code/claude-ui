@@ -1,12 +1,11 @@
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
-import { topCornerFilled } from '../support/looks';
 import { openSettings } from '../support/settings';
 
 // Settings in sections (decided 2026-11-08): a list of sections on the left, the one on show beside it, one Save for them all.
 const file = (json: unknown): SettingsFileRead => settingsFileWith('settings.json', json);
-const SECTIONS = ['General', 'Sessions', 'Needs you', 'Appearance', 'Version control', 'Plugins', 'Logs'];
+const SECTIONS = ['General', 'Sessions', 'Needs you', 'Appearance', 'Plugins', 'Logs'];
 
 test('each section shows its own settings and hides the others, and the arrow keys move along the list', async ({ app, page }) => {
   await app.boot();
@@ -78,11 +77,11 @@ test('a settings.json that does not parse is named over every section', async ({
 
 test('Settings opens again on the section last shown, with the focus in its first field, or on its tab where it has none', async ({ app, page }) => {
   await app.boot();
-  let dialog = await openSettings(page, 'Version control');
+  let dialog = await openSettings(page, 'Sessions');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(dialog.getByRole('tabpanel', { name: 'Version control' })).toBeVisible();
-  await expect(dialog.getByRole('switch', { name: 'PR status from GitHub' })).toBeFocused();
+  await expect(dialog.getByRole('tabpanel', { name: 'Sessions' })).toBeVisible();
+  await expect(dialog.getByRole('tabpanel', { name: 'Sessions' }).locator('input, select, button').first()).toBeFocused();
 
   await dialog.getByRole('tab', { name: 'Logs' }).click();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -104,22 +103,10 @@ test("a section's name stays in view while its settings scroll under it", async 
   expect(headingBox!.y).toBe(panelBox!.y);
 });
 
-test("a part's heading is rounded at rest and square along its top while pinned under the section's name, so no setting shows in its top corners", async ({ app, page }) => {
-  await page.setViewportSize({ width: 1000, height: 360 });
-  await app.boot();
-  const dialog = await openSettings(page, 'Version control');
-  const panel = dialog.getByRole('tabpanel', { name: 'Version control' });
-  const heading = panel.getByRole('heading', { name: 'GitHub' });
-  await expect.poll(() => topCornerFilled(heading)).toBe(false);
-  await panel.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-  expect(await panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-  await expect.poll(() => topCornerFilled(heading)).toBe(true);
-});
-
 test("the parts set only by hand open the config folder, by its name", async ({ app, page }) => {
   await app.boot();
-  const dialog = await openSettings(page, 'Version control');
-  await dialog.getByRole('tabpanel', { name: 'Version control' }).getByRole('button', { name: 'Open config folder' }).click();
+  const dialog = await openSettings(page, 'Plugins');
+  await dialog.getByRole('tabpanel', { name: 'Plugins' }).getByRole('button', { name: 'Open config folder' }).click();
   await dialog.getByRole('tab', { name: 'Appearance' }).click();
   await dialog.getByRole('tabpanel', { name: 'Appearance' }).getByRole('button', { name: 'Open config folder' }).click();
   await dialog.getByRole('tab', { name: 'Needs you' }).click();

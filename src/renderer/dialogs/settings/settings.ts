@@ -19,7 +19,6 @@ import './settings.css';
 const settingsOverlay = document.getElementById('settings-overlay')!;
 const settingsFlags = document.getElementById('settings-flags') as HTMLInputElement;
 const settingsRunning = document.getElementById('settings-running') as HTMLSelectElement;
-const settingsPrStatus = document.getElementById('settings-pr-status') as HTMLInputElement;
 const settingsAskBeforeFinishingParent = document.getElementById('settings-ask-before-finishing-parent') as HTMLInputElement;
 const settingsLeaveButton = document.getElementById('settings-leave-button') as HTMLSelectElement;
 const settingsUndoRunning = document.getElementById('settings-undo-running') as HTMLSelectElement;
@@ -41,7 +40,6 @@ const settingsCancel = document.getElementById('settings-cancel') as HTMLButtonE
 const settingsNotes = document.getElementById('settings-notes')!;
 const settingsNotesList = document.getElementById('settings-notes-list')!;
 const settingsDotsProblems = document.getElementById('settings-dots-problems')!;
-const settingsApprovalsProblems = document.getElementById('settings-approvals-problems')!;
 const settingsPluginsProblems = document.getElementById('settings-plugins-problems')!;
 const settingsNeedsYouProblems = document.getElementById('settings-needs-you-problems')!;
 const settingsViewsProblems = document.getElementById('settings-views-problems')!;
@@ -73,7 +71,7 @@ const runningField = new SettingField(
 );
 
 /** A setting that is on or off, drawn as a switch, its problems said after the row `rowId` names. */
-function switchField<K extends 'prStatus' | 'askBeforeFinishingParent'>(key: K, input: HTMLInputElement, rowId: string): SettingField<K> {
+function switchField<K extends 'askBeforeFinishingParent'>(key: K, input: HTMLInputElement, rowId: string): SettingField<K> {
   return new SettingField(
     key,
     {
@@ -88,7 +86,6 @@ function switchField<K extends 'prStatus' | 'askBeforeFinishingParent'>(key: K, 
   );
 }
 
-const prStatusField = switchField('prStatus', settingsPrStatus, 'settings-pr-status-row');
 const askBeforeFinishingParentField = switchField('askBeforeFinishingParent', settingsAskBeforeFinishingParent, 'settings-ask-before-finishing-parent-row');
 
 const leaveButtonField = new SettingField(
@@ -199,14 +196,13 @@ const localeField = new SettingField(
 );
 
 /** Every setting's field. */
-const fields = [flagsField, runningField, prStatusField, askBeforeFinishingParentField, leaveButtonField, undoRunningField, setAsideRunningField, setAsideNewsField, setAsideField, setAsideTimeField, localeField, unavailableItemsField];
+const fields = [flagsField, runningField, askBeforeFinishingParentField, leaveButtonField, undoRunningField, setAsideRunningField, setAsideNewsField, setAsideField, setAsideTimeField, localeField, unavailableItemsField];
 
 /** What a save sends: every field's value as it stands. */
-function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunch' | 'prStatus' | 'askBeforeFinishingParent' | 'leaveButton' | 'undoRunning' | 'setAsideRunning' | 'setAsideNews' | 'setAside' | 'setAsideTime' | 'locale' | 'unavailableItems'> {
+function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunch' | 'askBeforeFinishingParent' | 'leaveButton' | 'undoRunning' | 'setAsideRunning' | 'setAsideNews' | 'setAside' | 'setAsideTime' | 'locale' | 'unavailableItems'> {
   return {
     launchFlags: flagsField.value(),
     runningSessionsAtLaunch: runningField.value(),
-    prStatus: prStatusField.value(),
     askBeforeFinishingParent: askBeforeFinishingParentField.value(),
     leaveButton: leaveButtonField.value(),
     undoRunning: undoRunningField.value(),
@@ -219,7 +215,7 @@ function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunc
   };
 }
 
-/** The defaults Reset put in place of settings that have no field, such as `approvals` or one id of `needsYou`, saved with Save as an edit is; none once the dialog opens afresh. */
+/** The defaults Reset put in place of settings that have no field, such as `plugins` or one id of `needsYou`, saved with Save as an edit is; none once the dialog opens afresh. */
 let resets: SettingsChange = {};
 
 /** What a save sends: every field's value as it stands, and what Reset put in place of the settings that have none. */
@@ -312,7 +308,6 @@ function render(view: SettingsView): void {
   // Each under its own group, so Only what differs, which shows a group by its setting, never hides one setting's mistake behind the other's.
   lines(settingsDotsProblems, 'dialog-error', view.looks.problem === null ? [] : [`The looks in ${view.file.name} are not used: ${view.looks.problem}`]);
   lines(settingsStrengthProblems, 'dialog-error', view.strength.problem === null ? [] : [`The order in ${view.file.name} is not used: ${view.strength.problem}`]);
-  lines(settingsApprovalsProblems, 'dialog-error', view.approvals.problem === null ? [] : [`The approvals in ${view.file.name} are not used: ${view.approvals.problem}`]);
   lines(settingsPluginsProblems, 'dialog-error', [
     ...(view.plugins.problem === null ? [] : [`What plugins in ${view.file.name} changes is not used, so every plugin is in force: ${view.plugins.problem}`]),
     ...view.pluginsLeftOut.map(leftOutLine),

@@ -1,6 +1,6 @@
 import { ipcMain, type BrowserWindow } from 'electron';
 import * as path from 'node:path';
-import { editAppFile, removeAppFile, startAppFile } from './app-files';
+import { editAppFile, removeAppFile, startAppFile, type AppFileChange } from './app-files';
 import { tempOf } from '../files/atomic';
 import { onConfigChange } from './config';
 import { readJsoncFileWithDuplicates, readJsoncFolder } from './jsonc';
@@ -149,7 +149,6 @@ function holds(file: SettingsFileRead, key: string): boolean {
 const STARTER_NOTES: Record<SettingKey, string> = {
   launchFlags: 'Flags added to every session the app starts, as you would type them',
   runningSessionsAtLaunch: 'What a launch does with the sessions that were running when the app closed: "cold" brings their tabs back without starting them, "start" starts them again; either way they are marked as needing you, unless "needsYou" below switches "app.was-running" off',
-  prStatus: 'Whether the app asks GitHub, with gh, what it says of the PRs your sessions link, which colours their marks and lets the PR types mark a session as needing you when one changes, such as merged or changes requested; turned on, it starts from the PRs as they are then',
   askBeforeFinishingParent: 'Whether finishing a parent asks first, naming the sessions under it that finish with it: true or false; a finish from the bar of selecting several asks anyway where it would finish a child that was not ticked',
   leaveButton: 'What a tab\'s button does: "stop-close" stops a running session and then closes the tab, "stop-finish" stops it and then marks its session finished, "close" and "finish" do so in one press, and "none" leaves it to the tab\'s menu',
   undoRunning: 'What Undo of a close or a finish does with a tab whose claude that close or finish ended: "start" starts claude again in it, "cold" brings it back without starting it; any other tab comes back cold either way',
@@ -162,7 +161,6 @@ const STARTER_NOTES: Record<SettingKey, string> = {
   looks: 'How a status, "needs-you", a needs-you category or type is drawn, by its id, such as "finish-up": { "colour": "green" }: "colour" a name such as "peach" or "#rrggbb", "mark" "dot", "ring", "spinner" or an icon\'s name, "core" a colour inside a spinner, "pulse" true or false, and "looksLike" another id whose look it takes for the rest',
   needsYou: 'What you change of the needs-you categories and types the app ships, by id, such as "pr.merged": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a PR\'s type its "roles", of "own", "reviewing" and "other"',
   views: 'What you change of the views the app ships, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
-  approvals: 'How many approvals a PR needs before it counts as approved, by repository, such as "acme/app": 2; a repository not named counts as approved when GitHub says so',
   plugins: 'What you change of the plugins, the app\'s and those in plugins/<vendor>/ in this folder, by the plugin\'s name, its vendor\'s and its own, such as "claude-ui/artifacts": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
   unavailableItems: 'What a menu does with an item that cannot be done now: "hide" leaves it out, "dim" shows it dimmed with why in its tooltip',
 };
@@ -200,8 +198,41 @@ async function moveFromMeta(): Promise<void> {
   log('info', 'settings', launchFlags === defaultSettings().launchFlags ? 'no launch flags to move from meta.json' : `the launch flags moved from meta.json to ${path.basename(settingsFile)}`);
 }
 
+/** The plugin whose options GitHub's two settings of an older build became. */
+const GITHUB_PLUGIN = 'claude-ui/github';
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * `prStatus` and `approvals`, settings of the app's own until PRs became plugins the app ships, moved into the github plugin's options in `settings.json`: once, `prStatus: false` as `ask: false` and each repository's approvals as an entry of `approvals`, each only where the plugin's options do not give it already, and then both taken out of the file.
+ * A file that does not parse, or whose `plugins` is not an object, leaves the move for a launch where it can be made.
+ */
+async function moveToGithubPlugin(): Promise<void> {
+  if ((await getMoved()).includes('githubSettings')) return;
+  const file = await readSettingsFile(settingsFile);
+  const json = isObject(file.json) ? file.json : {};
+  if (file.status === 'unparsable' || (json.plugins !== undefined && !isObject(json.plugins))) {
+    log('warn', 'settings', `prStatus and approvals in ${file.name} were not moved into the github plugin's options, since the file does not parse or its plugins is not an object; the move is tried again at the next launch`);
+    return;
+  }
+  const moved: Record<string, unknown> = {};
+  if (json.prStatus === false) moved.ask = false;
+  const approvals = isObject(json.approvals) ? Object.entries(json.approvals).filter((entry): entry is [string, number] => typeof entry[1] === 'number').map(([repository, count]) => ({ repository, count })) : [];
+  if (approvals.length > 0) moved.approvals = approvals;
+  const github = isObject(json.plugins) && isObject(json.plugins[GITHUB_PLUGIN]) ? json.plugins[GITHUB_PLUGIN] : {};
+  const given = isObject(github.options) ? github.options : {};
+  const edits: AppFileChange[] = [
+    ...Object.entries(moved).flatMap(([name, value]) => (name in given ? [] : [{ path: ['plugins', GITHUB_PLUGIN, 'options', name], value }])),
+    ...(['prStatus', 'approvals'] as const).filter((key) => key in json).map((key) => ({ path: [key], value: undefined })),
+  ];
+  if (edits.length > 0) await editAppFile(settingsFile, edits);
+  await markMoved('githubSettings');
+  log('info', 'settings', edits.length === 0 ? 'no prStatus or approvals to move into the github plugin\'s options' : `prStatus and approvals moved into the github plugin's options in ${file.name}`);
+}
+
 /**
  * What Settings saved into `settings.local.json` before it saved into `settings.json`, moved there: once, each value it holds that can be used written over the file's, since the app's file won, and then the app's file taken away, its text kept in the backups folder.
+ * Its `prStatus` and `approvals`, no longer settings of the app's, are written as they are, for the move into the github plugin's options that follows (`moveToGithubPlugin`).
  * A `settings.json` that cannot be written, one that does not parse or holds no object, or one that names a setting the move would write more than once, which an edit could not change (`saveRefusal`), leaves the move for a launch where it can be made; until it is, what `settings.local.json` holds is not in force, which the log says.
  */
 async function moveFromLocal(): Promise<void> {
@@ -224,6 +255,9 @@ async function moveFromLocal(): Promise<void> {
     return;
   }
   await writeChange(view, change);
+  const localJson = isObject(local.json) ? local.json : {};
+  const older = (['prStatus', 'approvals'] as const).filter((key) => key in localJson).map((key) => ({ path: [key], value: localJson[key] }));
+  if (older.length > 0) await editAppFile(settingsFile, older);
   await removeAppFile(settingsLocalFile);
   await markMoved('settingsLocal');
   log('info', 'settings', local.status === 'missing' ? `no ${local.name} to move into ${file.name}` : `${local.name} moved into ${file.name} and taken away, its text kept in the backups folder`);
@@ -277,7 +311,9 @@ export function registerSettings(getWindow: () => BrowserWindow | null, bundled:
     .then(moveFromMeta)
     .catch((error: unknown) => log('warn', 'settings', `the launch flags were not moved from meta.json, and will be tried again at the next launch: ${errorText(error)}`))
     .then(moveFromLocal)
-    .catch((error: unknown) => log('warn', 'settings', `${path.basename(settingsLocalFile)} was not moved into ${path.basename(settingsFile)}, and will be tried again at the next launch: ${errorText(error)}`));
+    .catch((error: unknown) => log('warn', 'settings', `${path.basename(settingsLocalFile)} was not moved into ${path.basename(settingsFile)}, and will be tried again at the next launch: ${errorText(error)}`))
+    .then(moveToGithubPlugin)
+    .catch((error: unknown) => log('warn', 'settings', `prStatus and approvals were not moved into the github plugin's options, and will be tried again at the next launch: ${errorText(error)}`));
   ipcMain.handle('settings:get', () => readSettings());
   ipcMain.handle('settings:set', (_event, change: SettingsChange) => saveSettings(change));
   onConfigChange((paths) => {

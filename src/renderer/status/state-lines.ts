@@ -1,5 +1,4 @@
-import { prName, prOfReference, SHORT_TITLE, spansRepositories } from '../../shared/sessions/prs';
-import { isLinkReason, isPrType, PR_TYPES } from '../../shared/status/needs-you';
+import { isLinkReason } from '../../shared/status/needs-you';
 import { linkIdOf } from '../../shared/status/session-marks';
 import type { ClosedHow, NeedsYou, ReasonLink, SetAside } from '../../shared/types';
 import { momentInLanguage } from '../ui/locale';
@@ -36,8 +35,6 @@ const inSentence = (text: string): string => (/^[A-Z][a-z]/.test(text) ? `${text
 
 /** What a reason's line names its link and its change by. */
 export interface LinkWords {
-  /** A PR's title by its reference (`prReference`), undefined while it is not known. */
-  title(reference: string): string | undefined;
   /** What one link of a kind is called, such as `todo item`; undefined for a kind the window does not know. */
   one(kind: string): string | undefined;
   /** The link's label as its plugin last gave it; undefined while none is known. */
@@ -46,7 +43,7 @@ export interface LinkWords {
   says(type: string): string;
 }
 
-/** One line of what a session's dot can show: what it says, and the state it says it of, a status or a reason (`NeedsShown`, a PR's line by its strongest), for the dot drawn beside it. */
+/** One line of what a session's dot can show: what it says, and the state it says it of, a status or a reason (`NeedsShown`, a link's line by its strongest), for the dot drawn beside it. */
 export interface StateLine {
   text: string;
   state: string;
@@ -54,13 +51,9 @@ export interface StateLine {
 
 /**
  * A session's reasons as they are listed, each where the strength order puts its category, and within one newest first (decided 2026-11-06, in place of a rank of their own); in the words every surface gives them, which a list of every state leads with "Needs you — " (`stateLines`).
- * A PR is named by its number and its title, cut to `SHORT_TITLE` (`prName`), "PR #35777 · Scheduler tick per host — merged", and with its repository, "PR acme/app#35777 · … — merged", only where the reasons name PRs in more than one; the changes one answer found, a reason each at the same moment, are named together on one line, in the same order, "PR #7 · … — checks failed, approved", and the line goes where its first does.
- * `words.title` gives a PR's title by its reference, undefined while it is not known, when the line names its number alone, "PR #35777 merged".
- * A link of another kind is named by what one of its kind is called and its label, "todo item Review the plugin contract — blocked", by its key while no label is known, each type by what it says changed (`says`).
+ * A link is named by what one of its kind is called and its label, "todo item Review the plugin contract — blocked", by its key while no label is known, each type by what it says changed (`says`); the changes one look found, a reason each at the same moment, are named together on one line, in the same order, "PR #7 · Fix the login — checks failed, approved", and the line goes where its first does.
  */
 export function needsYouLines(reasons: readonly NeedsYou[], strength: Strength, words: LinkWords): StateLine[] {
-  const prs = reasons.filter(isLinkReason).flatMap((reason) => (reason.link.kind === PR_KIND ? [prOfReference(reason.link.key)] : []));
-  const withRepository = spansRepositories(prs);
   const answers = new Map<string, { link: ReasonLink; types: string[] }>();
   const lines: { key: string; reason: NeedsYou }[] = [];
   for (const reason of rankedReasons(reasons, strength)) {
@@ -79,24 +72,16 @@ export function needsYouLines(reasons: readonly NeedsYou[], strength: Strength, 
   return lines.map(({ key, reason }) => {
     const state = needsShown(reason.type);
     const answer = answers.get(key);
-    if (answer) return { text: answerLine(answer, words, withRepository), state };
+    if (answer) return { text: answerLine(answer, words), state };
     if ('how' in reason) return { text: WAS_RUNNING[reason.how], state };
     if (reason.type === 'app.reminder') return { text: `Reminder for ${momentInLanguage(reason.at)}`, state };
     return { text: reason.type, state };
   });
 }
 
-/** The kind of link a PR is, whose reasons are named as a PR's. */
-const PR_KIND = 'pr';
-
-/** One link's reasons of one moment, on one line: a PR's by its number and title (`prName`), any other by what its kind calls one and its label; then what each type says changed. */
-function answerLine({ link, types }: { link: ReasonLink; types: readonly string[] }, words: LinkWords, withRepository: boolean): string {
-  const changed = types.map((type) => (isPrType(type) ? PR_TYPES[type] : words.says(type))).join(', ');
-  if (link.kind === PR_KIND) {
-    const title = words.title(link.key);
-    // A dash only after a title, to set its words apart from what changed.
-    return `PR ${prName(prOfReference(link.key), title, withRepository, SHORT_TITLE)}${title ? ' —' : ''} ${changed}`;
-  }
+/** One link's reasons of one moment, on one line: by what its kind calls one and its label, then what each type says changed. */
+function answerLine({ link, types }: { link: ReasonLink; types: readonly string[] }, words: LinkWords): string {
+  const changed = types.map((type) => words.says(type)).join(', ');
   return `${words.one(link.kind) ?? link.kind} ${words.label(link) ?? link.key} — ${changed}`;
 }
 

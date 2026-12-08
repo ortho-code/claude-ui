@@ -67,14 +67,17 @@ function approvalLine(status: OpenStatus, required: number | null): string | nul
 }
 
 /**
- * The lines under a PR's name, in order: who it is by and your role where it is not yours, what the standing says of it with when a merged or closed one settled, an open PR's approvals, and since when an open one is open.
+ * The lines under a PR's name, in order: its repository, who it is by and your role where it is not yours, what the standing says of it with when a merged or closed one settled, an open PR's approvals, and since when an open one is open.
  */
-function detailsOf(status: Status, required: number | null): DetailLine[] {
+function detailsOf(pr: Pr, status: Status, required: number | null): DetailLine[] {
   const standing: DetailLine = status.state !== 'open' && status.settledAt !== undefined ? { standing: true, at: status.settledAt } : { standing: true };
   const approvals = status.state === 'open' ? approvalLine(status, required) : null;
   const since: DetailLine | null = status.state === 'open' && status.openedAt !== undefined ? { text: 'open since', at: status.openedAt } : null;
-  return [...ownerLines(status), standing, ...(approvals === null ? [] : [approvals]), ...(since === null ? [] : [since])];
+  return [pr.repository, ...ownerLines(status), standing, ...(approvals === null ? [] : [approvals]), ...(since === null ? [] : [since])];
 }
+
+/** The names a PR is found by, `pr:7` and `pr:acme/app#7`, which its page gives without asking GitHub. */
+export const namesOf = (pr: Pr): string[] => [String(pr.number), `${pr.repository}#${pr.number}`];
 
 /** What is known of a PR by its status: your role, whether it is done with, the names it is found by, its state and forge, what it cannot tell, and the lines under its name. */
 export function knownOf(pr: Pr, status: Status, approvals: Approvals): KnownLink {
@@ -82,10 +85,10 @@ export function knownOf(pr: Pr, status: Status, approvals: Approvals): KnownLink
   return {
     role: status.role,
     settled: status.state !== 'open',
-    names: [String(pr.number), `${pr.repository}#${pr.number}`],
+    names: namesOf(pr),
     facts: { state: statesOf(status, required), forge: ['github'] },
     untold: { state: untoldOf(status, required) },
-    details: detailsOf(status, required),
+    details: detailsOf(pr, status, required),
   };
 }
 

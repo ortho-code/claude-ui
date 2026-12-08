@@ -326,50 +326,10 @@ describe('listSessions', () => {
     expect(byId.get('b')?.title).toBe('AI Title B');
   });
 
-  it('reads the PRs a transcript links, each once, in the order first linked, and skips a record it cannot use', async () => {
-    const sessions = await listSessions();
-    expect(sessions.find((s) => s.id === 'pr')?.prs).toEqual([
-      { repository: 'Acme/demo', number: 12, url: 'https://github.com/Acme/demo/pull/12' },
-      { repository: 'Acme/demo', number: 7, url: 'https://github.com/Acme/demo/pull/7' },
-    ]);
-    expect(sessions.find((s) => s.id === 'a')?.prs).toEqual([]);
-  });
-
   it('names the files a session’s stored links open in the Editor from that are no longer on disk, each once, and none for a session without links', async () => {
     const sessions = await listSessions();
     expect(sessions.find((s) => s.id === 'art')?.goneFiles).toEqual([`${testHome}/pad/two.html`]);
     expect(sessions.find((s) => s.id === 'a')?.goneFiles).toEqual([]);
-  });
-
-  it('links the PRs claude posted a review or comment on beside Claude Code’s, each once whatever its capitals, in the order first linked', async () => {
-    const sessions = await listSessions();
-    expect(sessions.find((s) => s.id === 'posted')?.prs).toEqual([
-      { repository: 'Acme/Demo', number: 7, url: 'https://github.com/Acme/Demo/pull/7' },
-      { repository: 'Acme/demo', number: 12, url: 'https://github.com/Acme/demo/pull/12' },
-      { repository: 'other/repo', number: 30, url: 'https://github.com/other/repo/pull/30' },
-      { repository: 'other/repo', number: 50, url: 'https://github.com/other/repo/pull/50' },
-    ]);
-  });
-
-  it('reads the PRs opened in the browser to be created, each branch once at its latest try, and none in a record with no time', async () => {
-    const sessions = await listSessions();
-    expect(sessions.find((s) => s.id === 'posted')?.prCreates).toEqual([
-      { repository: 'Acme/demo', head: 'other', at: '2026-01-03T09:05:00.000Z' },
-      { repository: 'Acme/demo', head: 'me:fix', at: '2026-01-03T09:10:00.000Z' },
-    ]);
-    expect(sessions.find((s) => s.id === 'pr')?.prCreates).toEqual([]);
-  });
-
-  it('reads the ids a review or comment posted through GraphQL names, each once at its latest post, and none in a record with no time', async () => {
-    const sessions = await listSessions();
-    expect(sessions.find((s) => s.id === 'posted')?.postedNodes).toEqual([{ node: 'PRR_kwDOAAAAAAAAAAAAone', at: '2026-01-03T10:05:00.000Z' }]);
-    expect(sessions.find((s) => s.id === 'pr')?.postedNodes).toEqual([]);
-  });
-
-  it('reads the numbers a comment was posted on, each once at its latest post whatever its capitals, and none in a record with no time', async () => {
-    const sessions = await listSessions();
-    expect(sessions.find((s) => s.id === 'posted')?.postedNumbers).toEqual([{ repository: 'Acme/Demo', number: 60, at: '2026-01-03T11:05:00.000Z' }]);
-    expect(sessions.find((s) => s.id === 'pr')?.postedNumbers).toEqual([]);
   });
 
   it('keeps the latest model reported across the transcript', async () => {

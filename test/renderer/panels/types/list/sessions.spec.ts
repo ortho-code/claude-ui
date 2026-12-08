@@ -104,7 +104,7 @@ test("a row's action starts a session through the app's dialog, remembered under
   await expect(tab(page, 'Review #3')).toHaveClass(/\bactive\b/);
   // The row leads back to it before claude has written anything.
   await expect(mark(page, 'Speed up the search')).toHaveAttribute('aria-label', 'Go to Review #3 · running');
-  expect(await app.calls('linkSessionPr')).toEqual([]);
+  expect(await app.calls('holdSessionLink')).toEqual([]);
 });
 
 /** The list with a Review action on every row, each naming its PR, so a row that has a session can be continued as well as started anew. */
@@ -113,13 +113,12 @@ const WITH_PRS = {
   sections: [{ items: LIST.sections[0].items.map((item, at) => ({ ...item, actions: [{ label: 'Review', session: { prompt: `/review ${at + 1}`, pr: `https://github.com/org/repo/pull/${at + 1}` } }] })) }],
 };
 
-test("a row's action naming a PR links a new session to it from the start, and continuing one links nothing", async ({ app, page }) => {
+test("a row's action naming a PR holds a new session to it as a link of kind pr from the start, and continuing one holds nothing", async ({ app, page }) => {
   await bootQueue(app, page, undefined, {}, WITH_PRS);
   await page.locator('.list-row', { hasText: 'Speed up the search' }).locator('.list-action', { hasText: 'Review' }).click();
   await page.locator('#session-ok').click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
   const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
-  expect(await app.calls('linkSessionPr')).toEqual([[launch.sessionId, 'https://github.com/org/repo/pull/3']]);
   expect(await app.calls('holdSessionLink')).toEqual([[launch.sessionId, 'pr', 'https://github.com/org/repo/pull/3']]);
 
   // Row 1 has a session already, so the dialog offers to continue it, which it is linked to as it was.
@@ -127,7 +126,6 @@ test("a row's action naming a PR links a new session to it from the start, and c
   await expect(page.locator('#session-ok')).toHaveText('Continue');
   await page.locator('#session-ok').click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(2);
-  expect(await app.calls('linkSessionPr')).toHaveLength(1);
   expect(await app.calls('holdSessionLink')).toHaveLength(1);
 });
 
@@ -142,7 +140,6 @@ test("a row's action naming a link of a plugin's kind holds a new session to it 
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
   const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
   expect(await app.calls('holdSessionLink')).toEqual([[launch.sessionId, 'ticket', 'https://tracker.example/T-3']]);
-  expect(await app.calls('linkSessionPr')).toEqual([]);
 });
 
 test("a row's session mark calls a session claude has not named what the session list calls it", async ({ app, page }) => {

@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron';
-import type { HistoryPin, PrSeen, ScheduledTask, SessionPr, UiState } from '../../shared/types';
-import { finishedFrom, clearedSetAside, purgedSession, settledNeedsYou, togglePinned, clearedFinished, withPrLink } from '../../shared/status/session-marks';
+import type { HistoryPin, ScheduledTask, UiState } from '../../shared/types';
+import { finishedFrom, clearedSetAside, purgedSession, settledNeedsYou, togglePinned, clearedFinished } from '../../shared/status/session-marks';
 import { withHeldLink, type HeldLinksById } from '../../shared/links/held';
 import { withText } from '../../shared/helpers/text';
 import type { WindowBounds } from '../window/bounds';
@@ -10,7 +10,6 @@ import { needsYouUsage } from '../logs/usage';
 import { decided, readMeta, recordClear, serialize, update, type MetaSettings } from './meta-store';
 import { finishedWithAfter, unfinishing } from '../../shared/sessions/parents';
 import { matchSeenOf, type MatchSeen } from '../../shared/query/match-changes';
-import { prSeenOf } from './stored-prs';
 
 export function getPinned(): Promise<string[]> {
   return serialize(async () => (await readMeta()).pinned);
@@ -114,18 +113,6 @@ export function setScheduledWhenStopped(bySession: Record<string, unknown>): Pro
   });
 }
 
-/** What was last seen of the PRs; see `prSeen`. */
-export function getPrSeen(): Promise<PrSeen | null> {
-  return serialize(async () => (await readMeta()).prSeen);
-}
-
-/** Keep what was last seen of the PRs, in place of what was kept before. */
-export function setPrSeen(seen: PrSeen): Promise<void> {
-  return update('setPrSeen', (meta) => {
-    meta.prSeen = prSeenOf(seen) ?? {};
-  });
-}
-
 /** What the needs-you types last saw; see `needsYouSeen`. */
 export function getNeedsYouSeen(): Promise<MatchSeen | null> {
   return serialize(async () => (await readMeta()).needsYouSeen);
@@ -135,18 +122,6 @@ export function getNeedsYouSeen(): Promise<MatchSeen | null> {
 export function setNeedsYouSeen(seen: MatchSeen): Promise<void> {
   return update('setNeedsYouSeen', (meta) => {
     meta.needsYouSeen = matchSeenOf(seen) ?? {};
-  });
-}
-
-/** The PRs the app linked each session to; see `prLinks`. */
-export function getPrLinks(): Promise<Record<string, SessionPr[]>> {
-  return serialize(async () => (await readMeta()).prLinks);
-}
-
-/** Link a session to the PR at `url`, by `withPrLink`'s rule. */
-export function addPrLink(id: string, url: string): Promise<void> {
-  return update('addPrLink', (meta) => {
-    meta.prLinks = withPrLink(meta.prLinks, id, url);
   });
 }
 
@@ -292,16 +267,9 @@ export function registerMetaIpc(): void {
     void setActiveSession(id, repoRoot);
   });
   ipcMain.handle('meta:getRunningSessions', () => getRunningSessions());
-  ipcMain.handle('meta:getPrSeen', () => getPrSeen());
-  ipcMain.on('meta:setPrSeen', (_event, seen: PrSeen) => {
-    void setPrSeen(seen);
-  });
   ipcMain.handle('meta:getNeedsYouSeen', () => getNeedsYouSeen());
   ipcMain.on('meta:setNeedsYouSeen', (_event, seen: unknown) => {
     void setNeedsYouSeen(seen as MatchSeen);
-  });
-  ipcMain.on('meta:linkSessionPr', (_event, id: unknown, url: unknown) => {
-    if (typeof id === 'string' && typeof url === 'string') void addPrLink(id, url);
   });
   ipcMain.on('meta:holdSessionLink', (_event, id: unknown, kind: unknown, url: unknown) => {
     if (typeof id === 'string' && typeof kind === 'string' && typeof url === 'string') void addHeldLink(id, kind, url);

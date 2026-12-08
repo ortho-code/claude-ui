@@ -33,7 +33,6 @@ export function prFromUrl(url: string): Pr | null {
 }
 
 /** Whether `prs` name more than one repository, without regard to its capitals: where a PR is named with its repository. */
-export const spansRepositories = (prs: readonly Pick<Pr, 'repository'>[]): boolean => new Set(prs.map((pr) => pr.repository.toLowerCase())).size > 1;
 
-/** How a PR is named among a session's: `#36773`, with `owner/repo` before it where `withRepository`. */
-export const nameOf = (pr: Pick<Pr, 'repository' | 'number'>, withRepository: boolean): string => (withRepository ? referenceOf(pr) : `#${pr.number}`);
+/** How a PR is named among a session's: `#36773`; the line under it names its repository. */
+export const nameOf = (pr: Pick<Pr, 'number'>): string => `#${pr.number}`;

@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { detailLines, markOf, NO_VERDICT, rollUpTone, standingOf, type Verdict } from '../../../../src/renderer/links/standing';
-import { firesForRole, prVerdict } from '../../../../src/renderer/status/pr-status';
 import type { Link } from '../../../../src/shared/links/link';
-import type { KnownLink } from '../../../../src/shared/plugins/contract';
-import type { PrRole, PrStatus } from '../../../../src/shared/types';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { session } from '../../renderer/fixtures';
-import { PR_AS_RULES } from './pr-rules';
+import { pullRequestsManifest } from '../../../plugins';
 
 /** The needs-you types as shipped, whose roles say whose turn a state is. */
 const REGISTRY = bundledNeedsYou();
@@ -29,64 +26,12 @@ describe('rollUpTone', () => {
   });
 });
 
-const pr = PR_AS_RULES;
+/** The pull-requests plugin's kind, whose standing is declared as rules. */
+const pr = pullRequestsManifest.links.kinds.find((kind) => kind.id === 'pr')!;
 
-/** What a forge would print of a PR in `status`: its states, `review-required` among them, and those it cannot tell. */
-function knownOf(status: PrStatus, required: number | null): KnownLink {
-  if (status.state !== 'open') return { role: status.role, facts: { state: [status.state] } };
-  const approved = status.review === 'approved' && (required === null || (status.approvals ?? 0) >= required);
-  const holds: [string, boolean][] = [
-    ['open', true],
-    ['draft', status.draft],
-    ['changes-requested', status.review === 'changes-requested'],
-    ['approved', approved],
-    ['review-required', status.review === 'review-required' || (status.review === 'approved' && !approved)],
-    ['checks-failed', status.checks === 'failed'],
-    ['checks-running', status.checks === 'running'],
-    ['conflict', status.conflict === true],
-    ['new-commits', status.newCommits === true],
-    ['review-asked', status.reviewAsked === true],
-  ];
-  const untold = [...(status.conflict === null ? ['conflict'] : []), ...(status.newCommits === null ? ['new-commits'] : []), ...(status.reviewAsked === null ? ['review-asked'] : [])];
-  return { role: status.role, facts: { state: holds.filter(([, held]) => held).map(([state]) => state) }, untold: { state: untold } };
-}
-
-const link = (role: PrRole | null): Link => ({ kind: 'pr', key: 'acme/app#7', label: '#7', details: [], muted: false, opens: { url: 'https://x/7' }, role, state: null });
-
-/** A PR's verdict by the declared standing, over what a forge would print of `status`, in the PR verdict's fields. */
-function byStanding(status: PrStatus | null, required: number | null): Omit<Verdict, 'counted'> {
-  const known = status === null ? undefined : knownOf(status, required);
-  const { tone, words, look, waitsOn } = standingOf(pr).verdict(session({ id: 's' }), link(status?.role ?? null), { known: () => known }, REGISTRY);
-  return { tone, words, look, waitsOn };
-}
-
-/** Every status a PR can be in: each open combination of its fields, for each role and none, and merged and closed. */
-function everyStatus(): PrStatus[] {
-  const statuses: PrStatus[] = [];
-  for (const role of ['own', 'reviewing', 'other', null] as const) {
-    statuses.push({ state: 'merged', role }, { state: 'closed', role });
-    for (const draft of [false, true])
-      for (const review of ['approved', 'changes-requested', 'review-required', null] as const)
-        for (const checks of ['passed', 'failed', 'running', null] as const)
-          for (const conflict of [false, true, null])
-            for (const approvals of [null, 0, 1, 2])
-              for (const newCommits of [false, true, null])
-                for (const reviewAsked of [false, true, null]) statuses.push({ state: 'open', role, draft, review, checks, conflict, approvals, newCommits, reviewAsked, changesRequested: [] });
-  }
-  return statuses;
-}
+const link = (role: string | null): Link => ({ kind: 'pr', key: 'github.com/acme/app#7', label: '#7', details: [], muted: false, opens: { url: 'https://x/7' }, role, state: null });
 
 describe('a standing declared as rules', () => {
-  it('colours every status a PR can be in as the PR verdict does, with no number of approvals required and with two', () => {
-    const differ: string[] = [];
-    for (const required of [null, 2])
-      for (const status of [null, ...everyStatus()]) {
-        const today = prVerdict(status, required, firesForRole(REGISTRY, status?.role ?? null));
-        if (JSON.stringify(byStanding(status, required)) !== JSON.stringify(today)) differ.push(JSON.stringify({ required, status }));
-      }
-    expect(differ).toEqual([]);
-  });
-
   it('knows nothing of a link its plugin says nothing of, which sets no colour', () => {
     expect(standingOf(pr).verdict(session({ id: 's' }), link('own'), { known: () => undefined }, REGISTRY)).toEqual(NO_VERDICT);
   });

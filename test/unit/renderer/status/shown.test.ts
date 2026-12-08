@@ -11,13 +11,15 @@ describe('shownState', () => {
     for (const status of ['ready', 'busy', undefined]) expect(shownState(status, [], APP_ORDER), `${status} unmarked`).toBe(status);
   });
 
-  it("shows the strongest category's newest reason, one answer's changes by the order the PR types are named in", () => {
+  it("shows the strongest category's newest reason, one look's changes in the order they were marked in", () => {
     const merged: NeedsYou = { type: 'pr.merged', at: 9, link: { kind: 'pr', key: 'acme/app#1' } };
     const conflict: NeedsYou = { type: 'pr.conflict', at: 2, link: { kind: 'pr', key: 'acme/app#2' } };
     const checks: NeedsYou = { type: 'pr.checks-failed', at: 5, link: { kind: 'pr', key: 'acme/app#3' } };
     expect(shownState(undefined, [merged, conflict], APP_ORDER)).toBe('needs:pr.conflict');
     expect(shownState(undefined, [conflict, checks], APP_ORDER)).toBe('needs:pr.checks-failed');
-    expect(shownState(undefined, [{ ...conflict, at: 5, link: { kind: 'pr', key: 'acme/app#3' } }, checks], APP_ORDER)).toBe('needs:pr.checks-failed');
+    const sameLook: NeedsYou = { ...conflict, at: 5, link: { kind: 'pr', key: 'acme/app#3' } };
+    expect(shownState(undefined, [checks, sameLook], APP_ORDER)).toBe('needs:pr.checks-failed');
+    expect(shownState(undefined, [sameLook, checks], APP_ORDER)).toBe('needs:pr.conflict');
   });
 
   it('follows an order of your own: a category over busy, or ready over the categories', () => {

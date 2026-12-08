@@ -50,8 +50,8 @@ describe('the github plugin asking GitHub', () => {
     const seven = result.known.pr['github.com/acme/app#7']!;
     expect(seven).toMatchObject({ role: 'own', settled: false, names: ['7', 'acme/app#7'], untold: { state: [] } });
     expect(seven.facts).toEqual({ state: ['open', 'approved', 'conflict'], forge: ['github'] });
-    expect(seven.details).toEqual([{ standing: true }, '2 approvals', { text: 'open since', at: '2026-12-01T09:00:00Z' }]);
-    expect(result.known.pr['github.com/acme/app#8']).toMatchObject({ settled: true, facts: { state: ['merged'], forge: ['github'] }, details: [{ standing: true, at: '2026-11-30T10:00:00Z' }] });
+    expect(seven.details).toEqual(['acme/app', { standing: true }, '2 approvals', { text: 'open since', at: '2026-12-01T09:00:00Z' }]);
+    expect(result.known.pr['github.com/acme/app#8']).toMatchObject({ settled: true, facts: { state: ['merged'], forge: ['github'] }, details: ['acme/app', { standing: true, at: '2026-11-30T10:00:00Z' }] });
     expect(result.next).toBe(5 * 60_000);
   });
 
@@ -113,10 +113,17 @@ describe('the github plugin asking GitHub', () => {
     expect(again.asks()).toEqual([]);
   });
 
-  it('asks nothing and says nothing of its PRs when asking is switched off, and runs again only when its records change', () => {
+  it('asks nothing and knows only the names of its PRs when asking is switched off, says so, and runs again only when its records change', () => {
     const { result, asks } = run({ 'acme/app#7': CONFLICTED }, { ask: false });
     expect(asks()).toEqual([]);
-    expect(result.known).toEqual({ pr: {} });
+    expect(result.known).toEqual({ pr: { 'github.com/acme/app#7': { names: ['7', 'acme/app#7'] }, 'github.com/acme/app#8': { names: ['8', 'acme/app#8'] } } });
+    expect(result.problem).toBe('Asking GitHub is switched off in Settings › Plugins');
     expect(result.next).toBe('off');
+  });
+
+  it('keeps naming each PR by the title GitHub last gave once asking is switched off, and by its number where it gave none', () => {
+    const first = run({ 'acme/app#7': CONFLICTED });
+    const off = run({}, { ask: false }, first.data);
+    expect(off.result.links.s1.map((link) => link.label)).toEqual(['#7 · Fix the login', '#8']);
   });
 });

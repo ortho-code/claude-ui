@@ -3,9 +3,8 @@
  * Main (src/main/sessions/meta.ts, src/main/status/marks.ts) applies them inside its serialised writes of `meta.json`.
  */
 import { isLinkReason } from './needs-you';
-import { prFromUrl, prKey } from '../sessions/prs';
 import type { HeldLinksById } from '../links/held';
-import type { SetAside, NeedsYou, ReasonLink, ScheduledTask, SessionPr, SettledBy, SettledNeedsYou } from '../types';
+import type { SetAside, NeedsYou, ReasonLink, ScheduledTask, SettledBy, SettledNeedsYou } from '../types';
 import type { SetAsideNews } from '../config/settings';
 
 /** The marks, as `meta.json` holds them. */
@@ -19,18 +18,8 @@ export interface SessionMarks {
   setAside: Record<string, SetAside>;
   /** When each session was last kept out of the review, epoch ms; how long that holds is the review's own term (`-kept:>=today-30d`), not the mark's. */
   kept: Record<string, number>;
-  /** The PRs the app linked each session to, such as the one a panel's row started it for, in the order linked. */
-  prLinks: Record<string, SessionPr[]>;
   /** The links of plugins' kinds each session is held to, such as the one a panel's row started it for, in the order held. */
   heldLinks: HeldLinksById;
-}
-
-/** A session's PR links with the PR at `url` added, read from its page (`prFromUrl`); as they were for an address that is no GitHub pull request page, an empty id, or a PR linked already (`prKey`). */
-export function withPrLink(prLinks: Readonly<Record<string, SessionPr[]>>, id: string, url: string): Record<string, SessionPr[]> {
-  const pr = prFromUrl(url);
-  const linked = prLinks[id] ?? [];
-  if (id === '' || pr === null || linked.some((each) => prKey(each) === prKey(pr))) return { ...prLinks };
-  return { ...prLinks, [id]: [...linked, pr] };
 }
 
 /** Sessions kept out of the review from `at`: a stamp already there is replaced, so Keep again starts its days afresh. */
@@ -226,18 +215,16 @@ export function clearedFinished(finished: Readonly<Record<string, number>>, id: 
   return next;
 }
 
-/** A deleted session's marks forgotten: its pin, its finished entry, its note, its needs-you mark and its history, its set-aside mark, its keep stamp, its PR links and its held links (`purgedSession` forgets the rest of what meta holds about it). */
+/** A deleted session's marks forgotten: its pin, its finished entry, its note, its needs-you mark and its history, its set-aside mark, its keep stamp and its held links (`purgedSession` forgets the rest of what meta holds about it). */
 export function withoutSession(marks: Readonly<SessionMarks>, id: string): SessionMarks {
   const finished = clearedFinished(marks.finished, id);
   const notes = { ...marks.notes };
   delete notes[id];
   const needsYouHistory = copied(marks.needsYouHistory);
   delete needsYouHistory[id];
-  const prLinks = { ...marks.prLinks };
-  delete prLinks[id];
   const heldLinks = { ...marks.heldLinks };
   delete heldLinks[id];
-  return { pinned: marks.pinned.filter((key) => key !== id), finished, notes, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, setAside: clearedSetAside(marks.setAside, id), kept: unkept(marks.kept, [id]), prLinks, heldLinks };
+  return { pinned: marks.pinned.filter((key) => key !== id), finished, notes, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, setAside: clearedSetAside(marks.setAside, id), kept: unkept(marks.kept, [id]), heldLinks };
 }
 
 /** What else meta holds about a session, as `meta.json` holds it: the tabs open and which of them run, the one on show overall and per project, who is in which group, and who is whose parent. */

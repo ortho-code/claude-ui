@@ -1,8 +1,7 @@
 import type { Link } from '../../shared/links/link';
 import type { FactValue } from '../../shared/plugins/contract';
-import { categoryOf, isLinkReason } from '../../shared/status/needs-you';
-import { prKey } from '../../shared/sessions/prs';
-import type { ClosedHow, SetAside, NeedsYou, PrAuthor, PrDates, PrNames, PrRole, PrStatus } from '../../shared/types';
+import { categoryOf } from '../../shared/status/needs-you';
+import type { ClosedHow, SetAside, NeedsYou, ReasonLink } from '../../shared/types';
 import { sessionLabel } from '../rules/sessions';
 import { rankedReasons } from '../status/shown';
 import { store, type AppState, type View } from '../state/app';
@@ -21,22 +20,15 @@ export type SnapshotStatus = 'busy' | 'ready' | 'background' | 'waiting' | 'clos
 const STATUSES: ReadonlySet<string> = new Set<SnapshotStatus>(['busy', 'ready', 'background', 'waiting', 'closed']);
 
 /**
- * One reason a session needs you, as the file gives it: its type, the category that type belongs to, null for a type the app has no category for, and when it was marked; a PR's change names its PR, `owner/name#number`, and a session that was running when the app closed how it closed.
+ * One reason a session needs you, as the file gives it: its type, the category that type belongs to, null for a type the app has no category for, and when it was marked; a link's change names its link, `{ kind, key }`, and a session that was running when the app closed how it closed.
  * Claude asking or ready is not here: `status` and `read` say it.
  */
 export interface SnapshotReason {
   type: NeedsYou['type'];
   category: string | null;
   at: number;
-  pr?: string;
+  link?: ReasonLink;
   how?: ClosedHow;
-}
-
-/** A reason as the file gives it: a PR's link as `pr`, the shape the file's contract names it in. */
-function snapshotReason(reason: NeedsYou, category: string | null): SnapshotReason {
-  if (!isLinkReason(reason)) return { ...reason, category };
-  const { link, ...rest } = reason;
-  return { ...rest, category, ...(link.kind === 'pr' ? { pr: link.key } : {}) };
 }
 
 export interface SnapshotSession {
@@ -65,7 +57,6 @@ export interface SnapshotSession {
   needsYou: readonly SnapshotReason[];
   /** Until when it is set aside, null for whenever; null when it is not set aside. */
   setAside: SetAside | null;
-  prs: SnapshotPr[];
   /** Its links of the plugins' kinds, kind by kind, in the order the plugins tell of them, as its rows draw them. */
   links: SnapshotLink[];
 }
@@ -99,34 +90,9 @@ function snapshotLink(link: Link, facts: Readonly<Record<string, readonly FactVa
   };
 }
 
-/** A PR a session links, as the file gives it: its title and author as GitHub last gave them, null before it has, and what GitHub last said of it. */
-export interface SnapshotPr {
-  repository: string;
-  number: number;
-  url: string;
-  title: string | null;
-  author: PrAuthor | null;
-  status: SnapshotPrStatus | null;
-}
-
 /** Every field of a session in the file, each once: a record, so a field added to `SnapshotSession` cannot be left out of the list docs/panel-types.md is held to. */
-const FIELDS: Record<keyof SnapshotSession, true> = { id: true, title: true, project: true, group: true, status: true, read: true, asks: true, running: true, rank: true, muted: true, needsYou: true, setAside: true, prs: true, links: true };
+const FIELDS: Record<keyof SnapshotSession, true> = { id: true, title: true, project: true, group: true, status: true, read: true, asks: true, running: true, rank: true, muted: true, needsYou: true, setAside: true, links: true };
 export const SNAPSHOT_FIELDS = Object.keys(FIELDS);
-
-/**
- * What GitHub says of a PR, as the file gives it: the status without what only the app's own comparison reads, the ids of the reviews asking for changes, and without its names, which the PR itself carries (`SnapshotPr`).
- * When it was opened, and for a merged or closed one when it settled, each null where GitHub has not said.
- */
-export type SnapshotPrStatus = ({ state: 'merged' | 'closed'; role: PrRole | null; settledAt: string | null } | Omit<Extract<PrStatus, { state: 'open' }>, 'changesRequested' | keyof PrNames | keyof PrDates>) & {
-  openedAt: string | null;
-};
-
-function snapshotPrStatus(status: PrStatus): SnapshotPrStatus {
-  const openedAt = status.openedAt ?? null;
-  if (status.state !== 'open') return { state: status.state, role: status.role, openedAt, settledAt: status.settledAt ?? null };
-  const { state, role, draft, review, checks, conflict, approvals, newCommits, reviewAsked } = status;
-  return { state, role, draft, review, checks, conflict, approvals, newCommits, reviewAsked, openedAt };
-}
 
 export interface SessionsSnapshot {
   version: 1;
@@ -134,7 +100,7 @@ export interface SessionsSnapshot {
 }
 
 /** The slices the snapshot is made of: what a panel that watches sessions is told about. */
-export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'setAside', 'groupState', 'prStatus', 'prNames', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
+export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'setAside', 'groupState', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
 
 /** Every session not finished, as the switcher counts them, each once, by id, so the same sessions in a new order are the same snapshot. */
 function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.get()): SessionsSnapshot {
@@ -162,13 +128,8 @@ function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.g
         running: sessionRunning(id, view),
         rank: sessionRank(id, view),
         muted: muted.has(id),
-        needsYou: rankedReasons(reasons, strength).map((reason) => snapshotReason(reason, categoryOf(view.needsYouTypes, reason.type))),
+        needsYou: rankedReasons(reasons, strength).map((reason): SnapshotReason => ({ ...reason, category: categoryOf(view.needsYouTypes, reason.type) })),
         setAside: view.setAside.get(id) ?? null,
-        prs: session.prs.map((pr) => {
-          const status = view.prStatus.statuses[prKey(pr)];
-          const names = view.prNames.get(prKey(pr));
-          return { repository: pr.repository, number: pr.number, url: pr.url, title: names?.title ?? null, author: names?.author ?? null, status: status === undefined ? null : snapshotPrStatus(status) };
-        }),
         links: [...view.pluginLinks.byKind].flatMap(([kind, bySession]) => (bySession.get(id) ?? []).map((link) => snapshotLink(link, view.pluginLinks.known.get(kind)?.known(link.key)?.facts))),
       };
     })

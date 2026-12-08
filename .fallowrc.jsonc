@@ -14,8 +14,6 @@
     // A fallow-ignore says why, as every eslint-disable here does.
     "require-suppression-reason": "error"
   },
-  // The github plugin holds copies of the app's own GitHub code, which a plugin's code cannot import, while both exist.
-  "duplicates": { "ignore": ["bundled/plugins/claude-ui/github/**"] },
   // Follows calls through a type, such as the settings dialog's fields, which the plain analysis took for unused.
   "typeAware": { "enabled": true, "projects": ["tsconfig.main.json", "tsconfig.renderer.json", "tsconfig.plugins.json", "tsconfig.test.json"] },
   // The layers: which folder of src/ may import which, `import type` included (docs/architecture/processes.md § Processes).

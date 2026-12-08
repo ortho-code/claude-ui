@@ -21,7 +21,7 @@ So the `typescript` name holds `@typescript/typescript6`, the package Microsoft 
 The alias goes once typescript-eslint's supported TypeScript range includes 7.
 
 `tsconfig.plugins.json` type-checks the plugins in `bundled/plugins/<vendor>/<name>/`, which stand beside what else the app ships as a person's own files would be, and esbuild bundles each shipped one's `links.ts` with the plugin contract into a single CommonJS `links.js` beside its manifest in `dist/plugins/<vendor>/<name>/`, after clearing `dist/plugins/` so a plugin moved or dropped leaves nothing behind, so a bundled plugin's script needs nothing outside its folder, as a person's own plugin cannot.
-The build names the plugins it ships, `artifacts` alone so far: `pull-requests` and `github` sit beside it, type-checked and tested, while the app's own PRs still hold the kind `pr` they declare and add to.
+The build ships every plugin in `bundled/plugins/`, `artifacts`, `pull-requests` and `github`, a plugin without a script, as `pull-requests` is, as its manifest and its needs-you types.
 
 A further project, `tsconfig.test.json`, covers the test files, which are in no build project.
 The linter reads it, because a type-aware rule needs a project for every file it reads, and `npm test` type-checks it before running anything, because vitest strips a test's types without checking them.

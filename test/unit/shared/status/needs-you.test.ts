@@ -32,7 +32,7 @@ describe('the needs-you categories and types, checked', () => {
     ]);
   });
 
-  it('reads roles of any kind of link that has them, checked against the known ones only for a PR', () => {
+  it('reads roles of any kind of link, checked against those its kind names where it names any', () => {
     const { registry, problems } = needsYouRegistry([category('c', 1), type('story.done', 'c', { of: 'story', when: 'has:story', roles: ['owner'] })]);
     expect(problems).toEqual([]);
     expect(registry.types[0]?.roles).toEqual(['owner']);
@@ -53,8 +53,10 @@ describe('the needs-you categories and types, checked', () => {
       [{ kind: 'type', id: 'pr.conflict', label: 'x', category: 'c', of: 'pr', when: 'pr.state:conflict', roles: ['own', 'own'] }, '"roles" names a role more than once'],
       [{ kind: 'type', id: 'story.done', label: 'x', category: 'c', of: 'story', when: 'has:story', roles: [''] }, '"roles" is not a list of one or more roles'],
     ];
+    // The PR kind names its roles, as the pull-requests plugin declares them; a story names none.
+    const rolesOf = (of: string): readonly string[] | null => (of === 'pr' ? ['own', 'reviewing', 'other'] : null);
     for (const [json, problem] of cases) {
-      const { registry, problems } = needsYouRegistry([category('c', 1), { name: 'bad.jsonc', json }]);
+      const { registry, problems } = needsYouRegistry([category('c', 1), { name: 'bad.jsonc', json }], rolesOf);
       expect(problems).toEqual([`bad.jsonc: ${problem}`]);
       expect(registry.types).toEqual([]);
     }

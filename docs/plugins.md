@@ -194,7 +194,7 @@ A session it names has its links replaced by what it printed, an empty list taki
 A session the app does not list is left out, and the log counts them.
 
 What it knows of a key replaces what was known of it, and a key it does not name keeps what was known, unless it was handed every session, when only what it printed is known; what is known of a key no session links any more is dropped.
-While `problem` is set, nothing is known of any of its links, so no field holds and no state shows, though each keeps the label it was last known by; its next run without one tells again.
+While `problem` is set, nothing is known of any of its links, so no field holds and no state shows, though each keeps the label it was last known by, and the `names` the run prints for it under `known` still find it; its next run without one tells again.
 
 ### What is known of a link
 
@@ -291,7 +291,7 @@ Each plugin tells of its own links: what is known of a key (`known`) is kept fro
 
 ## Needs-you types
 
-A plugin's `needs-you/` folder holds types of reasons a session needs you for, one JSONC file each, which mark a session when one of its links of the plugin's kinds starts to match the type's query, as the app's own types for a PR do.
+A plugin's `needs-you/` folder holds types of reasons a session needs you for, one JSONC file each, which mark a session when one of its links of the plugin's kinds starts to match the type's query, as the pull-requests plugin's types for a PR do.
 
 ```jsonc
 // plugins/acme/tickets/needs-you/ticket.blocked.jsonc
@@ -327,6 +327,8 @@ A session linking ticket T-12, which is yours, is marked when T-12 becomes block
 
 A type with a mistake is left out, the plugin's other types kept, and the log says why; a query that does not read is a mistake too.
 Its plugin's links mark only once the plugin says what it knows of them (`known`); when they are first known, what already matches a type without `from` marks the sessions with a tab or set aside, once.
+While the plugin says it cannot tell (`problem`), its links are not looked at and what its types saw of them is kept, so a change made meanwhile marks once it can tell again.
+Several types starting on one link in one run lead in the order the kind's standing names them (`type` in a rule), then by id, and a session's line names them in that order.
 The type goes with its plugin; a session's reason of it is kept meanwhile, named by the type's id, and reads in full again once the plugin is back.
 
 ## Switching a plugin off

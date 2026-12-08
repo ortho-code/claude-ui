@@ -5,29 +5,7 @@
  */
 
 import { overriddenById, type FieldCheck } from '../config/overrides';
-import { PR_ROLES } from '../sessions/prs';
-import type { NeedsYou, PrChange, PrNeedsYouType, ReasonLink } from '../types';
-
-/**
- * The PR types, each with the words for its change: the order several found in one answer are named in, strongest first, as "PR #7 checks failed, approved" says them.
- * The words are also how `meta.json` kept a PR's change before reasons had types.
- */
-export const PR_TYPES: Readonly<Record<PrNeedsYouType, PrChange>> = {
-  'pr.checks-failed': 'checks failed',
-  'pr.conflict': 'merge conflict',
-  'pr.changes-requested': 'changes requested',
-  'pr.merged': 'merged',
-  'pr.closed': 'closed',
-  'pr.reopened': 'reopened',
-  'pr.new-commits': 'new commits since your review',
-  'pr.review-requested': 'your review asked again',
-  'pr.approved': 'approved',
-};
-
-/** Whether a type is a PR's change. */
-export function isPrType(type: string): type is PrNeedsYouType {
-  return Object.hasOwn(PR_TYPES, type);
-}
+import type { NeedsYou, ReasonLink } from '../types';
 
 /** Whether a reason was marked for a link, which it names. */
 export function isLinkReason(reason: NeedsYou): reason is Extract<NeedsYou, { link: ReasonLink }> {
@@ -103,8 +81,8 @@ const isText = (value: unknown): value is string => typeof value === 'string' &&
 /** The roles a type of a kind may list, by the kind's id: null where the kind names none, so any role is taken. */
 export type RolesOf = (of: string) => readonly string[] | null;
 
-/** The roles of the app's own kind of link, a PR's, `own`, `reviewing` and `other`; any role for another kind. */
-const APP_ROLES: RolesOf = (of) => (of === 'pr' ? PR_ROLES : null);
+/** The app ships no kind of link of its own, so any role is taken where no plugin's kind names its roles. */
+const APP_ROLES: RolesOf = () => null;
 
 /** What is wrong with `roles` on a type of `of`, said after the field's name, or null: a list of one or more roles, each once, each one its kind names where it names any (`rolesOf`). */
 function rolesProblem(value: unknown, of: string | null, rolesOf: RolesOf): string | null {

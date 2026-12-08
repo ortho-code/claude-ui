@@ -25,10 +25,10 @@ test('a setting that differs from the default says the default under it, and one
 });
 
 test('a value the file gives that is not used says the default in force under the reason', async ({ app, page }) => {
-  await app.boot({ settings: file({ approvals: { acme: 2 } }) });
-  const dialog = await openSettings(page, 'Version control');
-  await expect(dialog.locator('#settings-approvals-problems')).toContainText('"acme" is not a repository written as owner/name.');
-  await expect(defaultOf(dialog, 'approvals').locator('.settings-default-value')).toHaveText('{}');
+  await app.boot({ settings: file({ plugins: { 'acme/tracker': false } }) });
+  const dialog = await openSettings(page, 'Plugins');
+  await expect(dialog.locator('#settings-plugins-problems')).toContainText('acme/tracker is not an object.');
+  await expect(defaultOf(dialog, 'plugins').locator('.settings-default-value')).toHaveText('{}');
 });
 
 test('Reset on a setting with a field puts the default in the field, and Save writes it', async ({ app, page }) => {
@@ -46,13 +46,13 @@ test('Reset on a setting with a field puts the default in the field, and Save wr
 });
 
 test('Reset on a setting without a field writes its default with Save, the others left as they were', async ({ app, page }) => {
-  await app.boot({ settings: file({ approvals: { 'acme/app': 2 }, locale: 'nl-NL' }) });
-  const dialog = await openSettings(page, 'Version control');
-  await defaultOf(dialog, 'approvals').getByRole('button', { name: 'Reset' }).click();
-  await expect(dialog.getByRole('tab', { name: 'Version control' })).toHaveClass(/\bhas-change\b/);
+  await app.boot({ settings: file({ plugins: { 'acme/tracker': { enabled: false } }, locale: 'nl-NL' }) });
+  const dialog = await openSettings(page, 'Plugins');
+  await defaultOf(dialog, 'plugins').getByRole('button', { name: 'Reset' }).click();
+  await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-change\b/);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
-  expect(await onDisk(page)).toEqual({ approvals: {}, locale: 'nl-NL' });
+  expect(await onDisk(page)).toEqual({ plugins: {}, locale: 'nl-NL' });
 });
 
 test('Reset on one id of needsYou, on its row, empties that entry and keeps the others, and an emptied one is no change', async ({ app, page }) => {
@@ -95,13 +95,13 @@ test('Only what differs shows a plugin left out, though plugins is as it ships',
 });
 
 test('Cancel after a Reset writes nothing, and the next open offers the Reset again', async ({ app, page }) => {
-  await app.boot({ settings: file({ approvals: { 'acme/app': 2 } }) });
-  let dialog = await openSettings(page, 'Version control');
-  await defaultOf(dialog, 'approvals').getByRole('button', { name: 'Reset' }).click();
+  await app.boot({ settings: file({ plugins: { 'acme/tracker': { enabled: false } } }) });
+  let dialog = await openSettings(page, 'Plugins');
+  await defaultOf(dialog, 'plugins').getByRole('button', { name: 'Reset' }).click();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   expect(await app.calls('setSettings')).toEqual([]);
-  dialog = await openSettings(page, 'Version control');
-  await expect(defaultOf(dialog, 'approvals').getByRole('button')).toHaveText('Reset');
+  dialog = await openSettings(page, 'Plugins');
+  await expect(defaultOf(dialog, 'plugins').getByRole('button')).toHaveText('Reset');
   await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
 });
 
@@ -116,7 +116,7 @@ test('Only what differs narrows each section to its settings that differ, counts
   await expect(general.locator('#settings-folder-config')).toBeHidden();
   await expect(general.locator('.settings-hint')).toHaveText('Showing the setting here that differs from the defaults; switch off Only what differs to see them all.');
   await expect(dialog.getByRole('tab', { name: 'Sessions' }).locator('.settings-count')).toHaveText('2');
-  await expect(dialog.getByRole('tab', { name: 'Version control' })).toHaveClass(/\bdimmed\b/);
+  await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bdimmed\b/);
 
   await dialog.getByRole('tab', { name: 'Needs you' }).click();
   await expect(needsYouRow(dialog, 'pr.merged')).toBeVisible();
@@ -127,5 +127,5 @@ test('Only what differs narrows each section to its settings that differ, counts
   await dialog.getByRole('switch', { name: 'Only what differs' }).uncheck();
   await expect(needsYouRow(dialog, 'pr.closed')).toBeVisible();
   await expect(needsYouRow(dialog, 'back-to-work')).toBeVisible();
-  await expect(dialog.getByRole('tab', { name: 'Version control' })).not.toHaveClass(/\bdimmed\b/);
+  await expect(dialog.getByRole('tab', { name: 'Plugins' })).not.toHaveClass(/\bdimmed\b/);
 });

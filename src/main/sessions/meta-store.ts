@@ -1,14 +1,13 @@
 import { app } from 'electron';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import type { SetAside, NeedsYou, SettledNeedsYou, HistoryPin, PrSeen, ScheduledTask, SessionGroup, SessionPr, UiState, Settings } from '../../shared/types';
+import type { SetAside, NeedsYou, SettledNeedsYou, HistoryPin, ScheduledTask, SessionGroup, UiState, Settings } from '../../shared/types';
 import { defaultSettings, defaultUi } from '../../shared/config/defaults';
 import { parseBounds, type WindowBounds } from '../window/bounds';
 import { normalizeUi } from '../window/ui-state';
 import { needsYouHistoryOf, needsYouOf, scheduledBySession, setAsideOf, setAsideWithPaused, storedNeedsYou, storedNeedsYouHistory } from '../status/stored-marks';
 import { matchSeenOf, type MatchSeen } from '../../shared/query/match-changes';
-import { prLinksOf, prSeenOf } from './stored-prs';
-import { heldLinksOf, type HeldLinksById } from '../../shared/links/held';
+import { heldLinksOf, withHeldLink, type HeldLinksById } from '../../shared/links/held';
 import { keptBasesOf } from '../../shared/diff/kept';
 import type { DiffBases } from '../../shared/diff/types';
 import { appendStamped } from '../files/stamp';
@@ -96,21 +95,11 @@ export interface Meta {
   kept: Record<string, number>;
   /** Child id -> the parent it was finished with, so unfinishing that parent brings it back; gone once it is unfinished. */
   finishedWith: Record<string, string>;
-  /**
-   * The PRs the app linked each session to, by session id, in the order linked: the one a panel's row started it for, which no transcript names until the session acts on it.
-   * Finishing leaves them, and they go with the session's delete.
-   */
-  prLinks: Record<string, SessionPr[]>;
   /** The links of plugins' kinds the app held each session to, by session id, in the order held, which the plugins of each kind are handed (`RecordsFile.held`); finishing leaves them, and they go with the session's delete. */
   heldLinks: HeldLinksById;
   /**
-   * What was last seen of each PR the sessions link, by reference: what GitHub's answer is read against, a conflict GitHub is still working out taken as what was seen of it (`prAnswerMarks`).
-   * Null before it was ever kept, the first run; emptied when PR status is turned off, so turning it on again starts from the PRs as they are then (decided 2026-10-29).
-   */
-  prSeen: PrSeen | null;
-  /**
    * What the needs-you types last saw of each session's links: per type, whether its query matched each, what the window tells a link that starts to match from.
-   * Null before it was ever kept; emptied with `prSeen` when PR status is turned off.
+   * Null before it was ever kept.
    */
   needsYouSeen: MatchSeen | null;
   /**
@@ -192,9 +181,9 @@ const KNOWN_KEYS = new Set([
   'later', // the pre-rename spelling of setAside; read, never written
   'kept',
   'finishedWith',
-  'prLinks',
+  'prLinks', // the PRs an older build linked each session to; read into heldLinks, never written
   'heldLinks',
-  'prSeen',
+  'prSeen', // what an older build last saw of each PR; the github plugin keeps its own, so it is consumed, never written
   'needsYouSeen',
   'groups',
   'groupOf',
@@ -218,12 +207,25 @@ function parentsOf(rawParents: unknown, rawParentOf: unknown, groupOf: Readonly<
   return { parents, parentOf };
 }
 
+/** `held` with the PRs an older build linked each session to, `prLinks` as each `{ url }` by session id, each held as a link of kind `pr` after the session's own. */
+function withStoredPrLinks(held: HeldLinksById, raw: unknown): HeldLinksById {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return held;
+  let next = held;
+  for (const [id, list] of Object.entries(raw)) {
+    for (const each of Array.isArray(list) ? (list as unknown[]) : []) {
+      const url = typeof each === 'object' && each !== null ? (each as { url?: unknown }).url : undefined;
+      if (typeof url === 'string') next = withHeldLink(next, id, { kind: 'pr', url });
+    }
+  }
+  return next;
+}
+
 function metaPath(): string {
   return path.join(app.getPath('userData'), 'meta.json');
 }
 
 function defaults(): Meta {
-  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, prLinks: {}, heldLinks: {}, prSeen: null, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, heldLinks: {}, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -347,13 +349,9 @@ function normalize(parsed: Record<string, unknown>): Meta {
     kept: Object.fromEntries(Object.entries((parsed.kept ?? {}) as Record<string, unknown>).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1]))),
     // The same again: absent means nothing was finished with a parent.
     finishedWith: Object.fromEntries(Object.entries(parsed.finishedWith && typeof parsed.finishedWith === 'object' ? (parsed.finishedWith as Record<string, unknown>) : {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string')),
-    // The same again: absent means no session linked; a link is read back from its page, so one that is no GitHub pull request page is dropped.
-    prLinks: prLinksOf(parsed.prLinks),
     // The same again: absent means no session held to a link; one that is no kind and http address is dropped.
-    heldLinks: heldLinksOf(parsed.heldLinks),
-    // The same again: absent means never kept, the first run.
-    prSeen: prSeenOf(parsed.prSeen),
-    // The same again: absent means never kept, so the next answer looks first at what `prSeen` holds.
+    heldLinks: withStoredPrLinks(heldLinksOf(parsed.heldLinks), parsed.prLinks),
+    // The same again: absent means never kept.
     needsYouSeen: matchSeenOf(parsed.needsYouSeen),
     groups,
     groupOf,

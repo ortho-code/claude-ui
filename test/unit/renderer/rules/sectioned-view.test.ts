@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { coreFields } from '../../../../src/shared/query/fields';
 import type { SessionSummary } from '../../../../src/shared/types';
 import { offeredBy, sectionsOf, type SectionedView, type StateNote } from '../../../../src/renderer/rules/sectioned-view';
-import { githubNotes, githubView } from '../../kinds/github/note';
+import { prsReports } from '../../../plugins';
+import { ASK_OFF, notesOf } from './notes';
 import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { ago, facts, only } from '../../shared/query/facts';
 import { session as fixture } from '../fixtures';
@@ -48,20 +49,20 @@ describe('sectionsOf', () => {
 });
 
 describe("a section's note on what GitHub says", () => {
-  const linked = fixture({ id: 'linked', title: 'linked', lastActivity: ago(2), prs: [{ repository: 'acme/app', number: 1, url: 'https://github.com/acme/app/pull/1' }] });
-  const off = githubNotes(githubView(false));
+  const linked = fixture({ id: 'linked', title: 'linked', lastActivity: ago(2) });
+  const off = notesOf(prsReports({ linked: [{ n: 1 }] }, ASK_OFF));
   const view = (query: string): SectionedView => ({ ...VIEW, query: '', sections: [{ id: 'one', name: 'One', query, sort: 'activity', lines: 'time' }] });
   const note = (query: string, sessions: SessionSummary[] = [linked], notes: StateNote | null = off): string | null => sectionsOf(view(query), sessions, fields, given, notes)[0].note;
 
   it('says why it cannot answer on a section whose query reads what GitHub says of a PR, and nothing on one that does not', () => {
     const reading = ['pr.state:merged', 'is:ready-to-finish', 'pr:own', '-pr.state:open is:pinned'];
-    expect(reading.map((query) => note(query))).toEqual(reading.map(() => "PR status is off in Settings, so what GitHub says of these sessions' PRs is not known."));
+    expect(reading.map((query) => note(query))).toEqual(reading.map(() => ASK_OFF));
     expect(['is:pinned', 'pr:1', 'pr:acme/app#1', 'has:pr'].map((query) => note(query))).toEqual([null, null, null, null]);
   });
 
   it('says nothing while no session the view looks at links a PR, while GitHub has answered, or where the caller asks for no note', () => {
     expect(note('pr.state:merged', [session('plain', 1)])).toBeNull();
-    expect(note('pr.state:merged', [linked], githubNotes(githubView(true, { statuses: { 'acme/app#1': { state: 'merged', role: 'own' } }, problem: null })))).toBeNull();
+    expect(note('pr.state:merged', [linked], notesOf(prsReports({ linked: [{ n: 1, state: ['merged'], settled: true }] })))).toBeNull();
     expect(note('pr.state:merged', [linked], null)).toBeNull();
   });
 });

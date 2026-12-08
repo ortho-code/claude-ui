@@ -5,10 +5,9 @@ import type { SettingsView } from '../../shared/config/settings';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
-import type { EditorUi, EditorWindowSummary, GroupState, HistoryUi, SetAside, NeedsYou, PrNames, PrStatusRead, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
+import type { EditorUi, EditorWindowSummary, GroupState, HistoryUi, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
 import type { Spot } from '../../shared/editor/refs';
-import { NO_PR_STATUS } from '../status/pr-status';
 import type { EditorTabs } from '../rules/editor-tabs';
 import { createStore } from './store';
 
@@ -126,16 +125,6 @@ export interface AppState {
    * While selecting several, the sessions the list shows in place of what it holds, by key: those ticked when you asked to see them, a row unticked since staying until you go back (docs/architecture/session-list.md § Selecting several); null otherwise.
    */
   showingTicked: ReadonlySet<string> | null;
-  /**
-   * What GitHub says of the PRs the sessions link, as last asked of main (panels/types/sessions/pr-status.ts): empty while no PR is linked, and the statuses before with the error when the call itself failed.
-   * In memory only, asked again at every launch.
-   */
-  prStatus: PrStatusRead;
-  /**
-   * What each PR is called and who opened it, by its key (`prKey`): what was last seen of it, from main's copy once read and then from each answer, so a PR is named from launch rather than once GitHub answers.
-   * Empty while PR status is off, since nothing is asked then and what was seen is emptied.
-   */
-  prNames: ReadonlyMap<string, PrNames>;
   /** The kinds of link the plugins add, as main last told of them, in its order; registered before this is set (`usePluginLinks`). */
   pluginKinds: readonly KindManifest[];
   /** The plugins' links, by kind and session, as main last told of them; empty until it has. */
@@ -391,8 +380,6 @@ export const store = createStore<AppState>(
     tabBarExpanded: defaultUi().tabBarExpanded,
     bulk: null,
     showingTicked: null,
-    prStatus: NO_PR_STATUS,
-    prNames: new Map(),
     pluginKinds: [],
     pluginLinks: NO_PLUGIN_LINKS,
     settings: null,
@@ -427,8 +414,6 @@ export const store = createStore<AppState>(
     filter: sameData,
     folds: sameFolds,
     bulk: sameBulk,
-    prStatus: sameData,
-    prNames: (a, b) => sameEntries(a, b, sameData),
     pluginKinds: sameData,
     // Each session's line holds all its links of every kind, so the lines alone say whether anything drawn changed.
     pluginLinks: (a, b) => sameEntries(a.lines, b.lines),

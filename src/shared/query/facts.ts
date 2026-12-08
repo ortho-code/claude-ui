@@ -1,9 +1,6 @@
 import type { Link } from '../links/link';
 import type { NeedsYou, SessionSummary, SetAside } from '../types';
 
-/** A state a PR is in, as `pr.state:` names it; an open PR can be in several at once. */
-export type PrState = 'open' | 'draft' | 'merged' | 'closed' | 'changes-requested' | 'approved' | 'checks-failed' | 'checks-running' | 'conflict' | 'new-commits' | 'review-asked';
-
 /** Claude's own ask of a session, as the needs-you type that names it. */
 export type ClaudeAsk = 'claude.asks' | 'claude.ready';
 

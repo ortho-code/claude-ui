@@ -3,10 +3,9 @@ import * as path from 'node:path';
 import * as readline from 'node:readline';
 import { createReadStream } from 'node:fs';
 import type { SessionSummary } from '../../shared/types';
-import { callsTool, changedFiles, FILE_TOOL_CALL, SHELL_TOOL_CALL } from './tool-calls';
+import { callsTool, changedFiles, FILE_TOOL_CALL } from './tool-calls';
 import type { HandedRecord } from '../../shared/plugins/contract';
 import { PluginRecords } from './plugin-records';
-import { TranscriptPrs } from './transcript-prs';
 import { promptOf } from './transcript';
 import { WorktreeTrail } from './worktree-trail';
 
@@ -48,7 +47,6 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
   // lastActivity = the last user/assistant MESSAGE timestamp, not the file mtime: a background/system append (a Remote Control notice) or a resume bumps mtime without being real activity.
   // Captured with a cheap regex below.
   let lastMsgTs = '';
-  const prs = new TranscriptPrs();
   const plugins = new PluginRecords();
 
   const rl = readline.createInterface({ input: createReadStream(file), crlfDelay: Infinity });
@@ -79,15 +77,13 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
       const isTitle = line.includes('"custom-title"') || line.includes('"ai-title"');
       const maybeBoundary = line.includes('compact_boundary');
       const maybeWorktree = line.includes('worktree-state');
-      const maybePrLink = line.includes('"pr-link"');
       const maybeExitCall = line.includes('"ExitWorktree"');
       // Searched only in claude's own records, which keeps it off the long tool results and replayed requests.
       const maybeChange = isAssistant && FILE_TOOL_CALL.test(line);
-      const maybePost = isAssistant && line.includes('gh ') && SHELL_TOOL_CALL.test(line);
       const maybePluginRecord = plugins.wants(line, isUser, isAssistant);
       // Read before the lines below are skipped unparsed, as a user record mostly is.
       if (isUser) trail.userRecord();
-      if (!isTitle && !maybeBoundary && !maybeWorktree && !maybePrLink && !maybeExitCall && !maybeChange && !maybePost && !maybePluginRecord && !heads.awaiting && cwd && firstMessage && conversationId) continue;
+      if (!isTitle && !maybeBoundary && !maybeWorktree && !maybeExitCall && !maybeChange && !maybePluginRecord && !heads.awaiting && cwd && firstMessage && conversationId) continue;
 
       let event: Record<string, unknown>;
       try {
@@ -111,8 +107,6 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
       // Only claude's own records: a transcript's `api-request-blob` records replay earlier calls, with no timestamp, wherever they are written.
       if (maybeChange && event.type === 'assistant') changes.changed(event, position);
 
-      if (event.type === 'pr-link') prs.linked(event);
-      if (maybePost && event.type === 'assistant') prs.posted(event);
       if (maybePluginRecord) plugins.record(event);
 
       heads.record(event);
@@ -129,7 +123,7 @@ export async function summarizeFile(file: string): Promise<SummaryRead | null> {
   // The worktree-state override beats the first-latched cwd; resolveRepo then maps a worktree path to its repo + badge through the same path it uses for `claude -w` sessions.
   const resolvedCwd = trail.cwd || cwd || decodeProjectDir(path.basename(path.dirname(file)));
   const lastActivity = lastMsgTs || stat.mtime.toISOString();
-  const summary = summaryFrom({ id, conversationId, cwd: resolvedCwd, title, firstMessage, model, lastActivity, prs: prs.all, prCreates: prs.prCreates, postedNodes: prs.postedNodes, postedNumbers: prs.postedNumbers, postCompactHeads: heads.all });
+  const summary = summaryFrom({ id, conversationId, cwd: resolvedCwd, title, firstMessage, model, lastActivity, postCompactHeads: heads.all });
   return { summary, leftWorktreePath: trail.left, movedOut: trail.movedOut, changes: changes.newestFirst, movedAt: trail.movedAt, records: plugins.all };
 }
 
@@ -171,7 +165,7 @@ class FileChanges {
 }
 
 /** What a transcript alone says of a session. */
-type TranscriptFacts = Pick<SessionSummary, 'id' | 'conversationId' | 'cwd' | 'title' | 'firstMessage' | 'model' | 'lastActivity' | 'prs' | 'prCreates' | 'postedNodes' | 'postedNumbers' | 'postCompactHeads'>;
+type TranscriptFacts = Pick<SessionSummary, 'id' | 'conversationId' | 'cwd' | 'title' | 'firstMessage' | 'model' | 'lastActivity' | 'postCompactHeads'>;
 
 /** A session's summary from its transcript's facts, with what only a listing can say left at its default. */
 function summaryFrom(facts: TranscriptFacts): SessionSummary {
@@ -197,12 +191,8 @@ function summaryFrom(facts: TranscriptFacts): SessionSummary {
     isSibling: false,
     siblingIds: [],
     supersededCopies: [],
-    prs: facts.prs,
     // Set per listing, from the links stored for the session.
     goneFiles: [],
-    prCreates: facts.prCreates,
-    postedNodes: facts.postedNodes,
-    postedNumbers: facts.postedNumbers,
     postCompactHeads: facts.postCompactHeads,
     // Both re-derived per listing, like the sibling marks: a folder can be removed or put back without the transcript changing, so the answer cannot be cached beside one.
     cwdExists: true,

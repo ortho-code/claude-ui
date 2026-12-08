@@ -36,10 +36,10 @@ describe('the github plugin', () => {
     ]);
   });
 
-  it('names a PR with its repository where a session’s PRs span two', () => {
+  it('names each PR by its number alone, also where a session’s PRs span two repositories, the line under it naming its repository', () => {
     const result = run({ s1: [linked('acme/app', 7), linked('acme/web', 2)] });
     if ('refused' in result) throw new Error(result.refused);
-    expect(result.links.s1.map((link) => link.label)).toEqual(['acme/app#7', 'acme/web#2']);
+    expect(result.links.s1.map((link) => link.label)).toEqual(['#7', '#2']);
   });
 
   it('puts first the PR a panel’s row held a session to, and leaves a held link of another kind to its own plugins', () => {

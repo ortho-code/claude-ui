@@ -3,7 +3,7 @@ import { registerAppKinds } from '../../../../src/kinds';
 import { registerAppReadings } from '../../../../src/kinds/window';
 import { indexPluginLinks } from '../../../../src/renderer/links/plugin-index';
 import { store } from '../../../../src/renderer/state/app';
-import { linksChangeMarks, type MarkingView } from '../../../../src/renderer/status/pr-marking';
+import { linksChangeMarks, type MarkingView } from '../../../../src/renderer/status/links-marking';
 import type { KindManifest, KnownLink } from '../../../../src/shared/plugins/contract';
 import type { StoredLink } from '../../../../src/shared/plugins/stored-link';
 import type { MatchSeen } from '../../../../src/shared/query/match-changes';
@@ -64,7 +64,7 @@ function viewOf(w: World, states: string[] | null, problem: string | null = null
 /** The world after the plugin says `states` of T-1, carried out as the window carries it out: settle, keep what is seen, mark, and on a first look mark only the sessions with a tab. */
 function said(before: World, states: string[] | null, problem: string | null = null): World {
   const at = before.at + 1000;
-  const done = linksChangeMarks({ prSeen: {}, matchSeen: before.matchSeen, view: viewOf(before, states, problem), at });
+  const done = linksChangeMarks({ matchSeen: before.matchSeen, view: viewOf(before, states, problem), at });
   let marks = resolvedNeedsYou(before.marks, done.resolved, at);
   for (const mark of done.marks) marks = markedWithHistory(marks, mark.ids, mark.reasons, at);
   for (const mark of done.firstRun) marks = markedWithHistory(marks, mark.ids.filter((id) => before.open.includes(id)), mark.reasons, at);
@@ -91,8 +91,8 @@ describe("what a plugin's links mark", () => {
     expect(standing(said(waited, ['blocked']))).toEqual({ a: [{ type: 'ticket.blocked', at: 3000, link: { kind: 'ticket', key: 'T-1' } }] });
   });
 
-  it("keeps what GitHub's types saw as they were", () => {
-    const githubSeen: MatchSeen = { 'pr.merged': { query: 'pr.state:merged\n', pairs: { 'x\nacme/app#7': { m: true } } } };
-    expect(said(start(githubSeen), ['open']).matchSeen?.['pr.merged']).toEqual(githubSeen['pr.merged']);
+  it('keeps what the types of a kind not looked at now saw as they were, as of a plugin switched off', () => {
+    const prSeen: MatchSeen = { 'pr.merged': { query: 'pr.state:merged\n', pairs: { 'x\ngithub.com/acme/app#7': { m: true } } } };
+    expect(said(start(prSeen), ['open']).matchSeen?.['pr.merged']).toEqual(prSeen['pr.merged']);
   });
 });

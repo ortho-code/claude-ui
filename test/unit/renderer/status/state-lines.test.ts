@@ -1,5 +1,6 @@
 import { beforeAll, describe, it, expect } from 'vitest';
-import type { NeedsYou, PrNeedsYouType } from '../../../../src/shared/types';
+import type { NeedsYou } from '../../../../src/shared/types';
+import { bundledNeedsYou } from '../../../renderer/support/needs-you';
 import { settingsView } from '../../../../src/shared/config/settings';
 import { store } from '../../../../src/renderer/state/app';
 import { needsYouLines, setAsideLabel, setAsideUntil, stateLines, statusLabel, type DotStates, type LinkWords } from '../../../../src/renderer/status/state-lines';
@@ -45,18 +46,20 @@ describe('statusLabel', () => {
   });
 });
 
-const untitled = (): undefined => undefined;
+const registry = bundledNeedsYou();
 
-/** What a line names links by: PR titles by `title`, a kind of link as its plugin declares it, a link by `labels`, and each type by what it says. */
-const wordsWith = (title: (reference: string) => string | undefined = untitled, labels: Record<string, string> = {}): LinkWords => ({
-  title,
-  one: (kind) => (kind === 'todo' ? 'todo item' : undefined),
-  label: (link) => labels[link.key],
-  says: (type) => (type === 'todo.blocked' ? 'blocked' : type),
+/** A PR's reason, of `types` at `at`, keyed as the github plugin keys PR `n`. */
+const pr = (n: number, at: number, ...types: string[]): NeedsYou[] => types.map((type) => ({ type, at, link: { kind: 'pr', key: `github.com/acme/app#${n}` } }));
+
+/** What a line names links by: a kind of link as its plugin declares it, a PR by its number as the github plugin labels it, any other link by `labels`, and each type by what it says, as the shipped types say it. */
+const wordsWith = (labels: Record<string, string> = {}): LinkWords => ({
+  one: (kind) => ({ todo: 'todo item', pr: 'PR' })[kind],
+  label: (link) => labels[link.key] ?? (link.kind === 'pr' ? `#${link.key.split('#')[1]}` : undefined),
+  says: (type) => (type === 'todo.blocked' ? 'blocked' : (registry.types.find((each) => each.id === type)?.says ?? type)),
 });
 
 describe('needsYouLines', () => {
-  const texts = (reasons: NeedsYou[], strength = APP_ORDER, titles: (reference: string) => string | undefined = untitled): string[] => needsYouLines(reasons, strength, wordsWith(titles)).map((line) => line.text);
+  const texts = (reasons: NeedsYou[], strength = APP_ORDER): string[] => needsYouLines(reasons, strength, wordsWith()).map((line) => line.text);
 
   it('says why a session needs you, by how the app closed while it ran', () => {
     expect(texts([wasRunning])).toEqual(['Was running when the app quit']);
@@ -69,32 +72,28 @@ describe('needsYouLines', () => {
   });
 
   it("says which PR changed and into what, by its category's place in the order, newest first within one", () => {
-    const pr = (number: number, at: number, ...types: PrNeedsYouType[]): NeedsYou[] => types.map((type) => ({ type, at, link: { kind: 'pr', key: `acme/app#${number}` } }));
     // One answer's changes are a reason each at one moment, named together in the same order whatever order they are kept in.
     const reasons = [wasRunning, ...pr(1, 8, 'pr.approved'), ...pr(2, 1, 'pr.merged'), ...pr(3, 2, 'pr.reopened'), ...pr(4, 3, 'pr.changes-requested'), ...pr(5, 4, 'pr.conflict'), ...pr(6, 0, 'pr.approved', 'pr.checks-failed')];
     expect(texts(reasons)).toEqual([
-      'PR #5 merge conflict',
-      'PR #4 changes requested',
-      'PR #6 checks failed, approved',
-      'PR #1 approved',
-      'PR #3 reopened',
+      'PR #5 — merge conflict',
+      'PR #4 — changes requested',
+      'PR #6 — checks failed, approved',
+      'PR #1 — approved',
+      'PR #3 — reopened',
       'Was running when the app quit',
-      'PR #2 merged',
+      'PR #2 — merged',
     ]);
   });
 
   it("names one answer's changes in the order's order too", () => {
-    const reasons: NeedsYou[] = [
-      { type: 'pr.reopened', at: 1, link: { kind: 'pr', key: 'acme/app#7' } },
-      { type: 'pr.approved', at: 1, link: { kind: 'pr', key: 'acme/app#7' } },
-    ];
-    expect(texts(reasons)).toEqual(['PR #7 approved, reopened']);
+    const reasons = pr(7, 1, 'pr.reopened', 'pr.approved');
+    expect(texts(reasons)).toEqual(['PR #7 — approved, reopened']);
     expect(needsYouLines(reasons, APP_ORDER, wordsWith())[0]?.state).toBe('needs:pr.approved');
   });
 
   it("names a plugin's link by what its kind calls one and its label, each type by what it says, one moment's on one line", () => {
     const todo = (type: string, at: number) => ({ type, at, link: { kind: 'todo', key: 'review' } });
-    expect(needsYouLines([todo('todo.blocked', 1), todo('todo.stale', 1)], APP_ORDER, wordsWith(untitled, { review: 'Review the contract' })).map((line) => line.text)).toEqual(['todo item Review the contract — blocked, todo.stale']);
+    expect(needsYouLines([todo('todo.blocked', 1), todo('todo.stale', 1)], APP_ORDER, wordsWith({ review: 'Review the contract' })).map((line) => line.text)).toEqual(['todo item Review the contract — blocked, todo.stale']);
   });
 
   it("names a plugin's link by its key while no label is known, and its kind by its id where the window does not know it", () => {
@@ -103,42 +102,13 @@ describe('needsYouLines', () => {
   });
 
   it('follows an order of your own', () => {
-    const reasons: NeedsYou[] = [wasRunning, { type: 'pr.merged', at: 0, link: { kind: 'pr', key: 'acme/app#2' } }];
-    expect(texts(reasons, strengthOf(['waiting', 'finish-up', 'busy', 'background', 'needs-you', 'ready', 'closed']))).toEqual(['PR #2 merged', 'Was running when the app quit']);
-  });
-
-  it("names one answer's changes of a PR spelt with other capitals on one line, and no repository for it", () => {
-    const reasons: NeedsYou[] = [
-      { type: 'pr.reopened', at: 1, link: { kind: 'pr', key: 'acme/app#7' } },
-      { type: 'pr.approved', at: 1, link: { kind: 'pr', key: 'Acme/App#7' } },
-    ];
-    expect(texts(reasons)).toEqual(['PR #7 approved, reopened']);
-  });
-
-  it('names the repository only where the reasons name PRs in more than one', () => {
-    const reasons: NeedsYou[] = [
-      { type: 'pr.merged', at: 2, link: { kind: 'pr', key: 'acme/app#1' } },
-      { type: 'pr.merged', at: 1, link: { kind: 'pr', key: 'acme/site#2' } },
-    ];
-    expect(texts(reasons)).toEqual(['PR acme/app#1 merged', 'PR acme/site#2 merged']);
+    const reasons: NeedsYou[] = [wasRunning, ...pr(2, 0, 'pr.merged')];
+    expect(texts(reasons, strengthOf(['waiting', 'finish-up', 'busy', 'background', 'needs-you', 'ready', 'closed']))).toEqual(['PR #2 — merged', 'Was running when the app quit']);
   });
 
   it("names a PR's changes from different answers on lines of their own", () => {
-    const reasons: NeedsYou[] = [
-      { type: 'pr.checks-failed', at: 1, link: { kind: 'pr', key: 'acme/app#1' } },
-      { type: 'pr.approved', at: 2, link: { kind: 'pr', key: 'acme/app#1' } },
-    ];
-    expect(texts(reasons)).toEqual(['PR #1 checks failed', 'PR #1 approved']);
-  });
-
-  it("names a PR by its title where it is known, cut on a long one, set apart from what changed", () => {
-    const titles = (reference: string): string | undefined => ({ 'acme/app#1': 'Scheduler tick per host', 'acme/app#2': 'A'.repeat(80) })[reference];
-    const reasons: NeedsYou[] = [
-      { type: 'pr.merged', at: 3, link: { kind: 'pr', key: 'acme/app#1' } },
-      { type: 'pr.merged', at: 2, link: { kind: 'pr', key: 'acme/app#2' } },
-      { type: 'pr.merged', at: 1, link: { kind: 'pr', key: 'acme/app#3' } },
-    ];
-    expect(texts(reasons, APP_ORDER, titles)).toEqual([`PR #1 · Scheduler tick per host — merged`, `PR #2 · ${'A'.repeat(59)}… — merged`, 'PR #3 merged']);
+    const reasons = [...pr(1, 1, 'pr.checks-failed'), ...pr(1, 2, 'pr.approved')];
+    expect(texts(reasons)).toEqual(['PR #1 — checks failed', 'PR #1 — approved']);
   });
 
   it('lists reasons of one category newest first', () => {
@@ -158,8 +128,8 @@ describe('stateLines', () => {
     expect(texts({ status: 'ready', reasons: [wasRunning] }, strengthOf(['waiting', 'busy', 'background', 'ready', 'needs-you', 'closed']))).toEqual(['At its prompt', 'Needs you — was running when the app quit']);
   });
 
-  it("leads each reason with Needs you, keeping a PR's capitals", () => {
-    expect(texts({ reasons: [{ type: 'pr.merged', at: 0, link: { kind: 'pr', key: 'acme/app#2' } }] })).toEqual(['Needs you — PR #2 merged']);
+  it('leads each reason with Needs you, keeping a word of its kind written in capitals', () => {
+    expect(texts({ reasons: pr(2, 0, 'pr.merged') })).toEqual(['Needs you — PR #2 — merged']);
   });
 
   it('leaves a reason bare for a surface whose heading says it, the status and the read mark as ever', () => {

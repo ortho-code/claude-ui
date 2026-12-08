@@ -142,7 +142,7 @@ describe('structuralSignature', () => {
     ['firstMessage', { firstMessage: 'hello' }],
     ['isSibling', { isSibling: true }],
     ['siblingIds', { siblingIds: ['other'] }],
-    ['prs', { prs: [{ repository: 'o/r', number: 1, url: 'https://github.com/o/r/pull/1' }] }],
+    ['checkouts', { checkouts: [{ root: '/elsewhere', at: '', gone: false, own: true }] }],
     ['id', { id: 'other' }],
     ['conversationId', { conversationId: 'other' }],
   ])('changes when %s changes', (_field, over) => {
@@ -150,9 +150,9 @@ describe('structuralSignature', () => {
   });
 
   // A field holding objects: one swapped for another at the same count has to move it as well.
-  it('changes when a PR is swapped for another', () => {
-    const pr = (number: number) => ({ repository: 'o/r', number, url: `https://github.com/o/r/pull/${number}` });
-    expect(structuralSignature([session({ prs: [pr(1)] })])).not.toBe(structuralSignature([session({ prs: [pr(2)] })]));
+  it('changes when a checkout is swapped for another', () => {
+    const checkout = (root: string) => ({ root, at: '', gone: false, own: true });
+    expect(structuralSignature([session({ checkouts: [checkout('/a')] })])).not.toBe(structuralSignature([session({ checkouts: [checkout('/b')] })]));
   });
   // The two that must NOT move it: one is rewritten on every message of a running session, the other is never drawn.
   it.each([
