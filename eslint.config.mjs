@@ -2,7 +2,11 @@ import js from '@eslint/js';
 import vitest from '@vitest/eslint-plugin';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
+import { globSync } from 'node:fs';
 import tseslint from 'typescript-eslint';
+
+// Each shipped plugin with a script of its own is a project with its own tsconfig; `parserOptions.project` takes no glob, so they are listed here.
+const PLUGIN_PROJECTS = globSync('bundled/plugins/*/*/tsconfig.json', { cwd: import.meta.dirname }).map((file) => `./${file}`);
 
 const OPENS_A_TAB = {
   group: ['**/claude/terminals', '**/claude/asks'],
@@ -28,7 +32,7 @@ export default defineConfig(
     extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.main.json', './tsconfig.renderer.json', './tsconfig.plugins.json', './tsconfig.test.json'],
+        project: ['./tsconfig.main.json', './tsconfig.renderer.json', ...PLUGIN_PROJECTS,'./tsconfig.test.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },

@@ -7,4 +7,4 @@ What a claude-ui plugin is written and tested against.
 - `@claude-ui/plugin-kit/testing` reads, runs and draws a plugin as the app does, by the app's own code, for a plugin's tests: `readPlugin`, `runPlugin` and `drawnAs`, described in [Testing a plugin](../../docs/plugins.md#testing-a-plugin).
 
 A plugin imports this package and nothing else of the app, its script the contract alone, its tests the testing part too.
-The package is not published yet, so only the plugins the app ships can use it; inside the repository its name resolves through `tsconfig.json`'s `paths`.
+The package is not published yet, so only the plugins the app ships can use it; inside the repository its name resolves through `tsconfig.json`'s `paths`, and a plugin's own `tsconfig.json` extends `tsconfig.plugin.json` here, which gives it the same.

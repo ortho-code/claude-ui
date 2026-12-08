@@ -1,0 +1,10 @@
+{
+  "name": "@claude-ui/pull-requests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The kind of link pr that every forge plugin adds pull requests to: its roles, fields, standing and needs-you types.",
+  "license": "MIT",
+  "dependencies": {
+    "@claude-ui/plugin-kit": "0.1.0"
+  }
+}

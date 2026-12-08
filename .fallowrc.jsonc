@@ -15,7 +15,7 @@
     "require-suppression-reason": "error"
   },
   // Follows calls through a type, such as the settings dialog's fields, which the plain analysis took for unused.
-  "typeAware": { "enabled": true, "projects": ["tsconfig.main.json", "tsconfig.renderer.json", "tsconfig.plugins.json", "tsconfig.test.json"] },
+  "typeAware": { "enabled": true, "projects": ["tsconfig.main.json", "tsconfig.renderer.json", "bundled/plugins/claude-ui/artifacts/tsconfig.json", "bundled/plugins/claude-ui/github/tsconfig.json", "tsconfig.test.json"] },
   // The layers: which folder of src/ may import which, `import type` included (docs/architecture/processes.md § Processes).
   // A file takes the first zone that matches it, so the zones run from the narrowest to the widest.
   // test/unit/boundaries.test.ts crosses each line on purpose.

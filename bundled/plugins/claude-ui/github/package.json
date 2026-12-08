@@ -1,0 +1,10 @@
+{
+  "name": "@claude-ui/github",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The pull requests on GitHub that each session links, created or posted on, and what GitHub says of each, asked with gh.",
+  "license": "MIT",
+  "dependencies": {
+    "@claude-ui/plugin-kit": "0.1.0"
+  }
+}

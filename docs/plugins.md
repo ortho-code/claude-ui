@@ -382,7 +382,7 @@ expect(plugin.problems).toEqual([]);
 expect(drawnAs(plugin, 'pr', { facts: { state: ['open', 'conflict'] } }, 'own').tone).toBe('danger');
 ```
 
-The kit is not published yet, so only the plugins the app ships can use it.
+The kit is not published yet, so only the plugins the app ships can use it; such a plugin's `tsconfig.json` extends the kit's base, `packages/plugin-kit/tsconfig.plugin.json`, which resolves the kit's package name.
 
 ## Versions
 

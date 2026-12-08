@@ -1,0 +1,10 @@
+{
+  "name": "@claude-ui/artifacts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The pages claude published with its Artifact tool, as links of the kind artifact on the sessions that published them.",
+  "license": "MIT",
+  "dependencies": {
+    "@claude-ui/plugin-kit": "0.1.0"
+  }
+}
