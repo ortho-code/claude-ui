@@ -15,10 +15,10 @@ const GUIDE_URL = 'https://github.com/ortho-code/claude-ui/blob/main/docs/guide/
 const SYNTAX: readonly [string, string][] = [
   ['fix login', 'each word, anywhere'],
   ['"fix login"', 'the words together; also for a word starting with -, or with : ( )'],
-  ['is:pinned has:pr', 'both'],
+  ['is:pinned is:running', 'both'],
   ['is:pinned OR is:running', 'either'],
   ['-is:pinned', 'not'],
-  ['pr.state:merged,closed', 'any of these values'],
+  ['status:busy,waiting', 'any of these values'],
 ];
 
 /** Days a moment field's buttons offer: the forms a day is written in. */
@@ -74,7 +74,7 @@ function values(field: Field, add: (term: string) => void): Node[] {
   const buttons = listed.map((value) => valueButton(`${field.name}:${value}`, value, add));
   if (field.kind === 'text') return buttons.length > 0 ? [...buttons, muted('or text, as part of it')] : [muted('text, as part of it')];
   if (field.kind === 'moment') return [...buttons, muted('or a date, 2026-11-01')];
-  return field.accepts ? [...buttons, muted('or a number, owner/repo#12')] : buttons;
+  return field.accepts ? [...buttons, muted('or a name')] : buttons;
 }
 
 function fieldRow(field: Field, add: (term: string) => void): HTMLTableRowElement {

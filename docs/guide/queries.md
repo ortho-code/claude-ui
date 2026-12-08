@@ -10,12 +10,12 @@ The funnel at the field's end opens the filters beside the session list, and "Ev
 |---|---|
 | `fix login` | sessions with both words, each anywhere in the session's texts |
 | `"fix login"` | sessions with the words together, in one text |
-| `is:pinned has:pr` | sessions that are pinned and link a PR: terms side by side must all hold |
-| `is:pinned AND has:pr` | the same: `AND` is a space |
+| `is:pinned is:running` | sessions that are pinned and whose claude runs: terms side by side must all hold |
+| `is:pinned AND is:running` | the same: `AND` is a space |
 | `is:pinned OR is:running` | sessions that are pinned, or whose claude runs: either side may hold |
 | `-is:pinned` | every session that is not pinned |
 | `-is:pinned is:running OR is:set-aside` | sessions running and not pinned, or set aside: terms side by side bind tighter than `OR` |
-| `pr.state:merged,closed` | sessions that link a PR merged or closed: a comma gives any of a field's values |
+| `status:busy,waiting` | sessions whose claude is busy or waits for you: a comma gives any of a field's values |
 | `group:"code reviews"` | a value with spaces, in quotes |
 
 `AND` and `OR` count only in capitals; a lower-case `or` is a word.

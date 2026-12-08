@@ -81,6 +81,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A PR that changes while asking GitHub is off, or while GitHub cannot be asked, marks its sessions once GitHub answers again, where switching asking off used to forget what was seen.
 - A panel row's `session` can name any http or https page as its `pr`, where only a GitHub pull request page was accepted; the github plugin shows a GitHub one.
 - The sessions file a panel's script is given no longer holds `prs`, and a reason names its `link` in place of `pr` (UPGRADING.md).
+- The query help's examples use only fields the app always has, and a field of a kind of link says it also takes a link's name, where it gave a PR's form for every kind.
 
 ### Fixed
 
