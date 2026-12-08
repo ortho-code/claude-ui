@@ -147,7 +147,7 @@ A row keeps a session's title and dot current between runs through a live value 
 | `muted` | Whether its set-aside mark holds back its reasons (below); its rank then gives way to claude's status, unless that is `closed` or there is none, as its dot does. |
 | `needsYou` | Why it is marked as needing you, a reason each, strongest first, as the app ranks them, and empty when it is not (below). |
 | `setAside` | Its set-aside mark, `{ "due", "at" }`: when it comes back as needing you, `null` for whenever, and when it was set, both as epoch milliseconds; `null` when it is not set aside. |
-| `links` | Its links of the plugins' kinds ([Plugins of your own](plugins.md)), such as the artifacts it published, kind by kind, in the order the plugins tell of them, each `{ "kind", "key", "label", "opens", "role", "settled", "facts" }`: `opens` is `{ "url" }` or `{ "file", "line" }`, `line` `null` for none; `role` is the session's role on it and `settled` whether it is settled, each `null` where not known; `facts` holds what its plugin last told of it, by field, each value as told, such as `{ "state": ["open", "approved"] }`, and is `{}` while the plugin cannot tell. |
+| `links` | Its links of the plugins' kinds ([Plugins of your own](plugins.md)), such as the tickets it names, kind by kind, in the order the plugins tell of them, each `{ "kind", "key", "label", "opens", "role", "settled", "facts" }`: `opens` is `{ "url" }` or `{ "file", "line" }`, `line` `null` for none; `role` is the session's role on it and `settled` whether it is settled, each `null` where not known; `facts` holds what its plugin last told of it, by field, each value as told, such as `{ "state": ["open", "approved"] }`, and is `{}` while the plugin cannot tell. |
 
 A reason in `needsYou` has a `type`, the `category` that type belongs to, and `at`, when it was marked, in epoch milliseconds; `category` is `null` for a type the app has no category for; a reason marked for a link names it in `link`, `{ "kind", "key" }`, as `links` gives it.
 The categories are `your-turn`, `back-to-work`, `ready-to-merge`, `look-again`, `reminders` and `finish-up`, in that order unless `strength` names a category or `needsYou` in the settings changes a category's `order`; `rank` and the order of `needsYou` follow the order as it then stands.
@@ -156,26 +156,14 @@ The categories are `your-turn`, `back-to-work`, `ready-to-merge`, `look-again`, 
 |---|---|---|
 | `app.was-running` | `reminders` | It was running when the app last closed; `how` says how the app closed: `quit`, `ended` without quitting, or `unknown` when the app cannot say. |
 | `app.reminder` | `reminders` | The moment it was set aside until has come, and it needed you for nothing else then; `at` is that moment. |
-| `pr.checks-failed` | `back-to-work` | A PR it links has failing checks; this and the other `pr.` types are the pull-requests plugin's, which the app ships. |
-| `pr.conflict` | `back-to-work` | A PR it links conflicts with its base. |
-| `pr.changes-requested` | `back-to-work` | A review asked for changes on a PR it links. |
-| `pr.approved` | `ready-to-merge` | A PR it links was approved. |
-| `pr.reopened` | `look-again` | A closed PR it links was opened again. |
-| `pr.new-commits` | `look-again` | A PR it links that you reviewed moved on from the commit your review was on, by new commits or a rebase. |
-| `pr.review-requested` | `look-again` | Your review was asked on a PR it links. |
-| `pr.merged` | `finish-up` | A PR it links was merged. |
-| `pr.closed` | `finish-up` | A PR it links was closed without merging. |
+| a plugin's type, such as `ticket.blocked` | its own | A link of the plugin's kind came into the state the type asks for; the plugins the app ships add types of their own ([Plugins the app ships](guide/shipped-plugins.md)). |
 
-A PR's type names its PR in `link`, its key `github.com/owner/name#number` for a PR on GitHub.
-A PR's type marks a session only for your roles on the PR its file lists ([What needs you](guide/status.md#what-needs-you)): as shipped, failing checks, a conflict, changes requested and approved for your own PRs, new commits since your review and your review asked for a PR you review, and the rest for every role.
-Several changes found in one look at a PR are a reason each, with the same `at`, such as `pr.checks-failed` and `pr.approved` together; the app names them on one line, "PR #7 · Its title — checks failed, approved", strongest first as the kind's standing rules name them.
+A plugin's type names its link in `link`, by its key as the plugin gives it, and marks a session only for your roles on the link that its file lists ([What needs you](guide/status.md#what-needs-you)).
+Several changes found in one look at a link are a reason each, with the same `at`, such as `ticket.failing` and `ticket.review` together; the app names them on one line, "ticket T-7 · Its title — has failing checks, is ready for review", strongest first as the kind's standing rules name them.
 Claude asking you something or being ready are types too, `claude.asks` and `claude.ready` in `your-turn`, but they are never in `needsYou`: `status` and `read` say them.
 
 `needsYou` lists every reason, also those its set-aside mark holds back, which `muted` says: the mark holds them all back while every one came before it was set, or at that moment, so one newer reason shows them all, and with `setAsideNews` at `"wait"` it holds them all back whatever their time, until its day, or for a mark set aside whenever until it is taken off.
 A set-aside mark whose moment has passed shows here until the app has turned it into a reminder: at that moment while the machine is awake, and within the hour of waking when it slept through it.
-
-What the github plugin tells of a PR is in its link's `facts` in `links`: `state` holds each of `pr.state:`'s values that holds, such as `open`, `approved` and `conflict`, and `forge` is `github`; `role` is your role on it, `own`, `reviewing` or `other`, and `settled` whether it is merged or closed.
-With asking switched off in the github plugin's options, a PR's `facts` is `{}`.
 
 ## What the script prints
 
@@ -270,15 +258,15 @@ A live value is filled in by the app from a session it has, and kept current bet
   "sections": [
     { "items": [
       { "key": "b03e5cdc", "session": "b03e5cdc-8f1e-4a2b-9c3d-5e6f7a8b9c0d",
-        "text": ["Review: ", { "session": "b03e5cdc-8f1e-4a2b-9c3d-5e6f7a8b9c0d", "field": "title", "else": "PR #36515" }],
-        "detail": [[{ "text": "PR #36515 merged", "tone": "positive" }]],
+        "text": ["Review: ", { "session": "b03e5cdc-8f1e-4a2b-9c3d-5e6f7a8b9c0d", "field": "title", "else": "ticket T-36515" }],
+        "detail": [[{ "text": "T-36515 done", "tone": "positive" }]],
         "press": { "open-session": "b03e5cdc-8f1e-4a2b-9c3d-5e6f7a8b9c0d" } }
     ] }
   ] }
 ```
 
 A list of pieces is never empty, and a required one is never only spaces.
-A string is only ever its own words: nothing inside one is read as a live value, so text the script passes on, such as a PR's title, shows as it is.
+A string is only ever its own words: nothing inside one is read as a live value, so text the script passes on, such as an issue's title, shows as it is.
 
 ### A live value
 

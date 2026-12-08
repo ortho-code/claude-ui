@@ -1,7 +1,7 @@
 # Plugins of your own
 
 A folder under `plugins/<vendor>/` in the config folder is a plugin, named by its vendor's folder and its own, such as `acme/todo`.
-What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws a session's PRs and artifacts; and types of reasons a session needs you for, by its links of those kinds.
+What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; and types of reasons a session needs you for, by its links of those kinds.
 A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
 A plugin is shared by copying its folder, and a plugin you were sent runs as you, the way a panel type's script does, so read it before you drop it in.
 
@@ -19,7 +19,7 @@ plugins/acme/todo/
 
 The two folders' names are the plugin's name, `<vendor>/<name>`: the vendor is whoever makes it, a person or an organisation, so two plugins of the same name from two makers never meet, and each name is lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
 A folder starting with a dot is skipped, and a link to a folder elsewhere is read as the folder, so `plugins/` or a vendor's folder can be a checkout of its own.
-The plugins the app ships are of the vendor `claude-ui`, such as `claude-ui/artifacts`, and a `plugins/claude-ui/` folder of yours is not read; nor is a plugin folder straight in `plugins/`, one holding a `plugin.json` without a vendor's folder around it; Settings › Plugins and the log say so for each.
+The plugins the app ships are of the vendor `claude-ui` ([Plugins the app ships](guide/shipped-plugins.md)), and a `plugins/claude-ui/` folder of yours is not read; nor is a plugin folder straight in `plugins/`, one holding a `plugin.json` without a vendor's folder around it; Settings › Plugins and the log say so for each.
 
 ## The manifest
 
@@ -292,7 +292,7 @@ Each plugin tells of its own links: what is known of a key (`known`) is kept fro
 
 ## Needs-you types
 
-A plugin's `needs-you/` folder holds types of reasons a session needs you for, one JSONC file each, which mark a session when one of its links of the plugin's kinds starts to match the type's query, as the pull-requests plugin's types for a PR do.
+A plugin's `needs-you/` folder holds types of reasons a session needs you for, one JSONC file each, which mark a session when one of its links of the plugin's kinds starts to match the type's query.
 
 ```jsonc
 // plugins/acme/tickets/needs-you/ticket.blocked.jsonc
@@ -337,7 +337,7 @@ The type goes with its plugin; a session's reason of it is kept meanwhile, named
 `plugins` in `settings.json` switches a plugin off by its name, the app's own included:
 
 ```json
-{ "plugins": { "claude-ui/artifacts": { "enabled": false } } }
+{ "plugins": { "acme/tickets": { "enabled": false } } }
 ```
 
 Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
@@ -380,7 +380,7 @@ A plugin the app ships keeps its tests in its own folder's `test/`, and tests it
 ```ts
 const plugin = await readPlugin(path.resolve(__dirname, '..'));
 expect(plugin.problems).toEqual([]);
-expect(drawnAs(plugin, 'pr', { facts: { state: ['open', 'conflict'] } }, 'own').tone).toBe('danger');
+expect(drawnAs(plugin, 'ticket', { facts: { state: ['blocked'] } }, 'owner').tone).toBe('danger');
 ```
 
 The kit is not published yet, so only the plugins the app ships can use it; such a plugin's `tsconfig.json` extends the kit's base, `packages/plugin-kit/tsconfig.plugin.json`, which resolves the kit's package name.
@@ -395,13 +395,15 @@ A plugin checks what the window makes of its runs in its folder's `test/window/`
 | `test` | Playwright's `test`, with `app` and `page`: `app.boot({ plugins, runs, sessions })` loads the window with `plugins` in force, as `readPlugin` read them, their needs-you types among the app's and their options in Settings, and what each one's run in `runs`, by its name, printed; `app.run(plugin, result)` tells it of a plugin's next run, as main does. |
 | `session` | A session to list, with whatever the check sets of it. |
 | `row`, `rows`, `rowMark`, `tab`, `tabs`, `menuItem` | The session list's rows, a kind's mark on a row, the tabs and a menu's item, by what a person reads on them: the window's markup a plugin's checks name, kept in one place. |
+| `lookOf`, `token` | What a control shows, its fill, outline and mark's colour as computed, and what a colour token, such as `--failed`, resolves to, to hold a look to the token it names. |
+| `HOME` | The home folder the stand-in for main gives, for a session's files. |
 | `expect` | Playwright's `expect`. |
 
 ```ts
-test('your conflicted PR draws its mark red', async ({ app, page }) => {
-  const run = runPlugin(github, DIR, { sessions: { [fixing.id]: [linked(7)] }, requires: [pullRequests], env: gh.env });
-  await app.boot({ plugins: [pullRequests, github], runs: { [github.name]: run }, sessions: [fixing] });
-  await expect(rowMark(page, fixing.title, 'pr')).toHaveClass(/\btone-danger\b/);
+test('a ticket of yours that is blocked draws its mark red', async ({ app, page }) => {
+  const run = runPlugin(tickets, DIR, { sessions: { [fixing.id]: [named('T-7')] }, env: tracker.env });
+  await app.boot({ plugins: [tickets], runs: { [tickets.name]: run }, sessions: [fixing] });
+  await expect(rowMark(page, fixing.title, 'ticket')).toHaveClass(/\btone-danger\b/);
 });
 ```
 
