@@ -2,9 +2,8 @@ import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { configFolders } from '../config/config';
-import { readJsonc, readJsoncFolder } from '../config/jsonc';
+import { readJsonc, readJsoncFiles } from '../config/jsonc';
 import type { NeedsYouFile } from '../../shared/status/needs-you';
-import { PLUGIN_NEEDS_YOU_DIR } from './needs-you';
 import { log } from '../logs/log';
 import type { PluginLeftOut } from '../../shared/plugins/settings';
 import { linkKinds } from '../../shared/links/registry';
@@ -93,19 +92,13 @@ async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>)
       return `plugins/${name}/plugin.json: links.run ${run} could not be read: ${(error as Error).message}`;
     }
   }
-  return { name, dir, manifest: { ...manifest, links: manifest.links }, revision: revisionOf(text, script), added: [], needsYou: await readTypeFiles(name, dir), options: {} };
+  return { name, dir, manifest: { ...manifest, links: manifest.links }, revision: revisionOf(text, script), added: [], needsYou: await readTypeFiles(name, dir, manifest.needsYou), options: {} };
 }
 
-/** The files of a plugin's `needs-you/` folder; none without the folder, and a file that does not parse left out and logged. */
-async function readTypeFiles(name: string, dir: string): Promise<NeedsYouFile[]> {
-  let read: Awaited<ReturnType<typeof readJsoncFolder>>;
-  try {
-    read = await readJsoncFolder(path.join(dir, PLUGIN_NEEDS_YOU_DIR));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') log('warn', 'plugin', `plugins/${name}/${PLUGIN_NEEDS_YOU_DIR} could not be read: ${(error as Error).message}`);
-    return [];
-  }
-  for (const unread of read.unread) log('warn', 'plugin', `plugins/${name}/${PLUGIN_NEEDS_YOU_DIR}/${unread}`);
+/** The needs-you type files a plugin's manifest lists, each by its path as listed; one not there, or that does not parse, left out and logged. */
+async function readTypeFiles(name: string, dir: string, listed: readonly string[]): Promise<NeedsYouFile[]> {
+  const read = await readJsoncFiles(dir, listed);
+  for (const unread of read.unread) log('warn', 'plugin', `plugins/${name}/${unread}`);
   return read.files;
 }
 

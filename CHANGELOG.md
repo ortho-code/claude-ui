@@ -29,7 +29,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   [Plugins of your own](docs/plugins.md) is the contract a plugin is written against.
 - `plugins` in `settings.json` switches a plugin off by its name, the plugins the app ships included, and Settings has a Plugins section that says so.
 - A panel's icon can be `artifact`.
-- A plugin can add needs-you types for its own kinds of link, in a `needs-you/` folder of its own, which `needsYou` changes by their id like the app's.
+- A plugin can add needs-you types for its own kinds of link, files its `plugin.json` lists in `needsYou`, which `needsYou` in `settings.json` changes by their id like the app's.
 - A plugin can declare options of its own, as a panel type does, which `plugins` in `settings.json` gives under its name and its script gets as variables.
   A panel type's and a plugin's options can also be `on-off` or a `number`, and can have a default, and a list option's field can be a `number` too.
   Settings › Plugins lists each plugin in force that has an on-off option, with a switch for each.

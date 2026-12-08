@@ -1,6 +1,17 @@
 {
   "version": 1,
   "title": "Pull requests",
+  "needsYou": [
+    "needs-you/pr.approved.jsonc",
+    "needs-you/pr.changes-requested.jsonc",
+    "needs-you/pr.checks-failed.jsonc",
+    "needs-you/pr.closed.jsonc",
+    "needs-you/pr.conflict.jsonc",
+    "needs-you/pr.merged.jsonc",
+    "needs-you/pr.new-commits.jsonc",
+    "needs-you/pr.reopened.jsonc",
+    "needs-you/pr.review-requested.jsonc"
+  ],
   "links": {
     "kinds": [
       {

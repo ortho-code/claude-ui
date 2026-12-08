@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { readJsonc, readJsoncFolder } from '../../../../src/main/config/jsonc';
+import { readJsonc, readJsoncFiles, readJsoncFolder } from '../../../../src/main/config/jsonc';
 import type { KindManifest, PluginManifest } from '@claude-ui/plugin-kit';
 import type { LinkKind } from '../../../../src/shared/links/link';
 import { linkKinds, registerKinds } from '../../../../src/shared/links/registry';
@@ -48,7 +48,7 @@ function kept(read: PluginRead, registry: NeedsYouRegistry): PluginRead {
 }
 
 /**
- * The plugin in `dir`, read as the app reads it: its `plugin.json` checked against the row's own marks, which no kind may take, and the types of its `needs-you/` folder checked against its own kinds, their roles and the app's categories.
+ * The plugin in `dir`, read as the app reads it: its `plugin.json` checked against the row's own marks, which no kind may take, and the needs-you type files it lists checked against its own kinds, their roles and the app's categories.
  * The kinds of other plugins are not known here, so a kind another plugin also declares is not refused.
  */
 export async function readPlugin(dir: string): Promise<PluginRead> {
@@ -59,8 +59,8 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const checked = checkPluginManifest(name, dir, read.json, new Set(CORE_ROW_MARKS));
   const kinds = checked.manifest?.links?.kinds ?? [];
   const ownKinds = new Set(kinds.map((kind) => kind.id));
-  const folder = await readJsoncFolder(path.join(dir, 'needs-you')).catch(() => ({ files: [], unread: [] }));
-  const { types, problems } = pluginTypes(folder.files, {
+  const listed = await readJsoncFiles(dir, checked.manifest?.needsYou ?? []);
+  const { types, problems } = pluginTypes(listed.files, {
     kinds: [...ownKinds],
     rolesOf: (of) => {
       const roles = kinds.find((kind) => kind.id === of)?.roles ?? [];
@@ -73,7 +73,7 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const others = app.types.filter((type) => type.of === null || !ownKinds.has(type.of));
   const queried = queriesChecked(types, { ...app, types: others }, kinds);
   const registry: NeedsYouRegistry = { ...app, types: [...others, ...queried.types] };
-  return kept({ name, manifest: checked.manifest, types: queried.types, problems: [...checked.problems, ...folder.unread, ...problems, ...queried.problems], notes: checked.notes }, registry);
+  return kept({ name, manifest: checked.manifest, types: queried.types, problems: [...checked.problems, ...listed.unread.map((unread) => `plugins/${name}/${unread}`), ...problems, ...queried.problems], notes: checked.notes }, registry);
 }
 
 /**

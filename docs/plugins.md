@@ -12,10 +12,12 @@ A test holds its tables of `plugin.json`, the record filters, the control file a
 
 ```
 plugins/acme/todo/
-  plugin.json    what the plugin adds
+  plugin.json    what the plugin adds, naming every other file the app reads of it
   links.mjs      the script that prints its links
   needs-you/     types of reasons a session needs you for, if any
 ```
+
+`plugin.json` leads: the app reads what it names, by its path inside the folder, and nothing else, so the folder is laid out as its maker likes; `needs-you/` above is a habit, not a rule.
 
 The two folders' names are the plugin's name, `<vendor>/<name>`: the vendor is whoever makes it, a person or an organisation, so two plugins of the same name from two makers never meet, and each name is lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
 A folder starting with a dot is skipped, and a link to a folder elsewhere is read as the folder, so `plugins/` or a vendor's folder can be a checkout of its own.
@@ -35,6 +37,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `title` | Required: what the plugin is called, never empty. |
 | `requires` | The plugins it needs, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none. |
 | `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin without it adds nothing yet. |
+| `needsYou` | Its types of reasons a session needs you for, each the path of a file inside the plugin's folder that does not climb out of it with `..` ([Needs-you types](#needs-you-types)); without it, none. |
 | `options` | Settings of its own, which `plugins` in `settings.json` gives and its script gets as variables ([Options](#options)); without it, none. |
 
 ### `links`
@@ -292,7 +295,12 @@ Each plugin tells of its own links: what is known of a key (`known`) is kept fro
 
 ## Needs-you types
 
-A plugin's `needs-you/` folder holds types of reasons a session needs you for, one JSONC file each, which mark a session when one of its links of the plugin's kinds starts to match the type's query.
+A plugin's types of reasons a session needs you for are JSONC files, one each, that its `needsYou` lists by path, which mark a session when one of its links of the plugin's kinds starts to match the type's query.
+A file it does not list is not read, and a listed file that is not there or does not parse is left out, which the log says.
+
+```json
+{ "version": 1, "title": "Tickets", "needsYou": ["needs-you/ticket.blocked.jsonc"], "links": { "kinds": [] } }
+```
 
 ```jsonc
 // plugins/acme/tickets/needs-you/ticket.blocked.jsonc
@@ -373,7 +381,7 @@ A plugin the app ships keeps its tests in its own folder's `test/`, and tests it
 
 | Function | What it does |
 |---|---|
-| `readPlugin(dir)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, and the types of its `needs-you/` folder checked against its kinds and the app's categories; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
+| `readPlugin(dir)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, and the needs-you types its `needsYou` lists checked against its kinds and the app's categories; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
 | `drawnAs(plugin, kind, known, role)` | How the window colours a link of `kind` that the plugin knows as `known`, for a session whose role on it is `role`: its tone, its words, and whom it waits on. |
 | `runPlugin(plugin, dir, { sessions, held, options, requires, data, env })` | Runs its script once as the app does, handed `sessions` and `held` as a full run, with its `options`: what the app keeps of the run, its links, what it knows of them, its `problem` and when it runs next, checked against its kinds and those of the plugins in `requires` it adds to; or why the app refuses the whole output. `data` is its data folder, kept between runs where a test gives one, and `env` adds variables, such as a stand-in for a program it runs. |
 

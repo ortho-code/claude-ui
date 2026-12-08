@@ -119,6 +119,20 @@ describe('loadPlugins', () => {
     expect(await names(folder('app-jsonc'), yours)).toEqual(['acme/notes']);
   });
 
+  it('reads the needs-you type files the manifest lists, wherever in the folder, and no other, logging one listed that is not there', async () => {
+    const yours = folder('yours-types');
+    const dir = plugin(yours, 'acme/notes', ['notes']);
+    const manifest = JSON.parse(readFileSync(path.join(dir, 'plugin.json'), 'utf8')) as Record<string, unknown>;
+    writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ ...manifest, needsYou: ['types/notes.stale.jsonc', 'types/notes.gone.jsonc'] }));
+    mkdirSync(path.join(dir, 'types'), { recursive: true });
+    mkdirSync(path.join(dir, 'needs-you'), { recursive: true });
+    writeFileSync(path.join(dir, 'types', 'notes.stale.jsonc'), '{ "id": "notes.stale" }');
+    writeFileSync(path.join(dir, 'needs-you', 'notes.unlisted.jsonc'), '{ "id": "notes.unlisted" }');
+    const { loaded } = await loadPlugins(folder('app-types'), yours, new Set());
+    expect(loaded.map((each) => each.needsYou)).toEqual([[{ name: 'types/notes.stale.jsonc', json: { id: 'notes.stale' } }]]);
+    expect(logged).toEqual(['warn plugin plugins/acme/notes/types/notes.gone.jsonc: it is not there']);
+  });
+
   it('reads none from folders that are not there', async () => {
     expect(await names(path.join(base, 'not-there'), path.join(base, 'nor-there'))).toEqual([]);
   });

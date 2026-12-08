@@ -30,7 +30,7 @@ export interface LoadedPlugin {
   revision: string;
   /** The kinds its `adds` names, as the plugins it requires declare them; empty until it is put in force (requires.ts). */
   added: KindManifest[];
-  /** The files of its `needs-you/` folder, as read, checked once the app's own types are known (needs-you.ts); none without the folder. */
+  /** The needs-you type files its manifest lists, as read, checked once the app's own types are known (needs-you.ts); none where it lists none. */
   needsYou: NeedsYouFile[];
   /** Its options as the settings give them and its manifest declares them, as the strings its script is handed (`CLAUDE_UI_OPTION_<NAME>`); empty until it is put in force (options.ts). */
   options: Record<string, string>;

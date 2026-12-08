@@ -24,8 +24,8 @@ beforeAll(() => registerAppKinds([ticket]));
 afterAll(registerMainKinds);
 
 /** A plugin of the kind `ticket` whose `needs-you/` folder holds `files`. */
-const plugin = (files: NeedsYouFile[]): LoadedPlugin => ({ name: 'tickets', dir: '/plugins/tickets', revision: 'r', added: [], needsYou: files, options: {}, manifest: { name: 'tickets', title: 'Tickets', requires: [], links: { kinds: [ticket], adds: [], records: [], run: 'links.mjs', interval: null, focus: null }, options: [] } });
-const file = (id: string, more: object = {}): NeedsYouFile => ({ name: `${id}.jsonc`, json: { kind: 'type', id, label: id, category: 'back-to-work', of: 'ticket', when: 'ticket.state:blocked', ...more } });
+const plugin = (files: NeedsYouFile[]): LoadedPlugin => ({ name: 'tickets', dir: '/plugins/tickets', revision: 'r', added: [], needsYou: files, options: {}, manifest: { name: 'tickets', title: 'Tickets', requires: [], needsYou: [], links: { kinds: [ticket], adds: [], records: [], run: 'links.mjs', interval: null, focus: null }, options: [] } });
+const file = (id: string, more: object = {}): NeedsYouFile => ({ name: `needs-you/${id}.jsonc`, json: { kind: 'type', id, label: id, category: 'back-to-work', of: 'ticket', when: 'ticket.state:blocked', ...more } });
 
 describe('withPluginTypes', () => {
   it("adds a plugin's types to the app's, in the order of their ids, the app's categories as they were", () => {

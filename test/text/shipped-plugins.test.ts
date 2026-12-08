@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { linesBreaking, root, tracked } from './tracked';
 
@@ -23,9 +23,9 @@ function shippedPatterns(): RegExp[] {
   return readdirSync(bundled).flatMap((vendor) =>
     readdirSync(join(bundled, vendor)).flatMap((name) => {
       const dir = join(bundled, vendor, name);
-      const manifest = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8')) as { links?: { kinds?: { id: string }[] } };
+      const manifest = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8')) as { links?: { kinds?: { id: string }[] }; needsYou?: string[] };
       const kinds = (manifest.links?.kinds ?? []).map((kind) => kind.id);
-      const types = (existsSync(join(dir, 'needs-you')) ? readdirSync(join(dir, 'needs-you'), { withFileTypes: true }) : []).flatMap((entry) => (entry.isFile() && entry.name.endsWith('.jsonc') ? [entry.name.slice(0, -'.jsonc'.length)] : []));
+      const types = (manifest.needsYou ?? []).map((file) => basename(file, '.jsonc'));
       const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       return [
         new RegExp(`\\b${escape(`${vendor}/${name}`)}\\b`),

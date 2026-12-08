@@ -5,9 +5,6 @@ import { pluginTypes, type NeedsYouRegistry, type NeedsYouType } from '../../sha
 import { withQueriesChecked } from '../../shared/status/type-queries';
 import type { LoadedPlugin } from './runs';
 
-/** The folder in a plugin's own that holds its needs-you types, named as the app's own folder of them is (`bundled/needs-you/`). */
-export const PLUGIN_NEEDS_YOU_DIR = 'needs-you';
-
 /** What the last lines about plugins' types said, so only a change is logged. */
 let lastSaid = '';
 
@@ -29,7 +26,7 @@ export function withPluginTypes(app: NeedsYouRegistry, plugins: readonly LoadedP
     const { types, problems } = pluginTypes(plugin.needsYou, { kinds: kinds.map((kind) => kind.id), rolesOf, categories, taken });
     for (const type of types) taken.add(type.id);
     added.push(...types);
-    said.push(...problems.map((problem) => `plugins/${plugin.name}/${PLUGIN_NEEDS_YOU_DIR}/${problem}`));
+    said.push(...problems.map((problem) => `plugins/${plugin.name}/${problem}`));
   }
   // Their queries read by the kinds and fields there are now, as the app's own are when read (`needsYouFromFiles`).
   const checked = withQueriesChecked({ categories: [], types: added }, coreFields({ ...app, types: [...app.types, ...added] }), linkKinds().map((kind) => kind.id));

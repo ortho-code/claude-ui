@@ -30,6 +30,7 @@ describe('checkPluginManifest', () => {
           interval: null,
           focus: null,
         },
+        needsYou: [],
         options: [],
       },
       problems: [],
@@ -37,8 +38,18 @@ describe('checkPluginManifest', () => {
     });
   });
 
+  it('reads the needs-you type files it lists as paths inside its folder, and names one climbing out of it, one given twice, or one that is no path', () => {
+    expect(check(sound({}, { needsYou: ['needs-you/page.gone.jsonc', 'types/page.moved.jsonc'] })).manifest?.needsYou).toEqual(['needs-you/page.gone.jsonc', 'types/page.moved.jsonc']);
+    expect(problems(sound({}, { needsYou: ['../other/page.gone.jsonc', '/etc/page.jsonc'] }))).toEqual([
+      `${AT}needsYou[0] ../other/page.gone.jsonc is not inside the plugin's folder; give a path relative to it.`,
+      `${AT}needsYou[1] /etc/page.jsonc is not inside the plugin's folder; give a path relative to it.`,
+    ]);
+    expect(problems(sound({}, { needsYou: ['a.jsonc', 'a.jsonc'] }))).toEqual([`${AT}needsYou names a.jsonc twice.`]);
+    expect(problems(sound({}, { needsYou: 'a.jsonc' }))).toEqual([`${AT}needsYou is not an array.`]);
+  });
+
   it('reads a plugin that adds no links as one with nothing to run', () => {
-    expect(check({ version: 1, title: 'Later' }).manifest).toEqual({ name: 'acme/pages', title: 'Later', requires: [], links: null, options: [] });
+    expect(check({ version: 1, title: 'Later' }).manifest).toEqual({ name: 'acme/pages', title: 'Later', requires: [], links: null, needsYou: [], options: [] });
   });
 
   it('refuses a folder whose name could not be a plugin’s', () => {

@@ -14,7 +14,7 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'options'] as const;
+export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'options'] as const;
 export const LINKS_FIELDS = ['kinds', 'adds', 'records', 'run', 'interval', 'focus'] as const;
 export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields', 'standing', 'waitsOn', 'page'] as const;
 export const PAGE_FIELDS = ['scripts', 'styles', 'fonts'] as const;
@@ -46,6 +46,8 @@ export interface PluginManifest {
   /** The plugins it needs, by name: it is in force only while each of them is, and may add links to their kinds. */
   requires: string[];
   links: LinksPart | null;
+  /** Its needs-you type files, each a path inside its folder; none where left out. */
+  needsYou: string[];
   /** Its own settings, set in `plugins` in the settings by its name and handed to its script as `CLAUDE_UI_OPTION_<NAME>`, declared as a panel type's options are; none where left out. */
   options: OptionDecl[];
 }

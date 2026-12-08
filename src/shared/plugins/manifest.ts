@@ -297,15 +297,19 @@ function checkPluginName(value: unknown, at: string, said: Said): string | null 
   return name !== null && isPluginName(name) ? name : null;
 }
 
-function checkRun(raw: unknown, said: Said): string | null {
-  if (raw === undefined) return null;
-  const run = requiredText(raw, 'links.run', said);
-  // Inside the folder, so a plugin is whole when its folder is copied and nobody's script is reached through somebody else's plugin.
-  if (run !== null && (isFixedPath(run) || escapes(run))) {
-    said.problems.push(`links.run ${run} is not inside the plugin's folder; give a path relative to it.`);
+/** A path of a file or folder of the plugin's own, named at `at`. */
+function checkInside(raw: unknown, at: string, said: Said): string | null {
+  const given = requiredText(raw, at, said);
+  // Inside the folder, so a plugin is whole when its folder is copied and nobody's file is reached through somebody else's plugin.
+  if (given !== null && (isFixedPath(given) || escapes(given))) {
+    said.problems.push(`${at} ${given} is not inside the plugin's folder; give a path relative to it.`);
     return null;
   }
-  return run;
+  return given;
+}
+
+function checkRun(raw: unknown, said: Said): string | null {
+  return raw === undefined ? null : checkInside(raw, 'links.run', said);
 }
 
 /** A duration of `links.<name>`, `interval` or `focus`, in ms, within the bounds every plugin run has (`PLUGIN_INTERVAL`); null where left out or not one. */
@@ -376,10 +380,11 @@ export function checkPluginManifest(name: string, dir: string, json: unknown, ta
   const requires = checkNames(field('requires'), 'requires', said, (entry, place) => checkPluginName(entry, place, said));
   if (requires.includes(name)) said.problems.push(`requires names ${name}, the plugin itself.`);
   const links = checkLinks(field('links'), taken, requires, said);
+  const needsYou = checkNames(field('needsYou'), 'needsYou', said, (entry, place) => checkInside(entry, place, said));
   const options = checkDeclarations(field('options'), PLUGIN_OPTIONS);
   said.problems.push(...options.problems);
   said.notes.push(...options.notes);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
   const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, requires, links, options: options.declared } : null, problems: named(said.problems), notes: named(said.notes) };
+  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, options: options.declared } : null, problems: named(said.problems), notes: named(said.notes) };
 }

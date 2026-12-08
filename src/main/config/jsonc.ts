@@ -116,13 +116,19 @@ export async function readJsoncFileWithDuplicates(file: string): Promise<JsoncFi
  * A folder that cannot be listed throws, for the caller to say what it was reading.
  */
 export async function readJsoncFolder(dir: string): Promise<{ files: { name: string; json: unknown }[]; unread: string[] }> {
-  const names = (await fs.readdir(dir)).filter((name) => name.endsWith('.jsonc')).sort();
+  return readJsoncFiles(dir, (await fs.readdir(dir)).filter((name) => name.endsWith('.jsonc')).sort());
+}
+
+/**
+ * The files `paths` name, relative to `dir`, each read in the order given: those that parse with what they hold, by the path as given, and those that do not, or are not there, each named with why, a file gone between a folder's listing and its read among them.
+ */
+export async function readJsoncFiles(dir: string, paths: readonly string[]): Promise<{ files: { name: string; json: unknown }[]; unread: string[] }> {
   const files: { name: string; json: unknown }[] = [];
   const unread: string[] = [];
-  for (const name of names) {
+  for (const name of paths) {
     const read = await readJsoncFile(path.join(dir, name));
     if (read.status === 'read') files.push({ name, json: read.json });
-    else if (read.status === 'unparsable') unread.push(`${name}: ${read.error ?? 'could not be read'}`);
+    else unread.push(`${name}: ${read.status === 'missing' ? 'it is not there' : (read.error ?? 'could not be read')}`);
   }
   return { files, unread };
 }

@@ -166,7 +166,7 @@ export interface PluginTypesScope {
 }
 
 /**
- * A plugin's types, from the files in its `needs-you/` folder, checked as the app's are and more: types only, each of one of the plugin's own kinds, in a category there is, with an id nothing has taken; a file with a mistake is left out and named.
+ * A plugin's types, from the files its manifest lists in `needsYou`, checked as the app's are and more: types only, each of one of the plugin's own kinds, in a category there is, with an id nothing has taken; a file with a mistake is left out and named.
  * In the order of their ids, as the app's are.
  */
 export function pluginTypes(files: readonly NeedsYouFile[], scope: PluginTypesScope): { types: NeedsYouType[]; problems: string[] } {

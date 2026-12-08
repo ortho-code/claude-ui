@@ -1,6 +1,7 @@
 # A plugin adds needs-you types of its own kinds
 
 - **Date:** 2026-12-06
+- **Partly replaced** by [0333](0333-a-plugins-manifest-names-every-file-the-app-reads-of-it.md) on 2026-12-08: a plugin's needs-you types are the files its `plugin.json` lists in `needsYou`, not every file in a `needs-you/` folder.
 - **Area:** [Status cues](../architecture/status-cues.md#status-cues)
 
 ## Decision

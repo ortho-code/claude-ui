@@ -1,6 +1,16 @@
 {
   "version": 1,
   "title": "Tickets",
+  "needsYou": [
+    "needs-you/ticket.blocked.jsonc",
+    "needs-you/ticket.commented.jsonc",
+    "needs-you/ticket.done.jsonc",
+    "needs-you/ticket.dropped.jsonc",
+    "needs-you/ticket.failing.jsonc",
+    "needs-you/ticket.rejected.jsonc",
+    "needs-you/ticket.reopened.jsonc",
+    "needs-you/ticket.review.jsonc"
+  ],
   "links": {
     "kinds": [
       {
