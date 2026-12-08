@@ -8,6 +8,7 @@ import type { OptionDecl } from './plugins/contract';
  */
 
 import type { DiffPicks } from './diff/types';
+import type { PluginLeftOut } from './plugins/settings';
 
 /**
  * A node's or an entry's id: a slug, lowercase letters, digits, hyphens and underscores, not starting with a hyphen or underscore.
@@ -217,6 +218,23 @@ export interface TypeReport {
 }
 
 /**
+ * One folder a plugin's `panels` lists: a panel type the plugin carries, read as one under `panel-types/` is.
+ * Its `name` is the plugin's name and the folder's, `<vendor>/<plugin>/<type>`, which the layout file uses it by.
+ */
+export interface PluginTypeReport extends TypeReport {
+  /** The plugin's name, `<vendor>/<plugin>`. */
+  plugin: string;
+  /** Where its folder is, as what is said about it names it: `plugins/<vendor>/<plugin>/<path as listed>`. */
+  folder: string;
+}
+
+/** The panel types of the plugins in force, and the plugins that are not, each with why, so an entry naming one of their types can say so. */
+export interface PluginTypesReport {
+  types: PluginTypeReport[];
+  out: PluginLeftOut[];
+}
+
+/**
  * One read of the layout file and of the type folders beside it, before any validation of their shape.
  *
  * `missing`: there is no file, so there is no layout.
@@ -233,6 +251,8 @@ export interface LayoutReport {
   json: unknown;
   /** Every folder under `panel-types/`, by name; empty when there is none. */
   types: TypeReport[];
+  /** The plugins' panel types, read with the layout as the folders under `panel-types/` are. */
+  plugins: PluginTypesReport;
   /** The app's file beside the layout, read with it so the window never draws one without the other. */
   local: LocalLayoutRead;
 }

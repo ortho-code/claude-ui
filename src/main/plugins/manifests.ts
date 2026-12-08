@@ -8,6 +8,7 @@ import { log } from '../logs/log';
 import type { PluginLeftOut } from '../../shared/plugins/settings';
 import { linkKinds } from '../../shared/links/registry';
 import { APP_VENDOR, checkPluginManifest } from '../../shared/plugins/manifest';
+import type { LinksPart } from '../../shared/plugins/contract';
 import { CORE_ROW_MARKS } from '../../shared/views/view';
 import type { LoadedPlugin } from './runs';
 
@@ -22,6 +23,12 @@ export function takenKindIds(): Set<string> {
   return new Set([...linkKinds().map((kind) => kind.id), ...CORE_ROW_MARKS]);
 }
 
+/** The links of a plugin that adds none, only panels: no kinds, nothing added to, no script. */
+const NO_LINKS: LinksPart = { kinds: [], adds: [], records: [], run: null, interval: null, focus: null };
+
+/** Whether a plugin adds links, so its kinds are registered and its script run; one that carries only panels does not. */
+export const addsLinks = (plugin: LoadedPlugin): boolean => plugin.manifest.links.kinds.length > 0 || plugin.manifest.links.adds.length > 0;
+
 /** Whether `dir` holds a manifest of its own, as a plugin's folder does. */
 const holdsManifest = (dir: string): Promise<boolean> => fs.stat(path.join(dir, 'plugin.json')).then(
   (stat) => stat.isFile(),
@@ -29,8 +36,8 @@ const holdsManifest = (dir: string): Promise<boolean> => fs.stat(path.join(dir, 
 );
 
 /**
- * The plugins that add links, the app's from `appDir` first and then the person's from `ownDir`, each in `<vendor>/<name>/`, vendors and then names in name order.
- * A plugin whose manifest is wrong, that adds no links, or that names a kind of link another has taken, is left out whole, with why; each one read takes its kinds' ids from those the next may use, so a plugin of a person's own never takes one of a plugin the app ships that reads, switched off or not.
+ * The plugins that add links or carry panels, the app's from `appDir` first and then the person's from `ownDir`, each in `<vendor>/<name>/`, vendors and then names in name order.
+ * A plugin whose manifest is wrong, that adds nothing, or that names a kind of link another has taken, is left out whole, with why; each one read takes its kinds' ids from those the next may use, so a plugin of a person's own never takes one of a plugin the app ships that reads, switched off or not.
  * The person's own plugins cannot be of the app's vendor, so none is named as one the app ships; and a plugin folder straight in `plugins/`, without a vendor's folder around it, is not read, with where it goes.
  */
 export async function loadPlugins(appDir: string, ownDir: string, taken: ReadonlySet<string>): Promise<{ loaded: LoadedPlugin[]; leftOut: PluginLeftOut[] }> {
@@ -82,8 +89,8 @@ async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>)
   for (const note of checked.notes) log('info', 'plugin', note);
   const manifest = checked.manifest;
   if (manifest === null) return checked.problems.join(' ');
-  if (manifest.links === null) return `plugins/${name}/plugin.json has no links, which is all a plugin adds today`;
-  const { run } = manifest.links;
+  const links = manifest.links ?? NO_LINKS;
+  const { run } = links;
   let script: Uint8Array = new Uint8Array();
   if (run !== null) {
     try {
@@ -92,7 +99,7 @@ async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>)
       return `plugins/${name}/plugin.json: links.run ${run} could not be read: ${(error as Error).message}`;
     }
   }
-  return { name, dir, manifest: { ...manifest, links: manifest.links }, revision: revisionOf(text, script), added: [], needsYou: await readTypeFiles(name, dir, manifest.needsYou), options: {} };
+  return { name, dir, manifest: { ...manifest, links }, revision: revisionOf(text, script), added: [], needsYou: await readTypeFiles(name, dir, manifest.needsYou), options: {} };
 }
 
 /** The needs-you type files a plugin's manifest lists, each by its path as listed; one not there, or that does not parse, left out and logged. */

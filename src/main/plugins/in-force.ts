@@ -5,7 +5,7 @@ import { tempOf } from '../files/atomic';
 import { log } from '../logs/log';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { pluginsDir, settingsFile } from '../paths';
-import { bundledPluginsDir, loadPlugins } from './manifests';
+import { addsLinks, bundledPluginsDir, loadPlugins } from './manifests';
 import { leftOutLine, switchedOff, type PluginChanges, type PluginLeftOut } from '../../shared/plugins/settings';
 import { withOptions } from './options';
 import { byRequirements } from './requires';
@@ -26,6 +26,11 @@ let lastLeftOut = '';
 let leftOutNow: readonly PluginLeftOut[] = [];
 
 export const pluginsLeftOutNow = (): readonly PluginLeftOut[] => leftOutNow;
+
+/** The plugins read that the settings switch off, by name, as last read. */
+let offNow: readonly string[] = [];
+
+export const pluginsSwitchedOffNow = (): readonly string[] => offNow;
 
 /** What tells two sets of plugins in force apart: each one's name and revision, its options among it (options.ts), in order, the kinds each adds to, which a required plugin's change can change, and its needs-you types' files. */
 const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${JSON.stringify(plugin.added)}:${JSON.stringify(plugin.needsYou)}`).join('\n');
@@ -103,6 +108,7 @@ async function apply(): Promise<boolean> {
   const off = switchedOff(settings);
   const required = byRequirements(read.loaded, off);
   const known = new Set([...read.loaded, ...read.leftOut].map((plugin) => plugin.name));
+  offNow = [...known].filter((name) => off.has(name));
   // A plugin switched off is out by choice, whatever else would keep it out.
   const toldAgain = noteLeftOut([...read.leftOut.filter((left) => !off.has(left.name)), ...required.leftOut, ...unknownNames(known, settings)]);
   const inForce = withOptions(required.inForce, settings);
@@ -111,7 +117,8 @@ async function apply(): Promise<boolean> {
   if (applied !== null) log('info', 'plugin', `plugins in force: ${inForce.map((plugin) => plugin.name).join(', ') || 'none'}`);
   applied = key;
   inForceNow = inForce;
-  start.register(inForce.flatMap((plugin) => plugin.manifest.links.kinds));
-  startPlugins(inForce);
+  const linking = inForce.filter(addsLinks);
+  start.register(linking.flatMap((plugin) => plugin.manifest.links.kinds));
+  startPlugins(linking);
   return true;
 }

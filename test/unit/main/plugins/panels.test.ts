@@ -1,0 +1,51 @@
+import { describe, expect, it, vi, afterAll } from 'vitest';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import * as path from 'node:path';
+
+const { base } = await vi.hoisted(async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  return { base: mkdtempSync(join(tmpdir(), 'claude-ui-plugin-panels-')) };
+});
+
+vi.mock('electron', () => ({ app: { getPath: () => base, setPath: () => undefined }, ipcMain: { handle: () => undefined } }));
+
+import { pluginTypeFolders, pluginTypes, SWITCHED_OFF } from '../../../../src/main/plugins/panels';
+import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
+
+afterAll(() => rmSync(base, { recursive: true, force: true }));
+
+/** A plugin in force named `name` listing `panels`, each listed folder holding a manifest whose title is the path listed; `missing` lists one with no folder. */
+function inForce(name: string, panels: string[], missing: string[] = []): LoadedPlugin {
+  const dir = path.join(base, name);
+  for (const entry of panels) {
+    mkdirSync(path.join(dir, entry), { recursive: true });
+    writeFileSync(path.join(dir, entry, 'panel.json'), JSON.stringify({ title: entry }));
+  }
+  mkdirSync(dir, { recursive: true });
+  return { name, dir, manifest: { panels: [...panels, ...missing] } } as unknown as LoadedPlugin;
+}
+
+describe('pluginTypes', () => {
+  it('names each folder a plugin in force lists by the plugin and the folder, its own for `.`, read as it is now, and the plugins not in force with why', async () => {
+    const board = inForce('acme/board', ['ui/archive', '.'], ['gone']);
+    const read = await pluginTypes({ inForce: [board], leftOut: [{ name: 'acme/broken', why: 'plugins/acme/broken/plugin.json does not parse' }], off: ['acme/todo'] });
+    expect(read.types.map(({ name, plugin, folder, status, json }) => ({ name, plugin, folder, status, json }))).toEqual([
+      { name: 'acme/board/archive', plugin: 'acme/board', folder: 'plugins/acme/board/ui/archive', status: 'read', json: { title: 'ui/archive' } },
+      { name: 'acme/board/board', plugin: 'acme/board', folder: 'plugins/acme/board', status: 'read', json: { title: '.' } },
+      { name: 'acme/board/gone', plugin: 'acme/board', folder: 'plugins/acme/board/gone', status: 'missing', json: null },
+    ]);
+    expect(read.out).toEqual([
+      { name: 'acme/broken', why: 'plugins/acme/broken/plugin.json does not parse' },
+      { name: 'acme/todo', why: SWITCHED_OFF },
+    ]);
+  });
+});
+
+describe('pluginTypeFolders', () => {
+  it('gives the folders the plugins list to watch, leaving out a plugin’s own folder, which is watched already', () => {
+    const board = inForce('acme/watch', ['ui/archive', '.']);
+    expect(pluginTypeFolders([board])).toEqual([path.join(base, 'acme/watch/ui/archive')]);
+  });
+});

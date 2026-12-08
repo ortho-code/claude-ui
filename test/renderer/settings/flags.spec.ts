@@ -174,7 +174,7 @@ test('Settings opened while main is still telling of an older change shows the s
 });
 
 test('fixing the layout file leaves up the settings file’s toast that replaced the layout’s', async ({ app, page }) => {
-  const layout = { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, error: null, json: null, types: [], local: noLocalLayout() };
+  const layout = { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, error: null, json: null, types: [], plugins: { types: [], out: [] }, local: noLocalLayout() };
   await app.boot({ layout: { ...layout, status: 'unparsable', error: 'expected a value at the end of the file' } });
   await expect(page.locator('#toast-message')).toHaveText('default.json: expected a value at the end of the file');
   await app.settingsOnDisk(broken);

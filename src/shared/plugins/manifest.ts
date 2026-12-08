@@ -308,6 +308,29 @@ function checkInside(raw: unknown, at: string, said: Said): string | null {
   return given;
 }
 
+/**
+ * What a layout names a plugin's panel type by after the plugin's name: the folder its entry in `panels` names, the plugin's own folder for `.`.
+ * The ONE place a type's name is made from its entry, for the manifest's check and for main's read alike.
+ */
+export function panelTypeName(entry: string, plugin: string): string {
+  const parts = entry.split('/').filter((part) => part !== '' && part !== '.');
+  return parts.at(-1) ?? plugin.slice(plugin.indexOf('/') + 1);
+}
+
+/** The folders of its panel types, each inside its folder, no two of one name, since a layout names a type by its folder's. */
+function checkPanels(raw: unknown, plugin: string, said: Said): string[] {
+  const panels = checkNames(raw, 'panels', said, (entry, place) => checkInside(entry, place, said));
+  const byName = new Map<string, string>();
+  for (const entry of panels) {
+    const type = panelTypeName(entry, plugin);
+    const before = byName.get(type);
+    if (before !== undefined) said.problems.push(`panels ${before} and ${entry} are both named ${type} in the layout; rename one of the folders.`);
+    else if (!ID_PATTERN.test(type)) said.problems.push(`panels ${entry} names a folder the layout cannot name a type by: ${type} is not lowercase letters, digits, dashes and underscores.`);
+    byName.set(type, entry);
+  }
+  return panels;
+}
+
 function checkRun(raw: unknown, said: Said): string | null {
   return raw === undefined ? null : checkInside(raw, 'links.run', said);
 }
@@ -381,10 +404,12 @@ export function checkPluginManifest(name: string, dir: string, json: unknown, ta
   if (requires.includes(name)) said.problems.push(`requires names ${name}, the plugin itself.`);
   const links = checkLinks(field('links'), taken, requires, said);
   const needsYou = checkNames(field('needsYou'), 'needsYou', said, (entry, place) => checkInside(entry, place, said));
+  const panels = checkPanels(field('panels'), name, said);
+  if (field('links') === undefined && panels.length === 0) said.problems.push('it adds nothing: give links, panels or both.');
   const options = checkDeclarations(field('options'), PLUGIN_OPTIONS);
   said.problems.push(...options.problems);
   said.notes.push(...options.notes);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
   const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, options: options.declared } : null, problems: named(said.problems), notes: named(said.notes) };
+  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, panels, options: options.declared } : null, problems: named(said.problems), notes: named(said.notes) };
 }

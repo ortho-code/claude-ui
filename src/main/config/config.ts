@@ -3,7 +3,7 @@ import { promises as fs, constants, mkdirSync, watch, type FSWatcher } from 'nod
 import { homedir } from 'node:os';
 import * as path from 'node:path';
 import { configRoot, layoutsDir, pluginsDir, scriptsDir, typesDir, viewsDir, defaultLayoutFile, defaultLocalLayoutFile } from '../paths';
-import type { LayoutReport, PathBase, PathCheck, PathKind, TypeReport } from '../../shared/panels';
+import type { LayoutReport, PathBase, PathCheck, PathKind, PluginTypesReport, TypeReport } from '../../shared/panels';
 import { pathProblem, resolvePathIn, type Found } from '../../shared/helpers/path-check';
 import { ownWrites } from './app-files';
 import { readJsoncFile } from './jsonc';
@@ -89,16 +89,29 @@ export async function configFolders(root: string): Promise<{ name: string; dir: 
  */
 export async function readTypes(root = typesDir): Promise<TypeReport[]> {
   const folders = await configFolders(root);
-  return Promise.all(folders.map(async ({ name, dir }) => ({ name, dir, ...(await readJsoncFile(path.join(dir, MANIFEST_FILE))) })));
+  return Promise.all(folders.map(({ name, dir }) => readType(name, dir)));
 }
 
+/** The type in `dir`, named `name`: its manifest read as it is. */
+export async function readType(name: string, dir: string): Promise<TypeReport> {
+  return { name, dir, ...(await readJsoncFile(path.join(dir, MANIFEST_FILE))) };
+}
+
+/** What the plugins give the layout's read and the watch: their panel types and those not in force, and the folders of their types to watch; given by main's start-up, which knows the plugins, and none before it does. */
+export interface PluginTypes {
+  read: () => Promise<PluginTypesReport>;
+  folders: () => readonly string[];
+}
+
+const noPluginTypes: PluginTypes = { read: () => Promise.resolve({ types: [], out: [] }), folders: () => [] };
+
 /**
- * One read of the layout file, of the type folders it may use, and of the app's file beside it.
+ * One read of the layout file, of the type folders it may use, the plugins' among them, and of the app's file beside it.
  * Exported for the tests.
  */
-export async function readLayout(file = defaultLayoutFile, types = typesDir, local = defaultLocalLayoutFile): Promise<LayoutReport> {
-  const [layout, typeReports, localRead] = await Promise.all([readJsoncFile(file), readTypes(types), readLocalLayout(local)]);
-  return { configRoot, file, ...layout, types: typeReports, local: localRead };
+export async function readLayout(file = defaultLayoutFile, types = typesDir, local = defaultLocalLayoutFile, plugins = noPluginTypes): Promise<LayoutReport> {
+  const [layout, typeReports, pluginTypes, localRead] = await Promise.all([readJsoncFile(file), readTypes(types), plugins.read(), readLocalLayout(local)]);
+  return { configRoot, file, ...layout, types: typeReports, plugins: pluginTypes, local: localRead };
 }
 
 /**
@@ -123,13 +136,13 @@ export function noteLayout(report: LayoutReport): void {
     log(report.status === 'unparsable' ? 'warn' : 'info', 'layout', line);
   }
   // Which folders there are and whether each manifest could be read; what one says wrong is the renderer's, shown where the type is used.
-  const types = report.types
+  const types = [...report.types, ...report.plugins.types]
     .map((type) => (type.status === 'read' ? type.name : `${type.name} (${type.status === 'missing' ? `no ${MANIFEST_FILE}` : `${MANIFEST_FILE} does not parse: ${type.error}`})`))
     .join(', ');
   const typesLine = types === '' && lastTypesLine === '' ? '' : `types: ${types || 'none'}`;
   if (typesLine !== lastTypesLine) {
     lastTypesLine = typesLine;
-    log(report.types.some((type) => type.status === 'unparsable') ? 'warn' : 'info', 'layout', typesLine);
+    log([...report.types, ...report.plugins.types].some((type) => type.status === 'unparsable') ? 'warn' : 'info', 'layout', typesLine);
   }
   // The app's own file beside it: said only while it does not parse, which is a person's edit the app will not write over.
   const localLine = report.local.status === 'unparsable' ? `${report.local.file}: does not parse, so this machine's sizes and folds stay as they were and are not saved: ${report.local.error}` : '';
@@ -138,11 +151,22 @@ export function noteLayout(report: LayoutReport): void {
   if (localLine !== '') log('warn', 'layout', localLine);
 }
 
+/** The plugins' part of every read of the layout, as `registerConfig` was given it. */
+let pluginTypes: PluginTypes = noPluginTypes;
+
 /** A read of the layout file that also notes what it found. */
 async function readAndNoteLayout(): Promise<LayoutReport> {
-  const report = await readLayout();
+  const report = await readLayout(defaultLayoutFile, typesDir, defaultLocalLayoutFile, pluginTypes);
   noteLayout(report);
   return report;
+}
+
+/** Read the layout again and push it to the window, as a change in the folder does; null until `registerConfig` has run. */
+let pushLayout: (() => void) | null = null;
+
+/** Push the layout again: for a change the folder's watch does not see, such as which plugins are in force after a save from Settings. */
+export function tellLayoutAgain(): void {
+  pushLayout?.();
 }
 
 /** Told of every change the folder's watch pushes for: the paths its events named, or null when one named nothing and it could have been anything. */
@@ -157,17 +181,27 @@ export function onConfigChange(listener: ConfigChangeListener): void {
 /**
  * Create the folder, answer reads, and push a fresh report whenever anything in it changes (`watchConfigFolder`).
  * Events are gathered over the debounce with the paths they name, and when every one was the app's own write to one of its files, as it left it, nothing is pushed (`ownWrites`): the window already has what the app wrote, and a push would have every panel check again for nothing.
+ * `plugins` gives every read the plugins' panel types, and the watch their folders.
  * Answers a way to stop watching, for the tests.
  */
-export function registerConfig(getWindow: () => BrowserWindow | null): () => void {
+export function registerConfig(getWindow: () => BrowserWindow | null, plugins: PluginTypes = noPluginTypes): () => void {
   for (const dir of [configRoot, layoutsDir, scriptsDir, typesDir, pluginsDir, viewsDir]) mkdirSync(dir, { recursive: true });
+  pluginTypes = plugins;
 
   ipcMain.handle('config:getLayout', () => readAndNoteLayout());
   ipcMain.handle('config:checkPath', (_event, value: string, base: PathBase, must: PathKind) => checkPath(value, base, must));
 
   let timer: NodeJS.Timeout | null = null;
+  let watching: { watchListed: () => void; stop: () => void } | null = null;
   // What the events since the last push named; null once one named nothing, which could have been anything.
   let changed: Set<string> | null = new Set();
+  const push = async (): Promise<void> => {
+    watching?.watchListed();
+    const report = await readAndNoteLayout();
+    const win = getWindow();
+    if (win && !win.isDestroyed()) win.webContents.send('config:changed', report);
+  };
+  pushLayout = () => void push();
   const notify = (file: string | null): void => {
     if (file === null) changed = null;
     else changed?.add(file);
@@ -179,27 +213,26 @@ export function registerConfig(getWindow: () => BrowserWindow | null): () => voi
       void (async () => {
         if (paths !== null && paths.size > 0 && (await ownWrites([...paths]))) return;
         for (const listener of changeListeners) listener(paths);
-        const report = await readAndNoteLayout();
-        const win = getWindow();
-        if (win && !win.isDestroyed()) win.webContents.send('config:changed', report);
+        await push();
       })();
     }, 300);
   };
-  const stopWatching = watchConfigFolder(notify);
+  watching = watchConfigFolder(notify, plugins.folders);
+  const { stop } = watching;
   return () => {
     if (timer) clearTimeout(timer);
-    stopWatching();
+    stop();
   };
 }
 
 /**
  * Watch the config folder, telling `notify` of each event with the path it names, or null for one that names none.
  *
- * Directories are watched one by one rather than the folder recursively (recursive watch is unreliable on Linux/WSL, as watcher.ts found): the folder itself, `layouts/` for the file, `scripts/` so a script appearing or gaining its executable bit (an attribute change, MEASURED to reach a directory watch) clears its panel's error without a restart, `panel-types/` with each type's own folder, for its manifest and the script it runs, `plugins/` with each vendor's folder and each plugin's own folder in it, and `views/` for the views of yours, which the settings' read takes in — the report that follows is what tells every panel to check again.
- * Any event on the folder itself re-opens the ones below it, and any event on `panel-types/`, `plugins/` or a vendor's folder re-opens the folders in it, because a directory that was deleted and recreated leaves its old watcher pointing at nothing and a folder added there has none yet.
- * Answers a way to stop watching.
+ * Directories are watched one by one rather than the folder recursively (recursive watch is unreliable on Linux/WSL, as watcher.ts found): the folder itself, `layouts/` for the file, `scripts/` so a script appearing or gaining its executable bit (an attribute change, MEASURED to reach a directory watch) clears its panel's error without a restart, `panel-types/` with each type's own folder, for its manifest and the script it runs, `plugins/` with each vendor's folder and each plugin's own folder in it, the folders of the panel types the plugins in force list (`listedFolders`), and `views/` for the views of yours, which the settings' read takes in — the report that follows is what tells every panel to check again.
+ * Any event on the folder itself re-opens the ones below it, and any event on `panel-types/`, `plugins/` or a vendor's folder re-opens the folders in it, because a directory that was deleted and recreated leaves its old watcher pointing at nothing and a folder added there has none yet; the listed folders are watched again by `watchListed`, before each push, so a folder listed before it was made joins once anything changes.
+ * Answers that, and a way to stop watching.
  */
-function watchConfigFolder(notify: (file: string | null) => void): () => void {
+function watchConfigFolder(notify: (file: string | null) => void, listedFolders: () => readonly string[]): { watchListed: () => void; stop: () => void } {
   const watchers = new Map<string, FSWatcher>();
   const unwatch = (dir: string): void => {
     watchers.get(dir)?.close();
@@ -245,19 +278,31 @@ function watchConfigFolder(notify: (file: string | null) => void): () => void {
     });
     watchFoldersIn(root, levels);
   };
+  // The folders of the plugins' panel types as they list them now, each one not watched yet watched, and one no longer listed let go.
+  let listed = new Set<string>();
+  const watchListed = (): void => {
+    const now = new Set(listedFolders());
+    for (const dir of listed) if (!now.has(dir)) unwatch(dir);
+    for (const dir of now) if (!watchers.has(dir)) watchDir(dir, notify);
+    listed = now;
+  };
   const watchBelow = (): void => {
     watchDir(layoutsDir, notify);
     watchDir(scriptsDir, notify);
     watchDir(viewsDir, notify);
     watchWithFolders(typesDir, 1);
     watchWithFolders(pluginsDir, 2);
+    watchListed();
   };
   watchDir(configRoot, (file) => {
     watchBelow();
     notify(file);
   });
   watchBelow();
-  return () => {
-    for (const dir of [...watchers.keys()]) unwatch(dir);
+  return {
+    watchListed,
+    stop: () => {
+      for (const dir of [...watchers.keys()]) unwatch(dir);
+    },
   };
 }

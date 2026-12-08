@@ -36,8 +36,9 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `version` | Required, `1`: the one shape this version of the app reads. |
 | `title` | Required: what the plugin is called, never empty. |
 | `requires` | The plugins it needs, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none. |
-| `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin without it adds nothing yet. |
+| `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin needs `links`, `panels` or both. |
 | `needsYou` | Its types of reasons a session needs you for, each the path of a file inside the plugin's folder that does not climb out of it with `..` ([Needs-you types](#needs-you-types)); without it, none. |
+| `panels` | Its panel types, each the path of a folder inside the plugin's folder holding a `panel.json` ([Panel types of your own](panel-types.md)), `.` for the plugin's own folder; the layout names one `<vendor>/<name>/<folder>`, such as `acme/todo/todo`, so no two may end in a folder of one name; without it, none. |
 | `options` | Settings of its own, which `plugins` in `settings.json` gives and its script gets as variables ([Options](#options)); without it, none. |
 
 ### `links`

@@ -16,7 +16,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   log: (level: string, area: string, message: string) => logged.push(`${level} ${area} ${message}`),
 }));
 
-import { bundledPluginsDir, loadPlugins } from '../../../../src/main/plugins/manifests';
+import { addsLinks, bundledPluginsDir, loadPlugins } from '../../../../src/main/plugins/manifests';
 
 beforeEach(() => {
   logged.length = 0;
@@ -131,6 +131,14 @@ describe('loadPlugins', () => {
     const { loaded } = await loadPlugins(folder('app-types'), yours, new Set());
     expect(loaded.map((each) => each.needsYou)).toEqual([[{ name: 'types/notes.stale.jsonc', json: { id: 'notes.stale' } }]]);
     expect(logged).toEqual(['warn plugin plugins/acme/notes/types/notes.gone.jsonc: it is not there']);
+  });
+
+  it('reads a plugin that lists only panels as one with no kinds and no script', async () => {
+    const yours = folder('yours-panels');
+    mkdirSync(path.join(yours, 'acme/board'), { recursive: true });
+    writeFileSync(path.join(yours, 'acme/board/plugin.json'), JSON.stringify({ version: 1, title: 'Board', panels: ['board'] }));
+    const read = await loadPlugins(folder('app-panels'), yours, new Set());
+    expect(read.loaded.map((loaded) => [loaded.name, addsLinks(loaded), loaded.manifest.links.run, loaded.manifest.panels])).toEqual([['acme/board', false, null, ['board']]]);
   });
 
   it('reads none from folders that are not there', async () => {

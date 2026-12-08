@@ -3,7 +3,7 @@ import { CONFIG_ROOT, localLayoutWith, noLocalLayout } from '../../support/fixtu
 import { keptChanges, LAYOUT, withLayout } from './layout';
 
 // A layout file that does not parse (docs/architecture/panels.md § The layout file): a toast names the file and what main said is wrong and where, until a read succeeds, and the window keeps what it last had.
-const broken = { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'unparsable' as const, error: 'expected a comma at line 3, column 3', json: null, types: [], local: noLocalLayout() };
+const broken = { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'unparsable' as const, error: 'expected a comma at line 3, column 3', json: null, types: [], plugins: { types: [], out: [] }, local: noLocalLayout() };
 
 test('a layout file that does not parse at start-up is toasted with where it goes wrong, over the default layout', async ({ app, page }) => {
   await app.boot({ layout: broken });

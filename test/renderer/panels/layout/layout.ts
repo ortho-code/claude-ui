@@ -41,7 +41,7 @@ export const LAYOUT = {
 export const withLayout = (json: unknown, nodes?: Record<string, NodeState>): Partial<BridgeFixture> & { layout: LayoutReport } => ({
   sessions: [here, there],
   projectOrder: [PROJECT, OTHER],
-  layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'read' as const, error: null, json, types: [], local: nodes ? localLayoutWith(nodes) : noLocalLayout() },
+  layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'read' as const, error: null, json, types: [], plugins: { types: [], out: [] }, local: nodes ? localLayoutWith(nodes) : noLocalLayout() },
 });
 
 /** The tree's state as `meta.json` kept it before the config folder, not moved yet. */

@@ -41,7 +41,7 @@ function plugin(name: string, script: string, records = false): RunnablePlugin {
   const dir = path.join(base, 'sources', name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'links.mjs'), script);
-  return { name, dir, revision: 'r1', added: [], needsYou: [], options: {}, manifest: { name, title: name, requires: [], needsYou: [], links: { kinds: [KIND], adds: [], records: records ? [{ tool: 'Artifact', results: true }] : [], run: 'links.mjs', interval: null, focus: null }, options: [] } };
+  return { name, dir, revision: 'r1', added: [], needsYou: [], options: {}, manifest: { name, title: name, requires: [], needsYou: [], panels: [], links: { kinds: [KIND], adds: [], records: records ? [{ tool: 'Artifact', results: true }] : [], run: 'links.mjs', interval: null, focus: null }, options: [] } };
 }
 
 const linksFile = (name: string): string => path.join(base, 'plugin-links', `${name}.json`);
@@ -280,7 +280,7 @@ describe('telling of a plugin’s links', () => {
   });
 
   it('tells of a plugin that only declares kinds, in its place, with no links, and never runs it', async () => {
-    const declares: LoadedPlugin = { ...plugin('declares', ECHO), manifest: { name: 'declares', title: 'declares', requires: [], needsYou: [], links: { kinds: [KIND], adds: [], records: [], run: null, interval: null, focus: null }, options: [] } };
+    const declares: LoadedPlugin = { ...plugin('declares', ECHO), manifest: { name: 'declares', title: 'declares', requires: [], needsYou: [], panels: [], links: { kinds: [KIND], adds: [], records: [], run: null, interval: null, focus: null }, options: [] } };
     const told: unknown[] = [];
     runs.onPluginLinks((links) => told.push(links));
     runs.startPlugins([declares, plugin('after', ECHO)]);

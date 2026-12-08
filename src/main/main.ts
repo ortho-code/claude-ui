@@ -6,14 +6,15 @@ import { existsSync } from 'node:fs';
 import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
 import { onPluginLinks, pluginLinksNow, pluginsHeld, pluginsListed, windowFocused } from './plugins/runs';
 import { takenKindIds } from './plugins/manifests';
-import { followPluginChanges, pluginsInForceNow, pluginsLeftOutNow, startPluginsInForce } from './plugins/in-force';
+import { followPluginChanges, pluginsInForceNow, pluginsLeftOutNow, pluginsSwitchedOffNow, startPluginsInForce } from './plugins/in-force';
+import { pluginTypeFolders, pluginTypes } from './plugins/panels';
 import { withPluginTypes } from './plugins/needs-you';
 import { readHistory } from './sessions/transcript';
 import { readCopy } from './sessions/superseded-copies';
 import { closeTerminals, liveTerminals, registerTerminalIpc, shellFolders, terminateAll } from './pty/terminal';
 import { KILL_GRACE_MS, untilGone } from './pty/shell';
 import { sweepLeftovers } from './pty/leftovers';
-import { registerConfig } from './config/config';
+import { registerConfig, tellLayoutAgain } from './config/config';
 import { registerFolders } from './window/folders';
 import { registerPanelsIpc, stopAllPanels } from './panels/panels';
 import { closeRuns, liveRuns } from './runs/runs';
@@ -165,7 +166,14 @@ void app.whenReady().then(async () => {
   registerStatusIpc(currentWindow);
   // A transcript is also where an interrupt, and work stopped from claude's task list, are written, which no hook reports.
   registerSessionsWatcher(currentWindow, (file) => void transcriptChanged(file));
-  registerConfig(currentWindow);
+  // A plugin's panel types once the plugins have first been read, so the first layout the window asks for already holds them.
+  registerConfig(currentWindow, {
+    read: async () => {
+      await pluginsRead;
+      return pluginTypes({ inForce: pluginsInForceNow(), leftOut: pluginsLeftOutNow(), off: pluginsSwitchedOffNow() });
+    },
+    folders: () => pluginTypeFolders(pluginsInForceNow()),
+  });
   registerLayoutState();
   // The plugins' kinds first, so the settings' first read checks the views by them.
   await pluginsRead;
@@ -176,7 +184,11 @@ void app.whenReady().then(async () => {
     () => bundledViews,
     () => ({ inForce: pluginsInForceNow().map((plugin) => ({ name: plugin.name, title: plugin.manifest.title, options: plugin.manifest.options })), leftOut: pluginsLeftOutNow() }),
   );
-  followPluginChanges(tellSettings);
+  // The layout too, since a plugin switched on or off brings or takes its panel types, and a save from Settings is no change the folder's watch sees.
+  followPluginChanges(() => {
+    tellSettings();
+    tellLayoutAgain();
+  });
   // A session exists while a tab holds it (one that has sent nothing yet has no transcript), or while its transcript is on disk: looked at, not taken from the listing's cache, which can still name a file Claude Code's retention has since removed.
   registerPanelData(currentWindow, async (ids) => {
     const open = new Set(await getOpenSessions());

@@ -20,6 +20,7 @@ function tree(json: unknown = null): ResolvedNode {
     error: null,
     json,
     types: [],
+    plugins: { types: [], out: [] },
     local: { file: '', status: 'missing', error: null, json: null, byApp: false, stateMoved: true },
   };
   const view = resolveLayout(report, { sessions, claude, editor, command: commandType });

@@ -31,6 +31,7 @@ describe('checkPluginManifest', () => {
           focus: null,
         },
         needsYou: [],
+        panels: [],
         options: [],
       },
       problems: [],
@@ -48,8 +49,17 @@ describe('checkPluginManifest', () => {
     expect(problems(sound({}, { needsYou: 'a.jsonc' }))).toEqual([`${AT}needsYou is not an array.`]);
   });
 
-  it('reads a plugin that adds no links as one with nothing to run', () => {
-    expect(check({ version: 1, title: 'Later' }).manifest).toEqual({ name: 'acme/pages', title: 'Later', requires: [], links: null, needsYou: [], options: [] });
+  it('reads a plugin that carries only panels as one with no links, and names one that adds neither', () => {
+    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], options: [] });
+    expect(problems({ version: 1, title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels or both.`]);
+  });
+
+  it('reads the panel folders it lists as paths inside its folder, and names one climbing out, two the layout would name alike, and a folder name no type can have', () => {
+    expect(check(sound({}, { panels: ['board', 'ui/archive/', '.'] })).manifest?.panels).toEqual(['board', 'ui/archive/', '.']);
+    expect(problems(sound({}, { panels: ['../board'] }))).toEqual([`${AT}panels[0] ../board is not inside the plugin's folder; give a path relative to it.`]);
+    expect(problems(sound({}, { panels: ['a/board', 'b/board'] }))).toEqual([`${AT}panels a/board and b/board are both named board in the layout; rename one of the folders.`]);
+    expect(problems(sound({}, { panels: ['pages', '.'] }))).toEqual([`${AT}panels pages and . are both named pages in the layout; rename one of the folders.`]);
+    expect(problems(sound({}, { panels: ['My Board'] }))).toEqual([`${AT}panels My Board names a folder the layout cannot name a type by: My Board is not lowercase letters, digits, dashes and underscores.`]);
   });
 
   it('refuses a folder whose name could not be a plugin’s', () => {
@@ -143,13 +153,13 @@ describe('checkPluginManifest', () => {
   });
 
   it('notes a field this build does not read, at every level, and still reads the plugin', () => {
-    const checked = check(sound({ later: 1, kinds: [{ ...KIND, colour: 'red' }], records: [{ tool: 'Bash', when: 'now' }] }, { panels: [] }));
+    const checked = check(sound({ later: 1, kinds: [{ ...KIND, colour: 'red' }], records: [{ tool: 'Bash', when: 'now' }] }, { actions: [] }));
     expect(checked.manifest).not.toBeNull();
     expect(checked.notes).toEqual([
       `${AT}links.kinds[0]: colour is not a field this build reads; it is ignored.`,
       `${AT}links.records[0]: when is not a field this build reads; it is ignored.`,
       `${AT}links: later is not a field this build reads; it is ignored.`,
-      `${AT}panels is not a field this build reads; it is ignored.`,
+      `${AT}actions is not a field this build reads; it is ignored.`,
     ]);
   });
 

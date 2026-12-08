@@ -87,7 +87,7 @@ export function initTree(treeHost: TreeHost): void {
   initTreeState(() => tree, host);
   app = document.getElementById('app')!;
   const view = resolveLayout(
-    { configRoot: '', file: '', status: 'missing', error: null, json: null, types: [], local: { file: '', status: 'missing', error: null, json: null, byApp: false, stateMoved: true } },
+    { configRoot: '', file: '', status: 'missing', error: null, json: null, types: [], plugins: { types: [], out: [] }, local: { file: '', status: 'missing', error: null, json: null, byApp: false, stateMoved: true } },
     types,
   );
   if (view.kind === 'tree') tree = view.root;

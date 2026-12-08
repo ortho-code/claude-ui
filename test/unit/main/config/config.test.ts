@@ -64,7 +64,13 @@ describe('readLayout', () => {
 
   it('checks nothing a panel’s options point at: that is the panel’s to ask', async () => {
     write({ version: 2, root: { id: 'w', panels: [{ id: 'a', type: 'command', options: { script: 'scripts/missing.sh' } }] } });
-    expect(Object.keys(await readLayout()).sort()).toEqual(['configRoot', 'error', 'file', 'json', 'local', 'status', 'types']);
+    expect(Object.keys(await readLayout()).sort()).toEqual(['configRoot', 'error', 'file', 'json', 'local', 'plugins', 'status', 'types']);
+  });
+
+  it('holds what the plugins give beside the folders of panel-types/, and nothing from them without a giver', async () => {
+    const given = { types: [{ name: 'acme/todo/todo', plugin: 'acme/todo', folder: 'plugins/acme/todo/panels/todo', dir: '/p/panels/todo', status: 'read' as const, error: null, json: {} }], out: [{ name: 'acme/off', why: 'it is switched off in the settings' }] };
+    expect((await readLayout(undefined, undefined, undefined, { read: () => Promise.resolve(given), folders: () => [] })).plugins).toEqual(given);
+    expect((await readLayout()).plugins).toEqual({ types: [], out: [] });
   });
 });
 
@@ -169,7 +175,7 @@ describe('noteLayout', () => {
 
   it('logs the app’s file beside the layout while it does not parse, once, and nothing once it does', () => {
     logged.length = 0;
-    const base = { configRoot, file: '/cfg/layouts/default.json', status: 'read' as const, error: null, json: {}, types: [] };
+    const base = { configRoot, file: '/cfg/layouts/default.json', status: 'read' as const, error: null, json: {}, types: [], plugins: { types: [], out: [] } };
     const broken = { ...local, status: 'unparsable' as const, error: 'expected a comma at line 2, column 5' };
     noteLayout({ ...base, local: broken });
     noteLayout({ ...base, local: broken });
@@ -181,7 +187,7 @@ describe('noteLayout', () => {
 
   it('logs the layout file only when what a read found changes', () => {
     logged.length = 0;
-    const base = { configRoot, file: '/cfg/layouts/default.json', json: null, types: [], local };
+    const base = { configRoot, file: '/cfg/layouts/default.json', json: null, types: [], plugins: { types: [], out: [] }, local };
     noteLayout({ ...base, status: 'missing', error: null });
     noteLayout({ ...base, status: 'missing', error: null });
     noteLayout({ ...base, status: 'unparsable', error: 'Unexpected token } at position 12' });
@@ -196,17 +202,20 @@ describe('noteLayout', () => {
 
   it('logs the type folders when which there are, or whether each could be read, changes', () => {
     logged.length = 0;
-    const base = { configRoot, file: '/cfg/layouts/default.json', status: 'read' as const, error: null, json: {}, local };
+    const base = { configRoot, file: '/cfg/layouts/default.json', status: 'read' as const, error: null, json: {}, plugins: { types: [], out: [] }, local };
     const type = (name: string, over: Partial<TypeReport> = {}): TypeReport => ({ name, dir: `/cfg/panel-types/${name}`, status: 'read', error: null, json: {}, ...over });
+    const pluginType = { ...type('acme/todo/todo', { status: 'unparsable', error: 'Unexpected end of JSON input' }), plugin: 'acme/todo', folder: 'plugins/acme/todo/panels/todo' };
     noteLayout({ ...base, types: [type('reviews')] });
     noteLayout({ ...base, types: [type('reviews', { json: { changed: true } })] });
     noteLayout({ ...base, types: [type('reviews'), type('ci', { status: 'unparsable', error: 'Unexpected end of JSON input' }), type('bare', { status: 'missing' })] });
     noteLayout({ ...base, types: [] });
     noteLayout({ ...base, types: [] });
+    noteLayout({ ...base, types: [type('reviews')], plugins: { types: [pluginType], out: [] } });
     expect(logged.filter((line) => line.includes('types:'))).toEqual([
       'info layout types: reviews',
       'warn layout types: reviews, ci (panel.json does not parse: Unexpected end of JSON input), bare (no panel.json)',
       'info layout types: none',
+      'warn layout types: reviews, acme/todo/todo (panel.json does not parse: Unexpected end of JSON input)',
     ]);
   });
 });
@@ -246,6 +255,31 @@ describe('the watch on the config folder', () => {
       await vi.waitFor(() => {
         writeFileSync(path.join(added, 'plugin.json'), '{}');
         expect(heard).toContain(path.join(added, 'plugin.json'));
+      }, { timeout: 3000, interval: 400 });
+    } finally {
+      stop();
+    }
+  });
+
+  it('hears an edit to a panel type a plugin lists, in a folder there at the start and in one listed before it was made', async () => {
+    const heard: string[] = [];
+    onConfigChange((paths) => heard.push(...(paths ?? [])));
+    const there = path.join(pluginsDir, 'acme', 'board', 'ui', 'board');
+    mkdirSync(there, { recursive: true });
+    const later = path.join(pluginsDir, 'acme', 'board', 'ui', 'archive');
+    const window = { isDestroyed: () => false, webContents: { send: () => {} } };
+    const stop = registerConfig(() => window as unknown as BrowserWindow, { read: () => Promise.resolve({ types: [], out: [] }), folders: () => [there, later] });
+    try {
+      await vi.waitFor(() => {
+        writeFileSync(path.join(there, 'panel.json'), '{}');
+        expect(heard).toContain(path.join(there, 'panel.json'));
+      }, { timeout: 3000, interval: 400 });
+      // Made after, it joins with the next change anywhere, here its own making in the folder above it.
+      mkdirSync(later, { recursive: true });
+      writeFileSync(path.join(pluginsDir, 'acme', 'board', 'plugin.json'), '{}');
+      await vi.waitFor(() => {
+        writeFileSync(path.join(later, 'panel.json'), '{}');
+        expect(heard).toContain(path.join(later, 'panel.json'));
       }, { timeout: 3000, interval: 400 });
     } finally {
       stop();

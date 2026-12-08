@@ -201,7 +201,7 @@ export const localLayoutWith = (nodes: Record<string, NodeState>): LocalLayoutRe
 
 /** No layout file, and the session list's pick kept on this machine as the Finished view, so the list starts on the finished sessions. */
 export const onFinished = (): Pick<BridgeFixture, 'layout'> => ({
-  layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], local: localLayoutWith({ sessions: { view: 'finished' } }) },
+  layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], plugins: { types: [], out: [] }, local: localLayoutWith({ sessions: { view: 'finished' } }) },
 });
 
 /** A settings file that is not there, as main reads one. */
@@ -261,7 +261,7 @@ export function defaultFixture(): BridgeFixture {
     statuses: {},
     historyPins: {},
     history: {},
-    layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], local: noLocalLayout() },
+    layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], plugins: { types: [], out: [] }, local: noLocalLayout() },
     folders: { config: CONFIG_ROOT, logs: `${HOME}/.config/claude-ui/logs`, views: `${CONFIG_ROOT}/views` },
     panelData: {},
     paths: {},

@@ -32,7 +32,7 @@ vi.mock('../../../../src/main/plugins/runs', () => ({
 }));
 
 import { pluginsDir } from '../../../../src/main/paths';
-import { pluginsLeftOutNow, readPluginsAgain, startPluginsInForce } from '../../../../src/main/plugins/in-force';
+import { pluginsInForceNow, pluginsLeftOutNow, pluginsSwitchedOffNow, readPluginsAgain, startPluginsInForce } from '../../../../src/main/plugins/in-force';
 import type { KindManifest } from '../../../../src/shared/plugins/contract';
 import type { PluginChanges } from '../../../../src/shared/plugins/settings';
 
@@ -96,6 +96,20 @@ describe('the plugins in force', () => {
     expect(await readPluginsAgain()).toBe(true);
     expect(pluginsLeftOutNow()[0].why).toContain('title is missing');
     rmSync(path.dirname(manifest), { recursive: true });
+  });
+
+  it('holds in force a plugin carrying only panels without registering a kind or starting a run for it, and names a plugin switched off', async () => {
+    const board = path.join(pluginsDir, 'acme', 'board');
+    mkdirSync(board, { recursive: true });
+    writeFileSync(path.join(board, 'plugin.json'), JSON.stringify({ version: 1, title: 'board', panels: ['.'] }));
+    plugin('todo');
+    const registered: string[][] = [];
+    await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve({ 'acme/todo': { enabled: false } }), register: (kinds) => void registered.push(kinds.map((kind) => kind.id)) });
+    expect(pluginsInForceNow().map((each) => each.name)).toContain('acme/board');
+    expect(started.at(-1)).not.toContain('acme/board');
+    expect(registered.at(-1)).not.toContain('board');
+    expect(pluginsSwitchedOffNow()).toEqual(['acme/todo']);
+    rmSync(board, { recursive: true });
   });
 
   it('does not list a plugin switched off, whatever else would keep it out', async () => {
