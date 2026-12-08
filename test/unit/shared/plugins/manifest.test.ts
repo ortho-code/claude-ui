@@ -120,12 +120,16 @@ describe('checkPluginManifest', () => {
     expect(problems(sound({ kinds: [{ ...KIND, inTooltip: 'yes' }] }))).toEqual([`${AT}links.kinds[0].inTooltip is not true or false.`]);
   });
 
-  it('reads a filter of a record type and one of a tool, and names one that is neither, both, or a record asking a tool’s questions', () => {
+  it('reads a filter of a record type and one of a tool, and names one that is neither, both, or a record asking for results', () => {
     expect(check(sound({ records: [{ record: 'pr-link' }, { tool: 'Bash', contains: 'gh ' }] })).manifest?.links?.records).toEqual([{ record: 'pr-link' }, { tool: 'Bash', contains: 'gh ' }]);
     expect(problems(sound({ records: [{}] }))).toEqual([`${AT}links.records[0] names neither or both of record and tool; give one.`]);
     expect(problems(sound({ records: [{ record: 'x', tool: 'y' }] }))).toEqual([`${AT}links.records[0] names neither or both of record and tool; give one.`]);
-    expect(problems(sound({ records: [{ record: 'x', results: true }] }))).toEqual([`${AT}links.records[0]: contains and results are for a tool.`]);
+    expect(problems(sound({ records: [{ record: 'x', results: true }] }))).toEqual([`${AT}links.records[0]: results is for a tool.`]);
     expect(problems(sound({ records: [{ tool: 'Bash', results: 'yes' }] }))).toEqual([`${AT}links.records[0].results is not true or false.`]);
+  });
+
+  it('reads a filter of a record type holding a text', () => {
+    expect(check(sound({ records: [{ record: 'user', contains: '<command-args>' }] })).manifest?.links?.records).toEqual([{ record: 'user', contains: '<command-args>' }]);
   });
 
   it('reads a plugin with no records, which reads no transcript', () => {

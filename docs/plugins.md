@@ -134,11 +134,11 @@ One entry of `records`: a Claude Code record by its type, or a call of a tool.
 |---|---|
 | `record` | A record's `type`, such as `custom-title`; the record is handed whole. |
 | `tool` | A tool's name, such as `Artifact`: each call claude made of it is handed, with its input. |
-| `contains` | With `tool`: only a call whose input holds this text. |
+| `contains` | With `record`: only a record holding this text anywhere in it as JSON writes it, such as `<command-args>`, which a prompt running a command with arguments holds, and so does a tool result that quotes one; with `tool`: only a call whose input holds it. |
 | `results` | With `tool`: `true` to hand each call's result with it. |
 
 Give `record` or `tool`, not both.
-A transcript line is read for a filter only when its raw text could match, so a filter costs the listing little.
+A transcript line is read for a filter only when its raw text could match, so a filter costs the listing little; a record type on many lines, such as `user`, which every tool result is too, costs little only with a `contains`.
 
 ## What the script is given
 

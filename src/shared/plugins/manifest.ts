@@ -257,13 +257,13 @@ function checkFilter(raw: unknown, at: string, said: Said): RecordFilter | null 
     said.problems.push(`${at} names neither or both of record and tool; give one.`);
     return null;
   }
+  const contains = optionalText(field('contains'), `${at}.contains`, said);
   if (record !== undefined) {
-    if (field('contains') !== undefined || field('results') !== undefined) said.problems.push(`${at}: contains and results are for a tool.`);
+    if (field('results') !== undefined) said.problems.push(`${at}: results is for a tool.`);
     const type = requiredText(record, `${at}.record`, said);
-    return type === null ? null : { record: type };
+    return type === null ? null : { record: type, ...(contains === null ? {} : { contains }) };
   }
   const name = requiredText(tool, `${at}.tool`, said);
-  const contains = optionalText(field('contains'), `${at}.contains`, said);
   const results = field('results') ?? false;
   if (typeof results !== 'boolean') said.problems.push(`${at}.results is not true or false.`);
   if (name === null) return null;

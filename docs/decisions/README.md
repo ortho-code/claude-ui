@@ -342,3 +342,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0334](0334-every-script-a-plugin-runs-is-javascript-on-the-apps-own-node.md) | 2026-12-08 | Every script a plugin runs is JavaScript on the app's own Node | [Links](../architecture/sessions.md#links) |
 | [0335](0335-a-plugin-carries-panel-types.md) | 2026-12-08 | A plugin carries panel types | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
 | [0336](0336-panel-types-is-deprecated.md) | 2026-12-08 | panel-types/ is deprecated | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
+| [0337](0337-a-record-filter-takes-contains.md) | 2026-12-08 | A record filter takes contains | [Plugins of your own](../plugins.md#a-record-filter) |

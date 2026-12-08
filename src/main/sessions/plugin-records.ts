@@ -27,26 +27,31 @@ export function recordsSignature(): string {
 const asInJson = (text: string): string => JSON.stringify(text).slice(1, -1);
 
 type ToolFilter = Extract<RecordFilter, { tool: string }>;
+type TypeFilter = Extract<RecordFilter, { record: string }>;
 
 const toolFilters = (list: readonly RecordFilter[]): ToolFilter[] => list.filter((filter): filter is ToolFilter => 'tool' in filter);
+const typeFilters = (list: readonly RecordFilter[]): TypeFilter[] => list.filter((filter): filter is TypeFilter => 'record' in filter);
+
+/** The texts a raw line has to hold all of to be a record `filter` asks for. */
+const lineTests = (filter: TypeFilter): string[] => [`"type":"${asInJson(filter.record)}"`, ...(filter.contains === undefined ? [] : [asInJson(filter.contains)])];
 
 /** One transcript's records for every plugin, read record by record. */
 export class PluginRecords {
   private readonly byPlugin = new Map<string, HandedRecord[]>();
   /** Calls whose result a filter asked for and that has not come yet, by the call's id: the records handed for it, one per plugin. */
   private readonly pending = new Map<string, Extract<HandedRecord, { kind: 'tool' }>[]>();
-  private readonly recordTests: string[];
+  private readonly recordTests: string[][];
   private readonly toolTests: string[];
 
   constructor(private readonly filtersByPlugin: RecordFilters = filters) {
     const all = [...filtersByPlugin.values()].flat();
-    this.recordTests = all.flatMap((filter) => ('record' in filter ? [`"type":"${asInJson(filter.record)}"`] : []));
+    this.recordTests = typeFilters(all).map(lineTests);
     this.toolTests = toolFilters(all).map((filter) => `"name":"${asInJson(filter.tool)}"`);
   }
 
   /** Whether `line`, before it is parsed, may be a record a filter asks for, or the result of a call one is waiting for. */
   wants(line: string, isUser: boolean, isAssistant: boolean): boolean {
-    if (this.recordTests.some((test) => line.includes(test))) return true;
+    if (this.recordTests.some((tests) => tests.every((test) => line.includes(test)))) return true;
     if (isAssistant && this.toolTests.some((test) => line.includes(test))) return true;
     if (isUser) for (const id of this.pending.keys()) if (line.includes(id)) return true;
     return false;
@@ -54,8 +59,10 @@ export class PluginRecords {
 
   /** A parsed record, in transcript order. */
   record(event: Record<string, unknown>): void {
+    let text: string | undefined;
+    const holds = (contains: string): boolean => (text ??= JSON.stringify(event)).includes(asInJson(contains));
     for (const [plugin, list] of this.filtersByPlugin) {
-      if (list.some((filter) => 'record' in filter && filter.record === event.type)) this.add(plugin, { kind: 'record', record: event });
+      if (typeFilters(list).some((filter) => filter.record === event.type && (filter.contains === undefined || holds(filter.contains)))) this.add(plugin, { kind: 'record', record: event });
     }
     // Only claude's own records: a transcript's `api-request-blob` records replay earlier calls, with no timestamp.
     if (event.type === 'assistant') this.called(event);

@@ -71,6 +71,21 @@ describe('PluginRecords', () => {
     expect(read(filters, { type: 'user', message: { content: 'hi' } }, link)).toEqual({ github: [{ kind: 'record', record: link }] });
   });
 
+  it('hands a record of the type a filter names only where it holds what the filter names', () => {
+    const asked = { type: 'user', message: { content: '<command-name>/research</command-name> <command-args>sc-12</command-args>' } };
+    const filters: RecordFilters = new Map([['tracker', [{ record: 'user', contains: '<command-args>' }]]]);
+    expect(read(filters, { type: 'user', message: { content: 'hi' } }, asked)).toEqual({ tracker: [{ kind: 'record', record: asked }] });
+  });
+
+  it('hands no record without what its filter names, even where another plugin’s filter lets its line through', () => {
+    const filters: RecordFilters = new Map([
+      ['tracker', [{ record: 'user', contains: '<command-args>' }]],
+      ['all', [{ record: 'user' }]],
+    ]);
+    const plain = { type: 'user', message: { content: 'hi' } };
+    expect(read(filters, plain)).toEqual({ all: [{ kind: 'record', record: plain }] });
+  });
+
   it('hands each plugin its own records, once each even where two of its filters match', () => {
     const filters: RecordFilters = new Map([
       ['a', [{ tool: 'Bash' }, { tool: 'Bash', contains: 'ls' }]],

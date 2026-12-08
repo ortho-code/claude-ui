@@ -32,8 +32,8 @@ export const LINK_FIELDS = ['kind', 'key', 'label', 'details', 'muted', 'opens',
 export const OPENS_FIELDS = ['url', 'editor', 'file', 'line'] as const;
 export const EDITOR_FIELDS = ['source', 'at', 'title', 'seq'] as const;
 
-/** A record a plugin asks core for: a Claude Code record by its `type`, or a call of a tool, its input holding `contains` where given, with its result where `results` asks. */
-export type RecordFilter = { record: string } | { tool: string; contains?: string; results?: boolean };
+/** A record a plugin asks core for: a Claude Code record by its `type`, holding `contains` where given, or a call of a tool, its input holding `contains` where given, with its result where `results` asks. */
+export type RecordFilter = { record: string; contains?: string } | { tool: string; contains?: string; results?: boolean };
 
 /**
  * A plugin's `plugin.json` as this build reads it once checked: what the plugin adds, each part a field of its own, so later parts join `links` without a new version.
