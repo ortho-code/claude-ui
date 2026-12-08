@@ -54,7 +54,7 @@ describe('the plugins in force', () => {
     const registered: string[][] = [];
     const register = (kinds: readonly KindManifest[]): void => void registered.push(kinds.map((kind) => kind.id));
     // The app's own plugins are read from beside main in src/ here, where there are none, so only yours are in force.
-    expect(await startPluginsInForce({ taken: new Set(['pr']), settings: () => Promise.resolve(settings), register })).toBe(true);
+    expect(await startPluginsInForce({ taken: new Set(['story']), settings: () => Promise.resolve(settings), register })).toBe(true);
     expect(registered.at(-1)).toEqual(['notes', 'todo']);
     expect(started.at(-1)).toEqual(['acme/notes', 'acme/todo']);
 

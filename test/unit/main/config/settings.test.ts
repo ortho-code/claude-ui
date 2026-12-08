@@ -136,17 +136,17 @@ describe('saving from Settings', () => {
     const settings = await fresh();
     const heard: unknown[] = [];
     settings.onSettingsSaved(() => void settings.pluginSettings().then((plugins) => heard.push(plugins)));
-    await settings.saveSettings({ plugins: { 'claude-ui/artifacts': { enabled: false } } });
+    await settings.saveSettings({ plugins: { 'acme/tickets': { enabled: false } } });
     await settings.saveSettings({ locale: 'not a language' });
-    await vi.waitFor(() => expect(heard).toEqual([{ 'claude-ui/artifacts': { enabled: false } }]));
+    await vi.waitFor(() => expect(heard).toEqual([{ 'acme/tickets': { enabled: false } }]));
   });
 
   it('edits one entry of needsYou alone, keeping the comments around the others', async () => {
-    writeFileSync(settingsFile, '{\n  "needsYou": {\n    // keep me\n    "pr.closed": { "enabled": false },\n    // and me\n    "pr.merged": { "enabled": false }\n  }\n}\n');
+    writeFileSync(settingsFile, '{\n  "needsYou": {\n    // keep me\n    "ticket.dropped": { "enabled": false },\n    // and me\n    "ticket.done": { "enabled": false }\n  }\n}\n');
     const settings = await fresh();
-    const saved = await settings.saveSettings({ needsYou: { 'pr.closed': { enabled: false }, 'pr.merged': {} } });
+    const saved = await settings.saveSettings({ needsYou: { 'ticket.dropped': { enabled: false }, 'ticket.done': {} } });
     expect(saved.refused).toBeNull();
-    expect(await text(settingsFile)).toBe('{\n  "needsYou": {\n    // keep me\n    "pr.closed": { "enabled": false },\n    // and me\n    "pr.merged": {}\n  }\n}\n');
+    expect(await text(settingsFile)).toBe('{\n  "needsYou": {\n    // keep me\n    "ticket.dropped": { "enabled": false },\n    // and me\n    "ticket.done": {}\n  }\n}\n');
   });
 
   it('makes settings.json when there is none, holding only what differs from the default', async () => {

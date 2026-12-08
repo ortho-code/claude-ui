@@ -9,17 +9,17 @@ function plugin(name: string, { kinds = [], requires = [], adds = [] }: { kinds?
   return { name, dir: `/plugins/${name}`, revision: 'r1', added: [], needsYou: [], options: {}, manifest: { name, title: name, requires, links: { kinds, adds, records: [], run: adds.length > 0 ? 'links.js' : null, interval: null, focus: null }, options: [] } };
 }
 
-const pr = kindManifest('pr');
-const base = plugin('pull-requests', { kinds: [pr] });
-const github = plugin('github', { requires: ['pull-requests'], adds: ['pr'] });
+const ticket = kindManifest('ticket');
+const base = plugin('tickets', { kinds: [ticket] });
+const tracker = plugin('tracker', { requires: ['tickets'], adds: ['ticket'] });
 
 const names = (plugins: readonly LoadedPlugin[]): string[] => plugins.map((each) => each.name);
 
 describe('byRequirements', () => {
   it('puts a required plugin before the plugins requiring it, though it was read after them, and gives each the kinds it adds to', () => {
-    const { inForce, leftOut } = byRequirements([github, base], new Set());
-    expect(names(inForce)).toEqual(['pull-requests', 'github']);
-    expect(inForce[1]?.added).toEqual([pr]);
+    const { inForce, leftOut } = byRequirements([tracker, base], new Set());
+    expect(names(inForce)).toEqual(['tickets', 'tracker']);
+    expect(inForce[1]?.added).toEqual([ticket]);
     expect(leftOut).toEqual([]);
   });
 
@@ -28,27 +28,27 @@ describe('byRequirements', () => {
   });
 
   it('leaves out a plugin whose requirement is switched off, or no plugin is named, saying which', () => {
-    expect(byRequirements([base, github], new Set(['pull-requests']))).toEqual({ inForce: [], leftOut: [{ name: 'github', why: 'it requires pull-requests, which is switched off' }] });
-    expect(byRequirements([github], new Set()).leftOut).toEqual([{ name: 'github', why: 'it requires pull-requests, which no plugin is named' }]);
+    expect(byRequirements([base, tracker], new Set(['tickets']))).toEqual({ inForce: [], leftOut: [{ name: 'tracker', why: 'it requires tickets, which is switched off' }] });
+    expect(byRequirements([tracker], new Set()).leftOut).toEqual([{ name: 'tracker', why: 'it requires tickets, which no plugin is named' }]);
   });
 
   it('leaves out a plugin requiring one that is left out, however deep', () => {
-    const mirror = plugin('mirror', { requires: ['github'] });
-    expect(byRequirements([mirror, github], new Set()).leftOut).toEqual([
-      { name: 'github', why: 'it requires pull-requests, which no plugin is named' },
-      { name: 'mirror', why: 'it requires github, which is left out' },
+    const mirror = plugin('mirror', { requires: ['tracker'] });
+    expect(byRequirements([mirror, tracker], new Set()).leftOut).toEqual([
+      { name: 'tracker', why: 'it requires tickets, which no plugin is named' },
+      { name: 'mirror', why: 'it requires tracker, which is left out' },
     ]);
   });
 
   it('leaves out plugins that require each other in a loop, and one waiting on them', () => {
     const { inForce, leftOut } = byRequirements([plugin('a', { requires: ['b'] }), plugin('b', { requires: ['a'] }), plugin('c', { requires: ['a'] }), base], new Set());
-    expect(names(inForce)).toEqual(['pull-requests']);
+    expect(names(inForce)).toEqual(['tickets']);
     expect(leftOut.map((each) => each.name)).toEqual(['a', 'b', 'c']);
     expect(leftOut[0]?.why).toBe('it requires b, and plugins that require each other in a loop are left out');
   });
 
   it('leaves out a plugin adding links to a kind no plugin it requires declares', () => {
-    const stray = plugin('stray', { requires: ['pull-requests'], adds: ['story'] });
+    const stray = plugin('stray', { requires: ['tickets'], adds: ['story'] });
     expect(byRequirements([base, stray], new Set()).leftOut).toEqual([{ name: 'stray', why: 'it adds links to story, which no plugin it requires declares' }]);
   });
 });

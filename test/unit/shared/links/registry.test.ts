@@ -16,7 +16,7 @@ describe('the kinds of link', () => {
 
   it('refuse two kinds with one id', async () => {
     const registry = await unregistered();
-    const kind = { id: 'pr', has: null, fields: [] };
+    const kind = { id: 'story', has: null, fields: [] };
     expect(() => registry.registerKinds([kind, kind])).toThrow(/share an id/);
   });
 });

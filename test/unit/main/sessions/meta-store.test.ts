@@ -293,7 +293,7 @@ describe('the usage record', () => {
     await markSetAside(['c'], 5, 1);
     await setAsideCameDue(10);
     await clearNeedsYou('x', 'cleared');
-    const failed = { type: 'pr.checks-failed', at: 3, link: { kind: 'pr', key: 'github.com/acme/app#1' } } as const;
+    const failed = { type: 'ticket.failing', at: 3, link: { kind: 'ticket', key: 'T-1' } } as const;
     await markNeedsYou(['d'], [failed]);
     await resolveNeedsYou({ d: [failed] });
     expect((await usage()).filter((event) => (event as { kind: string }).kind === 'needsYou')).toEqual([
@@ -306,8 +306,8 @@ describe('the usage record', () => {
       { kind: 'needsYou', act: 'settled', id: 'a', types: ['app.was-running'], by: 'finished' },
       { kind: 'needsYou', act: 'settled', id: 'b', types: ['app.was-running'], by: 'off' },
       { kind: 'needsYou', act: 'marked', id: 'c', types: ['app.reminder'] },
-      { kind: 'needsYou', act: 'marked', id: 'd', types: ['pr.checks-failed'] },
-      { kind: 'needsYou', act: 'settled', id: 'd', types: ['pr.checks-failed'], by: 'resolved' },
+      { kind: 'needsYou', act: 'marked', id: 'd', types: ['ticket.failing'] },
+      { kind: 'needsYou', act: 'settled', id: 'd', types: ['ticket.failing'], by: 'resolved' },
     ]);
   });
 });

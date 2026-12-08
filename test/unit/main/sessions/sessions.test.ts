@@ -245,56 +245,6 @@ beforeAll(async () => {
     ),
   );
 
-  // The PRs a transcript links: Claude Code writes the same record again through a session, a second PR after a first, and the reader keeps a record it can use.
-  // Every record sits after the first message, where the reader no longer parses an ordinary line.
-  const link = (prNumber: unknown, prRepository: unknown = 'Acme/demo', prUrl: unknown = `https://github.com/Acme/demo/pull/${String(prNumber)}`) => ({ type: 'pr-link', sessionId: 'pr', prNumber, prRepository, prUrl, timestamp: '2026-01-01T00:00:00.000Z' });
-  await fs.writeFile(
-    path.join(dir, 'pr.jsonl'),
-    jsonl(
-      { type: 'user', uuid: 'upr', cwd: '/tmp/projPR', message: { content: 'open a PR' } },
-      { type: 'assistant', uuid: 'apr', message: { content: 'opened' } },
-      link(12),
-      link(12),
-      link(7),
-      // Records the reader cannot use, each skipped.
-      link('5'),
-      link(0),
-      link(3.5),
-      link(9, ''),
-      link(9, 'Acme/demo', 'javascript:alert(1)'),
-      link(9, 'Acme/demo', 42),
-    ),
-  );
-
-  // The PRs claude posted a review or comment on, beside Claude Code's records: one PR spelt with other capitals there, a post on another PR, a read that posts nothing, and a PowerShell call.
-  const shell = (name: string, command: string, timestamp?: string) => ({ type: 'assistant', ...(timestamp ? { timestamp } : {}), message: { content: [{ type: 'tool_use', id: `t${command.length}`, name, input: { command } }] } });
-  await fs.writeFile(
-    path.join(dir, 'posted.jsonl'),
-    jsonl(
-      { type: 'user', uuid: 'upo', cwd: '/tmp/projPO', message: { content: 'review it' } },
-      { type: 'assistant', uuid: 'apo', message: { content: 'reviewing' } },
-      shell('Bash', 'gh api --paginate repos/Acme/demo/pulls/40/comments'),
-      shell('Bash', 'gh pr review 7 --repo Acme/Demo --approve'),
-      link(7),
-      link(12),
-      shell('Bash', "gh api repos/other/repo/pulls/30/comments -f body='a note'"),
-      shell('PowerShell', 'gh pr comment https://github.com/other/repo/pull/50 --body done'),
-      // PRs opened in the browser to be created: a branch tried twice, kept at its later try, another branch, and one in a record with no time, which cannot say what came after it.
-      shell('Bash', 'gh pr create --web --repo Acme/demo --head me:fix', '2026-01-03T09:00:00.000Z'),
-      shell('Bash', 'gh pr create -w -R Acme/demo -H other', '2026-01-03T09:05:00.000Z'),
-      shell('Bash', 'gh pr create  --web --repo Acme/demo --head me:fix', '2026-01-03T09:10:00.000Z'),
-      shell('Bash', 'gh pr create --web --repo Acme/demo --head untimed'),
-      // Reviews posted through GraphQL, which name the review only by its id: one posted twice, kept at its later post, and one in a record with no time.
-      shell('Bash', "gh api graphql -f query='mutation($r:ID!){submitPullRequestReview(input:{pullRequestReviewId:$r,event:COMMENT}){clientMutationId}}' -f r=PRR_kwDOAAAAAAAAAAAAone", '2026-01-03T10:00:00.000Z'),
-      shell('Bash', "gh api graphql -f query='mutation($r:ID!){addPullRequestReviewThread(input:{pullRequestReviewId:$r,path:\"a\",line:1,body:\"b\"}){thread{id}}}' -f r=PRR_kwDOAAAAAAAAAAAAone", '2026-01-03T10:05:00.000Z'),
-      shell('Bash', "gh api graphql -f query='mutation($r:ID!){submitPullRequestReview(input:{pullRequestReviewId:$r,event:COMMENT}){clientMutationId}}' -f r=PRR_kwDOAAAAAAAAAAAAtwo"),
-      // Comments posted by an issue's number, which may be a PR's: one posted twice, kept at its later post, and one in a record with no time.
-      shell('Bash', 'gh api repos/Acme/demo/issues/60/comments -f body=first', '2026-01-03T11:00:00.000Z'),
-      shell('Bash', 'gh issue comment 60 --repo Acme/Demo --body second', '2026-01-03T11:05:00.000Z'),
-      shell('Bash', 'gh issue comment 61 --repo Acme/demo --body untimed'),
-    ),
-  );
-
   // A session with links that open pages in the Editor, as a plugin stored them: one page's file is there, the other's is gone, and a second link to the file that is there.
   await fs.mkdir(path.join(testHome, 'pad'), { recursive: true });
   await fs.writeFile(path.join(testHome, 'pad', 'one.html'), '<title>First Mockup</title>');

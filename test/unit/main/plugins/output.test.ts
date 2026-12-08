@@ -65,43 +65,43 @@ describe('checkLinksOutput', () => {
   });
 
   describe('what is known of the links', () => {
-    const pr = kindManifest('pr', {
+    const ticket = kindManifest('ticket', {
       roles: [{ value: 'own', words: 'yours' }],
       fields: [{ name: 'state', words: 'its state', values: [{ value: 'open', words: 'open', tokens: false }, { value: 'asked', words: 'asked', tokens: true }] }],
     });
     const knownOut = (known: unknown, problem?: unknown): string => JSON.stringify({ version: 1, sessions: {}, known, ...(problem === undefined ? {} : { problem }) });
-    const refused = (known: unknown): string | null => problem(knownOut(known), [pr]);
+    const refused = (known: unknown): string | null => problem(knownOut(known), [ticket]);
 
     it('keeps what is known per kind and key, each field it gives, a key given null as one to forget, and the plugin’s problem', () => {
       const known = { label: '#7', details: ['open'], role: 'own', settled: false, names: ['7'], facts: { state: ['open', { value: 'asked', tokens: ['r1'] }] }, untold: { state: ['asked'] } };
-      expect(checkLinksOutput(knownOut({ pr: { 'a#7': known, 'a#8': null } }, 'gh is not logged in'), [pr])).toEqual({ sessions: {}, known: { pr: { 'a#7': known, 'a#8': null } }, problem: 'gh is not logged in' });
+      expect(checkLinksOutput(knownOut({ ticket: { 'a#7': known, 'a#8': null } }, 'gh is not logged in'), [ticket])).toEqual({ sessions: {}, known: { ticket: { 'a#7': known, 'a#8': null } }, problem: 'gh is not logged in' });
     });
 
     it('keeps tokens null where the plugin cannot say them, and reads a blank problem as none', () => {
-      expect(checkLinksOutput(knownOut({ pr: { k: { facts: { state: [{ value: 'asked', tokens: null }] } } } }, ' '), [pr])).toMatchObject({ known: { pr: { k: { facts: { state: [{ value: 'asked', tokens: null }] } } } }, problem: null });
+      expect(checkLinksOutput(knownOut({ ticket: { k: { facts: { state: [{ value: 'asked', tokens: null }] } } } }, ' '), [ticket])).toMatchObject({ known: { ticket: { k: { facts: { state: [{ value: 'asked', tokens: null }] } } } }, problem: null });
     });
 
     it('refuses a kind the plugin does not add, a field or value its kind does not declare, and a role it does not', () => {
-      expect(refused({ page: {} })).toBe('known.page is not a kind this plugin adds (it adds: pr).');
-      expect(refused({ pr: { k: { facts: { colour: [] } } } })).toBe('known.pr.k.facts.colour is not a field of pr (it has: state).');
-      expect(refused({ pr: { k: { facts: { state: ['merged'] } } } })).toBe('known.pr.k.facts.state[0] "merged" is not a value of state (it takes: open, asked).');
-      expect(refused({ pr: { k: { untold: { state: ['merged'] } } } })).toBe('known.pr.k.untold.state[0] "merged" is not a value of state (it takes: open, asked).');
-      expect(refused({ pr: { k: { role: 'reviewing' } } })).toBe('known.pr.k.role reviewing is not a role of pr (it has: own).');
+      expect(refused({ page: {} })).toBe('known.page is not a kind this plugin adds (it adds: ticket).');
+      expect(refused({ ticket: { k: { facts: { colour: [] } } } })).toBe('known.ticket.k.facts.colour is not a field of ticket (it has: state).');
+      expect(refused({ ticket: { k: { facts: { state: ['merged'] } } } })).toBe('known.ticket.k.facts.state[0] "merged" is not a value of state (it takes: open, asked).');
+      expect(refused({ ticket: { k: { untold: { state: ['merged'] } } } })).toBe('known.ticket.k.untold.state[0] "merged" is not a value of state (it takes: open, asked).');
+      expect(refused({ ticket: { k: { role: 'reviewing' } } })).toBe('known.ticket.k.role reviewing is not a role of ticket (it has: own).');
     });
 
     it('keeps lines under a link as texts, texts with a moment, and the standing’s place with a moment where given', () => {
       const details = ['acme/app', { text: 'open since', at: '2026-11-10T08:30:00Z' }, { standing: true }, { standing: true, at: '2026-11-11T09:00:00Z' }];
-      expect(checkLinksOutput(knownOut({ pr: { k: { details } } }), [pr])).toMatchObject({ known: { pr: { k: { details } } } });
+      expect(checkLinksOutput(knownOut({ ticket: { k: { details } } }), [ticket])).toMatchObject({ known: { ticket: { k: { details } } } });
     });
 
     it('refuses a line with a moment that is no time, and a standing’s place with a text of its own', () => {
-      expect(refused({ pr: { k: { details: [{ text: 'open since', at: 'soon' }] } } })).toBe('known.pr.k.details[0].at is not a time.');
-      expect(refused({ pr: { k: { details: [{ standing: true, text: 'x' }] } } })).toBe("known.pr.k.details[0] gives the standing's place as standing: true, without text.");
+      expect(refused({ ticket: { k: { details: [{ text: 'open since', at: 'soon' }] } } })).toBe('known.ticket.k.details[0].at is not a time.');
+      expect(refused({ ticket: { k: { details: [{ standing: true, text: 'x' }] } } })).toBe("known.ticket.k.details[0] gives the standing's place as standing: true, without text.");
     });
 
     it('refuses tokens on a value that takes none, and tokens that are not texts', () => {
-      expect(refused({ pr: { k: { facts: { state: [{ value: 'open', tokens: [] }] } } } })).toBe('known.pr.k.facts.state[0]: open takes no tokens.');
-      expect(refused({ pr: { k: { facts: { state: [{ value: 'asked', tokens: [1] }] } } } })).toBe('known.pr.k.facts.state[0].tokens is not a list of texts or null.');
+      expect(refused({ ticket: { k: { facts: { state: [{ value: 'open', tokens: [] }] } } } })).toBe('known.ticket.k.facts.state[0]: open takes no tokens.');
+      expect(refused({ ticket: { k: { facts: { state: [{ value: 'asked', tokens: [1] }] } } } })).toBe('known.ticket.k.facts.state[0].tokens is not a list of texts or null.');
     });
   });
 

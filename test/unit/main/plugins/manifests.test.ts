@@ -71,15 +71,15 @@ describe('loadPlugins', () => {
   it('leaves out whole a plugin naming a kind the app or a plugin before it has, and says why', async () => {
     const app = folder('app-clash');
     const yours = folder('yours-clash');
-    plugin(app, 'claude-ui/artifacts', ['artifact']);
-    plugin(yours, 'acme/pages', ['artifact', 'page']);
-    plugin(yours, 'acme/prs', ['pr']);
+    plugin(app, 'claude-ui/shipped', ['shipped']);
+    plugin(yours, 'acme/pages', ['shipped', 'page']);
+    plugin(yours, 'acme/stories', ['story']);
     plugin(yours, 'acme/todo', ['todo']);
-    const read = await loadPlugins(app, yours, new Set(['pr']));
-    expect(read.loaded.map((loaded) => loaded.name)).toEqual(['claude-ui/artifacts', 'acme/todo']);
-    expect(read.leftOut.map((left) => left.name)).toEqual(['acme/pages', 'acme/prs']);
-    expect(read.leftOut[0].why).toContain('plugins/acme/pages/plugin.json: links.kinds[0].id artifact is a kind of link there is already');
-    expect(read.leftOut[1].why).toContain('plugins/acme/prs/plugin.json: links.kinds[0].id pr is a kind of link there is already');
+    const read = await loadPlugins(app, yours, new Set(['story']));
+    expect(read.loaded.map((loaded) => loaded.name)).toEqual(['claude-ui/shipped', 'acme/todo']);
+    expect(read.leftOut.map((left) => left.name)).toEqual(['acme/pages', 'acme/stories']);
+    expect(read.leftOut[0].why).toContain('plugins/acme/pages/plugin.json: links.kinds[0].id shipped is a kind of link there is already');
+    expect(read.leftOut[1].why).toContain('plugins/acme/stories/plugin.json: links.kinds[0].id story is a kind of link there is already');
   });
 
   it('leaves out a plugin whose manifest does not parse, or whose script is not there, and says why', async () => {
@@ -96,10 +96,10 @@ describe('loadPlugins', () => {
   it('does not read a plugin of yours of the app’s vendor, and says why', async () => {
     const app = folder('app-vendor');
     const yours = folder('yours-vendor');
-    plugin(app, 'claude-ui/artifacts', ['artifact']);
+    plugin(app, 'claude-ui/shipped', ['shipped']);
     plugin(yours, 'claude-ui/notes', ['notes']);
     const read = await loadPlugins(app, yours, new Set());
-    expect(read.loaded.map((loaded) => loaded.name)).toEqual(['claude-ui/artifacts']);
+    expect(read.loaded.map((loaded) => loaded.name)).toEqual(['claude-ui/shipped']);
     expect(read.leftOut).toEqual([{ name: 'plugins/claude-ui/', why: 'claude-ui is the vendor of the plugins the app ships; put yours in a folder of a vendor of your own, such as plugins/acme/' }]);
   });
 
