@@ -82,9 +82,14 @@ describe('markedNeedsYou', () => {
     });
   });
 
-  it("replaces a PR's reasons with its newer change spelt with other capitals, as one PR", () => {
-    const needsYou = { a: [{ type: 'pr.checks-failed' as const, at: 1, link: { kind: 'pr', key: 'acme/app#1' } }] };
-    expect(markedNeedsYou(needsYou, ['a'], [{ type: 'pr.merged', at: 3, link: { kind: 'pr', key: 'Acme/App#1' } }])).toEqual({ a: [{ type: 'pr.merged', at: 3, link: { kind: 'pr', key: 'Acme/App#1' } }] });
+  it('keeps the reasons of a link whose key differs from the new one only in capitals, as another link', () => {
+    const needsYou = { a: [{ type: 'ticket.blocked', at: 1, link: { kind: 'ticket', key: 't-12' } }] };
+    expect(markedNeedsYou(needsYou, ['a'], [{ type: 'ticket.done', at: 3, link: { kind: 'ticket', key: 'T-12' } }])).toEqual({
+      a: [
+        { type: 'ticket.blocked', at: 1, link: { kind: 'ticket', key: 't-12' } },
+        { type: 'ticket.done', at: 3, link: { kind: 'ticket', key: 'T-12' } },
+      ],
+    });
   });
 
   it("adds every change one answer found for a PR, a reason each, and replaces none of them with another", () => {

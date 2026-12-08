@@ -47,10 +47,10 @@ export function finishedFrom(finished: Readonly<Record<string, number>>, id: str
   return id in finished ? { ...finished } : { ...finished, [id]: now };
 }
 
-/** What tells a reason's link from another: its kind, and its key without regard to capitals, since two sessions may spell one link's key two ways, as a repository's name is. */
-export const linkIdOf = (link: ReasonLink): string => `${link.kind}:${link.key.toLowerCase()}`;
+/** What tells a reason's link from another: its kind and its key, as its plugin keys it, the same in every session that links it. */
+export const linkIdOf = (link: ReasonLink): string => `${link.kind}:${link.key}`;
 
-/** What a reason replaces when it is added: how the app closed replaces how it closed before, and a link's change every reason of that link's before, however either spells it (`linkIdOf`). */
+/** What a reason replaces when it is added: how the app closed replaces how it closed before, and a link's change every reason of that link's before (`linkIdOf`). */
 function kindOf(reason: NeedsYou): string {
   return isLinkReason(reason) ? linkIdOf(reason.link) : reason.type;
 }
@@ -86,7 +86,7 @@ function withSettled(history: Readonly<Record<string, readonly SettledNeedsYou[]
   return next;
 }
 
-/** Whether two reasons are the same one: of one type, marked at one moment, for one link, however either spells it, or one close. */
+/** Whether two reasons are the same one: of one type, marked at one moment, for one link, or one close. */
 export function sameReason(a: NeedsYou, b: NeedsYou): boolean {
   return a.type === b.type && a.at === b.at && (isLinkReason(a) && isLinkReason(b) ? linkIdOf(a.link) === linkIdOf(b.link) : true) && ('how' in a && 'how' in b ? a.how === b.how : true);
 }
