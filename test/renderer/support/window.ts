@@ -38,6 +38,9 @@ export const rows =(page: Page): Locator => page.locator('#sessions .session');
 /** The session list's row whose title holds `title`: its title alone, since the row's whole text runs the title into its time, and "Beta work 1" then "50 d ago" holds "Beta work 15". */
 export const row = (page: Page, title: string): Locator => rows(page).filter({ has: page.locator('.card-title', { hasText: title }) });
 
+/** The mark of a kind of link on the session list's row whose title holds `title`, which counts its links and opens their list. */
+export const rowMark = (page: Page, title: string, kind: string): Locator => row(page, title).locator(`.${kind}-badge`);
+
 /** The titles of the rows inside `scope`, such as one group, in the list's order. */
 export const titlesIn = (scope: Locator): Locator => scope.locator('.session .card-title');
 

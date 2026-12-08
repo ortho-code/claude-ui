@@ -5,7 +5,7 @@
 
 ## Decision
 
-A plugin the app ships imports its own folder and the plugin kit package, `@claude-ui/plugin-kit` in `packages/plugin-kit/`, and nothing else, as a plugin from outside the app would: its script the contract, `@claude-ui/plugin-kit`, its tests also the kit's testing part, `@claude-ui/plugin-kit/testing`, which reads, runs and draws a plugin by the app's own code.
+A plugin the app ships imports its own folder and the plugin kit package, `@claude-ui/plugin-kit` in `packages/plugin-kit/`, and nothing else, as a plugin from outside the app would: its script the contract, `@claude-ui/plugin-kit`, its tests also the kit's testing part, `@claude-ui/plugin-kit/testing`, which reads, runs and draws a plugin by the app's own code, and its window part, `@claude-ui/plugin-kit/window`, the app's own window checks' harness, which boots the window with the plugins in force and what their runs printed, as main would tell of them.
 A plugin's tests no longer import the plugins it requires; they read them as the app does (`readPlugin`).
 The package's name resolves through `paths` in `tsconfig.json`, which esbuild reads too, and an alias in `vitest.config.ts`.
 The contract's source stays in the app (`src/shared/plugins/contract.ts`), which imports it there, and the package's own file gives it to plugins.

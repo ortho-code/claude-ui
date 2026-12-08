@@ -384,6 +384,26 @@ expect(drawnAs(plugin, 'pr', { facts: { state: ['open', 'conflict'] } }, 'own').
 
 The kit is not published yet, so only the plugins the app ships can use it; such a plugin's `tsconfig.json` extends the kit's base, `packages/plugin-kit/tsconfig.plugin.json`, which resolves the kit's package name.
 
+### A plugin's window checks
+
+A plugin checks what the window makes of its runs in its folder's `test/window/`, with the kit's window part, `@claude-ui/plugin-kit/window`: the app's window, built and headless, with a stand-in for its main process, which a check boots with its plugins in force and what their runs printed.
+`npm run test:renderer` runs them with the app's own window checks, as Playwright's project `plugins`, after building the window.
+
+| Name | What it does |
+|---|---|
+| `test` | Playwright's `test`, with `app` and `page`: `app.boot({ plugins, runs, sessions })` loads the window with `plugins` in force, as `readPlugin` read them, their needs-you types among the app's and their options in Settings, and what each one's run in `runs`, by its name, printed; `app.run(plugin, result)` tells it of a plugin's next run, as main does. |
+| `session` | A session to list, with whatever the check sets of it. |
+| `row`, `rows`, `rowMark`, `tab`, `tabs`, `menuItem` | The session list's rows, a kind's mark on a row, the tabs and a menu's item, by what a person reads on them: the window's markup a plugin's checks name, kept in one place. |
+| `expect` | Playwright's `expect`. |
+
+```ts
+test('your conflicted PR draws its mark red', async ({ app, page }) => {
+  const run = runPlugin(github, DIR, { sessions: { [fixing.id]: [linked(7)] }, requires: [pullRequests], env: gh.env });
+  await app.boot({ plugins: [pullRequests, github], runs: { [github.name]: run }, sessions: [fixing] });
+  await expect(rowMark(page, fixing.title, 'pr')).toHaveClass(/\btone-danger\b/);
+});
+```
+
 ## Versions
 
 `plugin.json`, the records and what the script prints each carry a `version`.

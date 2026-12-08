@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { HandedRecord } from '@claude-ui/plugin-kit';
 import { drawnAs, readPlugin, runPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
 import { fakeGhProgram } from './fake-gh';
+import { CONFLICTED, linked, MERGED } from './prs';
 
 const DIR = path.resolve(__dirname, '..');
 let github: PluginRead;
@@ -13,27 +14,6 @@ beforeAll(async () => {
   github = await readPlugin(DIR);
   pullRequests = await readPlugin(path.resolve(DIR, '../pull-requests'));
 });
-
-/** A `pr-link` record naming PR `n` of acme/app. */
-const linked = (n: number): HandedRecord => ({ kind: 'record', record: { type: 'pr-link', prNumber: n, prRepository: 'acme/app', prUrl: `https://github.com/acme/app/pull/${n}` } });
-
-/** Your own open PR with a conflict and two approvals, called "Fix the login". */
-const CONFLICTED = {
-  state: 'OPEN',
-  title: 'Fix the login',
-  author: { login: 'jille', name: 'Jille' },
-  createdAt: '2026-12-01T09:00:00Z',
-  isDraft: false,
-  reviewDecision: 'APPROVED',
-  mergeable: 'CONFLICTING',
-  commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] },
-  headRefOid: 'abc',
-  latestOpinionatedReviews: { nodes: [{ id: 'R1', state: 'APPROVED' }, { id: 'R2', state: 'APPROVED' }] },
-  viewerDidAuthor: true,
-  viewerLatestReview: null,
-  viewerLatestReviewRequest: null,
-};
-const MERGED = { state: 'MERGED', title: 'Old fix', viewerDidAuthor: true, viewerLatestReview: null, viewerLatestReviewRequest: null, mergedAt: '2026-11-30T10:00:00Z' };
 
 /** A run of the plugin over one session linking PRs 7 and 8, GitHub answering from `nodes`, with `options`, in `data`. */
 function run(nodes: Record<string, unknown>, options: Record<string, unknown> = {}, data = mkdtempSync(path.join(tmpdir(), 'github-data-'))) {

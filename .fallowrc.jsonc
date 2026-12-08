@@ -35,7 +35,7 @@
       // The plugin kit's own file gives it to plugins by its package name.
       { "name": "plugin-contract", "patterns": ["src/shared/plugins/contract.ts", "packages/plugin-kit/src/index.ts"] },
       // The plugin kit's tools for a plugin's tests, which do what the app does with a plugin.
-      { "name": "plugin-test-kit", "patterns": ["packages/plugin-kit/src/testing/**"] },
+      { "name": "plugin-test-kit", "patterns": ["packages/plugin-kit/src/testing/**", "packages/plugin-kit/src/window/**"] },
       { "name": "shared", "patterns": ["src/shared/**"] },
       // The renderer's start-ups, the main window's and a file's own window's, and the saving of the view, which reads what each panel holds.
       { "name": "start", "patterns": ["src/renderer/renderer.ts", "src/renderer/editor-window.ts", "src/renderer/window/view-saving.ts"] },

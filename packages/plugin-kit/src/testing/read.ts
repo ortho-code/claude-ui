@@ -8,6 +8,8 @@ import { CORE_ROW_MARKS } from '../../../../src/shared/views/view';
 
 /** A plugin as the app reads it: its checked manifest, its needs-you types placed in the app's categories, and what the app would log about either, its mistakes apart from its notes. */
 export interface PluginRead {
+  /** Its name, `<vendor>/<name>`, from its folder and its vendor's. */
+  name: string;
   manifest: PluginManifest | null;
   types: NeedsYouType[];
   /** What keeps a part of the plugin from being used: the manifest whole, or a needs-you type. */
@@ -48,7 +50,7 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const name = `${path.basename(path.dirname(dir))}/${path.basename(dir)}`;
   const app = await appNeedsYou();
   const read = readJsonc(readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
-  if (!read.ok) return kept({ manifest: null, types: [], problems: [`plugins/${name}/plugin.json does not parse: ${read.error}`], notes: [] }, app);
+  if (!read.ok) return kept({ name, manifest: null, types: [], problems: [`plugins/${name}/plugin.json does not parse: ${read.error}`], notes: [] }, app);
   const checked = checkPluginManifest(name, dir, read.json, new Set(CORE_ROW_MARKS));
   const kinds = checked.manifest?.links?.kinds ?? [];
   const ownKinds = new Set(kinds.map((kind) => kind.id));
@@ -64,5 +66,5 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
     taken: new Set(app.types.filter((type) => type.of === null || !ownKinds.has(type.of)).map((type) => type.id)),
   });
   const registry: NeedsYouRegistry = { ...app, types: [...app.types.filter((type) => type.of === null || !ownKinds.has(type.of)), ...types] };
-  return kept({ manifest: checked.manifest, types, problems: [...checked.problems, ...folder.unread, ...problems], notes: checked.notes }, registry);
+  return kept({ name, manifest: checked.manifest, types, problems: [...checked.problems, ...folder.unread, ...problems], notes: checked.notes }, registry);
 }

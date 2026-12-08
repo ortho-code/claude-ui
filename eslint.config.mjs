@@ -21,6 +21,7 @@ const WRITES_THE_PROJECT = {
 
 // A plugin's own tests, in its folder so it is a whole thing with them, held to the tests' limits rather than the app code's.
 const PLUGIN_TESTS = 'bundled/plugins/*/*/test/**/*.ts';
+const PLUGIN_TESTS_IMPORT = "A plugin's tests import their own plugin, '@claude-ui/plugin-kit', '@claude-ui/plugin-kit/testing' and '@claude-ui/plugin-kit/window' alone.";
 
 export default defineConfig(
   // test-results/ is Playwright's output, which a run of the window's checks deletes at its start, so a lint walking the tree beside one failed on the folder gone under it.
@@ -63,10 +64,11 @@ export default defineConfig(
   { files: ['src/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB, WRITES_THE_PROJECT] }] } },
   { files: ['src/renderer/panels/types/claude/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [WRITES_THE_PROJECT] }] } },
   { files: ['src/renderer/panels/types/sessions/switcher.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB] }] } },
-  // A plugin reaches its own folder and the plugin kit by its package name, as a plugin from outside the app would: its script the contract alone, its tests the kit's testing part too.
-  // fallow's layers are one glob for every plugin, so they cannot hold a plugin to its own folder; this holds for any plugin folder.
+  // A plugin reaches its own folder and the plugin kit by its package name, as a plugin from outside the app would: its script the contract alone, its tests the kit's testing and window parts too.
+  // fallow's layers are one glob for every plugin, so they cannot hold a plugin to its own folder; this holds for any plugin folder, a relative import going no higher than the plugin's own folder from each depth of its tests.
   { files: ['bundled/plugins/*/*/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/*'], message: "A plugin's script imports its own folder and '@claude-ui/plugin-kit' alone." }] }] } },
-  { files: [PLUGIN_TESTS], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/testing/*'], message: "A plugin's tests import their own plugin, '@claude-ui/plugin-kit' and '@claude-ui/plugin-kit/testing' alone." }] }] } },
+  { files: [PLUGIN_TESTS], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/testing/*', '@claude-ui/plugin-kit/window/*'], message: PLUGIN_TESTS_IMPORT }] }] } },
+  { files: ['bundled/plugins/*/*/test/*/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../../../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/testing/*', '@claude-ui/plugin-kit/window/*'], message: PLUGIN_TESTS_IMPORT }] }] } },
   {
     files: ['**/*.test.ts'],
     extends: [vitest.configs.recommended],

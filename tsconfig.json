@@ -10,7 +10,8 @@
     "rootDir": "src",
     "paths": {
       "@claude-ui/plugin-kit": ["./packages/plugin-kit/src/index.ts"],
-      "@claude-ui/plugin-kit/testing": ["./packages/plugin-kit/src/testing/index.ts"]
+      "@claude-ui/plugin-kit/testing": ["./packages/plugin-kit/src/testing/index.ts"],
+      "@claude-ui/plugin-kit/window": ["./packages/plugin-kit/src/window/index.ts"]
     },
     "outDir": "dist"
   }

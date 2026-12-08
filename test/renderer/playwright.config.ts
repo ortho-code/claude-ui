@@ -10,8 +10,11 @@ process.env.TZ = TIME_ZONE;
 // Run by `npm run test:renderer`, which builds first.
 // Filed as the renderer is: a panel type's checks under panels/types/<type>/, the layout tree's under panels/layout/, anything else by its own name.
 export default defineConfig({
-  testDir: '.',
-  testMatch: '**/*.spec.ts',
+  // The app's own checks, and each shipped plugin's in its folder's test/window/, which the plugin kit's window part runs on the same harness; `--project` runs one.
+  projects: [
+    { name: 'app', testDir: '.', testMatch: '**/*.spec.ts' },
+    { name: 'plugins', testDir: '../../bundled/plugins', testMatch: '*/*/test/window/**/*.spec.ts' },
+  ],
   // At the repo root and gitignored, not under dist/, which electron-builder packs.
   outputDir: '../../test-results',
   forbidOnly: process.env.CI !== undefined,

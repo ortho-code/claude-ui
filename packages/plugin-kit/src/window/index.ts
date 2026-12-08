@@ -1,0 +1,66 @@
+/**
+ * THE PLUGIN KIT'S WINDOW: the app's window, built and headless, with a stand-in for its main process, for a plugin's own window checks, which import this file and the rest of the kit and nothing else of the app.
+ * It is the app's own harness, so a plugin is checked against the window the app's own checks use; a check boots it with its plugins in force and what their runs printed, and tells it of each next run as main does.
+ */
+import { needsYouRegistry, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
+import type { PluginInSettings } from '../../../../src/shared/plugins/settings';
+import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
+import type { SessionSummary } from '../../../../src/shared/types';
+import { bundledFiles } from '../../../../test/renderer/support/bundled';
+import type { BridgeFixture } from '../../../../test/renderer/support/fixture';
+import { test as appTest, type App } from '../../../../test/renderer/support/harness';
+import { PLUGIN_VERSION } from '@claude-ui/plugin-kit';
+import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugins/delivery';
+import type { PluginRead, RunResult } from '../testing';
+
+export { expect } from '@playwright/test';
+export { session } from '../../../../test/renderer/support/fixture';
+export { menuItem, row, rowMark, rows, tab, tabs } from '../../../../test/renderer/support/window';
+
+/** What a check boots the window with: the plugins in force, as `readPlugin` read them, in the order main reads them; what each one's last run printed, by its name, none for a plugin that has not run; and the rest of the fixture. */
+export type PluginBoot = { plugins: readonly PluginRead[]; runs?: Readonly<Record<string, RunResult>>; sessions?: SessionSummary[] } & Omit<Partial<BridgeFixture>, 'pluginLinks' | 'bundledNeedsYou' | 'pluginsInForce'>;
+
+export interface PluginApp extends App {
+  /** Load the window with `plugins` in force: their kinds, their needs-you types among the app's, their options in Settings, and what `runs` printed as their links. */
+  boot(input: PluginBoot): Promise<void>;
+  /** Tell the window of `plugin`'s next run, as main tells it, with every other plugin's last report beside it. */
+  run(plugin: PluginRead, result: RunResult): Promise<void>;
+}
+
+/** What main tells the window of a plugin after `result`, a run handed every session: what main keeps of it (`afterRun`), with the plugin's kinds; nothing but its kinds of a plugin that has not run. */
+export function reportOf(plugin: PluginRead, result?: RunResult): PluginLinks {
+  if (result !== undefined && 'refused' in result) throw new Error(`the app refuses ${plugin.name}'s output: ${result.refused}`);
+  const kinds = plugin.manifest?.links?.kinds ?? [];
+  if (result === undefined) return { plugin: plugin.name, kinds, sessions: {}, known: {}, problem: null };
+  const delivery: Delivery = { file: { version: PLUGIN_VERSION, full: true, sessions: {}, held: {} }, hashes: {} };
+  const { next } = afterRun(emptyLinks(), delivery, { sessions: result.links, known: result.known, problem: result.problem }, '', false, null);
+  return { plugin: plugin.name, kinds, sessions: next.sessions, known: next.known, problem: next.problem };
+}
+
+/** The app's needs-you categories and types with each plugin's own placed among them, as main joins them. */
+function needsYouWith(plugins: readonly PluginRead[]): NeedsYouRegistry {
+  const { registry, problems } = needsYouRegistry(bundledFiles('needs-you'));
+  if (problems.length > 0) throw new Error(`the app's own needs-you types do not read: ${problems.join(' ')}`);
+  const types = [...registry.types, ...plugins.flatMap((plugin) => plugin.types)].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return { ...registry, types };
+}
+
+const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [] });
+
+export const test = appTest.extend<{ app: PluginApp }>({
+  app: async ({ app }, use) => {
+    let reports: PluginLinks[] = [];
+    const pluginApp: PluginApp = {
+      ...app,
+      boot: async ({ plugins, runs = {}, ...fixture }) => {
+        reports = plugins.map((plugin) => reportOf(plugin, runs[plugin.name]));
+        await app.boot({ ...fixture, pluginLinks: reports, bundledNeedsYou: needsYouWith(plugins), pluginsInForce: plugins.map(inSettings) });
+      },
+      run: async (plugin, result) => {
+        reports = reports.map((report) => (report.plugin === plugin.name ? reportOf(plugin, result) : report));
+        await app.emit('onPluginLinks', reports);
+      },
+    };
+    await use(pluginApp);
+  },
+});
