@@ -129,13 +129,15 @@ function emit(current: PanelRun, event: PanelRunEvent): void {
 }
 
 /**
- * The spawn for a source: a plugin's type's script on the app's own Node (`nodeScript`), with its plugin's data folder, its stdout its output and its stderr apart; any other through the login shell (`panelInvocation`).
+ * The spawn for a source: a plugin's type's script on the app's own Node (`nodeScript`), with its plugin's data folder, its stdout its output and its stderr apart or, merged, its output too; any other through the login shell (`panelInvocation`).
+ * Merged here is two pipes read as one, each chunk as it arrives, where the shell's `exec 2>&1` is one pipe in true order: a line a script writes to both may cross.
  * Exported for the tests.
  */
 export function panelSpawn(source: PanelSource, stderr: PanelStderr, data: string | null): Pick<RunSpec, 'file' | 'args' | 'stdio' | 'pipes'> & { env: Record<string, string> } {
   if (!('plugin' in source)) return { ...panelInvocation(source, stderr), env: {}, stdio: STDIO[stderr], pipes: PIPES[stderr] };
   const node = nodeScript(source.script);
-  return { ...node, env: { ...node.env, ...(data === null ? {} : { [PLUGIN_DATA_VARIABLE]: data }) } };
+  const pipes: RunSpec['pipes'] = stderr === 'merged' ? node.pipes.map(([fd]) => [fd, 'output'] as const) : node.pipes;
+  return { ...node, pipes, env: { ...node.env, ...(data === null ? {} : { [PLUGIN_DATA_VARIABLE]: data }) } };
 }
 
 /** The run for an entry's request: what it spawns, with its files and its environment; `data` is a plugin's type's data folder. */

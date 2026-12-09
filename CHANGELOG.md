@@ -44,6 +44,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A panel of a plugin switched off says so where it would be.
 - A plugin can carry views of the session list, each a file its `plugin.json` lists in `views`, named after the plugin, such as `acme/todo/due`.
   A panel naming a view of a plugin switched off says so.
+- A panel type can be of kind `command`: its script's output shows as a `command` panel's does, so a plugin can carry such a panel with its title, icon, interval and options.
 
 ### Changed
 

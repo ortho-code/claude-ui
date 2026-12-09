@@ -62,8 +62,8 @@ describe('checkManifest', () => {
   it.each([
     [{ version: undefined }, 'version is missing (this build reads 1).'],
     [{ version: 2 }, 'version 2 is not one this build reads (it reads 1).'],
-    [{ kind: undefined }, 'kind is missing (this build has: list).'],
-    [{ kind: 'html' }, 'kind "html" is not a kind this build has (it has: list).'],
+    [{ kind: undefined }, 'kind is missing (this build has: list, command).'],
+    [{ kind: 'html' }, 'kind "html" is not a kind this build has (it has: list, command).'],
     [{ title: 3 }, 'title is not a string.'],
     [{ title: ' ' }, 'title is empty.'],
     [{ run: undefined }, 'run is missing: the script this type runs, relative to its folder.'],
@@ -117,7 +117,7 @@ describe('checkManifest', () => {
   it('collects every problem, not only the first', () => {
     expect(checkManifest(report({ kind: 'html', run: '/x' })).problems).toEqual([
       `${AT}version is missing (this build reads 1).`,
-      `${AT}kind "html" is not a kind this build has (it has: list).`,
+      `${AT}kind "html" is not a kind this build has (it has: list, command).`,
       `${AT}run /x is not inside the type’s folder; give a path relative to it.`,
     ]);
   });
@@ -146,6 +146,18 @@ describe('folderTypes', () => {
     expect(reviews.defaultTitle({})).toBe('Reviews');
     // The list kind's own options first, then the manifest's.
     expect(reviews.options.map((option) => option.name)).toEqual(['cwd', 'interval', 'watch', 'for']);
+  });
+
+  it('gives a type of kind command the command kind’s own options, git alone to watch, and the command icon where its manifest names none', () => {
+    const { types } = folderTypes([report({ version: 1, kind: 'command', run: 'checks.sh', options: [{ name: 'depth', kind: 'number' }] })], builtins);
+    const checks = types.reviews;
+    expect(checks.icon).toBe('command');
+    expect(checks.options.map((option) => option.name)).toEqual(['cwd', 'interval', 'watch', 'depth']);
+    expect(checks.options.find((option) => option.name === 'watch')?.values).toEqual(['git']);
+  });
+
+  it('names the kind’s own icon in the note on an icon it does not have', () => {
+    expect(checkManifest(report({ version: 1, kind: 'command', run: 'checks.sh', icon: 'rocket' })).notes).toEqual([expect.stringMatching(/; the command icon is used\.$/)]);
   });
 
   it('says once that panel-types/ is going, naming every type read from it, and nothing of a folder not read or of a plugin’s type', () => {

@@ -34,13 +34,13 @@ One JSON object, which may carry comments (`//` and `/* */`) and trailing commas
 | `version` | Required, `1`: the one shape this version of the app reads. |
 | `kind` | Required: what kind of panel the type is. |
 | `title` | What a panel of the type is called when its layout entry gives no `title`, never empty; the entry's id without either. |
-| `icon` | Its icon on a strip of icons, by name from the app's set (see [the layout file](guide/layout.md#the-layout-file)); `list` without one, and in place of one this version does not have, which is noted. |
+| `icon` | Its icon on a strip of icons, by name from the app's set (see [the layout file](guide/layout.md#the-layout-file)); its kind's without one, and in place of one this version does not have, which is noted: `list` for a `list` type, `command` for a `command` type, and `list` while the manifest has a mistake. |
 | `run` | Required: the script, a path relative to the type's folder and inside it, and executable; in a plugin, a `.js` or `.mjs` file, which need not be executable. |
 | `interval` | How often a panel of the type runs again on its own, as `30s`, `5m` or `1h`, from `10s` to `24h`; without one it runs only at the other moments [What the app does with it](#what-the-app-does-with-it) lists. |
 | `options` | Settings of the type's own, which a layout entry gives under `options` and the script gets as variables. |
 
-`kind` is one of: `list`.
-A `list` type's script prints a list, and the app draws it.
+`kind` is one of: `list`, `command`.
+A `list` type's script prints a list, and the app draws it; a `command` type's prints text, which the app shows as a `command` panel shows what its command printed ([A `command` type](#a-command-type)).
 
 ### An option
 
@@ -103,16 +103,23 @@ A type a plugin carries runs on the app's own Node instead, with the app's envir
 | `CLAUDE_UI_SESSION_ID` | the active tab's session, empty without one |
 | `CLAUDE_UI_CONFIG_ROOT` | the config folder |
 | `CLAUDE_UI_OPTION_<NAME>` | each option the type declares that the entry gives, by its name in capitals (the kind's own, `cwd`, `interval` and `watch`, are not given): a `text` as it is written, an `on-off` as `true` or `false`, a `number` as JavaScript writes it, a `list` as JSON, such as `[{"button":"Research","prompt":"/research {id}"}]`, which a script reads with `JSON.parse(process.env.CLAUDE_UI_OPTION_ACTIONS ?? '[]')` |
-| `CLAUDE_UI_VIEW` | the view on show, by id, among the list's `views` (below): the one picked in the panel's header or as its layout entry's `view`, else the first; before the panel has printed a list since it was last mounted, the pick as it stands, empty without one; and empty for a list offering no views |
+| `CLAUDE_UI_VIEW` | for a `list` type, the view on show, by id, among the list's `views` (below): the one picked in the panel's header or as its layout entry's `view`, else the first; before the panel has printed a list since it was last mounted, the pick as it stands, empty without one; and empty for a list offering no views |
 | `CLAUDE_UI_CONTROL` | a file of the run's own, to say when it runs next (below); unset in the rare run whose file could not be made, which the log names |
-| `CLAUDE_UI_SESSIONS` | a file of the run's own holding the sessions the app has (below), removed when the run ends; unset in the rare run whose file could not be made, which the log names |
+| `CLAUDE_UI_SESSIONS` | for a `list` type, a file of the run's own holding the sessions the app has (below), removed when the run ends; unset in the rare run whose file could not be made, which the log names |
 | `CLAUDE_UI_PLUGIN_DATA` | for a type a plugin carries, the plugin's own data folder, the one its links script gets ([Plugins of your own](plugins.md#variables)); unset for any other |
 
 `CLAUDE_UI` itself is not set, so a `claude -p` the script runs is not taken for one of the app's sessions.
 
-What it prints on stdout is the list, and nothing else may be there: what your shell's startup files print never reaches it.
+What a `list` type's script prints on stdout is the list, and nothing else may be there: what your shell's startup files print never reaches it.
 What it writes on stderr is kept, and its last lines are what a failure quotes.
 A run that exits other than 0 has failed; so has one still going after 30 seconds, which is stopped, and one printing more than 1 MB in all.
+
+### A `command` type
+
+A `command` type's script prints text, which the panel shows as it comes, as a `command` panel shows what its command printed: in a monospaced block, colour codes taken out, and on its interval the text on show kept until the run ends.
+What it writes on stderr is shown with it; in a type a plugin carries, the two arrive as two streams, so a line written to each at once may show in either order.
+It takes `cwd`, `interval` and `watch` as a `list` type does, `watch` taking `git` alone, and `CLAUDE_UI_CONTROL`'s `next`; it is given no view and no sessions file.
+A run that exits other than 0 has failed, and the panel says so in its header, with the text it printed still on show; the 30-second and 1 MB limits hold as for a `list`.
 
 ### Saying when it runs next
 

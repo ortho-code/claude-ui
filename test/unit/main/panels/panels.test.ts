@@ -120,6 +120,17 @@ describe('what reaches the shell', () => {
     expect(panelSpawn({ script: '/opt/tools/status' }, 'apart', null)).toMatchObject({ file: SHELL, env: {} });
   });
 
+  it('reads a plugin’s type’s stderr as its output too where the panel shows what was printed', () => {
+    expect(panelSpawn({ plugin: 'acme/board', script: '/plugins/acme/board/ui/checks.mjs' }, 'merged', BOARD_DATA)).toMatchObject({
+      file: process.execPath,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      pipes: [
+        [1, 'output'],
+        [2, 'output'],
+      ],
+    });
+  });
+
   it('asks for plain text, names the context, and does NOT mark the run as a claude-ui session', () => {
     const env = panelEnv({ projectRoot: '/repo', cwd: '/repo/wt', sessionId: 'abc' });
     expect(env).toMatchObject({

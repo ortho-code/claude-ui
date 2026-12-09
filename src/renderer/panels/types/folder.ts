@@ -2,13 +2,14 @@ import { typeFolder, type PluginTypeReport, type TypeReport } from '../../../sha
 import { isNodeScript } from '../../../shared/plugins/manifest';
 import { ICON_NAMES, isIconName, type IconName } from '../../../shared/helpers/icons';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
-import { CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION } from '../options';
+import { CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION, WATCH_OPTION } from '../options';
 import { checkDeclarations, DECLARABLE, valueProblem } from '../../../shared/options';
 import type { OptionDecl } from '../../../shared/plugins/contract';
 import { fieldsOf, unknownFields } from '../../../shared/helpers/fields';
 import { escapes, isFixedPath } from '../../../shared/helpers/path-check';
 import type { PanelType } from '../contract';
 import { goingNote } from '../deprecated';
+import { mountCommand } from './command';
 import { mountList } from './list';
 
 /**
@@ -16,7 +17,7 @@ import { mountList } from './list';
  *
  * THE FOLDER'S NAME IS THE TYPE'S NAME, so the two cannot disagree, and a type is shared by copying its folder.
  * THE KIND DECIDES THE REST: a manifest says what kind of panel it is, and the kind brings its own options and behaviour.
- * This build has one, `list`: a script that prints a list the app draws (list.ts).
+ * This build has two: `list`, a script that prints a list the app draws (list.ts), and `command`, a script whose output shows as a `command` panel's does (command.ts).
  * A manifest is checked the way the layout file is (layout.ts): every mistake named, and nothing dropped.
  * A type whose manifest is wrong is still a type, so every entry of it says what is wrong where the panel would be, rather than reading as a type nobody has.
  * A field this build does not read is NOTED rather than refused, so a manifest written for a later build still runs here, and a typo is still seen.
@@ -25,7 +26,7 @@ import { mountList } from './list';
 /** The manifest's `version`: the one shape this build reads. */
 const MANIFEST_VERSION = 1;
 
-export const KINDS = ['list'] as const;
+export const KINDS = ['list', 'command'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /**
@@ -34,7 +35,10 @@ export type Kind = (typeof KINDS)[number];
 export const MANIFEST_FIELDS = ['version', 'kind', 'title', 'icon', 'run', 'interval', 'options'] as const;
 
 /** What every type of a kind takes without its manifest declaring it. */
-export const KIND_OPTIONS: Record<Kind, OptionDecl[]> = { list: [CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION] };
+export const KIND_OPTIONS: Record<Kind, OptionDecl[]> = { list: [CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION], command: [CWD_OPTION, INTERVAL_OPTION, WATCH_OPTION] };
+
+/** The icon a type of each kind has where its manifest names none: a `command` type's the built-in `command` type's. */
+const KIND_ICON: Record<Kind, IconName> = { list: 'list', command: 'command' };
 
 /** A manifest as this build reads it, once checked. */
 export interface Manifest {
@@ -116,7 +120,7 @@ export function checkManifest(report: TypeReport | PluginTypeReport): FolderType
   let icon: IconName | null = null;
   if (isIconName(rawIcon)) icon = rawIcon;
   else if (rawIcon !== undefined) {
-    notes.push(`icon ${JSON.stringify(rawIcon)} is not an icon this build has (it has: ${ICON_NAMES.join(', ')}); the list icon is used.`);
+    notes.push(`icon ${JSON.stringify(rawIcon)} is not an icon this build has (it has: ${ICON_NAMES.join(', ')}); the ${KIND_ICON[kind ?? 'list']} icon is used.`);
   }
 
   const rawRun = field('run');
@@ -159,13 +163,14 @@ function folderType(folder: FolderType, revision: string): PanelType {
   const { manifest } = folder;
   const type: PanelType = {
     name: folder.name,
-    icon: manifest?.icon ?? 'list',
+    icon: manifest?.icon ?? KIND_ICON[manifest?.kind ?? 'list'],
     // Null lets the layout fall back to the entry's id.
     defaultTitle: () => manifest?.title ?? null,
     options: manifest ? [...KIND_OPTIONS[manifest.kind], ...manifest.options] : [],
     exactlyOne: [],
     revision,
-    mount: (slot, host) => mountList(slot, host, type, folder),
+    // A type whose manifest is not sound has no kind: its panel says why as a list's does, never running.
+    mount: (slot, host) => (manifest?.kind === 'command' ? mountCommand(slot, host, type, folder) : mountList(slot, host, type, folder)),
   };
   return type;
 }

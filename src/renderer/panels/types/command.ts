@@ -1,7 +1,9 @@
 import type { PanelContext, PanelSource } from '../../../shared/panels';
 import type { PanelSlot } from '../layout';
 import './command.css';
-import type { PanelFolder, PanelHost, PanelType } from '../contract';
+import type { MountedPanel, PanelFolder, PanelHost, PanelType } from '../contract';
+import { optionValues } from '../../../shared/options';
+import type { FolderType } from './folder';
 import { stripAnsi, splitPendingEscape } from '../../ui/ansi';
 import { CWD_OPTION, INTERVAL_OPTION, WATCH_OPTION, intervalOf, optionsOf } from '../options';
 import { NO_CONTEXT, endLabel, prepare, runFailed } from '../run';
@@ -41,21 +43,48 @@ interface CommandReady {
 }
 
 /**
- * What a command panel is given to run, apart from what it draws: the interval it runs on, in ms, null for none, and its check against the selection, with what it runs when nothing is wrong.
+ * What a command panel is given to run, apart from what it draws: the interval it runs on, in ms, null for none, what it notes that does not stop it, and its check against the selection, with what it runs when nothing is wrong.
  */
 interface CommandRun {
   interval(options: Record<string, unknown>): number | null;
+  notes(options: Record<string, unknown>): string[];
   check(options: Record<string, unknown>, host: PanelHost): Promise<Checked<CommandReady> & { folder?: PanelFolder | null }>;
 }
 
 /** The built-in entry's run: its command line or script, its options checked by the type. */
 const ENTRY_RUN: CommandRun = {
   interval: (options) => intervalOf(options),
+  notes: () => [],
   async check(options, host) {
     const { problems, run, retry, watched, folder } = await prepare(options, commandType, host.where());
     return { problems, ready: run ? { context: run, source: commandSource(options) } : null, retry, watched, folder };
   },
 };
+
+/**
+ * A panel type of kind `command`'s run: the script its manifest names, a plugin's on the app's own Node, handed the options it declares as the entry gives them, on the entry's interval or else its manifest's.
+ * The manifest first, since nothing else can be checked against one that is not sound; then the entry's options and the script together, as a list type's are.
+ */
+function folderRun(type: PanelType, folder: FolderType): CommandRun {
+  return {
+    interval: (options) => intervalOf(options, folder.manifest?.interval ?? null),
+    notes: () => folder.notes,
+    async check(options, host) {
+      const { manifest } = folder;
+      if (!manifest) return { problems: folder.problems, ready: null };
+      const [prepared, script] = await Promise.all([prepare(options, type, host.where()), window.claudeUi.checkPath(manifest.run, { dir: folder.dir }, folder.plugin === null ? 'executable' : 'file')]);
+      const problems = [...prepared.problems, ...(script.problem ? [`${folder.folder}: run ${script.problem}.`] : [])];
+      if (problems.length > 0 || !prepared.run) return { problems, ready: null, retry: prepared.retry, watched: prepared.watched };
+      const source: PanelSource = folder.plugin === null ? { script: script.path } : { plugin: folder.plugin, script: script.path };
+      return { problems, ready: { context: prepared.run, source, options: optionValues(manifest.options, options) }, retry: prepared.retry, watched: prepared.watched, folder: prepared.folder };
+    },
+  };
+}
+
+/** A panel of a type of kind `command`, from its folder. */
+export function mountCommand(slot: PanelSlot, host: PanelHost, type: PanelType, folder: FolderType): MountedPanel {
+  return new CommandPanel(slot, host, folderRun(type, folder));
+}
 
 class CommandPanel extends RunPanel<CommandReady> {
   readonly el = document.createElement('div');
@@ -82,6 +111,8 @@ class CommandPanel extends RunPanel<CommandReady> {
     this.placeholder.hidden = true;
     this.el.append(this.output, this.placeholder);
     this.runs = new PanelRuns(slot, host, () => this.run.interval(optionsOf(this.slot.entry)), this);
+    // Through the runs, which put what a run's control file got wrong beside them.
+    this.runs.setNotes(run.notes(optionsOf(slot.entry)));
   }
 
   /** The options against the selection as it is now, and where the panel would run, with what. */

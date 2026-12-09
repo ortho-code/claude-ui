@@ -345,3 +345,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0337](0337-a-record-filter-takes-contains.md) | 2026-12-08 | A record filter takes contains | [Plugins of your own](../plugins.md#a-record-filter) |
 | [0338](0338-a-plugin-carries-views.md) | 2026-12-09 | A plugin carries views | [Views with sections](../architecture/session-list.md#views-with-sections) |
 | [0339](0339-views-is-deprecated.md) | 2026-12-09 | views/ is deprecated | [Views with sections](../architecture/session-list.md#views-with-sections) |
+| [0340](0340-a-panel-type-can-be-of-kind-command.md) | 2026-12-09 | A panel type can be of kind command | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
