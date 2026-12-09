@@ -3,7 +3,6 @@ import { allTabs } from '../../../rules/editor-tabs';
 import { registerOpener } from '../../../plugins/openers';
 import { editorTabsOnShow, openHere, openInEditor } from '../../../state/editor-tabs';
 import type { Asks, DrawerEntry } from '../../contract';
-import { hostOf } from '../builtin';
 import { openPath } from './open-path';
 import { EditorView } from './view';
 
@@ -12,10 +11,11 @@ import { EditorView } from './view';
  * Started with the window (renderer.ts), so the drawer works whatever the layout places.
  */
 
-type DrawerAsks = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'>;
+/** The drawer over the terminal area as the Editor uses it: its asks, and bringing the terminal area it stands in into view. */
+type Drawer = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> & { bringIntoView(): void };
 
 let view: EditorView | null = null;
-let drawer: DrawerAsks | null = null;
+let drawer: Drawer | null = null;
 /** Whether the drawer shows the view, as `place` last put it. */
 let inDrawer = false;
 
@@ -28,11 +28,11 @@ const entry: DrawerEntry = {
   close: () => store.set({ editorDrawer: false }),
 };
 
-/** Build the view and keep it where the store says, asking the terminal area for its drawer. */
-export function startEditor(asks: DrawerAsks): void {
-  drawer = asks;
+/** Build the view and keep it where the store says, in `given`, the drawer over the terminal area. */
+export function startEditor(given: Drawer): void {
+  drawer = given;
   // Opening a file opens the drawer itself (`editorDrawer`), and the terminal area it stands in is brought into view.
-  view = new EditorView(asks.drawerFullScreenButton(), () => hostOf('claude').bringIntoView());
+  view = new EditorView(given.drawerFullScreenButton(), () => given.bringIntoView());
   store.watch(['editorDrawer', 'editorTabs', 'tabs', 'activeTab'], place);
   // Any change of the tab on show, a switch, a close, a new one, closes the drawer, so it never opens on its own on a tab whose files were left closed.
   store.watch(['activeTab'], () => store.set({ editorDrawer: false }));
