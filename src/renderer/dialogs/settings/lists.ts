@@ -1,5 +1,5 @@
-import { expandedStrength, NEEDS_YOU, YOUR_TURN_STATUS } from '../../../shared/status/looks';
-import type { NeedsYouRegistry } from '../../../shared/status/needs-you';
+import { expandedStrength, isStatus, NEEDS_YOU, YOUR_TURN_STATUS } from '../../../shared/status/looks';
+import type { NeedsYouCategory, NeedsYouRegistry } from '../../../shared/status/needs-you';
 import type { ViewDef } from '../../../shared/views/view';
 import type { ByIdKey } from '../../../shared/config/settings';
 import { store } from '../../state/app';
@@ -48,13 +48,17 @@ const changedLine = (changes: Readonly<Record<string, string[]>>, id: string): s
   return fields.length === 0 ? [] : [`changed: ${fields.join(', ')}`];
 };
 
+/** The categories the lists show: each a type in force files under, or one `needsYou` changes, so the change has its row; one that nothing could mark, such as one only a plugin switched off fills, is no empty heading. */
+const shownCategories = (registry: NeedsYouRegistry, changes: Readonly<Record<string, string[]>>): NeedsYouCategory[] =>
+  registry.categories.filter((category) => changedLine(changes, category.id).length > 0 || registry.types.some((type) => type.category === category.id));
+
 /**
  * The needs-you categories in force, in Now's order, each with its types: what can mark a session, which are off, and what `needsYou` changed.
  * Your turn's types are drawn as the statuses they are, since claude's status shows them.
  */
 export function renderNeedsYouList(registry: NeedsYouRegistry, changes: Readonly<Record<string, string[]>>): void {
   settingsNeedsYouList.replaceChildren(
-    ...registry.categories.map((category) => {
+    ...shownCategories(registry, changes).map((category) => {
       const block = element('div', 'settings-category');
       block.append(idRow(listRow('settings-category-row', `needs:${category.id}`, category.label, category.id, [...(category.enabled ? [] : ['off']), ...changedLine(changes, category.id)]), 'needsYou', category.id));
       for (const type of registry.types.filter((t) => t.category === category.id)) {
@@ -76,11 +80,12 @@ export function renderViewsList(views: readonly ViewDef[], changes: Readonly<Rec
   settingsViewsList.replaceChildren(...views.map((view) => idRow(listRow('settings-view-row', null, view.name, view.id, [...from(view.id), ...changedLine(changes, view.id)]), 'views', view.id)));
 }
 
-/** The strength order in force, top to bottom, `needs-you` opened into the categories it stands for, each in its look. */
-export function renderStrengthList(order: readonly string[], registry: NeedsYouRegistry): void {
-  const categories = new Map(registry.categories.map((category) => [category.id, category.label]));
+/** The strength order in force, top to bottom, `needs-you` opened into the categories it stands for, each in its look: the statuses and the categories the lists show, an entry naming no category in force left out. */
+export function renderStrengthList(order: readonly string[], registry: NeedsYouRegistry, changes: Readonly<Record<string, string[]>>): void {
+  const categories = new Map(shownCategories(registry, changes).map((category) => [category.id, category.label]));
+  const shown = (entry: string): boolean => entry === NEEDS_YOU || categories.has(entry) || isStatus(entry);
   settingsStrengthList.replaceChildren(
-    ...expandedStrength(order, registry).map((entry) => {
+    ...expandedStrength(order, registry).filter(shown).map((entry) => {
       const item = element('li');
       const category = categories.get(entry);
       if (entry === NEEDS_YOU) item.append(listRow('settings-strength-row', 'needs', 'Needs you, any other reason', null, []));

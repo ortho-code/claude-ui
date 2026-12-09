@@ -38,6 +38,28 @@ test('Appearance lists the strength order in force, needs-you opened into the ca
   await expect(order).toHaveText(['Waiting for you', 'Back to work', 'Working', 'Working in the background', 'Ready to merge', 'Look again', 'Reminders', 'Finish up', 'Needs you, any other reason', 'At its prompt', 'Not running']);
 });
 
+test('a category no type in force files under is left out of both lists, its look and place kept for when one does', async ({ app, page }) => {
+  await app.boot({ settings: settingsFileWith('settings.json', { needsYou: { 'ticket.review': { category: 'back-to-work' } } }) });
+  const dialog = await openSettings(page, 'Needs you');
+  await expect(dialog.locator('#settings-needs-you-list .settings-category-row .settings-row-id')).toHaveText(['your-turn', 'back-to-work', 'look-again', 'reminders', 'finish-up']);
+  await dialog.getByRole('tab', { name: 'Appearance', exact: true }).click();
+  await expect(dialog.locator('#settings-strength-list .settings-row-name')).toHaveText(['Waiting for you', 'Working', 'Working in the background', 'Back to work', 'Look again', 'Reminders', 'Finish up', 'Needs you, any other reason', 'At its prompt', 'Not running']);
+});
+
+test('a category no type in force files under shows while needsYou changes it, so the change has its row', async ({ app, page }) => {
+  await app.boot({ settings: settingsFileWith('settings.json', { needsYou: { 'ticket.review': { category: 'back-to-work' }, 'ready-to-merge': { label: 'Mergeable' } } }) });
+  const dialog = await openSettings(page, 'Needs you');
+  await expect(dialog.locator('#settings-needs-you-list .settings-category-row', { hasText: 'ready-to-merge' }).locator('.settings-tag')).toHaveText(['changed: label']);
+  await dialog.getByRole('tab', { name: 'Appearance', exact: true }).click();
+  await expect(dialog.locator('#settings-strength-list .settings-row-name', { hasText: 'Mergeable' })).toHaveCount(1);
+});
+
+test('an entry of the order no category in force has is left out of the list', async ({ app, page }) => {
+  await app.boot({ settings: settingsFileWith('settings.json', { strength: ['waiting', 'ticket-triage', 'busy', 'background', 'needs-you', 'ready', 'closed'] }) });
+  const order = (await openSettings(page, 'Appearance')).locator('#settings-strength-list .settings-row-id');
+  await expect(order.filter({ hasText: 'ticket-triage' })).toHaveCount(0);
+});
+
 test('the lists follow settings.json while Settings is open', async ({ app, page }) => {
   await app.boot({});
   const dialog = await openSettings(page, 'Needs you');

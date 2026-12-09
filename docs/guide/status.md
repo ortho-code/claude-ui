@@ -45,4 +45,5 @@ Every reason, whatever its type says, also goes when you act on the session, whe
 `needsYou` changes a type's `when`, `from`, `settles` and `roles` by its id like any field, and Settings names a query that does not read; a change to a type marks nothing by itself, only a link that comes into the state afterwards does.
 Every field you leave out stays as the app or the plugin ships it, so a later version's change to it still reaches you; an entry of `needsYou` with a mistake is left out, its category or type then as it ships, while the other entries are used, and Settings names the mistake in its Needs you section.
 That section lists every category and type as they stand, each with its id and its look, which are off, which roles a plugin's type fires for where it fires for only some, and which fields `needsYou` changed; Settings' Appearance section lists the strength order in force the same way.
+A category that has no type to mark with, such as one only a plugin you switched off fills, is left out of both until it has one again, unless `needsYou` changes it.
 Claude asking and claude ready are shown by its dot whatever these say.

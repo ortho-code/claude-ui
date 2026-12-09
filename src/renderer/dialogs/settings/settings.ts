@@ -332,7 +332,7 @@ function render(view: SettingsView): void {
   ]);
   // Main's read applies `views` to what the app ships and adds yours and the plugins'; the window's own copy stands in for a view made without them.
   renderViewsList(view.viewsInForce ?? store.get().views, view.idChanges.views, view.yourViews);
-  renderStrengthList(view.strength.value, registry);
+  renderStrengthList(view.strength.value, registry, view.idChanges.needsYou);
   lines(settingsNotesList, 'dialog-error', view.notes);
   settingsNotes.hidden = view.notes.length === 0;
   showPending(view);

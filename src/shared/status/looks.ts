@@ -22,7 +22,7 @@ export const YOUR_TURN_STATUS: Readonly<Record<string, Status>> = { 'claude.asks
 /** The order before anyone has chosen otherwise: claude's own status over a needs-you mark while it waits or works, the mark over claude ready, as the dot has shown them since the mark came (decided 2026-11-06). */
 export const DEFAULT_STRENGTH: readonly string[] = ['waiting', 'busy', 'background', NEEDS_YOU, 'ready', 'closed'];
 
-const isStatus = (value: string): value is Status => (STATUSES as readonly string[]).includes(value);
+export const isStatus = (value: string): value is Status => (STATUSES as readonly string[]).includes(value);
 
 /**
  * Why `value` cannot be the strength order, null when it can: a list of text, each status and `needs-you` once, none twice, Your turn not one of them.
