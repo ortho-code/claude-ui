@@ -1,7 +1,7 @@
 import { store } from '../../../state/app';
 import { allTabs } from '../../../rules/editor-tabs';
 import { registerOpener } from '../../../plugins/openers';
-import { editorTabsOnShow, openHere, openInEditor } from '../../../state/editor-tabs';
+import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';
 import type { Asks, DrawerEntry } from '../../contract';
 import { openPath } from './open-path';
 import { EditorView } from './view';
@@ -24,21 +24,22 @@ const entry: DrawerEntry = {
   icon: 'file',
   label: 'Files',
   count: () => allTabs(editorTabsOnShow()).length,
-  open: () => store.set({ editorDrawer: true }),
-  close: () => store.set({ editorDrawer: false }),
+  open: () => editorStore.set({ drawer: true }),
+  close: () => editorStore.set({ drawer: false }),
 };
 
 /** Build the view and keep it where the store says, in `given`, the drawer over the terminal area. */
 export function startEditor(given: Drawer): void {
   drawer = given;
-  // Opening a file opens the drawer itself (`editorDrawer`), and the terminal area it stands in is brought into view.
+  // Opening a file opens the drawer itself (`drawer` in the Editor's store), and the terminal area it stands in is brought into view.
   view = new EditorView(given.drawerFullScreenButton(), () => given.bringIntoView());
-  store.watch(['editorDrawer', 'editorTabs', 'tabs', 'activeTab'], place);
+  editorStore.watch(['drawer', 'tabs'], place);
+  store.watch(['tabs', 'activeTab'], place);
   // Any change of the tab on show, a switch, a close, a new one, closes the drawer, so it never opens on its own on a tab whose files were left closed.
-  store.watch(['activeTab'], () => store.set({ editorDrawer: false }));
+  store.watch(['activeTab'], () => editorStore.set({ drawer: false }));
   // An Editor window puts a file back as a kept tab of the session tab on show, in sight, as a file opened from the Explorer and kept would be, and never into another Editor window.
   window.claudeUi.onEditorFileReturned((ref) => openHere(ref, true));
-  window.claudeUi.onEditorWindows((windows) => store.set({ editorWindows: windows }));
+  window.claudeUi.onEditorWindows((windows) => editorStore.set({ windows }));
   // The Editor opens every file and every link's page pressed anywhere; a page as a kept tab, since a press on a link is a choice.
   registerOpener('file', (file) => void openPath(file.path, file.keep, file.spot, file.session ?? undefined));
   registerOpener('page', (page) => openInEditor(page, true));
@@ -54,7 +55,7 @@ function place(): void {
     return;
   }
   drawer.holdInDrawer(view.el, entry);
-  if (store.get().editorDrawer) {
+  if (editorStore.get().drawer) {
     drawer.showInDrawer(view.el);
     // Opening the drawer takes the keys, as opening the history does.
     if (!inDrawer) {

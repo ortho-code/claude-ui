@@ -1,0 +1,75 @@
+import { keyOf, type FileRef } from '../../../../shared/editor/refs';
+import type { Spot } from '../../../../shared/opening';
+import type { DetachedFile, EditorWindowSummary } from '../../../../shared/types';
+import { allTabs, NO_TABS, openedIn, type EditorTabs } from '../../../rules/editor-tabs';
+import { sessionLabel } from '../../../rules/sessions';
+import { store } from '../../../state/app';
+import { createStore } from '../../../state/store';
+import { sessionById, tabOnShow } from '../../../state/views';
+
+/** THE EDITOR'S STATE, in a store of its own: its tabs, one set per session tab, changed by the rules of `rules/editor-tabs.ts` in the set of the tab on show, the drawer, a file asked into sight, and its windows; the session on show it reads from the app's store. */
+export interface EditorState {
+  /**
+   * Session id -> the files open in the Editor while its tab is on show, and the one on show among them; under '' while no tab is.
+   * In memory only, so a restart opens none; a session's set goes with it when `/clear` starts a new one in its tab.
+   */
+  tabs: ReadonlyMap<string, EditorTabs>;
+  /** Whether the drawer over the terminal area shows the Editor; in memory only. */
+  drawer: boolean;
+  /** A file just opened in the Editor, in the tab `key`, to put in sight, with the spot to bring into sight once it is drawn where a link with a line number or a heading asks one; taken by the Editor's view, which then clears it. */
+  asked: { key: string; spot: Spot | null } | null;
+  /** The Editor windows of their own, with the files each holds, as main last told of them; empty until it has. */
+  windows: readonly EditorWindowSummary[];
+}
+
+export const editorStore = createStore<EditorState>({ tabs: new Map(), drawer: false, asked: null, windows: [] });
+
+/** Whose set of the Editor's tabs is on show: the session of the tab on show, or '' while no tab is. */
+export function editorSetKey(view = store.get()): string {
+  return tabOnShow(view)?.session.id ?? '';
+}
+
+/** The Editor's tabs for the tab on show. */
+export function editorTabsOnShow(view = store.get()): EditorTabs {
+  return editorStore.get().tabs.get(editorSetKey(view)) ?? NO_TABS;
+}
+
+/** Change the set of the tab on show by one of the rules; a rule that returns the set itself tells no one. */
+export function changeEditorTabs(change: (set: EditorTabs) => EditorTabs): void {
+  const key = editorSetKey();
+  const { tabs } = editorStore.get();
+  const before = tabs.get(key) ?? NO_TABS;
+  const next = change(before);
+  if (next === before) return;
+  const all = new Map(tabs);
+  const none = next.groups.length === 0;
+  if (none) all.delete(key);
+  else all.set(key, next);
+  // The last file closed takes the drawer with it, as nothing is left to show in it.
+  editorStore.set(none ? { tabs: all, drawer: false } : { tabs: all });
+}
+
+/**
+ * Open a file, a preview unless `keep`, with `spot` brought into sight: in the Editor window holding it already; else, while the Editor is out of sight (its drawer closed), an Editor window is open and the Editor here does not hold the file for the tab on show, in the window last focused; else in the Editor here (`openHere`).
+ */
+export function openInEditor(ref: FileRef, keep: boolean, spot: Spot | null = null): void {
+  const { windows, drawer } = editorStore.get();
+  const key = keyOf(ref);
+  const holder = windows.find((each) => each.keys.includes(key));
+  const here = allTabs(editorTabsOnShow()).some((tab) => tab.key === key);
+  const away = !drawer && windows.length > 0 && !here;
+  if (holder || away) window.claudeUi.toEditorWindow({ file: detachedFileOf(ref), keep, spot, into: holder?.id ?? 'last' });
+  else openHere(ref, keep, spot);
+}
+
+/** `ref` as an Editor window gets it: drawn as the Editor draws a diff now, with the name of the session it belongs to where it belongs to one. */
+export function detachedFileOf(ref: FileRef, view = store.get()): DetachedFile {
+  const session = ref.kind === 'checkout' ? null : sessionById(ref.session, view);
+  return { ref, picks: view.editorUi, session: session ? sessionLabel(session) : null };
+}
+
+/** Open a file in the Editor for the tab on show, a preview unless `keep`, and put the Editor in sight in the drawer; with `spot`, its line in sight too. */
+export function openHere(ref: FileRef, keep: boolean, spot: Spot | null = null): void {
+  changeEditorTabs((set) => openedIn(set, ref, keep));
+  editorStore.set({ drawer: true, asked: { key: keyOf(ref), spot } });
+}

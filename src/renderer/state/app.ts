@@ -5,10 +5,8 @@ import type { SettingsView } from '../../shared/config/settings';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
-import type { EditorUi, EditorWindowSummary, GroupState, HistoryUi, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
+import type { EditorUi, GroupState, HistoryUi, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
-import type { Spot } from '../../shared/opening';
-import type { EditorTabs } from '../rules/editor-tabs';
 import { createStore } from './store';
 
 /**
@@ -134,17 +132,6 @@ export interface AppState {
    * Null until the first read.
    */
   settings: SettingsView | null;
-  /**
-   * Session id -> the files open in the Editor while its tab is on show, and the one on show among them; under '' while no tab is.
-   * In memory only, so a restart opens none; a session's set goes with it when `/clear` starts a new one in its tab.
-   */
-  editorTabs: ReadonlyMap<string, EditorTabs>;
-  /** Whether the drawer over the terminal area shows the Editor; in memory only. */
-  editorDrawer: boolean;
-  /** A file just opened in the Editor, in the tab `key`, to put in sight, with the spot to bring into sight once it is drawn where a link with a line number or a heading asks one; taken by the Editor's view, which then clears it. */
-  editorAsked: { key: string; spot: Spot | null } | null;
-  /** The Editor windows of their own, with the files each holds, as main last told of them; empty until it has. */
-  editorWindows: readonly EditorWindowSummary[];
   /** The Editor's part of the view kept for the next launch: how it draws a file's diff. */
   editorUi: EditorUi;
   /** The history's part of the view kept for the next launch: docked beside a running claude or not, and the docked column's width. */
@@ -381,10 +368,6 @@ export const store = createStore<AppState>(
     pluginKinds: [],
     pluginLinks: NO_PLUGIN_LINKS,
     settings: null,
-    editorTabs: new Map(),
-    editorDrawer: false,
-    editorAsked: null,
-    editorWindows: [],
     editorUi: defaultUi().editor,
     historyUi: defaultUi().history,
   },

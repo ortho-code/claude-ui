@@ -1,7 +1,7 @@
 import type { StepFile } from '../../../../shared/editor/refs';
 import type { Spot } from '../../../../shared/opening';
 import { unlistedFile } from '../../../rules/editor-tabs';
-import { editorSetKey, openInEditor } from '../../../state/editor-tabs';
+import { editorSetKey, openInEditor } from './state';
 import { checkoutReads } from '../../checkout-reads';
 
 /**

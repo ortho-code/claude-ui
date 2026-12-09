@@ -1,7 +1,7 @@
 import { tabTooltipOf } from '../../../../shared/editor/refs';
 import type { EditorUi } from '../../../../shared/types';
 import { closed, movedAcross, NO_TABS, type EditorGroup, type EditorTab } from '../../../rules/editor-tabs';
-import { changeEditorTabs, detachedFileOf, editorSetKey, editorTabsOnShow } from '../../../state/editor-tabs';
+import { changeEditorTabs, detachedFileOf, editorSetKey, editorStore, editorTabsOnShow } from './state';
 import { store } from '../../../state/app';
 import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
@@ -40,7 +40,7 @@ async function dropOnWindow(tab: EditorTab, at: { x: number; y: number }): Promi
 function moves(tab: EditorTab, group: EditorGroup, split: boolean): MenuItem[] {
   return [
     ...(split || group.tabs.length > 1 ? [{ label: 'Move to the other side', onSelect: () => changeEditorTabs((set) => movedAcross(set, tab.key)) }] : []),
-    ...windowMoves(detachedFileOf(tab.ref), store.get().editorWindows, () => changeGroup(SET_ON_SHOW, tab.key, (each) => closed(each, tab.key))),
+    ...windowMoves(detachedFileOf(tab.ref), editorStore.get().windows, () => changeGroup(SET_ON_SHOW, tab.key, (each) => closed(each, tab.key))),
   ];
 }
 
@@ -73,12 +73,14 @@ export class EditorView {
     this.el.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
       event.preventDefault();
-      store.set({ editorDrawer: false });
+      editorStore.set({ drawer: false });
     });
-    store.watch(['editorTabs', 'tabs', 'activeTab', 'editorAsked'], () => {
+    const redraw = (): void => {
       this.set.draw();
       this.reveal();
-    });
+    };
+    editorStore.watch(['tabs', 'asked'], redraw);
+    store.watch(['tabs', 'activeTab'], redraw);
     store.watch(['editorUi'], (view, before) => this.set.redrawDocs(view.editorUi.ignoreWs !== before.editorUi.ignoreWs));
     this.set.draw();
   }
@@ -100,9 +102,9 @@ export class EditorView {
 
   /** Put a file just opened in sight, hand a spot asked to be brought into sight to the tab on show when it is the tab it was asked for, and clear the ask, so it is taken once. */
   private reveal(): void {
-    const asked = store.get().editorAsked;
+    const { asked } = editorStore.get();
     if (!asked) return;
-    store.set({ editorAsked: null });
+    editorStore.set({ asked: null });
     this.putInSight();
     if (asked.spot !== null) this.set.revealSpot(asked.key, asked.spot);
   }

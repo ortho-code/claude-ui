@@ -6,7 +6,7 @@ import { store } from '../../../state/app';
 import { sessionById } from '../../../state/views';
 import type { StepFile } from '../../../../shared/editor/refs';
 import { shownTab } from '../../../rules/editor-tabs';
-import { editorTabsOnShow, openInEditor } from '../../../state/editor-tabs';
+import { editorStore, editorTabsOnShow, openInEditor } from '../editor/state';
 import type { MountedPanel, PanelHost, PanelView } from '../../contract';
 import type { PanelSlot } from '../../layout';
 import { CWD_OPTION, optionsOf } from '../../options';
@@ -92,7 +92,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private readonly path = new PathLine((root, folders) => this.list().scrollToPlace(root, folders));
   private readonly gate: RunGate;
   private readonly stopWatchingSessions: () => void;
-  private readonly stopWatchingEditor: () => void;
+  private readonly stopWatchingEditor: (() => void)[];
   private readonly looks: Looks;
   /** The last list read for each session, drawn again at once on a switch back to it. */
   private readonly lastDrawn = new LastDrawn();
@@ -163,7 +163,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     );
     this.driver = new GateDriver(this.gate, { check: () => this.check(), runnable: () => this.runnable });
     this.stopWatchingSessions = host.watchSessions(() => this.sessionsMoved());
-    this.stopWatchingEditor = store.watch(['editorTabs', 'tabs', 'activeTab'], () => this.editorMoved());
+    this.stopWatchingEditor = [editorStore.watch(['tabs'], () => this.editorMoved()), store.watch(['tabs', 'activeTab'], () => this.editorMoved())];
     this.say(READING.changed);
     this.followSession();
     void this.loadPicks();
@@ -177,7 +177,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.unfollow();
     this.all.stop();
     this.stopWatchingSessions();
-    this.stopWatchingEditor();
+    for (const stop of this.stopWatchingEditor) stop();
     this.turns.stop();
   }
 
