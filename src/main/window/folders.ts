@@ -1,9 +1,9 @@
 import { dialog, ipcMain, shell } from 'electron';
 import { mkdirSync } from 'node:fs';
 import type { FolderName } from '../../shared/helpers/folders';
-import { configRoot, logsDir, viewsDir } from '../paths';
+import { configRoot, logsDir, pluginsDir } from '../paths';
 
-const FOLDERS: Record<FolderName, string> = { config: configRoot, logs: logsDir, views: viewsDir };
+const FOLDERS: Record<FolderName, string> = { config: configRoot, logs: logsDir, plugins: pluginsDir };
 
 /**
  * The folders Settings shows and opening one in the file manager, and the picker + New asks for a session's folder with.

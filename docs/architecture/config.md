@@ -2,7 +2,7 @@
 
 ## The config folder
 
-Everything a person may edit or share lives in ONE folder, `config/` under the app's data directory, and nothing else does: the settings in `settings.json`, their changes to the needs-you types among them ([§ Status cues](status-cues.md#status-cues)), the layout file at `layouts/default.json`, the scripts it points at under `scripts/`, panel types of the person's own under `panel-types/`, plugins of the person's own under `plugins/`, and views of the person's own under `views/`.
+Everything a person may edit or share lives in ONE folder, `config/` under the app's data directory, and nothing else does: the settings in `settings.json`, their changes to the needs-you types among them ([§ Status cues](status-cues.md#status-cues)), the layout file at `layouts/default.json`, the scripts it points at under `scripts/`, panel types of the person's own under `panel-types/`, plugins of the person's own under `plugins/`, and views of the person's own under `views/`, which is deprecated, a view's home being a plugin ([decided 2026-12-09](../decisions/0339-views-is-deprecated.md)).
 It sits apart from `meta.json` and the status files on purpose.
 Those are machine state the app writes, which nobody should edit and nobody would want to hand a colleague; this folder is the opposite on every count, so "copy this folder" hands over exactly the customisation and none of the state.
 `layouts/` is a directory rather than a single `layout.json` so that named and per-project layouts can be added beside the default instead of by moving it.

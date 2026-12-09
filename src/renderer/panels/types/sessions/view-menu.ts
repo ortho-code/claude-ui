@@ -9,11 +9,12 @@ import type { PanelHost } from '../../contract';
 import { optionProblems } from '../../../../shared/options';
 import type { OptionDecl } from '../../../../shared/plugins/contract';
 import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings';
+import { goingNote } from '../../deprecated';
 import { hostOf } from '../builtin';
 import './view-menu.css';
 
 /**
- * THE VIEW MENU (docs/architecture/session-list.md § Recent): the button on the row under the sidebar's header that names the view the list shows and picks another, those the sessions panel's `views` option lists or every view in force, with Open views folder after them.
+ * THE VIEW MENU (docs/architecture/session-list.md § Recent): the button on the row under the sidebar's header that names the view the list shows and picks another, those the sessions panel's `views` option lists or every view in force, with Open plugins folder after them.
  * The pick is the sessions panel's, kept as any panel's picked view is (`PanelHost.pickView`), with its layout entry's `view` where it starts; the store's `listView` follows it, for the list to draw from.
  */
 
@@ -71,14 +72,21 @@ function listedOf(options: Record<string, unknown>): string[] | null {
   return ids.length === 0 ? null : ids;
 }
 
+/** The views read from the config folder's `views/`, by id, which is going; none read from it, or none told yet, says nothing. */
+function viewsFolderNote(view: View<'settings'>): string[] {
+  const yours = view.settings?.yourViews;
+  const ids = (yours?.ids ?? []).filter((id) => yours?.plugins[id] === undefined);
+  return ids.length === 0 ? [] : [goingNote('views/', 'views', ids)];
+}
+
 /**
- * Tell `mounted` which views the list offers, so an entry naming another is said, with a note for each id `views` lists that no view in force has, and set the store's `listView` from its pick, one from before views read as what it now is, or the first offered without one.
+ * Tell `mounted` which views the list offers, so an entry naming another is said, with a note for each id `views` lists that no view in force has and one for the views read from `views/`, and set the store's `listView` from its pick, one from before views read as what it now is, or the first offered without one.
  * Read so, never written back: the pick may be the layout entry's, a file of yours the app does not write, and a pick kept in its place would win over a later edit of it.
  */
 function offer({ host: mounted, note }: { host: PanelHost; note: (lines: string[]) => void }, view: View<'views' | 'listedViews' | 'settings'>): void {
   const offered = offeredViews(view);
   // The option's own check is among the notes the built-in says already.
-  note(unknownIds(view).map(({ why }) => why));
+  note([...unknownIds(view).map(({ why }) => why), ...viewsFolderNote(view)]);
   mounted.setViews(offered.map((one) => ({ id: one.id, label: one.name, icon: 'list' })));
   const picked = mounted.view();
   store.set({ listView: picked === null ? (offered[0]?.id ?? FIRST_VIEW) : (KEPT_BEFORE_VIEWS[picked] ?? picked) });
@@ -98,7 +106,7 @@ function pick(id: string): void {
   store.set({ listView: id });
 }
 
-/** The menu's items as the store has them now: every view offered, the one on show ticked, what is wrong with the panel's `views` and with a view file of yours, each greyed with why, then Open views folder. */
+/** The menu's items as the store has them now: every view offered, the one on show ticked, what is wrong with the panel's `views` and with a view file of yours or of a plugin, each greyed with why, then Open plugins folder, where a view of your own goes. */
 function menuItems(): MenuItem[] {
   const view = store.get();
   const shown = listViewOf(view);
@@ -109,7 +117,7 @@ function menuItems(): MenuItem[] {
     ...option,
     ...files,
     { label: '', separator: true },
-    { label: 'Open views folder', onSelect: () => window.claudeUi.openFolder('views') },
+    { label: 'Open plugins folder', onSelect: () => window.claudeUi.openFolder('plugins') },
   ];
 }
 

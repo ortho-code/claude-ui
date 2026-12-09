@@ -81,6 +81,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The comments a new `settings.json` is written with give no PR as an example: `needsYou` names a category, and says a type of a kind of link takes the roles its kind has.
 - `panel-types/` is deprecated: its types still work, under a note naming them, until a later release stops reading it.
   [Moving a type into a plugin](docs/panel-types.md#moving-a-type-into-a-plugin) says how to move one.
+- `views/` is deprecated: its views still work, under a note on the session list naming them, until a later release stops reading it.
+  A view of your own goes in a plugin of your own, and the view menu's Open views folder is now Open plugins folder.
 
 ### Fixed
 

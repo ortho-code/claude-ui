@@ -24,14 +24,14 @@ vi.mock('electron', () => ({
 }));
 
 import { registerFolders } from '../../../../src/main/window/folders';
-import { configRoot, logsDir, viewsDir } from '../../../../src/main/paths';
+import { configRoot, logsDir, pluginsDir } from '../../../../src/main/paths';
 
 beforeAll(() => registerFolders());
 afterAll(() => rmSync(dataDir, { recursive: true, force: true }));
 
 describe('the folders Settings shows', () => {
-  it('are the config folder, the logs folder and the views folder, by name', () => {
-    expect(handlers.get('folders:get')!()).toEqual({ config: configRoot, logs: logsDir, views: viewsDir });
+  it('are the config folder, the logs folder and the plugins folder, by name', () => {
+    expect(handlers.get('folders:get')!()).toEqual({ config: configRoot, logs: logsDir, plugins: pluginsDir });
   });
 
   it('open the folder itself, not its parent with the folder selected', () => {
