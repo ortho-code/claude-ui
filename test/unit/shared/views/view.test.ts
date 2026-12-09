@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { coreFields } from '../../../../src/shared/query/fields';
-import { APP_VIEW_ORDER, viewsOf, viewsWithChanges, type ViewDef } from '../../../../src/shared/views/view';
+import { viewsOf, viewsWithChanges, type ViewDef } from '../../../../src/shared/views/view';
 import { ticketsNeedsYou } from '../../../tickets';
 import { bundledViews } from '../../../renderer/support/views';
 
@@ -10,22 +10,16 @@ const flat = { id: 'mine', name: 'Mine', query: 'is:pinned', groupBy: 'none', so
 const sectioned = { id: 'split', name: 'Split', query: '', sections: [{ id: 'a', name: 'A', query: 'is:pinned', sort: 'activity', lines: 'time' }] };
 
 describe('the views the app ships', () => {
-  it('read without a mistake, each in the order the app lists its views in, and no other', () => {
-    expect(bundledViews().map((view) => view.id)).toEqual(APP_VIEW_ORDER);
-  });
-
-  it('hold the review both of its numbers of days, 30', () => {
-    const review = bundledViews().find((view) => view.id === 'review')!;
-    expect(review.query).toBe('-is:working -is:finished -is:set-aside -kept:>=today-30d');
-    expect(review.sections?.map((section) => section.query)).toEqual(['is:ready-to-finish', 'active:<today-30d']);
+  it('are Everything alone, read without a mistake: every session, by project, none left out', () => {
+    expect(bundledViews()).toEqual([{ id: 'everything', name: 'Everything', query: '', groupBy: 'project', sort: 'activity', nestUnderParents: true }]);
   });
 });
 
 describe('a view file', () => {
-  it('reads a flat view and one with sections, by id', () => {
+  it('reads a flat view and one with sections, in the order of their files', () => {
     const { views, problems } = read(sectioned, flat);
     expect(problems).toEqual([]);
-    expect(views).toEqual([flat, sectioned]);
+    expect(views).toEqual([sectioned, flat]);
   });
 
   it('names a file with a mistake and leaves it out whole', () => {

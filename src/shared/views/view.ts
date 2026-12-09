@@ -187,24 +187,16 @@ function readView(json: unknown, fields: FieldRegistry): { problem: string } | {
   return { view: { ...view, sections: read } as ViewDef };
 }
 
-/** The view a session list shows where nothing else is picked, or what is picked is not in force. */
-export const FIRST_VIEW = 'unfinished';
-
-/** The ids of the views the app ships, in the order a sessions panel lists them where its entry names none of its own (`views`). */
-export const APP_VIEW_ORDER: readonly string[] = [FIRST_VIEW, 'everything', 'recent', 'finished', 'review', 'now'];
+/** The app's own view, which every session list can show: what the store starts on, before the views in force are known. */
+export const FIRST_VIEW = 'everything';
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-/** The app's place for `id`, after every view it ships for one it does not. */
-const placeOf = (id: string): number => {
-  const at = APP_VIEW_ORDER.indexOf(id);
-  return at === -1 ? APP_VIEW_ORDER.length : at;
-};
-/** The app's views in `APP_VIEW_ORDER`, then the rest by id. */
-const inOrder = (views: ViewDef[]): ViewDef[] => views.sort((a, b) => placeOf(a.id) - placeOf(b.id) || compare(a.id, b.id));
+/** `views` by id. */
+const inOrder = (views: ViewDef[]): ViewDef[] => views.sort((a, b) => compare(a.id, b.id));
 
 /**
  * The views the files hold, checked, their queries by `fields`: a file with a mistake is left out whole and named, as is an id two files share (both left out).
- * The app's in `APP_VIEW_ORDER`, any other by id.
+ * In the order of the files, which is a plugin's manifest's for its views.
  */
 export function viewsOf(files: readonly ViewFile[], fields: FieldRegistry): { views: ViewDef[]; problems: string[] } {
   const problems: string[] = [];
@@ -217,11 +209,11 @@ export function viewsOf(files: readonly ViewFile[], fields: FieldRegistry): { vi
   const names = new Map<string, string[]>();
   for (const { name, view } of read) names.set(view.id, [...(names.get(view.id) ?? []), name]);
   for (const [id, sharing] of names) if (sharing.length > 1) problems.push(`${sharing.join(', ')}: all have the id "${id}", so none is used`);
-  return { views: inOrder(read.filter(({ view }) => names.get(view.id)!.length === 1).map(({ view }) => view)), problems };
+  return { views: read.filter(({ view }) => names.get(view.id)!.length === 1).map(({ view }) => view), problems };
 }
 
 /**
- * Where each of `views` goes among the views offered where a panel names none of its own, `files` being the files they were read from, in the order they came: the views of the plugins the app ships first, then the app's in `APP_VIEW_ORDER`, then yours in `views/` by id, then the other plugins', by plugin name; a plugin's own in the order its manifest lists them.
+ * Where each of `views` goes among the views offered where a panel names none of its own, `files` being the files they were read from, in the order they came: the views of the plugins the app ships first, then the app's, by id, then yours in `views/` by id, then the other plugins', by plugin name; a plugin's own in the order its manifest lists them.
  */
 function placed(views: readonly ViewDef[], files: readonly ViewFile[], app: ReadonlySet<string>): ViewDef[] {
   const byId = new Map(views.map((view) => [view.id, view]));

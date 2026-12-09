@@ -19,6 +19,7 @@ import { loadingEl } from './read';
 import { bulkBar, bulkLine } from './bulk';
 import { listRow, listRowEnd, listRowStart, VIEWS_OPTION, viewsMounted } from './view-menu';
 import { viewCardToggle } from './view-card';
+import { viewIdNow } from '../../../../shared/views/moved';
 
 /**
  * THE SIDEBAR as a panel type: the project switcher and the header's actions over the filter panel and the session list.
@@ -48,7 +49,7 @@ sidebar.id = 'sidebar';
 sidebar.append(header, listRow, queryRow, queryProblemList, bulkLine, filterStatus, loadingEl, container, bulkBar);
 document.getElementById('parked')!.append(sidebar);
 
-export const sessionsType = builtinType('sessions', sidebar, 'Sessions', 'sessions', { fullScreenSlot: actions, buttonSize: 'large' }, () => railStatus(store.get()), { options: [VIEWS_OPTION], mounted: viewsMounted });
+export const sessionsType = builtinType('sessions', sidebar, 'Sessions', 'sessions', { fullScreenSlot: actions, buttonSize: 'large' }, () => railStatus(store.get()), { options: [VIEWS_OPTION], mounted: viewsMounted, viewNow: viewIdNow });
 
 /**
  * What the sidebar's rail icon says while it is folded or behind another panel: waiting while any session anywhere waits for you, else needs while one is marked as needing you, by every project's roll-up (`switcherModel`).

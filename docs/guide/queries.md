@@ -57,7 +57,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | `is:` | `working` | has a tab |
 | | `running` | runs claude in its tab |
 | | `asking` | asks for you now, as its dot and the switcher's count say it: not marked read, not held back by its set-aside mark |
-| | `finished` | is finished; of the app's views as it ships them, only Finished holds finished sessions |
+| | `finished` | is finished; of the views the app ships, only Everything and the views plugin's Finished hold finished sessions |
 | | `set-aside` | is set aside, with a day or whenever |
 | | `pinned` | is pinned |
 | | `worktree` | shows the worktree mark |

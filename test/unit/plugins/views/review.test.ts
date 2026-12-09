@@ -3,16 +3,16 @@ import type { QueryFacts } from '../../../../src/shared/query/facts';
 import { coreFields } from '../../../../src/shared/query/fields';
 import type { SessionSummary } from '../../../../src/shared/types';
 import { sectionsOf, type SectionedView } from '../../../../src/renderer/rules/sectioned-view';
-import { CANNOT_TELL, notesOf } from './notes';
-import { bundledView } from '../../../renderer/support/views';
+import { CANNOT_TELL, notesOf } from '../../renderer/rules/notes';
+import { shippedView } from './views';
 import { ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
 import { ago, facts, NOW, only } from '../../shared/query/facts';
-import { session as fixture } from '../fixtures';
+import { session as fixture } from '../../renderer/fixtures';
 
-// The Review view as the app ships it (`bundled/views/review.jsonc`): which sessions each of its sections holds, and in what order.
+// The Review view as the views plugin ships it (`views/review.jsonc`): which sessions each of its sections holds, and in what order.
 const DAY = 86_400_000;
 const fields = coreFields(ticketsNeedsYou());
-const REVIEW = bundledView('review') as SectionedView;
+const REVIEW = shippedView('review') as SectionedView;
 
 const STATES: Record<number, string[]> = { 1: ['done'], 2: ['dropped'], 3: ['open'] };
 

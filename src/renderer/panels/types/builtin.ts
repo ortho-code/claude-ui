@@ -48,7 +48,7 @@ export function builtinType(
   icon: IconName,
   bar: { fullScreenSlot: HTMLElement; buttonSize: 'compact' | 'large'; fullScreenChanged?: (on: boolean) => void },
   railStatus: () => NudgeStatus,
-  own?: { options: OptionDecl[]; mounted: (host: PanelHost, options: Record<string, unknown>, note: (lines: string[]) => void) => void },
+  own?: { options: OptionDecl[]; mounted: (host: PanelHost, options: Record<string, unknown>, note: (lines: string[]) => void) => void; viewNow?: (id: string) => string },
 ): PanelType {
   const type: PanelType = {
     name,
@@ -58,6 +58,7 @@ export function builtinType(
     bare: true,
     singleton: true,
     defaultTitle: () => title,
+    ...(own?.viewNow === undefined ? {} : { viewNow: own.viewNow }),
     mount: (slot, host): MountedPanel => {
       hosts.set(name, host);
       tellRail(host, railStatus());

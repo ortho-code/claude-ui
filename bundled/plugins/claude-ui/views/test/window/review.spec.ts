@@ -1,14 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { ticketsReport, type TestTicket } from '../../../../../tickets';
-import { HOME, PROJECT, session, settingsFileWith } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
-import { pickView, row, toastButton } from '../../../../support/window';
-import { bundledViews } from '../../../../support/views';
+import type { PluginRead } from '@claude-ui/plugin-kit/testing';
+import { expect, HOME, pickView, PROJECT, row, session, settingsFileWith, test, toastButton, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { readWithTasks, tasksSaid, type TestTask } from '../tasks';
 
-// The views the app shipped before its views became a plugin's, which these checks are about.
-test.use({ appViews: { views: bundledViews() } });
-
-// The Review view (docs/architecture/session-list.md § The review), picked from the view menu: two sections, Ready to finish (every linked ticket done or dropped) and Untouched 30+ days, of the sessions without a tab, not finished, not set aside and not kept, each section's heading saying why its rows are there.
+// The Review view (docs/architecture/session-list.md § The review), picked from the view menu: two sections, Ready to finish (every link it has settled, as a done task is) and Untouched 30+ days, of the sessions without a tab, not finished, not set aside and not kept, each section's heading saying why its rows are there.
 const DAY = 86_400_000;
 // Wednesday 4 November 2026, noon, in the window's own time zone.
 const NOW = new Date(2026, 10, 4, 12, 0);
@@ -17,18 +12,25 @@ const ago = (days: number): string => new Date(NOW.getTime() - days * DAY).toISO
 const ready = session({ id: '00000000-0000-4000-8000-0000000000e1', title: 'Merged work', lastActivity: ago(3) });
 const old = session({ id: '00000000-0000-4000-8000-0000000000e2', title: 'Old idea', lastActivity: ago(41) });
 const fresh = session({ id: '00000000-0000-4000-8000-0000000000e3', title: 'Fresh work', lastActivity: ago(2) });
-const open = session({ id: '00000000-0000-4000-8000-0000000000e4', title: 'Open ticket', lastActivity: ago(5) });
+const open = session({ id: '00000000-0000-4000-8000-0000000000e4', title: 'Open task', lastActivity: ago(5) });
 const OTHER = `${HOME}/projects/other`;
 const elsewhere = session({ id: '00000000-0000-4000-8000-0000000000e5', title: 'Elsewhere old', cwd: OTHER, repoRoot: OTHER, lastActivity: ago(60) });
 const all = [ready, old, fresh, open, elsewhere];
-const DONE: TestTicket = { n: 1, title: 'Ship the scheduler', role: 'owner', settled: true, state: ['done'], details: ['acme/tickets', { standing: true, at: ago(1) }] };
-const OPEN: TestTicket = { n: 2, role: 'owner', settled: false, state: ['open'] };
-const fixture = {
+const DONE: TestTask = { n: 1, title: 'Ship the scheduler', role: 'owner', settled: true, state: ['done'], details: ['acme/tasks', { standing: true, at: ago(1) }] };
+const OPEN: TestTask = { n: 2, role: 'owner', settled: false, state: ['open'] };
+let views: PluginRead;
+let tasks: PluginRead;
+test.beforeAll(async () => {
+  ({ views, tasks } = await readWithTasks());
+});
+/** This plugin and the plugin of tasks in force, the latter telling of the ready session's done task and the open one's, or that it cannot tell (`problem`). */
+const fixture = (problem: string | null = null): PluginBoot => ({
+  plugins: [views, tasks],
+  runs: { [tasks.name]: tasksSaid({ [ready.id]: [DONE], [open.id]: [OPEN] }, problem) },
   sessions: all,
   projectOrder: [PROJECT, OTHER],
-  pluginLinks: [ticketsReport({ [ready.id]: [DONE], [open.id]: [OPEN] })],
   history: Object.fromEntries(all.map((s) => [s.id, []])),
-};
+});
 
 const setNames = (page: Page): Locator => page.locator('#sessions .flat-section > .section-heading .label');
 const section = (page: Page, name: string): Locator => page.locator('#sessions .flat-section', { has: page.locator('.section-heading .label', { hasText: name }) });
@@ -48,17 +50,17 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("it holds the project on show's sessions, and every project's in All", async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot(fixture());
   await pickView(page, 'Review');
   await expect(setRows(page, 'Ready to finish')).toHaveText([ready.title]);
   await expect(setRows(page, 'Untouched 30+ days')).toHaveText([old.title]);
-  await app.boot({ ...fixture, activeProject: null });
+  await app.boot({ ...fixture(), activeProject: null });
   await pickView(page, 'Review');
   await expect(setRows(page, 'Untouched 30+ days')).toHaveText([elsewhere.title, old.title]);
 });
 
 test('views in settings.json changes its sections by their id, the other section and the shared query as shipped', async ({ app, page }) => {
-  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { views: { review: { sections: { untouched: { name: 'Untouched 4+ days', query: 'active:<today-4d' } } } } }) });
+  await app.boot({ ...fixture(), settings: settingsFileWith('settings.json', { views: { 'claude-ui/views/review': { sections: { untouched: { name: 'Untouched 4+ days', query: 'active:<today-4d' } } } } }) });
   await pickView(page, 'Review');
   await expect(setNames(page)).toHaveText(['Ready to finish', 'Untouched 4+ days']);
   await expect(setRows(page, 'Ready to finish')).toHaveText([ready.title]);
@@ -66,11 +68,11 @@ test('views in settings.json changes its sections by their id, the other section
 });
 
 test('its sections show each row as it reads anywhere in the list, and what is typed narrows them, as in any view', async ({ app, page }) => {
-  await app.boot({ ...fixture, notes: { [old.id]: 'blocked on design' } });
+  await app.boot({ ...fixture(), notes: { [old.id]: 'blocked on design' } });
   await pickView(page, 'Review');
   await expect(setNames(page)).toHaveText(['Ready to finish', 'Untouched 30+ days']);
   await expect(line(page, ready.title)).toHaveText('3 d ago · Opus 5.5');
-  await expect(row(page, ready.title)).toHaveAttribute('data-tooltip', [ready.title, '3 d ago · Opus 5.5', 'Last active: zo 1 nov, 12:00', 'T-1 · Ship the scheduler — acme/tickets · done di 3 nov, 12:00'].join('\n'));
+  await expect(row(page, ready.title)).toHaveAttribute('data-tooltip', [ready.title, '3 d ago · Opus 5.5', 'Last active: zo 1 nov, 12:00', 'T-1 · Ship the scheduler — acme/tasks · done di 3 nov, 12:00'].join('\n'));
   await expect(line(page, old.title)).toHaveText('41 d ago · Opus 5.5');
   await expect(row(page, old.title)).toHaveAttribute('data-tooltip', [old.title, '41 d ago · Opus 5.5', 'Last active: do 24 sep, 13:00', 'Note: blocked on design'].join('\n'));
   await expect(page.locator('#query-row')).toBeVisible();
@@ -82,14 +84,14 @@ test('its sections show each row as it reads anywhere in the list, and what is t
 });
 
 test('in All a row says which project and group it sits in, ahead of its time', async ({ app, page }) => {
-  await app.boot({ ...fixture, activeProject: null, groupState: { groups: [{ id: 'g-ideas', name: 'Ideas', repoRoot: PROJECT }], groupOf: { [old.id]: 'g-ideas' } } });
+  await app.boot({ ...fixture(), activeProject: null, groupState: { groups: [{ id: 'g-ideas', name: 'Ideas', repoRoot: PROJECT }], groupOf: { [old.id]: 'g-ideas' } } });
   await pickView(page, 'Review');
   await expect(line(page, old.title)).toHaveText('demo › Ideas · 41 d ago · Opus 5.5');
   await expect(line(page, elsewhere.title)).toHaveText('other · 60 d ago · Opus 5.5');
 });
 
 test("Select sessions… in a section heading's menu ticks that section's rows and no other's", async ({ app, page }) => {
-  await app.boot({ ...fixture, activeProject: null });
+  await app.boot({ ...fixture(), activeProject: null });
   await pickView(page, 'Review');
   await section(page, 'Ready to finish').locator('> .section-heading .section-kebab').click();
   await expect(page.locator('.kebab-menu .menu-header')).toContainText('Ready to finish');
@@ -100,7 +102,7 @@ test("Select sessions… in a section heading's menu ticks that section's rows a
 });
 
 test('Keep takes the ticked rows out of the review until 30 days have passed, and Undo brings them back', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot(fixture());
   await pickView(page, 'Review');
   await selectSection(page, 'Untouched 30+ days');
   await act(page, 'keep').click();
@@ -115,16 +117,16 @@ test('Keep takes the ticked rows out of the review until 30 days have passed, an
 });
 
 test('a stamp past its 30 days holds nothing out, and one within them does', async ({ app, page }) => {
-  await app.boot({ ...fixture, kept: { [old.id]: NOW.getTime() - 29 * DAY } });
+  await app.boot({ ...fixture(), kept: { [old.id]: NOW.getTime() - 29 * DAY } });
   await pickView(page, 'Review');
   await expect(setRows(page, 'Untouched 30+ days')).toHaveCount(0);
-  await app.boot({ ...fixture, kept: { [old.id]: NOW.getTime() - 31 * DAY } });
+  await app.boot({ ...fixture(), kept: { [old.id]: NOW.getTime() - 31 * DAY } });
   await pickView(page, 'Review');
   await expect(setRows(page, 'Untouched 30+ days')).toHaveText([old.title]);
 });
 
 test('Set aside… and Finished take a row out too', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot(fixture());
   await pickView(page, 'Review');
   await selectSection(page, 'Untouched 30+ days');
   await act(page, 'set-aside').click();
@@ -138,7 +140,7 @@ test('Set aside… and Finished take a row out too', async ({ app, page }) => {
 });
 
 test('while the plugin cannot tell, Ready to finish holds nothing and its line says why', async ({ app, page }) => {
-  await app.boot({ ...fixture, pluginLinks: [ticketsReport({ [ready.id]: [DONE], [open.id]: [OPEN] }, 'The tracker did not answer')] });
+  await app.boot(fixture('The tracker did not answer'));
   await pickView(page, 'Review');
   await expect(setRows(page, 'Ready to finish')).toHaveCount(0);
   await expect(page.locator('.flat-section .flat-note').first()).toHaveText('The tracker did not answer');
@@ -146,7 +148,7 @@ test('while the plugin cannot tell, Ready to finish holds nothing and its line s
 });
 
 test('a row whose session gets a tab leaves the review', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot(fixture());
   await pickView(page, 'Review');
   await row(page, old.title).locator('.session-kebab').click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Open$/ }).click();
@@ -156,7 +158,7 @@ test('a row whose session gets a tab leaves the review', async ({ app, page }) =
 
 test("a section's heading stays in sight at the top of the list while its rows scroll under it, as a project's does", async ({ app, page }) => {
   const many = Array.from({ length: 40 }, (_, i) => session({ id: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, '0')}`, title: `Old ${i}`, lastActivity: ago(40 + i) }));
-  await app.boot({ ...fixture, sessions: [...all, ...many], history: Object.fromEntries([...all, ...many].map((s) => [s.id, []])) });
+  await app.boot({ ...fixture(), sessions: [...all, ...many], history: Object.fromEntries([...all, ...many].map((s) => [s.id, []])) });
   await pickView(page, 'Review');
   const list = page.locator('#sessions');
   const heading = section(page, 'Untouched').locator('> .section-heading');
@@ -166,14 +168,14 @@ test("a section's heading stays in sight at the top of the list while its rows s
 });
 
 test('a session with a tab is left to its tab', async ({ app, page }) => {
-  await app.boot({ ...fixture, sessions: [ready, fresh], openSessions: [ready.id] });
+  await app.boot({ ...fixture(), sessions: [ready, fresh], openSessions: [ready.id] });
   await pickView(page, 'Review');
   await expect(page.locator('#sessions .session')).toHaveCount(0);
 });
 
 test("a folded section's Select sessions… says to unfold it first, as it draws no rows to tick", async ({ app, page }) => {
   // Unavailable items dimmed rather than left out, so its reason can be read.
-  await app.boot({ ...fixture, statuses: { [fresh.id]: 'waiting' }, openSessions: [fresh.id], settings: settingsFileWith('settings.json', { unavailableItems: 'dim' }) });
+  await app.boot({ ...fixture(), statuses: { [fresh.id]: 'waiting' }, openSessions: [fresh.id], settings: settingsFileWith('settings.json', { unavailableItems: 'dim' }) });
   await pickView(page, 'Now');
   const needsYou = section(page, 'Needs you');
   await needsYou.locator('> .section-heading').click();

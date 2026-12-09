@@ -93,6 +93,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - Settings' Needs you and Appearance sections leave out a needs-you category no type can mark with, such as one only a plugin you switched off fills, unless `needsYou` changes it.
 - The needs-you category Ready to merge comes with the pull-requests plugin, so Settings and `needs:` no longer offer it while that plugin is switched off.
 - The view menu offers a plugin's views in the order its `plugin.json` lists them, after the app's and those in `views/`, the plugins by name, where they came mixed with yours by id.
+- Unfinished, Recent, Finished, Review and Now come with a plugin the app ships, `claude-ui/views`, which `plugins` in `settings.json` can switch off; the app keeps Everything, now offered after them.
+  A layout or `settings.json` naming one by its old id, such as `"show": "now"`, still works, with a note saying its id now, `claude-ui/views/now`; `views` in `settings.json` is renamed for you.
 
 ### Fixed
 

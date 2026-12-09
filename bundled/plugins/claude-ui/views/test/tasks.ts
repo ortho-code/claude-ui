@@ -1,0 +1,48 @@
+import path from 'node:path';
+import type { DetailLine, FactValue } from '@claude-ui/plugin-kit';
+import { readPlugin, type PluginRead, type RunResult } from '@claude-ui/plugin-kit/testing';
+
+/**
+ * A stand-in plugin of tasks, `acme/tasks`, whose links a session's row shows and the views' queries read, so these views are checked on a plugin's links with no plugin's own reading of them.
+ * It is never run: a check writes what a run of it printed (`tasksSaid`).
+ */
+const TASKS_DIR = path.resolve(__dirname, 'fixtures/acme/tasks');
+
+/** This plugin and the stand-in plugin of tasks, as the app reads them. */
+export async function readWithTasks(): Promise<{ views: PluginRead; tasks: PluginRead }> {
+  const tasks = await readPlugin(TASKS_DIR);
+  if (tasks.problems.length > 0 || tasks.notes.length > 0) throw new Error(`the stand-in plugin of tasks does not read: ${[...tasks.problems, ...tasks.notes].join(' ')}`);
+  return { views: await readPlugin(path.resolve(__dirname, '..')), tasks };
+}
+
+/** A task as a check gives it: its number, and what the plugin tells of it, each left out where it tells nothing. */
+export interface TestTask {
+  n: number;
+  title?: string;
+  role?: 'owner' | null;
+  settled?: boolean | null;
+  state?: FactValue[];
+  details?: DetailLine[];
+}
+
+/** A task's key, as the plugin keys it. */
+const keyOf = (n: number): string => `T-${n}`;
+
+/** A run of the plugin of tasks in which each session links the tasks given for it, labelled by key and title, and it tells what each says of itself; `problem` where it cannot tell. */
+export function tasksSaid(bySession: Readonly<Record<string, readonly TestTask[]>>, problem: string | null = null): RunResult {
+  const links = Object.fromEntries(Object.entries(bySession).map(([id, tasks]) => [id, tasks.map((task) => ({ kind: 'task', key: keyOf(task.n), label: task.title === undefined ? keyOf(task.n) : `${keyOf(task.n)} · ${task.title}`, details: [], muted: false, opens: { url: `https://tasks.acme.test/${keyOf(task.n)}` }, role: null, settled: null }))]));
+  const all = Object.values(bySession).flat();
+  const known = Object.fromEntries(
+    all.map((task) => [
+      keyOf(task.n),
+      {
+        names: [keyOf(task.n), String(task.n)],
+        facts: { state: task.state ?? [] },
+        ...(task.role === undefined ? {} : { role: task.role }),
+        ...(task.settled === undefined ? {} : { settled: task.settled }),
+        ...(task.details === undefined ? {} : { details: task.details }),
+      },
+    ]),
+  );
+  return { links, known: { task: known }, problem, next: null };
+}

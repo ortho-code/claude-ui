@@ -8,6 +8,15 @@ export function goingNote(folder: string, field: string, names: readonly string[
 }
 
 /**
+ * What the window says of `field` in the layout naming views by the bare ids an older build gave them, each with the id it has now: still read so, until a later release.
+ */
+export function movedViewNote(field: string, moved: readonly { from: string; to: string }[]): string {
+  const list = (ids: readonly string[]): string => (ids.length === 1 ? ids[0]! : `${ids.slice(0, -1).join(', ')} and ${ids.at(-1)!}`);
+  const one = moved.length === 1;
+  return `${field} names ${list(moved.map(({ from }) => `"${from}"`))} by the id${one ? '' : 's'} the app gave ${one ? 'it' : 'them'}, which still work${one ? 's' : ''} but ${one ? 'is' : 'are'} going: name ${one ? 'it' : 'them'} ${list(moved.map(({ to }) => `"${to}"`))} in the layout.`;
+}
+
+/**
  * What a `command` panel giving `script` says while that option still runs: a script of the config folder moves into a plugin as a panel type of kind `command`; one under `~/` or at an absolute path becomes a command line, which runs it the same way, in the panel's folder through your login shell.
  */
 export function scriptGoingNote(script: string): string {

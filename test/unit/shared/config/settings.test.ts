@@ -3,10 +3,7 @@ import { changedSettings, fileChanges, fileEdits, sameValue, saveRefusal, settin
 import { NO_PLUGINS } from '../../../../src/shared/plugins/settings';
 import { pluginViewFiles } from '../../../../src/shared/views/view';
 import { ticketsNeedsYou } from '../../../tickets';
-import { bundledView } from '../../../renderer/support/views';
-
-/** The app's own view, Everything, as main reads it. */
-const appViews = () => [bundledView('everything')];
+import { bundledViews as appViews } from '../../../renderer/support/views';
 
 const missing: SettingsFileRead = { name: 'settings.json', status: 'missing', error: null, json: null };
 const holding = (json: unknown): SettingsFileRead => ({ name: 'settings.json', status: 'read', error: null, json });

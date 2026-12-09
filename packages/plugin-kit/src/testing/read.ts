@@ -21,6 +21,8 @@ export interface PluginRead {
   types: NeedsYouType[];
   /** Its views, as the app would offer them, each by its id with the plugin's name before it. */
   views: ViewDef[];
+  /** The view files its manifest lists, as read, by their paths in the plugin, which the window is handed as main hands it a plugin's. */
+  viewFiles: { name: string; json: unknown }[];
   /** What keeps a part of the plugin from being used: the manifest whole, a needs-you type, or a view. */
   problems: string[];
   /** What is noted and otherwise ignored, such as a field this build does not read. */
@@ -59,7 +61,7 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const name = `${path.basename(path.dirname(dir))}/${path.basename(dir)}`;
   const app = await appNeedsYou();
   const read = readJsonc(readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
-  if (!read.ok) return kept({ name, manifest: null, categories: [], types: [], views: [], problems: [`plugins/${name}/plugin.json does not parse: ${read.error}`], notes: [] }, app);
+  if (!read.ok) return kept({ name, manifest: null, categories: [], types: [], views: [], viewFiles: [], problems: [`plugins/${name}/plugin.json does not parse: ${read.error}`], notes: [] }, app);
   const checked = checkPluginManifest(name, dir, read.json, new Set(CORE_ROW_MARKS));
   const kinds = checked.manifest?.links?.kinds ?? [];
   const ownKinds = new Set(kinds.map((kind) => kind.id));
@@ -72,7 +74,7 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const registry = withPlaced(placed, [], queried.types);
   const views = await viewsChecked(name, dir, checked.manifest?.views ?? [], registry, kinds);
   return kept(
-    { name, manifest: checked.manifest, categories: own.categories, types: queried.types, views: views.views, problems: [...checked.problems, ...listed.unread.map((unread) => `plugins/${name}/${unread}`), ...own.problems, ...queried.problems, ...views.problems], notes: checked.notes },
+    { name, manifest: checked.manifest, categories: own.categories, types: queried.types, views: views.views, viewFiles: views.files, problems: [...checked.problems, ...listed.unread.map((unread) => `plugins/${name}/${unread}`), ...own.problems, ...queried.problems, ...views.problems], notes: checked.notes },
     registry,
   );
 }
@@ -90,11 +92,12 @@ function queriesChecked(types: NeedsYouType[], app: NeedsYouRegistry, kinds: rea
 }
 
 /** The view files a plugin lists, read and checked as main does with yours, their queries by the fields of `registry` and of `kinds`; each problem named by the file's path in the config folder. */
-async function viewsChecked(name: string, dir: string, listed: readonly string[], registry: NeedsYouRegistry, kinds: readonly KindManifest[]): Promise<{ views: ViewDef[]; problems: string[] }> {
-  const files = pluginViewFiles(name, await readJsoncFiles(dir, listed));
-  if (files.files.length === 0) return { views: [], problems: files.unread };
+async function viewsChecked(name: string, dir: string, listed: readonly string[], registry: NeedsYouRegistry, kinds: readonly KindManifest[]): Promise<{ views: ViewDef[]; files: { name: string; json: unknown }[]; problems: string[] }> {
+  const read = await readJsoncFiles(dir, listed);
+  const files = pluginViewFiles(name, read);
+  if (files.files.length === 0) return { views: [], files: read.files, problems: files.unread };
   const checked = withKinds(kinds, () => viewsOf(files.files, coreFields(registry)));
-  return { views: checked.views, problems: [...files.unread, ...checked.problems] };
+  return { views: checked.views, files: read.files, problems: [...files.unread, ...checked.problems] };
 }
 
 /**

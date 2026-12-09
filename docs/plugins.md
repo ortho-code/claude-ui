@@ -441,11 +441,14 @@ A plugin checks what the window makes of its runs in its folder's `test/window/`
 
 | Name | What it does |
 |---|---|
-| `test` | Playwright's `test`, with `app` and `page`: `app.boot({ plugins, runs, sessions })` loads the window with `plugins` in force, as `readPlugin` read them, their needs-you types among the app's and their options in Settings, and what each one's run in `runs`, by its name, printed; `app.run(plugin, result)` tells it of a plugin's next run, as main does. |
+| `test` | Playwright's `test`, with `app` and `page`: `app.boot({ plugins, runs, sessions })` loads the window with `plugins` in force, as `readPlugin` read them, their needs-you categories and types among the app's, their views beside the app's own, Everything, and their options in Settings, and what each one's run in `runs`, by its name, printed; `app.run(plugin, result)` tells it of a plugin's next run, as main does. |
 | `session` | A session to list, with whatever the check sets of it. |
-| `row`, `rows`, `rowMark`, `tab`, `tabs`, `menuItem` | The session list's rows, a kind's mark on a row, the tabs and a menu's item, by what a person reads on them: the window's markup a plugin's checks name, kept in one place. |
+| `row`, `rows`, `rowMark`, `tab`, `tabs`, `menuItem`, `toastButton` | The session list's rows, a kind's mark on a row, the tabs, a menu's item and a toast's button, by what a person reads on them: the window's markup a plugin's checks name, kept in one place. |
+| `pickView`, `viewMenu`, `chooseProject`, `tabBarProject`, `tabBarGroup` | Picking a view from the session list's view menu and the menu's button, the project switcher, and a project's or group's place in the tab bar. |
+| `withLayout`, `railItem`, `keptChanges` | A layout file to boot with, a folded panel's button on its rail, and what the window kept of the layout's state on this machine. |
+| `settingsFileWith` | A `settings.json` holding what a check gives. |
 | `lookOf`, `token` | What a control shows, its fill, outline and mark's colour as computed, and what a colour token, such as `--failed`, resolves to, to hold a look to the token it names. |
-| `HOME` | The home folder the stand-in for main gives, for a session's files. |
+| `HOME`, `PROJECT`, `OTHER` | The home folder the stand-in for main gives, for a session's files, the project a session is in unless it says otherwise, and a second project. |
 | `expect` | Playwright's `expect`. |
 
 ```ts

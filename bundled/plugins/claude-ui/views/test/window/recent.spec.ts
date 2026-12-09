@@ -1,13 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { defaultUi } from '../../../../../../src/shared/config/defaults';
-import { HOME, PROJECT, session } from '../../../../support/fixture';
-import { expect, test, type App } from '../../../../support/harness';
-import { keptChanges, withLayout } from '../../../layout/layout';
-import { chooseProject, pickView, row, rows, tabBarGroup, tabBarProject, viewMenu } from '../../../../support/window';
-import { bundledViews } from '../../../../support/views';
-
-// The views the app shipped before its views became a plugin's, which these checks are about.
-test.use({ appViews: { views: bundledViews() } });
+import type { PluginRead } from '@claude-ui/plugin-kit/testing';
+import { chooseProject, expect, HOME, keptChanges, pickView, PROJECT, row, rows, session, tabBarGroup, tabBarProject, test, viewMenu, withLayout, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { readWithTasks } from '../tasks';
 
 // Recent (docs/architecture/session-list.md § Recent): every session in the switcher's scope, flat, last worked on first, pins not floated, each row led by its group and in All its project; the choice is the sessions panel's view, kept on this machine.
 const OTHER = `${HOME}/projects/other`;
@@ -19,6 +13,10 @@ const pinnedOld = session({ id: id(1), title: 'Pinned old', lastActivity: ago(90
 const grouped = session({ id: id(2), title: 'In a group', lastActivity: ago(30) });
 const loose = session({ id: id(3), title: 'Loose', lastActivity: ago(60) });
 const elsewhere = session({ id: id(4), title: 'Elsewhere', cwd: OTHER, repoRoot: OTHER, lastActivity: ago(10) });
+let views: PluginRead;
+test.beforeAll(async () => {
+  ({ views } = await readWithTasks());
+});
 const fixture = {
   sessions: [elsewhere, grouped, loose, pinnedOld],
   projectOrder: [PROJECT, OTHER],
@@ -26,13 +24,18 @@ const fixture = {
   pinned: [pinnedOld.id],
   groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [grouped.id]: 'g-work' } },
 };
+/** This plugin in force, with `fixture` and `more`. */
+const withViews = (more: Partial<PluginBoot> = {}): PluginBoot => ({ plugins: [views], ...fixture, ...more });
+/** The ids of the views the session list offers with this plugin in force, in its order, as a note lists them. */
+const OFFERED = 'claude-ui/views/unfinished, claude-ui/views/recent, claude-ui/views/finished, claude-ui/views/review, claude-ui/views/now, everything';
 
 const order = (page: Page): Promise<string[]> => rows(page).locator('.card-title').allTextContents();
 const meta = (page: Page, title: string): Locator => row(page, title).locator('.meta-text');
+const SIDEBAR_LAYOUT = (entry: object = {}): object => ({ version: 2, root: { id: 'window', columns: [{ id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions', ...entry }] }, { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] }] } });
 
-async function boot(app: App, page: Page, more: object = {}): Promise<void> {
+async function boot(app: PluginApp, page: Page, more: Partial<PluginBoot> = {}): Promise<void> {
   await page.clock.install({ time: NOW });
-  await app.boot({ ...fixture, ...more });
+  await app.boot(withViews(more));
 }
 
 test('the switch shows Grouped on show; Recent draws every session in scope flat, newest first, pins not floated, each row led by its group', async ({ app, page }) => {
@@ -63,8 +66,9 @@ test('in All, Recent leads each row with its project too, and the choice holds a
 });
 
 test('the filter narrows Recent, and its count says so', async ({ app, page }) => {
-  await boot(app, page, { uiState: { ...defaultUi(), query: 'loose' } });
+  await boot(app, page);
   await pickView(page, 'Recent');
+  await page.locator('#search').fill('loose');
   await expect.poll(() => order(page)).toEqual([loose.title]);
   await expect(page.locator('#filter-status')).toContainText('1 of 3');
 });
@@ -98,42 +102,56 @@ test('selecting several in Recent: Select… then a Shift+press ticks a run, and
 
 test('a pick is kept as the sessions panel’s view, and a layout entry naming Recent starts the list on it', async ({ app, page }) => {
   await page.clock.install({ time: NOW });
-  const layout = { version: 2, root: { id: 'window', columns: [{ id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions', view: 'recent' }] }, { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] }] } };
-  await app.boot({ ...withLayout(layout), ...fixture });
+  await app.boot({ ...withLayout(SIDEBAR_LAYOUT({ view: 'claude-ui/views/recent' })), ...withViews() });
   await expect(viewMenu(page)).toHaveText('Recent');
   await expect.poll(() => order(page)).toEqual([grouped.title, loose.title, pinnedOld.title]);
 
   await pickView(page, 'Unfinished');
-  await expect.poll(() => keptChanges(app)).toContainEqual({ id: 'sessions', field: 'view', value: 'unfinished' });
+  await expect.poll(() => keptChanges(app)).toContainEqual({ id: 'sessions', field: 'view', value: 'claude-ui/views/unfinished' });
 });
 
-const SIDEBAR_LAYOUT = (entry: object = {}): object => ({ version: 2, root: { id: 'window', columns: [{ id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions', ...entry }] }, { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] }] } });
+test('a layout entry naming Recent by the id the app gave it starts the list on it, says the id it has now, and keeps no pick in its place', async ({ app, page }) => {
+  await page.clock.install({ time: NOW });
+  await app.boot({ ...withLayout(SIDEBAR_LAYOUT({ view: 'recent' })), ...withViews() });
+  await expect(viewMenu(page)).toHaveText('Recent');
+  await expect(page.getByText('view on sessions names "recent" by the id the app gave it, which still works but is going: name it "claude-ui/views/recent" in the layout.')).toBeVisible();
+  expect((await keptChanges(app)).filter((change) => change.id === 'sessions' && change.field === 'view')).toEqual([]);
+});
+
 
 test('a pick kept in the app’s file beside the layout starts the next launch on Recent', async ({ app, page }) => {
   await page.clock.install({ time: NOW });
-  await app.boot({ ...withLayout(SIDEBAR_LAYOUT(), { sessions: { view: 'recent' } }), ...fixture });
+  await app.boot({ ...withLayout(SIDEBAR_LAYOUT(), { sessions: { view: 'claude-ui/views/recent' } }), ...withViews() });
   await expect(viewMenu(page)).toHaveText('Recent');
   await expect.poll(() => order(page)).toEqual([grouped.title, loose.title, pinnedOld.title]);
 });
 
+test('a pick an older build kept by the id the app gave Recent starts the next launch on it, and is kept again under the id it has now', async ({ app, page }) => {
+  await page.clock.install({ time: NOW });
+  await app.boot({ ...withLayout(SIDEBAR_LAYOUT(), { sessions: { view: 'recent' } }), ...withViews() });
+  await expect(viewMenu(page)).toHaveText('Recent');
+  await expect.poll(() => keptChanges(app)).toContainEqual({ id: 'sessions', field: 'view', value: 'claude-ui/views/recent' });
+  await expect(page.getByText('by the id the app gave it')).toHaveCount(0);
+});
+
 test('a layout entry naming a view the session list does not offer shows Unfinished, and its group says why', async ({ app, page }) => {
   await page.clock.install({ time: NOW });
-  await app.boot({ ...withLayout(SIDEBAR_LAYOUT({ view: 'newest' })), ...fixture });
+  await app.boot({ ...withLayout(SIDEBAR_LAYOUT({ view: 'newest' })), ...withViews() });
   await expect(viewMenu(page)).toHaveText('Unfinished');
-  await expect(page.getByText('view "newest" on sessions is not one of the views its list offers (unfinished, everything, recent, finished, review, now); its first is shown until another is picked.')).toBeVisible();
+  await expect(page.getByText(`view "newest" on sessions is not one of the views its list offers (${OFFERED}); its first is shown until another is picked.`)).toBeVisible();
 });
 
 test('a layout entry naming Grouped shows Unfinished with its note, and keeps no pick in its place, so a later edit of the entry still counts', async ({ app, page }) => {
   await page.clock.install({ time: NOW });
-  await app.boot({ ...withLayout(SIDEBAR_LAYOUT({ view: 'grouped' })), ...fixture });
+  await app.boot({ ...withLayout(SIDEBAR_LAYOUT({ view: 'grouped' })), ...withViews() });
   await expect(viewMenu(page)).toHaveText('Unfinished');
-  await expect(page.getByText('view "grouped" on sessions is not one of the views its list offers')).toBeVisible();
+  await expect(page.getByText('view on sessions names "grouped" by the id the app gave it, which still works but is going: name it "claude-ui/views/unfinished" in the layout.')).toBeVisible();
   expect((await keptChanges(app)).filter((change) => change.id === 'sessions' && change.field === 'view')).toEqual([]);
 });
 
 test('a pick of Grouped kept from before views is read as Unfinished', async ({ app, page }) => {
   await page.clock.install({ time: NOW });
-  await app.boot({ ...withLayout(SIDEBAR_LAYOUT(), { sessions: { view: 'grouped' } }), ...fixture });
+  await app.boot({ ...withLayout(SIDEBAR_LAYOUT(), { sessions: { view: 'grouped' } }), ...withViews() });
   await expect(viewMenu(page)).toHaveText('Unfinished');
   await expect(page.getByText('is not one of the views its list offers')).toHaveCount(0);
 });
@@ -141,9 +159,9 @@ test('a pick of Grouped kept from before views is read as Unfinished', async ({ 
 test('the same note when the session list mounts afresh, under an id the default layout does not use', async ({ app, page }) => {
   await page.clock.install({ time: NOW });
   const layout = { version: 2, root: { id: 'window', columns: [{ id: 'sidebar', size: '320px', panels: [{ id: 'list', type: 'sessions', view: 'newest' }] }, { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] }] } };
-  await app.boot({ ...withLayout(layout), ...fixture });
+  await app.boot({ ...withLayout(layout), ...withViews() });
   await expect(viewMenu(page)).toHaveText('Unfinished');
-  await expect(page.getByText('view "newest" on list is not one of the views its list offers (unfinished, everything, recent, finished, review, now); its first is shown until another is picked.')).toBeVisible();
+  await expect(page.getByText(`view "newest" on list is not one of the views its list offers (${OFFERED}); its first is shown until another is picked.`)).toBeVisible();
 });
 
 /** Press a tab-bar name and read, in the same step, the titles of the rows it flashed: the flash comes off on a timer. */
@@ -169,4 +187,11 @@ test("a tab bar project's name in Recent lands on the project's newest row and f
   await boot(app, page, { activeProject: null, openSessions: [loose.id] });
   await pickView(page, 'Recent');
   expect(await flashedBy(tabBarProject(page, 'demo'))).toEqual([grouped.title]);
+});
+
+test('a views option naming views by the ids the app gave them offers them by the ids they have now, and says so', async ({ app, page }) => {
+  await page.clock.install({ time: NOW });
+  await app.boot({ ...withLayout(SIDEBAR_LAYOUT({ options: { views: ['recent', 'everything', 'now'] } })), ...withViews() });
+  await expect(viewMenu(page)).toHaveText('Recent');
+  await expect(page.getByText('sessions: views names "recent" and "now" by the ids the app gave them, which still work but are going: name them "claude-ui/views/recent" and "claude-ui/views/now" in the layout.')).toBeVisible();
 });

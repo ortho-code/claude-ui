@@ -66,7 +66,7 @@ Every id, of a node or a panel, is unique in the file and uses lowercase letters
 A panel needs an `id` and a `type`; `title`, `icon`, `view` and `hidden` are optional, and whatever the type itself takes goes under `options`.
 `icon` picks its icon by name: `git`, `diff`, `file`, `list`, `tree`, `check`, `eye`, `bug`, `book`, `clock`, `server`, `play`, `search`, `bell`, `artifact`, `pr`, `terminal`, `command`, `sessions`, `claude` or `alert`.
 `view` picks, by id, the view a panel shows until another is picked in its header, for a type that offers several, such as an `explorer` panel's `flat` and `tree` or a `session-view` panel's `all` and `project`; an edit of it shows from the panel's next run, and a pick in the header is kept on this machine instead.
-The session list offers its views by their ids, such as `everything`, `recent` or one of your own, picked from its view menu under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
+The session list offers its views by their ids, such as `everything`, `claude-ui/views/recent` or one of your own, picked from its view menu under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
 A panel that cannot run wears `alert` whatever it names, so a broken one stands out on a strip of icons too.
 
 ## The panel types
@@ -82,8 +82,8 @@ A panel that cannot run wears `alert` whatever it names, so a broken one stands 
 - `terminal` holds plain shells, the same login shell your sessions run in, as tabs in its header.
   `cwd` picks the folder they start in, and `scope` whether its tabs are the selected project's (`project`) or the same in every project (`global`).
 - `explorer` shows what changed in the checkout it looks in, which it finds as a `command` panel finds its folder, and takes a `cwd` the same way, and `folders`; see [The Explorer](#the-explorer) below.
-- `session-view` shows a view of your sessions as the session list's own rows, named by its id in `show`; `"show": "now"` is Now, see [Now](sessions.md#now), and a view of your own is shown by its id the same way.
-  Place as many as you like: `{ "id": "now", "type": "session-view", "options": { "show": "now" } }`.
+- `session-view` shows a view of your sessions as the session list's own rows, named by its id in `show`; `"show": "claude-ui/views/now"` is Now, see [Now](sessions.md#now), and a view of your own is shown by its id the same way; a view named by the bare id the app gave it before the views plugin carried it, such as `"now"`, is still shown, with a note saying its id now, until a later release.
+  Place as many as you like: `{ "id": "now", "type": "session-view", "options": { "show": "claude-ui/views/now" } }`.
   An id no view has is said in the panel.
 - A folder under `panel-types/` in the config folder is a type of your own, named after the folder, and a type a plugin carries is named after the plugin and its folder, such as `acme/todo/todo`; see [Panel types of your own](#panel-types-of-your-own) below.
 

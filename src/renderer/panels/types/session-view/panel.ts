@@ -14,6 +14,8 @@ import { DrawnRows, type FlatSection } from '../sessions/drawn';
 import { drawFlat, sectionsDrawn, type FlatLead } from '../sessions/flat';
 import { markTabs, ROW_SLICES } from '../sessions/rows';
 import './panel.css';
+import { movedViewId } from '../../../../shared/views/moved';
+import { movedViewNote } from '../../deprecated';
 
 /**
  * A SESSION VIEW (docs/architecture/session-list.md § Now): a view with sections drawn as the session list's own rows, in a panel of its own, any number of them; `show` names the view, Now the only one so far.
@@ -40,7 +42,12 @@ function showOf(slot: PanelSlot, host: PanelHost): string | null {
   const options = optionsOf(slot.entry);
   const problems = optionProblems(options, SESSION_VIEW_OPTIONS);
   if (problems.length > 0) host.setProblems(problems);
-  return problems.length === 0 && typeof options.show === 'string' ? options.show : null;
+  if (problems.length > 0 || typeof options.show !== 'string') return null;
+  // A view named by the id an older build gave it is read as the id it has now, with a note saying so.
+  const moved = movedViewId(options.show);
+  if (moved === null) return options.show;
+  host.setNotes([movedViewNote('show', [{ from: options.show, to: moved }])]);
+  return moved;
 }
 
 /** A view's sections while This project is picked with no project on show: each saying so, but those only shown while a project is, which are not there. */

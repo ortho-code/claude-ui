@@ -14,15 +14,16 @@ import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugin
 import type { PluginRead, RunResult } from '../testing';
 
 export { expect } from '@playwright/test';
-export { HOME, session } from '../../../../test/renderer/support/fixture';
-export { menuItem, row, rowMark, rows, tab, tabs } from '../../../../test/renderer/support/window';
+export { HOME, PROJECT, session, settingsFileWith } from '../../../../test/renderer/support/fixture';
+export { chooseProject, menuItem, pickView, row, rowMark, rows, tab, tabBarGroup, tabBarProject, tabs, toastButton, viewMenu } from '../../../../test/renderer/support/window';
+export { keptChanges, OTHER, railItem, withLayout } from '../../../../test/renderer/panels/layout/layout';
 export { lookOf, token } from '../../../../test/renderer/support/looks';
 
 /** What a check boots the window with: the plugins in force, as `readPlugin` read them, in the order main reads them; what each one's last run printed, by its name, none for a plugin that has not run; and the rest of the fixture. */
 export type PluginBoot = { plugins: readonly PluginRead[]; runs?: Readonly<Record<string, RunResult>>; sessions?: SessionSummary[] } & Omit<Partial<BridgeFixture>, 'pluginLinks' | 'bundledNeedsYou' | 'pluginsInForce'>;
 
 export interface PluginApp extends App {
-  /** Load the window with `plugins` in force: their kinds, their needs-you categories and types among the app's, their options in Settings, and what `runs` printed as their links. */
+  /** Load the window with `plugins` in force: their kinds, their needs-you categories and types among the app's, their views, their options in Settings, and what `runs` printed as their links. */
   boot(input: PluginBoot): Promise<void>;
   /** Tell the window of `plugin`'s next run, as main tells it, with every other plugin's last report beside it. */
   run(plugin: PluginRead, result: RunResult): Promise<void>;
@@ -54,7 +55,8 @@ export const test = appTest.extend<{ app: PluginApp }>({
       ...app,
       boot: async ({ plugins, runs = {}, ...fixture }) => {
         reports = plugins.map((plugin) => reportOf(plugin, runs[plugin.name]));
-        await app.boot({ ...fixture, pluginLinks: reports, bundledNeedsYou: needsYouWith(plugins), pluginsInForce: plugins.map(inSettings) });
+        const pluginViews = Object.fromEntries(plugins.filter((plugin) => plugin.viewFiles.length > 0).map((plugin) => [plugin.name, plugin.viewFiles]));
+        await app.boot({ ...fixture, pluginLinks: reports, bundledNeedsYou: needsYouWith(plugins), pluginsInForce: plugins.map(inSettings), pluginViews: { ...pluginViews, ...fixture.pluginViews } });
       },
       run: async (plugin, result) => {
         reports = reports.map((report) => (report.plugin === plugin.name ? reportOf(plugin, result) : report));

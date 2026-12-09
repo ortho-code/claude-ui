@@ -37,6 +37,11 @@ export interface PanelTypeDecl {
    * Absent for a built-in, which changes only with the build.
    */
   revision?: string;
+  /**
+   * The id a view the type offers has now, for `id`, one an older build gave it, which an entry's `view` or a pick kept on this machine may still name: a kept pick is kept again under it, and an entry naming the old one is read so, with a note.
+   * Absent for a type whose views never changed their ids.
+   */
+  viewNow?(id: string): string;
 }
 
 /**

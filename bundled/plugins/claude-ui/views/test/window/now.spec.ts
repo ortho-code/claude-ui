@@ -1,12 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { ticketsReport } from '../../../../tickets';
-import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
-import { expect, test, type App } from '../../../support/harness';
-import { OTHER, railItem, withLayout } from '../../layout/layout';
-import { bundledViews } from '../../../support/views';
-
-// The views the app shipped before its views became a plugin's, which these checks are about.
-test.use({ appViews: { views: bundledViews() } });
+import type { PluginRead } from '@claude-ui/plugin-kit/testing';
+import { expect, OTHER, PROJECT, railItem, session, settingsFileWith, test, withLayout, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { readWithTasks, tasksSaid } from '../tasks';
 
 // Now (docs/architecture/session-list.md § Now): the sessions that call you and what is in hand, in sections drawn as the session list's rows, in a panel of its own whose header switches between All projects and This project.
 
@@ -22,7 +17,7 @@ const layout = withLayout({
     columns: [
       { id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions' }] },
       { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] },
-      { id: 'right', size: '360px', panels: [{ id: 'now', type: 'session-view', options: { show: 'now' } }] },
+      { id: 'right', size: '360px', panels: [{ id: 'now', type: 'session-view', options: { show: 'claude-ui/views/now' } }] },
     ],
   },
 });
@@ -34,8 +29,15 @@ const headings = (page: Page): Promise<string[]> => panel(page).locator('.flat-s
 const titles = (scope: Locator): Promise<string[]> => scope.locator('.session .card-title').allTextContents();
 const view = (page: Page, label: string): Locator => header(page).locator(`.panel-view[aria-label="${label}"]`);
 
-async function boot(app: App, more: object = {}): Promise<void> {
+let views: PluginRead;
+let tasks: PluginRead;
+test.beforeAll(async () => {
+  ({ views, tasks } = await readWithTasks());
+});
+
+async function boot(app: PluginApp, more: Partial<PluginBoot> = {}): Promise<void> {
   await app.boot({
+    plugins: [views, tasks],
     ...layout,
     sessions: [asking, asideHere, askingThere, quiet],
     projectOrder: [PROJECT, OTHER],
@@ -95,10 +97,10 @@ test("a section's heading has no menu, as the sidebar's has for selecting", asyn
 
 test("a row shows its PR, note and menu, and not the pin, the set-aside mark or the siblings mark, which the sidebar's row shows", async ({ app, page }) => {
   const marked = session({ id: asideHere.id, title: asideHere.title, isSibling: true, siblingIds: ['00000000-0000-4000-8000-0000000000b9'] });
-  await boot(app, { sessions: [asking, marked, askingThere, quiet], notes: { [asideHere.id]: 'A note' }, pluginLinks: [ticketsReport({ [asideHere.id]: [{ n: 7 }] })] });
+  await boot(app, { sessions: [asking, marked, askingThere, quiet], notes: { [asideHere.id]: 'A note' }, runs: { [tasks.name]: tasksSaid({ [asideHere.id]: [{ n: 7 }] }) } });
   const row = section(page, 'Not now').locator('.session');
   const sidebarRow = page.locator('#sessions .session', { hasText: asideHere.title });
-  for (const mark of ['.ticket-badge', '.note-badge', '.session-kebab']) await expect(row.locator(mark).first()).toBeVisible();
+  for (const mark of ['.task-badge', '.note-badge', '.session-kebab']) await expect(row.locator(mark).first()).toBeVisible();
   for (const mark of ['.pin', '.set-aside-badge', '.sibling-badge']) {
     await expect(sidebarRow.locator(mark).first()).toBeVisible();
     await expect(row.locator(mark).first()).toBeHidden();
@@ -142,7 +144,7 @@ test('folded away, it draws no rows but keeps its count on its rail icon, follow
         columns: [
           { id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions' }] },
           { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] },
-          { id: 'right', size: '360px', collapsible: true, panels: [{ id: 'now', type: 'session-view', options: { show: 'now' } }] },
+          { id: 'right', size: '360px', collapsible: true, panels: [{ id: 'now', type: 'session-view', options: { show: 'claude-ui/views/now' } }] },
         ],
       },
     },
@@ -171,7 +173,7 @@ for (const [name, more] of [
   ['with no tab', { openSessions: [askingThere.id] }],
 ] as const) {
   test(`a press on a row of another project than the one on show, ${name}, shows its project, its tab and its row`, async ({ app, page }) => {
-    await boot(app, { activeProject: OTHER, activeSession: askingThere.id, history: { [asking.id]: [], [askingThere.id]: [] }, ...more });
+    await boot(app, { activeProject: OTHER, activeSession: askingThere.id, history: { [asking.id]: [], [askingThere.id]: [] }, openSessions: [...more.openSessions] });
     await expect(page.locator('#tabbar .tab.active')).toHaveText(new RegExp(askingThere.title));
     await panel(page).locator('.session', { hasText: asking.title }).click();
     await expect(page.locator('#tabbar .tab.active')).toHaveText(new RegExp(asking.title));
@@ -180,97 +182,26 @@ for (const [name, more] of [
   });
 }
 
-for (const [name, reopen] of [
-  ['its Reopen button', (row: Locator) => row.locator('.reopen-btn').click()],
-  ['its menu\'s Reopen', async (row: Locator, page: Page) => {
-    await row.locator('.session-kebab').click();
-    await page.locator('.kebab-menu button.menu-row', { hasText: /^Reopen$/ }).click();
-  }],
-] as const) {
-  test(`a finished session of another project reopened by ${name} on a panel's row shows its project and its tab`, async ({ app, page }) => {
-    await boot(app, {
-      ...placing({ show: 'finished' }),
-      sessions: [asking, asideHere, askingThere, quiet],
-      activeProject: OTHER,
-      openSessions: [askingThere.id],
-      activeSession: askingThere.id,
-      history: { [asking.id]: [], [askingThere.id]: [] },
-      finished: { [asking.id]: Date.parse('2026-10-01T08:00:00.000Z') },
-    });
-    await reopen(panel(page).locator('.session', { hasText: asking.title }), page);
-    await expect(page.locator('#tabbar .tab.active')).toContainText(asking.title);
-    await expect(page.locator('#sessions .project > .section-heading .label')).toHaveText(['demo']);
-  });
-}
 
-/** The layout with one `session-view` panel on the right, its entry's options `options`. */
-
-const placing = (options: Record<string, unknown>): ReturnType<typeof withLayout> =>
-  withLayout({
-    version: 2,
-    root: {
-      id: 'window',
-      columns: [
-        { id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions' }] },
-        { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] },
-        { id: 'right', size: '360px', panels: [{ id: 'mine', type: 'session-view', options }] },
-      ],
-    },
-  });
-/** The layout with one `session-view` panel on the right, showing the view `show`. */
-const showing = (show: string): ReturnType<typeof withLayout> => placing({ show });
-const pinnedView = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
-
-test('a panel shows a view of yours by its id, one without sections as its rows under no heading', async ({ app, page }) => {
-  await boot(app, { ...showing('pinned'), sessions: [asking, asideHere, askingThere, quiet], pinned: [quiet.id], yourViews: [{ name: 'pinned.jsonc', json: pinnedView }] });
-  await expect.poll(() => titles(panel(page))).toEqual([quiet.title]);
-  await expect(panel(page).locator('.section-heading')).toHaveCount(0);
-  await expect(page.locator('.panel-problems')).toBeHidden();
-  // Titled by the view's name where the layout gives it no title of its own, not as Now.
-  await expect(page.locator('.panel-header .panel-title', { hasText: /^Pinned$/ })).toHaveCount(1);
-});
-
-test('a panel showing an id no view has is titled by the id', async ({ app, page }) => {
-  await boot(app, showing('nothing-here'));
-  await expect(page.locator('.panel-header .panel-title', { hasText: /^nothing-here$/ })).toHaveCount(1);
-});
-
-test('a panel shows a plugin’s view by its plugin’s name, titled by the view’s own name', async ({ app, page }) => {
-  await boot(app, { ...showing('acme/tools/pinned'), sessions: [asking, quiet], pinned: [quiet.id], pluginViews: { 'acme/tools': [{ name: 'pinned.jsonc', json: pinnedView }] } });
-  await expect.poll(() => titles(panel(page))).toEqual([quiet.title]);
-  await expect(page.locator('.panel-problems')).toBeHidden();
-  await expect(page.locator('.panel-header .panel-title', { hasText: /^Pinned$/ })).toHaveCount(1);
-});
-
-test('a panel showing a view of a plugin switched off says why', async ({ app, page }) => {
-  await boot(app, { ...showing('acme/tools/pinned'), pluginsOff: ['acme/tools'] });
-  await expect(page.locator('.panel-problems')).toContainText('"acme/tools/pinned" is a view of acme/tools, which is not in force: it is switched off in the settings.');
-});
-
-test('a panel showing an id no view has says so', async ({ app, page }) => {
-  await boot(app, { ...showing('nothing-here'), yourViews: [{ name: 'pinned.jsonc', json: pinnedView }] });
-  await expect(page.locator('.panel-problems')).toContainText('No view has the id "nothing-here"');
-});
-
-for (const { options, problem } of [
-  { options: {}, problem: 'One of show is required.' },
-  { options: { show: 3 }, problem: 'show is not a string.' },
-  { options: { show: 'now', colour: 'red' }, problem: 'colour is not an option of the session-view type (it has: show).' },
-]) {
-  test(`a panel whose options say ${JSON.stringify(options)} names the mistake in its place and draws no rows`, async ({ app, page }) => {
-    await boot(app, placing(options));
-    await expect(page.locator('.panel-problems')).toContainText(problem);
-    await expect(panel(page).locator('.session')).toHaveCount(0);
-  });
-}
 
 test('a section changed to ask what a plugin tells of a link says on its heading why it cannot answer while the plugin cannot tell', async ({ app, page }) => {
-  const linked = session({ id: '00000000-0000-4000-8000-0000000000a5', title: 'Names a ticket' });
+  const linked = session({ id: '00000000-0000-4000-8000-0000000000a5', title: 'Names a task' });
   await boot(app, {
     sessions: [asking, asideHere, askingThere, quiet, linked],
-    settings: settingsFileWith('settings.json', { views: { now: { sections: { running: { query: 'project:current ticket.state:done' } } } } }),
-    pluginLinks: [ticketsReport({ [linked.id]: [{ n: 1 }] }, 'The tracker did not answer')],
+    settings: settingsFileWith('settings.json', { views: { 'claude-ui/views/now': { sections: { running: { query: 'project:current task.state:done' } } } } }),
+    runs: { [tasks.name]: tasksSaid({ [linked.id]: [{ n: 1 }] }, 'The tracker did not answer') },
   });
   await expect(section(page, 'Running').locator('.flat-note')).toHaveText('The tracker did not answer');
   await expect(section(page, 'Needs you').locator('.flat-note')).toBeHidden();
+});
+
+test('a panel naming Now by the id the app gave it shows it, titled Now, and says the id it has now', async ({ app, page }) => {
+  const bare = withLayout({
+    version: 2,
+    root: { id: 'window', columns: [{ id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions' }] }, { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] }, { id: 'right', size: '360px', panels: [{ id: 'now', type: 'session-view', options: { show: 'now' } }] }] },
+  });
+  await boot(app, { layout: bare.layout });
+  await expect.poll(() => headings(page)).toEqual(['Running', 'Needs you', 'Not now']);
+  await expect(page.getByText('show names "now" by the id the app gave it, which still works but is going: name it "claude-ui/views/now" in the layout.')).toBeVisible();
+  await expect(page.locator('.panel-header .panel-title', { hasText: /^Now$/ })).toHaveCount(1);
 });

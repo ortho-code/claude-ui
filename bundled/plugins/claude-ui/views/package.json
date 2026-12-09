@@ -1,0 +1,10 @@
+{
+  "name": "@claude-ui/views",
+  "version": "0.5.0",
+  "private": true,
+  "description": "The views of the session list the app ships beside its own Everything: Unfinished, Recent, Finished, Review and Now.",
+  "license": "MIT",
+  "dependencies": {
+    "@claude-ui/plugin-kit": "0.1.0"
+  }
+}

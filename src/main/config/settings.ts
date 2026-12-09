@@ -5,6 +5,7 @@ import { tempOf } from '../files/atomic';
 import { onConfigChange } from './config';
 import { readJsoncFileWithDuplicates, readJsoncFolder } from './jsonc';
 import { errorText, log } from '../logs/log';
+import { movedViewId } from '../../shared/views/moved';
 import { getMoved, getSettings as getMetaSettings, markMoved } from '../sessions/meta';
 import { settingsFile, settingsLocalFile, viewsDir } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
@@ -232,6 +233,29 @@ async function moveToGithubPlugin(): Promise<void> {
 }
 
 /**
+ * The entries of `views` that name a view the app shipped by its bare id, renamed to the id it has now in the views plugin (`movedViewId`): once, each where `views` does not name the full id already, and then the bare one taken out.
+ * A file that does not parse, or whose `views` is not an object, leaves the move for a launch where it can be made.
+ */
+async function moveViewIds(): Promise<void> {
+  if ((await getMoved()).includes('viewIds')) return;
+  const file = await readSettingsFile(settingsFile);
+  const json = isObject(file.json) ? file.json : {};
+  if (file.status === 'unparsable' || (json.views !== undefined && !isObject(json.views))) {
+    log('warn', 'settings', `the views in ${file.name} were not renamed to the views plugin's ids, since the file does not parse or its views is not an object; the move is tried again at the next launch`);
+    return;
+  }
+  const views = isObject(json.views) ? json.views : {};
+  const edits: AppFileChange[] = Object.entries(views).flatMap(([id, change]) => {
+    const now = movedViewId(id);
+    if (now === null) return [];
+    return [...(now in views ? [] : [{ path: ['views', now], value: change }]), { path: ['views', id], value: undefined }];
+  });
+  if (edits.length > 0) await editAppFile(settingsFile, edits);
+  await markMoved('viewIds');
+  log('info', 'settings', edits.length === 0 ? 'no views to rename to the views plugin\'s ids' : `the views in ${file.name} renamed to the views plugin's ids`);
+}
+
+/**
  * What Settings saved into `settings.local.json` before it saved into `settings.json`, moved there: once, each value it holds that can be used written over the file's, since the app's file won, and then the app's file taken away, its text kept in the backups folder.
  * Its `prStatus` and `approvals`, no longer settings of the app's, are written as they are, for the move into the github plugin's options that follows (`moveToGithubPlugin`).
  * A `settings.json` that cannot be written, one that does not parse or holds no object, or one that names a setting the move would write more than once, which an edit could not change (`saveRefusal`), leaves the move for a launch where it can be made; until it is, what `settings.local.json` holds is not in force, which the log says.
@@ -314,7 +338,9 @@ export function registerSettings(getWindow: () => BrowserWindow | null, bundled:
     .then(moveFromLocal)
     .catch((error: unknown) => log('warn', 'settings', `${path.basename(settingsLocalFile)} was not moved into ${path.basename(settingsFile)}, and will be tried again at the next launch: ${errorText(error)}`))
     .then(moveToGithubPlugin)
-    .catch((error: unknown) => log('warn', 'settings', `prStatus and approvals were not moved into the github plugin's options, and will be tried again at the next launch: ${errorText(error)}`));
+    .catch((error: unknown) => log('warn', 'settings', `prStatus and approvals were not moved into the github plugin's options, and will be tried again at the next launch: ${errorText(error)}`))
+    .then(moveViewIds)
+    .catch((error: unknown) => log('warn', 'settings', `the views in ${path.basename(settingsFile)} were not renamed to the views plugin's ids, and will be tried again at the next launch: ${errorText(error)}`));
   ipcMain.handle('settings:get', () => readSettings());
   ipcMain.handle('settings:set', (_event, change: SettingsChange) => saveSettings(change));
   onConfigChange((paths) => {

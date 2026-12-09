@@ -9,7 +9,8 @@ import type { PanelHost } from '../../contract';
 import { optionProblems } from '../../../../shared/options';
 import type { OptionDecl } from '../../../../shared/plugins/contract';
 import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings';
-import { goingNote } from '../../deprecated';
+import { goingNote, movedViewNote } from '../../deprecated';
+import { movedViewId } from '../../../../shared/views/moved';
 import { hostOf } from '../builtin';
 import './view-menu.css';
 
@@ -17,9 +18,6 @@ import './view-menu.css';
  * THE VIEW MENU (docs/architecture/session-list.md § Recent): the button on the row under the sidebar's header that names the view the list shows and picks another, those the sessions panel's `views` option lists or every view in force, with Open plugins folder after them.
  * The pick is the sessions panel's, kept as any panel's picked view is (`PanelHost.pickView`), with its layout entry's `view` where it starts; the store's `listView` follows it, for the list to draw from.
  */
-
-/** Picks kept from before views, by what they now are: Grouped is the Unfinished view. */
-const KEPT_BEFORE_VIEWS: Readonly<Record<string, string>> = { grouped: 'unfinished' };
 
 const label = element('span', 'view-menu-label');
 const menuButton = element('button', 'view-menu');
@@ -64,11 +62,20 @@ function viewsProblems(view: View<'views' | 'listedViews' | 'settings'>): { labe
 /** The sessions panel's host while it is mounted, with what says its notes, so a change of the views in force tells it which it offers and which ids its `views` names in vain. */
 let host: { host: PanelHost; note: (lines: string[]) => void } | null = null;
 
-/** The ids `views` lists, each once, in its order, an empty one left out; null without the option, or with one that is not a list of texts or lists none, which its notes name. */
+/** The ids `views` names by the bare id an older build gave the view, each with the id it has now, which the menu reads it as. */
+let movedLines: string[] = [];
+
+/** The ids `views` lists, each once, in its order, an empty one left out and one an older build gave read as the id it has now; null without the option, or with one that is not a list of texts or lists none, which its notes name. */
 function listedOf(options: Record<string, unknown>): string[] | null {
   const { views } = options;
+  movedLines = [];
   if (!Array.isArray(views) || !views.every((id) => typeof id === 'string')) return null;
-  const ids = [...new Set(views.filter((id) => id.trim() !== ''))];
+  const moved = views.flatMap((id) => {
+    const to = movedViewId(id);
+    return to === null ? [] : [{ from: id, to }];
+  });
+  if (moved.length > 0) movedLines = [movedViewNote('views', moved)];
+  const ids = [...new Set(views.filter((id) => id.trim() !== '').map((id) => movedViewId(id) ?? id))];
   return ids.length === 0 ? null : ids;
 }
 
@@ -80,16 +87,16 @@ function viewsFolderNote(view: View<'settings'>): string[] {
 }
 
 /**
- * Tell `mounted` which views the list offers, so an entry naming another is said, with a note for each id `views` lists that no view in force has and one for the views read from `views/`, and set the store's `listView` from its pick, one from before views read as what it now is, or the first offered without one.
+ * Tell `mounted` which views the list offers, so an entry naming another is said, with a note for each id `views` names by the id an older build gave it, each it lists that no view in force has and one for the views read from `views/`, and set the store's `listView` from its pick, which the panel's host reads as the id it has now (`viewNow`), or the first offered without one.
  * Read so, never written back: the pick may be the layout entry's, a file of yours the app does not write, and a pick kept in its place would win over a later edit of it.
  */
 function offer({ host: mounted, note }: { host: PanelHost; note: (lines: string[]) => void }, view: View<'views' | 'listedViews' | 'settings'>): void {
   const offered = offeredViews(view);
   // The option's own check is among the notes the built-in says already.
-  note([...unknownIds(view).map(({ why }) => why), ...viewsFolderNote(view)]);
+  note([...movedLines, ...unknownIds(view).map(({ why }) => why), ...viewsFolderNote(view)]);
   mounted.setViews(offered.map((one) => ({ id: one.id, label: one.name, icon: 'list' })));
   const picked = mounted.view();
-  store.set({ listView: picked === null ? (offered[0]?.id ?? FIRST_VIEW) : (KEPT_BEFORE_VIEWS[picked] ?? picked) });
+  store.set({ listView: picked ?? offered[0]?.id ?? FIRST_VIEW });
 }
 
 /** What the sessions panel's every mount, and every change of its pick without one, tells and reads of its host: the views its `views` option lists, and its pick. */

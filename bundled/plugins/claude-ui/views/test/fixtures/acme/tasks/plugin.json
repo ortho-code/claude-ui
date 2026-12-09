@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "title": "Tasks",
+  "links": {
+    "kinds": [
+      {
+        "id": "task",
+        "icon": "list",
+        "one": "task",
+        "many": "tasks",
+        "how": "named in this session",
+        "menu": "Tasks",
+        "has": "links a task",
+        "pill": { "words": "Task", "tooltip": "Show only sessions with a task" },
+        "inTooltip": true,
+        "settles": "links a task, and every task it links is done",
+        "roles": [{ "value": "owner", "words": "a task you own" }],
+        "fields": [
+          {
+            "name": "state",
+            "words": "links a task in that state",
+            "values": [
+              { "value": "open", "words": "open", "tokens": false },
+              { "value": "done", "words": "done", "tokens": false }
+            ]
+          }
+        ],
+        "standing": [{ "when": "task.state:done", "words": "done", "counted": "done", "tone": "muted", "type": null }]
+      }
+    ],
+    "records": [{ "record": "acme-task" }],
+    "run": "links.js"
+  }
+}

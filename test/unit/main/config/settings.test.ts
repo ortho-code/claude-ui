@@ -3,7 +3,7 @@ import { promises as fs, mkdirSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { readJsonc } from '../../../../src/main/config/jsonc';
 import { ticketsNeedsYou } from '../../../tickets';
-import { bundledView } from '../../../renderer/support/views';
+import { bundledViews } from '../../../renderer/support/views';
 
 // A real folder, so settings.json, the old settings.local.json and meta.json are read from disk as main reads them.
 const { dataDir, logged } = vi.hoisted(() => {
@@ -56,7 +56,7 @@ const launch = async (): Promise<typeof import('../../../../src/main/config/sett
   settings.registerSettings(
     () => null,
     () => Promise.resolve(ticketsNeedsYou()),
-    () => Promise.resolve([bundledView('everything')]),
+    () => Promise.resolve(bundledViews()),
   );
   return settings;
 };
@@ -320,6 +320,23 @@ describe('the move from meta.json', () => {
   });
 });
 
+describe("the move of the views' bare ids to the views plugin's", () => {
+  it('renames an entry of views naming a view the app shipped by its bare id, once, leaving any other entry as it is', async () => {
+    writeFileSync(settingsFile, '{ "views": { "review": { "name": "Look back" }, "everything": { "name": "All" } } }\n');
+    const settings = await launch();
+    await settings.readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ views: { everything: { name: 'All' }, 'claude-ui/views/review': { name: 'Look back' } } });
+    expect(await moves()).toContain('viewIds');
+  });
+
+  it('keeps an entry the file gives by the full id already over the bare one, which it takes out', async () => {
+    writeFileSync(settingsFile, '{ "views": { "now": { "name": "Old" }, "claude-ui/views/now": { "name": "New" } } }\n');
+    const settings = await launch();
+    await settings.readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ views: { 'claude-ui/views/now': { name: 'New' } } });
+  });
+});
+
 describe("the move of GitHub's settings into the github plugin's options", () => {
   it("writes prStatus off as ask and approvals as a list into the plugin's options, once, and takes both out of the file", async () => {
     writeFileSync(settingsFile, '{ "prStatus": false, "approvals": { "acme/app": 2 } }\n');
@@ -357,7 +374,7 @@ describe('the move from settings.local.json', () => {
     expect(await text(settingsFile)).toContain('// mine');
     await gone(localFile);
     expect(await text(backup)).toBe('{ "launchFlags": "--app", "askBeforeFinishingParent": false }\n');
-    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings']);
+    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'viewIds']);
   });
 
   it('leaves out a value it holds that cannot be used', async () => {
@@ -401,7 +418,7 @@ describe('the move from settings.local.json', () => {
     writeFileSync(localFile, '{ "askBeforeFinishingParent": false');
     let settings = await launch();
     expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
-    expect(await moves()).toEqual(['launchFlags', 'githubSettings']);
+    expect(await moves()).toEqual(['launchFlags', 'githubSettings', 'viewIds']);
     expect(logged).toContain('warn settings settings.local.json does not parse, so what it holds was not moved into settings.json and is not in force; the move is tried again at the next launch');
 
     writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
@@ -413,7 +430,7 @@ describe('the move from settings.local.json', () => {
   it('is made once: a settings.local.json made after it is not read', async () => {
     let settings = await launch();
     await settings.readSettings();
-    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings']);
+    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'viewIds']);
     writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
     settings = await launch();
     expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
@@ -431,7 +448,7 @@ describe('telling the window', () => {
     settings.registerSettings(
       () => window as never,
       () => Promise.resolve(ticketsNeedsYou()),
-      () => Promise.resolve([bundledView('everything')]),
+      () => Promise.resolve(bundledViews()),
     );
     try {
       // macOS's watcher can hand a new watch the events of just before it, such as the creation of the folders `registerConfig` makes; those settle first.
@@ -458,7 +475,7 @@ describe('telling the window', () => {
     settings.registerSettings(
       () => window as never,
       () => Promise.resolve(ticketsNeedsYou()),
-      () => Promise.resolve([bundledView('everything')]),
+      () => Promise.resolve(bundledViews()),
     );
     try {
       await settings.readSettings();

@@ -12,8 +12,9 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/unit/main/status/marks.test.ts': 'reads, and writes for, the marks a version that kept PRs in the app wrote',
   'test/unit/main/sessions/meta.test.ts': 'reads the meta a version that kept PRs in the app wrote',
   'test/unit/main/window/ui-state.test.ts': 'reads the window state a version that kept PRs in the app wrote',
-  'test/unit/main/config/settings.test.ts': 'reads the settings a version that kept PRs in the app wrote',
+  'test/unit/main/config/settings.test.ts': 'reads the settings a version that kept PRs, or the views, in the app wrote',
   'test/unit/renderer/panels/types/list-doc.test.ts': "a list panel's row names its PR in a field of the list contract",
+  'test/unit/plugins/views/views.ts': "reads the views plugin's views, which the app's own code draws, for the checks of how it draws them",
   'test/renderer/panels/types/list/sessions.spec.ts': "a list panel's row names its PR in a field of the list contract, which holds a session to it",
 };
 

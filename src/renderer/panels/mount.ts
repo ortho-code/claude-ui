@@ -18,6 +18,7 @@ import { HeaderTabs } from './tabs';
 import type { TreeHost } from './tree';
 import { keep, stateOf } from './tree-state';
 import { viewButton } from './view-switch';
+import { movedViewNote } from './deprecated';
 
 /** A panel on screen, and the marks it reports through — made once with it, so a rebuilt header or rail shows the same marks rather than orphaning them. */
 export interface Mounted {
@@ -127,16 +128,26 @@ function folderMark(asks: Pick<Asks, 'checkoutMenu'>): { element: HTMLElement; s
   return { element: folder, set };
 }
 
-/** The switch between a panel's views, and the view picked for it: on this machine, else its entry's, kept against the views it last said it offers. */
-function viewSwitch(slot: PanelSlot, context: MountContext): { element: HTMLElement; picked: () => string | null; show: (offered: PanelView[]) => void; keep: (id: string) => void; notes: () => string[] } {
+/**
+ * The switch between a panel's views, and the view picked for it: on this machine, else its entry's, kept against the views it last said it offers.
+ * A view id an older build gave, which `viewNow` names anew, is read as its new one: a pick kept on this machine is kept again under it, once, and an entry naming the old one says so in a note.
+ */
+function viewSwitch(slot: PanelSlot, context: MountContext, viewNow: (id: string) => string = (id) => id): { element: HTMLElement; picked: () => string | null; show: (offered: PanelView[]) => void; keep: (id: string) => void; notes: () => string[] } {
   // The switch between the panel's views, drawn again only when what it would say changes, so a press on one of its buttons survives a run that offers the same views.
   const views = element('span', 'panel-views');
   views.hidden = true;
   let viewsSaid = '';
   // The entry as the layout says it now, not as it was when the panel mounted: an edit of its `view` alone does not mount it afresh.
-  const entryView = (): string | null => (context.entry(slot.key)?.slot ?? slot).view;
+  const namedView = (): string | null => (context.entry(slot.key)?.slot ?? slot).view;
+  const entryView = (): string | null => {
+    const named = namedView();
+    return named === null ? null : viewNow(named);
+  };
   // The view picked on this machine, else the entry's; the switch marks it when the panel offers it, else the panel's first.
-  const pickedView = (): string | null => stateOf(slot.key)?.view ?? entryView();
+  const pickedView = (): string | null => {
+    const kept = stateOf(slot.key)?.view;
+    return kept === undefined ? entryView() : viewNow(kept);
+  };
   // The views the panel last said it offers, which a pick is kept against, and what its views say of its entry, held here while it is still mounting, as its other reports are in `mountPanel`, so a note said from its mount is not lost.
   let offeredNow: PanelView[] = [];
   let viewNotesNow: string[] = [];
@@ -148,13 +159,23 @@ function viewSwitch(slot: PanelSlot, context: MountContext): { element: HTMLElem
     if (current) current.viewTold = pickedView();
     showViews(offeredNow);
   };
+  // A pick kept under an id an older build gave is kept again under the id it has now, dropped only where the entry names that view itself.
+  const keepRenamed = (): void => {
+    const kept = stateOf(slot.key)?.view;
+    if (typeof kept === 'string' && viewNow(kept) !== kept) keep([{ id: slot.key, field: 'view', value: keptOver<string | null>(viewNow(kept), entryView()) }]);
+  };
   const showViews = (offered: PanelView[]): void => {
     offeredNow = offered;
+    keepRenamed();
     const open = offered.filter((view) => view.unavailable === undefined);
     const shown = open.find(({ id }) => id === pickedView())?.id ?? open[0]?.id ?? offered[0]?.id;
     // An entry naming a view its list does not offer is said under the group, as an icon this build does not have is; only the list's views can tell.
     const named = entryView();
-    const notes = named !== null && offered.length > 0 && !offered.some(({ id }) => id === named) ? [`view "${named}" on ${slot.key} is not one of the views its list offers (${offered.map(({ id }) => id).join(', ')}); its first is shown until another is picked.`] : [];
+    const asNamed = namedView();
+    const notes = [
+      ...(asNamed !== null && named !== null && asNamed !== named ? [movedViewNote(`view on ${slot.key}`, [{ from: asNamed, to: named }])] : []),
+      ...(named !== null && offered.length > 0 && !offered.some(({ id }) => id === named) ? [`view "${named}" on ${slot.key} is not one of the views its list offers (${offered.map(({ id }) => id).join(', ')}); its first is shown until another is picked.`] : []),
+    ];
     viewNotesNow = notes;
     const current = context.entry(slot.key);
     if (current && current.viewNotes.join('\n') !== notes.join('\n')) {
@@ -209,7 +230,7 @@ export function mountPanel(slot: PanelSlot, context: MountContext): Mounted {
   const action = label === null ? null : actionButton(label);
   const fullScreenButton = fullScreenToggle(slot, type, context);
   const folder = folderMark(context.host.asks);
-  const views = viewSwitch(slot, context);
+  const views = viewSwitch(slot, context, (id) => type.viewNow?.(id) ?? id);
   // What the panel reports about itself, held here so a report made while it is still mounting is not lost; a change re-renders, since both the panel's place and its rail icon draw from it.
   const said = { problems: [] as string[], notes: [] as string[], vacant: false };
   const report = <K extends keyof typeof said>(field: K, value: (typeof said)[K]): void => {

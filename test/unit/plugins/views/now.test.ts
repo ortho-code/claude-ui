@@ -3,14 +3,14 @@ import type { ClaudeAsk, QueryFacts } from '../../../../src/shared/query/facts';
 import { coreFields } from '../../../../src/shared/query/fields';
 import type { NeedsYou, SessionSummary, SetAside } from '../../../../src/shared/types';
 import { sectionsOf, type SectionedView } from '../../../../src/renderer/rules/sectioned-view';
-import { bundledView } from '../../../renderer/support/views';
+import { shippedView } from './views';
 import { ticketsNeedsYou } from '../../../tickets';
 import { facts } from '../../shared/query/facts';
-import { session as fixture } from '../fixtures';
+import { session as fixture } from '../../renderer/fixtures';
 
-// The cases of the needs-you panel type Now replaces, as far as they are which section a session is in and in what order; the lines under a row are its dot's (status-dot.test.ts), and the drawing the window's (test/renderer/panels/types/session-view).
+// The cases of the needs-you panel type Now replaces, as far as they are which section a session is in and in what order; the lines under a row are its dot's (status-dot.test.ts), and the drawing the window's (the views plugin's `test/window/now.spec.ts`).
 const fields = coreFields(ticketsNeedsYou());
-const NOW = bundledView('now') as SectionedView;
+const NOW = shippedView('now') as SectionedView;
 const HERE = '/home/me/app';
 const OTHER = '/home/me/other';
 const HOUR = 3_600_000;
