@@ -42,6 +42,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   Without it, such a page loads from its own folder alone.
 - A plugin can carry panel types, each a folder its `plugin.json` lists in `panels`, which the layout places as `<vendor>/<plugin>/<folder>`, such as `acme/todo/todo`.
   A panel of a plugin switched off says so where it would be.
+- A plugin can carry views of the session list, each a file its `plugin.json` lists in `views`, named after the plugin, such as `acme/todo/due`.
+  A panel naming a view of a plugin switched off says so.
 
 ### Changed
 

@@ -226,6 +226,17 @@ test('a panel shows a view of yours by its id, one without sections as its rows 
   await expect(page.locator('.panel-header .panel-title', { hasText: /^pinned$/ })).toHaveCount(1);
 });
 
+test('a panel shows a plugin’s view by its plugin’s name', async ({ app, page }) => {
+  await boot(app, { ...showing('acme/tools/pinned'), sessions: [asking, quiet], pinned: [quiet.id], pluginViews: { 'acme/tools': [{ name: 'pinned.jsonc', json: pinnedView }] } });
+  await expect.poll(() => titles(panel(page))).toEqual([quiet.title]);
+  await expect(page.locator('.panel-problems')).toBeHidden();
+});
+
+test('a panel showing a view of a plugin switched off says why', async ({ app, page }) => {
+  await boot(app, { ...showing('acme/tools/pinned'), pluginsOff: ['acme/tools'] });
+  await expect(page.locator('.panel-problems')).toContainText('"acme/tools/pinned" is a view of acme/tools, which is not in force: it is switched off in the settings.');
+});
+
 test('a panel showing an id no view has says so', async ({ app, page }) => {
   await boot(app, { ...showing('nothing-here'), yourViews: [{ name: 'pinned.jsonc', json: pinnedView }] });
   await expect(page.locator('.panel-problems')).toContainText('No view has the id "nothing-here"');

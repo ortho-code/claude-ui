@@ -32,8 +32,8 @@ let offNow: readonly string[] = [];
 
 export const pluginsSwitchedOffNow = (): readonly string[] => offNow;
 
-/** What tells two sets of plugins in force apart: each one's name and revision, its options among it (options.ts), in order, the kinds each adds to, which a required plugin's change can change, and its needs-you types' files. */
-const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${JSON.stringify(plugin.added)}:${JSON.stringify(plugin.needsYou)}`).join('\n');
+/** What tells two sets of plugins in force apart: each one's name and revision, its options among it (options.ts), in order, the kinds each adds to, which a required plugin's change can change, and its needs-you types' and views' files. */
+const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${JSON.stringify(plugin.added)}:${JSON.stringify(plugin.needsYou)}:${JSON.stringify(plugin.views)}`).join('\n');
 
 /** The plugins in force as last applied, in their order; none before the first. */
 let inForceNow: readonly LoadedPlugin[] = [];

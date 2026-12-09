@@ -36,12 +36,16 @@ export interface BridgeFixture {
   bundledNeedsYou: NeedsYouRegistry;
   /** The views the app ships, as main read them; the harness gives the real ones, from `bundled/views/` (`bundledViews`), and `views` in `settings` changes them as main's read does. */
   bundledViews: ViewDef[];
-  /** The view files of yours in the config folder's `views/`, as main read them, each by its name; none by default. */
+  /** The view files of yours in the config folder's `views/`, as main read them, each by its name in that folder; none by default. */
   yourViews: ViewFile[];
+  /** The view files each plugin in force lists, by the plugin's name, each by its path in the plugin, as read before main makes their ids the plugin's; none by default. */
+  pluginViews: Record<string, ViewFile[]>;
   /** The plugins in force, with the options each declares, as main hands them to Settings; none by default. */
   pluginsInForce: PluginInSettings[];
   /** The plugins left out, each with why, as main hands them to Settings; none by default. */
   pluginsLeftOut: PluginLeftOut[];
+  /** The plugins switched off, by name, which with those left out say why something a plugin owns is missing; none by default. */
+  pluginsOff: string[];
   /**
    * Each plugin's kinds of link and its last good links, as main tells the window of them; none by default, as no plugin is loaded.
    * A check tells of a change with `emit('onPluginLinks', …)`.
@@ -235,8 +239,10 @@ export function defaultFixture(): BridgeFixture {
     bundledNeedsYou: NO_NEEDS_YOU_TYPES,
     bundledViews: [],
     yourViews: [],
+    pluginViews: {},
     pluginsInForce: [],
     pluginsLeftOut: [],
+    pluginsOff: [],
     needsYouSeen: null,
     setAside: {},
     kept: {},

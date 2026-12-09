@@ -32,6 +32,7 @@ describe('checkPluginManifest', () => {
         },
         needsYou: [],
         panels: [],
+        views: [],
         options: [],
       },
       problems: [],
@@ -49,9 +50,16 @@ describe('checkPluginManifest', () => {
     expect(problems(sound({}, { needsYou: 'a.jsonc' }))).toEqual([`${AT}needsYou is not an array.`]);
   });
 
-  it('reads a plugin that carries only panels as one with no links, and names one that adds neither', () => {
-    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], options: [] });
-    expect(problems({ version: 1, title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels or both.`]);
+  it('reads a plugin that carries only panels, or only views, as one with no links, and names one that adds none of them', () => {
+    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], views: [], options: [] });
+    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [] });
+    expect(problems({ version: 1, title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels or views.`]);
+  });
+
+  it('reads the view files it lists as paths inside its folder, and names one climbing out of it or one given twice', () => {
+    expect(check(sound({}, { views: ['views/pinned.jsonc', 'recent.jsonc'] })).manifest?.views).toEqual(['views/pinned.jsonc', 'recent.jsonc']);
+    expect(problems(sound({}, { views: ['../other/pinned.jsonc'] }))).toEqual([`${AT}views[0] ../other/pinned.jsonc is not inside the plugin's folder; give a path relative to it.`]);
+    expect(problems(sound({}, { views: ['a.jsonc', 'a.jsonc'] }))).toEqual([`${AT}views names a.jsonc twice.`]);
   });
 
   it('reads the panel folders it lists as paths inside its folder, and names one climbing out, two the layout would name alike, and a folder name no type can have', () => {

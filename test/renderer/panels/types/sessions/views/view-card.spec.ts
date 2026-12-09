@@ -57,6 +57,14 @@ test('the card names a change made in settings.json, and a view of yours as your
   await expect(card(page).locator('.view-card-origin')).toHaveText('pinned · yours, in views/');
 });
 
+test('the card names the plugin a view comes from', async ({ app, page }) => {
+  const due = { id: 'due', name: 'Due', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
+  await app.boot({ ...fixture, pluginViews: { 'acme/todo': [{ name: 'views/due.jsonc', json: due }] } });
+  await pickView(page, 'Due');
+  await toggle(page).click();
+  await expect(card(page).locator('.view-card-origin')).toHaveText('acme/todo/due · the plugin acme/todo');
+});
+
 test('Esc or the button shuts the card, and opening the filters shuts it too', async ({ app, page }) => {
   await app.boot(fixture);
   await toggle(page).click();

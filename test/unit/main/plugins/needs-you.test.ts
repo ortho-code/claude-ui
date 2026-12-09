@@ -24,7 +24,7 @@ beforeAll(() => registerAppKinds([ticket]));
 afterAll(registerMainKinds);
 
 /** A plugin of the kind `ticket` whose `needs-you/` folder holds `files`. */
-const plugin = (files: NeedsYouFile[]): LoadedPlugin => ({ name: 'tickets', dir: '/plugins/tickets', revision: 'r', added: [], needsYou: files, options: {}, manifest: { name: 'tickets', title: 'Tickets', requires: [], needsYou: [], panels: [], links: { kinds: [ticket], adds: [], records: [], run: 'links.mjs', interval: null, focus: null }, options: [] } });
+const plugin = (files: NeedsYouFile[]): LoadedPlugin => ({ name: 'tickets', dir: '/plugins/tickets', revision: 'r', added: [], needsYou: files, views: { files: [], unread: [] }, options: {}, manifest: { name: 'tickets', title: 'Tickets', requires: [], needsYou: [], panels: [], views: [], links: { kinds: [ticket], adds: [], records: [], run: 'links.mjs', interval: null, focus: null }, options: [] } });
 const file = (id: string, more: object = {}): NeedsYouFile => ({ name: `needs-you/${id}.jsonc`, json: { kind: 'type', id, label: id, category: 'back-to-work', of: 'ticket', when: 'ticket.state:blocked', ...more } });
 
 describe('withPluginTypes', () => {

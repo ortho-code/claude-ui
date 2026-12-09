@@ -1,5 +1,5 @@
-import { ID_PATTERN, LAYOUT_VERSION, parseSize, type Layout, type LayoutNode, type LayoutReport, type NodeSize, type PanelEntry } from '../../shared/panels';
-import { outOfForce, type PluginLeftOut } from '../../shared/plugins/settings';
+import { ID_PATTERN, LAYOUT_VERSION, isViewId, parseSize, type Layout, type LayoutNode, type LayoutReport, type NodeSize, type PanelEntry } from '../../shared/panels';
+import { notInForceWords, outOfForce, type PluginLeftOut } from '../../shared/plugins/settings';
 import { ICON_NAMES, isIconName, type IconName } from '../../shared/helpers/icons';
 import type { PanelTypeDecl } from './contract';
 
@@ -170,7 +170,7 @@ export function validateEntry(raw: unknown, index: number, types: Record<string,
     const named = raw.type;
     // A plugin's type is named after its plugin, so one of a plugin not in force says why rather than reading as a type nobody has.
     const plugin = outOfForce(named, pluginsOut);
-    problems.push(plugin ? `type "${named}" is a type of ${plugin.name}, which is not in force: ${plugin.why}.` : `type "${named}" is not a type this build knows (it knows: ${Object.keys(types).join(', ')}).`);
+    problems.push(plugin ? `type "${named}" is a type of ${notInForceWords(plugin)}.` : `type "${named}" is not a type this build knows (it knows: ${Object.keys(types).join(', ')}).`);
   } else type = types[raw.type]!;
 
   if (raw.title !== undefined && typeof raw.title !== 'string') problems.push('title is not a string.');
@@ -196,8 +196,8 @@ export function validateEntry(raw: unknown, index: number, types: Record<string,
   // A wrong view is cosmetic too, as an icon is: named, and ignored as if the entry named none.
   // Whether the type offers a well-formed one is known only once its list has said, so only its shape is checked here and the rest under the panel (tree.ts).
   let view: string | null = null;
-  if (raw.view !== undefined && (typeof raw.view !== 'string' || !ID_PATTERN.test(raw.view))) {
-    notes.push(`view ${JSON.stringify(raw.view)} on ${key} is not the id of a view (${SLUG_RULE}); it is ignored, as if the entry named none.`);
+  if (raw.view !== undefined && !isViewId(raw.view)) {
+    notes.push(`view ${JSON.stringify(raw.view)} on ${key} is not the id of a view (${SLUG_RULE}, or a plugin's view's, <vendor>/<plugin>/<id>); it is ignored, as if the entry named none.`);
   } else if (raw.view !== undefined) view = raw.view;
 
   const derived = type && problems.length === 0 ? type.defaultTitle(isObject(raw.options) ? raw.options : {}) : null;

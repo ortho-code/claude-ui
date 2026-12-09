@@ -29,6 +29,20 @@ test("with its panel's views option it lists those views in that order, starts o
   await expect(menuItem(page, 'newest')).toHaveAttribute('data-tooltip', 'views names "newest", which no view has; Settings → Sessions lists the views.');
 });
 
+test("a plugin's view is offered after the app's by its plugin's name, and one of a plugin switched off is named with why", async ({ app, page }) => {
+  await app.boot({
+    ...withLayout(sidebarWith({ options: { views: ['acme/tools/pinned', 'acme/old/due', 'now'] } })),
+    ...fixture,
+    pluginViews: { 'acme/tools': [{ name: 'views/pinned.jsonc', json: pinned }] },
+    pluginsOff: ['acme/old'],
+  });
+  const why = 'views names "acme/old/due", a view of acme/old, which is not in force: it is switched off in the settings.';
+  await expect(page.getByText(`sessions: ${why}`)).toBeVisible();
+  await viewMenu(page).click();
+  await expect(items(page)).toHaveText(['Pinned', 'Now', 'acme/old/due', 'Open views folder']);
+  await expect(menuItem(page, 'acme/old/due')).toHaveAttribute('data-tooltip', why);
+});
+
 test("a pick its panel's views option no longer lists shows the first it lists", async ({ app, page }) => {
   await app.boot({ ...withLayout(sidebarWith({ options: { views: ['recent', 'finished'] } }), { sessions: { view: 'review' } }), ...fixture });
   await expect(viewMenu(page)).toHaveText('Recent');

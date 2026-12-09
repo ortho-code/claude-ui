@@ -70,9 +70,10 @@ export function renderNeedsYouList(registry: NeedsYouRegistry, changes: Readonly
   );
 }
 
-/** The views in force, the app's then yours: which there are, which are yours (`yours`, by id), and what `views` changed. */
-export function renderViewsList(views: readonly ViewDef[], changes: Readonly<Record<string, string[]>>, yours: readonly string[]): void {
-  settingsViewsList.replaceChildren(...views.map((view) => idRow(listRow('settings-view-row', null, view.name, view.id, [...(yours.includes(view.id) ? ['yours'] : []), ...changedLine(changes, view.id)]), 'views', view.id)));
+/** The views in force, the app's then yours and the plugins': which there are, which come from files (`yours.ids`) and which of those from a plugin (`yours.plugins`, by id), and what `views` changed. */
+export function renderViewsList(views: readonly ViewDef[], changes: Readonly<Record<string, string[]>>, yours: { ids: readonly string[]; plugins: Readonly<Record<string, string>> }): void {
+  const from = (id: string): string[] => (yours.plugins[id] !== undefined ? [`the plugin ${yours.plugins[id]}`] : yours.ids.includes(id) ? ['yours'] : []);
+  settingsViewsList.replaceChildren(...views.map((view) => idRow(listRow('settings-view-row', null, view.name, view.id, [...from(view.id), ...changedLine(changes, view.id)]), 'views', view.id)));
 }
 
 /** The strength order in force, top to bottom, `needs-you` opened into the categories it stands for, each in its look. */

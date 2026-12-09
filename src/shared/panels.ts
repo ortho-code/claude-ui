@@ -17,6 +17,13 @@ import type { PluginLeftOut } from './plugins/settings';
  */
 export const ID_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
 
+/** Whether `value` can name a view a panel picks: an id `ID_PATTERN` allows, or a plugin's view's, `<vendor>/<plugin>/<id>`, each part one. */
+export const isViewId = (value: unknown): value is string => {
+  if (typeof value !== 'string') return false;
+  const parts = value.split('/');
+  return (parts.length === 1 || parts.length === 3) && parts.every((part) => ID_PATTERN.test(part));
+};
+
 /**
  * The layout file's `version`.
  * The one shape this build reads; anything else renders a degraded group saying so.
@@ -132,7 +139,7 @@ export interface NodeStateChange {
 export function nodeStateProblem(field: NodeStateField, value: unknown): string | null {
   if (field === 'size') return parseSize(value) ? null : 'size is not a positive number or a pixel size like "320px".';
   if (field === 'folded') return typeof value === 'boolean' ? null : 'folded is not true or false.';
-  if (field === 'view') return typeof value === 'string' && ID_PATTERN.test(value) ? null : 'view is not the id of a view.';
+  if (field === 'view') return isViewId(value) ? null : 'view is not the id of a view.';
   return typeof value === 'string' && ID_PATTERN.test(value) ? null : 'active is not the id of a panel.';
 }
 

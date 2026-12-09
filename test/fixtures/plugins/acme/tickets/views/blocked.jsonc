@@ -1,0 +1,1 @@
+{ "id": "blocked", "name": "Blocked", "query": "ticket.state:blocked", "groupBy": "none", "sort": "activity" }

@@ -133,6 +133,21 @@ describe('loadPlugins', () => {
     expect(logged).toEqual(['warn plugin plugins/acme/notes/types/notes.gone.jsonc: it is not there']);
   });
 
+  it('reads the view files the manifest lists, wherever in the folder, each by its path in the config folder and with its id the plugin’s, logging one listed that is not there', async () => {
+    const yours = folder('yours-views');
+    const dir = plugin(yours, 'acme/notes', ['notes']);
+    const manifest = JSON.parse(readFileSync(path.join(dir, 'plugin.json'), 'utf8')) as Record<string, unknown>;
+    writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ ...manifest, views: ['lists/pinned.jsonc', 'lists/gone.jsonc'] }));
+    mkdirSync(path.join(dir, 'lists'), { recursive: true });
+    writeFileSync(path.join(dir, 'lists', 'pinned.jsonc'), '{ "id": "pinned" }');
+    writeFileSync(path.join(dir, 'lists', 'unlisted.jsonc'), '{ "id": "unlisted" }');
+    const { loaded } = await loadPlugins(folder('app-views'), yours, new Set());
+    expect(loaded.map((each) => each.views)).toEqual([
+      { files: [{ name: 'plugins/acme/notes/lists/pinned.jsonc', json: { id: 'acme/notes/pinned' }, plugin: 'acme/notes' }], unread: ['plugins/acme/notes/lists/gone.jsonc: it is not there'] },
+    ]);
+    expect(logged).toEqual(['warn plugin plugins/acme/notes/lists/gone.jsonc: it is not there']);
+  });
+
   it('reads a plugin that lists only panels as one with no kinds and no script', async () => {
     const yours = folder('yours-panels');
     mkdirSync(path.join(yours, 'acme/board'), { recursive: true });

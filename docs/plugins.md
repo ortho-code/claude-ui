@@ -1,7 +1,7 @@
 # Plugins of your own
 
 A folder under `plugins/<vendor>/` in the config folder is a plugin, named by its vendor's folder and its own, such as `acme/todo`.
-What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; and panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)).
+What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)); and views of the session list ([Views](#views)).
 A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
 A plugin is shared by copying its folder, and a plugin you were sent runs as you, the way a panel type's script does, so read it before you drop it in.
 
@@ -16,9 +16,10 @@ plugins/acme/todo/
   links.mjs      the script that prints its links
   needs-you/     types of reasons a session needs you for, if any
   panels/todo/   a panel type, a folder each, if any
+  views/         views of the session list, a file each, if any
 ```
 
-`plugin.json` leads: the app reads what it names, by its path inside the folder, and nothing else, so the folder is laid out as its maker likes; `needs-you/` and `panels/<name>/` above are a habit, not a rule, which `plugin.json` names as `"needsYou": ["needs-you/todo.due.jsonc"]` and `"panels": ["panels/todo"]`.
+`plugin.json` leads: the app reads what it names, by its path inside the folder, and nothing else, so the folder is laid out as its maker likes; `needs-you/`, `panels/<name>/` and `views/` above are a habit, not a rule, which `plugin.json` names as `"needsYou": ["needs-you/todo.due.jsonc"]`, `"panels": ["panels/todo"]` and `"views": ["views/due.jsonc"]`.
 
 The two folders' names are the plugin's name, `<vendor>/<name>`: the vendor is whoever makes it, a person or an organisation, so two plugins of the same name from two makers never meet, and each name is lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
 A folder starting with a dot is skipped, and a link to a folder elsewhere is read as the folder, so `plugins/` or a vendor's folder can be a checkout of its own.
@@ -37,9 +38,10 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `version` | Required, `1`: the one shape this version of the app reads. |
 | `title` | Required: what the plugin is called, never empty. |
 | `requires` | The plugins it needs, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none. |
-| `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin needs `links`, `panels` or both. |
+| `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin needs `links`, `panels` or `views`. |
 | `needsYou` | Its types of reasons a session needs you for, each the path of a file inside the plugin's folder that does not climb out of it with `..` ([Needs-you types](#needs-you-types)); without it, none. |
 | `panels` | Its panel types, each the path of a folder inside the plugin's folder holding a `panel.json` ([Panel types of your own](panel-types.md)), `.` for the plugin's own folder; the layout names one `<vendor>/<name>/<folder>`, such as `acme/todo/todo`, so no two may end in a folder of one name; without it, none. |
+| `views` | Its views of the session list, each the path of a file inside the plugin's folder that does not climb out of it with `..` ([Views](#views)); without it, none. |
 | `options` | Settings of its own, which `plugins` in `settings.json` gives and its script gets as variables ([Options](#options)); without it, none. |
 
 ### `links`
@@ -269,7 +271,7 @@ A link whose `file`, or whose `editor.source`, is gone when the session list is 
 
 ## What the app does with it
 
-The app reads `plugins/` as it starts, and again whenever something in it or in a plugin's own folder, or `settings.json`, changes; a change deeper in a plugin's folder is read the next time they are.
+The app reads `plugins/` as it starts, and again whenever something in it, in a plugin's own folder, in a folder of a panel type or a view file a plugin in force lists, or `settings.json`, changes; a change deeper in a plugin's folder, such as to a needs-you type in a folder of its own, is read the next time they are.
 A plugin's script runs once the session list has been read for the first time; again when the records it asks for change, on its `interval`, when its last run said (`next`), and when an app window gains focus once its `focus` has passed since its last good run; and from the start whenever the plugin itself changed, its `plugin.json` or its script.
 At most two plugin scripts run at once, and one still going after 60 seconds is stopped.
 
@@ -343,6 +345,20 @@ While the plugin says it cannot tell (`problem`), its links are not looked at an
 Several types starting on one link in one run lead in the order the kind's standing names them (`type` in a rule), then by id, and a session's line names them in that order.
 The type goes with its plugin; a session's reason of it is kept meanwhile, named by the type's id, and reads in full again once the plugin is back.
 
+## Views
+
+A plugin's views of the session list are JSONC files, one view each, that its `views` lists by path, written as a view of yours in `views/` is ([Sessions](guide/sessions.md#finishing-setting-aside-and-the-review)).
+A view is named after its plugin and the file's own `id`, `<vendor>/<name>/<id>`, wherever the file sits in the plugin's folder, so `views/due.jsonc` holding `"id": "due"` in `acme/todo` is `acme/todo/due`, which the sessions panel's `views` and a `session-view` panel's `show` name it by; its own `id` is lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
+Its query may read any field in force, its own kinds' and other plugins'.
+
+```jsonc
+// plugins/acme/todo/views/due.jsonc
+{ "id": "due", "name": "Due", "query": "has:todo", "groupBy": "none", "sort": "activity" }
+```
+
+Where the sessions panel's `views` names none of the views it offers, the session list offers a plugin's views after the app's, by id, among yours; a file it lists that is not there, does not parse or has a mistake is left out, the plugin's other views kept, and Settings, the view menu and the log name it by its path, such as `plugins/acme/todo/views/due.jsonc`.
+A view goes with its plugin: while the plugin is not in force, a panel naming one of its views says why where the view would be.
+
 ## Switching a plugin off
 
 `plugins` in `settings.json` switches a plugin off by its name, the app's own included:
@@ -353,7 +369,7 @@ The type goes with its plugin; a session's reason of it is kept meanwhile, named
 
 Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
 A plugin requiring it goes with it ([A plugin that requires another](#a-plugin-that-requires-another)).
-A view whose query names one of its kinds shows a problem until it is switched on again, which brings its links back as it last kept them.
+A view whose query names one of its kinds shows a problem until it is switched on again, which brings its links back as it last kept them; its own views go with it ([Views](#views)).
 Its needs-you types go too, so an entry in `needsYou` for one of them names a type there is not, which is a mistake like any other there: that entry is left out and Settings names it, until you remove it or switch the plugin on again.
 A name no plugin has, to switch off or to give options to, is listed in Settings › Plugins and noted in the log.
 
@@ -384,7 +400,7 @@ A plugin the app ships keeps its tests in its own folder's `test/`, and tests it
 
 | Function | What it does |
 |---|---|
-| `readPlugin(dir)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, and the needs-you types its `needsYou` lists checked against its kinds and the app's categories; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
+| `readPlugin(dir)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, the needs-you types its `needsYou` lists checked against its kinds and the app's categories, and the views its `views` lists checked as the app checks them, by the app's fields and the plugin's own kinds', in `views` by their ids; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
 | `drawnAs(plugin, kind, known, role)` | How the window colours a link of `kind` that the plugin knows as `known`, for a session whose role on it is `role`: its tone, its words, and whom it waits on. |
 | `runPlugin(plugin, dir, { sessions, held, options, requires, data, env })` | Runs its script once as the app does, handed `sessions` and `held` as a full run, with its `options`: what the app keeps of the run, its links, what it knows of them, its `problem` and when it runs next, checked against its kinds and those of the plugins in `requires` it adds to; or why the app refuses the whole output. `data` is its data folder, kept between runs where a test gives one, and `env` adds variables, such as a stand-in for a program it runs. |
 

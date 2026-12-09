@@ -7,7 +7,7 @@ import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExi
 import { onPluginLinks, pluginLinksNow, pluginsHeld, pluginsListed, windowFocused } from './plugins/runs';
 import { takenKindIds } from './plugins/manifests';
 import { followPluginChanges, pluginsInForceNow, pluginsLeftOutNow, pluginsSwitchedOffNow, startPluginsInForce } from './plugins/in-force';
-import { pluginPanelRun, pluginTypeFolders, pluginTypes } from './plugins/panels';
+import { pluginListedFolders, pluginPanelRun, pluginTypes, pluginsOut } from './plugins/panels';
 import { withPluginTypes } from './plugins/needs-you';
 import { readHistory } from './sessions/transcript';
 import { readCopy } from './sessions/superseded-copies';
@@ -172,7 +172,7 @@ void app.whenReady().then(async () => {
       await pluginsRead;
       return pluginTypes({ inForce: pluginsInForceNow(), leftOut: pluginsLeftOutNow(), off: pluginsSwitchedOffNow() });
     },
-    folders: () => pluginTypeFolders(pluginsInForceNow()),
+    folders: () => pluginListedFolders(pluginsInForceNow()),
   });
   registerLayoutState();
   // The plugins' kinds first, so the settings' first read checks the views by them.
@@ -182,7 +182,12 @@ void app.whenReady().then(async () => {
     currentWindow,
     async () => withPluginTypes(await bundledNeedsYou, pluginsInForceNow()),
     () => bundledViews,
-    () => ({ inForce: pluginsInForceNow().map((plugin) => ({ name: plugin.name, title: plugin.manifest.title, options: plugin.manifest.options })), leftOut: pluginsLeftOutNow() }),
+    () => ({
+      inForce: pluginsInForceNow().map((plugin) => ({ name: plugin.name, title: plugin.manifest.title, options: plugin.manifest.options })),
+      leftOut: pluginsLeftOutNow(),
+      out: pluginsOut({ leftOut: pluginsLeftOutNow(), off: pluginsSwitchedOffNow() }),
+      views: { files: pluginsInForceNow().flatMap((plugin) => plugin.views.files), unread: pluginsInForceNow().flatMap((plugin) => plugin.views.unread) },
+    }),
   );
   // The layout too, since a plugin switched on or off brings or takes its panel types, and a save from Settings is no change the folder's watch sees.
   followPluginChanges(() => {

@@ -39,6 +39,9 @@ describe('what the app keeps for a node', () => {
     expect(nodeStateProblem('active', 'checks')).toBeNull();
     expect(nodeStateProblem('view', 'Tree')).toBe('view is not the id of a view.');
     expect(nodeStateProblem('view', 'tree')).toBeNull();
+    expect(nodeStateProblem('view', 'acme/tools/pinned')).toBeNull();
+    expect(nodeStateProblem('view', 'acme/pinned')).toBe('view is not the id of a view.');
+    expect(nodeStateProblem('view', 'acme/tools/Pinned')).toBe('view is not the id of a view.');
   });
 
   it('sets and removes fields in order, removes a node left with nothing, and leaves the nodes it was given alone', () => {

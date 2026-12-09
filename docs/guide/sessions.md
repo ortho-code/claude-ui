@@ -121,6 +121,7 @@ The rest of the row, and a mark that only shows something, such as the scheduled
 - A view of your own is a `.jsonc` file in the config folder's `views/`, written as the app's are: an id, a name, a query, and either `groupBy` (`project` or `none`) with a `sort`, and with `project` `"nestUnderParents": true` to nest each parent's children under it as Unfinished does, or `sections`, each with an id, a name, a query, a `sort` and its rows' `lines` (`time`, `state` or `compact`).
   `{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity" }` in `views/pinned.jsonc` is the pinned sessions, last worked on first; the session list offers it after the app's views, and a `session-view` panel with `"show": "pinned"` shows it ([Layout and panels](layout.md#the-panel-types)).
   It is read as you save it; a file with a mistake is left out, and Settings → Sessions says why under Views.
+  A plugin can carry views too, written the same way and named after the plugin, such as `acme/todo/due` ([Plugins of your own](../plugins.md#views)).
 
 ## The history
 

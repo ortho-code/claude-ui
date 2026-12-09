@@ -11,20 +11,20 @@ const { base } = await vi.hoisted(async () => {
 
 vi.mock('electron', () => ({ app: { getPath: () => base, setPath: () => undefined }, ipcMain: { handle: () => undefined } }));
 
-import { pluginPanelRun, pluginTypeFolders, pluginTypes, SWITCHED_OFF } from '../../../../src/main/plugins/panels';
+import { pluginListedFolders, pluginPanelRun, pluginTypes, SWITCHED_OFF } from '../../../../src/main/plugins/panels';
 import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
 
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
-/** A plugin in force named `name` listing `panels`, each listed folder holding a manifest whose title is the path listed; `missing` lists one with no folder. */
-function inForce(name: string, panels: string[], missing: string[] = []): LoadedPlugin {
+/** A plugin in force named `name` listing `panels`, each listed folder holding a manifest whose title is the path listed; `missing` lists one with no folder, and `views` the view files it lists. */
+function inForce(name: string, panels: string[], missing: string[] = [], views: string[] = []): LoadedPlugin {
   const dir = path.join(base, name);
   for (const entry of panels) {
     mkdirSync(path.join(dir, entry), { recursive: true });
     writeFileSync(path.join(dir, entry, 'panel.json'), JSON.stringify({ title: entry }));
   }
   mkdirSync(dir, { recursive: true });
-  return { name, dir, manifest: { panels: [...panels, ...missing] } } as unknown as LoadedPlugin;
+  return { name, dir, manifest: { panels: [...panels, ...missing], views } } as unknown as LoadedPlugin;
 }
 
 describe('pluginTypes', () => {
@@ -56,9 +56,9 @@ describe('pluginPanelRun', () => {
   });
 });
 
-describe('pluginTypeFolders', () => {
-  it('gives the folders the plugins list to watch, leaving out a plugin’s own folder, which is watched already', () => {
-    const board = inForce('acme/watch', ['ui/archive', '.']);
-    expect(pluginTypeFolders([board])).toEqual([path.join(base, 'acme/watch/ui/archive')]);
+describe('pluginListedFolders', () => {
+  it('gives the folders of the panel types and view files the plugins list to watch, each once, leaving out a plugin’s own folder, which is watched already', () => {
+    const board = inForce('acme/watch', ['ui/archive', '.'], [], ['views/due.jsonc', 'views/later.jsonc', 'ui/archive/archived.jsonc', 'top.jsonc']);
+    expect(pluginListedFolders([board])).toEqual([path.join(base, 'acme/watch/ui/archive'), path.join(base, 'acme/watch/views')]);
   });
 });

@@ -9,10 +9,10 @@ import { getMoved, getSettings as getMetaSettings, markMoved } from '../sessions
 import { settingsFile, settingsLocalFile, viewsDir } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
-import type { ViewDef, ViewFile } from '../../shared/views/view';
+import type { ViewDef, ViewFilesRead } from '../../shared/views/view';
 import { BY_ID_KEYS, fileEdits, saveRefusal, SETTING_KEYS, settingProblem, settingsInForce, settingsView, valuesOf, type SettingKey, type SettingsChange, type SettingsFileRead, type SettingsSaved, type SettingsView } from '../../shared/config/settings';
 import type { Settings } from '../../shared/types';
-import type { PluginChanges, PluginsForSettings } from '../../shared/plugins/settings';
+import { NO_PLUGINS, type PluginChanges, type PluginsForSettings } from '../../shared/plugins/settings';
 
 /**
  * The app's preferences, from the config folder: `settings.json`, which you edit and Settings saves into, read by the rules in shared/config/settings.ts.
@@ -45,7 +45,7 @@ function noteSettings(view: SettingsView): void {
     ...view.notes,
     ...SETTING_KEYS.filter((key) => view[key].problem !== null).map((key) => `${key} in ${view.file.name} is not used, Settings says why`),
     ...BY_ID_KEYS.filter((key) => view.idProblems[key].length > 0).map((key) => `${key} in ${view.file.name} has entries that are not used, Settings says why`),
-    ...view.yourViews.problems.map((problem) => `views/${problem}`),
+    ...view.yourViews.problems,
   ];
   const line = parts.join('; ');
   if (line === lastLine) return;
@@ -66,7 +66,7 @@ let bundledNow: () => Promise<NeedsYouRegistry | null> = () => Promise.resolve(n
 /** The views the app ships, which `views` is applied to and checked against; none until the app registers this module. */
 let bundledViewsNow: () => Promise<readonly ViewDef[] | null> = () => Promise.resolve(null);
 /** The plugins in force, whose options Settings draws; none until the app registers this module. */
-let pluginsNow: () => PluginsForSettings = () => ({ inForce: [], leftOut: [] });
+let pluginsNow: () => PluginsForSettings = () => NO_PLUGINS;
 
 /** The settings as they stand, numbered as of when the read started, before the file is read. */
 export async function readSettings(): Promise<SettingsView> {
@@ -80,10 +80,11 @@ export async function readSettings(): Promise<SettingsView> {
 /** What the problems with your view files last said, so only a change is logged. */
 let lastViewsLine = '';
 
-/** The view files of yours in `views/`, read afresh with the settings, as they are read; a folder that cannot be listed holds none, and says why once. */
-async function readYourViews(): Promise<{ files: ViewFile[]; unread: string[] }> {
+/** The view files of yours in `views/`, read afresh with the settings, as they are read, each by its path in the config folder; a folder that cannot be listed holds none, and says why once. */
+async function readYourViews(): Promise<ViewFilesRead> {
   try {
-    return await readJsoncFolder(viewsDir);
+    const { files, unread } = await readJsoncFolder(viewsDir);
+    return { files: files.map((file) => ({ ...file, name: `views/${file.name}` })), unread: unread.map((line) => `views/${line}`) };
   } catch (error) {
     const line = `cannot read ${viewsDir}: ${errorText(error)}`;
     if (line !== lastViewsLine) log('warn', 'views', line);
@@ -299,7 +300,7 @@ export function tellSettings(): void {
  * Answer the window's reads and saves, and its ask for the needs-you categories and types in force; make the moves; and push the settings whenever the file changes on disk other than by the app's own write.
  * `bundled` gives the needs-you categories and types the app ships, which `needsYou` changes, and `views` the views the app ships, which `views` changes.
  */
-export function registerSettings(getWindow: () => BrowserWindow | null, bundled: () => Promise<NeedsYouRegistry>, views: () => Promise<readonly ViewDef[]>, plugins: () => PluginsForSettings = () => ({ inForce: [], leftOut: [] })): void {
+export function registerSettings(getWindow: () => BrowserWindow | null, bundled: () => Promise<NeedsYouRegistry>, views: () => Promise<readonly ViewDef[]>, plugins: () => PluginsForSettings = () => NO_PLUGINS): void {
   windowNow = getWindow;
   bundledNow = bundled;
   bundledViewsNow = views;

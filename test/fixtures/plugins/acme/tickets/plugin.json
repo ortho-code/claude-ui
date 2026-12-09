@@ -11,6 +11,7 @@
     "needs-you/ticket.reopened.jsonc",
     "needs-you/ticket.review.jsonc"
   ],
+  "views": ["views/blocked.jsonc"],
   "links": {
     "kinds": [
       {

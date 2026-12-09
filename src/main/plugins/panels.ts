@@ -28,8 +28,11 @@ export async function pluginTypes({ inForce, leftOut, off }: PluginsNow): Promis
       }),
     ),
   );
-  return { types, out: [...leftOut, ...off.map((name) => ({ name, why: SWITCHED_OFF }))] };
+  return { types, out: pluginsOut({ leftOut, off }) };
 }
+
+/** The plugins not in force, each with why: those left out, and those switched off. */
+export const pluginsOut = ({ leftOut, off }: Omit<PluginsNow, 'inForce'>): PluginLeftOut[] => [...leftOut, ...off.map((name) => ({ name, why: SWITCHED_OFF }))];
 
 /**
  * Whether `script` may start as a panel type of `plugin`: the plugin's data folder while it is in force and the script is JavaScript inside a folder of a type it lists, else why not.
@@ -45,7 +48,8 @@ export function pluginPanelRun(inForce: readonly LoadedPlugin[], plugin: string,
   return inside ? { data: path.join(pluginDataDir, plugin) } : `${script} is not inside a panel type ${plugin} lists`;
 }
 
-/** The folders of the panel types the plugins in force list, for the watch; a plugin's own folder, which `.` names, is watched already. */
-export function pluginTypeFolders(inForce: readonly LoadedPlugin[]): string[] {
-  return inForce.flatMap((plugin) => plugin.manifest.panels.map((entry) => path.join(plugin.dir, entry)).filter((dir) => dir !== path.join(plugin.dir)));
+/** The folders of the panel types and of the view files the plugins in force list, each once, for the watch; a plugin's own folder is watched already. */
+export function pluginListedFolders(inForce: readonly LoadedPlugin[]): string[] {
+  const folders = inForce.flatMap((plugin) => [...plugin.manifest.panels.map((entry) => path.join(plugin.dir, entry)), ...plugin.manifest.views.map((file) => path.dirname(path.join(plugin.dir, file)))].filter((dir) => dir !== path.join(plugin.dir)));
+  return [...new Set(folders)];
 }

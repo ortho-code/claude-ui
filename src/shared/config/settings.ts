@@ -5,7 +5,7 @@ import { coreFields } from '../query/fields';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouChange, type NeedsYouRegistry } from '../status/needs-you';
 import { withChangesChecked } from '../status/type-queries';
 import { changedViewFields, viewsWithChanges, withYourViews, type ViewChange, type ViewDef, type ViewFile } from '../views/view';
-import { pluginsProblem, type PluginChanges, type PluginInSettings, type PluginLeftOut, type PluginsForSettings } from '../plugins/settings';
+import { NO_PLUGINS, pluginsProblem, type PluginChanges, type PluginInSettings, type PluginLeftOut, type PluginsForSettings } from '../plugins/settings';
 import { presetsProblem } from '../status/set-aside';
 import { timeOfDay } from '../helpers/time';
 import type { ReadStatus } from '../panels';
@@ -109,8 +109,8 @@ export type SettingsView = SettingViews & {
   needsYouRegistry: NeedsYouRegistry | null;
   /** The views in force: the ones the app ships, with each entry of `views` applied that can be used; null for a view made without them. */
   viewsInForce: ViewDef[] | null;
-  /** Of the views in force, the ids of yours, from view files in the config folder's `views/`, and what is wrong with any of those files, each named by its file. */
-  yourViews: { ids: string[]; problems: string[] };
+  /** Of the views in force, the ids of those from view files, yours in the config folder's `views/` and those the plugins in force list, by id the plugin each of the latter comes from, and what is wrong with any of those files, each named by its path in the config folder. */
+  yourViews: { ids: string[]; plugins: Record<string, string>; problems: string[] };
   /** For each setting changed by id, by id, the fields it gives a value other than what the app ships, an id it names to no effect, such as `{ "enabled": true }` on a needs-you type that is on, left out; every field it names, for a view made without what the app ships. */
   idChanges: Record<ByIdKey, Record<string, string[]>>;
   /** For each setting changed by id, what is wrong with each entry of it that is not used, named by its id; the setting itself is in force, its other entries used. */
@@ -119,6 +119,8 @@ export type SettingsView = SettingViews & {
   pluginsInForce: PluginInSettings[];
   /** The plugins left out, and the folders in `plugins/` not read as one, each with why, which Settings › Plugins lists; none for a view made without them. */
   pluginsLeftOut: PluginLeftOut[];
+  /** Those left out and those switched off, each with why, which say why something a plugin owns, such as its view, is missing; none for a view made without them. */
+  pluginsOut: PluginLeftOut[];
 };
 
 /** A save from Settings: the value of each setting it asks for. */
@@ -236,7 +238,7 @@ export function settingsView(
   bundled: NeedsYouRegistry | null = null,
   bundledViews: readonly ViewDef[] | null = null,
   yours: { files: readonly ViewFile[]; unread: readonly string[] } | null = null,
-  plugins: PluginsForSettings = { inForce: [], leftOut: [] },
+  plugins: PluginsForSettings = NO_PLUGINS,
 ): SettingsView {
   const notes: string[] = [];
   const problems = new Map<SettingKey, string>();
@@ -256,7 +258,11 @@ export function settingsView(
   const changedViews = bundledViews === null || values.views === undefined ? null : viewsWithChanges(bundledViews, values.views, coreFields(registry ?? NO_NEEDS_YOU_TYPES));
   const shippedInForce = bundledViews === null ? null : (changedViews?.views ?? [...bundledViews]);
   // Yours are read by the same fields and come after the shipped ones, by id; without the shipped ones none can be told apart from them, so none is used.
-  const withYours = shippedInForce === null || yours === null ? null : withYourViews(shippedInForce, yours.files, yours.unread, coreFields(registry ?? NO_NEEDS_YOU_TYPES));
+  // The plugins' come with yours, after the app's, by their ids, which their plugins' names lead.
+  const withYours =
+    shippedInForce === null || yours === null
+      ? null
+      : withYourViews(shippedInForce, [...yours.files, ...plugins.views.files], [...yours.unread, ...plugins.views.unread], coreFields(registry ?? NO_NEEDS_YOU_TYPES));
   const viewsInForce = withYours?.views ?? shippedInForce;
   const defaults = defaultSettings();
   const viewOf = <K extends SettingKey>(key: K): SettingView<Settings[K]> => ({ value: values[key] ?? defaults[key], problem: problems.get(key) ?? null });
@@ -289,11 +295,12 @@ export function settingsView(
     file: { name: file.name, status: file.status, error: file.error, duplicates: file.duplicates ?? [] },
     needsYouRegistry: registry,
     viewsInForce,
-    yourViews: { ids: withYours?.ids ?? [], problems: withYours?.problems ?? [] },
+    yourViews: { ids: withYours?.ids ?? [], plugins: withYours?.plugins ?? {}, problems: withYours?.problems ?? [] },
     idChanges,
     idProblems,
     pluginsInForce: [...plugins.inForce],
     pluginsLeftOut: [...plugins.leftOut],
+    pluginsOut: [...plugins.out],
   };
 }
 

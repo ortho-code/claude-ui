@@ -8,6 +8,7 @@ import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import type { PanelHost } from '../../contract';
 import { optionProblems } from '../../../../shared/options';
 import type { OptionDecl } from '../../../../shared/plugins/contract';
+import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings';
 import { hostOf } from '../builtin';
 import './view-menu.css';
 
@@ -45,14 +46,17 @@ export const VIEWS_OPTION: OptionDecl = { name: 'views', kind: 'list' };
 /** What is wrong with the sessions panel's `views` as its entry gives it, as the option's check says it; the menu shows it beside the views, the panel's notes at the foot of its group. */
 let optionLines: string[] = [];
 
-/** Each id `views` names that no view in force has, with why; none before main has told the views. */
-function unknownIds(view: View<'views' | 'listedViews'>): { label: string; why: string }[] {
+/** Each id `views` names that no view in force has, with why: a view of a plugin not in force, or an id no view has; none before main has told the views. */
+function unknownIds(view: View<'views' | 'listedViews' | 'settings'>): { label: string; why: string }[] {
   const unknown = view.views.length === 0 ? [] : (view.listedViews ?? []).filter((id) => !view.views.some((one) => one.id === id));
-  return unknown.map((id) => ({ label: id, why: `views names "${id}", which no view has; Settings → Sessions lists the views.` }));
+  return unknown.map((id) => {
+    const plugin = outOfForce(id, view.settings?.pluginsOut ?? []);
+    return { label: id, why: plugin ? `views names "${id}", a view of ${notInForceWords(plugin)}.` : `views names "${id}", which no view has; Settings → Sessions lists the views.` };
+  });
 }
 
 /** What is wrong with `views`, each with what the menu calls it: the option where it cannot be read, an id where no view has it. */
-function viewsProblems(view: View<'views' | 'listedViews'>): { label: string; why: string }[] {
+function viewsProblems(view: View<'views' | 'listedViews' | 'settings'>): { label: string; why: string }[] {
   return [...optionLines.map((why) => ({ label: 'views', why })), ...unknownIds(view)];
 }
 
@@ -71,7 +75,7 @@ function listedOf(options: Record<string, unknown>): string[] | null {
  * Tell `mounted` which views the list offers, so an entry naming another is said, with a note for each id `views` lists that no view in force has, and set the store's `listView` from its pick, one from before views read as what it now is, or the first offered without one.
  * Read so, never written back: the pick may be the layout entry's, a file of yours the app does not write, and a pick kept in its place would win over a later edit of it.
  */
-function offer({ host: mounted, note }: { host: PanelHost; note: (lines: string[]) => void }, view: View<'views' | 'listedViews'>): void {
+function offer({ host: mounted, note }: { host: PanelHost; note: (lines: string[]) => void }, view: View<'views' | 'listedViews' | 'settings'>): void {
   const offered = offeredViews(view);
   // The option's own check is among the notes the built-in says already.
   note(unknownIds(view).map(({ why }) => why));
@@ -124,7 +128,8 @@ function showViewMenu(view: View<'views' | 'listView' | 'listedViews' | 'filter'
 /** The button, now and as the view picked and the views in force change, and the views the panel offers as those change; registered with the sidebar's repaints (watch.ts). */
 export function watchViewMenu(): void {
   store.watch(['listView', 'views', 'listedViews', 'filter', 'showingTicked'], showViewMenu);
-  store.watch(['views', 'listedViews'], (view) => {
+  // The settings too, whose plugins not in force say why a view one of them owns is missing.
+  store.watch(['views', 'listedViews', 'settings'], (view) => {
     if (host) offer(host, view);
   });
   showViewMenu(store.get());

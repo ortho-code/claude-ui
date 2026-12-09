@@ -411,11 +411,12 @@ export function checkPluginManifest(name: string, dir: string, json: unknown, ta
   const links = checkLinks(field('links'), taken, requires, said);
   const needsYou = checkNames(field('needsYou'), 'needsYou', said, (entry, place) => checkInside(entry, place, said));
   const panels = checkPanels(field('panels'), name, said);
-  if (field('links') === undefined && panels.length === 0) said.problems.push('it adds nothing: give links, panels or both.');
+  const views = checkNames(field('views'), 'views', said, (entry, place) => checkInside(entry, place, said));
+  if (field('links') === undefined && panels.length === 0 && views.length === 0) said.problems.push('it adds nothing: give links, panels or views.');
   const options = checkDeclarations(field('options'), PLUGIN_OPTIONS);
   said.problems.push(...options.problems);
   said.notes.push(...options.notes);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
   const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, panels, options: options.declared } : null, problems: named(said.problems), notes: named(said.notes) };
+  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, panels, views, options: options.declared } : null, problems: named(said.problems), notes: named(said.notes) };
 }

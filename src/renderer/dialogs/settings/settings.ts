@@ -322,10 +322,10 @@ function render(view: SettingsView): void {
   lines(settingsViewsProblems, 'dialog-error', [
     ...(view.views.problem === null ? [] : [`What views in ${view.file.name} changes is not used, so every view is as the app ships it: ${view.views.problem}`]),
     ...view.idProblems.views.map((problem) => `Not used, in views in ${view.file.name}: ${problem}`),
-    ...view.yourViews.problems.map((problem) => `Not used, in views/: ${problem}`),
+    ...view.yourViews.problems.map((problem) => `Not used, in ${problem}`),
   ]);
-  // Main's read applies `views` to what the app ships and adds yours; the window's own copy stands in for a view made without them.
-  renderViewsList(view.viewsInForce ?? store.get().views, view.idChanges.views, view.yourViews.ids);
+  // Main's read applies `views` to what the app ships and adds yours and the plugins'; the window's own copy stands in for a view made without them.
+  renderViewsList(view.viewsInForce ?? store.get().views, view.idChanges.views, view.yourViews);
   renderStrengthList(view.strength.value, registry);
   lines(settingsNotesList, 'dialog-error', view.notes);
   settingsNotes.hidden = view.notes.length === 0;

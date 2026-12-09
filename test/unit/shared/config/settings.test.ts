@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { changedSettings, fileChanges, fileEdits, sameValue, saveRefusal, settingProblem, settingsInForce, settingsView, type SettingsFileRead } from '../../../../src/shared/config/settings';
+import { NO_PLUGINS } from '../../../../src/shared/plugins/settings';
+import { pluginViewFiles } from '../../../../src/shared/views/view';
 import { ticketsNeedsYou } from '../../../tickets';
 import { bundledViews } from '../../../renderer/support/views';
 
@@ -371,7 +373,25 @@ describe('views of yours', () => {
   it('come after the views the app ships, by id, and are listed as yours', () => {
     const view = read([{ name: 'pinned.jsonc', json: mine }]);
     expect(view.viewsInForce?.map((one) => one.id)).toEqual(['unfinished', 'everything', 'recent', 'finished', 'review', 'now', 'pinned']);
-    expect(view.yourViews).toEqual({ ids: ['pinned'], problems: [] });
+    expect(view.yourViews).toEqual({ ids: ['pinned'], plugins: {}, problems: [] });
+  });
+
+  it('take the views a plugin in force lists after the app’s, by ids its name leads, so one of yours with the same own id stands beside it, and name which plugin each comes from', () => {
+    const plugin = pluginViewFiles('acme/tools', { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] });
+    const view = settingsView(missing, 0, ticketsNeedsYou(), bundledViews(), { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] }, { ...NO_PLUGINS, views: plugin });
+    expect(view.viewsInForce?.map((one) => one.id).slice(-2)).toEqual(['acme/tools/pinned', 'pinned']);
+    expect(view.yourViews).toEqual({ ids: ['acme/tools/pinned', 'pinned'], plugins: { 'acme/tools/pinned': 'acme/tools' }, problems: [] });
+  });
+
+  it('name a plugin’s view file by its path in the config folder, one whose id cannot follow the plugin’s name among them', () => {
+    const plugin = pluginViewFiles('acme/tools', { files: [{ name: 'wrong.jsonc', json: { ...mine, query: 'is:pin' } }, { name: 'odd.jsonc', json: { ...mine, id: 'Odd One' } }], unread: ['gone.jsonc: it is not there'] });
+    const view = settingsView(missing, 0, ticketsNeedsYou(), bundledViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: plugin });
+    expect(view.yourViews.ids).toEqual([]);
+    expect(view.yourViews.problems).toEqual([
+      'plugins/acme/tools/gone.jsonc: it is not there',
+      expect.stringMatching(/^plugins\/acme\/tools\/odd\.jsonc: "id" "Odd One" is not lowercase letters/),
+      expect.stringMatching(/^plugins\/acme\/tools\/wrong\.jsonc: "query" does not read: /),
+    ]);
   });
 
   it('leave out a file with a mistake, one that does not parse, and one with an id the app ships, each named', () => {

@@ -13,6 +13,7 @@ import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, type KindManifest, type 
 import { PLUGIN_INTERVAL } from '../../shared/plugins/manifest';
 import type { PluginLinks } from '../../shared/plugins/stored-link';
 import type { NeedsYouFile } from '../../shared/status/needs-you';
+import type { ViewFilesRead } from '../../shared/views/view';
 import { afterRun, deliveryFor, emptyLinks, type Delivery, type HeldLinks, type LinksFile, type ListedRecords } from './delivery';
 import { readLinks, writeLinks } from './links-store';
 import { checkLinksOutput } from './output';
@@ -33,6 +34,8 @@ export interface LoadedPlugin {
   added: KindManifest[];
   /** The needs-you type files its manifest lists, as read, checked once the app's own types are known (needs-you.ts); none where it lists none. */
   needsYou: NeedsYouFile[];
+  /** The view files its manifest lists, as read, by their paths in the config folder and with their ids made its own (`pluginViewFiles`); none where it lists none. */
+  views: ViewFilesRead;
   /** Its options as the settings give them and its manifest declares them, as the strings its script is handed (`CLAUDE_UI_OPTION_<NAME>`); empty until it is put in force (options.ts). */
   options: Record<string, string>;
 }

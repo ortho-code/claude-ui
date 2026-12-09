@@ -9,7 +9,7 @@ import type { PluginLeftOut } from '../../shared/plugins/settings';
 import { linkKinds } from '../../shared/links/registry';
 import { APP_VENDOR, checkPluginManifest } from '../../shared/plugins/manifest';
 import type { LinksPart } from '../../shared/plugins/contract';
-import { CORE_ROW_MARKS } from '../../shared/views/view';
+import { CORE_ROW_MARKS, pluginViewFiles, type ViewFilesRead } from '../../shared/views/view';
 import type { LoadedPlugin } from './runs';
 
 /** The plugins the app ships, one folder each, built beside main's own folder: this file is `main/plugins/`, so two levels up. */
@@ -99,7 +99,14 @@ async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>)
       return `plugins/${name}/plugin.json: links.run ${run} could not be read: ${(error as Error).message}`;
     }
   }
-  return { name, dir, manifest: { ...manifest, links }, revision: revisionOf(text, script), added: [], needsYou: await readTypeFiles(name, dir, manifest.needsYou), options: {} };
+  return { name, dir, manifest: { ...manifest, links }, revision: revisionOf(text, script), added: [], needsYou: await readTypeFiles(name, dir, manifest.needsYou), views: await readViewFiles(name, dir, manifest.views), options: {} };
+}
+
+/** The view files a plugin's manifest lists, ready to be checked with yours; one not there, or that does not parse, named among the unread and logged, as is one whose id cannot follow the plugin's name. */
+async function readViewFiles(name: string, dir: string, listed: readonly string[]): Promise<ViewFilesRead> {
+  const read = pluginViewFiles(name, await readJsoncFiles(dir, listed));
+  for (const unread of read.unread) log('warn', 'plugin', unread);
+  return read;
 }
 
 /** The needs-you type files a plugin's manifest lists, each by its path as listed; one not there, or that does not parse, left out and logged. */

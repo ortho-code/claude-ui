@@ -24,7 +24,7 @@ const ticketsManifest = checkedManifest(TICKETS, TICKETS_DIR);
 export const ticketKinds: readonly KindManifest[] = ticketsManifest.links.kinds;
 
 /** The fixture as main loads a plugin, ready to start: with a script that reads records, so it does not run before the sessions are listed, and main gives what it stored of its links as it is. */
-export const ticketsPlugin = (): LoadedPlugin => ({ name: TICKETS, dir: TICKETS_DIR, manifest: { ...ticketsManifest, links: { ...ticketsManifest.links, run: 'links.js', records: [{ record: 'acme-ticket' }] } }, revision: 'test', added: [], needsYou: [], options: {} });
+export const ticketsPlugin = (): LoadedPlugin => ({ name: TICKETS, dir: TICKETS_DIR, manifest: { ...ticketsManifest, links: { ...ticketsManifest.links, run: 'links.js', records: [{ record: 'acme-ticket' }] } }, revision: 'test', added: [], needsYou: [], views: { files: [], unread: [] }, options: {} });
 
 /** A ticket as a test gives it: its number, and what the plugin tells of it, each left out where it tells nothing. */
 export interface TestTicket {

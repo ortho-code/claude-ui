@@ -73,6 +73,6 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 ## Where the app falls short today
 
-- A panel type draws in its own panel only; a plugin of your own can add a kind of link, with its mark on a session's row, its item in the session's menu and its filter, types of reasons that mark a session as needing you by those links, and panel types, but nothing else yet: no action or view.
+- A panel type draws in its own panel only; a plugin of your own can add a kind of link, with its mark on a session's row, its item in the session's menu and its filter, types of reasons that mark a session as needing you by those links, panel types and views of the session list, but nothing else yet: no action.
 - The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
 - Which reasons can mark a session as needing you is the app's and its plugins': `needsYou` in your settings switches off or changes any of them, a plugin's type's query included, but a reason of your own outside a plugin cannot be added yet, and claude asking or being ready always shows on its dot.

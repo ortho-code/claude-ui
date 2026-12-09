@@ -3,6 +3,7 @@ import { linkKinds } from '../links/registry';
 import type { FieldRegistry } from '../query/field';
 import { parseQuery } from '../query/parse';
 import { SORTS, type SortName } from '../query/sorts';
+import { ID_PATTERN } from '../panels';
 
 /**
  * A VIEW (docs/architecture/session-list.md § Views with sections): which sessions a list holds, by a query, and how it lays them out.
@@ -55,10 +56,35 @@ export interface ViewSection {
  */
 export type ViewDef = { id: string; name: string; query: string } & ({ groupBy: GroupBy; sort: SortName; nestUnderParents?: boolean; sections?: undefined } | { sections: readonly ViewSection[]; groupBy?: undefined; sort?: undefined });
 
-/** One file's object, by the file's name, for the mistakes to name it. */
+/** One file's object, by its path in the config folder, for the mistakes to name it; `plugin` names the plugin that lists it, for a plugin's view. */
 export interface ViewFile {
   name: string;
   json: unknown;
+  plugin?: string;
+}
+
+/** View files as read: those that parse, and why each other one could not be read, each led by its path. */
+export interface ViewFilesRead {
+  files: ViewFile[];
+  unread: string[];
+}
+
+/**
+ * The view files `plugin` lists, as read from its folder, ready to be checked with yours: each named by its path in the config folder and its id made the plugin's, `<vendor>/<plugin>/<id>`, so no other plugin's view and none of yours can share it.
+ * A file whose id could not follow the plugin's name, not lowercase letters, digits, hyphens and underscores, is left out and named with the files that could not be read.
+ */
+export function pluginViewFiles(plugin: string, read: ViewFilesRead): ViewFilesRead {
+  const at = (name: string): string => `plugins/${plugin}/${name}`;
+  const files: ViewFile[] = [];
+  const unread = read.unread.map(at);
+  for (const { name, json } of read.files) {
+    const id = isObject(json) ? json.id : undefined;
+    // One with no id at all is left to the view's own check, which names it as it names one of yours.
+    if (!isObject(json) || !isText(id)) files.push({ name: at(name), json, plugin });
+    else if (ID_PATTERN.test(id)) files.push({ name: at(name), json: { ...json, id: `${plugin}/${id}` }, plugin });
+    else unread.push(`${at(name)}: "id" ${JSON.stringify(id)} is not lowercase letters, digits, hyphens and underscores, starting with a letter or digit, which a plugin's view's id has to be, since it follows the plugin's name`);
+  }
+  return { files, unread };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -187,10 +213,10 @@ export function viewsOf(files: readonly ViewFile[], fields: FieldRegistry): { vi
 }
 
 /**
- * The views in force, `inForce`, with the view files of yours, `files`, added after them by id, and what is wrong with yours, each named by its file: one that does not parse (`unread`), one with a mistake, two sharing an id, and one with an id the app ships, which `views` in settings.json changes instead.
- * `ids` is yours that are used, by id.
+ * The views in force, `inForce`, with the view files of yours and of the plugins in force, `files`, added after them by id, and what is wrong with those, each named by its file: one that does not parse (`unread`), one with a mistake, two sharing an id, and one with an id the app ships, which `views` in settings.json changes instead.
+ * `ids` is those that are used, by id, and `plugins` the plugin each of them that a plugin lists comes from.
  */
-export function withYourViews(inForce: readonly ViewDef[], files: readonly ViewFile[], unread: readonly string[], fields: FieldRegistry): { views: ViewDef[]; ids: string[]; problems: string[] } {
+export function withYourViews(inForce: readonly ViewDef[], files: readonly ViewFile[], unread: readonly string[], fields: FieldRegistry): { views: ViewDef[]; ids: string[]; plugins: Record<string, string>; problems: string[] } {
   const shipped = new Set(inForce.map((view) => view.id));
   const idOf = (file: ViewFile): unknown => (isObject(file.json) ? file.json.id : undefined);
   const taken = files.filter((file) => typeof idOf(file) === 'string' && shipped.has(idOf(file) as string));
@@ -199,7 +225,9 @@ export function withYourViews(inForce: readonly ViewDef[], files: readonly ViewF
     fields,
   );
   const problems = [...unread, ...read.problems, ...taken.map((file) => `${file.name}: the app ships a view with the id "${String(idOf(file))}"; change that one with "views" in settings.json instead`)];
-  return { views: inOrder([...inForce, ...read.views]), ids: read.views.map((view) => view.id), problems };
+  const ids = read.views.map((view) => view.id);
+  const plugins = Object.fromEntries(files.flatMap((file) => (file.plugin !== undefined && ids.includes(idOf(file) as string) ? [[idOf(file) as string, file.plugin]] : [])));
+  return { views: inOrder([...inForce, ...read.views]), ids, plugins, problems };
 }
 
 /** What `views` in settings.json changes of one view the app ships, by its id: any field but its id, and of its sections, by each one's id, any field but the id. */

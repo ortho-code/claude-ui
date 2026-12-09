@@ -1,4 +1,5 @@
 import type { OptionDecl } from './contract';
+import type { ViewFilesRead } from '../views/view';
 
 /** What `plugins` in settings.json changes of a plugin, by the plugin's name: whether it is in force, and its options, by their names, checked against what it declares where it is read. */
 export interface PluginChange {
@@ -21,14 +22,24 @@ export interface PluginLeftOut {
   why: string;
 }
 
-/** What main tells Settings of the plugins: those in force, which Settings › Plugins draws, and those left out, which it lists. */
+/**
+ * What main tells Settings of the plugins: those in force, which Settings › Plugins draws, and those left out, which it lists; `out` adds those switched off, which say why something a plugin owns is missing; and the view files the plugins in force list, read with yours.
+ */
 export interface PluginsForSettings {
   inForce: readonly PluginInSettings[];
   leftOut: readonly PluginLeftOut[];
+  out: readonly PluginLeftOut[];
+  views: ViewFilesRead;
 }
+
+/** No plugins at all: before main has read them, and for a read made without them. */
+export const NO_PLUGINS: PluginsForSettings = { inForce: [], leftOut: [], out: [], views: { files: [], unread: [] } };
 
 /** The plugin among `out` that owns `name`, a full name such as a panel type's, `<vendor>/<plugin>/<own name>`; null when none of them does. */
 export const outOfForce = (name: string, out: readonly PluginLeftOut[]): PluginLeftOut | null => out.find((left) => name.startsWith(`${left.name}/`)) ?? null;
+
+/** How a plugin not in force is named where something of it is missing, after "a type of" or "a view of". */
+export const notInForceWords = ({ name, why }: PluginLeftOut): string => `${name}, which is not in force: ${why}`;
 
 /** How a plugin left out reads, in Settings and in the log alike. */
 export const leftOutLine = ({ name, why }: PluginLeftOut): string => `${name} is not in force: ${why}`;

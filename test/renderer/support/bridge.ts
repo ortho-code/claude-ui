@@ -8,6 +8,8 @@ import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/help
 import { withHeldLink } from '../../../src/shared/links/held';
 import { finishedFrom, cameDue, clearedSetAside, keptFrom, markedSetAside, purgedSession, togglePinned, clearedFinished, unkept, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, markedSetAsideAnew, settledNeedsYou, settledTypes } from '../../../src/shared/status/session-marks';
 import { fileChanges, saveRefusal, SETTING_KEYS, settingProblem, settingsView, type SettingsView } from '../../../src/shared/config/settings';
+import type { PluginsForSettings } from '../../../src/shared/plugins/settings';
+import { pluginViewFiles } from '../../../src/shared/views/view';
 import { withText } from '../../../src/shared/helpers/text';
 import { soundDiffPicks } from '../../../src/shared/diff/picks';
 import { withKeptBase } from '../../../src/shared/diff/kept';
@@ -90,7 +92,16 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   let terminals = 0;
   /** How many reads of settings.json main has made, which numbers each, as main's `readSettings` does. */
   let settingsReads = 0;
-  const readSettings = (): SettingsView => settingsView(fixture.settings, ++settingsReads, fixture.bundledNeedsYou, fixture.bundledViews, { files: fixture.yourViews, unread: [] }, { inForce: fixture.pluginsInForce, leftOut: fixture.pluginsLeftOut });
+  // Named and made the plugins' as main's read names them (`readYourViews`, `pluginViewFiles`).
+  const pluginViews = Object.entries(fixture.pluginViews).map(([plugin, files]) => pluginViewFiles(plugin, { files, unread: [] }));
+  const plugins: PluginsForSettings = {
+    inForce: fixture.pluginsInForce,
+    leftOut: fixture.pluginsLeftOut,
+    out: [...fixture.pluginsLeftOut, ...fixture.pluginsOff.map((name) => ({ name, why: 'it is switched off in the settings' }))],
+    views: { files: pluginViews.flatMap((read) => read.files), unread: pluginViews.flatMap((read) => read.unread) },
+  };
+  const yours = { files: fixture.yourViews.map((file) => ({ ...file, name: `views/${file.name}` })), unread: [] };
+  const readSettings = (): SettingsView => settingsView(fixture.settings, ++settingsReads, fixture.bundledNeedsYou, fixture.bundledViews, yours, plugins);
   /** A pty started, claude's or a shell's, or main's refusal of one in a folder that is not there (`refuseMissing`, src/main/pty/terminal.ts), which it makes before anything is spawned. */
   const start = (cwd: string): Promise<number> => (onDisk(cwd) === 'missing' ? Promise.reject(new Error(`MISSING_CWD:${cwd}`)) : answer(++terminals));
   /** The generation of every fixture transcript's one read: main numbers each read from the start, and the window only ever compares it with the one it holds. */

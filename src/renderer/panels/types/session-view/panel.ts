@@ -1,4 +1,5 @@
 import type { ViewDef } from '../../../../shared/views/view';
+import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings';
 import { NOW_COUNTS, NOW_ID } from '../../../rules/now';
 import { sectionsOf, type SectionedView } from '../../../rules/sectioned-view';
 import { store } from '../../../state/app';
@@ -99,11 +100,13 @@ export class SessionViewPanel implements MountedPanel {
 
   /**
    * The view `show` names, while it is in force: one without sections as a single section of its rows under no heading.
-   * None, and its problem said on the panel, while no view in force has that id; none and nothing said before main has told the views.
+   * None, and its problem said on the panel, while no view in force has that id, naming the plugin not in force whose view it is; none and nothing said before main has told the views.
    */
   private shown(views: readonly ViewDef[], id: string): { view: SectionedView; flat: boolean } | null {
     const found = views.find((one) => one.id === id);
-    const problem = views.length > 0 && found === undefined ? `No view has the id "${id}": Settings → Sessions lists the views.` : '';
+    const plugin = outOfForce(id, store.get().settings?.pluginsOut ?? []);
+    const missing = plugin ? `"${id}" is a view of ${notInForceWords(plugin)}.` : `No view has the id "${id}": Settings → Sessions lists the views.`;
+    const problem = views.length > 0 && found === undefined ? missing : '';
     if (problem !== this.said) this.host.setProblems(problem === '' ? [] : [problem]);
     this.said = problem;
     if (found === undefined) return null;
