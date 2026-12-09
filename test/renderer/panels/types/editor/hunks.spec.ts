@@ -25,8 +25,8 @@ test('a file pressed in the list opens in the Editor, unified while it is narrow
   expect((await app.calls('diffFile')).at(-1)).toEqual([PROJECT, 'aaaaaaa', 'src/a.ts', null, 3, false]);
 });
 
-test('from 600px wide the Editor draws Fit split, as full screen makes it docked', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited }, editor: { docked: true } });
+test('from 600px wide the Editor draws Fit split, as full screen makes it', async ({ app, page }) => {
+  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited } });
   await rows(page).first().click();
   await expect(editor(page).locator('.diff-hunks')).not.toHaveClass(/split/);
   await editor(page).getByRole('button', { name: 'Full screen' }).click();
@@ -39,7 +39,7 @@ test('Split picked from the view menu holds in a narrow Editor, and is kept for 
   await editor(page).locator('.diff-view-button').click();
   await menuRows(page).filter({ hasText: 'Split' }).click();
   await expect(editor(page).locator('.diff-hunks')).toHaveClass(/split/);
-  await expect.poll(() => keptEditor(app)).toEqual({ docked: false, view: 'split', ignoreWs: false, changesOnly: false });
+  await expect.poll(() => keptEditor(app)).toEqual({ view: 'split', ignoreWs: false, changesOnly: false });
 });
 
 test('the whole file is shown, every unchanged line with no fold, its change marked in place', async ({ app, page }) => {
@@ -57,7 +57,7 @@ test('Changes only folds the unchanged lines around the changes, and is kept for
   await diffToggle(page, 'Changes only').click();
   await expect(editor(page).locator('.diff-fold').first()).toContainText('38 unchanged lines');
   await expect(diffLines(page).filter({ hasText: /^line 1$/ })).toHaveCount(0);
-  await expect.poll(() => keptEditor(app)).toEqual({ docked: false, view: 'fit', ignoreWs: false, changesOnly: true });
+  await expect.poll(() => keptEditor(app)).toEqual({ view: 'fit', ignoreWs: false, changesOnly: true });
 });
 
 test('a file with no change against its base is shown whole', async ({ app, page }) => {
@@ -228,5 +228,5 @@ test('hiding whitespace reads the file again without it, and is kept for the win
   await rows(page).first().click();
   await diffToggle(page, 'Hide whitespace').click();
   await expect.poll(async () => (await app.calls('diffFile')).at(-1)?.[5]).toBe(true);
-  await expect.poll(() => keptEditor(app)).toEqual({ docked: false, view: 'fit', ignoreWs: true, changesOnly: false });
+  await expect.poll(() => keptEditor(app)).toEqual({ view: 'fit', ignoreWs: true, changesOnly: false });
 });

@@ -4,16 +4,15 @@ import { PROJECT } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { goLive } from '../../../support/live';
 import { tab } from '../../../support/window';
-import { here, railItem } from '../../layout/layout';
-import { bootDiff, diffLines, editor, editorPanel, file, fileDiff, fileSentence, panel, rows, summary } from '../explorer/explorer';
+import { here } from '../../layout/layout';
+import { bootDiff, diffLines, editor, file, fileDiff, fileSentence, panel, rows, summary } from '../explorer/explorer';
 
-// Opening a file puts the docked Editor in sight, and a line asked for is brought into sight only where it can be seen, waiting while the Editor is out of sight.
+// Opening a file puts the Editor in sight, and a line asked for is brought into sight only where it can be seen, waiting while the Editor is out of sight.
 
 const POLL = 30_000;
 const lines = Array.from({ length: 200 }, (_, at) => `line ${at + 1}`);
 const unchanged = fileDiff('src/c.ts', [], lines);
 const listed = summary({ files: [file('src/a.ts'), file('src/c.ts', { added: 0, deleted: 0 })] });
-const docked = { docked: true };
 
 /** Clear claude's screen, print `text` at its top left, and press it as a link. */
 async function pressPrinted(app: App, page: Page, text: string): Promise<void> {
@@ -37,22 +36,6 @@ async function changeOnDisk(app: App, page: Page): Promise<void> {
   await expect.poll(async () => (await app.calls('diffFile')).filter((call) => call[2] === 'src/c.ts').length).toBeGreaterThan(1);
 }
 
-test('a file pressed in the Explorer brings the docked Editor in front of it in their group', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': fileDiff('src/a.ts', [{ old: 1, new: 1, rows: ['+a line'] }], ['a line']) }, editor: docked, together: true });
-  await expect(railItem(page, /^Changes/)).toHaveClass(/\bshown\b/);
-  await rows(page).first().click();
-  await expect(railItem(page, /^Files/)).toHaveClass(/\bshown\b/);
-  await expect(diffLines(page).filter({ hasText: 'a line' })).toBeVisible();
-});
-
-test('a file pressed in a full-screen Explorer leaves full screen, so the docked Editor shows it', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': fileDiff('src/a.ts', [{ old: 1, new: 1, rows: ['+a line'] }], ['a line']) }, editor: docked });
-  await page.locator('.panel-content', { has: panel(page) }).getByRole('button', { name: 'Full screen' }).click();
-  await expect(editorPanel(page)).toBeHidden();
-  await rows(page).first().click();
-  await expect(diffLines(page).filter({ hasText: 'a line' })).toBeVisible();
-});
-
 test('a file pressed in a full-screen Explorer leaves full screen, so the drawer it opens in is in sight', async ({ app, page }) => {
   await bootDiff(app, { since: listed }, { files: { 'src/a.ts': fileDiff('src/a.ts', [{ old: 1, new: 1, rows: ['+a line'] }], ['a line']) } });
   await page.locator('.panel-content', { has: panel(page) }).getByRole('button', { name: 'Full screen' }).click();
@@ -62,11 +45,11 @@ test('a file pressed in a full-screen Explorer leaves full screen, so the drawer
   await expect(diffLines(page).filter({ hasText: 'a line' })).toBeVisible();
 });
 
-test('a path claude prints brings the docked Editor in front, at the line asked for', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: docked, together: true });
+test('a path claude prints opens the drawer, at the line asked for', async ({ app, page }) => {
+  await bootDiff(app, { since: listed }, { files: { 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`] });
   await goLive(page, app, tab(page, here.title));
   await pressPrinted(app, page, 'src/c.ts:150');
-  await expect(railItem(page, /^Files/)).toHaveClass(/\bshown\b/);
+  await expect(page.locator('.drawer .editor-view')).toBeVisible();
   await expect(editor(page).locator('[data-line="150"]')).toBeInViewport();
 });
 
@@ -97,18 +80,4 @@ test('a line asked for a file whose sentence offers nothing to switch off is dro
   await changeOnDisk(app, page);
   await expect(editor(page).locator('.diff-fold').first()).toBeVisible();
   await expect(editor(page).locator('[data-line="150"]')).toHaveCount(0);
-});
-
-test('a line asked for waits while the docked Editor is behind another panel, and is brought into sight when it is in front again', async ({ app, page }) => {
-  await page.clock.install();
-  await bootDiff(app, { since: listed }, { files: { 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { docked: true, changesOnly: true }, together: true, tree: 'clean' });
-  await goLive(page, app, tab(page, here.title));
-  await pressPrinted(app, page, 'src/c.ts:150');
-  await expect(fileSentence(page)).toHaveText('No changes against this base.');
-  await railItem(page, /^Changes/).click();
-  await expect(editorPanel(page)).toBeHidden();
-  await changeOnDisk(app, page);
-
-  await railItem(page, /^Files/).click();
-  await expect(editor(page).locator('[data-line="150"]')).toBeInViewport();
 });

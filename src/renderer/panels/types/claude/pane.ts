@@ -27,7 +27,7 @@ terminalsEl.prepend(placeholder);
 let areaFull = false;
 /** Whether it already filled the window when the drawer went over the whole window, so the drawer coming back leaves it so. */
 let areaFullBefore = false;
-/** The one drawer over the terminal area (drawer.ts), which the history and, while it is not docked, the Editor are shown in; over the whole window, it puts the terminal area full screen. */
+/** The one drawer over the terminal area (drawer.ts), which the history and the Editor are shown in; over the whole window, it puts the terminal area full screen. */
 export const drawer = new Drawer((on) => {
   if (on) areaFullBefore = areaFull;
   if (on || !areaFullBefore) hostOf('claude').setFullScreen(on);
@@ -68,7 +68,7 @@ const historyEntry: DrawerEntry = {
   close: (taken) => (taken ? history.close() : history.standing ? history.setStandalone(null) : showHistory(false)),
 };
 drawer.hold(history.el, historyEntry);
-// The terminals and the history docked beside them, which the drawer covers both of: a file opened with the history docked slides in from the right, the side the default layout docks the Editor on, rather than between claude and the history.
+// The terminals and the history docked beside them, which the drawer covers both of: a file opened with the history docked slides in from the right rather than between claude and the history.
 const stageEl = element('div', 'terminal-stage');
 stageEl.append(terminalsEl, drawer.scrim, drawer.frame);
 // The column the history docks in, beside the tab's terminal (history/dock.ts); a drag of its divider keeps the width for the window.

@@ -1,7 +1,7 @@
 # A path claude prints opens in the Editor
 
 - **Date:** 2026-11-25
-- **Area:** [The `editor` type](../architecture/panels.md#the-editor-type)
+- **Area:** [The Editor](../architecture/panels.md#the-editor)
 
 ## Decision
 

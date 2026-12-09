@@ -72,7 +72,7 @@ const ref = (path: string): CheckoutFileRef => ({
   diff: { question: 'since', against: 'aaaaaaa' },
   files: [],
 });
-const PICKS = { docked: false, view: 'fit', ignoreWs: false, changesOnly: false } as const;
+const PICKS = { view: 'fit', ignoreWs: false, changesOnly: false } as const;
 const request = (path: string, into: EditorWindowOpen['into'] = 'new', keep = true): EditorWindowOpen => ({ file: { ref: ref(path), picks: PICKS, session: null }, keep, spot: null, into });
 const windows = (): FakeWindow[] => made as FakeWindow[];
 /** What `win` was sent to open, by path. */

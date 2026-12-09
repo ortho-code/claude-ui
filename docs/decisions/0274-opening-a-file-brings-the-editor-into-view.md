@@ -1,7 +1,8 @@
 # Opening a file brings the Editor into view
 
 - **Date:** 2026-11-26
-- **Area:** [The `editor` type](../architecture/panels.md#the-editor-type)
+- **Area:** [The Editor](../architecture/panels.md#the-editor)
+- **Partly replaced** by [0350](0350-the-editor-no-longer-docks.md) on 2026-12-09: there is no docked Editor panel to bring into view, only the terminal area the drawer stands in.
 
 ## Decision
 

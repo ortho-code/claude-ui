@@ -17,21 +17,27 @@ const sides = (page: Page): Locator => editor(page).locator('.editor-group');
 const sideTabs = (page: Page, side: number): Locator => sides(page).nth(side).locator('.panel-tabs .tab:not(.sortable-fallback)');
 const divider = (page: Page): Locator => editor(page).locator('.editor-divider');
 
-/** Open a.ts and b.ts, both kept, docked, b.ts on show. */
+/** Open a.ts and b.ts, both kept, b.ts on show. */
 async function twoKept(app: Parameters<typeof bootDiff>[0], page: Page, also?: SessionSummary): Promise<void> {
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true }, ...(also ? { also } : {}) });
+  await bootDiff(app, { since: listed }, { files, ...(also ? { also } : {}) });
   await rows(page).nth(0).dblclick();
   await rows(page).nth(1).dblclick();
   await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts']);
 }
 
-/** As `twoKept`, in a window wide enough for a docked Editor of 900px, whose sides have room for their 280px floor and more. */
+/** As `twoKept`, in a window wide enough for a drawer whose sides have room for their 280px floor and more. */
 async function twoKeptWide(app: Parameters<typeof bootDiff>[0], page: Page, also?: SessionSummary): Promise<void> {
   await page.setViewportSize({ width: 1800, height: 800 });
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true }, width: '900px', ...(also ? { also } : {}) });
+  await bootDiff(app, { since: listed }, { files, ...(also ? { also } : {}) });
   await rows(page).nth(0).dblclick();
   await rows(page).nth(1).dblclick();
   await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts']);
+}
+
+/** The first side's part of the width the two sides share. */
+async function firstSideShare(page: Page): Promise<number> {
+  const [first, second] = [(await sides(page).nth(0).boundingBox())!.width, (await sides(page).nth(1).boundingBox())!.width];
+  return first / (first + second);
 }
 
 /** Move the tab `name` to the other side from its menu. */
@@ -74,7 +80,7 @@ test('in the drawer the two sides stand side by side too', async ({ app, page })
 });
 
 test('a tab alone in an Editor that is not split offers no move', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true } });
+  await bootDiff(app, { since: listed }, { files });
   await rows(page).nth(0).click();
   await editorTabs(page).first().click({ button: 'right' });
   await expect(menuRows(page).filter({ hasText: 'Copy path' })).toBeVisible();
@@ -146,7 +152,7 @@ test('a tab dragged into the other side’s row moves there, where it was droppe
 
 test('a tab dragged across lands where it was dropped though the tabs change during the drag', async ({ app, page }) => {
   await page.clock.install();
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true }, tree: 'clean' });
+  await bootDiff(app, { since: listed }, { files, tree: 'clean' });
   // Kept from the menu rather than by a double click, which the installed clock can split into two presses.
   for (const name of ['a.ts', 'b.ts', 'c.ts']) {
     await rows(page).filter({ hasText: name }).click();
@@ -193,12 +199,17 @@ test('the divider shares the width, kept with the split for its session tab, and
   await page.mouse.up();
   const dragged = (await sides(page).nth(0).boundingBox())!.width;
   expect(dragged).toBeCloseTo(even + 30, -1);
+  const share = await firstSideShare(page);
   await tab(page, other.title).click();
   await tab(page, here.title).click();
+  // The switch closed the drawer; opening a file the split holds opens it again.
+  await rows(page).nth(1).dblclick();
+  await expect(page.locator('.drawer .editor-view')).toBeVisible();
   await expect(sides(page)).toHaveCount(2);
-  expect((await sides(page).nth(0).boundingBox())!.width).toBeCloseTo(dragged, 0);
+  // The drawer may open at another width than it had, so what is kept is the first side's share of it.
+  await expect.poll(() => firstSideShare(page)).toBeCloseTo(share, 2);
   await divider(page).dblclick();
-  await expect.poll(async () => (await sides(page).nth(0).boundingBox())!.width).toBeCloseTo(even, 0);
+  await expect.poll(() => firstSideShare(page)).toBeCloseTo(0.5, 2);
 });
 
 test('a side keeps at least 280px when the Editor narrows after a drag that made the other wide', async ({ app, page }) => {
@@ -211,7 +222,7 @@ test('a side keeps at least 280px when the Editor narrows after a drag that made
   await page.mouse.down();
   await page.mouse.move(handle.x + 400, handle.y + 60, { steps: 4 });
   await page.mouse.up();
-  await editor(page).getByRole('button', { name: 'Back to the layout' }).click();
+  await editor(page).getByRole('button', { name: 'Back to the drawer' }).click();
   await expect(page.locator('#sidebar')).toBeVisible();
   expect((await sides(page).nth(1).boundingBox())!.width).toBeGreaterThanOrEqual(279);
 });
@@ -220,7 +231,7 @@ test('at its narrowest a side’s head fits its tab and the Editor’s buttons, 
   // A name long enough for its tab to reach the cap on a tab's width.
   const long = 'src/shop-error-content.helper.ts';
   const longFiles = { ...files, [long]: fileDiff(long, [{ old: 1, new: 1, rows: ['+long line'] }], ['long line']) };
-  await bootDiff(app, { since: summary({ files: [file('src/a.ts'), file(long)] }) }, { files: longFiles, editor: { docked: true } });
+  await bootDiff(app, { since: summary({ files: [file('src/a.ts'), file(long)] }) }, { files: longFiles });
   await rows(page).nth(0).dblclick();
   await rows(page).nth(1).dblclick();
   await expect(editorTabs(page)).toHaveText(['a.ts', 'shop-error-content.helper.ts']);
@@ -234,7 +245,7 @@ test('at its narrowest a side’s head fits its tab and the Editor’s buttons, 
   await page.mouse.up();
   const side = (await sides(page).nth(1).boundingBox())!;
   const tabBox = (await sideTabs(page, 1).first().boundingBox())!;
-  for (const name of ['Undock', 'Back to the layout', 'Close all files']) {
+  for (const name of ['Back to the drawer', 'Close all files']) {
     const button = (await sides(page).nth(1).getByRole('button', { name }).boundingBox())!;
     expect(button.x).toBeGreaterThanOrEqual(tabBox.x + tabBox.width - 1);
     expect(button.x + button.width).toBeLessThanOrEqual(side.x + side.width + 1);

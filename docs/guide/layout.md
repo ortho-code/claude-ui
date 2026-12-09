@@ -25,8 +25,7 @@ The default layout, as a starting point to copy:
   "version": 2,
   "root": { "id": "window", "columns": [
     { "id": "sidebar", "size": "320px", "min": 220, "panels": [{ "id": "sessions", "type": "sessions" }] },
-    { "id": "claude", "panels": [{ "id": "cli", "type": "claude" }] },
-    { "id": "editor", "size": 0.67, "panels": [{ "id": "files", "type": "editor" }] }
+    { "id": "claude", "panels": [{ "id": "cli", "type": "claude" }] }
   ] }
 }
 ```
@@ -74,8 +73,6 @@ A panel that cannot run wears `alert` whatever it names, so a broken one stands 
 - `sessions` is the sidebar and `claude` is the terminal area with its tabs.
   The sidebar's `views` lists the ids of the views its view menu offers, in that order, such as `{ "id": "sessions", "type": "sessions", "options": { "views": ["now", "everything", "review"] } }`; without it, it offers every view, those of the plugins the app ships and the app's first, then yours, each plugin's in the order it lists them, and what is wrong with it, such as an id no view has, is greyed in that menu with why, and said on its group's note line too.
   Each belongs in the file exactly once: one left out is added back, and a second copy says where the first one is, so no file can leave you without the terminal.
-- `editor` is where the Editor docks beside the terminal, taking no room while it is not docked or nothing is open in it; see [The Editor](#the-editor) below.
-  It belongs in the file at most once: one left out is added as a column right after the one holding the terminal area, and `"hidden": true` on its entry means it never docks, opening only as a drawer.
 - `command` runs a command line and shows what it printed: `command` in its `options`, run by your login shell as you typed it.
   A script of your own that a panel runs goes in a plugin of your own as a panel type of kind `command`, which shows what it prints the same way ([Panel types of your own](../panel-types.md#a-command-type)).
   `cwd` picks the folder it runs in, `interval` how often it runs again on its own, and `watch` whether it runs again when that folder's git working tree changes.
@@ -246,12 +243,11 @@ A press on a file opens it in the Editor, as it does under **This session**.
 
 Files open in the Editor, as a drawer over the terminal area, the one the history opens in: claude stays in view beside it, dimmed, and Esc, a click on claude, or closing the last file, closes it; a click on claude also does what it clicked there.
 Over a tab with no claude, one you have not resumed, the Editor takes the whole pane, as the history does there.
-**Dock** in its head puts it beside the terminal instead, so you can read while the session goes on working, and **Undock** puts it back; the app remembers which.
-Docked, it takes no room while nothing is open in it, and comes back at the size you last gave it when a file opens; in the default layout it first takes two-thirds of what it shares with the terminal.
-Opening a file puts the Editor in sight, docked or in the drawer over the terminal: the Editor, or the terminal, comes in front of the other panels of its group, its group unfolds, and the layout comes back if another panel fills the window.
-The **×** at the end of its head closes all its files at once, docked or not, on both sides while it is split.
+To read beside claude while the session goes on working, move a file to a window of its own (below).
+A file that opens in the drawer puts it in sight: the terminal comes in front of the other panels of its group, its group unfolds, and the layout comes back if another panel fills the window.
+The **×** at the end of its head closes all its files at once, on both sides while it is split.
 **Full screen** beside it puts the drawer over the whole window, and **Back to the drawer** puts it back, as a panel's full screen does; closing the drawer, or going to another panel, ends it too, and the history's head has the same button while it is in the drawer.
-The Editor and the history take turns in the drawer; with the Editor docked, the history opens over the terminal and the file stays in view.
+The Editor and the history take turns in the drawer.
 With the history docked beside claude, a file's drawer slides in over both, from the right.
 With both open, a rail on the drawer's left edge switches between them: History, and Files with how many are open; a click on the lit one closes the drawer, a click on the other shows that one, and the history comes back where it was when the files took its place.
 Each session tab has its own files in it; switching tabs switches them, and closes the drawer.
@@ -267,7 +263,7 @@ Closing the last file on a side ends the split, and the other side takes the who
 
 **Move to new window** in a tab's menu takes the file out of the Editor into an Editor window of its own, to put on a second screen, say, or to keep in sight while you switch between session tabs; **Move to the window showing ‹a file›** moves it into a window you have already, and so does dragging the tab out of its window onto that one; dragging a window's tab onto the main window puts it back; a window lying over the one you drag from is not reached that way, so use the menu there.
 A window holds files in tabs, of any session, and stays as it is when you switch session tabs; opening a file a window holds shows it there, and a file outside git or an artifact names its session when you point at its tab.
-While the Editor is out of sight, not docked and its drawer closed, a file you open goes to the window you last used, as a preview, as in the Editor, unless the Editor has it open already; the window comes forward and the keys stay where they were.
+While the Editor is out of sight, its drawer closed, a file you open goes to the window you last used, as a preview, as in the Editor, unless the Editor has it open already; the window comes forward and the keys stay where they were.
 A tab in the window steps through the same files as it did in the Editor, with `j` and `k`, and the window's view and switches start as the Editor's were and are its own from then on.
 **Back to the main window**, the button at the end of its head or in a tab's menu, puts that file back in the Editor, kept, for the session tab on show; the window closes once its last tab does, and closing the window drops its files, as closing their tabs would.
 The windows close when the main window closes, and do not come back after a restart.

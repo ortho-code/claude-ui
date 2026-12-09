@@ -139,7 +139,7 @@ test('a line asked for behind the sentence’s button is dropped once a step sho
 
 test('a line asked for behind the sentence’s button waits while its tab is out of sight, and is brought into sight when it is shown again', async ({ app, page }) => {
   const unchanged = fileDiff('src/c.ts', [], Array.from({ length: 200 }, (_, at) => `line ${at + 1}`));
-  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop, 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { docked: true, changesOnly: true } });
+  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop, 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { changesOnly: true } });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/c.ts:150');
   await pressTopLeft(page);

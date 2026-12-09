@@ -43,7 +43,7 @@ test('each switch shows whether it is on, as kept for the window and as pressed'
 });
 
 test('the file has the first row to itself, and in a wide header the controls and the stepper in words share the second', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited }, editor: { docked: true } });
+  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited } });
   await rows(page).first().click();
   await setHeaderWidth(page, 640);
   const path = await box(editor(page).locator('.diff-file-path'));
@@ -56,7 +56,7 @@ test('the file has the first row to itself, and in a wide header the controls an
 });
 
 test('in a narrow header the position turns to numbers, and the stepper wraps onto a row of its own at the right, the switches keeping their words', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited }, editor: { docked: true } });
+  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited } });
   await rows(page).first().click();
   await setHeaderWidth(page, 320);
   const short = editor(page).locator('.diff-position-short');

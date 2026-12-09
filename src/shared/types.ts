@@ -382,8 +382,6 @@ export interface Settings {
 
 /** What the window keeps of the Editor: one per window, whatever the layout places. */
 export interface EditorUi {
-  /** Docked beside the terminal, where the layout places it, rather than opening as a drawer over the terminal area. */
-  docked: boolean;
   view: DiffView;
   /** Changes that only touch whitespace left out of a file's diff. */
   ignoreWs: boolean;
@@ -391,7 +389,7 @@ export interface EditorUi {
   changesOnly: boolean;
 }
 
-/** A file for an Editor window of its own: the file, and how its diff is drawn there, a new window starting from these picks and then keeping its own; `docked` means nothing there. */
+/** A file for an Editor window of its own: the file, and how its diff is drawn there, a new window starting from these picks and then keeping its own. */
 export interface DetachedFile {
   ref: FileRef;
   picks: EditorUi;
@@ -432,7 +430,7 @@ export interface UiState {
    * Open by default, every tab in sight; the terminal area's part of the stored view, where the rest is the sidebar's.
    */
   tabBarExpanded: boolean;
-  /** The Editor's part: whether it is docked beside the terminal or opens as a drawer over it, and how it draws a file's diff. */
+  /** The Editor's part: how it draws a file's diff. */
   editor: EditorUi;
   /** The history's part: whether it is docked beside the terminal or opens as a drawer over it, and the docked column's width. */
   history: HistoryUi;

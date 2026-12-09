@@ -62,12 +62,6 @@ export function idsIn(node: ResolvedNode, into = new Set<string>()): Set<string>
   return into;
 }
 
-/** Panel types the app gained after `meta.json` stopped keeping the tree's state, so no size kept there names a node that holds only them. */
-const AFTER_LEGACY_TYPES = new Set(['editor']);
-
-/** A group holding only panels of types newer than the kept state, which that state's sizes leave out. */
-const newerThanLegacy = (node: ResolvedNode): boolean => node.kind === 'group' && node.slots.length > 0 && node.slots.every((slot) => slot.type !== null && AFTER_LEGACY_TYPES.has(slot.type));
-
 /**
  * The tree's state as `meta.json` kept it before the config folder, as what the app's file keeps: worked out once, against the tree, since only the tree knows which node is which.
  * A split's dragged px count only while they name every one of its children, as they did: a pixel child's become its pixels, and the flexible children's become shares of what they shared, which shows the same; a lone flexible child takes what is left and is not written.
@@ -97,7 +91,7 @@ export function stateFromPanelState(root: ResolvedNode, legacy: PanelState, lega
     }
     node.children.forEach(walk);
     const stored = sizes[node.id];
-    const children = node.children.filter((child) => !newerThanLegacy(child));
+    const children = node.children;
     const ids = children.map((child) => child.id);
     if (!stored || Object.keys(stored).length !== ids.length || ids.some((id) => stored[id] === undefined)) return;
     const flexible = children.filter((child) => pxOf(child) === null);

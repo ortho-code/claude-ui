@@ -1,7 +1,7 @@
 # Files open in an Editor beside the session
 
 - **Date:** 2026-11-18
-- **Area:** [The `editor` type](../architecture/panels.md#the-editor-type)
+- **Area:** [The Editor](../architecture/panels.md#the-editor)
 - **Partly replaced** by [0245](0245-the-editor-opens-as-a-drawer-or-docks.md) on 2026-11-18: the Editor opens as a drawer over the terminal area and docks beside it on request, rather than always beside it; `"hidden": true` means it never docks, and files still open in the drawer.
 
 ## Decision

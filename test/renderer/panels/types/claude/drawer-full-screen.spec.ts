@@ -5,7 +5,7 @@ import { expect, test } from '../../../support/harness';
 import { goLive } from '../../../support/live';
 import { tab, tabBarFold } from '../../../support/window';
 import { here } from '../../layout/layout';
-import { bootDiff, editor, editorPanel, file, fileDiff, rows, summary } from '../explorer/explorer';
+import { bootDiff, editor, file, fileDiff, rows, summary } from '../explorer/explorer';
 
 // The drawer's own full-screen button, in the head of what it shows, puts it over the whole window as a panel's full screen does, and anything that ends a panel's full screen ends it.
 
@@ -127,19 +127,6 @@ test('docked, the history’s head has no Full screen of the drawer’s', async 
   await historyHead(page).getByRole('button', { name: 'Dock beside the session' }).click();
   await expect(historyHead(page).getByRole('button', { name: 'Undock' })).toBeVisible();
   await expect(fullScreenIn(historyHead(page))).toBeHidden();
-});
-
-test('a file opened from the full-screen history into the docked Editor gives the layout back, so the Editor is in sight', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, diskFiles: [`${PROJECT}/${GUIDE}`], history: asked, editor: { docked: true } });
-  await goLive(page, app, tab(page, here.title));
-  await page.keyboard.press('Control+Shift+ArrowUp');
-  await fullScreenIn(historyHead(page)).click();
-  await expect(sidebar(page)).toBeHidden();
-
-  await page.locator('.history').getByRole('link', { name: 'the guide' }).click();
-  await expect(editorPanel(page).locator('.editor-view')).toBeVisible();
-  await expect(sidebar(page)).toBeVisible();
-  await expect(page.locator('.drawer.full')).toHaveCount(0);
 });
 
 test('from a full-screen terminal area, Back to the drawer leaves the terminal area filling the window', async ({ app, page }) => {

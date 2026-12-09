@@ -2,9 +2,9 @@ import { PROJECT, session } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
 import { tab } from '../../../support/window';
 import { here } from '../../layout/layout';
-import { bootDiff, editor, editorPanel, editorTabs, file, fileDiff, rows, summary } from '../explorer/explorer';
+import { bootDiff, editor, editorTabs, file, fileDiff, rows, summary } from '../explorer/explorer';
 
-// The Editor's tabs: a press opens a preview the next press takes the place of, a double click keeps one, each session tab has its own, and the Editor takes no room once the last closes.
+// The Editor's tabs: a press opens a preview the next press takes the place of, a double click keeps one, each session tab has its own, and the drawer closes once the last does.
 
 const listed = summary({ files: [file('src/a.ts'), file('src/b.ts'), file('src/c.ts')] });
 const files = Object.fromEntries(['a', 'b', 'c'].map((name) => [`src/${name}.ts`, fileDiff(`src/${name}.ts`, [{ old: 1, new: 1, rows: [`+${name} line`] }], [`${name} line`])]));
@@ -35,40 +35,27 @@ test('a double click on a row, or on its tab, keeps the file, so the next press 
   await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts', 'c.ts']);
 });
 
-test('closing the last tab gives the docked Editor’s room back, and the next file opened takes it again at its size', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true } });
+test('closing the last tab closes the drawer, and the next file opened opens it again', async ({ app, page }) => {
+  await bootDiff(app, { since: listed }, { files });
   await rows(page).nth(0).click();
-  const width = (await editor(page).boundingBox())!.width;
   await editorTabs(page).first().locator('.tab-close').click();
-  await expect(editorPanel(page)).toBeHidden();
+  await expect(editor(page)).toBeHidden();
   await rows(page).nth(1).click();
   await expect(editorTabs(page)).toHaveText(['b.ts']);
-  expect((await editor(page).boundingBox())!.width).toBeCloseTo(width, 0);
+  await expect(page.locator('.drawer .editor-view')).toBeVisible();
 });
 
 test('each session tab has its own files in the Editor', async ({ app, page }) => {
   const other = session({ id: '00000000-0000-4000-8000-0000000000e1', title: 'Second here', cwd: PROJECT, repoRoot: PROJECT });
-  await bootDiff(app, { since: listed }, { files, also: other, editor: { docked: true } });
+  await bootDiff(app, { since: listed }, { files, also: other });
   await rows(page).nth(0).click();
   await expect(editorTabs(page)).toHaveText(['a.ts']);
   await tab(page, other.title).click();
-  await expect(editorPanel(page)).toBeHidden();
+  await expect(editor(page)).toBeHidden();
   await rows(page).nth(1).click();
   await expect(editorTabs(page)).toHaveText(['b.ts']);
   await tab(page, here.title).click();
   await expect(editorTabs(page)).toHaveText(['a.ts']);
-});
-
-test('a full-screen docked Editor whose last tab closes gives the layout back, and does not fill the window again on the next file', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true } });
-  await rows(page).nth(0).click();
-  await editor(page).getByRole('button', { name: 'Full screen' }).click();
-  await expect(page.locator('#sidebar')).toBeHidden();
-  await editorTabs(page).first().locator('.tab-close').click();
-  await expect(page.locator('#sidebar')).toBeVisible();
-  await rows(page).nth(1).click();
-  await expect(editorTabs(page)).toHaveText(['b.ts']);
-  await expect(page.locator('#sidebar')).toBeVisible();
 });
 
 test("with its tabs on more than one line, the head's own buttons stay on the first line, as the terminal's tab bar keeps its own", async ({ app, page }) => {
@@ -81,7 +68,7 @@ test("with its tabs on more than one line, the head's own buttons stay on the fi
   const first = (await editorTabs(page).first().boundingBox())!;
   const last = (await editorTabs(page).last().boundingBox())!;
   expect(last.y).toBeGreaterThan(first.y + first.height / 2);
-  for (const name of ['Dock beside the session', 'Close all files']) {
+  for (const name of ['Full screen', 'Close all files']) {
     const button = (await editor(page).getByRole('button', { name }).boundingBox())!;
     expect(Math.abs(button.y + button.height / 2 - (first.y + first.height / 2))).toBeLessThanOrEqual(1);
   }

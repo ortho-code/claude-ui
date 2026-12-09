@@ -80,6 +80,9 @@ const ORDER = [
   'src/renderer/panels/types/explorer/toolbar.css',
   'src/renderer/panels/types/explorer/base-picker.css',
   'src/renderer/panels/types/explorer/panel.css',
+  'src/renderer/panels/types/sessions/headings.css',
+  'src/renderer/panels/types/sessions/rows.css',
+  'src/renderer/panels/types/session-view/panel.css',
   'src/renderer/ui/syntax.css',
   'src/renderer/panels/types/editor/file/hunks.css',
   'src/renderer/panels/types/editor/file/steps.css',
@@ -87,10 +90,6 @@ const ORDER = [
   'src/renderer/panels/types/editor/page/doc.css',
   'src/renderer/panels/types/editor/group.css',
   'src/renderer/panels/types/editor/view.css',
-  'src/renderer/panels/types/editor/panel.css',
-  'src/renderer/panels/types/sessions/headings.css',
-  'src/renderer/panels/types/sessions/rows.css',
-  'src/renderer/panels/types/session-view/panel.css',
   'src/renderer/panels/types/sessions/list.css',
 ];
 

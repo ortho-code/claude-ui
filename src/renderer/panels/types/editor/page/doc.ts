@@ -99,7 +99,7 @@ export class PageDoc implements Doc {
 
   /**
    * Ask main for the page again and draw it, while the page is on show: a page whose file is unchanged keeps its frame, and with it whatever was done on the page, unless `again`, as on Reload.
-   * A frame taken out of the page, as when another tab or session is shown or the Editor moves between drawer and dock, loads afresh when it is put back, whatever this keeps.
+   * A frame taken out of the page, as when another tab or session is shown, loads afresh when it is put back, whatever this keeps.
    */
   private refresh(again = false): void {
     if (this.shown !== 'page' || this.released) return;

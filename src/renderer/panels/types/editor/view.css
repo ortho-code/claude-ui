@@ -1,4 +1,4 @@
-/* THE EDITOR'S VIEW (types/editor/view.ts): its groups of tabs (group.css), side by side with a divider between two, filling the drawer or the docked panel it is placed in. */
+/* THE EDITOR'S VIEW (types/editor/view.ts): its groups of tabs (group.css), side by side with a divider between two, filling the drawer it is placed in. */
 /* Side by side wherever it is held: the drawer lays what it holds out as a column (claude/drawer.css). */
 .editor-view {
   display: flex;

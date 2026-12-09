@@ -1,7 +1,7 @@
 # A file outside git shows its changes since the session's first edit
 
 - **Date:** 2026-11-23
-- **Area:** [The `editor` type](../architecture/panels.md#the-editor-type)
+- **Area:** [The Editor](../architecture/panels.md#the-editor)
 
 ## Decision
 

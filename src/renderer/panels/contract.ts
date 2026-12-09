@@ -28,11 +28,6 @@ export interface PanelTypeDecl {
    */
   singleton?: boolean;
   /**
-   * The layout places this type AT MOST once, and one the file leaves out is added right after the group holding the type named here, with no note, for a type that takes no room until it has something to show; `hidden` on it switches it off, which is how a file leaves it out.
-   * A second copy is refused in its place, as a singleton's is.
-   */
-  addedBeside?: string;
-  /**
    * What the type itself was built from, for one that can change while the app runs — a type from the config folder, whose manifest is edited by hand: a change mounts its entries afresh.
    * Absent for a built-in, which changes only with the build.
    */

@@ -212,7 +212,7 @@ export const claudeAnswers: Pick<Asks, 'openSession' | 'openOlderCopy' | 'openNe
   drawerFullScreenButton: () => drawer.fullScreenButton(),
 };
 
-/** Do `close` to `el` in the drawer, and give the keys back to the live terminal when they were in it there, as they go back when the history closes; `el` placed elsewhere, such as the Editor docked, keeps them. */
+/** Do `close` to `el` in the drawer, and give the keys back to the live terminal when they were in it there, as they go back when the history closes; `el` placed elsewhere keeps them. */
 function keysBackFrom(el: HTMLElement, close: () => void): void {
   const hadKeys = drawer.frame.contains(el) && el.contains(document.activeElement);
   close();

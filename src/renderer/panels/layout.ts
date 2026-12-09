@@ -2,6 +2,7 @@ import { ID_PATTERN, LAYOUT_VERSION, isViewId, parseSize, type Layout, type Layo
 import { notInForceWords, outOfForce, type PluginLeftOut } from '../../shared/plugins/settings';
 import { ICON_NAMES, isIconName, type IconName } from '../../shared/helpers/icons';
 import type { PanelTypeDecl } from './contract';
+import { goneTypeNote } from './gone-types';
 
 /**
  * From one read of the layout file to the window's tree.
@@ -18,7 +19,7 @@ export { ID_PATTERN };
 export const DEFAULT_MIN = 120;
 
 /**
- * The window when there is no layout file, or an unparsable one and no last good layout: the two built-ins in the arrangement the app has always had, the sidebar a fixed 320px beside a terminal that takes the rest, and the Editor after the terminal, which takes no room until a file opens in it.
+ * The window when there is no layout file, or an unparsable one and no last good layout: the two built-ins in the arrangement the app has always had, the sidebar a fixed 320px beside a terminal that takes the rest.
  * Resolved through the same function as any file, and shown in the layout guide as the starting point to copy; nothing is written to disk.
  */
 export const DEFAULT_LAYOUT: Layout = {
@@ -28,8 +29,6 @@ export const DEFAULT_LAYOUT: Layout = {
     columns: [
       { id: 'sidebar', size: '320px', min: 220, panels: [{ id: 'sessions', type: 'sessions' }] },
       { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] },
-      // Two-thirds of what it shares with the terminal once docked, the width the drawer it docks from has.
-      { id: 'editor', size: 0.67, panels: [{ id: 'files', type: 'editor' }] },
     ],
   },
 };
@@ -285,6 +284,8 @@ class Resolver {
   private readonly seen = new Set<string>();
   /** Singleton type → the key of the slot that placed it. */
   readonly placed = new Map<string, string>();
+  /** What the file's entries naming a type the app no longer has say, for under the window, since such an entry places nothing to say it in. */
+  readonly gone: string[] = [];
 
   constructor(
     private readonly types: Record<string, PanelTypeDecl>,
@@ -347,10 +348,16 @@ class Resolver {
   }
 
   private group(common: NodeCommon, title: string, entries: unknown[], active: string | null, collapsible: boolean, folded: boolean): ResolvedGroup {
-    const slots = entries.map((raw, index) => validateEntry(raw, index, this.types, this.seen, `${common.id}/${index}`, this.pluginsOut));
+    // An entry keeps its place in the file for its name and fallback key, whatever was left out before it.
+    const slots = entries.flatMap((raw, index) => {
+      const gone = isObject(raw) ? goneTypeNote(raw) : null;
+      if (gone === null) return [validateEntry(raw, index, this.types, this.seen, `${common.id}/${index}`, this.pluginsOut)];
+      this.gone.push(gone);
+      return [];
+    });
     for (const slot of slots) {
       const type = slot.type ? this.types[slot.type] : null;
-      if (!(type?.singleton || type?.addedBeside) || slot.problems.length > 0) continue;
+      if (!type?.singleton || slot.problems.length > 0) continue;
       const first = this.placed.get(type.name);
       if (first !== undefined) {
         slot.problems.push(`type ${type.name} is already placed as "${first}".`);
@@ -358,7 +365,7 @@ class Resolver {
         continue;
       }
       this.placed.set(type.name, slot.key);
-      if (slot.hidden && type.singleton) {
+      if (slot.hidden) {
         slot.hidden = false;
         common.notes.push(`hidden is ignored on ${slot.key}: the ${type.name} panel cannot be hidden.`);
       }
@@ -453,35 +460,6 @@ function addedGroup(type: PanelTypeDecl, notes: string[]): ResolvedGroup {
   };
 }
 
-/**
- * Place a type the file left out as a column right after the one that holds the panel of type `beside`: in the nearest split of columns above that panel's group, after its child on the way there, else beside the whole root, wrapped in a split of columns as a singleton's is.
- * No node of the file is moved or wrapped, so what the app keeps for each, a size or a fold, still means what it meant.
- * With no note, since such a type takes no room until it has something to show; a file that places it hidden has placed it, so it is not added.
- */
-function addBeside(root: ResolvedNode, type: PanelTypeDecl, beside: string): ResolvedNode {
-  const group = addedGroup(type, []);
-  const holds = (node: ResolvedNode): boolean =>
-    node.kind === 'group' ? node.slots.some((slot) => slot.type === beside && slot.problems.length === 0) : node.children.some(holds);
-  // The splits of columns on the way down to the panel, each with the child that leads there; the last is the nearest.
-  const columns: { split: ResolvedSplit; at: number }[] = [];
-  let node = root;
-  while (node.kind === 'split') {
-    const at = node.children.findIndex(holds);
-    if (at < 0) break;
-    if (node.axis === 'columns') columns.push({ split: node, at });
-    node = node.children[at]!;
-  }
-  const nearest = columns.at(-1);
-  if (nearest) {
-    // The default layout's share only where it means what it says there, the terminal's column being the one other flexible child and unsized; anywhere else the file's own shares are left as they add up, the added group taking an even part.
-    const others = nearest.split.children.filter((child) => pxOf(child) === null);
-    const alone = others.length === 1 && others[0] === nearest.split.children[nearest.at] && others[0]!.size === null;
-    nearest.split.children.splice(nearest.at + 1, 0, alone ? group : { ...group, size: null });
-    return root;
-  }
-  return { kind: 'split', id: '@window', axis: 'columns', children: [root, { ...group, size: null }], size: null, min: DEFAULT_MIN, resizable: true, notes: [] };
-}
-
 /** Place a singleton the file did not: as a first or last column of the root, where the default layout keeps it, wrapping a root that is not already columns, with a note saying why it is there. */
 function addSingleton(root: ResolvedNode, type: PanelTypeDecl): ResolvedNode {
   const group = addedGroup(type, [`The layout does not place the ${type.name} panel, so it is added here.`]);
@@ -502,13 +480,9 @@ function addSingleton(root: ResolvedNode, type: PanelTypeDecl): ResolvedNode {
 function resolveRoot(json: unknown, types: Record<string, PanelTypeDecl>, report: LayoutReport, notes: string[], problems: string[] = []): LayoutView {
   const resolver = new Resolver(types, report.plugins.out);
   let root = resolver.node(json, '#root', 'root');
-  root.notes.push(...notes);
+  root.notes.push(...notes, ...resolver.gone);
   for (const type of Object.values(types)) {
     if (type.singleton && !resolver.placed.has(type.name)) root = addSingleton(root, type);
-  }
-  // After the singletons, so the panel a type is placed beside is there even when the file left it out.
-  for (const type of Object.values(types)) {
-    if (type.addedBeside && !resolver.placed.has(type.name)) root = addBeside(root, type, type.addedBeside);
   }
   if (problems.length > 0 && root.kind === 'split') root.children.push({ ...degraded('@layout', fileName(report.file), problems, {}), size: { share: 0.25 } });
   noteExhausted(root);

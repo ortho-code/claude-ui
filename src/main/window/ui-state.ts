@@ -14,7 +14,6 @@ function normalizeEditor(raw: unknown, bool: (value: unknown, fallback: boolean)
   const base = defaultUi().editor;
   const editor = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
-    docked: bool(editor.docked, base.docked),
     view: isDiffView(editor.view) ? editor.view : base.view,
     ignoreWs: bool(editor.ignoreWs, base.ignoreWs),
     changesOnly: bool(editor.changesOnly, base.changesOnly),

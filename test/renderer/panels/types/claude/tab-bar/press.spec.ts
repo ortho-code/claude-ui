@@ -83,7 +83,7 @@ test("a middle press past a tab's button still presses its button", async ({ app
 test("a press past an Editor tab's button selects nothing, and one on its name selects it", async ({ app, page }) => {
   const names = ['a', 'b'];
   const files = Object.fromEntries(names.map((name) => [`src/${name}.ts`, fileDiff(`src/${name}.ts`, [{ old: 1, new: 1, rows: [`+${name} line`] }], [`${name} line`])]));
-  await bootDiff(app, { since: summary({ files: names.map((name) => file(`src/${name}.ts`)) }) }, { files, editor: { docked: true } });
+  await bootDiff(app, { since: summary({ files: names.map((name) => file(`src/${name}.ts`)) }) }, { files });
   await rows(page).nth(0).dblclick();
   await rows(page).nth(1).dblclick();
   const b = editorTabs(page).filter({ hasText: 'b.ts' });
@@ -99,7 +99,7 @@ test("a press past an Editor tab's button selects nothing, and one on its name s
 
 test("a double click past an Editor tab's button keeps nothing, and one on its name keeps its preview", async ({ app, page }) => {
   const files = { 'src/a.ts': fileDiff('src/a.ts', [{ old: 1, new: 1, rows: ['+a line'] }], ['a line']) };
-  await bootDiff(app, { since: summary({ files: [file('src/a.ts')] }) }, { files, editor: { docked: true } });
+  await bootDiff(app, { since: summary({ files: [file('src/a.ts')] }) }, { files });
   await rows(page).nth(0).click();
   const a = editorTabs(page).filter({ hasText: 'a.ts' });
   await expect(a).toHaveClass(/\bpreview\b/);

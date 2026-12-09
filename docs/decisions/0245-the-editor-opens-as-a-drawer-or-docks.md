@@ -1,7 +1,8 @@
 # The Editor opens as a drawer, or docks
 
 - **Date:** 2026-11-18
-- **Area:** [The `editor` type](../architecture/panels.md#the-editor-type)
+- **Area:** [The Editor](../architecture/panels.md#the-editor)
+- **Partly replaced** by [0350](0350-the-editor-no-longer-docks.md) on 2026-12-09: the Editor opens as a drawer only, with no Dock.
 
 ## Decision
 

@@ -1,4 +1,4 @@
-/* THE DRAWER over the terminal area (claude/drawer.ts), which the history and the undocked Editor are drawn in.
+/* THE DRAWER over the terminal area (claude/drawer.ts), which the history and the Editor are drawn in.
    Hidden by visibility, never display, while it is closed: it stays laid out, so what it holds can be measured, which is how the history's bar places its marks. */
 .drawer {
   position: absolute;

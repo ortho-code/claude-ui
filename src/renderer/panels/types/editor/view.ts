@@ -7,7 +7,6 @@ import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
 import { closeIcon } from '../../../ui/svg';
 import { setTooltip } from '../../../ui/tooltip';
-import { drawDockButton } from '../../headers';
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
 import { moveToWindow, windowMoves } from './window-moves';
@@ -47,63 +46,46 @@ function moves(tab: EditorTab, group: EditorGroup, split: boolean): MenuItem[] {
 
 /**
  * THE EDITOR'S VIEW, one for the window: the files open for the tab on show, drawn as a set (set-view.ts), with the Editor's own buttons at the end of the last group's head.
- * Built apart from the layout, so it can be shown in the drawer over the terminal area or docked in the Editor panel (controller.ts places it); it reads the same wherever it is.
- * What is open lives in the store, one set per session, so a switch of session tabs, a move between drawer and dock, or a layout change draws it again from there.
+ * Built apart from the layout, and shown in the drawer over the terminal area (controller.ts places it).
+ * What is open lives in the store, one set per session, so a switch of session tabs draws it again from there.
  * How a diff is drawn (the view, whitespace, Changes only) is the window's `editorUi`, kept for the next launch.
  */
 export class EditorView {
   private readonly set = new EditorSetView(SET_ON_SHOW, () => this.controls());
   readonly el = this.set.el;
-  /** Docks the Editor beside the terminal, or puts it back in the drawer, its icon saying which, as the full-screen button's does; there only while the layout has an Editor panel to dock in. */
-  private readonly dockButton = element('button', 'icon-btn compact editor-dock');
-  /** Closes every file of the tab on show at once, docked or in the drawer, where Esc and a press on claude only close the drawer and keep them. */
+  /** Closes every file of the tab on show at once, where Esc and a press on claude only close the drawer and keep them. */
   private readonly closeButton = element('button', 'icon-btn compact editor-close');
-  /** The full-screen button placed before Close all files: the docked Editor panel's while it is docked, else the drawer's. */
-  private fullScreen: HTMLButtonElement | null = null;
 
-  /** `putInSight` brings the Editor into view where it stands, docked or in the drawer, for a file just opened in it. */
-  constructor(private readonly putInSight: () => void) {
-    this.dockButton.type = 'button';
-    this.dockButton.addEventListener('click', () => this.toggleDock());
+  /**
+   * `fullScreen` is the drawer's Full screen button, placed before Close all files.
+   * `putInSight` brings the Editor into view, for a file just opened in it.
+   */
+  constructor(
+    private readonly fullScreen: HTMLButtonElement,
+    private readonly putInSight: () => void,
+  ) {
     this.closeButton.type = 'button';
     this.closeButton.innerHTML = closeIcon(14);
     this.closeButton.setAttribute('aria-label', CLOSE_ALL);
     setTooltip(this.closeButton, CLOSE_ALL);
     this.closeButton.addEventListener('click', () => changeEditorTabs(() => NO_TABS));
-    // Esc closes the drawer it is in, as it closes the history; docked, there is nothing to close.
+    // Esc closes the drawer it is in, as it closes the history.
     this.el.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || picks().docked) return;
+      if (event.key !== 'Escape' || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
       event.preventDefault();
       store.set({ editorDrawer: false });
     });
     store.watch(['editorTabs', 'tabs', 'activeTab', 'editorAsked'], () => {
-      this.draw();
+      this.set.draw();
       this.reveal();
     });
-    store.watch(['editorUi', 'editorDock'], (view, before) => {
-      this.set.redrawDocs(view.editorUi.ignoreWs !== before.editorUi.ignoreWs);
-      this.drawHead();
-    });
-    this.draw();
-  }
-
-  /** Place a full-screen button before Close all files, the docked panel's or the drawer's, or take it out with null; the same button again leaves it where it is, so a press on it survives the draw its own press starts. */
-  setFullScreenButton(button: HTMLButtonElement | null): void {
-    if (button === this.fullScreen) return;
-    this.fullScreen?.remove();
-    this.fullScreen = button;
-    this.set.holdControls();
+    store.watch(['editorUi'], (view, before) => this.set.redrawDocs(view.editorUi.ignoreWs !== before.editorUi.ignoreWs));
+    this.set.draw();
   }
 
   /** The Editor's own buttons, in their order in the last group's head; Close all files stays the last. */
   private controls(): HTMLElement[] {
-    return [this.dockButton, ...(this.fullScreen ? [this.fullScreen] : []), this.closeButton];
-  }
-
-  /** Dock it, or put it back in the drawer, which it then opens in; docked, the drawer is closed, so it does not open on its own if the panel it docks in goes. */
-  private toggleDock(): void {
-    const docked = !picks().docked;
-    store.set({ editorUi: { ...picks(), docked }, editorDrawer: !docked });
+    return [this.fullScreen, this.closeButton];
   }
 
   /** Give the keys to the file on show, so `j` and `k` step through it at once. */
@@ -114,17 +96,6 @@ export class EditorView {
   /** The view may have come into sight: each file on show brings a spot asked for meanwhile into sight. */
   shown(): void {
     this.set.shown();
-  }
-
-  private drawHead(): void {
-    const { editorDock, editorUi } = store.get();
-    this.dockButton.hidden = !editorDock;
-    drawDockButton(this.dockButton, editorUi.docked);
-  }
-
-  private draw(): void {
-    this.drawHead();
-    this.set.draw();
   }
 
   /** Put a file just opened in sight, hand a spot asked to be brought into sight to the tab on show when it is the tab it was asked for, and clear the ask, so it is taken once. */

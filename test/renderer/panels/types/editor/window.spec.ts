@@ -25,7 +25,7 @@ const detached = (name: string): DetachedFile => ({ ref: refOf(name), picks: { .
 const fileWindow = (page: Page): Locator => page.locator('.editor-detached');
 
 test('Move to new window hands the file to main with how the Editor draws a diff, and takes its tab out of the Editor', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true, changesOnly: true } });
+  await bootDiff(app, { since: listed }, { files, editor: { changesOnly: true } });
   await rows(page).nth(0).dblclick();
   await rows(page).nth(1).dblclick();
   await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts']);
@@ -88,7 +88,7 @@ test("under WSL, Copy Windows path of a path main cannot turn says so and copies
 });
 
 test("under WSL, an Editor tab's menu offers Copy Windows path after Copy path", async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true }, wsl: true });
+  await bootDiff(app, { since: listed }, { files, wsl: true });
   await rows(page).nth(0).dblclick();
   await editorTabs(page).filter({ hasText: 'a.ts' }).click({ button: 'right' });
   await expect(menuRows(page).filter({ hasText: /^Copy/ })).toHaveText(['Copy path', 'Copy Windows path']);
@@ -227,14 +227,11 @@ test('a file outside git sent to an Editor window carries the name of its sessio
   ]);
 });
 
-test('a file an Editor window holds opens in that window, also with the Editor docked', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true } });
+test('a file an Editor window holds opens in that window', async ({ app, page }) => {
+  await bootDiff(app, { since: listed }, { files });
   await app.emit('onEditorWindows', [{ id: 3, name: 'a.ts', keys: [keyOf(refOf('a'))] }]);
   await rows(page).nth(0).click();
   await expect.poll(() => app.calls('toEditorWindow')).toEqual([[expect.objectContaining({ keep: false, into: 3 })]]);
-  await rows(page).nth(1).click();
-  await expect(editorTabs(page)).toHaveText(['b.ts']);
-  expect(await app.calls('toEditorWindow')).toHaveLength(1);
 });
 
 test('with the drawer open, a press opens the file in the drawer, an Editor window open or not', async ({ app, page }) => {
@@ -257,7 +254,7 @@ test('a file put back opens in the drawer, never in another Editor window, while
 });
 
 test('an Editor tab dragged out of the window and let go of over an Editor window moves there', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true } });
+  await bootDiff(app, { since: listed }, { files });
   await underPointer(page, 4);
   await rows(page).nth(0).dblclick();
   await rows(page).nth(1).dblclick();
@@ -267,7 +264,7 @@ test('an Editor tab dragged out of the window and let go of over an Editor windo
 });
 
 test('an Editor tab let go of outside the window over no Editor window stays where it was', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true } });
+  await bootDiff(app, { since: listed }, { files });
   await underPointer(page, 'main');
   await rows(page).nth(0).dblclick();
   await rows(page).nth(1).dblclick();
@@ -301,7 +298,7 @@ test('a tab of an Editor window let go of over the main window goes back to it, 
 });
 
 test("an Editor tab's menu offers each Editor window, and a move there takes the tab out of the Editor", async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, editor: { docked: true } });
+  await bootDiff(app, { since: listed }, { files });
   await rows(page).nth(0).dblclick();
   await rows(page).nth(1).dblclick();
   await app.emit('onEditorWindows', [{ id: 5, name: 'c.ts', keys: [] }]);

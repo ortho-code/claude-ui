@@ -139,15 +139,13 @@ export interface AppState {
    * In memory only, so a restart opens none; a session's set goes with it when `/clear` starts a new one in its tab.
    */
   editorTabs: ReadonlyMap<string, EditorTabs>;
-  /** Whether the layout holds an Editor panel to dock the Editor in, which a layout with it switched off does not: set by the panel as it mounts and unmounts. */
-  editorDock: boolean;
-  /** Whether the drawer over the terminal area shows the Editor, while it is not docked; in memory only. */
+  /** Whether the drawer over the terminal area shows the Editor; in memory only. */
   editorDrawer: boolean;
   /** A file just opened in the Editor, in the tab `key`, to put in sight, with the spot to bring into sight once it is drawn where a link with a line number or a heading asks one; taken by the Editor's view, which then clears it. */
   editorAsked: { key: string; spot: Spot | null } | null;
   /** The Editor windows of their own, with the files each holds, as main last told of them; empty until it has. */
   editorWindows: readonly EditorWindowSummary[];
-  /** The Editor's part of the view kept for the next launch: docked or not, and how it draws a file's diff. */
+  /** The Editor's part of the view kept for the next launch: how it draws a file's diff. */
   editorUi: EditorUi;
   /** The history's part of the view kept for the next launch: docked beside a running claude or not, and the docked column's width. */
   historyUi: HistoryUi;
@@ -384,7 +382,6 @@ export const store = createStore<AppState>(
     pluginLinks: NO_PLUGIN_LINKS,
     settings: null,
     editorTabs: new Map(),
-    editorDock: false,
     editorDrawer: false,
     editorAsked: null,
     editorWindows: [],

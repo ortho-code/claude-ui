@@ -135,7 +135,7 @@ void watchSettings();
 void startChrome();
 
 installTooltips();
-// The Editor's one view, before the layout places an Editor panel to dock it in; while not docked it opens in the terminal area's drawer.
+// The Editor's one view, which opens in the terminal area's drawer.
 startEditor(claudeAnswers);
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.
 initTree({

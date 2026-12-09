@@ -1,7 +1,0 @@
-/* THE EDITOR PANEL (types/editor/panel.ts): where the Editor's view docks, which fills it. */
-.editor-panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-}

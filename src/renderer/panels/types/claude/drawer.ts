@@ -11,7 +11,7 @@ const BACK_TO_THE_DRAWER = 'Back to the drawer';
 export type DrawerState = 'closed' | 'over' | 'whole';
 
 /**
- * The one drawer over the terminal area, which the terminal area owns and what it holds is drawn in: the history, and the Editor while it is not docked.
+ * The one drawer over the terminal area, which the terminal area owns and what it holds is drawn in: the history, and the Editor.
  * Over a live claude it slides in from the right over about two-thirds of the pane, never narrower than 560px, and claude stays in view on the left, dimmed under the scrim, at its real size, so it never redraws; a press on the scrim is the way back, and goes on to what lies under it, as it would have with no drawer over it.
  * It holds one thing on show at a time; whatever takes it closes what was on show, through that one's own way of closing.
  * While it is open with more than one thing listed, a rail on its left edge (panels/rail.ts) switches between them: a press on the one on show closes the drawer, a press on another shows that one.

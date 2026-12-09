@@ -1,7 +1,7 @@
 # The Editor shows a link's page under a policy its kind declares
 
 - **Date:** 2026-12-09
-- **Area:** [The `editor` type](../architecture/panels.md#the-editor-type)
+- **Area:** [The Editor](../architecture/panels.md#the-editor)
 
 ## Decision
 

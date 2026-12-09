@@ -45,11 +45,6 @@ export class EditorSetView {
     private readonly controls: () => HTMLElement[],
   ) {}
 
-  /** Hold the buttons `controls` gives at the end of the last group's head again, as after one of them changed. */
-  holdControls(): void {
-    this.groups.at(-1)?.holdControls(this.controls());
-  }
-
   /** Draw every file again, as after a pick changed how they draw; read again with `ignoreWsChanged`, since hiding whitespace asks git for another diff. */
   redrawDocs(ignoreWsChanged: boolean): void {
     redrawAll(this.docs.values(), ignoreWsChanged);
@@ -131,7 +126,7 @@ export class EditorSetView {
     }
     const els = this.groups.map((group) => group.el);
     placeChildren(this.el, count > 1 ? [els[0]!, this.divider, ...els.slice(1)] : els);
-    this.holdControls();
+    this.groups.at(-1)?.holdControls(this.controls());
   }
 
   /** The doc of the tab `key`, made for `ref`'s kind: the one it has, showing `ref`, unless the same file is opened again as the other kind, as after git started or stopped ignoring it, or after its checkout could not be read. */

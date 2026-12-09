@@ -26,8 +26,8 @@ const rail = (page: Page): Locator => page.locator('.drawer > .panel-rail');
 const railIcon = (page: Page, name: RegExp): Locator => rail(page).getByRole('button', { name });
 
 /** The history open over the live terminal, then a file opened, which takes the drawer from it. */
-async function bothOpen(app: Parameters<typeof bootDiff>[0], page: Page, editorUi?: { docked: boolean }): Promise<void> {
-  await bootDiff(app, { since: listed }, { files, history: asked, ...(editorUi ? { editor: editorUi } : {}) });
+async function bothOpen(app: Parameters<typeof bootDiff>[0], page: Page): Promise<void> {
+  await bootDiff(app, { since: listed }, { files, history: asked });
   await goLive(page, app, tab(page, here.title));
   await page.locator('.history-bar').click();
   await expect(page.locator('.history')).toBeVisible();
@@ -90,13 +90,6 @@ test('the history comes back from the rail where it was left when a file took th
   expect(await historyAtTop(page)).toBe(left);
 });
 
-test('the docked Editor leaves the rail, and the history opens alone in the drawer', async ({ app, page }) => {
-  await bothOpen(app, page, { docked: true });
-  await expect(page.locator('.editor-panel .editor-view')).toBeVisible();
-  await expect(page.locator('.history')).toBeVisible();
-  await expect(rail(page)).toBeHidden();
-});
-
 test("standing for a cold tab, the history closed from its own rail icon opens again at the end, not where it was", async ({ app, page }) => {
   await bootDiff(app, { since: listed }, { files, history: asked });
   await page.locator('#term-placeholder').getByRole('button', { name: 'Show history' }).click();
@@ -115,7 +108,7 @@ test("standing for a cold tab, the history closed from its own rail icon opens a
   expect(await historyAtTop(page)).toBe(end);
 });
 
-test('a file opened with the history docked slides in over the history, from the side the Editor docks on, and the docked history is not on the rail', async ({ app, page }) => {
+test('a file opened with the history docked slides in over the docked history, from its side, and the docked history is not on the rail', async ({ app, page }) => {
   await bootDiff(app, { since: listed }, { files, history: asked, historyUi: { docked: true } });
   await goLive(page, app, tab(page, here.title));
   await page.locator('.history-bar').click();

@@ -61,3 +61,13 @@ test('a long line of notes scrolls within part of the group, leaving the list in
   expect(row.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
   expect(row.y + row.height).toBeLessThanOrEqual(box.y + 1);
 });
+
+test('an entry of the type editor, which the app no longer has, places nothing and says why under the window', async ({ app, page }) => {
+  const [sidebar, main, right] = LAYOUT.root.columns;
+  await app.boot(withLayout({ ...LAYOUT, root: { ...LAYOUT.root, columns: [sidebar, main, { id: 'docs', size: '400px', panels: [{ id: 'files', type: 'editor' }] }, right] } }));
+  await expect(page.locator('#terminal-pane')).toBeVisible();
+  await expect(page.locator('.panel-note').getByText('files names type "editor", which places nothing now: the Editor no longer docks')).toBeVisible();
+  await expect(page.locator('.panel-problems')).toHaveCount(0);
+  // The three the file draws once its docs column takes no room: sidebar and main, main and right, and the terminal over the drawer.
+  await expect(page.locator('.divider')).toHaveCount(3);
+});

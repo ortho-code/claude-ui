@@ -49,14 +49,14 @@ describe('tabBarExpanded', () => {
 
 describe('the Editor', () => {
   it('starts as a drawer, drawing a diff Fit, whole and with whitespace', async () => {
-    expect((await getUiState()).editor).toEqual({ docked: false, view: 'fit', ignoreWs: false, changesOnly: false });
+    expect((await getUiState()).editor).toEqual({ view: 'fit', ignoreWs: false, changesOnly: false });
   });
 
-  it('gives each field that is missing or of the wrong kind its default, keeping the rest', async () => {
-    await writeMetaFile({ ui: { editor: { docked: true, view: 'sideways', ignoreWs: 'yes' } }, version: 3 });
-    expect((await getUiState()).editor).toEqual({ docked: true, view: 'fit', ignoreWs: false, changesOnly: false });
+  it('gives each field that is missing or of the wrong kind its default, keeping the rest, and drops docked, which an older build kept', async () => {
+    await writeMetaFile({ ui: { editor: { docked: true, view: 'sideways', ignoreWs: 'yes', changesOnly: true } }, version: 3 });
+    expect((await getUiState()).editor).toEqual({ view: 'fit', ignoreWs: false, changesOnly: true });
     await writeMetaFile({ ui: { editor: 'docked' }, version: 3 });
-    expect((await getUiState()).editor).toEqual({ docked: false, view: 'fit', ignoreWs: false, changesOnly: false });
+    expect((await getUiState()).editor).toEqual({ view: 'fit', ignoreWs: false, changesOnly: false });
   });
 });
 
@@ -80,7 +80,7 @@ describe('ui state', () => {
     query: 'psalm is:pinned active:>=2026-11-01',
     queryHelpOpen: true,
     tabBarExpanded: false,
-    editor: { docked: true, view: 'split' as const, ignoreWs: true, changesOnly: true },
+    editor: { view: 'split' as const, ignoreWs: true, changesOnly: true },
     history: { docked: true, width: 520 },
     collapsedProjects: ['/home/me/work'],
     collapsedGroups: ['g1'],
@@ -102,7 +102,7 @@ describe('ui state', () => {
       query: '',
       queryHelpOpen: false,
       tabBarExpanded: true,
-      editor: { docked: false, view: 'fit', ignoreWs: false, changesOnly: false },
+      editor: { view: 'fit', ignoreWs: false, changesOnly: false },
       history: { docked: false, width: null },
       collapsedProjects: [],
       collapsedGroups: [],

@@ -1,7 +1,7 @@
 # An Editor window holds tabs
 
 - **Date:** 2026-12-06
-- **Area:** [The `editor` type](../architecture/panels.md#the-editor-type)
+- **Area:** [The Editor](../architecture/panels.md#the-editor)
 
 ## Decision
 
