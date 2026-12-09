@@ -157,7 +157,7 @@ export const SECTIONS: Section[] = [
       </div>
       <div class="dialog-group" data-setting="views">
         <span class="dialog-label">${SETTING_LABELS.views}</span>
-        <p class="dialog-detail">The views the app and its plugins ship are changed with <code>views</code> in settings.json, set there by hand: by a view's id, a plugin's by its full id, the fields it changes, and a section's by its id, such as <code>"views": { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:&lt;today-14d" } } } }</code> for a review of two weeks. A view of your own is a file in the config folder's <code>views/</code>, written as the app's are, such as <code>{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity" }</code>, which the view menu offers after the app's views and a <code>session-view</code> panel shows by its id.</p>
+        <p class="dialog-detail">The views the app and its plugins ship are changed with <code>views</code> in settings.json, set there by hand: by a view's id, a plugin's by its full id, the fields it changes, and a section's by its id, such as <code>"views": { "claude-ui/views/review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:&lt;today-14d" } } } }</code> for a review of two weeks. A view of your own is a file in a plugin of your own, listed in its <code>plugin.json</code> under <code>views</code>, written as the shipped ones are, such as <code>{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity" }</code>, which the view menu offers after the shipped views and a <code>session-view</code> panel shows by its id after its plugin's name, such as <code>acme/mine/pinned</code>.</p>
         ${OPEN_CONFIG}
         <div id="settings-views-problems"></div>
         <div id="settings-views-default" class="settings-default" hidden></div>
@@ -212,7 +212,7 @@ export const SECTIONS: Section[] = [
     body: `
       <div class="dialog-group" data-setting="plugins">
         <span class="dialog-label">${SETTING_LABELS.plugins}</span>
-        <p class="dialog-detail">A plugin adds kinds of link to the sessions: the ones the app ships, and yours, a folder each in <code>plugins/&lt;vendor&gt;/</code> in the config folder. One is switched off by its name, its vendor's and its own, in <code>plugins</code> in settings.json, set there by hand, such as <code>"claude-ui/artifacts": { "enabled": false }</code>; its marks go, and come back with its links when it is switched on again. A plugin's own options are given there too, under <code>"options"</code> beside <code>"enabled"</code>; those that are on or off are the switches below.</p>
+        <p class="dialog-detail">A plugin adds to the app: kinds of link to the sessions, reasons a session needs you, views of the session list and panel types; the ones the app ships, and yours, a folder each in <code>plugins/&lt;vendor&gt;/</code> in the config folder. One is switched off by its name, its vendor's and its own, in <code>plugins</code> in settings.json, set there by hand, such as <code>"claude-ui/artifacts": { "enabled": false }</code>; what it adds goes, and comes back when it is switched on again. A plugin's own options are given there too, under <code>"options"</code> beside <code>"enabled"</code>; those that are on or off are the switches below.</p>
         <div id="settings-plugins-list"></div>
         ${OPEN_CONFIG}
         <div id="settings-plugins-problems"></div>
