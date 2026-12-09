@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { pluginsProblem, switchedOff } from '../../../../src/shared/plugins/settings';
+import { outOfForce, pluginsProblem, switchedOff } from '../../../../src/shared/plugins/settings';
+
+describe('outOfForce', () => {
+  const out = [
+    { name: 'acme/todo', why: 'it is switched off in the settings' },
+    { name: 'acme/tickets', why: 'it requires acme/base, which is not in force' },
+  ];
+
+  it('finds the plugin a full name belongs to, and none for a name of a plugin in force or one sharing only the start of its name', () => {
+    expect(outOfForce('acme/tickets/board', out)).toBe(out[1]);
+    expect(outOfForce('acme/board/todo', out)).toBeNull();
+    expect(outOfForce('acme/todos/list', out)).toBeNull();
+  });
+});
 
 describe('pluginsProblem', () => {
   it('takes plugin names each switched on or off, or naming nothing', () => {

@@ -27,6 +27,9 @@ export interface PluginsForSettings {
   leftOut: readonly PluginLeftOut[];
 }
 
+/** The plugin among `out` that owns `name`, a full name such as a panel type's, `<vendor>/<plugin>/<own name>`; null when none of them does. */
+export const outOfForce = (name: string, out: readonly PluginLeftOut[]): PluginLeftOut | null => out.find((left) => name.startsWith(`${left.name}/`)) ?? null;
+
 /** How a plugin left out reads, in Settings and in the log alike. */
 export const leftOutLine = ({ name, why }: PluginLeftOut): string => `${name} is not in force: ${why}`;
 

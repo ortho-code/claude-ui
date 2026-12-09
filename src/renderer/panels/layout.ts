@@ -1,5 +1,5 @@
 import { ID_PATTERN, LAYOUT_VERSION, parseSize, type Layout, type LayoutNode, type LayoutReport, type NodeSize, type PanelEntry } from '../../shared/panels';
-import type { PluginLeftOut } from '../../shared/plugins/settings';
+import { outOfForce, type PluginLeftOut } from '../../shared/plugins/settings';
 import { ICON_NAMES, isIconName, type IconName } from '../../shared/helpers/icons';
 import type { PanelTypeDecl } from './contract';
 
@@ -169,7 +169,7 @@ export function validateEntry(raw: unknown, index: number, types: Record<string,
   else if (!Object.hasOwn(types, raw.type)) {
     const named = raw.type;
     // A plugin's type is named after its plugin, so one of a plugin not in force says why rather than reading as a type nobody has.
-    const plugin = pluginsOut.find((left) => named.startsWith(`${left.name}/`));
+    const plugin = outOfForce(named, pluginsOut);
     problems.push(plugin ? `type "${named}" is a type of ${plugin.name}, which is not in force: ${plugin.why}.` : `type "${named}" is not a type this build knows (it knows: ${Object.keys(types).join(', ')}).`);
   } else type = types[raw.type]!;
 
