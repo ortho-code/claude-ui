@@ -16,15 +16,15 @@ import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
 
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
-/** A plugin in force named `name` listing `panels`, each listed folder holding a manifest whose title is the path listed; `missing` lists one with no folder, and `views` the view files it lists. */
-function inForce(name: string, panels: string[], missing: string[] = [], views: string[] = []): LoadedPlugin {
+/** A plugin in force named `name` listing `panels`, each listed folder holding a manifest whose title is the path listed; `missing` lists one with no folder, and `views` and `needsYou` the files it lists. */
+function inForce(name: string, panels: string[], missing: string[] = [], views: string[] = [], needsYou: string[] = []): LoadedPlugin {
   const dir = path.join(base, name);
   for (const entry of panels) {
     mkdirSync(path.join(dir, entry), { recursive: true });
     writeFileSync(path.join(dir, entry, 'panel.json'), JSON.stringify({ title: entry }));
   }
   mkdirSync(dir, { recursive: true });
-  return { name, dir, manifest: { panels: [...panels, ...missing], views } } as unknown as LoadedPlugin;
+  return { name, dir, manifest: { panels: [...panels, ...missing], views, needsYou } } as unknown as LoadedPlugin;
 }
 
 describe('pluginTypes', () => {
@@ -57,8 +57,8 @@ describe('pluginPanelRun', () => {
 });
 
 describe('pluginListedFolders', () => {
-  it('gives the folders of the panel types and view files the plugins list to watch, each once, leaving out a plugin’s own folder, which is watched already', () => {
-    const board = inForce('acme/watch', ['ui/archive', '.'], [], ['views/due.jsonc', 'views/later.jsonc', 'ui/archive/archived.jsonc', 'top.jsonc']);
-    expect(pluginListedFolders([board])).toEqual([path.join(base, 'acme/watch/ui/archive'), path.join(base, 'acme/watch/views')]);
+  it('gives the folders of the panel types, needs-you type files and view files the plugins list to watch, each once, leaving out a plugin’s own folder, which is watched already', () => {
+    const board = inForce('acme/watch', ['ui/archive', '.'], [], ['views/due.jsonc', 'views/later.jsonc', 'ui/archive/archived.jsonc', 'top.jsonc'], ['needs-you/due.jsonc', 'top.due.jsonc']);
+    expect(pluginListedFolders([board])).toEqual([path.join(base, 'acme/watch/ui/archive'), path.join(base, 'acme/watch/needs-you'), path.join(base, 'acme/watch/views')]);
   });
 });

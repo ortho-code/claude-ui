@@ -271,7 +271,7 @@ A link whose `file`, or whose `editor.source`, is gone when the session list is 
 
 ## What the app does with it
 
-The app reads `plugins/` as it starts, and again whenever something in it, in a plugin's own folder, in a folder of a panel type or a view file a plugin in force lists, or `settings.json`, changes; a change deeper in a plugin's folder, such as to a needs-you type in a folder of its own, is read the next time they are.
+The app reads `plugins/` as it starts, and again whenever something in it, in a plugin's own folder, in a folder of a panel type, a needs-you type or a view file a plugin in force lists, or `settings.json`, changes; a change elsewhere deeper in a plugin's folder is read the next time they are.
 A plugin's script runs once the session list has been read for the first time; again when the records it asks for change, on its `interval`, when its last run said (`next`), and when an app window gains focus once its `focus` has passed since its last good run; and from the start whenever the plugin itself changed, its `plugin.json` or its script.
 At most two plugin scripts run at once, and one still going after 60 seconds is stopped.
 

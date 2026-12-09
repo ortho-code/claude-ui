@@ -48,8 +48,11 @@ export function pluginPanelRun(inForce: readonly LoadedPlugin[], plugin: string,
   return inside ? { data: path.join(pluginDataDir, plugin) } : `${script} is not inside a panel type ${plugin} lists`;
 }
 
-/** The folders of the panel types and of the view files the plugins in force list, each once, for the watch; a plugin's own folder is watched already. */
+/** The folders of the panel types, and of the needs-you type files and view files, the plugins in force list, each once, for the watch; a plugin's own folder is watched already. */
 export function pluginListedFolders(inForce: readonly LoadedPlugin[]): string[] {
-  const folders = inForce.flatMap((plugin) => [...plugin.manifest.panels.map((entry) => path.join(plugin.dir, entry)), ...plugin.manifest.views.map((file) => path.dirname(path.join(plugin.dir, file)))].filter((dir) => dir !== path.join(plugin.dir)));
+  const folderOf = (plugin: LoadedPlugin, file: string): string => path.dirname(path.join(plugin.dir, file));
+  const folders = inForce.flatMap((plugin) =>
+    [...plugin.manifest.panels.map((entry) => path.join(plugin.dir, entry)), ...[...plugin.manifest.needsYou, ...plugin.manifest.views].map((file) => folderOf(plugin, file))].filter((dir) => dir !== path.join(plugin.dir)),
+  );
   return [...new Set(folders)];
 }
