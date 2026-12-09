@@ -4,6 +4,7 @@ import './command.css';
 import type { MountedPanel, PanelFolder, PanelHost, PanelType } from '../contract';
 import { optionValues } from '../../../shared/options';
 import type { FolderType } from './folder';
+import { scriptGoingNote } from '../deprecated';
 import { stripAnsi, splitPendingEscape } from '../../ui/ansi';
 import { CWD_OPTION, INTERVAL_OPTION, WATCH_OPTION, intervalOf, optionsOf } from '../options';
 import { NO_CONTEXT, endLabel, prepare, runFailed } from '../run';
@@ -54,7 +55,7 @@ interface CommandRun {
 /** The built-in entry's run: its command line or script, its options checked by the type. */
 const ENTRY_RUN: CommandRun = {
   interval: (options) => intervalOf(options),
-  notes: () => [],
+  notes: (options) => (typeof options.script === 'string' ? [scriptGoingNote(options.script)] : []),
   async check(options, host) {
     const { problems, run, retry, watched, folder } = await prepare(options, commandType, host.where());
     return { problems, ready: run ? { context: run, source: commandSource(options) } : null, retry, watched, folder };

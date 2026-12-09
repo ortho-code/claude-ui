@@ -76,7 +76,8 @@ A panel that cannot run wears `alert` whatever it names, so a broken one stands 
   Each belongs in the file exactly once: one left out is added back, and a second copy says where the first one is, so no file can leave you without the terminal.
 - `editor` is where the Editor docks beside the terminal, taking no room while it is not docked or nothing is open in it; see [The Editor](#the-editor) below.
   It belongs in the file at most once: one left out is added as a column right after the one holding the terminal area, and `"hidden": true` on its entry means it never docks, opening only as a drawer.
-- `command` runs something and shows what it printed, given one of two ways in its `options`: `command`, a command line run by your login shell as you typed it, or `script`, the path to an executable.
+- `command` runs a command line and shows what it printed: `command` in its `options`, run by your login shell as you typed it.
+  A script of your own that a panel runs goes in a plugin of your own as a panel type of kind `command`, which shows what it prints the same way ([Panel types of your own](../panel-types.md#a-command-type)).
   `cwd` picks the folder it runs in, `interval` how often it runs again on its own, and `watch` whether it runs again when that folder's git working tree changes.
 - `terminal` holds plain shells, the same login shell your sessions run in, as tabs in its header.
   `cwd` picks the folder they start in, and `scope` whether its tabs are the selected project's (`project`) or the same in every project (`global`).
@@ -99,15 +100,15 @@ This one puts a shell in a drawer under the terminal area and two commands behin
     ] },
     { "id": "right", "size": "360px", "collapsible": true, "panels": [
       { "id": "status", "type": "command", "icon": "git", "options": { "command": "git status --short" } },
-      { "id": "checks", "type": "command", "title": "Checks", "icon": "check", "options": { "script": "scripts/checks.sh" } }
+      { "id": "checks", "type": "command", "title": "Checks", "icon": "check", "options": { "command": "~/bin/checks.sh" } }
     ] }
   ] }
 }
 ```
 
-A relative `script` resolves against the config folder, so `scripts/` is the place to keep one, and it has to be executable; `~/` works too.
-It never resolves against the project, so switching to a repo cannot run that repo's file in place of yours.
-To run a project's own script, say so with a command line such as `"command": "./bin/status"`, which runs in the project's folder.
+A command line runs in the panel's folder, so `"command": "./bin/status"` runs the project's own script, and `"command": "~/bin/checks.sh"` one of yours wherever the panel runs.
+
+`script`, the path to an executable, relative to the config folder or under `~/`, still works but is going, and a note under the panel says what to give instead: a script of the config folder, such as one in `scripts/`, moves into a plugin of your own as a panel type of kind `command`, and one elsewhere becomes a command line.
 
 The command runs where the active tab's session works, or in the selected project's root when no tab is open, and runs again when you switch project or tab or press Refresh.
 Where a session works is the checkout, the main one or a worktree, holding the file claude last changed with its file tools, such as an edit, which it may have reached by path or with a `cd` as well as by claude's own worktree tools; a file git ignores, such as notes kept beside the code, does not count, and claude entering or leaving a worktree after that change puts it back in the folder the session runs in, as does having changed nothing yet.
@@ -120,7 +121,7 @@ While its output is on show, a run on the interval leaves it, the header's word 
 Refresh and a switch still clear it, and show the run as it prints.
 
 ```json
-{ "id": "overview", "type": "command", "icon": "git", "options": { "script": "scripts/overview.sh", "cwd": "~", "interval": "1h" } }
+{ "id": "overview", "type": "command", "icon": "git", "options": { "command": "~/bin/overview.sh", "cwd": "~", "interval": "1h" } }
 ```
 
 A run can also say when it runs next, which suits a script that knows when its answer will change better than a fixed interval does.
@@ -301,7 +302,7 @@ An open file is read again within a minute of a file in its checkout changing.
 ## Panel types of your own
 
 A folder under `panel-types/` in the config folder is a panel type, named after the folder, so a type is shared by copying its folder.
-It holds a `panel.json` saying what the type is, and a script that prints a list, which the app draws: rows with links, sections that fold, a count on the panel's icon kept current on an interval, and buttons that start a Claude session with a prompt you see, and can change, before it starts.
+It holds a `panel.json` saying what the type is, and a script that prints either a list or, for a type of kind `command`, text, which shows as a `command` panel's output does; a list draws rows with links, sections that fold, a count on the panel's icon kept current on an interval, and buttons that start a Claude session with a prompt you see, and can change, before it starts.
 A row that started a session then shows that session's status and leads back to it.
 A row that names a session shows its note mark too while it has a note, as the session list does, so a note on why it waits is a hover away.
 
@@ -312,4 +313,4 @@ Its script is JavaScript and runs on the app's own Node; while the plugin is swi
 
 `panel-types/` is going: it still works, with a note under the window naming the types read from it, until a later release stops reading it; [Moving a type into a plugin](../panel-types.md#moving-a-type-into-a-plugin) says how.
 
-A type you were sent runs as you, the way a script in `scripts/` does, so read it before you drop it in; everything a panel does beyond running its script, such as opening a link or starting a session, is something you press.
+A type you were sent runs as you, as a script you run yourself does, so read it before you drop it in; everything a panel does beyond running its script, such as opening a link or starting a session, is something you press.

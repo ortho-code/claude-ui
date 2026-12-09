@@ -84,6 +84,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   [Moving a type into a plugin](docs/panel-types.md#moving-a-type-into-a-plugin) says how to move one.
 - `views/` is deprecated: its views still work, under a note on the session list naming them, until a later release stops reading it.
   A view of your own goes in a plugin of your own, and the view menu's Open views folder is now Open plugins folder.
+- A `command` panel's `script`, and with it `scripts/`, is deprecated: it still runs, under a note saying what to give instead, until a later release removes it.
+  A script of the config folder goes in a plugin as a panel type of kind `command`, and one elsewhere becomes a `command` line such as `"command": "~/bin/status.sh"`.
 
 ### Fixed
 

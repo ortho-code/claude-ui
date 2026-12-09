@@ -178,6 +178,7 @@ It runs something and shows what it printed, and it takes its command in one of 
 `command` is a command line, run by a fresh copy of the user's shell as they typed it, so pipes and quoting are the shell's business.
 `script` is a path to an executable, relative to the config folder, absolute, or under `~/`, passed to the shell as ONE argument with no parsing of the path, so a space in it is nothing.
 The type kept the name `command` for both: a one-liner is not a script and a script is not a command line, and Claude Code's statusline and hooks say `"type": "command"` for either.
+`script` is deprecated: it still runs, and the panel notes what to give instead (`scriptGoingNote`, beside the folders' notes in `panels/deprecated.ts`), a script of the config folder moving into a plugin as a type of kind `command` and one under `~/` or absolute becoming a command line, which the login shell runs the same way; a later release removes it, and the app stops making `scripts/` then ([decided 2026-12-09](../decisions/0341-the-command-types-script-is-deprecated.md)).
 
 A script resolves against the config folder ONLY, never the selected project, deliberately: a project-first lookup would change which code runs, not where — a repo with a file at the same path would silently replace yours, and since a panel runs on show and on a project switch, selecting a freshly cloned repo would run its executable unasked.
 A project's own script is reachable, explicitly, as `"command": "./bin/status"`, which the shell resolves in the context directory.

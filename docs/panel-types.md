@@ -3,7 +3,7 @@
 A folder under `panel-types/` in the config folder is a panel type, named after the folder, which the layout file then uses like any built-in type.
 A plugin carries panel types the same way, each a folder its `plugin.json` lists in `panels`, named after the plugin and the folder, such as `acme/todo/todo` ([Plugins of your own](plugins.md)); where such a type differs, this document says so.
 `panel-types/` is going: it still works, with a note under the window naming the types read from it, and a later release stops reading it ([Moving a type into a plugin](#moving-a-type-into-a-plugin)).
-A type is shared by copying its folder, and a type you were sent runs as you, the way a script in `scripts/` does, so read it before you drop it in.
+A type is shared by copying its folder, and a type you were sent runs as you, as a script you run yourself does, so read it before you drop it in.
 Everything a panel does beyond running its script — opening a link, starting a Claude session — is something you press.
 
 This document is the contract a type is written against: what goes in its folder, what its script is given and prints, and what the app does with it.
