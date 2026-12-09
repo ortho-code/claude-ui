@@ -31,7 +31,7 @@ export function artifactLinks(records: readonly HandedRecord[]): PrintedLink[] {
   return [...byUrl.values()].reverse().map((artifact) => ({
     key: artifact.url,
     label: artifact.seq === null ? artifact.title : `${artifact.title} · v${artifact.seq}`,
-    opens: artifact.source === null ? { url: artifact.url } : { url: artifact.url, editor: { source: artifact.source, at: artifact.at, title: artifact.title, seq: artifact.seq } },
+    opens: artifact.source === null ? { url: artifact.url } : { url: artifact.url, page: { source: artifact.source, at: artifact.at, title: artifact.title, seq: artifact.seq } },
   }));
 }
 

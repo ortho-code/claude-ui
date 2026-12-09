@@ -17,11 +17,11 @@ export interface PluginLinkIndex {
 
 export const NO_PLUGIN_LINKS: PluginLinkIndex = { byKind: new Map(), known: new Map(), problems: new Map(), lines: new Map() };
 
-/** Where a stored link goes, as the window opens it: a page opening in the Editor names the session it belongs to. */
+/** Where a stored link goes, as the window opens it: a page names the session it belongs to. */
 function opensOf(opens: StoredLink['opens'], session: string): LinkOpens {
   if ('file' in opens) return { file: opens.file, line: opens.line ?? null };
-  if (opens.editor === undefined) return { url: opens.url };
-  return { url: opens.url, editor: { kind: 'page', session, url: opens.url, title: opens.editor.title, seq: opens.editor.seq, source: opens.editor.source } };
+  if (opens.page === undefined) return { url: opens.url };
+  return { url: opens.url, page: { kind: 'page', session, url: opens.url, title: opens.page.title, seq: opens.page.seq, source: opens.page.source } };
 }
 
 /**

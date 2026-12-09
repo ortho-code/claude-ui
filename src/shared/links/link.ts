@@ -27,10 +27,10 @@ export interface Link {
 }
 
 /** A page, in the browser or, with `editor`, in the Editor with the page as the way out; or a file in the Editor, at `line` where given. */
-export type LinkOpens = { url: string; editor?: PageRef } | { file: string; line: number | null };
+export type LinkOpens = { url: string; page?: PageRef } | { file: string; line: number | null };
 
 /** The file on disk a link opens, or shows its page from; null for a page in the browser alone. */
-export const fileOfLink = (opens: LinkOpens): string | null => ('file' in opens ? opens.file : (opens.editor?.source ?? null));
+export const fileOfLink = (opens: LinkOpens): string | null => ('file' in opens ? opens.file : (opens.page?.source ?? null));
 
 export interface LinkState {
   /** Done with: what Ready to finish asks of every link of a kind that counts; null where its kind knows the link but not whether it is done with, which Ready to finish reads as not. */

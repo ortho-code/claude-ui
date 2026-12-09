@@ -62,13 +62,13 @@ function knownTicket(ticket: TestTicket): KnownLink {
 /** A page a session wrote, by its title, which the plugin prints as a link of the kind `page` that opens its address in the browser. */
 const storedPage = (title: string): StoredLink => ({ kind: 'page', key: `page:${title}`, label: title, details: [], muted: false, opens: { url: `https://pages.acme.test/${encodeURIComponent(title)}` }, role: null, settled: null });
 
-/** A page at `url` that opens in the Editor, shown from the file `source`, its link given at `at`, called `title` at version `seq` where it has one, as the plugin prints it. */
-export const editorPage = (url: string, source: string, at: string, title = 'Page', seq: number | null = 1): StoredLink => ({ kind: 'page', key: url, label: seq === null ? title : `${title} · v${seq}`, details: [], muted: false, opens: { url, editor: { source, at, title, seq } }, role: null, settled: null });
+/** A page at `url`, shown from the file `source`, its link given at `at`, called `title` at version `seq` where it has one, as the plugin prints it. */
+export const linkPage = (url: string, source: string, at: string, title = 'Page', seq: number | null = 1): StoredLink => ({ kind: 'page', key: url, label: seq === null ? title : `${title} · v${seq}`, details: [], muted: false, opens: { url, page: { source, at, title, seq } }, role: null, settled: null });
 
 /** What main tells of the fixture plugin when its links are `bySession`, as given, with nothing known of them. */
 export const ticketsLinks = (bySession: Readonly<Record<string, readonly StoredLink[]>>): PluginLinks => pluginReport(TICKETS, ticketKinds, bySession);
 
-/** What main tells of the fixture plugin: its kinds, the tickets of each session named and, after them, the pages of each named in `pages`, by title or as the link itself (`editorPage`); what it knows of each ticket; `problem` where it cannot tell. */
+/** What main tells of the fixture plugin: its kinds, the tickets of each session named and, after them, the pages of each named in `pages`, by title or as the link itself (`linkPage`); what it knows of each ticket; `problem` where it cannot tell. */
 export function ticketsReport(bySession: Readonly<Record<string, readonly TestTicket[]>>, problem: string | null = null, pages: Readonly<Record<string, readonly (string | StoredLink)[]>> = {}): PluginLinks {
   const all = Object.values(bySession).flat();
   const ids = [...new Set([...Object.keys(bySession), ...Object.keys(pages)])];

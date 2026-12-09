@@ -2,11 +2,11 @@ import type { Locator, Page } from '@playwright/test';
 import { HOME, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { pickView, row, titles } from '../../../../support/window';
-import { editorPage, ticketsReport, type TestTicket } from '../../../../../tickets';
+import { linkPage, ticketsReport, type TestTicket } from '../../../../../tickets';
 
 // What a session touches, links of two kinds, drawn side by side on one row, in its menus and in queries, each kind as its plugin declares it (docs/architecture/sessions.md § Links): the tickets fixture's `ticket`, with roles, a standing and its links in the row's tooltip, and its `page`, plain, each page opening in the Editor.
 const MINUTE = 60_000;
-const page = (name: string, title: string, seq: number | null): ReturnType<typeof editorPage> & { source: string } => ({ ...editorPage(`https://pages.acme.test/${name}`, `${HOME}/pad/${name}.html`, '2026-12-01T10:00:00.000Z', title, seq), source: `${HOME}/pad/${name}.html` });
+const page = (name: string, title: string, seq: number | null): ReturnType<typeof linkPage> & { source: string } => ({ ...linkPage(`https://pages.acme.test/${name}`, `${HOME}/pad/${name}.html`, '2026-12-01T10:00:00.000Z', title, seq), source: `${HOME}/pad/${name}.html` });
 const failing: TestTicket = { n: 12, title: 'Faster parser', role: 'owner', settled: false, state: ['open', 'failing'], details: ['other/tickets', { standing: true }] };
 
 const mockup = page('mockup', 'Panel Mockup', 2);

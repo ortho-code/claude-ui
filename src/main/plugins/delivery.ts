@@ -3,7 +3,7 @@ import { PLUGIN_VERSION, type HandedRecord, type HeldLink, type KnownLink, type 
 import type { StoredKnown, StoredLink } from '../../shared/plugins/stored-link';
 
 /** The `version` of a plugin's links file (links-store.ts) that this build reads and writes. */
-export const LINKS_VERSION = 1;
+export const LINKS_VERSION = 2;
 
 /** A plugin's links as the app keeps them, with what each session was last handed. */
 export interface LinksFile {

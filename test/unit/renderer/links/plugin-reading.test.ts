@@ -16,10 +16,10 @@ const report = (plugin: string, kinds: KindManifest[], sessions: Record<string, 
 
 describe('the plugins’ links as the window indexes them', () => {
   it('reads a link opening in the Editor as the artifact ref of its own session, and its settled state, null for none', () => {
-    const published = link('page', 'a', { opens: { url: 'https://x/a', editor: { source: '/s/a.html', at: '2026-12-03T10:00:00Z', title: 'A', seq: 2 } }, settled: true });
+    const published = link('page', 'a', { opens: { url: 'https://x/a', page: { source: '/s/a.html', at: '2026-12-03T10:00:00Z', title: 'A', seq: 2 } }, settled: true });
     const index = indexPluginLinks([report('pages', [kind('page')], { s1: [published, link('page', 'b')] })]);
     expect(index.byKind.get('page')?.get('s1')).toEqual([
-      { kind: 'page', key: 'a', label: 'A', details: [], muted: false, opens: { url: 'https://x/a', editor: { kind: 'page', session: 's1', url: 'https://x/a', title: 'A', seq: 2, source: '/s/a.html' } }, role: null, state: { settled: true } },
+      { kind: 'page', key: 'a', label: 'A', details: [], muted: false, opens: { url: 'https://x/a', page: { kind: 'page', session: 's1', url: 'https://x/a', title: 'A', seq: 2, source: '/s/a.html' } }, role: null, state: { settled: true } },
       { kind: 'page', key: 'b', label: 'B', details: [], muted: false, opens: { url: 'https://x/b' }, role: null, state: null },
     ]);
   });
@@ -87,7 +87,7 @@ describe('a plugin’s kind as the window reads and draws it', () => {
   const session = (id: string, goneFiles: string[] = []) => ({ id, goneFiles }) as unknown as SessionSummary;
 
   it('reads a link quieter where the file it opens, or shows its page from, was gone at the listing, and leaves the others as the plugin printed them', () => {
-    const page = (key: string, more: Partial<StoredLink> = {}) => link('page', key, { opens: { url: `https://x/${key}`, editor: { source: `/s/${key}.html`, at: '', title: key, seq: null } }, ...more });
+    const page = (key: string, more: Partial<StoredLink> = {}) => link('page', key, { opens: { url: `https://x/${key}`, page: { source: `/s/${key}.html`, at: '', title: key, seq: null } }, ...more });
     const file = (key: string) => link('page', key, { opens: { file: `/s/${key}.md`, line: 1 } });
     const index = indexPluginLinks([report('pages', [kind('page')], { s1: [page('kept'), page('gone'), page('quiet', { muted: true }), link('page', 'plain'), file('here'), file('away')] })]);
     const read = pluginReading(kind('page')).read(session('s1', ['/s/gone.html', '/s/away.md']), view(index));

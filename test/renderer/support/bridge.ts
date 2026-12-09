@@ -1,4 +1,4 @@
-import { editorPageOf } from '../../../src/main/plugins/editor-links';
+import { linkPageOf } from '../../../src/main/plugins/page-links';
 import { NO_TRANSCRIPT, readFrom } from '../../../src/shared/sessions/history';
 import { createdGroup, movedGroup, movedProject, regrouped, renamedGroup, seededOrder, withoutGroup } from '../../../src/shared/sessions/grouping';
 import { attachedToParent, carriedOver, detachedFromParent, finishedWithAfter, madeParent, removedAsParent, unfinishing } from '../../../src/shared/sessions/parents';
@@ -373,7 +373,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onFolderChanged: on('onFolderChanged'),
     // A page's frame is there for a page a link of the session the fixture's plugins tell of opens in the Editor, while its file is on disk, at an address that changes with the file's time, as main's (src/main/files/page-frames.ts).
     pageFrame: (session, url) => {
-      const page = editorPageOf(fixture.pluginLinks, session, url);
+      const page = linkPageOf(fixture.pluginLinks, session, url);
       if (!page) return answer({ src: null, gone: false, changed: false, linked: false });
       if (!fixture.diskFiles.includes(page.source)) return answer({ src: null, gone: true, changed: false, linked: true });
       const name = page.source.slice(page.source.lastIndexOf('/') + 1);

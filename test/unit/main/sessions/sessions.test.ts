@@ -14,7 +14,7 @@ import { emptyLinks } from '../../../../src/main/plugins/delivery';
 import { writeLinks } from '../../../../src/main/plugins/links-store';
 import { startPlugins } from '../../../../src/main/plugins/runs';
 import { findTranscript, listSessions } from '../../../../src/main/sessions/sessions';
-import { editorPage, TICKETS, ticketsPlugin } from '../../../tickets';
+import { linkPage, TICKETS, ticketsPlugin } from '../../../tickets';
 import { jsonl, logged, projectsDir, summarized, testHome } from './sessions-home';
 
 beforeAll(async () => {
@@ -249,7 +249,7 @@ beforeAll(async () => {
   await fs.mkdir(path.join(testHome, 'pad'), { recursive: true });
   await fs.writeFile(path.join(testHome, 'pad', 'one.html'), '<title>First Mockup</title>');
   await fs.writeFile(path.join(dir, 'art.jsonl'), jsonl({ type: 'user', uuid: 'uart', cwd: '/tmp/projArt', message: { content: 'mock it up' } }, { type: 'assistant', uuid: 'aart', message: { content: 'drawing' } }));
-  const page = (name: string, source = name): ReturnType<typeof editorPage> => editorPage(`https://pages.acme.test/${name}`, `${testHome}/pad/${source}.html`, '', name, null);
+  const page = (name: string, source = name): ReturnType<typeof linkPage> => linkPage(`https://pages.acme.test/${name}`, `${testHome}/pad/${source}.html`, '', name, null);
   await writeLinks(TICKETS, { ...emptyLinks(), sessions: { art: [page('one'), page('two'), page('again', 'one')] } });
   startPlugins([ticketsPlugin()]);
 

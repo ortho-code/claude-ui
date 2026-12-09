@@ -24,7 +24,7 @@ describe('checkLinksOutput', () => {
   });
 
   it('keeps every field a link may give', () => {
-    const link = { kind: 'page', key: 'k', label: 'L', details: ['one', 'two'], muted: true, opens: { url: 'https://x', editor: { source: '/tmp/a.html', at: '2026-12-03T10:00:00Z', title: 'A', seq: 2 } }, role: 'own', settled: true };
+    const link = { kind: 'page', key: 'k', label: 'L', details: ['one', 'two'], muted: true, opens: { url: 'https://x', page: { source: '/tmp/a.html', at: '2026-12-03T10:00:00Z', title: 'A', seq: 2 } }, role: 'own', settled: true };
     expect(checkLinksOutput(out({ s1: [link] }), kinds('page'))).toEqual({ sessions: { s1: [link] }, known: {}, problem: null });
   });
 
@@ -56,7 +56,7 @@ describe('checkLinksOutput', () => {
     expect(problem(out({ s1: [{ ...LINK, details: 'x' }] }))).toBe('sessions.s1[0].details is not a list of texts.');
     expect(problem(out({ s1: [{ ...LINK, settled: 'yes' }] }))).toBe('sessions.s1[0].settled is not true, false or null.');
     expect(problem(out({ s1: [{ ...LINK, opens: { file: '/a', line: 0 } }] }))).toBe('sessions.s1[0].opens.line is not a line number.');
-    expect(problem(out({ s1: [{ ...LINK, opens: { url: 'https://x', editor: { source: '/a', at: '', title: 'A', seq: 'one' } } }] }))).toBe('sessions.s1[0].opens.editor.seq is not a number or null.');
+    expect(problem(out({ s1: [{ ...LINK, opens: { url: 'https://x', page: { source: '/a', at: '', title: 'A', seq: 'one' } } }] }))).toBe('sessions.s1[0].opens.page.seq is not a number or null.');
   });
 
   it('refuses two links of a kind with one key in a session, and keeps one key in two sessions', () => {

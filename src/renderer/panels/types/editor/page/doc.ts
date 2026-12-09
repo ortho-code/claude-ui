@@ -29,7 +29,7 @@ const CHANGED = 'Its file changed since the link was given, so this may differ f
 const SANDBOX = 'allow-scripts';
 
 /**
- * A PAGE'S TAB in the Editor: the page a link of the session opens there (`opens.editor`), drawn in a sandboxed frame from the file it is shown from, which main serves (src/main/files/page-frames.ts), so it shows that file as it is now; or that file itself, as any file the session changed is shown (`SessionDoc`).
+ * A PAGE'S TAB in the Editor: the page a link of the session opens there (`opens.page`), drawn in a sandboxed frame from the file it is shown from, which main serves (src/main/files/page-frames.ts), so it shows that file as it is now; or that file itself, as any file the session changed is shown (`SessionDoc`).
  * The page is asked for again on Reload and each time the tab comes into sight; nothing watches the file.
  */
 export class PageDoc implements Doc {

@@ -18,8 +18,8 @@ describe('artifactLinks', () => {
       call('p3', { file_path: '/pad/one.html' }, answered(page('one', 'First Mockup Again', 2), '2026-02-04T09:00:00.000Z')),
     ]);
     expect(links).toEqual([
-      { key: 'https://claude.ai/artifact/one', label: 'First Mockup Again · v2', opens: { url: 'https://claude.ai/artifact/one', editor: { source: '/pad/one.html', at: '2026-02-04T09:00:00.000Z', title: 'First Mockup Again', seq: 2 } } },
-      { key: 'https://claude.ai/artifact/two', label: 'Early Page', opens: { url: 'https://claude.ai/artifact/two', editor: { source: '/pad/two.html', at: '2026-02-03T09:00:00.000Z', title: 'Early Page', seq: null } } },
+      { key: 'https://claude.ai/artifact/one', label: 'First Mockup Again · v2', opens: { url: 'https://claude.ai/artifact/one', page: { source: '/pad/one.html', at: '2026-02-04T09:00:00.000Z', title: 'First Mockup Again', seq: 2 } } },
+      { key: 'https://claude.ai/artifact/two', label: 'Early Page', opens: { url: 'https://claude.ai/artifact/two', page: { source: '/pad/two.html', at: '2026-02-03T09:00:00.000Z', title: 'Early Page', seq: null } } },
     ]);
   });
 
@@ -63,8 +63,8 @@ describe('artifactLinks, from the artifacts MCP server', () => {
       files('p3', { slug: 'slug-one', base_version: 'v1', ...served('one') }, answered(said(artifact('one', 'First Mockup', 2)), '2026-02-04T09:00:00.000Z')),
     ]);
     expect(links).toEqual([
-      { key: 'https://claude.ai/artifact/one', label: 'First Mockup · v2', opens: { url: 'https://claude.ai/artifact/one', editor: { source: '/pad/one/index.html', at: '2026-02-04T09:00:00.000Z', title: 'First Mockup', seq: 2 } } },
-      { key: 'https://claude.ai/artifact/two', label: 'Second · v1', opens: { url: 'https://claude.ai/artifact/two', editor: { source: '/pad/two/index.html', at: '2026-02-03T09:00:00.000Z', title: 'Second', seq: 1 } } },
+      { key: 'https://claude.ai/artifact/one', label: 'First Mockup · v2', opens: { url: 'https://claude.ai/artifact/one', page: { source: '/pad/one/index.html', at: '2026-02-04T09:00:00.000Z', title: 'First Mockup', seq: 2 } } },
+      { key: 'https://claude.ai/artifact/two', label: 'Second · v1', opens: { url: 'https://claude.ai/artifact/two', page: { source: '/pad/two/index.html', at: '2026-02-03T09:00:00.000Z', title: 'Second', seq: 1 } } },
     ]);
   });
 
@@ -73,7 +73,7 @@ describe('artifactLinks, from the artifacts MCP server', () => {
       files('p1', served('one'), answered(said(artifact('one', 'Page', 1)), '2026-02-02T09:00:00.000Z')),
       files('p2', { slug: 'slug-one', files: [{ as: 'logo.svg', path: '/pad/one/logo.svg' }] }, answered(said(artifact('one', 'Page', 2)), '2026-02-03T09:00:00.000Z')),
     ]);
-    expect(links.map((link) => link.opens)).toEqual([{ url: 'https://claude.ai/artifact/one', editor: { source: '/pad/one/index.html', at: '2026-02-03T09:00:00.000Z', title: 'Page', seq: 2 } }]);
+    expect(links.map((link) => link.opens)).toEqual([{ url: 'https://claude.ai/artifact/one', page: { source: '/pad/one/index.html', at: '2026-02-03T09:00:00.000Z', title: 'Page', seq: 2 } }]);
   });
 
   it('opens on claude.ai only an artifact whose page was never served from a file this session named', () => {

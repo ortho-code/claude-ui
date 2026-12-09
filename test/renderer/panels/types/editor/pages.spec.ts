@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editorPage, ticketsLinks } from '../../../../tickets';
+import { linkPage, ticketsLinks } from '../../../../tickets';
 import { HOME, session } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { row } from '../../../support/window';
@@ -8,7 +8,7 @@ import { diffLines, editor, editorTabs, fileDiff, sessionFile } from '../explore
 // A link's page opens in the Editor as a tab of its own: its page in a sandboxed frame, from the file it is shown from, which main serves; or that file, as any file the session changed.
 
 const SOURCE = `${HOME}/pad/mockup.html`;
-const mockup = editorPage('https://pages.acme.test/mockup', SOURCE, '2026-12-01T10:00:00.000Z', 'Panel Mockup', 2);
+const mockup = linkPage('https://pages.acme.test/mockup', SOURCE, '2026-12-01T10:00:00.000Z', 'Panel Mockup', 2);
 const MOCKUP_URL = 'https://pages.acme.test/mockup';
 const published = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Wrote a mockup' });
 

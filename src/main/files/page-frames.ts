@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { ipcMain, protocol } from 'electron';
 import { PAGE_SCHEME, type PageFrame } from '../../shared/editor/pages';
 import type { KindPage } from '../../shared/plugins/contract';
-import { editorPageOf, type EditorPage } from '../plugins/editor-links';
+import { linkPageOf, type LinkPage } from '../plugins/page-links';
 import { pluginLinksNow } from '../plugins/runs';
 
 /**
@@ -93,8 +93,8 @@ export async function frameFor(session: string, url: string): Promise<PageFrame>
 }
 
 /** The page at `url` as a stored link of session `session` opens it in the Editor; undefined where none does. */
-async function linkedBy(session: string, url: string): Promise<EditorPage | undefined> {
-  return editorPageOf(await pluginLinksNow(), session, url);
+async function linkedBy(session: string, url: string): Promise<LinkPage | undefined> {
+  return linkPageOf(await pluginLinksNow(), session, url);
 }
 
 /** The response to a frame's request for `url`: a file of its token's folder, or 404 for anything outside it or not there. */

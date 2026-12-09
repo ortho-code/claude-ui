@@ -29,8 +29,8 @@ export const OUTPUT_FIELDS = ['version', 'sessions', 'known', 'problem'] as cons
 export const KNOWN_FIELDS = ['label', 'details', 'role', 'settled', 'names', 'facts', 'untold'] as const;
 export const TOKENS_FIELDS = ['value', 'tokens'] as const;
 export const LINK_FIELDS = ['kind', 'key', 'label', 'details', 'muted', 'opens', 'role', 'settled'] as const;
-export const OPENS_FIELDS = ['url', 'editor', 'file', 'line'] as const;
-export const EDITOR_FIELDS = ['source', 'at', 'title', 'seq'] as const;
+export const OPENS_FIELDS = ['url', 'page', 'file', 'line'] as const;
+export const OPENS_PAGE_FIELDS = ['source', 'at', 'title', 'seq'] as const;
 
 /** A record a plugin asks core for: a Claude Code record by its `type`, holding `contains` where given, or a call of a tool, its input holding `contains` where given, with its result where `results` asks. */
 export type RecordFilter = { record: string; contains?: string } | { tool: string; contains?: string; results?: boolean };
@@ -96,7 +96,7 @@ export interface KindManifest {
   standing: StandingRule[];
   /** Who a link waits on, by the session's role on it, where the strongest rule holding of it is someone else's to act on. */
   waitsOn: Record<string, string>;
-  /** What a page a link of it opens in the Editor (`opens.editor`) may load from beyond its own folder; none where left out. */
+  /** What a page a link of it opens (`opens.page`) may load from beyond its own folder; none where left out. */
   page: KindPage;
 }
 
@@ -169,8 +169,8 @@ export type HandedRecord =
   | { kind: 'record'; record: Record<string, unknown> }
   | { kind: 'tool'; tool: string; id: string; at: string; input: unknown; result?: { error: boolean; value: unknown; at: string } | null };
 
-/** Where a press on a link goes: a page, in the browser or, with `editor`, in the Editor with the page as the way out; or a file, opened in the Editor. */
-export type PrintedOpens = { url: string; editor?: { source: string; at: string; title: string; seq: number | null } } | { file: string; line?: number };
+/** Where a press on a link goes: a page, in the browser or, with `page`, in the Editor with the browser as the way out; or a file, opened in the Editor. */
+export type PrintedOpens = { url: string; page?: { source: string; at: string; title: string; seq: number | null } } | { file: string; line?: number };
 
 /** What a run prints on stdout: each session's links, by its id; what is known of its links by kind and key, whichever sessions link them; and why it could not tell. */
 export interface LinksOutput {

@@ -1,7 +1,7 @@
 /** Where in a file a link lands: a line, or a markdown heading by its GitHub-style anchor. */
 export type Spot = { line: number } | { heading: string };
 
-/** A page a link of session `session` opens, as the link names it (`opens.editor`), shown from a file on disk. */
+/** A page a link of session `session` opens, as the link names it (`opens.page`), shown from a file on disk. */
 export interface PageRef {
   kind: 'page';
   session: string;

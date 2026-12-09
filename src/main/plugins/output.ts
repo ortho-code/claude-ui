@@ -1,4 +1,4 @@
-import { DETAIL_FIELDS, EDITOR_FIELDS, KNOWN_FIELDS, type DetailLine, LINK_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PLUGIN_VERSION, TOKENS_FIELDS, type FactValue, type KindField, type KindManifest, type KnownLink, type PrintedOpens } from '../../shared/plugins/contract';
+import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, KNOWN_FIELDS, type DetailLine, LINK_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PLUGIN_VERSION, TOKENS_FIELDS, type FactValue, type KindField, type KindManifest, type KnownLink, type PrintedOpens } from '../../shared/plugins/contract';
 import type { StoredLink } from '../../shared/plugins/stored-link';
 import { fieldsOf } from '../../shared/helpers/fields';
 
@@ -23,9 +23,9 @@ function fail(message: string): never {
 
 const text = (value: unknown, at: string): string => (typeof value === 'string' && value.trim() !== '' ? value : fail(`${at} is not a text.`));
 
-function checkEditor(raw: unknown, at: string): NonNullable<Extract<PrintedOpens, { url: string }>['editor']> {
+function checkPage(raw: unknown, at: string): NonNullable<Extract<PrintedOpens, { url: string }>['page']> {
   if (!isObject(raw)) fail(`${at} is not an object.`);
-  const field = fieldsOf(raw, EDITOR_FIELDS);
+  const field = fieldsOf(raw, OPENS_PAGE_FIELDS);
   const seq = field('seq') ?? null;
   if (seq !== null && typeof seq !== 'number') fail(`${at}.seq is not a number or null.`);
   // When it was published, as the transcript says; empty where it says nothing.
@@ -40,7 +40,7 @@ function checkOpens(raw: unknown, at: string): PrintedOpens {
   if ((field('url') === undefined) === (field('file') === undefined)) fail(`${at} names neither or both of url and file; give one.`);
   if (field('url') !== undefined) {
     const url = text(field('url'), `${at}.url`);
-    return field('editor') === undefined ? { url } : { url, editor: checkEditor(field('editor'), `${at}.editor`) };
+    return field('page') === undefined ? { url } : { url, page: checkPage(field('page'), `${at}.page`) };
   }
   const file = text(field('file'), `${at}.file`);
   const line = field('line');

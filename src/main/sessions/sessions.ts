@@ -12,7 +12,7 @@ import { summarizeFile, type SummaryRead } from './summary';
 import { recordsSignature } from './plugin-records';
 import type { HandedRecord } from '../../shared/plugins/contract';
 import { isFile } from './touched';
-import { linkFilesOf } from '../plugins/editor-links';
+import { linkFilesOf } from '../plugins/page-links';
 import { pluginLinksNow } from '../plugins/runs';
 
 const projectsDir = path.join(os.homedir(), '.claude', 'projects');

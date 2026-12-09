@@ -13,7 +13,7 @@ import { frameFor, pagePolicy, serve } from '../../../../src/main/files/page-fra
 import { emptyLinks } from '../../../../src/main/plugins/delivery';
 import { writeLinks } from '../../../../src/main/plugins/links-store';
 import { startPlugins } from '../../../../src/main/plugins/runs';
-import { editorPage, TICKETS, ticketsPlugin } from '../../../tickets';
+import { linkPage, TICKETS, ticketsPlugin } from '../../../tickets';
 import { testHome } from '../sessions/sessions-home';
 
 const pad = path.join(testHome, 'page-pad');
@@ -21,7 +21,7 @@ const PAGE = path.join(pad, 'page.html');
 const LINKED = '2026-02-01T09:00:00.000Z';
 
 /** The page at `url`, shown from `source`, as the tickets plugin stores its link. */
-const linked = (url: string, source: string) => [editorPage(url, source, LINKED)];
+const linked = (url: string, source: string) => [linkPage(url, source, LINKED)];
 
 beforeAll(async () => {
   await fs.mkdir(path.join(pad, 'assets'), { recursive: true });

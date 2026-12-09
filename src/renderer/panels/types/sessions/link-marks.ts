@@ -28,12 +28,12 @@ const linksOf = (reading: LinkReading, session: SessionSummary, view: ReadingVie
 function openLink(link: Link, session: string): void {
   const { opens } = link;
   if ('file' in opens) open({ kind: 'file', path: opens.file, keep: true, spot: opens.line === null ? null : { line: opens.line }, session });
-  else if (opens.editor) open(opens.editor);
+  else if (opens.page) open(opens.page);
   else open({ kind: 'url', url: opens.url });
 }
 
 /** The page a link opens in the Editor, which its item also offers to open in the browser; null for any other link. */
-const pageInEditor = (link: Link): string | null => ('url' in link.opens && link.opens.editor ? link.opens.url : null);
+const pageInEditor = (link: Link): string | null => ('url' in link.opens && link.opens.page ? link.opens.url : null);
 
 /** A kind's links as a list names them: each by its label, with what its kind says of it under it and its dot, quieter where it says so, and a link that opens in the Editor with the browser at its end. */
 function itemsOf(reading: LinkReading, session: SessionSummary, links: readonly Link[], view: ReadingView = store.get()): MenuItem[] {

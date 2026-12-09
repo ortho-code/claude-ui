@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { readJsonc } from '../../../../src/main/config/jsonc';
 import { CONTROL_NAMES } from '../../../../src/shared/helpers/control-file';
-import { DETAIL_FIELDS, EDITOR_FIELDS, FIELD_FIELDS, RULE_FIELDS, FILTER_FIELDS, KIND_FIELDS, KNOWN_FIELDS, LINK_FIELDS, LINKS_FIELDS, MANIFEST_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PILL_FIELDS, ROLE_FIELDS, TOKENS_FIELDS, VALUE_FIELDS } from '../../../../src/shared/plugins/contract';
+import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, FIELD_FIELDS, RULE_FIELDS, FILTER_FIELDS, KIND_FIELDS, KNOWN_FIELDS, LINK_FIELDS, LINKS_FIELDS, MANIFEST_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PILL_FIELDS, ROLE_FIELDS, TOKENS_FIELDS, VALUE_FIELDS } from '../../../../src/shared/plugins/contract';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
 import { FIELDS } from '../../../../src/shared/status/needs-you';
 
@@ -55,7 +55,7 @@ describe('docs/plugins.md', () => {
     expect(sorted(tableFields('## What the script prints'))).toEqual(sorted(OUTPUT_FIELDS));
     expect(sorted(tableFields('### A link'))).toEqual(sorted(LINK_FIELDS));
     expect(sorted(tableFields('### Where it opens'))).toEqual(sorted(OPENS_FIELDS));
-    expect(sorted(tableFields('### `editor`'))).toEqual(sorted(EDITOR_FIELDS));
+    expect(sorted(tableFields('### `page`'))).toEqual(sorted(OPENS_PAGE_FIELDS));
     expect(sorted(tableFields('### What is known of a link'))).toEqual(sorted(KNOWN_FIELDS));
     expect(sorted(tableFields('### A value with tokens'))).toEqual(sorted(TOKENS_FIELDS));
     expect(sorted(tableFields('### A line under a link'))).toEqual(sorted(DETAIL_FIELDS));
