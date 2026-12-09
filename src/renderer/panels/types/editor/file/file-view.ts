@@ -7,7 +7,7 @@ import { menuCaret } from '../../../../ui/menu-caret';
 import { mutedText } from '../../../../ui/muted';
 import { languageOf } from '../../../../ui/syntax';
 import { flash } from '../../../../ui/flash';
-import type { Spot } from '../../../../../shared/editor/refs';
+import type { Spot } from '../../../../../shared/opening';
 import { lineOfSpot } from '../../../../rules/spots';
 import '../../../../ui/decisive-button.css';
 import '../../../../ui/pill.css';

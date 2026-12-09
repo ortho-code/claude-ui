@@ -1,4 +1,5 @@
-import type { Spot, StepFile } from '../../shared/editor/refs';
+import type { StepFile } from '../../shared/editor/refs';
+import type { Spot } from '../../shared/opening';
 import { linkedFile } from '../rules/paths-in';
 import { unlistedFile } from '../rules/editor-tabs';
 import { editorSetKey, openInEditor } from '../state/editor-tabs';

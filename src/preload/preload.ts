@@ -3,7 +3,8 @@ import type { ClaudeUiApi, DetachedFile, EditorWindowSummary, ScheduledTask } fr
 import type { LayoutReport, PanelData, PanelRunEvent } from '../shared/panels';
 import type { SettingsView } from '../shared/config/settings';
 import type { NeedsYouRegistry } from '../shared/status/needs-you';
-import type { FileRef, Spot } from '../shared/editor/refs';
+import type { FileRef } from '../shared/editor/refs';
+import type { Spot } from '../shared/opening';
 import type { ViewDef } from '../shared/views/view';
 import type { PluginLinks } from '../shared/plugins/stored-link';
 

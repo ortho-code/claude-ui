@@ -7,7 +7,7 @@ import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
 import type { EditorUi, EditorWindowSummary, GroupState, HistoryUi, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
-import type { Spot } from '../../shared/editor/refs';
+import type { Spot } from '../../shared/opening';
 import type { EditorTabs } from '../rules/editor-tabs';
 import { createStore } from './store';
 

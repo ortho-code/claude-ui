@@ -1,5 +1,6 @@
 import type { PageFrame } from '../../../../../shared/editor/pages';
-import type { PageRef, FileRef, Spot } from '../../../../../shared/editor/refs';
+import type { FileRef } from '../../../../../shared/editor/refs';
+import type { PageRef, Spot } from '../../../../../shared/opening';
 import { element } from '../../../../ui/dom';
 import { outsideIcon } from '../../../../ui/svg';
 import { setTooltip } from '../../../../ui/tooltip';

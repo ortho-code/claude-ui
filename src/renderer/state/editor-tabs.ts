@@ -1,4 +1,5 @@
-import { keyOf, type FileRef, type Spot } from '../../shared/editor/refs';
+import { keyOf, type FileRef } from '../../shared/editor/refs';
+import type { Spot } from '../../shared/opening';
 import type { DetachedFile } from '../../shared/types';
 import { allTabs, NO_TABS, openedIn, type EditorTabs } from '../rules/editor-tabs';
 import { sessionLabel } from '../rules/sessions';

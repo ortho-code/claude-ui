@@ -1,10 +1,8 @@
 import type { DiffFile, DiffQuestion } from '../diff/types';
+import type { PageRef } from '../opening';
 
 /** What a tab of the Editor shows: a file of a checkout, against a commit; any other file, against the text it had when a session first changed it; or a page a link of a session opens in the Editor, from the file it is shown from. */
 export type FileRef = CheckoutFileRef | SessionFileRef | PageRef;
-
-/** Where in a file a link lands: a line, or a markdown heading by its GitHub-style anchor. */
-export type Spot = { line: number } | { heading: string };
 
 /** A file of a checkout, compared with the commit a question names. */
 export interface CheckoutFileRef {
@@ -23,17 +21,6 @@ export interface SessionFileRef {
   kind: 'session';
   session: string;
   path: string;
-}
-
-/** A page a link of session `session` opens in the Editor, as the link names it (`opens.editor`), shown from a file on disk. */
-export interface PageRef {
-  kind: 'page';
-  session: string;
-  url: string;
-  title: string;
-  seq: number | null;
-  /** The absolute path of the file it is shown from. */
-  source: string;
 }
 
 /** A file a tab steps through: the checkout it is in, the question that checkout was read for and the commit it was read against, and the file. */
