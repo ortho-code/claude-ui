@@ -8,7 +8,8 @@ import { clearNudge } from '../../../state/statuses';
 import { tabOnShow } from '../../../state/views';
 import { bindTerminal, createTerminal, fitTerminal, lastLines } from '../../../ui/terminal';
 import { filePathLinks, sentLinks } from '../../../ui/terminal-paths';
-import { openLink, openPath } from '../../open-path';
+import { openLink } from '../../../plugins/open-link';
+import { open } from '../../../plugins/openers';
 import { showToast } from '../../../ui/toast';
 import { isQuitting } from '../../../window/quitting';
 import { coolTab } from './leave';
@@ -67,7 +68,7 @@ export function buildTab(session: SessionSummary, scheduledWhenStopped: readonly
 
   // A file path claude prints, or a link to a file it sends, opens in the Editor; a relative path is read from the session's folder as the listing knows it, where it started or the worktree it moved to, which `reconcileOpenTabs` keeps current on the tab; a shell `cd` claude ran does not move it.
   const folder = (): string => tabOf(token)?.session.cwd ?? session.cwd;
-  filePathLinks(term, folder, (path, spot) => void openPath(path, false, spot));
+  filePathLinks(term, folder, (path, spot) => open({ kind: 'file', path, keep: false, spot, session: null }));
   sentLinks(term, (link, web) => openLink(link, folder(), web));
 
   terminals.set(token, { term, fitAddon, el, startedAt: 0, activatedSeq: 0 });

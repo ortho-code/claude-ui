@@ -1,8 +1,10 @@
 import { store } from '../../../state/app';
 import { allTabs } from '../../../rules/editor-tabs';
-import { editorTabsOnShow, openHere } from '../../../state/editor-tabs';
+import { registerOpener } from '../../../plugins/openers';
+import { editorTabsOnShow, openHere, openInEditor } from '../../../state/editor-tabs';
 import type { Asks, DrawerEntry } from '../../contract';
 import { hostOf } from '../builtin';
+import { openPath } from './open-path';
 import { EditorView } from './view';
 
 /**
@@ -37,6 +39,9 @@ export function startEditor(asks: DrawerAsks): void {
   // An Editor window puts a file back as a kept tab of the session tab on show, in sight, as a file opened from the Explorer and kept would be, and never into another Editor window.
   window.claudeUi.onEditorFileReturned((ref) => openHere(ref, true));
   window.claudeUi.onEditorWindows((windows) => store.set({ editorWindows: windows }));
+  // The Editor opens every file and every link's page pressed anywhere; a page as a kept tab, since a press on a link is a choice.
+  registerOpener('file', (file) => void openPath(file.path, file.keep, file.spot, file.session ?? undefined));
+  registerOpener('page', (page) => openInEditor(page, true));
   place();
 }
 

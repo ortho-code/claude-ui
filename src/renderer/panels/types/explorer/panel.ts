@@ -22,7 +22,7 @@ import { ChangedScope } from './changed-scope';
 import { AllFiles, filesRoots } from './all-files';
 import type { ListedScope } from './listed-scope';
 import { joined, SessionScope } from './session-scope';
-import { openPath } from '../../open-path';
+import { open } from '../../../plugins/openers';
 import { PathLine } from './path-line';
 import type { ExplorerRoot } from './roots';
 import { fits, LastDrawn, readRoots, type Drawn } from './reading';
@@ -35,7 +35,7 @@ import './panel.css';
 
 /**
  * The Explorer, as a flat list or a tree: under Changed the files that changed in the checkouts it shows, each checkout for one of three questions, the panel's or one it is set to on its own; under This session the files the session on show read or changed with claude's file tools (`SessionScope`); under All files every file there, a folder at a time (`AllFiles`).
- * A press on a file of Changed opens its diff in the Editor, a preview there unless it was a double click, with the list's order to step through; one of the other scopes opens as a path the session names does (`openPath`); the row of the file the Editor shows is marked.
+ * A press on a file of Changed opens its diff in the Editor, a preview there unless it was a double click, with the list's order to step through; one of the other scopes opens as a path the session names does (`open`); the row of the file the Editor shows is marked.
  * Each scope has a list of its own, so its folds stay as they were left while another is shown.
  *
  * WHEN IT READS, through the gate every panel that runs something goes through (`RunGate`): on first being shown, on Refresh, on a context change once it has read, shown or not, and when the session on show ends a turn, so the list catches up while you work beside it.
@@ -63,12 +63,12 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       () => optionsOf(this.slot.entry).folders === 'combined',
     ),
     session: new FileList(
-      (file, keep) => void openPath(joined(file.root, file.path), keep),
+      (file, keep) => open({ kind: 'file', path: joined(file.root, file.path), keep, spot: null, session: null }),
       () => optionsOf(this.slot.entry).folders === 'combined',
     ),
     // A row per folder whatever `folders` says: a chain of folders that each hold only the next is known only once each of them is read (decision 0311).
     all: new FileList(
-      (file, keep) => void openPath(joined(file.root, file.path), keep),
+      (file, keep) => open({ kind: 'file', path: joined(file.root, file.path), keep, spot: null, session: null }),
       () => false,
     ),
   };

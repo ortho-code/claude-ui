@@ -4,7 +4,7 @@ import { showMoment, type Moment } from '../../../../ui/moments';
 import { chevronIcon, PIN_ICON, PINNED_ICON } from '../../../../ui/svg';
 import { setTooltip } from '../../../../ui/tooltip';
 import { wordButton } from '../../../../ui/word-button';
-import { openPath } from '../../../open-path';
+import { open } from '../../../../plugins/openers';
 import { renderMarkdown } from './markdown';
 import { replyBlocks, reportLine, toolSummary } from './model';
 import './exchange.css';
@@ -162,7 +162,7 @@ function fileLink(file: string, words: string): HTMLButtonElement {
   const link = wordButton('exchange-tool-file');
   link.textContent = words;
   setTooltip(link, `Open ${file} in the Editor`);
-  link.addEventListener('click', () => void openPath(file, false));
+  link.addEventListener('click', () => open({ kind: 'file', path: file, keep: false, spot: null, session: null }));
   return link;
 }
 

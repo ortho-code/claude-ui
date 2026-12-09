@@ -9,7 +9,8 @@ import { HistoryBar } from './history/bar';
 import { HistoryDock } from './history/dock';
 import { HistoryView } from './history/view';
 import { hostOf } from '../builtin';
-import { openLink } from '../../open-path';
+import { openLink } from '../../../plugins/open-link';
+import { open } from '../../../plugins/openers';
 import { activateTab, startTab } from './terminals';
 import { isOnShow, terminalOf, terminalsEl } from './tab-state';
 // Its Resume, in its own actions and in the history's note.
@@ -46,7 +47,7 @@ export const history = new HistoryView({
   // A link to a file reads a relative path from the folder of the tab on show, whose history this is, as its terminal's links do.
   openLink: (link) => {
     const tab = tabOnShow(store.get());
-    if (tab) openLink(link, tab.session.cwd, (url) => window.claudeUi.openExternal(url));
+    if (tab) openLink(link, tab.session.cwd, (url) => open({ kind: 'url', url }));
   },
   leave: () => showHistory(false),
   open: () => openHistory(),

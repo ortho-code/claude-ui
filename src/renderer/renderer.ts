@@ -36,6 +36,7 @@ import { installTooltips } from './ui/tooltip';
 import { startLooks } from './status/looks';
 import { routeTerminals } from './ui/terminal';
 import { askPlatform } from './ui/platform';
+import { registerOpener } from './plugins/openers';
 
 // A disk change fired: re-read sessions; the store tells the list and the tabs only when the structure actually changed (a new/removed session, a rename, or a new branch becoming the tip).
 // Statuses and pins arrive on their own channels, so we don't refetch them here.
@@ -136,6 +137,8 @@ void startChrome();
 
 installTooltips();
 // The Editor's one view, which opens in the terminal area's drawer.
+// A web address opens in the browser.
+registerOpener('url', ({ url }) => window.claudeUi.openExternal(url));
 startEditor(claudeAnswers);
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.
 initTree({

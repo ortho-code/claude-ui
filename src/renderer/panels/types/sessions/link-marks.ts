@@ -2,8 +2,7 @@ import type { Link } from '../../../../shared/links/link';
 import type { SessionSummary } from '../../../../shared/types';
 import { linkReadings, type LinkReading, type ReadingView } from '../../../links/reading';
 import { store } from '../../../state/app';
-import { openInEditor } from '../../../state/editor-tabs';
-import { openPath } from '../../open-path';
+import { open } from '../../../plugins/openers';
 import { openMenu, type MenuItem } from '../../../ui/menu';
 import { outsideIcon } from '../../../ui/svg';
 import { setTooltip } from '../../../ui/tooltip';
@@ -28,9 +27,9 @@ const linksOf = (reading: LinkReading, session: SessionSummary, view: ReadingVie
 /** Open a link of session `session` where it opens: in the Editor, among the files of the tab on show and kept rather than a preview, since a press in a menu is a choice, a file as any path named is opened, for the link's own session and at its line where the link gives one; or its page in the browser. */
 function openLink(link: Link, session: string): void {
   const { opens } = link;
-  if ('file' in opens) void openPath(opens.file, true, opens.line === null ? null : { line: opens.line }, session);
-  else if (opens.editor) openInEditor(opens.editor, true);
-  else window.claudeUi.openExternal(opens.url);
+  if ('file' in opens) open({ kind: 'file', path: opens.file, keep: true, spot: opens.line === null ? null : { line: opens.line }, session });
+  else if (opens.editor) open(opens.editor);
+  else open({ kind: 'url', url: opens.url });
 }
 
 /** The page a link opens in the Editor, which its item also offers to open in the browser; null for any other link. */
