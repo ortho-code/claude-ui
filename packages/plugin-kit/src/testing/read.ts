@@ -8,7 +8,7 @@ import { pluginKind } from '../../../../src/shared/plugins/kinds';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
 import { coreFields } from '../../../../src/shared/query/fields';
 import { withQueriesChecked } from '../../../../src/shared/status/type-queries';
-import { needsYouRegistry, pluginCategories, pluginTypes, withCategories, type NeedsYouCategory, type NeedsYouRegistry, type NeedsYouType } from '../../../../src/shared/status/needs-you';
+import { needsYouRegistry, pluginsNeedsYou, withPlaced, type NeedsYouCategory, type NeedsYouRegistry, type NeedsYouType } from '../../../../src/shared/status/needs-you';
 import { CORE_ROW_MARKS, pluginViewFiles, viewsOf, type ViewDef } from '../../../../src/shared/views/view';
 
 /** A plugin as the app reads it: its checked manifest, its needs-you categories and types placed among the app's, and what the app would log about either, its mistakes apart from its notes. */
@@ -64,24 +64,15 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const kinds = checked.manifest?.links?.kinds ?? [];
   const ownKinds = new Set(kinds.map((kind) => kind.id));
   const listed = await readJsoncFiles(dir, checked.manifest?.needsYou ?? []);
-  const own = pluginCategories(listed.files, new Set(app.categories.map((category) => category.id)));
-  const placed = withCategories(app, own.categories);
-  const { types, problems } = pluginTypes(listed.files, {
-    kinds: [...ownKinds],
-    rolesOf: (of) => {
-      const roles = kinds.find((kind) => kind.id === of)?.roles ?? [];
-      return roles.length === 0 ? null : roles.map((role) => role.value);
-    },
-    categories: new Set(placed.categories.map((category) => category.id)),
-    // The app's own types of the plugin's kinds give way to the plugin's, as they will once it is in force.
-    taken: new Set(app.types.filter((type) => type.of === null || !ownKinds.has(type.of)).map((type) => type.id)),
-  });
-  const others = app.types.filter((type) => type.of === null || !ownKinds.has(type.of));
-  const queried = queriesChecked(types, { ...placed, types: others }, kinds);
-  const registry: NeedsYouRegistry = { ...placed, types: [...others, ...queried.types] };
+  // The app's own types of the plugin's kinds give way to the plugin's, as they will once it is in force.
+  const others: NeedsYouRegistry = { ...app, types: app.types.filter((type) => type.of === null || !ownKinds.has(type.of)) };
+  const own = pluginsNeedsYou(others, [{ name, files: listed.files, kinds }]);
+  const placed = withPlaced(others, own.categories, []);
+  const queried = queriesChecked(own.types, placed, kinds);
+  const registry = withPlaced(placed, [], queried.types);
   const views = await viewsChecked(name, dir, checked.manifest?.views ?? [], registry, kinds);
   return kept(
-    { name, manifest: checked.manifest, categories: own.categories, types: queried.types, views: views.views, problems: [...checked.problems, ...listed.unread.map((unread) => `plugins/${name}/${unread}`), ...own.problems, ...problems, ...queried.problems, ...views.problems], notes: checked.notes },
+    { name, manifest: checked.manifest, categories: own.categories, types: queried.types, views: views.views, problems: [...checked.problems, ...listed.unread.map((unread) => `plugins/${name}/${unread}`), ...own.problems, ...queried.problems, ...views.problems], notes: checked.notes },
     registry,
   );
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { firesFor, needsYouRegistry, pluginCategories, pluginTypes, typeIsOn, withCategories, withChanges } from '../../../../src/shared/status/needs-you';
+import { firesFor, needsYouRegistry, pluginCategories, pluginTypes, typeIsOn, withChanges, withPlaced } from '../../../../src/shared/status/needs-you';
 
 const category = (id: string, order: number, more: object = {}) => ({ name: `${id}.jsonc`, json: { kind: 'category', id, label: id, order, ...more } });
 const type = (id: string, cat: string, more: object = {}) => ({ name: `${id}.jsonc`, json: { kind: 'type', id, label: id, category: cat, ...more } });
@@ -188,9 +188,10 @@ describe("a plugin's needs-you categories", () => {
     expect(problems).toEqual(['soon.jsonc: the id "soon" is taken already', 'mine.jsonc: the id "mine" is taken already', expect.stringMatching(/^odd\.jsonc: /)]);
   });
 
-  it('are placed among the registry\'s own in their order, two at one place by id', () => {
+  it('are placed among the registry\'s own in their order, two at one place by id, and the registry is itself with nothing to place', () => {
     const registry = { categories: [{ id: 'b', label: 'B', order: 10, enabled: true }], types: [] };
-    expect(withCategories(registry, [{ id: 'a', label: 'A', order: 10, enabled: true }, { id: 'c', label: 'C', order: 5, enabled: true }]).categories.map((one) => one.id)).toEqual(['c', 'a', 'b']);
+    expect(withPlaced(registry, [{ id: 'a', label: 'A', order: 10, enabled: true }, { id: 'c', label: 'C', order: 5, enabled: true }], []).categories.map((one) => one.id)).toEqual(['c', 'a', 'b']);
+    expect(withPlaced(registry, [], [])).toBe(registry);
   });
 });
 

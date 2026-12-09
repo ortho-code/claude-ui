@@ -192,8 +192,14 @@ export function pluginCategories(files: readonly NeedsYouFile[], taken: Readonly
 }
 
 /** `registry` with `categories` placed among its own, in their order. */
-export const withCategories = (registry: NeedsYouRegistry, categories: readonly NeedsYouCategory[]): NeedsYouRegistry =>
-  categories.length === 0 ? registry : { ...registry, categories: inCategoryOrder([...registry.categories, ...categories]) };
+/** `registry` with `categories` and `types` placed among its own: categories in their order, two at one place by id, types in the order of their ids; `registry` itself where both are empty. */
+export function withPlaced(registry: NeedsYouRegistry, categories: readonly NeedsYouCategory[], types: readonly NeedsYouType[]): NeedsYouRegistry {
+  if (categories.length === 0 && types.length === 0) return registry;
+  return {
+    categories: categories.length === 0 ? registry.categories : inCategoryOrder([...registry.categories, ...categories]),
+    types: types.length === 0 ? registry.types : [...registry.types, ...types].sort((a, b) => compare(a.id, b.id)),
+  };
+}
 
 /**
  * A plugin's types, from the files its manifest lists in `needsYou`, checked as the app's are and more: each of one of the plugin's own kinds, in a category there is, the app's or a plugin's, with an id nothing has taken; a file with a mistake is left out and named, and a category file is `pluginCategories`'.
@@ -317,4 +323,39 @@ export function firesFor(registry: NeedsYouRegistry, type: string, role: string 
 /** Whether a type marks a session now for a link you have `role` on: on (`typeIsOn`), and listing that role (`firesFor`). */
 export function typeMarksFor(registry: NeedsYouRegistry, type: string, role: string | null): boolean {
   return typeIsOn(registry, type) && firesFor(registry, type, role);
+}
+
+/** What a plugin gives the needs-you registry: its name, the files its manifest lists in `needsYou`, and its own kinds, with the roles each declares. */
+export interface PluginNeedsYou {
+  name: string;
+  files: readonly NeedsYouFile[];
+  kinds: readonly { id: string; roles: readonly { value: string }[] }[];
+}
+
+/**
+ * The categories and types of `plugins`, placed against `app`: every plugin's categories first, each with an id nothing before it has (`pluginCategories`), then each plugin's types, checked against its own kinds and their roles, the categories of the app and of every plugin, and the ids `app` and the plugins before it took (`pluginTypes`).
+ * Each problem is named by its file's path in the config folder, `plugins/<name>/…`; the types' queries are left to the caller, which knows the kinds of link in force.
+ */
+export function pluginsNeedsYou(app: NeedsYouRegistry, plugins: readonly PluginNeedsYou[]): { categories: NeedsYouCategory[]; types: NeedsYouType[]; problems: string[] } {
+  const problems: string[] = [];
+  const categories: NeedsYouCategory[] = [];
+  for (const plugin of plugins) {
+    const read = pluginCategories(plugin.files, new Set([...app.categories, ...categories].map((category) => category.id)));
+    categories.push(...read.categories);
+    problems.push(...read.problems.map((problem) => `plugins/${plugin.name}/${problem}`));
+  }
+  const inForce = new Set([...app.categories, ...categories].map((category) => category.id));
+  const taken = new Set(app.types.map((type) => type.id));
+  const types: NeedsYouType[] = [];
+  for (const plugin of plugins) {
+    const rolesOf: RolesOf = (of) => {
+      const roles = plugin.kinds.find((kind) => kind.id === of)?.roles ?? [];
+      return roles.length === 0 ? null : roles.map((role) => role.value);
+    };
+    const read = pluginTypes(plugin.files, { kinds: plugin.kinds.map((kind) => kind.id), rolesOf, categories: inForce, taken });
+    for (const type of read.types) taken.add(type.id);
+    types.push(...read.types);
+    problems.push(...read.problems.map((problem) => `plugins/${plugin.name}/${problem}`));
+  }
+  return { categories: inCategoryOrder(categories), types, problems };
 }

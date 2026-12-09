@@ -2,7 +2,7 @@
  * THE PLUGIN KIT'S WINDOW: the app's window, built and headless, with a stand-in for its main process, for a plugin's own window checks, which import this file and the rest of the kit and nothing else of the app.
  * It is the app's own harness, so a plugin is checked against the window the app's own checks use; a check boots it with its plugins in force and what their runs printed, and tells it of each next run as main does.
  */
-import { needsYouRegistry, withCategories, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
+import { needsYouRegistry, withPlaced, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
 import type { PluginInSettings } from '../../../../src/shared/plugins/settings';
 import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
 import type { SessionSummary } from '../../../../src/shared/types';
@@ -42,8 +42,7 @@ export function reportOf(plugin: PluginRead, result?: RunResult): PluginLinks {
 function needsYouWith(plugins: readonly PluginRead[]): NeedsYouRegistry {
   const { registry, problems } = needsYouRegistry(bundledFiles('needs-you'));
   if (problems.length > 0) throw new Error(`the app's own needs-you types do not read: ${problems.join(' ')}`);
-  const types = [...registry.types, ...plugins.flatMap((plugin) => plugin.types)].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { ...withCategories(registry, plugins.flatMap((plugin) => plugin.categories)), types };
+  return withPlaced(registry, plugins.flatMap((plugin) => plugin.categories), plugins.flatMap((plugin) => plugin.types));
 }
 
 const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [] });
