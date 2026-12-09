@@ -377,7 +377,7 @@ Its query may read any field in force, its own kinds' and other plugins'.
 { "id": "due", "name": "Due", "query": "has:todo", "groupBy": "none", "sort": "activity" }
 ```
 
-Where the sessions panel's `views` names none of the views it offers, the session list offers a plugin's views after the app's, by id, among yours; a file it lists that is not there, does not parse or has a mistake is left out, the plugin's other views kept, and Settings, the view menu and the log name it by its path, such as `plugins/acme/todo/views/due.jsonc`.
+Where the sessions panel's `views` names none of the views it offers, the session list offers a plugin's views in the order its `views` lists them, after the app's and those in the config folder's `views/`, the plugins by name, and the plugins the app ships before the app's own ([decided 2026-12-09](decisions/0346-a-plugins-views-come-in-its-manifests-order.md)); a file it lists that is not there, does not parse or has a mistake is left out, the plugin's other views kept, and Settings, the view menu and the log name it by its path, such as `plugins/acme/todo/views/due.jsonc`.
 A view goes with its plugin: while the plugin is not in force, a panel naming one of its views says why where the view would be.
 
 ## Switching a plugin off

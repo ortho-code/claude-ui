@@ -4,6 +4,7 @@ import type { FieldRegistry } from '../query/field';
 import { parseQuery } from '../query/parse';
 import { SORTS, type SortName } from '../query/sorts';
 import { ID_PATTERN } from '../panels';
+import { APP_VENDOR } from '../plugins/manifest';
 
 /**
  * A VIEW (docs/architecture/session-list.md § Views with sections): which sessions a list holds, by a query, and how it lays them out.
@@ -213,7 +214,25 @@ export function viewsOf(files: readonly ViewFile[], fields: FieldRegistry): { vi
 }
 
 /**
- * The views in force, `inForce`, with the view files of yours and of the plugins in force, `files`, added after them by id, and what is wrong with those, each named by its file: one that does not parse (`unread`), one with a mistake, two sharing an id, and one with an id the app ships, which `views` in settings.json changes instead.
+ * Where each of `views` goes among the views offered where a panel names none of its own, `files` being the files they were read from, in the order they came: the views of the plugins the app ships first, then the app's in `APP_VIEW_ORDER`, then yours in `views/` by id, then the other plugins', by plugin name; a plugin's own in the order its manifest lists them.
+ */
+function placed(views: readonly ViewDef[], files: readonly ViewFile[], app: ReadonlySet<string>): ViewDef[] {
+  const byId = new Map(views.map((view) => [view.id, view]));
+  const fromPlugins = new Set(files.flatMap((file) => (file.plugin !== undefined && isObject(file.json) ? [file.json.id] : [])));
+  const pluginsViews = (shipped: boolean): ViewDef[] =>
+    files
+      .filter((file) => file.plugin?.startsWith(`${APP_VENDOR}/`) === shipped)
+      .sort((a, b) => compare(a.plugin ?? '', b.plugin ?? ''))
+      .flatMap((file) => {
+        const view = isObject(file.json) ? byId.get(file.json.id as string) : undefined;
+        return view === undefined ? [] : [view];
+      });
+  const yours = views.filter((view) => !app.has(view.id) && !fromPlugins.has(view.id)).sort((a, b) => compare(a.id, b.id));
+  return [...pluginsViews(true), ...inOrder(views.filter((view) => app.has(view.id))), ...yours, ...pluginsViews(false)];
+}
+
+/**
+ * The views in force, `inForce`, with the view files of yours and of the plugins in force, `files`, placed among them (`placed`), and what is wrong with those, each named by its file: one that does not parse (`unread`), one with a mistake, two sharing an id, and one with an id the app ships, which `views` in settings.json changes instead.
  * `ids` is those that are used, by id, and `plugins` the plugin each of them that a plugin lists comes from.
  */
 export function withYourViews(inForce: readonly ViewDef[], files: readonly ViewFile[], unread: readonly string[], fields: FieldRegistry): { views: ViewDef[]; ids: string[]; plugins: Record<string, string>; problems: string[] } {
@@ -225,9 +244,9 @@ export function withYourViews(inForce: readonly ViewDef[], files: readonly ViewF
     fields,
   );
   const problems = [...unread, ...read.problems, ...taken.map((file) => `${file.name}: the app ships a view with the id "${String(idOf(file))}"; change that one with "views" in settings.json instead`)];
-  const ids = read.views.map((view) => view.id);
-  const plugins = Object.fromEntries(files.flatMap((file) => (file.plugin !== undefined && ids.includes(idOf(file) as string) ? [[idOf(file) as string, file.plugin]] : [])));
-  return { views: inOrder([...inForce, ...read.views]), ids, plugins, problems };
+  const used = new Set(read.views.map((view) => view.id));
+  const plugins = Object.fromEntries(files.flatMap((file) => (file.plugin !== undefined && used.has(idOf(file) as string) ? [[idOf(file) as string, file.plugin]] : [])));
+  return { views: placed([...inForce, ...read.views], files, shipped), ids: placed(read.views, files, shipped).map((view) => view.id), plugins, problems };
 }
 
 /** What `views` in settings.json changes of one view the app ships, by its id: any field but its id, and of its sections, by each one's id, any field but the id. */

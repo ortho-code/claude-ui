@@ -2,7 +2,7 @@ import type { ViewDef } from '../../shared/views/view';
 import type { View } from './app';
 
 /**
- * The views the session list's view menu offers, in their order: those the sessions panel's `views` option lists that are in force, in its order, or every view in force, the app's first, without the option or while none it lists is in force (docs/architecture/session-list.md § Recent).
+ * The views the session list's view menu offers, in their order: those the sessions panel's `views` option lists that are in force, in its order, or every view in force, in the order the settings place them (`withYourViews`), without the option or while none it lists is in force (docs/architecture/session-list.md § Recent).
  */
 export function offeredViews(view: View<'views' | 'listedViews'>): ViewDef[] {
   const { views, listedViews } = view;

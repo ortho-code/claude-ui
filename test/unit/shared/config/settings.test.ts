@@ -391,11 +391,19 @@ describe('views of yours', () => {
     expect(view.yourViews).toEqual({ ids: ['pinned'], plugins: {}, problems: [] });
   });
 
-  it('take the views a plugin in force lists after the app’s, by ids its name leads, so one of yours with the same own id stands beside it, and name which plugin each comes from', () => {
+  it('take the views a plugin in force lists after the app’s and yours, by ids its name leads, so one of yours with the same own id stands beside it, and name which plugin each comes from', () => {
     const plugin = pluginViewFiles('acme/tools', { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] });
     const view = settingsView(missing, 0, ticketsNeedsYou(), bundledViews(), { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] }, { ...NO_PLUGINS, views: plugin });
-    expect(view.viewsInForce?.map((one) => one.id).slice(-2)).toEqual(['acme/tools/pinned', 'pinned']);
-    expect(view.yourViews).toEqual({ ids: ['acme/tools/pinned', 'pinned'], plugins: { 'acme/tools/pinned': 'acme/tools' }, problems: [] });
+    expect(view.viewsInForce?.map((one) => one.id).slice(-2)).toEqual(['pinned', 'acme/tools/pinned']);
+    expect(view.yourViews).toEqual({ ids: ['pinned', 'acme/tools/pinned'], plugins: { 'acme/tools/pinned': 'acme/tools' }, problems: [] });
+  });
+
+  it('take a plugin’s views in the order its manifest lists them, the plugins by name, and the shipped plugins’ before the app’s own', () => {
+    const view = (id: string): { id: string; name: string; query: string; groupBy: string; sort: string } => ({ ...mine, id, name: id });
+    const files = (plugin: string, ids: string[]) => pluginViewFiles(plugin, { files: ids.map((id) => ({ name: `views/${id}.jsonc`, json: view(id) })), unread: [] }).files;
+    const plugins = { files: [...files('acme/zz', ['zeta', 'alpha']), ...files('acme/aa', ['beta']), ...files('claude-ui/extra', ['last', 'first'])], unread: [] };
+    const ids = settingsView(missing, 0, ticketsNeedsYou(), bundledViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: plugins }).viewsInForce?.map((one) => one.id);
+    expect(ids).toEqual(['claude-ui/extra/last', 'claude-ui/extra/first', 'unfinished', 'everything', 'recent', 'finished', 'review', 'now', 'acme/aa/beta', 'acme/zz/zeta', 'acme/zz/alpha']);
   });
 
   it('name a plugin’s view file by its path in the config folder, one whose id cannot follow the plugin’s name among them', () => {

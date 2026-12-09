@@ -72,7 +72,7 @@ A panel that cannot run wears `alert` whatever it names, so a broken one stands 
 ## The panel types
 
 - `sessions` is the sidebar and `claude` is the terminal area with its tabs.
-  The sidebar's `views` lists the ids of the views its view menu offers, in that order, such as `{ "id": "sessions", "type": "sessions", "options": { "views": ["now", "everything", "review"] } }`; without it, it offers every view, the app's first and then yours by id, and what is wrong with it, such as an id no view has, is greyed in that menu with why, and said on its group's note line too.
+  The sidebar's `views` lists the ids of the views its view menu offers, in that order, such as `{ "id": "sessions", "type": "sessions", "options": { "views": ["now", "everything", "review"] } }`; without it, it offers every view, those of the plugins the app ships and the app's first, then yours, each plugin's in the order it lists them, and what is wrong with it, such as an id no view has, is greyed in that menu with why, and said on its group's note line too.
   Each belongs in the file exactly once: one left out is added back, and a second copy says where the first one is, so no file can leave you without the terminal.
 - `editor` is where the Editor docks beside the terminal, taking no room while it is not docked or nothing is open in it; see [The Editor](#the-editor) below.
   It belongs in the file at most once: one left out is added as a column right after the one holding the terminal area, and `"hidden": true` on its entry means it never docks, opening only as a drawer.
