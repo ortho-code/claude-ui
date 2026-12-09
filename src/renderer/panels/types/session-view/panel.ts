@@ -1,6 +1,5 @@
 import type { ViewDef } from '../../../../shared/views/view';
 import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings';
-import { NOW_COUNTS, NOW_ID } from '../../../rules/now';
 import { sectionsOf, type SectionedView } from '../../../rules/sectioned-view';
 import { store } from '../../../state/app';
 import { queryFacts, queryFields, stateNotes } from '../../../state/query-facts';
@@ -89,7 +88,8 @@ export class SessionViewPanel implements MountedPanel {
     const current = this.current();
     const shown = this.show === null ? null : this.shown(view.views, this.show);
     const sections: FlatSection[] = shown === null ? [] : current === undefined ? noProject(shown.view) : this.sectionsOf(shown, current);
-    this.host.setCount(shown?.view.id === NOW_ID ? (sections.find((section) => section.id === NOW_COUNTS)?.rows.length ?? 0) : null);
+    const counted = shown?.view.sections.find((section) => section.counts === true);
+    this.host.setCount(counted === undefined ? null : (sections.find((section) => section.id === counted.id)?.rows.length ?? 0));
     if (!this.visible) return;
     drawFlat(this.drawn, this.list, sections, view, this.lead(current));
     markTabs(this.drawn, view);

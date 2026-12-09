@@ -1,4 +1,3 @@
-import { NOW_ID } from '../../../rules/now';
 import { store } from '../../../state/app';
 import type { PanelType } from '../../contract';
 import { SESSION_VIEW_OPTIONS, SessionViewPanel } from './panel';
@@ -10,10 +9,11 @@ import { SESSION_VIEW_OPTIONS, SessionViewPanel } from './panel';
 export const sessionViewType: PanelType = {
   ...SESSION_VIEW_OPTIONS,
   icon: 'bell',
-  // The view's name, read when the layout is, which the views in force reach the window before; its id while no view in force has it, and Now while `show` is not a text.
+  // The view's name, read when the layout is, which the views in force reach the window before; its id while no view in force has it, and the type's own name while `show` is not a text, a mistake the panel says.
   defaultTitle: (options) => {
-    const id = typeof options.show === 'string' ? options.show : NOW_ID;
-    return store.get().views.find((view) => view.id === id)?.name ?? (id === NOW_ID ? 'Now' : id);
+    if (typeof options.show !== 'string') return 'Session view';
+    const id = options.show;
+    return store.get().views.find((view) => view.id === id)?.name ?? id;
   },
   actionLabel: () => null,
   mount: (slot, host) => new SessionViewPanel(slot, host),

@@ -49,6 +49,8 @@ export interface ViewSection {
   inProject?: boolean;
   folds?: boolean;
   hides?: readonly RowMark[];
+  /** The section whose rows a `session-view` panel showing the view counts on its icon and beside its title; one section of a view at most. */
+  counts?: boolean;
 }
 
 /**
@@ -108,6 +110,9 @@ const queryCheck =
     return problems.length === 0 ? null : `does not read: ${problems.map((problem) => problem.message).join(' ')}`;
   };
 
+/** What a view whose sections count more than once is told: a `session-view` panel counts one section. */
+const COUNTS_TWICE = 'two sections say "counts": a panel showing the view counts one';
+
 /** What each field of a section may hold, the same in a view's file and in what `views` changes of a section. */
 function sectionChecks(fields: FieldRegistry): Record<string, FieldCheck> {
   return {
@@ -118,6 +123,7 @@ function sectionChecks(fields: FieldRegistry): Record<string, FieldCheck> {
     empty: text,
     inProject: flag,
     folds: flag,
+    counts: flag,
     hides: (value) => {
       const marks = rowMarks();
       return Array.isArray(value) && value.every((mark) => typeof mark === 'string' && marks.includes(mark)) ? null : `is not a list of ${marks.map((mark) => `"${mark}"`).join(', ')}`;
@@ -175,6 +181,7 @@ function readView(json: unknown, fields: FieldRegistry): { problem: string } | {
     const section = readSection(one, fields);
     if ('problem' in section) return { problem: `a section ${section.problem}` };
     if (read.some((other) => other.id === section.section.id)) return { problem: `two sections have the id "${section.section.id}"` };
+    if (section.section.counts === true && read.some((other) => other.counts === true)) return { problem: COUNTS_TWICE };
     read.push(section.section);
   }
   return { view: { ...view, sections: read } as ViewDef };
@@ -336,5 +343,7 @@ function sectionsWithChanges(view: ViewDef, changes: unknown, fields: FieldRegis
     { section: sectionChecks(fields) },
   );
   if (problems.length > 0) return { problem: problems.join('; ') };
-  return { sections: items.map((item) => withoutKind(item) as ViewSection) };
+  const sections = items.map((item) => withoutKind(item) as ViewSection);
+  if (sections.filter((section) => section.counts === true).length > 1) return { problem: COUNTS_TWICE };
+  return { sections };
 }

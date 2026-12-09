@@ -42,6 +42,13 @@ describe('a view file', () => {
     expect(read(flat, { ...flat }).views).toEqual([]);
   });
 
+  it('reads a section that counts, and names a view with two', () => {
+    const counting = { ...sectioned, sections: [{ ...sectioned.sections[0], counts: true }, { id: 'b', name: 'B', query: '', sort: 'activity', lines: 'time' }] };
+    expect(read(counting).views[0].sections?.map((section) => section.counts)).toEqual([true, undefined]);
+    expect(read({ ...counting, sections: counting.sections.map((section) => ({ ...section, counts: true })) }).problems).toEqual(['v0.jsonc: two sections say "counts": a panel showing the view counts one']);
+    expect(read({ ...sectioned, sections: [{ ...sectioned.sections[0], counts: 'yes' }] }).problems).toEqual(['v0.jsonc: a section "a": "counts" is not true or false']);
+  });
+
   it("lets a section leave out the app's own marks and each kind of link's by its id, and names every one it can where one is not", () => {
     const hiding = (hides: unknown): unknown => ({ ...sectioned, sections: [{ ...sectioned.sections[0], hides }] });
     expect(read(hiding(['pin', 'ticket', 'page', 'superseded'])).problems).toEqual([]);
@@ -68,6 +75,11 @@ describe('views in settings.json', () => {
     const before = read(two).views[0];
     expect(split.sections).toEqual([before.sections![0], { ...before.sections![1], name: 'B, sooner', query: 'active:<today-14d' }]);
     expect(split.query).toBe(before.query);
+  });
+
+  it('names a change that leaves two sections counting', () => {
+    const two = { ...sectioned, sections: [{ ...sectioned.sections[0], counts: true }, { id: 'b', name: 'B', query: '', sort: 'activity', lines: 'time' }] };
+    expect(viewsWithChanges(read(two).views, { split: { sections: { b: { counts: true } } } }, fields).problems).toEqual(['"split": two sections say "counts": a panel showing the view counts one']);
   });
 
   it('names what cannot be used: an id nothing ships, a field that does not read, a section that is not there, an order on a view with sections', () => {

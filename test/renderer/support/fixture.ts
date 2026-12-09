@@ -206,7 +206,7 @@ export const localLayoutWith = (nodes: Record<string, NodeState>): LocalLayoutRe
 /** The plugin whose views the checks use where they need a list narrower than the app's own, Everything: such views come from a plugin, as the app's other views do. */
 export const LISTS = 'acme/lists';
 
-/** The views of `LISTS`: the sessions not finished, by project with each parent's children under it; the finished ones, by project; the ones not finished, flat; each last worked on first; and every session in two sections, those asking for you and the rest. */
+/** The views of `LISTS`: the sessions not finished, by project with each parent's children under it; the finished ones, by project; the ones not finished, flat; each last worked on first; and every session in two sections, those asking for you, which a panel showing it counts, and the rest. */
 export const listsViews = (): BridgeFixture['pluginViews'] => ({
   [LISTS]: [
     { name: 'views/open.jsonc', json: { id: 'open', name: 'Open', query: '-is:finished', groupBy: 'project', sort: 'activity', nestUnderParents: true } },
@@ -214,7 +214,7 @@ export const listsViews = (): BridgeFixture['pluginViews'] => ({
     { name: 'views/flat.jsonc', json: { id: 'flat', name: 'Flat', query: '-is:finished', groupBy: 'none', sort: 'activity' } },
     {
       name: 'views/split.jsonc',
-      json: { id: 'split', name: 'Split', query: '', sections: [{ id: 'asking', name: 'Asking', query: 'is:asking', sort: 'activity', lines: 'state' }, { id: 'rest', name: 'The rest', query: '', sort: 'activity', lines: 'state' }] },
+      json: { id: 'split', name: 'Split', query: '', sections: [{ id: 'asking', name: 'Asking', query: 'is:asking', sort: 'activity', lines: 'state', counts: true }, { id: 'rest', name: 'The rest', query: '', sort: 'activity', lines: 'state' }] },
     },
   ],
 });
