@@ -86,6 +86,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A view of your own goes in a plugin of your own, and the view menu's Open views folder is now Open plugins folder.
 - A `command` panel's `script`, and with it `scripts/`, is deprecated: it still runs, under a note saying what to give instead, until a later release removes it.
   A script of the config folder goes in a plugin as a panel type of kind `command`, and one elsewhere becomes a `command` line such as `"command": "~/bin/status.sh"`.
+- A `session-view` panel without a title of its own is titled by its view's name, such as Pinned, rather than its id.
 
 ### Fixed
 

@@ -222,14 +222,20 @@ test('a panel shows a view of yours by its id, one without sections as its rows 
   await expect.poll(() => titles(panel(page))).toEqual([quiet.title]);
   await expect(panel(page).locator('.section-heading')).toHaveCount(0);
   await expect(page.locator('.panel-problems')).toBeHidden();
-  // Titled by the view's id where the layout gives it no title of its own, not as Now.
-  await expect(page.locator('.panel-header .panel-title', { hasText: /^pinned$/ })).toHaveCount(1);
+  // Titled by the view's name where the layout gives it no title of its own, not as Now.
+  await expect(page.locator('.panel-header .panel-title', { hasText: /^Pinned$/ })).toHaveCount(1);
 });
 
-test('a panel shows a plugin’s view by its plugin’s name', async ({ app, page }) => {
+test('a panel showing an id no view has is titled by the id', async ({ app, page }) => {
+  await boot(app, showing('nothing-here'));
+  await expect(page.locator('.panel-header .panel-title', { hasText: /^nothing-here$/ })).toHaveCount(1);
+});
+
+test('a panel shows a plugin’s view by its plugin’s name, titled by the view’s own name', async ({ app, page }) => {
   await boot(app, { ...showing('acme/tools/pinned'), sessions: [asking, quiet], pinned: [quiet.id], pluginViews: { 'acme/tools': [{ name: 'pinned.jsonc', json: pinnedView }] } });
   await expect.poll(() => titles(panel(page))).toEqual([quiet.title]);
   await expect(page.locator('.panel-problems')).toBeHidden();
+  await expect(page.locator('.panel-header .panel-title', { hasText: /^Pinned$/ })).toHaveCount(1);
 });
 
 test('a panel showing a view of a plugin switched off says why', async ({ app, page }) => {
