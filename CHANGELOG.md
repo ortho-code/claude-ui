@@ -89,6 +89,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A script of the config folder goes in a plugin as a panel type of kind `command`, and one elsewhere becomes a `command` line such as `"command": "~/bin/status.sh"`.
 - A `session-view` panel without a title of its own is titled by its view's name, such as Pinned, rather than its id.
 - Settings' Needs you and Appearance sections leave out a needs-you category no type can mark with, such as one only a plugin you switched off fills, unless `needsYou` changes it.
+- The needs-you category Ready to merge comes with the pull-requests plugin, so Settings and `needs:` no longer offer it while that plugin is switched off.
 
 ### Fixed
 

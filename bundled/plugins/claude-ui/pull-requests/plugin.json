@@ -10,7 +10,8 @@
     "needs-you/pr.merged.jsonc",
     "needs-you/pr.new-commits.jsonc",
     "needs-you/pr.reopened.jsonc",
-    "needs-you/pr.review-requested.jsonc"
+    "needs-you/pr.review-requested.jsonc",
+    "needs-you/ready-to-merge.jsonc"
   ],
   "links": {
     "kinds": [

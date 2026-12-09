@@ -5,7 +5,7 @@ import { linesBreaking, root, tracked } from './tracked';
 
 /**
  * The app's own tests and the plugin kit know none of the plugins the app ships: each is a project of its own, whose behaviour its own tests hold, and the app's tests drive a plugin's part through the tickets fixture.
- * A test names a shipped plugin by its `<vendor>/<name>`, in a path too, or gives one of its needs-you types or a kind of link it declares as a string or in a query, only where it is listed below, with why.
+ * A test names a shipped plugin by its `<vendor>/<name>`, in a path too, or gives one of its needs-you categories or types or a kind of link it declares as a string or in a query, only where it is listed below, with why.
  */
 const KEPT: Readonly<Record<string, string>> = {
   'test/unit/boundaries.test.ts': "pins the layer rule on the shipped plugins' own paths",
@@ -17,7 +17,7 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/panels/types/list/sessions.spec.ts': "a list panel's row names its PR in a field of the list contract, which holds a session to it",
 };
 
-/** What gives a shipped plugin away: its name as `<vendor>/<name>`, also within its folder's path, and as a string a needs-you type of its or a kind of link it declares, which a query names in `has:` and in a field. */
+/** What gives a shipped plugin away: its name as `<vendor>/<name>`, also within its folder's path, and as a string a needs-you category or type of its, each named by its file, or a kind of link it declares, which a query names in `has:` and in a field. */
 function shippedPatterns(): RegExp[] {
   const bundled = join(root, 'bundled/plugins');
   return readdirSync(bundled).flatMap((vendor) =>
@@ -25,11 +25,11 @@ function shippedPatterns(): RegExp[] {
       const dir = join(bundled, vendor, name);
       const manifest = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8')) as { links?: { kinds?: { id: string }[] }; needsYou?: string[] };
       const kinds = (manifest.links?.kinds ?? []).map((kind) => kind.id);
-      const types = (manifest.needsYou ?? []).map((file) => basename(file, '.jsonc'));
+      const needsYou = (manifest.needsYou ?? []).map((file) => basename(file, '.jsonc'));
       const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       return [
         new RegExp(`\\b${escape(`${vendor}/${name}`)}\\b`),
-        ...types.map((type) => new RegExp(`['"\`]${escape(type)}['"\`]`)),
+        ...needsYou.map((id) => new RegExp(`['"\`]${escape(id)}['"\`]`)),
         ...kinds.flatMap((kind) => [new RegExp(`['"\`]${escape(kind)}['"\`]`), new RegExp(`\\bhas:${escape(kind)}\\b`), new RegExp(`\\b${escape(kind)}\\.\\w+:`)]),
       ];
     }),

@@ -23,6 +23,8 @@ A PR's role, state and names are what its forge knows of it: a PR the forge says
 
 ## Its needs-you types
 
+It carries the category `ready-to-merge`, Ready to merge, placed after the app's Back to work; the others are the app's.
+
 | Category | Types |
 |---|---|
 | `back-to-work` | `pr.checks-failed`, `pr.conflict`, `pr.changes-requested` |

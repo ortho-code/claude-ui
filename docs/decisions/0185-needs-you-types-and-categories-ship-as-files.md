@@ -1,6 +1,7 @@
 # Needs-you reasons have types and categories, shipped as files
 
 - **Date:** 2026-11-06
+- **Partly replaced** by [0345](0345-ready-to-merge-is-the-pull-requests-plugins.md) on 2026-12-09: Ready to merge ships in the pull-requests plugin.
 - **Area:** [Status cues](../architecture/status-cues.md#status-cues)
 
 ## Decision

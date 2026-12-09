@@ -8,7 +8,7 @@ const ordered = (...middle: string[]): string[] => ['waiting', 'busy', 'backgrou
 
 describe('expandedStrength', () => {
   it("puts the categories at needs-you in Now's order, a plugin's among the app's, Your turn left out, and keeps needs-you after them", () => {
-    expect(expandedStrength(DEFAULT_STRENGTH, registry)).toEqual(ordered('back-to-work', 'ready-to-merge', 'to-review', 'look-again', 'reminders', 'finish-up', 'needs-you'));
+    expect(expandedStrength(DEFAULT_STRENGTH, registry)).toEqual(ordered('back-to-work', 'to-review', 'look-again', 'reminders', 'finish-up', 'needs-you'));
   });
 
   it('leaves a category named on its own where it is named', () => {
@@ -17,7 +17,6 @@ describe('expandedStrength', () => {
       'back-to-work',
       'busy',
       'background',
-      'ready-to-merge',
       'to-review',
       'look-again',
       'reminders',
@@ -30,7 +29,7 @@ describe('expandedStrength', () => {
 
   it('takes a category added later, or moved in Now, at needs-you, so a list written before it still places it', () => {
     const moved = withChanges(registry, { 'finish-up': { order: 15 } }).registry;
-    expect(expandedStrength(DEFAULT_STRENGTH, moved)).toEqual(ordered('finish-up', 'back-to-work', 'ready-to-merge', 'to-review', 'look-again', 'reminders', 'needs-you'));
+    expect(expandedStrength(DEFAULT_STRENGTH, moved)).toEqual(ordered('finish-up', 'back-to-work', 'to-review', 'look-again', 'reminders', 'needs-you'));
   });
 });
 

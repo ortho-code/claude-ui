@@ -162,7 +162,7 @@ A row keeps a session's title and dot current between runs through a live value 
 | `links` | Its links of the plugins' kinds ([Plugins of your own](plugins.md)), such as the tickets it names, kind by kind, in the order the plugins tell of them, each `{ "kind", "key", "label", "opens", "role", "settled", "facts" }`: `opens` is `{ "url" }` or `{ "file", "line" }`, `line` `null` for none; `role` is the session's role on it and `settled` whether it is settled, each `null` where not known; `facts` holds what its plugin last told of it, by field, each value as told, such as `{ "state": ["open", "approved"] }`, and is `{}` while the plugin cannot tell. |
 
 A reason in `needsYou` has a `type`, the `category` that type belongs to, and `at`, when it was marked, in epoch milliseconds; `category` is `null` for a type the app has no category for; a reason marked for a link names it in `link`, `{ "kind", "key" }`, as `links` gives it.
-The categories are `your-turn`, `back-to-work`, `ready-to-merge`, `look-again`, `reminders` and `finish-up`, in that order unless `strength` names a category or `needsYou` in the settings changes a category's `order`; `rank` and the order of `needsYou` follow the order as it then stands.
+The app's categories are `your-turn`, `back-to-work`, `look-again`, `reminders` and `finish-up`, with each plugin's in force placed among them by its own order, such as the pull-requests plugin's `ready-to-merge` after `back-to-work`, in that order unless `strength` names a category or `needsYou` in the settings changes a category's `order`; `rank` and the order of `needsYou` follow the order as it then stands.
 
 | `type` | `category` | Meaning |
 |---|---|---|

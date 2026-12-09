@@ -19,13 +19,12 @@ beforeEach(() => {
 });
 
 describe('the bundled needs-you categories and types', () => {
-  it("every bundled file reads without a mistake, as the six categories and the app's own four types", async () => {
+  it("every bundled file reads without a mistake, as the five categories and the app's own four types", async () => {
     const registry = await readBundledNeedsYou();
     expect(logged).toEqual([]);
     expect(registry.categories.map((c) => [c.id, c.label, c.enabled])).toEqual([
       ['your-turn', 'Your turn', true],
       ['back-to-work', 'Back to work', true],
-      ['ready-to-merge', 'Ready to merge', true],
       ['look-again', 'Look again', true],
       ['reminders', 'Reminders', true],
       ['finish-up', 'Finish up', true],

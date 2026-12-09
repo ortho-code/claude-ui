@@ -18,6 +18,7 @@ describe('the pull-requests plugin', () => {
     expect(pr.id).toBe('pr');
     expect(pr.roles.map((role) => role.value)).toEqual(['own', 'reviewing', 'other']);
     expect(pr.fields.map((field) => field.name)).toEqual(['state', 'forge']);
+    expect(plugin.categories).toEqual([{ id: 'ready-to-merge', label: 'Ready to merge', order: 30, enabled: true }]);
     expect(plugin.types.map((type) => type.id)).toEqual(['pr.approved', 'pr.changes-requested', 'pr.checks-failed', 'pr.closed', 'pr.conflict', 'pr.merged', 'pr.new-commits', 'pr.reopened', 'pr.review-requested']);
   });
 

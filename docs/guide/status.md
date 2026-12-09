@@ -15,18 +15,17 @@ The mark stays through a resume and a restart until you act on the session, such
 A reason a plugin's link gave can also go by itself, once its plugin no longer says what gave it, where its type says so (below).
 
 Each reason a session is marked as needing you for is of a type, and each type belongs to a category.
-The app's own types:
+The app's own categories and types:
 
 | Category | Types |
 |---|---|
 | `your-turn` | `claude.asks`, `claude.ready` |
 | `back-to-work` | none of the app's |
-| `ready-to-merge` | none of the app's |
 | `look-again` | none of the app's |
 | `reminders` | `app.was-running` (it was running when the app closed), `app.reminder` (the moment you set it aside until came) |
 | `finish-up` | none of the app's |
 
-A plugin adds types to these categories for its own kinds of link ([Needs-you types](../plugins.md#needs-you-types)), as the plugins the app ships do ([Plugins the app ships](shipped-plugins.md)), and while that plugin is in force, `needsYou` changes or switches them off by their id like the app's.
+A plugin adds types to these categories for its own kinds of link, and categories of its own ([Needs-you types](../plugins.md#needs-you-types)), as the plugins the app ships do, the pull-requests plugin its `ready-to-merge` ([Plugins the app ships](shipped-plugins.md)), and while that plugin is in force, `needsYou` changes or switches them off by their id like the app's.
 
 `needsYou` in `settings.json` changes one by its id, `{}` until you choose otherwise:
 

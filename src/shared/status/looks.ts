@@ -49,7 +49,7 @@ const quoted = (names: readonly string[]): string => names.map((name) => `"${nam
 
 /**
  * The order as it ranks: `needs-you` gives way to the categories the list does not name, in their order, Your turn left out, and stays after them, where a reason of a category not known yet ranks, such as before main has answered.
- * With the default list and the app's categories: waiting, busy, background, back-to-work, ready-to-merge, look-again, reminders, finish-up, needs-you, ready, closed.
+ * With the default list and the app's categories: waiting, busy, background, back-to-work, look-again, reminders, finish-up, needs-you, ready, closed.
  */
 export function expandedStrength(list: readonly string[], registry: NeedsYouRegistry): string[] {
   const named = new Set(list);
