@@ -8,5 +8,5 @@ How to use claude-ui, by area.
 - [Layout and panels](layout.md): the config folder, the layout file, and the panel types that ship with the app.
 - [Settings](settings.md): every setting in `settings.json`, and the files the app keeps.
 - [Plugins the app ships](shipped-plugins.md): the pull requests a session links and the pages it published as artifacts, each a plugin with its own guide.
-- [Panel types of your own](../panel-types.md): writing a panel type, a script that prints a list the app draws.
+- [Panel types of your own](../panel-types.md): writing a panel type, a script that prints a list the app draws, or text it shows as a `command` panel does.
 - [Plugins of your own](../plugins.md): writing a plugin that adds a kind of link to the sessions, a script that prints which sessions link to what.

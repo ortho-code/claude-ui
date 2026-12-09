@@ -26,7 +26,7 @@ A need that most users share may ship with the app, as pull requests do, but bui
 Anything a user may want otherwise is a setting, an option or a panel type of their own, with a default, rather than an answer fixed in the app.
 
 - The layout is a file of yours, and so are the settings, which you edit by hand or in Settings.
-- A panel type is a folder you write or copy from a colleague: a script that prints a list, which the app draws in its own look ([Panel types of your own](panel-types.md)).
+- A panel type is a folder you write or copy from a colleague: a script that prints a list, which the app draws in its own look, or text, which shows as a `command` panel's output does ([Panel types of your own](panel-types.md)).
 - The built-in panels, the session list and the terminal area, are placed and sized by the layout, and a few settings shape what they do.
 - Something the app ships that a user could have written is written the way a user's would be, so it can be switched off, copied or replaced.
 

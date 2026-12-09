@@ -347,7 +347,7 @@ The type goes with its plugin; a session's reason of it is kept meanwhile, named
 
 ## Views
 
-A plugin's views of the session list are JSONC files, one view each, that its `views` lists by path, written as a view of yours in `views/` is ([Sessions](guide/sessions.md#finishing-setting-aside-and-the-review)).
+A plugin's views of the session list are JSONC files, one view each, that its `views` lists by path, written as the app's are ([Sessions](guide/sessions.md#finishing-setting-aside-and-the-review)).
 A view is named after its plugin and the file's own `id`, `<vendor>/<name>/<id>`, wherever the file sits in the plugin's folder, so `views/due.jsonc` holding `"id": "due"` in `acme/todo` is `acme/todo/due`, which the sessions panel's `views` and a `session-view` panel's `show` name it by; its own `id` is lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
 Its query may read any field in force, its own kinds' and other plugins'.
 
