@@ -50,31 +50,32 @@ describe('a view file', () => {
 });
 
 describe('views in settings.json', () => {
-  const shipped = (): ViewDef[] => bundledViews();
+  const shipped = (): ViewDef[] => read(flat, sectioned).views;
   const applied = (changes: Record<string, unknown>): ReturnType<typeof viewsWithChanges> => viewsWithChanges(shipped(), changes, fields);
 
   it('changes a view field by field, every other field as shipped, in its place', () => {
-    const { views, problems } = applied({ recent: { name: 'Lately' } });
+    const { views, problems } = applied({ mine: { name: 'Lately' } });
     expect(problems).toEqual([]);
-    const place = shipped().findIndex((view) => view.id === 'recent');
+    const place = shipped().findIndex((view) => view.id === 'mine');
     expect(views[place]).toEqual({ ...shipped()[place], name: 'Lately' });
   });
 
   it("changes a section by its id, field by field, the view's other sections as shipped", () => {
-    const { views, problems } = applied({ review: { sections: { untouched: { name: 'Untouched 14+ days', query: 'active:<today-14d' } } } });
+    const two = { ...sectioned, sections: [...sectioned.sections, { id: 'b', name: 'B', query: 'active:<today-30d', sort: 'activity-oldest', lines: 'time' }] };
+    const { views, problems } = viewsWithChanges(read(two).views, { split: { sections: { b: { name: 'B, sooner', query: 'active:<today-14d' } } } }, fields);
     expect(problems).toEqual([]);
-    const review = views.find((view) => view.id === 'review')!;
-    const before = shipped().find((view) => view.id === 'review')!;
-    expect(review.sections).toEqual([before.sections![0], { ...before.sections![1], name: 'Untouched 14+ days', query: 'active:<today-14d' }]);
-    expect(review.query).toBe(before.query);
+    const split = views.find((view) => view.id === 'split')!;
+    const before = read(two).views[0];
+    expect(split.sections).toEqual([before.sections![0], { ...before.sections![1], name: 'B, sooner', query: 'active:<today-14d' }]);
+    expect(split.query).toBe(before.query);
   });
 
   it('names what cannot be used: an id nothing ships, a field that does not read, a section that is not there, an order on a view with sections', () => {
-    expect(applied({ mine: { name: 'x' } }).problems).toEqual(['"mine": nothing the app ships has the id "mine"']);
-    expect(applied({ recent: { query: 'is:pin' } }).problems[0]).toMatch(/^"recent": "query" does not read: /);
-    expect(applied({ review: { sections: { later: { name: 'x' } } } }).problems).toEqual(['"review": section "later": nothing the app ships has the id "later"']);
-    expect(applied({ recent: { sections: { a: {} } } }).problems).toEqual(['"recent": has no sections to change']);
-    expect(applied({ now: { sort: 'activity' } }).problems).toEqual(['"now": a view with sections has no "groupBy" or "sort" to change']);
-    expect(applied({ finished: { enabled: false } }).problems).toEqual(['"finished": a view has no "enabled" to change']);
+    expect(applied({ theirs: { name: 'x' } }).problems).toEqual(['"theirs": nothing the app ships has the id "theirs"']);
+    expect(applied({ mine: { query: 'is:pin' } }).problems[0]).toMatch(/^"mine": "query" does not read: /);
+    expect(applied({ split: { sections: { later: { name: 'x' } } } }).problems).toEqual(['"split": section "later": nothing the app ships has the id "later"']);
+    expect(applied({ mine: { sections: { a: {} } } }).problems).toEqual(['"mine": has no sections to change']);
+    expect(applied({ split: { sort: 'activity' } }).problems).toEqual(['"split": a view with sections has no "groupBy" or "sort" to change']);
+    expect(applied({ mine: { enabled: false } }).problems).toEqual(['"mine": a view has no "enabled" to change']);
   });
 });

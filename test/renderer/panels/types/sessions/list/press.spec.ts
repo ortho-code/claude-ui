@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { onFinished, session } from '../../../../support/fixture';
+import { startingOn, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { row, tabs } from '../../../../support/window';
 
@@ -76,7 +76,7 @@ test("a row whose folder is gone does not underline its title, since a press the
 });
 
 test("a finished row's title does not underline, since a press on it opens nothing", async ({ app, page }) => {
-  await app.boot({ ...fixture, ...onFinished(), finished: { [one.id]: 1 } });
+  await app.boot({ ...fixture, ...startingOn('done'), finished: { [one.id]: 1 } });
   await title(page).hover();
   await expect(row(page, one.title).locator('.reopen-btn')).toBeVisible();
   expect(await underlined(page)).toBe(false);

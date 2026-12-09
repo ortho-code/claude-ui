@@ -1,5 +1,5 @@
 import type { Exchange } from '../../../../../src/shared/types';
-import { PROJECT, session, onFinished } from '../../../support/fixture';
+import { PROJECT, session, startingOn } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
 import { OTHER, withLayout } from '../../layout/layout';
 import { row, tab, tabs } from '../../../support/window';
@@ -64,7 +64,7 @@ test("a press on the mark on a panel's row, with another project on show, shows 
 });
 
 test('in the finished view the mark only says what the copy holds, and a press on it opens nothing, as a press on the row does not', async ({ app, page }) => {
-  await app.boot({ sessions: [split], finished: { [split.id]: Date.parse('2026-11-24T08:00:00.000Z') }, ...onFinished() });
+  await app.boot({ sessions: [split], finished: { [split.id]: Date.parse('2026-11-24T08:00:00.000Z') }, ...startingOn('done') });
   const mark = row(page, split.title).locator('.superseded-mark');
   await expect(mark).toHaveAttribute('data-tooltip', /^An older copy of this session, replaced .+, has 67 requests the current one lacks\.$/);
   await mark.click();

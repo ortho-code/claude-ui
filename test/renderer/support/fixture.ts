@@ -203,9 +203,26 @@ export const noLocalLayout = (): LocalLayoutRead => ({ file: `${CONFIG_ROOT}/lay
 /** That file holding `nodes`, as a person or an earlier run left it. */
 export const localLayoutWith = (nodes: Record<string, NodeState>): LocalLayoutRead => ({ ...noLocalLayout(), status: 'read', json: { nodes } });
 
-/** No layout file, and the session list's pick kept on this machine as the Finished view, so the list starts on the finished sessions. */
-export const onFinished = (): Pick<BridgeFixture, 'layout'> => ({
-  layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], plugins: { types: [], out: [] }, local: localLayoutWith({ sessions: { view: 'finished' } }) },
+/** The plugin whose views the checks use where they need a list narrower than the app's own, Everything: such views come from a plugin, as the app's other views do. */
+export const LISTS = 'acme/lists';
+
+/** The views of `LISTS`: the sessions not finished, by project with each parent's children under it; the finished ones, by project; the ones not finished, flat; each last worked on first; and every session in two sections, those asking for you and the rest. */
+export const listsViews = (): BridgeFixture['pluginViews'] => ({
+  [LISTS]: [
+    { name: 'views/open.jsonc', json: { id: 'open', name: 'Open', query: '-is:finished', groupBy: 'project', sort: 'activity', nestUnderParents: true } },
+    { name: 'views/done.jsonc', json: { id: 'done', name: 'Done', query: 'is:finished', groupBy: 'project', sort: 'activity' } },
+    { name: 'views/flat.jsonc', json: { id: 'flat', name: 'Flat', query: '-is:finished', groupBy: 'none', sort: 'activity' } },
+    {
+      name: 'views/split.jsonc',
+      json: { id: 'split', name: 'Split', query: '', sections: [{ id: 'asking', name: 'Asking', query: 'is:asking', sort: 'activity', lines: 'state' }, { id: 'rest', name: 'The rest', query: '', sort: 'activity', lines: 'state' }] },
+    },
+  ],
+});
+
+/** `LISTS`'s views in force, no layout file, and the session list's pick kept on this machine as `view`, one of them, so the list starts on it. */
+export const startingOn = (view: 'open' | 'done' | 'flat' | 'split'): Pick<BridgeFixture, 'layout' | 'pluginViews'> => ({
+  pluginViews: listsViews(),
+  layout: { configRoot: CONFIG_ROOT, file: `${CONFIG_ROOT}/layouts/default.json`, status: 'missing', error: null, json: null, types: [], plugins: { types: [], out: [] }, local: localLayoutWith({ sessions: { view: `${LISTS}/${view}` } }) },
 });
 
 /** A settings file that is not there, as main reads one. */

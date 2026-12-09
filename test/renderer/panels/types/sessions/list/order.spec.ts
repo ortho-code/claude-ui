@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { session } from '../../../../support/fixture';
+import { LISTS, session } from '../../../../support/fixture';
 import { expect, test, type App } from '../../../../support/harness';
 import { pickView, row, rows } from '../../../../support/window';
 
@@ -44,15 +44,16 @@ test('the order holds while the pointer is over the list, and catches up at the 
   await expect.poll(() => order(page)).toEqual([older.title, newer.title]);
 });
 
-test('the Review view takes in a session that crosses its 30 days at midnight, within a minute', async ({ app, page }) => {
+test('a view counting days from today takes in a session that crosses them at midnight, within a minute', async ({ app, page }) => {
   const DAY = 24 * 60 * MINUTE;
-  // 23:59 on 30 September in the checks' time zone; the Review view counts its 30 days from today's midnight, so 31 August's activity crosses them when the day turns.
+  // 23:59 on 30 September in the checks' time zone; a view's `today-30d` counts from today's midnight, so 31 August's activity crosses it when the day turns.
   const beforeMidnight = Date.parse('2026-09-30T21:59:00.000Z');
   const long = session({ id: '00000000-0000-4000-8000-000000000003', title: 'Long untouched', lastActivity: at(beforeMidnight - 40 * DAY) });
   const nearly = session({ id: '00000000-0000-4000-8000-000000000004', title: 'Nearly untouched', lastActivity: '2026-08-31T10:00:00.000Z' });
   await page.clock.install({ time: beforeMidnight });
-  await app.boot({ sessions: [nearly, long] });
-  await pickView(page, 'Review');
+  const untouched = { id: 'untouched', name: 'Untouched', query: 'active:<today-30d', groupBy: 'none', sort: 'activity-oldest' };
+  await app.boot({ sessions: [nearly, long], pluginViews: { [LISTS]: [{ name: 'views/untouched.jsonc', json: untouched }] } });
+  await pickView(page, 'Untouched');
   await expect.poll(() => order(page)).toEqual([long.title]);
 
   await pointerAway(page);

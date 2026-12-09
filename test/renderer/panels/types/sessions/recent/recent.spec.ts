@@ -4,6 +4,10 @@ import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test, type App } from '../../../../support/harness';
 import { keptChanges, withLayout } from '../../../layout/layout';
 import { chooseProject, pickView, row, rows, tabBarGroup, tabBarProject, viewMenu } from '../../../../support/window';
+import { bundledViews } from '../../../../support/views';
+
+// The views the app shipped before its views became a plugin's, which these checks are about.
+test.use({ appViews: { views: bundledViews() } });
 
 // Recent (docs/architecture/session-list.md § Recent): every session in the switcher's scope, flat, last worked on first, pins not floated, each row led by its group and in All its project; the choice is the sessions panel's view, kept on this machine.
 const OTHER = `${HOME}/projects/other`;

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { DIMMED, HOME, PROJECT, session, onFinished } from '../../../support/fixture';
+import { DIMMED, HOME, PROJECT, session, startingOn } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { row, tab, tabLabel } from '../../../support/window';
 
@@ -365,7 +365,7 @@ test('Close tab is unavailable, with the reason, for a session with no tab', asy
 // One open but not running is put away with its tab at once; a running one's finish waits for its claude (claude/terminals/finish.spec.ts).
 for (const [state, setAsideMarks] of [['cold', {}], ['cold and set aside', setAside]] as const) {
   test(`Finished on a session whose tab is ${state} finishes it and closes the tab`, async ({ app, page }) => {
-    await app.boot({ ...fixture, setAside: setAsideMarks });
+    await app.boot({ ...fixture, ...startingOn('open'), setAside: setAsideMarks });
     await tab(page, full.title).locator('.tab-kebab').click();
     await item(page, 'Finished').click();
     await expect(tab(page, full.title)).toHaveCount(0);
@@ -376,7 +376,7 @@ for (const [state, setAsideMarks] of [['cold', {}], ['cold and set aside', setAs
 }
 
 // The finished view's rows carry the kebab too, holding what the row's marks reach but its dot, its id, and the view's two buttons.
-const finishedView = { sessions: [full], finished: { [full.id]: Date.parse('2026-10-01T08:00:00.000Z') }, ...onFinished() };
+const finishedView = { sessions: [full], finished: { [full.id]: Date.parse('2026-10-01T08:00:00.000Z') }, ...startingOn('done') };
 
 test("a finished session's menu holds its note, its id, Reopen, Unfinished and Delete, Select… on its row, and nothing else that starts or files it", async ({ app, page }) => {
   await app.boot(finishedView);

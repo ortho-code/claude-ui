@@ -3,7 +3,10 @@ import { changedSettings, fileChanges, fileEdits, sameValue, saveRefusal, settin
 import { NO_PLUGINS } from '../../../../src/shared/plugins/settings';
 import { pluginViewFiles } from '../../../../src/shared/views/view';
 import { ticketsNeedsYou } from '../../../tickets';
-import { bundledViews } from '../../../renderer/support/views';
+import { bundledView } from '../../../renderer/support/views';
+
+/** The app's own view, Everything, as main reads it. */
+const appViews = () => [bundledView('everything')];
 
 const missing: SettingsFileRead = { name: 'settings.json', status: 'missing', error: null, json: null };
 const holding = (json: unknown): SettingsFileRead => ({ name: 'settings.json', status: 'read', error: null, json });
@@ -351,67 +354,78 @@ describe('changedSettings', () => {
 });
 
 describe('views', () => {
-  const read = (views: unknown): ReturnType<typeof settingsView> => settingsView(holding({ views }), 0, ticketsNeedsYou(), bundledViews());
+  /** A plugin's views: one flat, and one in two sections. */
+  const lists = pluginViewFiles('acme/lists', {
+    files: [
+      { name: 'views/flat.jsonc', json: { id: 'flat', name: 'Flat', query: '-is:finished', groupBy: 'none', sort: 'activity' } },
+      {
+        name: 'views/split.jsonc',
+        json: { id: 'split', name: 'Split', query: '-is:finished', sections: [{ id: 'ready', name: 'Ready to finish', query: 'is:ready-to-finish', sort: 'activity', lines: 'state' }, { id: 'untouched', name: 'Untouched 30+ days', query: 'active:<today-30d', sort: 'activity-oldest', lines: 'time' }] },
+      },
+    ],
+    unread: [],
+  });
+  const read = (views: unknown): ReturnType<typeof settingsView> => settingsView(holding({ views }), 0, ticketsNeedsYou(), appViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: lists });
+  const unchanged = read({});
 
-  it('are the views the app ships with what the file changes of them applied by id, its sections by theirs', () => {
-    const view = read({ review: { sections: { untouched: { name: 'Untouched 14+ days', query: 'active:<today-14d' } } }, finished: { name: 'Done' } });
+  it('are the views the app and the plugins ship with what the file changes of them applied by id, its sections by theirs', () => {
+    const view = read({ 'acme/lists/split': { sections: { untouched: { name: 'Untouched 14+ days', query: 'active:<today-14d' } } }, everything: { name: 'All' } });
     expect(view.views.problem).toBeNull();
-    const review = view.viewsInForce?.find((one) => one.id === 'review');
-    expect(review?.sections?.map((section) => [section.name, section.query])).toEqual([
+    const split = view.viewsInForce?.find((one) => one.id === 'acme/lists/split');
+    expect(split?.sections?.map((section) => [section.name, section.query])).toEqual([
       ['Ready to finish', 'is:ready-to-finish'],
       ['Untouched 14+ days', 'active:<today-14d'],
     ]);
-    expect(view.viewsInForce?.find((one) => one.id === 'finished')?.name).toBe('Done');
+    expect(view.viewsInForce?.find((one) => one.id === 'everything')?.name).toBe('All');
   });
 
-  it('leave out each entry with a mistake, its view as the app ships it, saying why, and use the others', () => {
-    const view = read({ finished: { name: 'Done' }, recent: { query: 'is:pin' }, review: { name: 'Look back', sections: { nope: { name: 'Nope' } } } });
+  it('leave out each entry with a mistake, its view as shipped, saying why, and use the others', () => {
+    const view = read({ everything: { name: 'All' }, 'acme/lists/flat': { query: 'is:pin' }, 'acme/lists/split': { name: 'Look back', sections: { nope: { name: 'Nope' } } } });
     expect(view.views.problem).toBeNull();
-    expect(view.idProblems.views).toEqual([expect.stringMatching(/^"review": section "nope": /), expect.stringMatching(/^"recent": "query" does not read: /)]);
-    const shipped = bundledViews();
-    expect(view.viewsInForce?.find((one) => one.id === 'finished')?.name).toBe('Done');
-    for (const id of ['recent', 'review']) expect(view.viewsInForce?.find((one) => one.id === id)).toEqual(shipped.find((one) => one.id === id));
-    expect(changedSettings(view).filter((row) => row.key === 'views').map((row) => row.id)).toEqual(['finished']);
+    expect(view.idProblems.views).toEqual([expect.stringMatching(/^"acme\/lists\/split": section "nope": /), expect.stringMatching(/^"acme\/lists\/flat": "query" does not read: /)]);
+    expect(view.viewsInForce?.find((one) => one.id === 'everything')?.name).toBe('All');
+    for (const id of ['acme/lists/flat', 'acme/lists/split']) expect(view.viewsInForce?.find((one) => one.id === id)).toEqual(unchanged.viewsInForce?.find((one) => one.id === id));
+    expect(changedSettings(view).filter((row) => row.key === 'views').map((row) => row.id)).toEqual(['everything']);
   });
 
   it('list each id changed once, leaving out one named to no effect, a section too', () => {
-    const view = read({ recent: { name: 'Recent' }, review: { sections: { ready: { name: 'Ready to finish' }, untouched: { name: 'Untouched 14+ days' } } }, now: {} });
-    expect(view.idChanges.views).toEqual({ review: ['sections'] });
-    expect(changedSettings(view).filter((row) => row.key === 'views').map((row) => row.id)).toEqual(['review']);
+    const view = read({ 'acme/lists/flat': { name: 'Flat' }, 'acme/lists/split': { sections: { ready: { name: 'Ready to finish' }, untouched: { name: 'Untouched 14+ days' } } }, everything: {} });
+    expect(view.idChanges.views).toEqual({ 'acme/lists/split': ['sections'] });
+    expect(changedSettings(view).filter((row) => row.key === 'views').map((row) => row.id)).toEqual(['acme/lists/split']);
   });
 });
 
 describe('views of yours', () => {
   const mine = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
-  const read = (files: { name: string; json: unknown }[], unread: string[] = []): ReturnType<typeof settingsView> => settingsView(missing, 0, ticketsNeedsYou(), bundledViews(), { files, unread });
+  const read = (files: { name: string; json: unknown }[], unread: string[] = []): ReturnType<typeof settingsView> => settingsView(missing, 0, ticketsNeedsYou(), appViews(), { files, unread });
 
   it('come after the views the app ships, by id, and are listed as yours', () => {
     const view = read([{ name: 'pinned.jsonc', json: mine }]);
-    expect(view.viewsInForce?.map((one) => one.id)).toEqual(['unfinished', 'everything', 'recent', 'finished', 'review', 'now', 'pinned']);
+    expect(view.viewsInForce?.map((one) => one.id)).toEqual(['everything', 'pinned']);
     expect(view.yourViews).toEqual({ ids: ['pinned'], plugins: {}, problems: [] });
   });
 
   it('take the views a plugin in force lists after the app’s and yours, by ids its name leads, so one of yours with the same own id stands beside it, and name which plugin each comes from', () => {
     const plugin = pluginViewFiles('acme/tools', { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] });
-    const view = settingsView(missing, 0, ticketsNeedsYou(), bundledViews(), { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] }, { ...NO_PLUGINS, views: plugin });
+    const view = settingsView(missing, 0, ticketsNeedsYou(), appViews(), { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] }, { ...NO_PLUGINS, views: plugin });
     expect(view.viewsInForce?.map((one) => one.id).slice(-2)).toEqual(['pinned', 'acme/tools/pinned']);
     expect(view.yourViews).toEqual({ ids: ['pinned', 'acme/tools/pinned'], plugins: { 'acme/tools/pinned': 'acme/tools' }, problems: [] });
   });
 
   it('of a plugin are changed by views in settings.json by their full id, field by field, as the app’s are, and an entry for one not in force is left out alone, saying why', () => {
     const plugin = pluginViewFiles('acme/tools', { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] });
-    const changes = { 'acme/tools/pinned': { name: 'Pins', query: 'is:pinned -is:finished' }, 'acme/gone/old': { name: 'Old' }, recent: { name: 'Lately' } };
-    const view = settingsView(holding({ views: changes }), 0, ticketsNeedsYou(), bundledViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: plugin });
+    const changes = { 'acme/tools/pinned': { name: 'Pins', query: 'is:pinned -is:finished' }, 'acme/gone/old': { name: 'Old' }, everything: { name: 'All' } };
+    const view = settingsView(holding({ views: changes }), 0, ticketsNeedsYou(), appViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: plugin });
     const byId = (id: string) => view.viewsInForce?.find((one) => one.id === id);
     expect(byId('acme/tools/pinned')).toMatchObject({ name: 'Pins', query: 'is:pinned -is:finished', groupBy: 'none' });
-    expect(byId('recent')?.name).toBe('Lately');
+    expect(byId('everything')?.name).toBe('All');
     expect(view.viewsInForce?.map((one) => one.id).at(-1)).toBe('acme/tools/pinned');
-    expect(view.idChanges.views).toEqual({ 'acme/tools/pinned': ['name', 'query'], recent: ['name'] });
+    expect(view.idChanges.views).toEqual({ 'acme/tools/pinned': ['name', 'query'], everything: ['name'] });
     expect(view.idProblems.views).toEqual(['"acme/gone/old": nothing the app ships has the id "acme/gone/old"']);
   });
 
   it('in the config folder’s views/ are not changed by views in settings.json, which names them as no view it can change', () => {
-    const view = settingsView(holding({ views: { pinned: { name: 'Pins' } } }), 0, ticketsNeedsYou(), bundledViews(), { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] });
+    const view = settingsView(holding({ views: { pinned: { name: 'Pins' } } }), 0, ticketsNeedsYou(), appViews(), { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] });
     expect(view.viewsInForce?.find((one) => one.id === 'pinned')?.name).toBe('Pinned');
     expect(view.idProblems.views).toEqual(['"pinned": nothing the app ships has the id "pinned"']);
   });
@@ -420,13 +434,13 @@ describe('views of yours', () => {
     const view = (id: string): { id: string; name: string; query: string; groupBy: string; sort: string } => ({ ...mine, id, name: id });
     const files = (plugin: string, ids: string[]) => pluginViewFiles(plugin, { files: ids.map((id) => ({ name: `views/${id}.jsonc`, json: view(id) })), unread: [] }).files;
     const plugins = { files: [...files('acme/zz', ['zeta', 'alpha']), ...files('acme/aa', ['beta']), ...files('claude-ui/extra', ['last', 'first'])], unread: [] };
-    const ids = settingsView(missing, 0, ticketsNeedsYou(), bundledViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: plugins }).viewsInForce?.map((one) => one.id);
-    expect(ids).toEqual(['claude-ui/extra/last', 'claude-ui/extra/first', 'unfinished', 'everything', 'recent', 'finished', 'review', 'now', 'acme/aa/beta', 'acme/zz/zeta', 'acme/zz/alpha']);
+    const ids = settingsView(missing, 0, ticketsNeedsYou(), appViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: plugins }).viewsInForce?.map((one) => one.id);
+    expect(ids).toEqual(['claude-ui/extra/last', 'claude-ui/extra/first', 'everything', 'acme/aa/beta', 'acme/zz/zeta', 'acme/zz/alpha']);
   });
 
   it('name a plugin’s view file by its path in the config folder, one whose id cannot follow the plugin’s name among them', () => {
     const plugin = pluginViewFiles('acme/tools', { files: [{ name: 'wrong.jsonc', json: { ...mine, query: 'is:pin' } }, { name: 'odd.jsonc', json: { ...mine, id: 'Odd One' } }], unread: ['gone.jsonc: it is not there'] });
-    const view = settingsView(missing, 0, ticketsNeedsYou(), bundledViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: plugin });
+    const view = settingsView(missing, 0, ticketsNeedsYou(), appViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: plugin });
     expect(view.yourViews.ids).toEqual([]);
     expect(view.yourViews.problems).toEqual([
       'plugins/acme/tools/gone.jsonc: it is not there',
@@ -440,16 +454,16 @@ describe('views of yours', () => {
       [
         { name: 'pinned.jsonc', json: mine },
         { name: 'wrong.jsonc', json: { ...mine, id: 'wrong', query: 'is:pin' } },
-        { name: 'review.jsonc', json: { ...mine, id: 'review' } },
+        { name: 'everything.jsonc', json: { ...mine, id: 'everything' } },
       ],
       ['broken.jsonc: missing a closing brace'],
     );
-    expect(view.viewsInForce?.filter((one) => !bundledViews().some((shipped) => shipped.id === one.id)).map((one) => one.id)).toEqual(['pinned']);
+    expect(view.viewsInForce?.filter((one) => !appViews().some((shipped) => shipped.id === one.id)).map((one) => one.id)).toEqual(['pinned']);
     expect(view.yourViews.ids).toEqual(['pinned']);
     expect(view.yourViews.problems).toEqual([
       'broken.jsonc: missing a closing brace',
       expect.stringMatching(/^wrong\.jsonc: "query" does not read: /),
-      'review.jsonc: the app ships a view with the id "review"; change that one with "views" in settings.json instead',
+      'everything.jsonc: the app ships a view with the id "everything"; change that one with "views" in settings.json instead',
     ]);
   });
 });

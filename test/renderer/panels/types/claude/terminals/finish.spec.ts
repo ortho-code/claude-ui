@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { exitLater } from '../../../../support/clock';
-import { DIMMED, session } from '../../../../support/fixture';
+import { DIMMED, session, startingOn } from '../../../../support/fixture';
 import { type App, expect, test } from '../../../../support/harness';
 import { row, tab, tabs } from '../../../../support/window';
 
@@ -30,7 +30,7 @@ async function menuItem(page: Page, item: string): Promise<Locator> {
 const button = (page: Page): Locator => tab(page, one.title).locator('.tab-close');
 
 test('Finished on a running session asks its claude to leave, keeps the tab until it has gone, then finishes it and closes the tab', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ ...fixture, ...startingOn('open') });
   await startLive(page, app);
   await (await menuItem(page, 'Finished')).click();
   expect(await app.calls('closeTerminal')).toEqual([[FIRST, false]]);
@@ -140,7 +140,7 @@ test('a finish claude has not left is forced by the Force finish, and the forced
 // A claude already asked to leave is asked nothing more, since a second pair of presses ends what it asks on its way out unanswered: what its exit does changes, as Close changes it.
 for (const leave of ['Stop session', 'Close tab'] as const) {
   test(`Finished on a tab whose claude is leaving from ${leave} sends nothing more, and finishes it at the exit`, async ({ app, page }) => {
-    await app.boot(fixture);
+    await app.boot({ ...fixture, ...startingOn('open') });
     await startLive(page, app);
     await (await menuItem(page, leave)).click();
     expect(await app.calls('closeTerminal')).toEqual([[FIRST, false]]);

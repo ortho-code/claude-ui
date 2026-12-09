@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { TerminalLaunch } from '../../../../../src/shared/types';
-import { DIMMED, PROJECT, session } from '../../../support/fixture';
+import { DIMMED, PROJECT, session, startingOn } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
 import { group, menuItem, pickView, row, tab, titlesIn, toastButton } from '../../../support/window';
 
@@ -115,9 +115,9 @@ test('Unfinished puts a parent first in its group with its children indented und
 });
 
 test('a flat view nests nothing: the child is a row of its own, wherever it sorts', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ ...fixture, ...startingOn('open') });
   await expect(row(page, plan.title)).toHaveClass(/\bchild\b/);
-  await pickView(page, 'Recent');
+  await pickView(page, 'Flat');
   await expect(row(page, plan.title)).not.toHaveClass(/\bchild\b/);
   // Not indented here, so its own mark says it is a child, and of which parent.
   await expect(row(page, plan.title).locator('.child-mark')).toHaveAttribute('aria-label', `Under "${research.title}"`);

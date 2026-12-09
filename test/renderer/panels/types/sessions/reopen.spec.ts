@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { unstartableReason } from '../../../../../src/renderer/rules/sessions';
 import type { TerminalLaunch } from '../../../../../src/shared/types';
-import { HOME, session, onFinished } from '../../../support/fixture';
+import { HOME, session, startingOn } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { row, tab, toastButton } from '../../../support/window';
 
@@ -13,7 +13,7 @@ const finishedView = {
   sessions: [done],
   history: { [done.id]: [] },
   finished: { [done.id]: FINISHED_AT },
-  ...onFinished(),
+  ...startingOn('done'),
 };
 // The stand-in numbers the ptys it starts from 1, and the default layout starts no shell, so the first claude is 1.
 const FIRST = 1;

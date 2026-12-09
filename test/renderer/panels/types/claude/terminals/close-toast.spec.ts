@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { exitLater } from '../../../../support/clock';
-import { session } from '../../../../support/fixture';
+import { session, startingOn } from '../../../../support/fixture';
 import { type App, expect, test } from '../../../../support/harness';
 import { row, tab, tabLabels, toastButton } from '../../../../support/window';
 
@@ -44,7 +44,7 @@ test("a stopped tab's close offers Undo, Finished and Set aside…, in that orde
 });
 
 test("Finished from the close's toast finishes the session, and its Undo makes it unfinished and puts the tab back where it stood, with its needs-you mark", async ({ app, page }) => {
-  await app.boot({ ...fixture, needsYou: { [one.id]: [{ type: 'app.was-running' as const, at: 1, how: 'quit' as const }] } });
+  await app.boot({ ...fixture, ...startingOn('open'), needsYou: { [one.id]: [{ type: 'app.was-running' as const, at: 1, how: 'quit' as const }] } });
   await closeFromMenu(page, one.title);
   await toastButton(page, 'Finished').click();
   await expect(message(page)).toHaveText(`Finished "${one.title}"`);
@@ -117,7 +117,7 @@ test("the bar's Close tab with two stopped tabs raises one toast, whose Finished
 });
 
 test("a session already set aside: the close toast's Set aside… shows its mark, and Finished's Undo puts the mark back", async ({ app, page }) => {
-  await app.boot({ ...fixture, setAside: { [one.id]: { due: null, at: 1 } } });
+  await app.boot({ ...fixture, ...startingOn('open'), setAside: { [one.id]: { due: null, at: 1 } } });
   await closeFromMenu(page, one.title, `Closed "${one.title}", set aside, whenever`);
   await toastButton(page, 'Set aside…').click();
   await expect(page.locator('#set-aside-overlay')).toContainText('Now set aside, whenever');

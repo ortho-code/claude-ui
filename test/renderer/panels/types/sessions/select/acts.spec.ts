@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { HOME, PROJECT, session } from '../../../../support/fixture';
+import { HOME, PROJECT, session, startingOn } from '../../../../support/fixture';
 import { type App, expect, test } from '../../../../support/harness';
 import { hoveredAndOpen } from '../../../../support/looks';
 import { groupHeading, projectHeading, row, tab, tabs, toastButton } from '../../../../support/window';
@@ -31,7 +31,7 @@ async function startLive(page: Page, app: App, title: string, pty: number): Prom
 }
 
 test('Finished finishes every ticked session in one write, with one toast whose Undo brings each back with its set-aside mark', async ({ app, page }) => {
-  await app.boot({ ...fixture, setAside: { [a.id]: { due: null, at: 5 } } });
+  await app.boot({ ...fixture, ...startingOn('open'), setAside: { [a.id]: { due: null, at: 5 } } });
   await selectGroup(page, 'Work');
   await act(page, 'finish').click();
   await expect(toast(page)).toHaveText('Finished 2 sessions');
@@ -93,7 +93,7 @@ test("Set aside… with one ticked is the session's own dialog, its line include
 });
 
 test('an act unticks the sessions it acted on, whether their rows leave or stay, and one called off leaves them ticked', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ ...fixture, ...startingOn('open') });
   const count = page.locator('#bulk-line .bulk-count');
   await selectGroup(page, 'Work');
   await act(page, 'set-aside').click();

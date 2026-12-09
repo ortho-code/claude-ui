@@ -67,6 +67,7 @@ The page is served by answering its requests from `dist/renderer` on a made-up o
 
 The checks are filed the way the window is made of panels: a panel type's under `test/renderer/panels/types/<type>/` (the `claude` panel's split into `terminals/`, `tab-bar/` and `history/`), the layout tree's under `panels/layout/`, anything that is not a panel under its own name (`settings/`), and what they all use under `support/`.
 It is the unit tests' rule too — a test is found where the thing it tests lives — applied to what the checks test, which is the window as its panels draw it rather than one module.
+A check boots the window with the app's own view, Everything, alone, so the app's checks hold the session list without leaning on the views a plugin ships; one that needs a narrower list starts on a view of the fixture plugin `acme/lists` (`startingOn` in `test/renderer/support/fixture.ts`): the sessions not finished, the finished ones, those not finished drawn flat, or a view in two sections.
 The built-ins are filed the same way, since each is a type drawn by its own modules ([§ The app's own surfaces are panels](panels.md#the-apps-own-surfaces-are-panels)).
 
 `window.claudeUi` is a stand-in (`test/renderer/support/bridge.ts`) typed as the bridge, `ClaudeUiApi`: a call added, renamed or reshaped fails the type check there, instead of leaving a check passing against an API the app no longer has.

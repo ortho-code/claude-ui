@@ -3,6 +3,10 @@ import { ticketsReport, type TestTicket } from '../../../../../tickets';
 import { HOME, PROJECT, session, settingsFileWith } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { pickView, row, toastButton } from '../../../../support/window';
+import { bundledViews } from '../../../../support/views';
+
+// The views the app shipped before its views became a plugin's, which these checks are about.
+test.use({ appViews: { views: bundledViews() } });
 
 // The Review view (docs/architecture/session-list.md § The review), picked from the view menu: two sections, Ready to finish (every linked ticket done or dropped) and Untouched 30+ days, of the sessions without a tab, not finished, not set aside and not kept, each section's heading saying why its rows are there.
 const DAY = 86_400_000;

@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { store } from '../../../../src/renderer/state/app';
 import { filterQuery, queryReads } from '../../../../src/renderer/state/filter-query';
 import { ticketsNeedsYou } from '../../../tickets';
-import { bundledViews } from '../../../renderer/support/views';
+import type { ViewDef } from '../../../../src/shared/views/view';
 
 const needsYouTypes = ticketsNeedsYou();
+/** A view whose query reads none of the quiet slices, one whose query reads the tabs, and one whose sections read whether a claude runs and its status. */
+const views: ViewDef[] = [
+  { id: 'open', name: 'Open', query: '-is:finished', groupBy: 'project', sort: 'activity' },
+  { id: 'idle', name: 'Idle', query: '-is:working -is:finished', groupBy: 'none', sort: 'activity' },
+  { id: 'split', name: 'Split', query: '', sections: [{ id: 'running', name: 'Running', query: 'is:running -is:asking', sort: 'project', lines: 'state' }, { id: 'asking', name: 'Asking', query: 'is:asking', sort: 'strength', lines: 'state' }] },
+];
 const read = (query: string): ReturnType<typeof filterQuery> => filterQuery({ needsYouTypes, filter: { ...store.get().filter, query } });
 
 describe('filterQuery', () => {
@@ -26,12 +32,12 @@ describe('filterQuery', () => {
 });
 
 describe('queryReads', () => {
-  const reads = (query: string, listView = 'unfinished'): ReturnType<typeof queryReads> => queryReads({ needsYouTypes, filter: { ...store.get().filter, query }, views: bundledViews(), listView, listedViews: null });
+  const reads = (query: string, listView = 'open'): ReturnType<typeof queryReads> => queryReads({ needsYouTypes, filter: { ...store.get().filter, query }, views, listView, listedViews: null });
 
   it('reads the view on show too, its sections included', () => {
-    expect(reads('', 'unfinished')).toEqual({ tabs: false, running: false, statuses: false });
-    expect(reads('', 'review')).toEqual({ tabs: true, running: false, statuses: false });
-    expect(reads('', 'now')).toEqual({ tabs: false, running: true, statuses: true });
+    expect(reads('', 'open')).toEqual({ tabs: false, running: false, statuses: false });
+    expect(reads('', 'idle')).toEqual({ tabs: true, running: false, statuses: false });
+    expect(reads('', 'split')).toEqual({ tabs: false, running: true, statuses: true });
   });
 
   it("says which of the list's quiet slices a query reads", () => {

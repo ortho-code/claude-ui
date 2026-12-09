@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { exitLater } from '../../../../support/clock';
-import { session, settingsFileWith } from '../../../../support/fixture';
+import { session, settingsFileWith, startingOn } from '../../../../support/fixture';
 import { type App, expect, test } from '../../../../support/harness';
 import { row, tab, tabLabels, toastButton } from '../../../../support/window';
 
@@ -122,7 +122,7 @@ test("a tab claude's own exit closed offers no Undo", async ({ app, page }) => {
 });
 
 test('Finished offers Undo, which makes the session unfinished and puts its tab back where it was', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ ...fixture, ...startingOn('open') });
   await (await menuItem(page, one.title, 'Finished')).click();
   await expect(row(page, one.title)).toHaveCount(0);
   await expect(page.locator('#toast-message')).toHaveText(`Finished "${one.title}"`);
@@ -159,7 +159,7 @@ test('with undoRunning "cold", Undo of a finish puts a running tab back cold', a
 });
 
 test('Finished on a session with no tab offers Undo, which makes it unfinished', async ({ app, page }) => {
-  await app.boot({ ...fixture, openSessions: [two.id] });
+  await app.boot({ ...fixture, ...startingOn('open'), openSessions: [two.id] });
   await (await menuItem(page, one.title, 'Finished')).click();
   await expect(row(page, one.title)).toHaveCount(0);
   await undo(page).click();

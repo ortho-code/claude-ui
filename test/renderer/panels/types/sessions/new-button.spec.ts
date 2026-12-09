@@ -1,5 +1,5 @@
 import type { TerminalLaunch } from '../../../../../src/shared/types';
-import { DIMMED, HOME, PROJECT, session } from '../../../support/fixture';
+import { DIMMED, HOME, PROJECT, session, startingOn } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { menuItem, pickView } from '../../../support/window';
 
@@ -13,8 +13,8 @@ const newButton = '#new-session';
 const newCaret = '#new-session-caret';
 
 test('+ New starts a session in the project on show, in a view with no project heading, without asking for a folder', async ({ app, page }) => {
-  await app.boot({ pickFolder: OTHER });
-  await pickView(page, 'Now');
+  await app.boot({ ...startingOn('open'), pickFolder: OTHER });
+  await pickView(page, 'Flat');
   await expect(page.locator('#sessions .project')).toHaveCount(0);
   await page.locator(newButton).click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
@@ -25,8 +25,8 @@ test('+ New starts a session in the project on show, in a view with no project h
 });
 
 test("+ New's ▾ starts a session in a new worktree of the project on show", async ({ app, page }) => {
-  await app.boot();
-  await pickView(page, 'Now');
+  await app.boot(startingOn('open'));
+  await pickView(page, 'Flat');
   await page.locator(newCaret).click();
   await menuItem(page, 'New worktree session…').click();
   await page.locator('#rename-ok').click();
@@ -37,7 +37,7 @@ test("+ New's ▾ starts a session in a new worktree of the project on show", as
 });
 
 test("+ New's ▾ starts a session in another folder, asked for", async ({ app, page }) => {
-  await app.boot({ pickFolder: OTHER });
+  await app.boot({ ...startingOn('open'), pickFolder: OTHER });
   await page.locator(newCaret).click();
   await menuItem(page, 'In another folder…').click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
@@ -48,8 +48,8 @@ test("+ New's ▾ starts a session in another folder, asked for", async ({ app, 
 
 test("+ New's ▾ says a worktree needs a git repository, in a project on show that is none", async ({ app, page }) => {
   const plain = session({ isRepo: false });
-  await app.boot({ sessions: [plain], history: { [plain.id]: [] }, settings: DIMMED });
-  await pickView(page, 'Now');
+  await app.boot({ ...startingOn('open'), sessions: [plain], history: { [plain.id]: [] }, settings: DIMMED });
+  await pickView(page, 'Flat');
   await page.locator(newCaret).click();
   await expect(menuItem(page, 'New worktree session…')).toHaveAttribute('data-tooltip', 'Not a git repository');
   await expect(menuItem(page, 'New session')).not.toHaveAttribute('data-tooltip');

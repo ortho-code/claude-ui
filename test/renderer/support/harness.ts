@@ -4,7 +4,8 @@ import { test as base, expect, type Route } from '@playwright/test';
 import { build } from 'esbuild';
 import type { ClaudeUiApi, DetachedFile, SessionSummary, UiState } from '../../../src/shared/types';
 import { defaultFixture, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
-import { bundledViews } from './views';
+import { bundledView } from './views';
+import type { ViewDef } from '../../../src/shared/views/view';
 import { ticketsNeedsYou, ticketsReport } from '../../tickets';
 
 /** The window as it ships: `npm run build`'s output, which `npm run test:renderer` builds first. */
@@ -43,7 +44,10 @@ async function serve(route: Route): Promise<void> {
   await (found ? route.fulfill({ path: file }) : route.fulfill({ status: 404 }));
 }
 
-export const test = base.extend<{ app: App }, { installScript: string }>({
+export const test = base.extend<{ app: App; appViews: { views: ViewDef[] } | null }, { installScript: string }>({
+  // The views the app gives a list where a check boots it: its own, Everything; `test.use({ appViews: { views } })` gives a file's checks others, as the views the app shipped before its views became a plugin's.
+  appViews: [null, { option: true }],
+
   // Bundled once per worker, straight from the source: no file on disk to go stale.
   installScript: [
     // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern, and this one has none
@@ -54,7 +58,7 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     { scope: 'worker' },
   ],
 
-  app: async ({ page, installScript }, use) => {
+  app: async ({ page, installScript, appViews }, use) => {
     const errors: string[] = [];
     page.on('console', (message) => {
       if (message.type() === 'error') errors.push(`console: ${message.text()}`);
@@ -63,7 +67,7 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     await page.route(`${ORIGIN}/**`, serve);
 
     const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
-      await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: ticketsNeedsYou(), bundledViews: bundledViews(), pluginLinks: [ticketsReport({})], ...overrides });
+      await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: ticketsNeedsYou(), bundledViews: appViews?.views ?? [bundledView('everything')], pluginLinks: [ticketsReport({})], ...overrides });
       await page.addInitScript({ content: installScript });
       await page.goto(`${ORIGIN}/${html}`);
     };

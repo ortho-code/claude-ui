@@ -3,7 +3,7 @@ import { promises as fs, mkdirSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { readJsonc } from '../../../../src/main/config/jsonc';
 import { ticketsNeedsYou } from '../../../tickets';
-import { bundledViews } from '../../../renderer/support/views';
+import { bundledView } from '../../../renderer/support/views';
 
 // A real folder, so settings.json, the old settings.local.json and meta.json are read from disk as main reads them.
 const { dataDir, logged } = vi.hoisted(() => {
@@ -56,7 +56,7 @@ const launch = async (): Promise<typeof import('../../../../src/main/config/sett
   settings.registerSettings(
     () => null,
     () => Promise.resolve(ticketsNeedsYou()),
-    () => Promise.resolve(bundledViews()),
+    () => Promise.resolve([bundledView('everything')]),
   );
   return settings;
 };
@@ -431,7 +431,7 @@ describe('telling the window', () => {
     settings.registerSettings(
       () => window as never,
       () => Promise.resolve(ticketsNeedsYou()),
-      () => Promise.resolve(bundledViews()),
+      () => Promise.resolve([bundledView('everything')]),
     );
     try {
       // macOS's watcher can hand a new watch the events of just before it, such as the creation of the folders `registerConfig` makes; those settle first.
@@ -458,7 +458,7 @@ describe('telling the window', () => {
     settings.registerSettings(
       () => window as never,
       () => Promise.resolve(ticketsNeedsYou()),
-      () => Promise.resolve(bundledViews()),
+      () => Promise.resolve([bundledView('everything')]),
     );
     try {
       await settings.readSettings();

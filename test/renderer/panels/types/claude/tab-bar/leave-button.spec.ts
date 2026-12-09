@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { session, settingsFileWith } from '../../../../support/fixture';
+import { session, settingsFileWith, startingOn } from '../../../../support/fixture';
 import { type App, expect, test } from '../../../../support/harness';
 import { openSettings } from '../../../../support/settings';
 import { row, tab, tabLabel } from '../../../../support/window';
@@ -35,7 +35,7 @@ test("a stopped tab's button closes it unless the settings say otherwise", async
 });
 
 test("with leaveButton stop-finish, a stopped tab's button finishes its session", async ({ app, page }) => {
-  await app.boot({ ...fixture, settings: choosing('stop-finish') });
+  await app.boot({ ...fixture, ...startingOn('open'), settings: choosing('stop-finish') });
   await expect(button(page)).toHaveAttribute('data-mark', 'finish');
   await expect(button(page)).toHaveAttribute('data-tooltip', 'Finished');
   await button(page).click();
@@ -44,7 +44,7 @@ test("with leaveButton stop-finish, a stopped tab's button finishes its session"
 });
 
 test("with leaveButton stop-finish, a middle-click on a stopped tab finishes its session", async ({ app, page }) => {
-  await app.boot({ ...fixture, settings: choosing('stop-finish') });
+  await app.boot({ ...fixture, ...startingOn('open'), settings: choosing('stop-finish') });
   await tabLabel(page, one.title).click({ button: 'middle' });
   await finished(app, page);
 });
@@ -73,7 +73,7 @@ test("with leaveButton close, a running tab's button asks claude to leave and cl
 });
 
 test("with leaveButton finish, a middle-click on a running tab finishes its session once claude has left", async ({ app, page }) => {
-  await app.boot({ ...fixture, settings: choosing('finish') });
+  await app.boot({ ...fixture, ...startingOn('open'), settings: choosing('finish') });
   await started(app, page);
   await tabLabel(page, one.title).click({ button: 'middle' });
   await expect.poll(() => app.calls('closeTerminal')).toHaveLength(1);
@@ -82,7 +82,7 @@ test("with leaveButton finish, a middle-click on a running tab finishes its sess
 });
 
 test("with leaveButton finish, a running tab's button finishes it in one press", async ({ app, page }) => {
-  await app.boot({ ...fixture, settings: choosing('finish') });
+  await app.boot({ ...fixture, ...startingOn('open'), settings: choosing('finish') });
   await started(app, page);
   await expect(button(page)).toHaveAttribute('data-mark', 'finish');
   await button(page).click();

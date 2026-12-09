@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { TerminalLaunch } from '../../../../../src/shared/types';
 import { defaultUi } from '../../../../../src/shared/config/defaults';
-import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
+import { PROJECT, session, settingsFileWith, startingOn } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { menuItem, pickView, row, toastButton } from '../../../support/window';
 
@@ -24,7 +24,7 @@ async function finishFromMenu(page: Page, title: string): Promise<void> {
 }
 
 test('finishing a parent asks first, naming its sessions, and Finish all finishes them with it', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ ...fixture, ...startingOn('open') });
   await finishFromMenu(page, research.title);
   await expect(question(page)).toHaveText(`Finish "${research.title}" and its 2 sessions?`);
   await expect(page.locator('#confirm-detail')).toContainText(`With it: "${plan.title}", "${review.title}".`);
@@ -59,22 +59,22 @@ test('the bar asks even with the question off when a child it would finish was n
 });
 
 test('a child finishes on its own, and unfinishing the parent brings back only what finished with it', async ({ app, page }) => {
-  await app.boot({ ...fixture, settings: NO_QUESTION });
+  await app.boot({ ...fixture, ...startingOn('open'), settings: NO_QUESTION });
   await finishFromMenu(page, review.title);
   await expect.poll(() => app.calls('finish')).toEqual([[[review.id]]]);
   await finishFromMenu(page, research.title);
   await expect.poll(() => app.calls('finish')).toHaveLength(2);
 
-  await pickView(page, 'Finished');
+  await pickView(page, 'Done');
   await row(page, research.title).locator('.session-kebab').click();
   await menuItem(page, 'Unfinished').click();
-  await pickView(page, 'Unfinished');
+  await pickView(page, 'Open');
   await expect(row(page, plan.title)).toBeVisible();
   await expect(row(page, review.title)).toHaveCount(0);
 });
 
 test("a parent's finished children are a line under it, which shows them as children and hides them again", async ({ app, page }) => {
-  await app.boot({ ...fixture, finished: { [review.id]: 1 } });
+  await app.boot({ ...fixture, ...startingOn('open'), finished: { [review.id]: 1 } });
   const line = page.locator('.finished-children');
   await expect(line).toHaveText('Finished 1');
   await expect(row(page, review.title)).toHaveCount(0);
@@ -97,7 +97,7 @@ test('Everything draws a finished child as a child, with no line, also when the 
 
 test('a parent whose children are all finished keeps its line in sight, a fold left from before included', async ({ app, page }) => {
   // Its hub folds nothing with no unfinished child under it, so nothing could open the line again if the fold hid it.
-  await app.boot({ ...fixture, finished: { [plan.id]: 1, [review.id]: 2 }, uiState: { ...defaultUi(), collapsedParents: [research.id] } });
+  await app.boot({ ...fixture, ...startingOn('open'), finished: { [plan.id]: 1, [review.id]: 2 }, uiState: { ...defaultUi(), collapsedParents: [research.id] } });
   await expect(page.locator('.finished-children')).toHaveText('Finished 2');
 });
 

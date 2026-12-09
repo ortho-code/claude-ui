@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { HOME, PROJECT, session, onFinished } from '../../../../support/fixture';
+import { HOME, PROJECT, session, startingOn } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { headings, project, projectHeading, row, switcherEntry } from '../../../../support/window';
 
@@ -8,7 +8,7 @@ const OTHER = `${HOME}/projects/other`;
 const here = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Over here' });
 const alsoHere = session({ id: '00000000-0000-4000-8000-0000000000f3', title: 'Also here' });
 const there = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Over there', cwd: OTHER, repoRoot: OTHER });
-const fixture = { sessions: [here, alsoHere, there], projectOrder: [PROJECT, OTHER], activeProject: null };
+const fixture = { ...startingOn('open'), sessions: [here, alsoHere, there], projectOrder: [PROJECT, OTHER], activeProject: null };
 /** `alsoHere` finished already, so finishing `here` leaves the project with none in view. */
 const oneLeft = { ...fixture, finished: { [alsoHere.id]: 1 } };
 
@@ -73,7 +73,7 @@ test('a filter leaves out a project whose sessions are all finished, as it does 
 
 // The delete itself takes it away, before main has listed anything again: the listing is held, so only the delete in flight can.
 test('deleting the last finished session of the project on show takes the project away at once, and falls back to All', async ({ app, page }) => {
-  await app.boot({ ...fixture, sessions: [here, there], finished: { [here.id]: 1 }, activeProject: PROJECT, ...onFinished() });
+  await app.boot({ ...fixture, sessions: [here, there], finished: { [here.id]: 1 }, activeProject: PROJECT, ...startingOn('done') });
   await expect(page.locator('#switcher-name')).toHaveText('demo');
   await expect(row(page, here.title)).toHaveCount(1);
 

@@ -3,6 +3,10 @@ import { ticketsReport } from '../../../../tickets';
 import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
 import { expect, test, type App } from '../../../support/harness';
 import { OTHER, railItem, withLayout } from '../../layout/layout';
+import { bundledViews } from '../../../support/views';
+
+// The views the app shipped before its views became a plugin's, which these checks are about.
+test.use({ appViews: { views: bundledViews() } });
 
 // Now (docs/architecture/session-list.md § Now): the sessions that call you and what is in hand, in sections drawn as the session list's rows, in a panel of its own whose header switches between All projects and This project.
 
