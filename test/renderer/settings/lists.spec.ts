@@ -10,10 +10,10 @@ const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((at) => parseInt(hex.s
 
 const fill = (dot: Locator): Promise<string> => dot.evaluate((element) => getComputedStyle(element).backgroundColor);
 
-test('Needs you lists every category in Now’s order with its types, saying which are off, which links they fire for, and what needsYou changed', async ({ app, page }) => {
+test('Needs you lists every category with a type in Now’s order, a plugin’s among the app’s, with its types, saying which are off, which links they fire for, and what needsYou changed', async ({ app, page }) => {
   await app.boot({ settings: settingsFileWith('settings.json', { needsYou: { 'ticket.done': { enabled: false }, 'ticket.review': { roles: ['watcher'] } } }) });
   const list = (await openSettings(page, 'Needs you')).locator('#settings-needs-you-list');
-  await expect(list.locator('.settings-category-row .settings-row-id')).toHaveText(['your-turn', 'back-to-work', 'ready-to-merge', 'look-again', 'reminders', 'finish-up']);
+  await expect(list.locator('.settings-category-row .settings-row-id')).toHaveText(['your-turn', 'back-to-work', 'to-review', 'look-again', 'reminders', 'finish-up']);
 
   const merged = list.locator('.settings-type-row', { hasText: 'ticket.done' });
   await expect(merged.locator('.settings-tag')).toHaveText(['off', 'changed: enabled']);
@@ -35,23 +35,26 @@ test('a type is drawn in its look, and one of Your turn’s as the status it is'
 test('Appearance lists the strength order in force, needs-you opened into the categories it stands for', async ({ app, page }) => {
   await app.boot({ settings: settingsFileWith('settings.json', { strength: ['waiting', 'back-to-work', 'busy', 'background', 'needs-you', 'ready', 'closed'] }) });
   const order = (await openSettings(page, 'Appearance')).locator('#settings-strength-list .settings-row-name');
-  await expect(order).toHaveText(['Waiting for you', 'Back to work', 'Working', 'Working in the background', 'Ready to merge', 'Look again', 'Reminders', 'Finish up', 'Needs you, any other reason', 'At its prompt', 'Not running']);
+  await expect(order).toHaveText(['Waiting for you', 'Back to work', 'Working', 'Working in the background', 'To review', 'Look again', 'Reminders', 'Finish up', 'Needs you, any other reason', 'At its prompt', 'Not running']);
 });
 
+/** `needsYou` moving both of Finish up's types to Back to work, so no type in force files under Finish up. */
+const emptied = { 'ticket.done': { category: 'back-to-work' }, 'ticket.dropped': { category: 'back-to-work' } };
+
 test('a category no type in force files under is left out of both lists, its look and place kept for when one does', async ({ app, page }) => {
-  await app.boot({ settings: settingsFileWith('settings.json', { needsYou: { 'ticket.review': { category: 'back-to-work' } } }) });
+  await app.boot({ settings: settingsFileWith('settings.json', { needsYou: emptied }) });
   const dialog = await openSettings(page, 'Needs you');
-  await expect(dialog.locator('#settings-needs-you-list .settings-category-row .settings-row-id')).toHaveText(['your-turn', 'back-to-work', 'look-again', 'reminders', 'finish-up']);
+  await expect(dialog.locator('#settings-needs-you-list .settings-category-row .settings-row-id')).toHaveText(['your-turn', 'back-to-work', 'to-review', 'look-again', 'reminders']);
   await dialog.getByRole('tab', { name: 'Appearance', exact: true }).click();
-  await expect(dialog.locator('#settings-strength-list .settings-row-name')).toHaveText(['Waiting for you', 'Working', 'Working in the background', 'Back to work', 'Look again', 'Reminders', 'Finish up', 'Needs you, any other reason', 'At its prompt', 'Not running']);
+  await expect(dialog.locator('#settings-strength-list .settings-row-name')).toHaveText(['Waiting for you', 'Working', 'Working in the background', 'Back to work', 'To review', 'Look again', 'Reminders', 'Needs you, any other reason', 'At its prompt', 'Not running']);
 });
 
 test('a category no type in force files under shows while needsYou changes it, so the change has its row', async ({ app, page }) => {
-  await app.boot({ settings: settingsFileWith('settings.json', { needsYou: { 'ticket.review': { category: 'back-to-work' }, 'ready-to-merge': { label: 'Mergeable' } } }) });
+  await app.boot({ settings: settingsFileWith('settings.json', { needsYou: { ...emptied, 'finish-up': { label: 'Wrapping up' } } }) });
   const dialog = await openSettings(page, 'Needs you');
-  await expect(dialog.locator('#settings-needs-you-list .settings-category-row', { hasText: 'ready-to-merge' }).locator('.settings-tag')).toHaveText(['changed: label']);
+  await expect(dialog.locator('#settings-needs-you-list .settings-category-row', { hasText: 'finish-up' }).locator('.settings-tag')).toHaveText(['changed: label']);
   await dialog.getByRole('tab', { name: 'Appearance', exact: true }).click();
-  await expect(dialog.locator('#settings-strength-list .settings-row-name', { hasText: 'Mergeable' })).toHaveCount(1);
+  await expect(dialog.locator('#settings-strength-list .settings-row-name', { hasText: 'Wrapping up' })).toHaveCount(1);
 });
 
 test('an entry of the order no category in force has is left out of the list', async ({ app, page }) => {

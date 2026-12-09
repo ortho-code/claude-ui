@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { firesFor, needsYouRegistry, pluginTypes, typeIsOn, withChanges } from '../../../../src/shared/status/needs-you';
+import { firesFor, needsYouRegistry, pluginCategories, pluginTypes, typeIsOn, withCategories, withChanges } from '../../../../src/shared/status/needs-you';
 
 const category = (id: string, order: number, more: object = {}) => ({ name: `${id}.jsonc`, json: { kind: 'category', id, label: id, order, ...more } });
 const type = (id: string, cat: string, more: object = {}) => ({ name: `${id}.jsonc`, json: { kind: 'type', id, label: id, category: cat, ...more } });
@@ -172,6 +172,28 @@ describe('the needs-you categories and types with needsYou applied', () => {
   });
 });
 
+describe("a plugin's needs-you categories", () => {
+  it('reads each category in its order, leaving its types to pluginTypes', () => {
+    const { categories, problems } = pluginCategories([category('later', 50), type('ticket.x', 'later', { of: 'ticket', when: 'ticket.state:blocked' }), category('sooner', 5)], new Set(['soon']));
+    expect(problems).toEqual([]);
+    expect(categories).toEqual([
+      { id: 'sooner', label: 'sooner', order: 5, enabled: true },
+      { id: 'later', label: 'later', order: 50, enabled: true },
+    ]);
+  });
+
+  it('leaves out a category with an id taken, by the app or a plugin read before, or one in the plugin twice, and one with a mistake, naming each', () => {
+    const { categories, problems } = pluginCategories([category('soon', 5), category('mine', 9), category('mine', 10), { name: 'odd.jsonc', json: { kind: 'category', id: 'odd' } }], new Set(['soon']));
+    expect(categories.map((one) => one.id)).toEqual(['mine']);
+    expect(problems).toEqual(['soon.jsonc: the id "soon" is taken already', 'mine.jsonc: the id "mine" is taken already', expect.stringMatching(/^odd\.jsonc: /)]);
+  });
+
+  it('are placed among the registry\'s own in their order, two at one place by id', () => {
+    const registry = { categories: [{ id: 'b', label: 'B', order: 10, enabled: true }], types: [] };
+    expect(withCategories(registry, [{ id: 'a', label: 'A', order: 10, enabled: true }, { id: 'c', label: 'C', order: 5, enabled: true }]).categories.map((one) => one.id)).toEqual(['c', 'a', 'b']);
+  });
+});
+
 describe("a plugin's needs-you types", () => {
   /** A plugin of the kind `ticket`, whose links have the roles `owner` and `watcher`, in the app's categories `soon` and `later`, with `app.reminder` taken. */
   const scope = { kinds: ['ticket'], rolesOf: (of: string) => (of === 'ticket' ? ['owner', 'watcher'] : null), categories: new Set(['soon', 'later']), taken: new Set(['app.reminder']) };
@@ -186,14 +208,13 @@ describe("a plugin's needs-you types", () => {
     ]);
   });
 
-  it('leaves out a category, a type of another kind or none, one in a category there is not, a taken id, and a role its kind does not have, naming each', () => {
+  it('leaves its categories to pluginCategories, and leaves out a type of another kind or none, one in a category there is not, a taken id, and a role its kind does not have, naming each', () => {
     const { types, problems } = pluginTypes(
       [category('mine', 9), ticketType('ticket.of-story', { of: 'story' }), type('ticket.event', 'soon'), ticketType('ticket.nowhere', { category: 'never' }), ticketType('app.reminder'), ticketType('ticket.boss', { roles: ['boss'] })],
       scope,
     );
     expect(types).toEqual([]);
     expect(problems).toEqual([
-      'mine.jsonc: a plugin adds types, not categories',
       'ticket.of-story.jsonc: "of" is "story", which is no kind of this plugin\'s own',
       'ticket.event.jsonc: "of" is null, which is no kind of this plugin\'s own',
       'ticket.nowhere.jsonc: no category has the id "never"',

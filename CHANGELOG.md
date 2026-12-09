@@ -45,6 +45,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin can carry views of the session list, each a file its `plugin.json` lists in `views`, named after the plugin, such as `acme/todo/due`.
   A panel naming a view of a plugin switched off says so.
 - A panel type can be of kind `command`: its script's output shows as a `command` panel's does, so a plugin can carry such a panel with its title, icon, interval and options.
+- A plugin can carry needs-you categories of its own, listed in `needsYou` beside its types, placed among the app's by their order; any plugin's type may file under one, and `needsYou`, `looks` and `strength` in `settings.json` name it by its id.
 
 ### Changed
 

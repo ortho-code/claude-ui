@@ -157,7 +157,7 @@ function readOne(json: unknown, rolesOf: RolesOf): { problem: string } | { categ
   };
 }
 
-/** What a plugin's type files may name: its own kinds, with the roles each declares, and the categories there are; and the ids already taken, by the app's types or a plugin's read before. */
+/** What a plugin's type files may name: its own kinds, with the roles each declares, and the categories there are, the app's and the plugins'; and the ids already taken, by the app's types or a plugin's read before. */
 export interface PluginTypesScope {
   kinds: readonly string[];
   rolesOf: RolesOf;
@@ -165,19 +165,49 @@ export interface PluginTypesScope {
   taken: ReadonlySet<string>;
 }
 
+/** Whether `json`, a needs-you file, says it is a category, which a plugin's types are read without (`pluginCategories`). */
+const saysCategory = (json: unknown): boolean => typeof json === 'object' && json !== null && (json as { kind?: unknown }).kind === 'category';
+
+/** `categories` in their order, two at the same place by id. */
+const inCategoryOrder = (categories: NeedsYouCategory[]): NeedsYouCategory[] => categories.sort((a, b) => a.order - b.order || compare(a.id, b.id));
+
 /**
- * A plugin's types, from the files its manifest lists in `needsYou`, checked as the app's are and more: types only, each of one of the plugin's own kinds, in a category there is, with an id nothing has taken; a file with a mistake is left out and named.
+ * A plugin's categories, from the files its manifest lists in `needsYou`, checked as the app's are, each with an id nothing in `taken` has, the app's categories and those of the plugins read before; a category file with a mistake is left out and named, and its types are `pluginTypes`'.
+ * In their order, as the app's are.
+ */
+export function pluginCategories(files: readonly NeedsYouFile[], taken: ReadonlySet<string>): { categories: NeedsYouCategory[]; problems: string[] } {
+  const problems: string[] = [];
+  const categories: NeedsYouCategory[] = [];
+  const ids = new Set(taken);
+  for (const { name, json } of files.filter((file) => saysCategory(file.json))) {
+    const one = readOne(json, APP_ROLES);
+    if (!('category' in one)) problems.push(`${name}: ${'problem' in one ? one.problem : 'not a category'}`);
+    else if (ids.has(one.category.id)) problems.push(`${name}: the id "${one.category.id}" is taken already`);
+    else {
+      ids.add(one.category.id);
+      categories.push(one.category);
+    }
+  }
+  return { categories: inCategoryOrder(categories), problems };
+}
+
+/** `registry` with `categories` placed among its own, in their order. */
+export const withCategories = (registry: NeedsYouRegistry, categories: readonly NeedsYouCategory[]): NeedsYouRegistry =>
+  categories.length === 0 ? registry : { ...registry, categories: inCategoryOrder([...registry.categories, ...categories]) };
+
+/**
+ * A plugin's types, from the files its manifest lists in `needsYou`, checked as the app's are and more: each of one of the plugin's own kinds, in a category there is, the app's or a plugin's, with an id nothing has taken; a file with a mistake is left out and named, and a category file is `pluginCategories`'.
  * In the order of their ids, as the app's are.
  */
 export function pluginTypes(files: readonly NeedsYouFile[], scope: PluginTypesScope): { types: NeedsYouType[]; problems: string[] } {
   const problems: string[] = [];
   const types: NeedsYouType[] = [];
   const ids = new Set(scope.taken);
-  for (const { name, json } of files) {
+  for (const { name, json } of files.filter((file) => !saysCategory(file.json))) {
     const one = readOne(json, scope.rolesOf);
     let problem: string | null = null;
     if ('problem' in one) problem = one.problem;
-    else if (!('type' in one)) problem = 'a plugin adds types, not categories';
+    else if (!('type' in one)) continue;
     else if (one.type.of === null || !scope.kinds.includes(one.type.of)) problem = `"of" is ${JSON.stringify(one.type.of)}, which is no kind of this plugin's own`;
     else if (!scope.categories.has(one.type.category)) problem = `no category has the id "${one.type.category}"`;
     else if (ids.has(one.type.id)) problem = `the id "${one.type.id}" is taken already`;
@@ -208,7 +238,7 @@ export function needsYouRegistry(files: readonly NeedsYouFile[], rolesOf: RolesO
   for (const { name, item } of read) byId.set(idOf(item), [...(byId.get(idOf(item)) ?? []), name]);
   for (const [id, names] of byId) if (names.length > 1) problems.push(`${names.join(', ')}: all have the id "${id}", so none is used`);
   const unique = read.filter(({ item }) => byId.get(idOf(item))!.length === 1);
-  const categories = unique.flatMap(({ item }) => ('category' in item ? [item.category] : [])).sort((a, b) => a.order - b.order || compare(a.id, b.id));
+  const categories = inCategoryOrder(unique.flatMap(({ item }) => ('category' in item ? [item.category] : [])));
   const known = new Set(categories.map((category) => category.id));
   const types: NeedsYouType[] = [];
   for (const { name, item } of unique) {

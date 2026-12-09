@@ -2,7 +2,7 @@
  * THE PLUGIN KIT'S WINDOW: the app's window, built and headless, with a stand-in for its main process, for a plugin's own window checks, which import this file and the rest of the kit and nothing else of the app.
  * It is the app's own harness, so a plugin is checked against the window the app's own checks use; a check boots it with its plugins in force and what their runs printed, and tells it of each next run as main does.
  */
-import { needsYouRegistry, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
+import { needsYouRegistry, withCategories, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
 import type { PluginInSettings } from '../../../../src/shared/plugins/settings';
 import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
 import type { SessionSummary } from '../../../../src/shared/types';
@@ -22,7 +22,7 @@ export { lookOf, token } from '../../../../test/renderer/support/looks';
 export type PluginBoot = { plugins: readonly PluginRead[]; runs?: Readonly<Record<string, RunResult>>; sessions?: SessionSummary[] } & Omit<Partial<BridgeFixture>, 'pluginLinks' | 'bundledNeedsYou' | 'pluginsInForce'>;
 
 export interface PluginApp extends App {
-  /** Load the window with `plugins` in force: their kinds, their needs-you types among the app's, their options in Settings, and what `runs` printed as their links. */
+  /** Load the window with `plugins` in force: their kinds, their needs-you categories and types among the app's, their options in Settings, and what `runs` printed as their links. */
   boot(input: PluginBoot): Promise<void>;
   /** Tell the window of `plugin`'s next run, as main tells it, with every other plugin's last report beside it. */
   run(plugin: PluginRead, result: RunResult): Promise<void>;
@@ -43,7 +43,7 @@ function needsYouWith(plugins: readonly PluginRead[]): NeedsYouRegistry {
   const { registry, problems } = needsYouRegistry(bundledFiles('needs-you'));
   if (problems.length > 0) throw new Error(`the app's own needs-you types do not read: ${problems.join(' ')}`);
   const types = [...registry.types, ...plugins.flatMap((plugin) => plugin.types)].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { ...registry, types };
+  return { ...withCategories(registry, plugins.flatMap((plugin) => plugin.categories)), types };
 }
 
 const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [] });

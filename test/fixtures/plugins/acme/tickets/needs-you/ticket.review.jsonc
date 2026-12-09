@@ -1,2 +1,2 @@
 // A ticket the session links is ready for review; yours, and its reason stays until you act.
-{ "kind": "type", "id": "ticket.review", "label": "Ticket ready for review", "says": "is ready for review", "category": "ready-to-merge", "of": "ticket", "when": "ticket.state:review", "roles": ["owner"], "settles": "stays" }
+{ "kind": "type", "id": "ticket.review", "label": "Ticket ready for review", "says": "is ready for review", "category": "to-review", "of": "ticket", "when": "ticket.state:review", "roles": ["owner"], "settles": "stays" }

@@ -23,8 +23,9 @@ const ticket: KindManifest = kindManifest('ticket', {
 beforeAll(() => registerAppKinds([ticket]));
 afterAll(registerMainKinds);
 
-/** A plugin of the kind `ticket` whose `needs-you/` folder holds `files`. */
-const plugin = (files: NeedsYouFile[]): LoadedPlugin => ({ name: 'tickets', dir: '/plugins/tickets', revision: 'r', added: [], needsYou: files, views: { files: [], unread: [] }, options: {}, manifest: { name: 'tickets', title: 'Tickets', requires: [], needsYou: [], panels: [], views: [], links: { kinds: [ticket], adds: [], records: [], run: 'links.mjs', interval: null, focus: null }, options: [] } });
+/** A plugin of the kind `ticket`, named `name`, whose `needs-you/` folder holds `files`. */
+const plugin = (files: NeedsYouFile[], name = 'tickets'): LoadedPlugin => ({ name, dir: `/plugins/${name}`, revision: 'r', added: [], needsYou: files, views: { files: [], unread: [] }, options: {}, manifest: { name: 'tickets', title: 'Tickets', requires: [], needsYou: [], panels: [], views: [], links: { kinds: [ticket], adds: [], records: [], run: 'links.mjs', interval: null, focus: null }, options: [] } });
+const category = (id: string, order: number): NeedsYouFile => ({ name: `needs-you/${id}.jsonc`, json: { kind: 'category', id, label: id, order } });
 const file = (id: string, more: object = {}): NeedsYouFile => ({ name: `needs-you/${id}.jsonc`, json: { kind: 'type', id, label: id, category: 'back-to-work', of: 'ticket', when: 'ticket.state:blocked', ...more } });
 
 describe('withPluginTypes', () => {
@@ -43,6 +44,21 @@ describe('withPluginTypes', () => {
       'warn plugin plugins/tickets/needs-you/ticket.boss.jsonc: "roles" names "boss", which is not one of "owner"',
       `warn plugin a plugin's type "ticket.odd": "when" does not read: gone is not a value of ticket.state:.`,
     ]);
+  });
+
+  it("places every plugin's categories among the app's before any type, so a type may file under a category of a plugin read after it", () => {
+    const app = appNeedsYou();
+    const joined = withPluginTypes(app, [plugin([file('ticket.triaged', { category: 'triage' })], 'boards'), plugin([category('triage', 15), file('ticket.blocked', { category: 'triage' })])]);
+    expect(joined.categories.map((one) => one.id)).toEqual([...app.categories.filter((one) => one.order <= 15), { id: 'triage' }, ...app.categories.filter((one) => one.order > 15)].map((one) => one.id));
+    expect(joined.types.filter((type) => type.category === 'triage').map((type) => type.id)).toEqual(['ticket.blocked', 'ticket.triaged']);
+  });
+
+  it('leaves out, and logs, a category whose id the app has', () => {
+    logged.length = 0;
+    const app = appNeedsYou();
+    const joined = withPluginTypes(app, [plugin([category('back-to-work', 99)])]);
+    expect(joined.categories).toEqual(app.categories);
+    expect(logged).toEqual(['warn plugin plugins/tickets/needs-you/back-to-work.jsonc: the id "back-to-work" is taken already']);
   });
 
   it('gives the app its own types, unchanged, without any plugin', () => {

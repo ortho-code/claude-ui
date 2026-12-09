@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { DetailLine, FactValue, KindManifest, KnownLink } from '../src/shared/plugins/contract';
 import type { PluginLinks, StoredLink } from '../src/shared/plugins/stored-link';
 import type { LoadedPlugin } from '../src/main/plugins/runs';
-import { pluginTypes, type NeedsYouRegistry } from '../src/shared/status/needs-you';
+import { pluginCategories, pluginTypes, withCategories, type NeedsYouRegistry } from '../src/shared/status/needs-you';
 import { registerAppKinds } from '../src/kinds';
 import { checkedManifest, pluginReport } from './plugins';
 import { appNeedsYou, jsoncFilesIn } from './renderer/support/bundled';
@@ -79,10 +79,12 @@ export function ticketsReport(bySession: Readonly<Record<string, readonly TestTi
 /** The fixture's needs-you type files, in the order of their names, each read with main's own reader. */
 export const ticketTypeFiles = (): { name: string; json: unknown }[] => jsoncFilesIn(path.join(TICKETS_DIR, 'needs-you'));
 
-/** The app's own needs-you categories and types, from `bundled/needs-you/`, with the fixture's placed among them, as main places a plugin's (`pluginTypes`). */
+/** The app's own needs-you categories and types, from `bundled/needs-you/`, with the fixture's categories and types placed among them, as main places a plugin's (`pluginCategories`, `pluginTypes`). */
 export function ticketsNeedsYou(): NeedsYouRegistry {
-  const registry = appNeedsYou();
   const files = ticketTypeFiles();
+  const own = pluginCategories(files, new Set(appNeedsYou().categories.map((category) => category.id)));
+  if (own.problems.length > 0) throw new Error(`the tickets fixture's needs-you categories do not place: ${own.problems.join(' ')}`);
+  const registry = withCategories(appNeedsYou(), own.categories);
   const placed = pluginTypes(files, {
     kinds: ticketKinds.map((kind) => kind.id),
     rolesOf: (of) => ticketKinds.find((kind) => kind.id === of)?.roles.map((role) => role.value) ?? null,

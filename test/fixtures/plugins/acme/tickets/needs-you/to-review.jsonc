@@ -1,0 +1,2 @@
+// Tickets of yours waiting on a review: a category of the plugin's own, placed among the app's by its order.
+{ "kind": "category", "id": "to-review", "label": "To review", "order": 35 }

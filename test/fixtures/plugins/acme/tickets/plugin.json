@@ -9,7 +9,8 @@
     "needs-you/ticket.failing.jsonc",
     "needs-you/ticket.rejected.jsonc",
     "needs-you/ticket.reopened.jsonc",
-    "needs-you/ticket.review.jsonc"
+    "needs-you/ticket.review.jsonc",
+    "needs-you/to-review.jsonc"
   ],
   "views": ["views/blocked.jsonc"],
   "links": {

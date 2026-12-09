@@ -301,6 +301,7 @@ Each plugin tells of its own links: what is known of a key (`known`) is kept fro
 ## Needs-you types
 
 A plugin's types of reasons a session needs you for are JSONC files, one each, that its `needsYou` lists by path, which mark a session when one of its links of the plugin's kinds starts to match the type's query.
+The same list may name categories of its own, headings its types and other plugins' file under ([A needs-you category](#a-needs-you-category)).
 A file it does not list is not read, and a listed file that is not there or does not parse is left out, which the log says.
 
 ```json
@@ -327,10 +328,10 @@ A session linking ticket T-12, which is yours, is marked when T-12 becomes block
 
 | Field | Meaning |
 |---|---|
-| `kind` | Required: `"type"`; a plugin adds no categories. |
+| `kind` | Required: `"type"`. |
 | `id` | Required: the type's id, which `needsYou` in `settings.json` changes it by; one a type of the app or of a plugin read before has is taken, and the type is left out. |
 | `label` | Required: what Settings calls the type. |
-| `category` | Required: the id of one of the app's categories, such as `back-to-work`. |
+| `category` | Required: the id of a category in force, the app's, such as `back-to-work`, or a plugin's. |
 | `enabled` | `false` ships the type switched off. |
 | `of` | Required: one of the plugin's own kinds. |
 | `when` | Required: the query a link of that kind starts to match when the type marks, read of that one link alone. |
@@ -343,6 +344,26 @@ A type with a mistake is left out, the plugin's other types kept, and the log sa
 Its plugin's links mark only once the plugin says what it knows of them (`known`); when they are first known, what already matches a type without `from` marks the sessions with a tab or set aside, once.
 While the plugin says it cannot tell (`problem`), its links are not looked at and what its types saw of them is kept, so a change made meanwhile marks once it can tell again.
 Several types starting on one link in one run lead in the order the kind's standing names them (`type` in a rule), then by id, and a session's line names them in that order.
+
+### A needs-you category
+
+A category is a heading of reasons, placed by its `order` among the app's, the order in which Settings lists them and the strength order's `needs-you` ranks them; `needsYou`, `looks` and `strength` in `settings.json` name it by its `id`.
+
+```jsonc
+// plugins/acme/tickets/needs-you/to-review.jsonc
+{ "kind": "category", "id": "to-review", "label": "To review", "order": 35 }
+```
+
+| Field | Meaning |
+|---|---|
+| `kind` | Required: `"category"`. |
+| `id` | Required: what types file under and settings name it by; one the app's or a plugin's read before has is taken, and the category is left out. |
+| `label` | Required: what Settings calls it. |
+| `order` | Required: its place among the categories, lower first; the app's run from 10 to 60. |
+| `enabled` | `false` ships it switched off. |
+
+Every plugin's categories are placed before any plugin's types, so a type may file under a category of another plugin in force; while that plugin is not, the type is left out, which the log says.
+A category goes with its plugin, and a look or a place in the strength order given it waits, unused, until the plugin is back.
 The type goes with its plugin; a session's reason of it is kept meanwhile, named by the type's id, and reads in full again once the plugin is back.
 
 ## Views
@@ -400,7 +421,7 @@ A plugin the app ships keeps its tests in its own folder's `test/`, and tests it
 
 | Function | What it does |
 |---|---|
-| `readPlugin(dir)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, the needs-you types its `needsYou` lists checked against its kinds and the app's categories, and the views its `views` lists checked as the app checks them, by the app's fields and the plugin's own kinds', in `views` by their ids; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
+| `readPlugin(dir)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, the needs-you categories its `needsYou` lists placed among the app's and the types it lists checked against its kinds and those categories, and the views its `views` lists checked as the app checks them, by the app's fields and the plugin's own kinds', in `views` by their ids; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
 | `drawnAs(plugin, kind, known, role)` | How the window colours a link of `kind` that the plugin knows as `known`, for a session whose role on it is `role`: its tone, its words, and whom it waits on. |
 | `runPlugin(plugin, dir, { sessions, held, options, requires, data, env })` | Runs its script once as the app does, handed `sessions` and `held` as a full run, with its `options`: what the app keeps of the run, its links, what it knows of them, its `problem` and when it runs next, checked against its kinds and those of the plugins in `requires` it adds to; or why the app refuses the whole output. `data` is its data folder, kept between runs where a test gives one, and `env` adds variables, such as a stand-in for a program it runs. |
 
