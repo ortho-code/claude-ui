@@ -25,10 +25,10 @@ export const DEFAULT_STRENGTH: readonly string[] = ['waiting', 'busy', 'backgrou
 const isStatus = (value: string): value is Status => (STATUSES as readonly string[]).includes(value);
 
 /**
- * Why `value` cannot be the strength order, null when it can: a list of text, each status and `needs-you` once, any other entry a category, none twice, Your turn not one of them.
- * With a registry, a category it does not have is a mistake too; without one, as for a check of a save, any other text passes.
+ * Why `value` cannot be the strength order, null when it can: a list of text, each status and `needs-you` once, none twice, Your turn not one of them.
+ * Any other entry stands for a category, which there may be or not, so it is checked against the categories in force on its own (`strengthNotInForce`).
  */
-export function strengthProblem(value: unknown, registry: NeedsYouRegistry | null): string | null {
+export function strengthProblem(value: unknown): string | null {
   if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) return 'It has to be a list of names, such as ["waiting", "busy", "background", "needs-you", "ready", "closed"].';
   const entries = value as string[];
   const twice = [...new Set(entries.filter((entry, at) => entries.indexOf(entry) !== at))];
@@ -36,12 +36,13 @@ export function strengthProblem(value: unknown, registry: NeedsYouRegistry | nul
   const missing = [...STATUSES, NEEDS_YOU].filter((needed) => !entries.includes(needed));
   if (missing.length > 0) return `It has to name ${quoted(missing)} too: every status and "${NEEDS_YOU}" once.`;
   if (entries.includes(YOUR_TURN)) return `"${YOUR_TURN}" has no place of its own: its types are "waiting" and "ready".`;
-  if (registry !== null) {
-    const known = new Set(registry.categories.map((category) => category.id));
-    const unknown = entries.filter((entry) => !isStatus(entry) && entry !== NEEDS_YOU && !known.has(entry));
-    if (unknown.length > 0) return `${quoted(unknown)} ${unknown.length === 1 ? 'is' : 'are'} neither a status, "${NEEDS_YOU}" nor a needs-you category.`;
-  }
   return null;
+}
+
+/** A line for each entry of `list`, a strength order `strengthProblem` passes, that names no category of `registry`: it places nothing, and the rest of the list stands. */
+export function strengthNotInForce(list: readonly string[], registry: NeedsYouRegistry): string[] {
+  const known = new Set(registry.categories.map((category) => category.id));
+  return list.filter((entry) => !isStatus(entry) && entry !== NEEDS_YOU && !known.has(entry)).map((entry) => `"${entry}" is no needs-you category in force, so it places nothing until one has that id`);
 }
 
 const quoted = (names: readonly string[]): string => names.map((name) => `"${name}"`).join(', ');
@@ -132,18 +133,13 @@ export function lookIds(registry: NeedsYouRegistry): string[] {
 }
 
 /**
- * Why `value` cannot be the looks, null when it can: an object by id, each entry an object of `Look`'s fields with values it allows, `looksLike` naming another id and no circle of them, and nothing for Your turn.
- * With a registry, an id it does not have is a mistake too, here or in `looksLike`; without one, as for a check of a save, any other id passes.
+ * Why `value` cannot be the looks, null when it can: an object by id, each entry an object of `Look`'s fields with values it allows, `looksLike` naming another id and no circle of them, and nothing for Your turn, whose types only a registry can tell.
+ * An id there may be or not is checked against the registry on its own (`looksNotInForce`).
  */
 export function looksProblem(value: unknown, registry: NeedsYouRegistry | null): string | null {
   if (!isObject(value)) return 'It has to be an object of looks by id, such as { "finish-up": { "colour": "green" } }.';
-  const known = registry === null ? null : new Set(lookIds(registry));
   const yours = registry === null ? new Set<string>() : yourTurnTypes(registry);
-  const unknownId = (id: string): string | null => {
-    if (id === YOUR_TURN || yours.has(id)) return `has no look of its own: Your turn's types are drawn as "waiting" and "ready".`;
-    if (known !== null && !known.has(id)) return `is neither a status, "${NEEDS_YOU}", a category nor a type.`;
-    return null;
-  };
+  const unknownId = (id: string): string | null => (id === YOUR_TURN || yours.has(id) ? `has no look of its own: Your turn's types are drawn as "waiting" and "ready".` : null);
   const problems: string[] = [];
   for (const [id, look] of Object.entries(value)) {
     const unknown = unknownId(id);
@@ -155,6 +151,19 @@ export function looksProblem(value: unknown, registry: NeedsYouRegistry | null):
     if (circle !== null) problems.push(`${quoted(circle)} look like each other in a circle.`);
   }
   return problems.length === 0 ? null : problems.join(' ');
+}
+
+/**
+ * A line for each entry of `looks`, looks `looksProblem` passes, with an id `registry` has no look for, which is not used, and for each whose `looksLike` names one, which takes the rest from `needs-you`'s, as `resolvedLooks` draws them; the other looks stand.
+ */
+export function looksNotInForce(looks: Readonly<Record<string, Look>>, registry: NeedsYouRegistry): string[] {
+  const known = new Set(lookIds(registry));
+  const nothing = `is neither a status, "${NEEDS_YOU}", a category nor a type in force`;
+  return Object.entries(looks).flatMap(([id, look]) => {
+    if (!known.has(id)) return [`"${id}" ${nothing}, so its look is not used until one has that id`];
+    if (look.looksLike !== undefined && !known.has(look.looksLike)) return [`"${id}" looks like "${look.looksLike}", which ${nothing}, so it takes the rest from "${NEEDS_YOU}" until one has that id`];
+    return [];
+  });
 }
 
 /** What is wrong with the look set for `id`, null when nothing is; `unknownId` says what is wrong with an id it names, as the rest of a sentence. */

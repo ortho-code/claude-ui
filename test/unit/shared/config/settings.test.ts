@@ -214,12 +214,17 @@ describe('the strength order', () => {
   });
 
   it('keeps the default, the whole list unused, for a list with a mistake, saying why', () => {
-    const wrong = ['waiting', 'back-to-wrok', ...mine.slice(2)];
-    expect(settingsView(holding({ strength: wrong }), 0, ticketsNeedsYou()).strength).toEqual({
+    expect(settingsView(holding({ strength: ['waiting'] }), 0, ticketsNeedsYou()).strength).toEqual({
       value: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'],
-      problem: '"back-to-wrok" is neither a status, "needs-you" nor a needs-you category.',
+      problem: 'It has to name "busy", "background", "ready", "closed", "needs-you" too: every status and "needs-you" once.',
     });
-    expect(settingsView(holding({ strength: ['waiting'] })).strength.problem).toBe('It has to name "busy", "background", "ready", "closed", "needs-you" too: every status and "needs-you" once.');
+  });
+
+  it('names an entry no category in force has on its own, the rest of the list used, so a category of a plugin switched off costs no other place', () => {
+    const naming = ['waiting', 'ticket-triage', ...mine.slice(1)];
+    const view = settingsView(holding({ strength: naming }), 0, ticketsNeedsYou());
+    expect(view.strength).toEqual({ value: naming, problem: null });
+    expect(view.idProblems.strength).toEqual(['"ticket-triage" is no needs-you category in force, so it places nothing until one has that id']);
   });
 });
 
@@ -231,10 +236,20 @@ describe('the looks', () => {
     expect(settingsView(holding({ looks: { 'ticket.dnoe': { colour: 'green' } } }), 0).looks.problem).toBeNull();
   });
 
+  it('name an id nothing in force has on its own, the other looks used, so a type of a plugin switched off costs no other look', () => {
+    const looks = { ...mine, 'ticket.dnoe': { colour: 'green' }, reminders: { looksLike: 'ticket.gone' } };
+    const view = settingsView(holding({ looks }), 0, ticketsNeedsYou());
+    expect(view.looks).toEqual({ value: looks, problem: null });
+    expect(view.idProblems.looks).toEqual([
+      '"ticket.dnoe" is neither a status, "needs-you", a category nor a type in force, so its look is not used until one has that id',
+      '"reminders" looks like "ticket.gone", which is neither a status, "needs-you", a category nor a type in force, so it takes the rest from "needs-you" until one has that id',
+    ]);
+  });
+
   it('keep the default, every look unused, for looks with a mistake, saying why', () => {
-    expect(settingsView(holding({ looks: { ...mine, 'ticket.dnoe': { colour: 'green' } } }), 0, ticketsNeedsYou()).looks).toEqual({
+    expect(settingsView(holding({ looks: { ...mine, 'your-turn': { colour: 'green' } } }), 0, ticketsNeedsYou()).looks).toEqual({
       value: {},
-      problem: '"ticket.dnoe" is neither a status, "needs-you", a category nor a type.',
+      problem: '"your-turn" has no look of its own: Your turn\'s types are drawn as "waiting" and "ready".',
     });
     expect(settingsView(holding({ looks: { ready: { colour: 'orange' } } })).looks.problem).toBe(
       '"ready": "colour" has to be one of "rosewater", "flamingo", "pink", "mauve", "red", "maroon", "peach", "yellow", "green", "teal", "sky", "sapphire", "blue", "lavender", "muted", or "#rrggbb".',

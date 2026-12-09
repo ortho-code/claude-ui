@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_LOOKS, DEFAULT_STRENGTH, PALETTE, expandedStrength, lookIds, looksProblem, resolvedLooks, strengthProblem, type Look } from '../../../../src/shared/status/looks';
+import { DEFAULT_LOOKS, DEFAULT_STRENGTH, PALETTE, expandedStrength, lookIds, looksNotInForce, looksProblem, resolvedLooks, strengthNotInForce, strengthProblem, type Look } from '../../../../src/shared/status/looks';
 import { withChanges } from '../../../../src/shared/status/needs-you';
 import { ticketsNeedsYou } from '../../../tickets';
 
@@ -35,22 +35,30 @@ describe('expandedStrength', () => {
 
 describe('strengthProblem', () => {
   it('takes the default, and any category named once', () => {
-    expect(strengthProblem(DEFAULT_STRENGTH, registry)).toBeNull();
-    expect(strengthProblem(['finish-up', ...DEFAULT_STRENGTH], registry)).toBeNull();
+    expect(strengthProblem(DEFAULT_STRENGTH)).toBeNull();
+    expect(strengthProblem(['finish-up', ...DEFAULT_STRENGTH])).toBeNull();
   });
 
-  it('names what is wrong: no list, a name twice, a status or needs-you missing, Your turn, a category nobody has', () => {
-    expect(strengthProblem('waiting', registry)).toMatch(/has to be a list of names/);
-    expect(strengthProblem([...DEFAULT_STRENGTH, 'busy'], registry)).toBe('"busy" is named more than once.');
-    expect(strengthProblem(['waiting', 'busy', 'needs-you', 'ready'], registry)).toBe('It has to name "background", "closed" too: every status and "needs-you" once.');
-    expect(strengthProblem(['your-turn', ...DEFAULT_STRENGTH], registry)).toBe('"your-turn" has no place of its own: its types are "waiting" and "ready".');
-    expect(strengthProblem(['merged', ...DEFAULT_STRENGTH], registry)).toBe('"merged" is neither a status, "needs-you" nor a needs-you category.');
+  it('names what is wrong: no list, a name twice, a status or needs-you missing, Your turn', () => {
+    expect(strengthProblem('waiting')).toMatch(/has to be a list of names/);
+    expect(strengthProblem([...DEFAULT_STRENGTH, 'busy'])).toBe('"busy" is named more than once.');
+    expect(strengthProblem(['waiting', 'busy', 'needs-you', 'ready'])).toBe('It has to name "background", "closed" too: every status and "needs-you" once.');
+    expect(strengthProblem(['your-turn', ...DEFAULT_STRENGTH])).toBe('"your-turn" has no place of its own: its types are "waiting" and "ready".');
   });
 
-  it('passes any other name without a registry, as for a save, and a category switched off with one', () => {
-    expect(strengthProblem(['merged', ...DEFAULT_STRENGTH], null)).toBeNull();
+  it('passes a name no category has, which is left to the categories in force', () => {
+    expect(strengthProblem(['merged', ...DEFAULT_STRENGTH])).toBeNull();
+  });
+});
+
+describe('strengthNotInForce', () => {
+  it('names each entry no category in force has, and none a category switched off has', () => {
+    expect(strengthNotInForce(['merged', 'finish-up', ...DEFAULT_STRENGTH, 'reviewed'], registry)).toEqual([
+      '"merged" is no needs-you category in force, so it places nothing until one has that id',
+      '"reviewed" is no needs-you category in force, so it places nothing until one has that id',
+    ]);
     const off = withChanges(registry, { 'finish-up': { enabled: false } }).registry;
-    expect(strengthProblem(['finish-up', ...DEFAULT_STRENGTH], off)).toBeNull();
+    expect(strengthNotInForce(['finish-up', ...DEFAULT_STRENGTH], off)).toEqual([]);
   });
 });
 
@@ -107,21 +115,29 @@ describe('looksProblem', () => {
     [[], 'It has to be an object of looks by id, such as { "finish-up": { "colour": "green" } }.'],
     [{ 'your-turn': { colour: 'red' } }, '"your-turn" has no look of its own: Your turn\'s types are drawn as "waiting" and "ready".'],
     [{ 'claude.asks': { colour: 'red' } }, '"claude.asks" has no look of its own: Your turn\'s types are drawn as "waiting" and "ready".'],
-    [{ merged: { colour: 'red' } }, '"merged" is neither a status, "needs-you", a category nor a type.'],
     [{ ready: 'green' }, '"ready" has to be an object of fields, such as { "colour": "green" }.'],
     [{ ready: { color: 'green' } }, '"ready" has "color", which a look does not have: it has "colour", "mark", "core", "pulse", "looksLike".'],
     [{ ready: { mark: 'star' } }, '"ready": "mark" has to be "dot", "ring", "spinner" or an icon\'s name.'],
     [{ ready: { core: 'green!' } }, '"ready": "core" has to be a colour, as "colour" is.'],
     [{ ready: { pulse: 'yes' } }, '"ready": "pulse" has to be true or false.'],
     [{ ready: { looksLike: 'ready' } }, '"ready" cannot look like itself.'],
-    [{ ready: { looksLike: 'merged' } }, '"ready" looks like "merged", which is neither a status, "needs-you", a category nor a type.'],
     [{ 'finish-up': { looksLike: 'ticket.done' }, 'ticket.done': { looksLike: 'finish-up' } }, '"finish-up", "ticket.done" look like each other in a circle.'],
   ])('names the mistake in %j', (looks, why) => {
     expect(looksProblem(looks, registry)).toBe(why);
   });
 
-  it('passes an id it cannot know without the categories, as for a check of a save, but never Your turn', () => {
+  it('passes an id no category or type has, which is left to those in force, but never Your turn', () => {
+    expect(looksProblem({ merged: { looksLike: 'reviewed' } }, registry)).toBeNull();
     expect(looksProblem({ merged: { looksLike: 'reviewed' } }, null)).toBeNull();
     expect(looksProblem({ 'your-turn': {} }, null)).toBe('"your-turn" has no look of its own: Your turn\'s types are drawn as "waiting" and "ready".');
+  });
+});
+
+describe('looksNotInForce', () => {
+  it('names a look for an id nothing in force has, and one looking like such an id, and none of the others', () => {
+    expect(looksNotInForce({ merged: { colour: 'red' }, ready: { looksLike: 'merged' }, 'finish-up': { colour: 'green' } }, registry)).toEqual([
+      '"merged" is neither a status, "needs-you", a category nor a type in force, so its look is not used until one has that id',
+      '"ready" looks like "merged", which is neither a status, "needs-you", a category nor a type in force, so it takes the rest from "needs-you" until one has that id',
+    ]);
   });
 });

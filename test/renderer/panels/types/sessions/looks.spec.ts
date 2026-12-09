@@ -119,8 +119,15 @@ test("an attention toast's edge takes its dot's look's colour", async ({ app, pa
 });
 
 test('looks with a mistake are not used, and Settings says why', async ({ app, page }) => {
-  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { looks: { reminders: { colour: 'peach' }, merged: { colour: 'red' } } }) });
+  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { looks: { reminders: { colour: 'peach' }, ready: { colour: 'orange' } } }) });
   expect(await fill(row(page, one.title).locator('.nudge'))).toBe(rgb(PALETTE.mauve));
   const dialog = await openSettings(page, 'Appearance');
-  await expect(dialog.locator('#settings-dots-problems')).toHaveText('The looks in settings.json are not used: "merged" is neither a status, "needs-you", a category nor a type.');
+  await expect(dialog.locator('#settings-dots-problems')).toContainText('The looks in settings.json are not used: "ready": "colour" has to be one of');
+});
+
+test('a look for an id nothing in force has is not used, the other looks are, and Settings says why', async ({ app, page }) => {
+  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { looks: { reminders: { colour: 'peach' }, merged: { colour: 'red' } } }) });
+  expect(await fill(row(page, one.title).locator('.nudge'))).toBe(rgb(PALETTE.peach));
+  const dialog = await openSettings(page, 'Appearance');
+  await expect(dialog.locator('#settings-dots-problems')).toHaveText('In looks in settings.json: "merged" is neither a status, "needs-you", a category nor a type in force, so its look is not used until one has that id');
 });

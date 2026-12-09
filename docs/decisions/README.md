@@ -347,3 +347,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0339](0339-views-is-deprecated.md) | 2026-12-09 | views/ is deprecated | [Views with sections](../architecture/session-list.md#views-with-sections) |
 | [0340](0340-a-panel-type-can-be-of-kind-command.md) | 2026-12-09 | A panel type can be of kind command | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
 | [0341](0341-the-command-types-script-is-deprecated.md) | 2026-12-09 | The command type's script is deprecated | [The `command` type](../architecture/panels.md#the-command-type) |
+| [0342](0342-a-look-or-place-naming-nothing-in-force-costs-only-itself.md) | 2026-12-09 | A look or place naming nothing in force costs only itself | [Status cues](../architecture/status-cues.md#status-cues) |

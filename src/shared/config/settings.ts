@@ -1,6 +1,6 @@
 import { defaultSettings } from './defaults';
 import { parseLaunchFlags } from './flags';
-import { looksProblem, strengthProblem, type Look } from '../status/looks';
+import { looksNotInForce, looksProblem, strengthNotInForce, strengthProblem, type Look } from '../status/looks';
 import { coreFields } from '../query/fields';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouChange, type NeedsYouRegistry } from '../status/needs-you';
 import { withChangesChecked } from '../status/type-queries';
@@ -22,9 +22,13 @@ export type SettingKey = keyof Settings;
 /**
  * The settings whose value is an object of ids, each changing one thing the app ships field by field, so Settings shows each id changed on a row of its own with a Reset of its own (`ChangedSetting.id`).
  */
-export const BY_ID_KEYS = ['needsYou', 'views'] as const satisfies readonly SettingKey[];
+const BY_ID_KEYS = ['needsYou', 'views'] as const satisfies readonly SettingKey[];
 export type ByIdKey = (typeof BY_ID_KEYS)[number];
-export const isByIdKey = (key: SettingKey): key is ByIdKey => (BY_ID_KEYS as readonly SettingKey[]).includes(key);
+const isByIdKey = (key: SettingKey): key is ByIdKey => (BY_ID_KEYS as readonly SettingKey[]).includes(key);
+/** The settings each of whose entries is used or not on its own: those changed by id, and the looks and the strength order, whose entries name categories and types there may be or not. */
+export const ENTRY_KEYS = [...BY_ID_KEYS, 'looks', 'strength'] as const satisfies readonly SettingKey[];
+export type EntryKey = (typeof ENTRY_KEYS)[number];
+export const isEntryKey = (key: SettingKey): key is EntryKey => (ENTRY_KEYS as readonly SettingKey[]).includes(key);
 
 export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'needsYou', 'views', 'plugins'];
 
@@ -113,8 +117,8 @@ export type SettingsView = SettingViews & {
   yourViews: { ids: string[]; plugins: Record<string, string>; problems: string[] };
   /** For each setting changed by id, by id, the fields it gives a value other than what the app ships, an id it names to no effect, such as `{ "enabled": true }` on a needs-you type that is on, left out; every field it names, for a view made without what the app ships. */
   idChanges: Record<ByIdKey, Record<string, string[]>>;
-  /** For each setting changed by id, what is wrong with each entry of it that is not used, named by its id; the setting itself is in force, its other entries used. */
-  idProblems: Record<ByIdKey, string[]>;
+  /** For each setting whose entries are used on their own (`ENTRY_KEYS`), what is wrong with each entry of it that is not used, or not wholly, named by its id; the setting itself is in force, its other entries used. */
+  idProblems: Record<EntryKey, string[]>;
   /** The plugins in force, with the options each declares, which Settings › Plugins draws; none for a view made without them. */
   pluginsInForce: PluginInSettings[];
   /** The plugins left out, and the folders in `plugins/` not read as one, each with why, which Settings › Plugins lists; none for a view made without them. */
@@ -152,9 +156,9 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
     const tag = typeof value === 'string' ? languageTag(value) : null;
     return tag !== null ? { ok: true, value: tag } : { ok: false, why: 'It has to be a language tag such as "en-GB" or "nl-NL", or "" for the system\'s language.' };
   },
-  // Its categories, and the looks' ids, are checked against the needs-you categories and types in force where they are given (`settingsView`), since which there are is the needs-you files' and `needsYou`'s to say.
+  // Its categories, and the looks' ids, are checked against the needs-you categories and types in force where they are given (`settingsView`), each entry on its own, since which there are is the needs-you files', the plugins' and `needsYou`'s to say.
   strength: (value) => {
-    const why = strengthProblem(value, null);
+    const why = strengthProblem(value);
     return why === null ? { ok: true, value: [...(value as string[])] } : { ok: false, why };
   },
   looks: (value) => {
@@ -245,15 +249,10 @@ export function settingsView(
   const values = valuesOf(file, notes, problems);
   const changed = bundled === null || values.needsYou === undefined ? null : withChangesChecked(bundled, values.needsYou);
   const registry = changed?.registry ?? bundled;
-  const unknownCategory = values.strength === undefined ? null : strengthProblem(values.strength, registry);
-  if (unknownCategory !== null) {
-    delete values.strength;
-    problems.set('strength', unknownCategory);
-  }
-  const unknownId = values.looks === undefined ? null : looksProblem(values.looks, registry);
-  if (unknownId !== null) {
+  const yourTurnLook = values.looks === undefined ? null : looksProblem(values.looks, registry);
+  if (yourTurnLook !== null) {
     delete values.looks;
-    problems.set('looks', unknownId);
+    problems.set('looks', yourTurnLook);
   }
   const changedViews = bundledViews === null || values.views === undefined ? null : viewsWithChanges(bundledViews, values.views, coreFields(registry ?? NO_NEEDS_YOU_TYPES));
   const shippedInForce = bundledViews === null ? null : (changedViews?.views ?? [...bundledViews]);
@@ -272,7 +271,12 @@ export function settingsView(
     return found === undefined ? undefined : new Map(Object.entries(found));
   };
   const idChanges: Record<ByIdKey, Record<string, string[]>> = { needsYou: changedFields(usedOf(values.needsYou, changed), shipped), views: changedViewFields(bundledViews, usedOf(values.views, changedViews)) };
-  const idProblems: Record<ByIdKey, string[]> = { needsYou: changed?.problems ?? [], views: changedViews?.problems ?? [] };
+  const idProblems: Record<EntryKey, string[]> = {
+    needsYou: changed?.problems ?? [],
+    views: changedViews?.problems ?? [],
+    looks: registry === null || values.looks === undefined ? [] : looksNotInForce(values.looks, registry),
+    strength: registry === null || values.strength === undefined ? [] : strengthNotInForce(values.strength, registry),
+  };
   return {
     launchFlags: viewOf('launchFlags'),
     runningSessionsAtLaunch: viewOf('runningSessionsAtLaunch'),
