@@ -1,7 +1,7 @@
 import type { PanelContext, PanelSource } from '../../../shared/panels';
 import type { PanelSlot } from '../layout';
 import './command.css';
-import type { PanelHost, PanelType } from '../contract';
+import type { PanelFolder, PanelHost, PanelType } from '../contract';
 import { stripAnsi, splitPendingEscape } from '../../ui/ansi';
 import { CWD_OPTION, INTERVAL_OPTION, WATCH_OPTION, intervalOf, optionsOf } from '../options';
 import { NO_CONTEXT, endLabel, prepare, runFailed } from '../run';
@@ -33,7 +33,31 @@ export function commandSource(options: Record<string, unknown>): PanelSource {
  */
 const PENDING_MAX = 4096;
 
-class CommandPanel extends RunPanel<PanelContext> {
+/** What a command panel runs once its check passes: where, what, and the options its script is handed. */
+interface CommandReady {
+  context: PanelContext;
+  source: PanelSource;
+  options?: Record<string, string>;
+}
+
+/**
+ * What a command panel is given to run, apart from what it draws: the interval it runs on, in ms, null for none, and its check against the selection, with what it runs when nothing is wrong.
+ */
+interface CommandRun {
+  interval(options: Record<string, unknown>): number | null;
+  check(options: Record<string, unknown>, host: PanelHost): Promise<Checked<CommandReady> & { folder?: PanelFolder | null }>;
+}
+
+/** The built-in entry's run: its command line or script, its options checked by the type. */
+const ENTRY_RUN: CommandRun = {
+  interval: (options) => intervalOf(options),
+  async check(options, host) {
+    const { problems, run, retry, watched, folder } = await prepare(options, commandType, host.where());
+    return { problems, ready: run ? { context: run, source: commandSource(options) } : null, retry, watched, folder };
+  },
+};
+
+class CommandPanel extends RunPanel<CommandReady> {
   readonly el = document.createElement('div');
   private readonly output = document.createElement('pre');
   private readonly placeholder = document.createElement('div');
@@ -43,11 +67,12 @@ class CommandPanel extends RunPanel<PanelContext> {
    */
   private held: DocumentFragment | null = null;
   private pending = '';
-  protected readonly runs: PanelRuns<PanelContext>;
+  protected readonly runs: PanelRuns<CommandReady>;
 
   constructor(
     private readonly slot: PanelSlot,
     private readonly host: PanelHost,
+    private readonly run: CommandRun,
   ) {
     super();
     this.el.className = 'panel-body';
@@ -56,14 +81,14 @@ class CommandPanel extends RunPanel<PanelContext> {
     this.placeholder.textContent = NO_CONTEXT;
     this.placeholder.hidden = true;
     this.el.append(this.output, this.placeholder);
-    this.runs = new PanelRuns(slot, host, () => intervalOf(optionsOf(this.slot.entry)), this);
+    this.runs = new PanelRuns(slot, host, () => this.run.interval(optionsOf(this.slot.entry)), this);
   }
 
-  /** The options against the selection as it is now, and where the panel would run. */
-  async check(): Promise<Checked<PanelContext>> {
-    const { problems, run, retry, watched, folder } = await prepare(optionsOf(this.slot.entry), commandType, this.host.where());
+  /** The options against the selection as it is now, and where the panel would run, with what. */
+  async check(): Promise<Checked<CommandReady>> {
+    const { folder, ...checked } = await this.run.check(optionsOf(this.slot.entry), this.host);
     this.host.setFolder(folder ?? null);
-    return { problems, ready: run, retry, watched };
+    return checked;
   }
 
   idle(runnable: boolean): void {
@@ -76,7 +101,7 @@ class CommandPanel extends RunPanel<PanelContext> {
     this.placeholder.hidden = !runnable;
   }
 
-  start(context: PanelContext, tick: boolean): RunAsk {
+  start({ context, source, options }: CommandReady, tick: boolean): RunAsk {
     this.pending = '';
     // Only output a run left on show is held: one that found nowhere to run, or could not run, hid it, and what it holds is from before that, not to come back.
     this.held = tick && !this.output.hidden ? document.createDocumentFragment() : null;
@@ -87,7 +112,7 @@ class CommandPanel extends RunPanel<PanelContext> {
     }
     this.output.hidden = false;
     this.placeholder.hidden = true;
-    return { stderr: 'merged', source: commandSource(optionsOf(this.slot.entry)), context };
+    return { stderr: 'merged', source, context, ...(options === undefined ? {} : { options }) };
   }
 
   progress(event: RunProgress): void {
@@ -155,5 +180,5 @@ export const commandType: PanelType = {
     if (line === '') return null;
     return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line;
   },
-  mount: (slot, host) => new CommandPanel(slot, host),
+  mount: (slot, host) => new CommandPanel(slot, host, ENTRY_RUN),
 };
