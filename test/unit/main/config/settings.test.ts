@@ -245,7 +245,7 @@ describe('a new settings.json', () => {
         '  "unavailableItems": "hide",',
         '  // What you change of the needs-you categories and types, by id, such as "finish-up": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a type of a kind of link its "roles", of the roles that kind has',
         '  "needsYou": {},',
-        '  // What you change of the views the app ships, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
+        '  // What you change of the views the app and its plugins ship, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
         '  "views": {},',
         '  // What you change of the plugins, the app\'s and those in plugins/<vendor>/ in this folder, by the plugin\'s name, its vendor\'s and its own, such as "<vendor>/<name>": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
         '  "plugins": {}',

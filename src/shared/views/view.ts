@@ -249,11 +249,11 @@ export function withYourViews(inForce: readonly ViewDef[], files: readonly ViewF
   return { views: placed([...inForce, ...read.views], files, shipped), ids: placed(read.views, files, shipped).map((view) => view.id), plugins, problems };
 }
 
-/** What `views` in settings.json changes of one view the app ships, by its id: any field but its id, and of its sections, by each one's id, any field but the id. */
+/** What `views` in settings.json changes of one view the app or a plugin ships, by its id: any field but its id, and of its sections, by each one's id, any field but the id. */
 export type ViewChange = Partial<Omit<ViewDef, 'id' | 'sections'>> & { sections?: Record<string, Partial<Omit<ViewSection, 'id'>>> };
 
 /**
- * The views the app ships with `changes`, `views` in settings.json, applied by id, field by field (`overriddenById`), the ids of the entries used, and what is wrong with the others, each named by its id.
+ * `shipped`, the views of the app and of the plugins in force, with `changes`, `views` in settings.json, applied by id, field by field (`overriddenById`), in the order `shipped` has them, the ids of the entries used, and what is wrong with the others, each named by its id.
  * `sections` is changed the same way one level down, by each section's id: a field named replaces the shipped one's, every other stays, so a later version's change to a section left alone still arrives; a section can be changed, not added or taken away.
  * Each entry is used whole or not at all, its sections with it, and the others whatever it holds, as `needsYou`'s are.
  */
@@ -286,7 +286,7 @@ export function viewsWithChanges(shipped: readonly ViewDef[], changes: Readonly<
     const view = withoutKind(item) as ViewDef;
     return sectionsChanged.has(view.id) && applied.used.includes(view.id) ? ({ ...view, sections: sectionsChanged.get(view.id) } as ViewDef) : view;
   });
-  return { views: inOrder(result), used: applied.used, problems };
+  return { views: result, used: applied.used, problems };
 }
 
 /** `item` without the `kind` that `overriddenById` asks of what it changes, which a view and a section do not carry. */

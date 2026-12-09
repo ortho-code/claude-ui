@@ -372,7 +372,7 @@ export interface Settings {
   looks: Record<string, Look>;
   /** What you change of the needs-you categories and types the app ships, by id, each entry the fields it changes, such as `"enabled": false` (shared/status/needs-you.ts). */
   needsYou: Record<string, NeedsYouChange>;
-  /** What you change of the views the app ships, by id, each entry the fields it changes, and of its sections by each one's id, such as `"name": "Lately"` (shared/views/view.ts). */
+  /** What you change of the views the app and the plugins in force ship, by id, a plugin's by its full id, each entry the fields it changes, and of its sections by each one's id, such as `"name": "Lately"` (shared/views/view.ts). */
   views: Record<string, ViewChange>;
   /** What you change of the plugins, the app's and your own, by the plugin's name, such as `"enabled": false` (shared/plugins/settings.ts). */
   plugins: PluginChanges;

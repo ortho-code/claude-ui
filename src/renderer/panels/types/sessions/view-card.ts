@@ -53,13 +53,13 @@ function line(label: string, value: string, query = false): HTMLElement {
   return row;
 }
 
-/** Where the view comes from: a plugin's file, a file of yours, or the app's, changed by `views` in settings.json or as shipped. */
+/** Where the view comes from: a file of yours, or a plugin's or the app's, either changed by `views` in settings.json or as shipped. */
 function originOf(view: ViewDef, state: View<'settings'>): string {
   const plugin = state.settings?.yourViews.plugins[view.id];
-  if (plugin !== undefined) return `the plugin ${plugin}`;
-  if (state.settings?.yourViews.ids.includes(view.id)) return 'yours, in views/';
+  if (plugin === undefined && state.settings?.yourViews.ids.includes(view.id)) return 'yours, in views/';
+  const shipper = plugin === undefined ? "the app's" : `the plugin ${plugin}`;
   const changed = state.settings?.idChanges.views[view.id] ?? [];
-  return changed.length === 0 ? "the app's" : `the app's, ${changed.join(', ')} changed in settings.json`;
+  return changed.length === 0 ? shipper : `${shipper}, ${changed.join(', ')} changed in settings.json`;
 }
 
 function sectionBlock(section: ViewSection): HTMLElement {

@@ -352,3 +352,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0344](0344-a-plugin-may-carry-needs-you-categories.md) | 2026-12-09 | A plugin may carry needs-you categories | [Status cues](../architecture/status-cues.md#status-cues) |
 | [0345](0345-ready-to-merge-is-the-pull-requests-plugins.md) | 2026-12-09 | Ready to merge is the pull-requests plugin's | [Status cues](../architecture/status-cues.md#status-cues) |
 | [0346](0346-a-plugins-views-come-in-its-manifests-order.md) | 2026-12-09 | A plugin's views come in its manifest's order | [Views with sections](../architecture/session-list.md#views-with-sections) |
+| [0347](0347-views-in-settings-changes-a-plugins-view.md) | 2026-12-09 | views in settings changes a plugin's view | [Views with sections](../architecture/session-list.md#views-with-sections) |

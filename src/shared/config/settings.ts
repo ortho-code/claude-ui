@@ -1,6 +1,7 @@
 import { defaultSettings } from './defaults';
 import { parseLaunchFlags } from './flags';
 import { looksNotInForce, looksProblem, strengthNotInForce, strengthProblem, type Look } from '../status/looks';
+import type { FieldRegistry } from '../query/field';
 import { coreFields } from '../query/fields';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouChange, type NeedsYouRegistry } from '../status/needs-you';
 import { withChangesChecked } from '../status/type-queries';
@@ -254,15 +255,15 @@ export function settingsView(
     delete values.looks;
     problems.set('looks', yourTurnLook);
   }
-  const changedViews = bundledViews === null || values.views === undefined ? null : viewsWithChanges(bundledViews, values.views, coreFields(registry ?? NO_NEEDS_YOU_TYPES));
-  const shippedInForce = bundledViews === null ? null : (changedViews?.views ?? [...bundledViews]);
-  // Yours are read by the same fields and come after the shipped ones, by id; without the shipped ones none can be told apart from them, so none is used.
-  // The plugins' come with yours, after the app's, by their ids, which their plugins' names lead.
-  const withYours =
-    shippedInForce === null || yours === null
-      ? null
-      : withYourViews(shippedInForce, [...yours.files, ...plugins.views.files], [...yours.unread, ...plugins.views.unread], coreFields(registry ?? NO_NEEDS_YOU_TYPES));
-  const viewsInForce = withYours?.views ?? shippedInForce;
+  // Built only where a view is read, since the fields need the kinds of link registered.
+  const fields = (): FieldRegistry => coreFields(registry ?? NO_NEEDS_YOU_TYPES);
+  // Yours and the plugins' are read by the same fields and placed among the app's; without the app's none can be told apart from them, so none is used.
+  const withYours = bundledViews === null || yours === null ? null : withYourViews(bundledViews, [...yours.files, ...plugins.views.files], [...yours.unread, ...plugins.views.unread], fields());
+  // `views` changes the app's and the plugins' by id, never a file of yours in `views/`, which you edit instead.
+  const changeable = withYours === null ? bundledViews : withYours.views.filter((view) => !withYours.ids.includes(view.id) || withYours.plugins[view.id] !== undefined);
+  const changedViews = changeable === null || values.views === undefined ? null : viewsWithChanges(changeable, values.views, fields());
+  const changedById = new Map((changedViews?.views ?? []).map((view) => [view.id, view]));
+  const viewsInForce = (withYours?.views ?? bundledViews)?.map((view) => changedById.get(view.id) ?? view) ?? null;
   const defaults = defaultSettings();
   const viewOf = <K extends SettingKey>(key: K): SettingView<Settings[K]> => ({ value: values[key] ?? defaults[key], problem: problems.get(key) ?? null });
   // What the app ships of an id, field by field; none without what it ships, so every field named counts as a change.
@@ -270,7 +271,7 @@ export function settingsView(
     const found = bundled?.categories.find((category) => category.id === id) ?? bundled?.types.find((type) => type.id === id);
     return found === undefined ? undefined : new Map(Object.entries(found));
   };
-  const idChanges: Record<ByIdKey, Record<string, string[]>> = { needsYou: changedFields(usedOf(values.needsYou, changed), shipped), views: changedViewFields(bundledViews, usedOf(values.views, changedViews)) };
+  const idChanges: Record<ByIdKey, Record<string, string[]>> = { needsYou: changedFields(usedOf(values.needsYou, changed), shipped), views: changedViewFields(changeable, usedOf(values.views, changedViews)) };
   const idProblems: Record<EntryKey, string[]> = {
     needsYou: changed?.problems ?? [],
     views: changedViews?.problems ?? [],

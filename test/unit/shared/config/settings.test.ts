@@ -398,6 +398,24 @@ describe('views of yours', () => {
     expect(view.yourViews).toEqual({ ids: ['pinned', 'acme/tools/pinned'], plugins: { 'acme/tools/pinned': 'acme/tools' }, problems: [] });
   });
 
+  it('of a plugin are changed by views in settings.json by their full id, field by field, as the app’s are, and an entry for one not in force is left out alone, saying why', () => {
+    const plugin = pluginViewFiles('acme/tools', { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] });
+    const changes = { 'acme/tools/pinned': { name: 'Pins', query: 'is:pinned -is:finished' }, 'acme/gone/old': { name: 'Old' }, recent: { name: 'Lately' } };
+    const view = settingsView(holding({ views: changes }), 0, ticketsNeedsYou(), bundledViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: plugin });
+    const byId = (id: string) => view.viewsInForce?.find((one) => one.id === id);
+    expect(byId('acme/tools/pinned')).toMatchObject({ name: 'Pins', query: 'is:pinned -is:finished', groupBy: 'none' });
+    expect(byId('recent')?.name).toBe('Lately');
+    expect(view.viewsInForce?.map((one) => one.id).at(-1)).toBe('acme/tools/pinned');
+    expect(view.idChanges.views).toEqual({ 'acme/tools/pinned': ['name', 'query'], recent: ['name'] });
+    expect(view.idProblems.views).toEqual(['"acme/gone/old": nothing the app ships has the id "acme/gone/old"']);
+  });
+
+  it('in the config folder’s views/ are not changed by views in settings.json, which names them as no view it can change', () => {
+    const view = settingsView(holding({ views: { pinned: { name: 'Pins' } } }), 0, ticketsNeedsYou(), bundledViews(), { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] });
+    expect(view.viewsInForce?.find((one) => one.id === 'pinned')?.name).toBe('Pinned');
+    expect(view.idProblems.views).toEqual(['"pinned": nothing the app ships has the id "pinned"']);
+  });
+
   it('take a plugin’s views in the order its manifest lists them, the plugins by name, and the shipped plugins’ before the app’s own', () => {
     const view = (id: string): { id: string; name: string; query: string; groupBy: string; sort: string } => ({ ...mine, id, name: id });
     const files = (plugin: string, ids: string[]) => pluginViewFiles(plugin, { files: ids.map((id) => ({ name: `views/${id}.jsonc`, json: view(id) })), unread: [] }).files;
