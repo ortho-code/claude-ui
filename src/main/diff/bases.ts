@@ -1,7 +1,17 @@
 import type { BaseCandidate, BaseLayers, DiffBase, DiffCounts, DiffQuestion, KeptLayer } from '../../shared/diff/types';
 import { git } from '../git';
 import { resolveRepo } from '../sessions/repo';
-import { keptBases } from '../sessions/diff-bases';
+import type { DiffBases } from '../../shared/diff/types';
+
+/** Where the bases kept for each project are read from: meta.json in the app, which a plugin's main code asks through its host. */
+export type KeptBasesSource = (repoRoot: string) => Promise<DiffBases>;
+
+let keptBases: KeptBasesSource = () => Promise.reject(new Error('no source of the kept bases is set'));
+
+/** Read the kept bases from `source` from now on. */
+export function keepBasesFrom(source: KeptBasesSource): void {
+  keptBases = source;
+}
 
 /**
  * What a diff is taken against, and the base Since branched is measured from.

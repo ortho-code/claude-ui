@@ -1,9 +1,9 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { parseNameStatus, parseNumstat, parseUnified } from '../../shared/diff/parse';
-import type { DiffFile, DiffQuestion, DiffSummary, FileDiff, PathCheckout } from '../../shared/diff/types';
+import type { DiffFile, DiffQuestion, DiffSummary, DiffSummaryRead, FileDiff, PathCheckout } from '../../shared/diff/types';
 import { markWords } from '../../shared/diff/words';
-import { git } from '../git';
+import { failure, git } from '../git';
 import { againstOf, baseOf, branchOf, countsOf } from './bases';
 
 /**
@@ -164,4 +164,13 @@ export async function pathCheckout(file: string): Promise<PathCheckout | null> {
     () => false,
   );
   return ignored ? null : { root, file: relative };
+}
+
+/** A summary, or git's own words when it cannot give one: a rejection would reach the window wrapped in the bridge's message and git's whole command line. */
+export async function summaryRead(dir: string, question: DiffQuestion): Promise<DiffSummaryRead> {
+  try {
+    return { kind: 'summary', summary: await diffSummary(dir, question) };
+  } catch (error) {
+    return { kind: 'failed', error: failure(error) };
+  }
 }

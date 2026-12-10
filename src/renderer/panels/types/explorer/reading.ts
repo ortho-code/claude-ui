@@ -1,7 +1,7 @@
 import type { DiffFile, DiffPicks, DiffQuestion, DiffSummary, ExplorerScope, TouchedFile } from '../../../../shared/diff/types';
 import { questionOf, scopeOf } from '../../../../shared/diff/picks';
 import type { SessionSummary } from '../../../../shared/types';
-import { checkoutReads, type ChangesRead } from '../editor/checkout-reads';
+import { checkoutReads, type ChangesRead } from '../../checkout-reads';
 import { explorerRoots, type ExplorerRoot, type NestedRepository } from './roots';
 
 /** What one read of the Explorer's roots found. */

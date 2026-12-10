@@ -4,17 +4,15 @@ import * as path from 'node:path';
 import { parseUnified } from '../../shared/diff/parse';
 import type { SessionFileDiff, SessionStart } from '../../shared/diff/types';
 import { markWords } from '../../shared/diff/words';
-import { findTranscript } from '../sessions/sessions';
 import { firstWrite, isFile, textBefore } from '../sessions/touched';
 import { fileLines, noIndexDiff } from './read';
 
 /**
- * A file's changes since a session first changed it: the text it had then against the file as it is now, so a change made since by other means shows too.
+ * A file's changes since the session whose transcript is `transcript` first changed it: the text it had then against the file as it is now, so a change made since by other means shows too.
  * For a file git has nothing to compare with: one no repository holds, or one its repository ignores.
  * A file no longer on disk has nothing to compare with, and says so (`gone`), whatever the session did to it.
  */
-export async function sessionFileDiff(session: string, file: string, context: number, ignoreWs: boolean): Promise<SessionFileDiff> {
-  const transcript = await findTranscript(session);
+export async function sessionFileDiff(transcript: string, file: string, context: number, ignoreWs: boolean): Promise<SessionFileDiff> {
   const write = transcript ? await firstWrite(transcript, file) : undefined;
   const nothing = (start: SessionStart, gone: boolean, lines: string[] | null): SessionFileDiff => ({ path: file, hunks: [], binary: false, mode: null, lines, start, gone, identical: false });
   if (!(await isFile(file))) return nothing(write?.start.kind ?? 'unwritten', true, null);

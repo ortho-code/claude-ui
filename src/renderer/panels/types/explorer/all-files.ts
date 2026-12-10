@@ -1,5 +1,5 @@
 import type { DiffFile, FolderEntry, FolderListing } from '../../../../shared/diff/types';
-import type { ChangesRead } from '../editor/checkout-reads';
+import type { ChangesRead } from '../../checkout-reads';
 import type { MenuItem } from '../../../ui/menu';
 import { ChangedRows, changeMark, type RootQuestions } from './changed-rows';
 import { foldKey, span, type ListedFile, type ListedFolder, type ListSection, type Placed } from './files';

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CheckoutReads, type ChangesBridge, type ChangesRead } from '../../../../../../src/renderer/panels/types/editor/checkout-reads';
-import { POLL_MS } from '../../../../../../src/renderer/panels/tree-watch';
-import type { DiffSummary } from '../../../../../../src/shared/diff/types';
+import { CheckoutReads, type ChangesBridge, type ChangesRead } from '../../../../src/renderer/panels/checkout-reads';
+import { POLL_MS } from '../../../../src/renderer/panels/tree-watch';
+import type { DiffSummary } from '../../../../src/shared/diff/types';
 
 const ROOT = '/repo';
 

@@ -1,11 +1,10 @@
 import { ipcMain } from 'electron';
-import type { DiffQuestion, DiffSummaryRead } from '../../shared/diff/types';
-import { failure } from '../git';
+import type { DiffQuestion } from '../../shared/diff/types';
 import { resolveRepo } from '../sessions/repo';
-import { keepBase } from '../sessions/diff-bases';
-import { baseCount, baseLayers, branchOf, candidates } from './bases';
+import { keepBase, keptBases } from '../sessions/diff-bases';
+import { baseCount, baseLayers, branchOf, candidates, keepBasesFrom } from './bases';
 import { nestedRepositories } from './nested';
-import { diffSummary, fileDiff, pathCheckout } from './read';
+import { fileDiff, pathCheckout, summaryRead } from './read';
 import { sessionFileDiff } from './session-file';
 import { findTranscript } from '../sessions/sessions';
 import { touchedFiles } from '../sessions/touched';
@@ -17,20 +16,12 @@ async function setDiffBase(dir: string, scope: 'branch' | 'project', ref: string
   await keepBase(repoRoot, scope === 'branch' ? branch : null, ref);
 }
 
-/** A summary, or git's own words when it cannot give one: a rejection would reach the window wrapped in the bridge's message and git's whole command line. */
-async function summaryRead(dir: string, question: DiffQuestion): Promise<DiffSummaryRead> {
-  try {
-    return { kind: 'summary', summary: await diffSummary(dir, question) };
-  } catch (error) {
-    return { kind: 'failed', error: failure(error) };
-  }
-}
-
 export function registerDiffIpc(): void {
+  keepBasesFrom(keptBases);
   ipcMain.handle('diff:summary', (_event, dir: string, question: DiffQuestion) => summaryRead(dir, question));
   ipcMain.handle('diff:nested', (_event, dir: string) => nestedRepositories(dir));
   ipcMain.handle('diff:file', (_event, dir: string, against: string, file: string, from: string | null, context: number, ignoreWs: boolean) => fileDiff(dir, against, file, from, context, ignoreWs));
-  ipcMain.handle('diff:sessionFile', (_event, session: string, file: string, context: number, ignoreWs: boolean) => sessionFileDiff(session, file, context, ignoreWs));
+  ipcMain.handle('diff:sessionFile', async (_event, session: string, file: string, context: number, ignoreWs: boolean) => sessionFileDiff((await findTranscript(session)) ?? '', file, context, ignoreWs));
   ipcMain.handle('diff:pathCheckout', (_event, file: string) => pathCheckout(file));
   ipcMain.handle('diff:sessionTouched', async (_event, session: string) => {
     const transcript = await findTranscript(session);

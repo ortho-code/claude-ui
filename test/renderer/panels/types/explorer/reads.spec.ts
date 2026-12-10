@@ -43,7 +43,7 @@ test('the session on show ending a turn reads the list again', async ({ app, pag
   await expect(rows(page)).toHaveCount(2);
 });
 
-test('a change in the working tree is read once, for the list and every Editor tab on the checkout alike', async ({ app, page }) => {
+test('a change in the working tree is read once by the list and once for every Editor tab on the checkout, the Editor reading on its own', async ({ app, page }) => {
   await page.clock.install();
   await bootDiff(app, { since: summary({ files: [file('a.txt'), file('c.txt')] }) }, { tree: 'clean' });
   await expect(rows(page)).toHaveCount(2);
@@ -57,5 +57,5 @@ test('a change in the working tree is read once, for the list and every Editor t
   await page.clock.fastForward(POLL);
   await page.clock.fastForward(POLL);
   await expect(rows(page)).toHaveCount(3);
-  expect(await reads(app)).toBe(before + 1);
+  expect(await reads(app)).toBe(before + 2);
 });

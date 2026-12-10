@@ -10,7 +10,7 @@ import type { PanelSlot } from '../../layout';
 import { CWD_OPTION, optionsOf } from '../../options';
 import type { OptionsDecl } from '../../../../shared/options';
 import type { OptionDecl } from '../../../../shared/plugins/contract';
-import { checkoutReads, type ChangesRead } from '../editor/checkout-reads';
+import { checkoutReads, type ChangesRead } from '../../checkout-reads';
 import { NO_CONTEXT, RunGate, prepare, resolveContext, runKey } from '../../run';
 import { Driven, GateDriver } from '../../gate-driver';
 import { element } from '../../../ui/dom';

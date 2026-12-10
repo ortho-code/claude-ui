@@ -1,7 +1,7 @@
-import type { DiffQuestion } from '../../../../shared/diff/types';
-import type { ClaudeUiApi } from '../../../../shared/types';
-import { TreeWatch, type Watched } from '@claude-ui/plugin-kit/app';
-import { reads } from './reads';
+import type { DiffQuestion } from '../../shared/diff/types';
+import type { ClaudeUiApi } from '../../shared/types';
+import type { Watched } from './run';
+import { TreeWatch } from './tree-watch';
 
 /** A checkout's changed files for one question, as git last said them, or why git would not say. */
 export type ChangesRead = Awaited<ReturnType<ClaudeUiApi['diffSummary']>>;
@@ -27,7 +27,7 @@ interface Checkout {
 }
 
 /**
- * ONE READ OF A CHECKOUT'S CHANGES FOR EVERY READER: the Explorer and each Editor tab on that checkout follow it rather than each asking git and each watching the tree.
+ * ONE READ OF A CHECKOUT'S CHANGES FOR EVERY READER OF AN INSTANCE: the readers of one instance, such as the Explorer's panels, or each Editor tab on that checkout, follow it rather than each asking git and each watching the tree.
  * A checkout is watched while anyone follows it, on one `TreeWatch`; a change found reads it again once for each question followed.
  * Any read that finds the tree changed since another question followed was last read here reads that one again too, so a read for one question never hides a change from the followers of another.
  * A read asked while the same one, of the same folder and question, is under way joins it.
@@ -143,5 +143,5 @@ function followedQuestions(checkout: Checkout): Set<DiffQuestion> {
   return new Set([...checkout.followers].map((follower) => follower.question));
 }
 
-/** The window's one set of checkout reads, through the Editor's reads. */
-export const checkoutReads = new CheckoutReads(() => reads);
+/** The app's checkout reads, over the bridge, for the app's own panels; a plugin makes its own instance over its own reads. */
+export const checkoutReads = new CheckoutReads(() => window.claudeUi);

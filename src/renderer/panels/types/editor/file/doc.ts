@@ -2,7 +2,8 @@ import type { DiffFile, DiffView } from '../../../../../shared/diff/types';
 import type { EditorUi } from '../../../../../shared/types';
 import type { CheckoutFileRef, FileRef, StepFile } from '../../../../../shared/editor/refs';
 import { isShown } from '../editor-tabs';
-import { checkoutReads, type ChangesRead } from '../checkout-reads';
+import { checkoutReads } from '../checkouts';
+import type { ChangesRead } from '@claude-ui/plugin-kit/app';
 import { FileView, WHITESPACE_HIDDEN, type FileViewHost } from './file-view';
 import { reads } from '../reads';
 

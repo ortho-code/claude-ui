@@ -168,5 +168,5 @@ test('a step into a checkout set on its own follows that checkout for its own qu
   await page.clock.fastForward(POLL);
   await page.clock.fastForward(POLL);
   await expect.poll(async () => (await askedOf(app, OLD)).length).toBeGreaterThan(before);
-  expect((await askedOf(app, OLD)).slice(before)).toEqual(['uncommitted']);
+  expect(new Set((await askedOf(app, OLD)).slice(before))).toEqual(new Set(['uncommitted']));
 });

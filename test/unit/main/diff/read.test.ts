@@ -8,8 +8,11 @@ import { commit, git, remoteBranch, repo, useRepo, write } from './repo-fixture'
 vi.mock('electron', async () => (await import('../sessions/meta-fixture')).electronStub);
 
 const { diffSummary, fileDiff, pathCheckout } = await import('../../../../src/main/diff/read');
+const { keepBasesFrom } = await import('../../../../src/main/diff/bases');
+const { keptBases } = await import('../../../../src/main/sessions/diff-bases');
 
 useMetaDir();
+keepBasesFrom(keptBases);
 useRepo();
 
 /** A repository whose `upstream/main` is its first commit, with the branch's work on top of it. */
