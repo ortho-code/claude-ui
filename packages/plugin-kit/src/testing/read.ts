@@ -6,6 +6,8 @@ import type { LinkKind } from '../../../../src/shared/links/link';
 import { linkKinds, registerKinds } from '../../../../src/shared/links/registry';
 import { pluginKind } from '../../../../src/shared/plugins/kinds';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
+import type { PluginTypeReport } from '../../../../src/shared/panels';
+import { pluginTypesOf } from '../../../../src/main/plugins/plugin-types';
 import { coreFields } from '../../../../src/shared/query/fields';
 import { withQueriesChecked } from '../../../../src/shared/status/type-queries';
 import { needsYouRegistry, pluginsNeedsYou, withPlaced, type NeedsYouCategory, type NeedsYouRegistry, type NeedsYouType } from '../../../../src/shared/status/needs-you';
@@ -15,6 +17,10 @@ import { CORE_ROW_MARKS, pluginViewFiles, viewsOf, type ViewDef } from '../../..
 export interface PluginRead {
   /** Its name, `<vendor>/<name>`, from its folder and its vendor's. */
   name: string;
+  /** Its folder. */
+  dir: string;
+  /** Its panel types, each folder its manifest's `panels` lists with the `panel.json` read there, as main hands the layout a plugin's. */
+  panelTypes: PluginTypeReport[];
   manifest: PluginManifest | null;
   /** Its needs-you categories, placed among the app's. */
   categories: NeedsYouCategory[];
@@ -61,7 +67,7 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const name = `${path.basename(path.dirname(dir))}/${path.basename(dir)}`;
   const app = await appNeedsYou();
   const read = readJsonc(readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
-  if (!read.ok) return kept({ name, manifest: null, categories: [], types: [], views: [], viewFiles: [], problems: [`plugins/${name}/plugin.json does not parse: ${read.error}`], notes: [] }, app);
+  if (!read.ok) return kept({ name, dir, panelTypes: [], manifest: null, categories: [], types: [], views: [], viewFiles: [], problems: [`plugins/${name}/plugin.json does not parse: ${read.error}`], notes: [] }, app);
   const checked = checkPluginManifest(name, dir, read.json, new Set(CORE_ROW_MARKS));
   const kinds = checked.manifest?.links?.kinds ?? [];
   const ownKinds = new Set(kinds.map((kind) => kind.id));
@@ -74,7 +80,7 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const registry = withPlaced(placed, [], queried.types);
   const views = await viewsChecked(name, dir, checked.manifest?.views ?? [], registry, kinds);
   return kept(
-    { name, manifest: checked.manifest, categories: own.categories, types: queried.types, views: views.views, viewFiles: views.files, problems: [...checked.problems, ...listed.unread.map((unread) => `plugins/${name}/${unread}`), ...own.problems, ...queried.problems, ...views.problems], notes: checked.notes },
+    { name, dir, panelTypes: await pluginTypesOf(name, dir, checked.manifest?.panels ?? []), manifest: checked.manifest, categories: own.categories, types: queried.types, views: views.views, viewFiles: views.files, problems: [...checked.problems, ...listed.unread.map((unread) => `plugins/${name}/${unread}`), ...own.problems, ...queried.problems, ...views.problems], notes: checked.notes },
     registry,
   );
 }

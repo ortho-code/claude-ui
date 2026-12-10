@@ -7,8 +7,10 @@ import type { PluginInSettings } from '../../../../src/shared/plugins/settings';
 import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
 import type { SessionSummary } from '../../../../src/shared/types';
 import { bundledFiles } from '../../../../test/renderer/support/bundled';
-import type { BridgeFixture } from '../../../../test/renderer/support/fixture';
-import { test as appTest, type App } from '../../../../test/renderer/support/harness';
+import { defaultFixture, type BridgeFixture } from '../../../../test/renderer/support/fixture';
+import { servePluginFolder, test as appTest, type App } from '../../../../test/renderer/support/harness';
+import { pluginToken } from '../../../../src/shared/plugins/manifest-window';
+import type { PluginWindow } from '../../../../src/shared/plugins/window';
 import { PLUGIN_VERSION } from '@claude-ui/plugin-kit';
 import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugins/delivery';
 import type { PluginRead, RunResult } from '../testing';
@@ -46,6 +48,16 @@ function needsYouWith(plugins: readonly PluginRead[]): NeedsYouRegistry {
   return withPlaced(registry, plugins.flatMap((plugin) => plugin.categories), plugins.flatMap((plugin) => plugin.types));
 }
 
+/** What main tells the window of a plugin with window code, its files served from the checks' origin; and where its main code is, which the stand-in runs in the page. */
+function windowOf(plugin: PluginRead): { window: PluginWindow; main: string | null }[] {
+  const manifest = plugin.manifest;
+  if (!manifest?.window) return [];
+  const base = servePluginFolder(plugin.name, plugin.dir);
+  const tokens = Object.fromEntries(Object.entries(manifest.tokens).map(([name, value]) => [pluginToken(plugin.name, name), value]));
+  const window: PluginWindow = { name: plugin.name, title: manifest.title, requires: manifest.requires, revision: 'checked', base, window: manifest.window, opens: manifest.opens, panelTypes: plugin.panelTypes.map((type) => type.name), main: manifest.main !== null, tokens };
+  return [{ window, main: manifest.main ? `${base}${manifest.main.entry}` : null }];
+}
+
 const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [] });
 
 export const test = appTest.extend<{ app: PluginApp }>({
@@ -56,7 +68,18 @@ export const test = appTest.extend<{ app: PluginApp }>({
       boot: async ({ plugins, runs = {}, ...fixture }) => {
         reports = plugins.map((plugin) => reportOf(plugin, runs[plugin.name]));
         const pluginViews = Object.fromEntries(plugins.filter((plugin) => plugin.viewFiles.length > 0).map((plugin) => [plugin.name, plugin.viewFiles]));
-        await app.boot({ ...fixture, pluginLinks: reports, bundledNeedsYou: needsYouWith(plugins), pluginsInForce: plugins.map(inSettings), pluginViews: { ...pluginViews, ...fixture.pluginViews } });
+        const windows = plugins.flatMap((plugin) => windowOf(plugin));
+        const layout = fixture.layout ?? defaultFixture().layout;
+        await app.boot({
+          ...fixture,
+          layout: { ...layout, plugins: { types: [...layout.plugins.types, ...plugins.flatMap((plugin) => plugin.panelTypes)], out: layout.plugins.out } },
+          pluginLinks: reports,
+          bundledNeedsYou: needsYouWith(plugins),
+          pluginsInForce: plugins.map(inSettings),
+          pluginViews: { ...pluginViews, ...fixture.pluginViews },
+          pluginWindows: [...windows.map(({ window }) => window), ...(fixture.pluginWindows ?? [])],
+          pluginMains: { ...Object.fromEntries(windows.flatMap(({ window, main }) => (main === null ? [] : [[window.name, main]]))), ...fixture.pluginMains },
+        });
       },
       run: async (plugin, result) => {
         reports = reports.map((report) => (report.plugin === plugin.name ? reportOf(plugin, result) : report));

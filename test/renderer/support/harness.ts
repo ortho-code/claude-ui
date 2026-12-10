@@ -40,13 +40,33 @@ export interface App {
 /** The fixture plugins, whose window code the page imports from `PLUGINS_PATH` on the origin, as the app imports a plugin's from its own scheme. */
 const FIXTURE_PLUGINS = path.resolve(__dirname, '../../fixtures/plugins');
 const PLUGINS_PATH = '/fixture-plugins/';
+/** A plugin's folder served from the origin by its name, for a plugin the kit's checks boot from wherever it is. */
+const PLUGIN_FOLDERS_PATH = '/plugin-folders/';
+const pluginFolders = new Map<string, string>();
 
 /** Where the window checks serve fixture plugin `name`'s files, as main tells a window where it serves a plugin's (`PluginWindow.base`). */
 export const fixturePluginBase = (name: string): string => `${ORIGIN}${PLUGINS_PATH}${name}/`;
 
+/** Serve plugin `name`'s folder `dir` from the origin, and answer where. */
+export function servePluginFolder(name: string, dir: string): string {
+  pluginFolders.set(name, dir);
+  return `${ORIGIN}${PLUGIN_FOLDERS_PATH}${name}/`;
+}
+
+/** The folder and file `asked` names on the origin: a fixture plugin's, a served plugin's, or the built window's. */
+function whereOf(asked: string): [string, string] {
+  if (asked.startsWith(PLUGINS_PATH)) return [FIXTURE_PLUGINS, path.join(FIXTURE_PLUGINS, asked.slice(PLUGINS_PATH.length))];
+  if (asked.startsWith(PLUGIN_FOLDERS_PATH)) {
+    const [vendor = '', plugin = '', ...rest] = asked.slice(PLUGIN_FOLDERS_PATH.length).split('/');
+    const dir = pluginFolders.get(`${vendor}/${plugin}`);
+    if (dir !== undefined) return [dir, path.join(dir, ...rest)];
+  }
+  return [DIST, path.join(DIST, asked)];
+}
+
 async function serve(route: Route): Promise<void> {
   const asked = decodeURIComponent(new URL(route.request().url()).pathname);
-  const [root, file] = asked.startsWith(PLUGINS_PATH) ? [FIXTURE_PLUGINS, path.join(FIXTURE_PLUGINS, asked.slice(PLUGINS_PATH.length))] : [DIST, path.join(DIST, asked)];
+  const [root, file] = whereOf(asked);
   const found = file.startsWith(root + path.sep) && (await stat(file).catch(() => null))?.isFile() === true;
   // A module is served as JavaScript whatever the file's own type, as the app's scheme serves a plugin's.
   await (found ? route.fulfill({ path: file, ...(file.endsWith('.js') ? { contentType: 'text/javascript; charset=utf-8' } : {}) }) : route.fulfill({ status: 404 }));

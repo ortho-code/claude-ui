@@ -477,7 +477,7 @@ A plugin checks what the window makes of its runs in its folder's `test/window/`
 
 | Name | What it does |
 |---|---|
-| `test` | Playwright's `test`, with `app` and `page`: `app.boot({ plugins, runs, sessions })` loads the window with `plugins` in force, as `readPlugin` read them, their needs-you categories and types among the app's, their views beside the app's own, Everything, and their options in Settings, and what each one's run in `runs`, by its name, printed; `app.run(plugin, result)` tells it of a plugin's next run, as main does. |
+| `test` | Playwright's `test`, with `app` and `page`: `app.boot({ plugins, runs, sessions })` loads the window with `plugins` in force, as `readPlugin` read them, their needs-you categories and types among the app's, their views beside the app's own, Everything, their options in Settings, their window code served from their folders and their panel types placed, their main code run in the page over the same protocol the app's host runs it by, and what each one's run in `runs`, by its name, printed; `app.run(plugin, result)` tells it of a plugin's next run, as main does. |
 | `session` | A session to list, with whatever the check sets of it. |
 | `row`, `rows`, `rowMark`, `tab`, `tabs`, `menuItem`, `toastButton` | The session list's rows, a kind's mark on a row, the tabs, a menu's item and a toast's button, by what a person reads on them: the window's markup a plugin's checks name, kept in one place. |
 | `pickView`, `viewMenu`, `chooseProject`, `tabBarProject`, `tabBarGroup` | Picking a view from the session list's view menu and the menu's button, the project switcher, and a project's or group's place in the tab bar. |
