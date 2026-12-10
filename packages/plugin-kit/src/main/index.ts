@@ -1,5 +1,5 @@
 // What a plugin's main code is handed, as types: the host hands it at run time.
-// Beside them, the app's own helpers a plugin's main code bundles, so it runs the same code as the app rather than a copy: git, a folder's repository and its working tree, a transcript read as it grows and the files its tool calls name, git's failure in its own words, a checkout's changes, a file's diff and the bases it is measured from, which checkout a path is in, diffs parsed and their changed words marked, a session's files and a file's changes since the session first changed it, the Editor's picks read and its calls' types, a file written whole one write at a time, and the app's log, handed to the host.
+// Beside them, the app's own helpers a plugin's main code bundles, so it runs the same code as the app rather than a copy: git, a folder's repository and its working tree, a transcript read as it grows and the files its tool calls name, git's failure in its own words, a checkout's changes, a file's diff and the bases it is measured from, which checkout a path is in, diffs parsed and their changed words marked, a session's files and a file's changes since the session first changed it, the Editor's picks read, a file written whole one write at a time, and the app's log, handed to the host.
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
 import type { HostApi as appHostApi, MainEnd as appMainEnd } from '../../../../src/shared/plugins/main-protocol';
 import { failure as appFailure, git as appGit } from '../../../../src/main/git';
@@ -8,6 +8,7 @@ import { readAppended as appReadAppended, type TranscriptCursor as appTranscript
 import { fileOfCall as appFileOfCall, fileToolCalls as appFileToolCalls } from '../../../../src/main/sessions/tool-calls';
 import { log as appLog, logElsewhere as appLogElsewhere } from '../../../../src/main/logs/log';
 import { workingTree as appWorkingTree } from '../../../../src/main/panels/git-state';
+import type { WorkingTree as appWorkingTreeShape } from '../../../../src/shared/panels';
 import { writeFileAtomic as appWriteFileAtomic } from '../../../../src/main/files/atomic';
 import { inTurn as appInTurn } from '../../../../src/main/files/queue';
 import { parseNameStatus as appParseNameStatus, parseNumstat as appParseNumstat, parseUnified as appParseUnified } from '../../../../src/shared/diff/parse';
@@ -19,7 +20,6 @@ import { touchedFiles as appTouchedFiles } from '../../../../src/main/sessions/t
 import { editorUiOf as appEditorUiOf } from '../../../../src/shared/diff/picks';
 import type { EditorUi as appEditorUi } from '../../../../src/shared/types';
 import type { BaseCandidate as appBaseCandidate, BaseLayers as appBaseLayers, DiffBase as appDiffBase, DiffBases as appDiffBases, DiffCounts as appDiffCounts, DiffFile as appDiffFile, DiffQuestion as appDiffQuestion, DiffSummary as appDiffSummary, DiffSummaryRead as appDiffSummaryRead, FileDiff as appFileDiff, KeptLayer as appKeptLayer, PathCheckout as appPathCheckout, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart, TouchedFile as appTouchedFile } from '../../../../src/shared/diff/types';
-import type { EditorMainCalls as appEditorMainCalls } from '../../../../src/shared/editor/api';
 
 export type HostApi = appHostApi;
 export type MainEnd = appMainEnd;
@@ -33,6 +33,7 @@ export const fileToolCalls = appFileToolCalls;
 export const log = appLog;
 export const logElsewhere = appLogElsewhere;
 export const workingTree = appWorkingTree;
+export type WorkingTree = appWorkingTreeShape;
 export const writeFileAtomic = appWriteFileAtomic;
 export const inTurn = appInTurn;
 export const parseNameStatus = appParseNameStatus;
@@ -67,4 +68,3 @@ export type PathCheckout = appPathCheckout;
 export type SessionFileDiff = appSessionFileDiff;
 export type SessionStart = appSessionStart;
 export type TouchedFile = appTouchedFile;
-export type EditorMainCalls = appEditorMainCalls;

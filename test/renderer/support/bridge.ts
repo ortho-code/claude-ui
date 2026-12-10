@@ -15,7 +15,7 @@ import { soundDiffPicks } from '../../../src/shared/diff/picks';
 import { withKeptBase } from '../../../src/shared/diff/kept';
 import type { BaseLayers, DiffQuestion, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
 import type { ClaudeUiApi, EditorUi, GroupState } from '../../../src/shared/types';
-import type { EditorMainCalls } from '../../../src/shared/editor/api';
+import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
 import { mainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
 import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
 import { CONFIG_ROOT, EDITOR_PLUGIN, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';

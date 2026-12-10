@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CheckoutFileRef } from '../../../../../../src/shared/editor/refs';
-import type { EditorWindowOpen, EditorWindowSummary } from '../../../../../../src/shared/types';
-import type { AppApi } from '../../../../../../src/renderer/panels/plugins/app-api';
-import type { PluginWindowFrom, PluginWindowInfo } from '../../../../../../src/shared/plugins/windows';
+import type { AppApi, CheckoutFileRef, EditorWindowOpen, EditorWindowSummary, PluginWindowFrom, PluginWindowInfo } from '@claude-ui/plugin-kit/app';
 
-type Module = typeof import('../../../../../../bundled/plugins/claude-ui/editor/window/editor-windows');
+type Module = typeof import('../window/editor-windows');
 
 const ref = (path: string): CheckoutFileRef => ({
   kind: 'checkout',
@@ -86,7 +83,7 @@ const sentTo = (id: number): string[] => fake.sent.filter(({ to, message }) => t
 
 beforeEach(async () => {
   vi.resetModules();
-  editorWindows = await import('../../../../../../bundled/plugins/claude-ui/editor/window/editor-windows');
+  editorWindows = await import('../window/editor-windows');
   fake = fakeApp();
   told = [];
   back = [];

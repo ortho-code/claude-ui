@@ -1,4 +1,5 @@
-import { fileDiff, keepBasesFrom, logElsewhere, pathCheckout, sessionFileDiff, summaryRead, workingTree, type EditorMainCalls, type EditorUi, type HostApi } from '@claude-ui/plugin-kit/main';
+import { fileDiff, keepBasesFrom, logElsewhere, pathCheckout, sessionFileDiff, summaryRead, workingTree, type EditorUi, type HostApi } from '@claude-ui/plugin-kit/main';
+import type { EditorMainCalls } from './calls';
 import { picksFile } from './main/picks';
 
 /**

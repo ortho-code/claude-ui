@@ -1,5 +1,4 @@
-import type { DiffQuestion, DiffSummaryRead, FileDiff, PathCheckout, SessionFileDiff } from '../diff/types';
-import type { WorkingTree } from '../panels';
+import type { DiffQuestion, DiffSummaryRead, FileDiff, PathCheckout, SessionFileDiff, WorkingTree } from '@claude-ui/plugin-kit/main';
 
 /** What the Editor's main code reads for its window code, by the name of each call: git's reads of a checkout and a file, and a file's changes from a session's transcript; the picks it keeps are asked apart (`picks`, `keepPicks`). */
 export interface EditorMainCalls {

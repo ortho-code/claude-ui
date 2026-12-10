@@ -1,4 +1,4 @@
-import type { EditorMainCalls } from '../../../src/shared/editor/api';
+import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
 import type { PluginWindowInfo, PluginWindowSelf } from '../../../src/shared/plugins/windows';
 import { defaultUi } from '../../../src/shared/config/defaults';
 import type { FolderName } from '../../../src/shared/helpers/folders';

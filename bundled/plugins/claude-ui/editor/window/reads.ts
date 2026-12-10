@@ -1,4 +1,5 @@
-import type { EditorMainCalls, PageFrame } from '@claude-ui/plugin-kit/app';
+import type { PageFrame } from '@claude-ui/plugin-kit/app';
+import type { EditorMainCalls } from '../calls';
 import { app } from './app';
 
 /** A session's transcript, by its id, as a file sent to an Editor window carried it, for a window that knows no sessions of its own. */
