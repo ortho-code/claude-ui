@@ -1,7 +1,7 @@
 import type { DiffQuestion } from '../../../../shared/diff/types';
 import type { ClaudeUiApi } from '../../../../shared/types';
-import type { Watched } from '../../run';
-import { TreeWatch } from '../../tree-watch';
+import { TreeWatch, type Watched } from '@claude-ui/plugin-kit/app';
+import { reads } from './reads';
 
 /** A checkout's changed files for one question, as git last said them, or why git would not say. */
 export type ChangesRead = Awaited<ReturnType<ClaudeUiApi['diffSummary']>>;
@@ -143,5 +143,5 @@ function followedQuestions(checkout: Checkout): Set<DiffQuestion> {
   return new Set([...checkout.followers].map((follower) => follower.question));
 }
 
-/** The window's one set of checkout reads, over the bridge. */
-export const checkoutReads = new CheckoutReads(() => window.claudeUi);
+/** The window's one set of checkout reads, through the Editor's reads. */
+export const checkoutReads = new CheckoutReads(() => reads);

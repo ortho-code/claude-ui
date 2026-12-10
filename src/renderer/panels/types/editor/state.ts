@@ -3,7 +3,7 @@ import type { Spot } from '../../../../shared/opening';
 import type { DetachedFile, EditorWindowSummary } from '../../../../shared/types';
 import { allTabs, NO_TABS, openedIn, type EditorTabs } from './editor-tabs';
 import { store } from '../../../state/app';
-import { createStore } from '../../../state/store';
+import { createStore } from '@claude-ui/plugin-kit/app';
 import { app } from './app';
 import { toEditorWindow } from './editor-windows';
 

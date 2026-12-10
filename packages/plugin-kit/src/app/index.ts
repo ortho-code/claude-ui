@@ -1,4 +1,5 @@
-// What a plugin's window code is handed and has the shape of, as types alone: the app hands it the API at run time, so a plugin imports nothing of the app's code.
+// What a plugin's window code is handed and has the shape of, as types: the app hands it the API at run time.
+// Beside them, the app's own helpers a plugin's window code bundles, so it draws on the same code as the app rather than a copy: its store and its watch of a working tree.
 // The window's own declarations come with them, so a plugin type-checks against them whatever its own tsconfig's libraries.
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
@@ -8,3 +9,6 @@
 /// <reference path="../../../../src/renderer/window.d.ts" />
 export type { AppApi, DrawerApi, MainApi, MountedWindowPanel, OpenApi, PluginWindowModule, SessionInfo, SessionOnShow, SessionsApi, WindowPanelHost, WindowPanelType, WindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
 export type { LookKit } from '../../../../src/renderer/panels/plugins/look';
+export { createStore, type Store } from '../../../../src/renderer/state/store';
+export { POLL_MS, TreeWatch, type TreeWatchHooks } from '../../../../src/renderer/panels/tree-watch';
+export type { Watched } from '../../../../src/renderer/panels/run';

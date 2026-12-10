@@ -4,7 +4,9 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": []
+    "types": [],
+    "rootDir": ".",
+    "noEmit": true
   },
   "include": ["src/renderer/**/*", "src/shared/**/*", "src/kinds/**/*"]
 }
