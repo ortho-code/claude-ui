@@ -1,0 +1,97 @@
+import type { Locator, Page } from '@playwright/test';
+import type { PluginWindow } from '../../../src/shared/plugins/window';
+import { PROJECT, settingsFileWith } from '../support/fixture';
+import { type App, expect, fixturePluginBase, test } from '../support/harness';
+import { goLive } from '../support/live';
+import { tab } from '../support/window';
+import { here } from '../panels/layout/layout';
+import { bootDiff, editor, summary } from '../panels/types/explorer/explorer';
+
+// A plugin's window code: loaded when first needed, here by a file it opens, handed the window API, and taken out again when it goes; a throw from it is said, and a second switches it off for the run.
+
+const NOTEPAD: PluginWindow = {
+  name: 'acme/notepad',
+  title: 'Notepad',
+  requires: [],
+  revision: 'r1',
+  base: fixturePluginBase('acme/notepad'),
+  window: { entry: 'window.js', styles: ['window.css'], api: 0 },
+  opens: { file: ['*.txt'], page: false },
+};
+
+const notes = `${PROJECT}/notes.txt`;
+const broken = `${PROJECT}/throw.txt`;
+
+/** Boot with the notepad in force, `openers` naming it for files, and claude live in the session's tab. */
+async function bootNotepad(app: App, page: Page, openers: Record<string, string> = { file: 'acme/notepad' }): Promise<void> {
+  await bootDiff(app, { since: summary({ files: [] }) }, { diskFiles: [notes, broken, `${PROJECT}/src/a.ts`] });
+  await app.settingsOnDisk(settingsFileWith('settings.json', { openers }));
+  await app.emit('onPluginWindows', [NOTEPAD]);
+  await goLive(page, app, tab(page, here.title));
+}
+
+/** Print `path` at claude's top left, its screen cleared first, and press it as a link. */
+async function pressPath(app: App, page: Page, path: string): Promise<void> {
+  expect(await app.emit('onTerminalData', 1, `\x1b[2J\x1b[H${path.slice(PROJECT.length + 1)}`)).toBe(1);
+  const screen = (await page.locator('.term.active .xterm-screen').boundingBox())!;
+  // Across the terminal first, so a press on the spot of the last one is a new hover xterm finds the link by.
+  await page.mouse.move(screen.x + screen.width / 2, screen.y + screen.height / 2);
+  await page.mouse.move(screen.x + 4, screen.y + 4);
+  await page.mouse.move(screen.x + 6, screen.y + 5);
+  await expect(page.locator('#tooltip')).toContainText('Open in the Editor');
+  await page.mouse.click(screen.x + 6, screen.y + 5);
+}
+
+const imports = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { notepadImports?: number }).notepadImports ?? 0);
+const notepad = (page: Page): Locator => page.locator('.drawer .notepad');
+
+test('a plugin’s window code loads only when first needed, and opens the file it was chosen for, its stylesheet with it', async ({ app, page }) => {
+  await bootNotepad(app, page);
+  expect(await imports(page)).toBe(0);
+  await pressPath(app, page, notes);
+  await expect(notepad(page)).toHaveText(`Notepad: ${notes}`);
+  expect(await notepad(page).evaluate((el) => getComputedStyle(el).paddingTop)).toBe('12px');
+  expect(await imports(page)).toBe(1);
+  await expect(editor(page)).toHaveCount(0);
+});
+
+test('without openers naming it, a file the app opens itself goes to the Editor, and the plugin is not loaded', async ({ app, page }) => {
+  await bootNotepad(app, page, {});
+  await pressPath(app, page, notes);
+  await expect(editor(page)).toBeVisible();
+  expect(await imports(page)).toBe(0);
+});
+
+test('a plugin switched off takes back what it registered: its drawer entry goes, and the file opens in the Editor', async ({ app, page }) => {
+  await bootNotepad(app, page);
+  await pressPath(app, page, notes);
+  await expect(notepad(page)).toBeVisible();
+  await expect(page.locator('link[href*="fixture-plugins/acme/notepad/window.css"]')).toHaveCount(1);
+  await app.emit('onPluginWindows', []);
+  await expect(notepad(page)).toHaveCount(0);
+  await expect(page.locator('link[href*="fixture-plugins/acme/notepad/window.css"]')).toHaveCount(0);
+  await pressPath(app, page, notes);
+  await expect(editor(page)).toBeVisible();
+});
+
+test('a plugin whose window code changed while it was loaded loads its new code', async ({ app, page }) => {
+  await bootNotepad(app, page);
+  await pressPath(app, page, notes);
+  await expect(notepad(page)).toBeVisible();
+  await app.emit('onPluginWindows', [{ ...NOTEPAD, revision: 'r2' }]);
+  await expect.poll(() => imports(page)).toBe(2);
+  await expect(page.locator('link[href*="window.css?v=r2"]')).toHaveCount(1);
+  await expect(page.locator('link[href*="window.css?v=r1"]')).toHaveCount(0);
+});
+
+test('a throw from a plugin is named under the window, and a second from the same place switches it off for the run', async ({ app, page }) => {
+  await bootNotepad(app, page);
+  await pressPath(app, page, broken);
+  await expect(page.locator('.panel-note').getByText(`acme/notepad threw in opening a file: notepad could not open ${broken}`)).toBeVisible();
+  expect((await app.calls('log')).filter(([level, area]) => level === 'warn' && area === 'plugin')).toHaveLength(1);
+  await page.keyboard.press('Escape');
+  await pressPath(app, page, broken);
+  await expect(page.locator('.panel-note').getByText('acme/notepad threw again in opening a file')).toBeVisible();
+  await pressPath(app, page, notes);
+  await expect(editor(page)).toBeVisible();
+});

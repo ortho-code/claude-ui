@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { AGAIN_MS, guarded, tellGuard } from '../../../../../src/renderer/panels/plugins/guard';
+
+describe('the guard', () => {
+  const heard = (): { said: string[]; off: string[] } => {
+    const told = { said: [] as string[], off: [] as string[] };
+    tellGuard({ log: () => undefined, problem: (_plugin, text) => told.said.push(text), switchOff: (plugin) => told.off.push(plugin) });
+    return told;
+  };
+  const boom = (): never => {
+    throw new Error('boom');
+  };
+
+  it('answers a throw with undefined, said with the plugin and where, and switches the plugin off on a second from there within a minute', () => {
+    const told = heard();
+    expect(guarded('acme/once', 'activate', boom, 1_000)).toBeUndefined();
+    expect(told).toEqual({ said: ['acme/once threw in activate: boom'], off: [] });
+    guarded('acme/once', 'activate', boom, 1_000 + AGAIN_MS);
+    expect(told.off).toEqual(['acme/once']);
+  });
+
+  it('does not switch a plugin off for a second throw from another place, or one more than a minute later', () => {
+    const told = heard();
+    guarded('acme/twice', 'activate', boom, 1_000);
+    guarded('acme/twice', 'opening a file', boom, 2_000);
+    guarded('acme/twice', 'activate', boom, 2_001 + AGAIN_MS);
+    expect(told.off).toEqual([]);
+    expect(guarded('acme/twice', 'activate', () => 'answered')).toBe('answered');
+  });
+
+  it('says a promise the plugin’s code answers that rejects as a throw', async () => {
+    const told = heard();
+    const answer = guarded('acme/later', 'a sessions watch', () => Promise.reject(new Error('later')));
+    await answer?.catch(() => undefined);
+    await Promise.resolve();
+    expect(told.said).toEqual(['acme/later threw in a sessions watch: later']);
+  });
+});

@@ -62,6 +62,7 @@ const SETTING_LABELS: Record<SettingKey, string> = {
   needsYou: 'What can mark a session',
   views: 'Views',
   plugins: 'Plugins switched off',
+  openers: 'Which plugin opens what',
   unavailableItems: 'Menu items that cannot be done now',
 };
 
@@ -208,7 +209,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'plugins',
     label: 'Plugins',
-    keys: ['plugins'],
+    keys: ['plugins', 'openers'],
     body: `
       <div class="dialog-group" data-setting="plugins">
         <span class="dialog-label">${SETTING_LABELS.plugins}</span>
@@ -217,6 +218,11 @@ export const SECTIONS: Section[] = [
         ${OPEN_CONFIG}
         <div id="settings-plugins-problems"></div>
         <div id="settings-plugins-default" class="settings-default" hidden></div>
+      </div>
+      <div class="dialog-group" data-setting="openers">
+        <span class="dialog-label">${SETTING_LABELS.openers}</span>
+        <p class="dialog-detail">Where more than one plugin opens a file or a link's page, <code>openers</code> in settings.json names the one a press uses, by the kind, such as <code>"file": "acme/notepad"</code>, set there by hand; a kind it does not name opens with the app's own.</p>
+        <div id="settings-openers-problems"></div>
       </div>`,
   },
   {

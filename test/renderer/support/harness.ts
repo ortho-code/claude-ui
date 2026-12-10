@@ -37,10 +37,19 @@ export interface App {
   release(name: keyof ClaudeUiApi, order?: 'called' | 'last first'): Promise<void>;
 }
 
+/** The fixture plugins, whose window code the page imports from `PLUGINS_PATH` on the origin, as the app imports a plugin's from its own scheme. */
+const FIXTURE_PLUGINS = path.resolve(__dirname, '../../fixtures/plugins');
+const PLUGINS_PATH = '/fixture-plugins/';
+
+/** Where the window checks serve fixture plugin `name`'s files, as main tells a window where it serves a plugin's (`PluginWindow.base`). */
+export const fixturePluginBase = (name: string): string => `${ORIGIN}${PLUGINS_PATH}${name}/`;
+
 async function serve(route: Route): Promise<void> {
-  const file = path.join(DIST, decodeURIComponent(new URL(route.request().url()).pathname));
-  const found = file.startsWith(DIST + path.sep) && (await stat(file).catch(() => null))?.isFile() === true;
-  await (found ? route.fulfill({ path: file }) : route.fulfill({ status: 404 }));
+  const asked = decodeURIComponent(new URL(route.request().url()).pathname);
+  const [root, file] = asked.startsWith(PLUGINS_PATH) ? [FIXTURE_PLUGINS, path.join(FIXTURE_PLUGINS, asked.slice(PLUGINS_PATH.length))] : [DIST, path.join(DIST, asked)];
+  const found = file.startsWith(root + path.sep) && (await stat(file).catch(() => null))?.isFile() === true;
+  // A module is served as JavaScript whatever the file's own type, as the app's scheme serves a plugin's.
+  await (found ? route.fulfill({ path: file, ...(file.endsWith('.js') ? { contentType: 'text/javascript; charset=utf-8' } : {}) }) : route.fulfill({ status: 404 }));
 }
 
 export const test = base.extend<{ app: App }, { installScript: string }>({

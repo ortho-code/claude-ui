@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { outOfForce, pluginsProblem, switchedOff } from '../../../../src/shared/plugins/settings';
+import { openersProblem, outOfForce, pluginsProblem, switchedOff } from '../../../../src/shared/plugins/settings';
 
 describe('outOfForce', () => {
   const out = [
@@ -31,5 +31,18 @@ describe('pluginsProblem', () => {
 describe('switchedOff', () => {
   it('names the plugins switched off alone, not those switched on or naming nothing', () => {
     expect([...switchedOff({ 'acme/tickets': { enabled: false }, 'acme/todo': { enabled: true }, other: {} })]).toEqual(['acme/tickets']);
+  });
+});
+
+describe('openersProblem', () => {
+  it('takes a plugin’s name for file or page, and nothing for any', () => {
+    expect(openersProblem({ file: 'acme/notepad', page: 'acme/viewer' })).toBeNull();
+    expect(openersProblem({})).toBeNull();
+  });
+
+  it('refuses anything but an object, a kind no plugin opens, and a value that is no plugin’s name', () => {
+    expect(openersProblem(['acme/notepad'])).toMatch(/^It has to be an object/);
+    expect(openersProblem({ url: 'acme/browser' })).toMatch(/^url is not a kind a plugin opens/);
+    expect(openersProblem({ file: 'notepad' })).toBe("file does not name a plugin by its name, its vendor's and its own joined by a slash, such as acme/notepad.");
   });
 });

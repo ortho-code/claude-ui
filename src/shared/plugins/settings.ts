@@ -22,6 +22,23 @@ export interface PluginLeftOut {
   why: string;
 }
 
+/** Which plugin opens what is pressed, by its kind, `file` or `page` (`OPENER_KINDS`): what `openers` in the settings names. */
+export type Openers = Record<string, string>;
+
+/** The kinds `openers` names a plugin for. */
+const OPENER_KINDS = ['file', 'page'] as const;
+
+/** Why `value` is not what `openers` may be, an object naming a plugin by its name for `file` or `page`; null when it is. */
+export function openersProblem(value: unknown): string | null {
+  const shape = 'It has to be an object naming the plugin that opens each kind by its name, such as { "file": "acme/notepad" }; the kinds are file and page.';
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return shape;
+  for (const [kind, plugin] of Object.entries(value)) {
+    if (!(OPENER_KINDS as readonly string[]).includes(kind)) return `${kind} is not a kind a plugin opens; ${shape}`;
+    if (typeof plugin !== 'string' || !/^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*$/.test(plugin)) return `${kind} does not name a plugin by its name, its vendor's and its own joined by a slash, such as acme/notepad.`;
+  }
+  return null;
+}
+
 /**
  * What main tells Settings of the plugins: those in force, which Settings › Plugins draws, and those left out, which it lists; `out` adds those switched off, which say why something a plugin owns is missing; and the view files the plugins in force list, read with yours.
  */

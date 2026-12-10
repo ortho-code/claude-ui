@@ -1,0 +1,5 @@
+/* fallow-ignore-file unused-file -- loaded by the window from the plugin's manifest, which nothing imports */
+/* The fixture plugin's own look, which a check reads back to see its stylesheet loaded with its module. */
+.notepad {
+  padding: 12px;
+}

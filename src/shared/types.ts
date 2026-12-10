@@ -376,6 +376,8 @@ export interface Settings {
   views: Record<string, ViewChange>;
   /** What you change of the plugins, the app's and your own, by the plugin's name, such as `"enabled": false` (shared/plugins/settings.ts). */
   plugins: PluginChanges;
+  /** Which plugin opens what is pressed, over the app's own, by its kind, `file` or `page`: the plugin's name; a kind not named opens with the app's own (shared/plugins/openers.ts). */
+  openers: Openers;
   /** What a menu does with an item that cannot be taken now: leaves it out, or shows it dimmed with why on its hover. */
   unavailableItems: UnavailableItems;
 }
@@ -466,7 +468,7 @@ import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { MatchSeen } from './query/match-changes';
 import type { ViewChange, ViewDef } from './views/view';
 import type { PluginLinks } from './plugins/stored-link';
-import type { PluginChanges } from './plugins/settings';
+import type { Openers, PluginChanges } from './plugins/settings';
 import type { PluginWindow } from './plugins/window';
 import type { LogLevel } from './helpers/log';
 import type { Look } from './status/looks';

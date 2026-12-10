@@ -19,6 +19,7 @@ import { terminalType } from './types/terminal';
 import { explorerType } from './types/explorer';
 import { sessionViewType } from './types/session-view';
 import { drawFullScreenButton, drawRefreshed, header, notesLine, problemList, tabsHeader, watchHeaderFit } from './headers';
+import { onPluginProblems, pluginProblemsNow } from './plugins/loader';
 import { foldedNow, initTreeState, keep, stateFileNotesNow, stateNotesOf, stateOf, takeState } from './tree-state';
 
 /**
@@ -92,6 +93,7 @@ export function initTree(treeHost: TreeHost): void {
   if (view.kind === 'tree') tree = view.root;
   render();
   window.claudeUi.onLayoutChanged((next) => apply(next));
+  onPluginProblems(render);
 }
 
 /**
@@ -237,7 +239,7 @@ function render(): void {
   onShow = new Set();
   const root = renderNode(tree, { axis: null, edge: 'start', folded: false, toggleFold: null });
   // What is wrong with the app's file as a whole, under the window, as a file-wide problem of the layout's is.
-  const fileNotes = stateFileNotesNow();
+  const fileNotes = [...stateFileNotesNow(), ...pluginProblemsNow()];
   if (fileNotes.length === 0) app.replaceChildren(root);
   else {
     const wrap = element('div', 'split-wrap');

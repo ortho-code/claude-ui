@@ -1,8 +1,9 @@
 import { store } from '../../../state/app';
 import { allTabs } from '../../../rules/editor-tabs';
+import type { Drawer } from '../../plugins/api';
 import { registerOpener } from '../../plugins/openers';
 import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';
-import type { Asks, DrawerEntry } from '../../contract';
+import type { DrawerEntry } from '../../contract';
 import { openPath } from './open-path';
 import { EditorView } from './view';
 
@@ -11,8 +12,6 @@ import { EditorView } from './view';
  * Started with the window (renderer.ts), so the drawer works whatever the layout places.
  */
 
-/** The drawer over the terminal area as the Editor uses it: its asks, and bringing the terminal area it stands in into view. */
-type Drawer = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> & { bringIntoView(): void };
 
 let view: EditorView | null = null;
 let drawer: Drawer | null = null;

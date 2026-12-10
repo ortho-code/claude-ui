@@ -41,6 +41,7 @@ const settingsNotes = document.getElementById('settings-notes')!;
 const settingsNotesList = document.getElementById('settings-notes-list')!;
 const settingsDotsProblems = document.getElementById('settings-dots-problems')!;
 const settingsPluginsProblems = document.getElementById('settings-plugins-problems')!;
+const settingsOpenersProblems = document.getElementById('settings-openers-problems')!;
 const settingsNeedsYouProblems = document.getElementById('settings-needs-you-problems')!;
 const settingsViewsProblems = document.getElementById('settings-views-problems')!;
 const settingsStrengthProblems = document.getElementById('settings-strength-problems')!;
@@ -318,6 +319,7 @@ function render(view: SettingsView): void {
     ...(view.plugins.problem === null ? [] : [`What plugins in ${view.file.name} changes is not used, so every plugin is in force: ${view.plugins.problem}`]),
     ...view.pluginsLeftOut.map(leftOutLine),
   ]);
+  lines(settingsOpenersProblems, 'dialog-error', view.openers.problem === null ? [] : [`What openers in ${view.file.name} names is not used, so it names no plugin: ${view.openers.problem}`]);
   lines(settingsNeedsYouProblems, 'dialog-error', [
     ...(view.needsYou.problem === null ? [] : [`What needsYou in ${view.file.name} changes is not used, so every category and type is as the app ships it: ${view.needsYou.problem}`]),
     ...view.idProblems.needsYou.map((problem) => `Not used, in needsYou in ${view.file.name}: ${problem}`),

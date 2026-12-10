@@ -1,15 +1,41 @@
 import type { Openable } from '../../../shared/opening';
+import type { OpensPart } from '../../../shared/plugins/contract';
 
 /**
  * THE OPENERS: what opens each kind of thing pressed anywhere in the window, a file, a link's page or a web address, so a surface that names one opens it without knowing who shows it.
- * One opener a kind; a registration hands back what takes it away again.
+ * The app's own opener of a kind is registered by the app (`registerOpener`), one a kind; a plugin's by its window code, for what its manifest says it opens (`registerPluginOpener`).
+ * Which one opens a thing is `chooseOpener`'s, by the plugins' manifests and `openers` in the settings, so it is known before any plugin's code has loaded; a registration hands back what takes it away again.
  */
 
 type Opener<K extends Openable['kind']> = (thing: Extract<Openable, { kind: K }>) => void;
+/** The kinds a plugin may open. */
+export type PluginOpenable = 'file' | 'page';
 
 const openers = new Map<Openable['kind'], (thing: Openable) => void>();
+const pluginOpeners = new Map<string, Map<PluginOpenable, (thing: Openable) => void>>();
 
-/** Open things of `kind` with `opener` from now on, until the function it answers is called. */
+/** A plugin that may open things: its name, and what its manifest says it opens. */
+export interface OpeningPlugin {
+  name: string;
+  opens: OpensPart | null;
+}
+
+/** What `open` asks of whoever loads plugins: the plugin to open `thing`, or null for the app's own opener; and that plugin's window code loaded, answering whether it is. */
+export interface OpenerChoice {
+  choose(thing: Openable, hasOwn: boolean): string | null;
+  load(plugin: string): Promise<boolean>;
+  /** Run a call into plugin `plugin`'s code, so a throw from it is said rather than thrown. */
+  guard(plugin: string, where: string, call: () => void): void;
+}
+
+let choice: OpenerChoice = { choose: () => null, load: () => Promise.resolve(false), guard: (_plugin, _where, call) => call() };
+
+/** Who chooses and loads a plugin to open things; the loader, as the window starts. */
+export function tellOpeners(given: OpenerChoice): void {
+  choice = given;
+}
+
+/** Open things of `kind` with `opener` from now on, the app's own opener of that kind, until the function it answers is called. */
 export function registerOpener<K extends Openable['kind']>(kind: K, opener: Opener<K>): () => void {
   const held = (thing: Openable): void => opener(thing as Extract<Openable, { kind: K }>);
   openers.set(kind, held);
@@ -18,7 +44,52 @@ export function registerOpener<K extends Openable['kind']>(kind: K, opener: Open
   };
 }
 
-/** Open `thing` with the opener of its kind. */
+/** Open things of `kind` that plugin `plugin` is chosen for with `opener`, until the function it answers is called. */
+export function registerPluginOpener<K extends PluginOpenable>(plugin: string, kind: K, opener: Opener<K>): () => void {
+  const held = (thing: Openable): void => opener(thing as Extract<Openable, { kind: K }>);
+  const own = pluginOpeners.get(plugin) ?? new Map<PluginOpenable, (thing: Openable) => void>();
+  own.set(kind, held);
+  pluginOpeners.set(plugin, own);
+  return () => {
+    if (own.get(kind) === held) own.delete(kind);
+  };
+}
+
+/** Open `thing` with the plugin chosen for it, its code loaded first where it is not yet, else with the app's own opener of its kind. */
 export function open(thing: Openable): void {
-  openers.get(thing.kind)?.(thing);
+  const own = openers.get(thing.kind);
+  const plugin = thing.kind === 'url' ? null : choice.choose(thing, own !== undefined);
+  if (plugin === null) {
+    own?.(thing);
+    return;
+  }
+  void choice.load(plugin).then((loaded) => {
+    const opener = loaded && thing.kind !== 'url' ? pluginOpeners.get(plugin)?.get(thing.kind) : undefined;
+    if (opener) choice.guard(plugin, `opening a ${thing.kind}`, () => opener(thing));
+    else own?.(thing);
+  });
+}
+
+/** Whether `name`, a file's name, matches `pattern`, `*` standing for any run of characters. */
+const matches = (name: string, pattern: string): boolean => new RegExp(`^${pattern.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`).test(name);
+
+/** Whether a plugin's manifest says it opens `thing`. */
+function opensIt(opens: OpensPart | null, thing: Openable): boolean {
+  if (!opens || thing.kind === 'url') return false;
+  if (thing.kind === 'page') return opens.page;
+  const name = thing.path.slice(thing.path.lastIndexOf('/') + 1);
+  return opens.file.some((pattern) => matches(name, pattern));
+}
+
+/**
+ * The plugin of `plugins` to open `thing`: the one `named` names for its kind, where that one opens it; else none while the app has an opener of its own for the kind (`hasOwn`); else the first that opens it, by name.
+ * A web address is the app's own to open.
+ */
+export function chooseOpener(thing: Openable, plugins: readonly OpeningPlugin[], named: Readonly<Partial<Record<PluginOpenable, string>>>, hasOwn: boolean): string | null {
+  if (thing.kind === 'url') return null;
+  const opening = plugins.filter((plugin) => opensIt(plugin.opens, thing));
+  const chosen = opening.find((plugin) => plugin.name === named[thing.kind]);
+  if (chosen) return chosen.name;
+  if (hasOwn) return null;
+  return [...opening].sort((a, b) => a.name.localeCompare(b.name))[0]?.name ?? null;
 }
