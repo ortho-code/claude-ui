@@ -20,6 +20,7 @@ The app runs the real `claude` CLI and reads what Claude Code writes; it does no
 The app's own part is the sessions and the general means to organise, follow and extend them: the session list and its groups, the tabs, the terminal, the history, the status cues, the layout and its panels.
 What belongs to one tool, service or team habit, such as an issue tracker, a review queue or a team's conventions, is something a user adds, as a panel type of their own, and the app does not ship it.
 A need that most users share may ship with the app, as pull requests do, but built so that a user without it loses nothing by switching it off.
+The Editor and the Explorer ship so, as plugins of the app's own, written against what any plugin is handed, so either can be switched off or replaced by one of yours.
 
 ## Plugins stand apart where they can
 
