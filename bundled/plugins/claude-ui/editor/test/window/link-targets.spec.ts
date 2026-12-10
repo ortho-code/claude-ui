@@ -1,11 +1,6 @@
+import { bootEditor, editor, editorTabs } from './editor';
+import { type PluginApp, type Exchange, expect, file, fileDiff, goLive, here, PROJECT, summary, tab, test } from '@claude-ui/plugin-kit/window';
 import type { Page } from '@playwright/test';
-import type { Exchange } from '../../../../../src/shared/types';
-import { PROJECT } from '../../../support/fixture';
-import { type App, expect, test } from '../../../support/harness';
-import { goLive } from '../../../support/live';
-import { tab } from '../../../support/window';
-import { here } from '../../layout/layout';
-import { bootDiff, editor, editorTabs, file, fileDiff, summary } from '../explorer/explorer';
 
 // A link to a file that claude sends or writes in a reply, with no scheme or as a `file://` address, opens in the Editor, at the line or the markdown heading its fragment names.
 
@@ -24,13 +19,13 @@ const replyLinking = (target: string): Exchange[] => [
   { id: 'request-1', time: '2026-12-01T08:00:00.000Z', request: 'Where is it?', kind: 'typed', replaced: false, rewound: false, parts: [{ kind: 'text', id: 'reply-1', time: '2026-12-01T08:00:00.000Z', text: `See [the guide](${target}).` }] },
 ];
 
-async function bootGuide(app: App, page: Page, history: Exchange[] = []): Promise<void> {
-  await bootDiff(app, { since: listed }, { files: { [GUIDE]: guide }, diskFiles: [`${PROJECT}/${GUIDE}`], history });
+async function bootGuide(app: PluginApp, page: Page, history: Exchange[] = []): Promise<void> {
+  await bootEditor(app, { since: listed }, { files: { [GUIDE]: guide }, diskFiles: [`${PROJECT}/${GUIDE}`], history });
   await goLive(page, app, tab(page, here.title));
 }
 
 /** Have claude send a link to `target` with hyperlinks on, at the top left of its screen, and press it. */
-async function pressSentLink(page: Page, app: App, target: string): Promise<void> {
+async function pressSentLink(page: Page, app: PluginApp, target: string): Promise<void> {
   expect(await app.emit('onTerminalData', 1, `\x1b[2J\x1b[H\x1b]8;;${target}\x07the guide\x1b]8;;\x07`)).toBe(1);
   const screen = (await page.locator('.term.active .xterm-screen').boundingBox())!;
   await page.mouse.move(screen.x + 4, screen.y + 4);

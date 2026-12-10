@@ -1,9 +1,6 @@
+import { diffLines, editor, editorTabs } from './editor';
+import { type PluginApp, expect, fileDiff, HOME, linkPage, row, session, sessionFile, test, ticketsLinks } from '@claude-ui/plugin-kit/window';
 import type { Locator, Page } from '@playwright/test';
-import { linkPage, ticketsLinks } from '../../../../tickets';
-import { HOME, session } from '../../../support/fixture';
-import { type App, expect, test } from '../../../support/harness';
-import { row } from '../../../support/window';
-import { diffLines, editor, editorTabs, fileDiff, sessionFile } from '../explorer/explorer';
 
 // A link's page opens in the Editor as a tab of its own: its page in a sandboxed frame, from the file it is shown from, which main serves; or that file, as any file the session changed.
 
@@ -13,8 +10,8 @@ const MOCKUP_URL = 'https://pages.acme.test/mockup';
 const published = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Wrote a mockup' });
 
 /** Boot with the session's tab on show, and open its page from its row's mark. */
-async function openPage(app: App, page: Page, fixture: object = {}): Promise<void> {
-  await app.boot({ sessions: [published], history: { [published.id]: [] }, openSessions: [published.id], activeSession: published.id, diskFiles: [SOURCE], pluginLinks: [ticketsLinks({ [published.id]: [mockup] })], ...fixture });
+async function openPage(app: PluginApp, page: Page, fixture: object = {}): Promise<void> {
+  await app.boot({ sessions: [published], history: { [published.id]: [] }, openSessions: [published.id], activeSession: published.id, diskFiles: [SOURCE], plugins: [], pluginLinks: [ticketsLinks({ [published.id]: [mockup] })], ...fixture });
   await row(page, published.title).locator('.page-badge').click();
   await page.locator('.kebab-menu button', { hasText: 'Panel Mockup' }).click();
 }

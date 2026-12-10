@@ -21,7 +21,7 @@ import { defaultUi as appDefaultUi } from '../../../../src/shared/config/default
 import type { PageRef as appPageRef, Spot as appSpot } from '../../../../src/shared/opening';
 import type { PageFrame as appPageFrame } from '../../../../src/shared/editor/pages';
 import type { DetachedFile as appDetachedFile, EditorUi as appEditorUi, EditorWindowOpen as appEditorWindowOpen, EditorWindowSummary as appEditorWindowSummary } from '../../../../src/shared/types';
-import type { DiffFile as appDiffFile, DiffHunk as appDiffHunk, DiffQuestion as appDiffQuestion, DiffRow as appDiffRow, DiffView as appDiffView, FileDiff as appFileDiff, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart } from '../../../../src/shared/diff/types';
+import type { DiffSummary as appDiffSummary, DiffFile as appDiffFile, DiffHunk as appDiffHunk, DiffQuestion as appDiffQuestion, DiffRow as appDiffRow, DiffView as appDiffView, FileDiff as appFileDiff, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart } from '../../../../src/shared/diff/types';
 import type { EditorMainCalls as appEditorMainCalls } from '../../../../src/shared/editor/api';
 import { CheckoutReads as appCheckoutReads, type ChangesBridge as appChangesBridge, type ChangesRead as appChangesRead } from '../../../../src/renderer/panels/checkout-reads';
 import type { FileComparison as appFileComparison, ShownFile as appShownFile } from '../../../../src/shared/opening';
@@ -67,6 +67,7 @@ export type DetachedFile = appDetachedFile;
 export type EditorUi = appEditorUi;
 export type EditorWindowOpen = appEditorWindowOpen;
 export type EditorWindowSummary = appEditorWindowSummary;
+export type DiffSummary = appDiffSummary;
 export type DiffFile = appDiffFile;
 export type DiffHunk = appDiffHunk;
 export type DiffQuestion = appDiffQuestion;

@@ -1,10 +1,7 @@
+import { bootEditor, editor, editorTabs, fromList, menuRows } from './editor';
+import { expect, file, fileDiff, here, PROJECT, session, type SessionSummary, summary, tab, test } from '@claude-ui/plugin-kit/window';
+import type { PluginApp } from '@claude-ui/plugin-kit/window';
 import type { Locator, Page } from '@playwright/test';
-import type { SessionSummary } from '../../../../../src/shared/types';
-import { PROJECT, session } from '../../../support/fixture';
-import { expect, test } from '../../../support/harness';
-import { tab } from '../../../support/window';
-import { here } from '../../layout/layout';
-import { bootDiff, editor, editorTabs, file, fileDiff, menuRows, rows, summary } from '../explorer/explorer';
 
 // The Editor split side by side: a tab moved to the other side from its menu or dragged into the other row, a file opening on the side last pressed, a divider sharing the width, and a side whose last tab closes giving its room back.
 
@@ -18,19 +15,19 @@ const sideTabs = (page: Page, side: number): Locator => sides(page).nth(side).lo
 const divider = (page: Page): Locator => editor(page).locator('.editor-divider');
 
 /** Open a.ts and b.ts, both kept, b.ts on show. */
-async function twoKept(app: Parameters<typeof bootDiff>[0], page: Page, also?: SessionSummary): Promise<void> {
-  await bootDiff(app, { since: listed }, { files, ...(also ? { also } : {}) });
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).dblclick();
+async function twoKept(app: PluginApp, page: Page, also?: SessionSummary): Promise<void> {
+  await bootEditor(app, { since: listed }, { files, ...(also ? { also } : {}) });
+  await fromList(app, 0).keep();
+  await fromList(app, 1).keep();
   await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts']);
 }
 
 /** As `twoKept`, in a window wide enough for a drawer whose sides have room for their 280px floor and more. */
-async function twoKeptWide(app: Parameters<typeof bootDiff>[0], page: Page, also?: SessionSummary): Promise<void> {
+async function twoKeptWide(app: PluginApp, page: Page, also?: SessionSummary): Promise<void> {
   await page.setViewportSize({ width: 1800, height: 800 });
-  await bootDiff(app, { since: listed }, { files, ...(also ? { also } : {}) });
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).dblclick();
+  await bootEditor(app, { since: listed }, { files, ...(also ? { also } : {}) });
+  await fromList(app, 0).keep();
+  await fromList(app, 1).keep();
   await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts']);
 }
 
@@ -67,9 +64,9 @@ test('Move to the other side splits the Editor, the moved file on show on the ri
 });
 
 test('in the drawer the two sides stand side by side too', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).dblclick();
+  await bootEditor(app, { since: listed }, { files });
+  await fromList(app, 0).keep();
+  await fromList(app, 1).keep();
   await expect(page.locator('.drawer .editor-view')).toBeVisible();
   await moveAcross(page, 'b.ts');
   await expect(sides(page)).toHaveCount(2);
@@ -80,28 +77,31 @@ test('in the drawer the two sides stand side by side too', async ({ app, page })
 });
 
 test('a tab alone in an Editor that is not split offers no move', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
-  await rows(page).nth(0).click();
+  await bootEditor(app, { since: listed }, { files });
+  await fromList(app, 0).press();
   await editorTabs(page).first().click({ button: 'right' });
   await expect(menuRows(page).filter({ hasText: 'Copy path' })).toBeVisible();
   await expect(menuRows(page).filter({ hasText: 'Move to the other side' })).toHaveCount(0);
 });
 
-test('a file opens on the side last pressed, and the Explorer marks the file on show there', async ({ app, page }) => {
+test('a file opens on the side last pressed, and the keys moving to a side make it the one last pressed', async ({ app, page }) => {
   await twoKept(app, page);
   await moveAcross(page, 'b.ts');
-  await rows(page).nth(2).click();
+  await fromList(app, 2).press();
   await expect(sideTabs(page, 1)).toHaveText(['b.ts', 'c.ts']);
-  await expect(rows(page).nth(2)).toHaveAttribute('aria-current', 'true');
   await sides(page).nth(0).locator('.editor-body').click();
   await expect(sides(page).nth(0)).toHaveClass(/\bfocused\b/);
-  await expect(rows(page).nth(0)).toHaveAttribute('aria-current', 'true');
   // The keys moving to the other side's file, as Tab moves them, make that side the one last pressed too.
   await sides(page).nth(1).locator('.diff-hunks').focus();
   await expect(sides(page).nth(1)).toHaveClass(/\bfocused\b/);
-  await expect(rows(page).nth(2)).toHaveAttribute('aria-current', 'true');
   await sides(page).nth(0).locator('.editor-body').click();
-  await rows(page).nth(1).click();
+  await fromList(app, 0).press();
+  await expect(sideTabs(page, 0)).toContainText(['a.ts']);
+  await sides(page).nth(1).locator('.diff-hunks').focus();
+  await fromList(app, 1).press();
+  await expect(sideTabs(page, 1)).toContainText(['b.ts']);
+  await sides(page).nth(0).locator('.editor-body').click();
+  await fromList(app, 1).press();
   // b.ts has its tab on the right already, so it is put on show there, and that side is last pressed again.
   await expect(sideTabs(page, 0)).toHaveText(['a.ts']);
   await expect(sides(page).nth(1)).toHaveClass(/\bfocused\b/);
@@ -130,7 +130,7 @@ test('Close all files closes both sides, pressed while the other side was last p
 
 test('a tab dragged into the other side’s row moves there, where it was dropped', async ({ app, page }) => {
   await twoKept(app, page);
-  await rows(page).nth(2).dblclick();
+  await fromList(app, 2).keep();
   await moveAcross(page, 'c.ts');
   await expect(sideTabs(page, 0)).toHaveText(['a.ts', 'b.ts']);
   // By its label: a short tab's middle is its kebab, which never starts a drag.
@@ -152,10 +152,10 @@ test('a tab dragged into the other side’s row moves there, where it was droppe
 
 test('a tab dragged across lands where it was dropped though the tabs change during the drag', async ({ app, page }) => {
   await page.clock.install();
-  await bootDiff(app, { since: listed }, { files, tree: 'clean' });
+  await bootEditor(app, { since: listed }, { files, tree: 'clean' });
   // Kept from the menu rather than by a double click, which the installed clock can split into two presses.
-  for (const name of ['a.ts', 'b.ts', 'c.ts']) {
-    await rows(page).filter({ hasText: name }).click();
+  for (const [n, name] of ['a.ts', 'b.ts', 'c.ts'].entries()) {
+    await fromList(app, n).press();
     await editorTabs(page).filter({ hasText: name }).click({ button: 'right' });
     await menuRows(page).filter({ hasText: 'Pin' }).click();
     await expect(editorTabs(page).filter({ hasText: name })).not.toHaveClass(/\bpreview\b/);
@@ -203,7 +203,7 @@ test('the divider shares the width, kept with the split for its session tab, and
   await tab(page, other.title).click();
   await tab(page, here.title).click();
   // The switch closed the drawer; opening a file the split holds opens it again.
-  await rows(page).nth(1).dblclick();
+  await fromList(app, 1).keep();
   await expect(page.locator('.drawer .editor-view')).toBeVisible();
   await expect(sides(page)).toHaveCount(2);
   // The drawer may open at another width than it had, so what is kept is the first side's share of it.
@@ -231,9 +231,9 @@ test('at its narrowest a side’s head fits its tab and the Editor’s buttons, 
   // A name long enough for its tab to reach the cap on a tab's width.
   const long = 'src/shop-error-content.helper.ts';
   const longFiles = { ...files, [long]: fileDiff(long, [{ old: 1, new: 1, rows: ['+long line'] }], ['long line']) };
-  await bootDiff(app, { since: summary({ files: [file('src/a.ts'), file(long)] }) }, { files: longFiles });
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).dblclick();
+  await bootEditor(app, { since: summary({ files: [file('src/a.ts'), file(long)] }) }, { files: longFiles });
+  await fromList(app, 0).keep();
+  await fromList(app, 1).keep();
   await expect(editorTabs(page)).toHaveText(['a.ts', 'shop-error-content.helper.ts']);
   await moveAcross(page, 'shop-error-content.helper.ts');
   await editor(page).getByRole('button', { name: 'Full screen' }).click();

@@ -6,7 +6,13 @@ import * as path from 'node:path';
 import { needsYouRegistry, withPlaced, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
 import type { PluginInSettings } from '../../../../src/shared/plugins/settings';
 import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
-import type { SessionSummary } from '../../../../src/shared/types';
+import type { Exchange as appExchange, SessionSummary as appSessionSummary } from '../../../../src/shared/types';
+
+// A type of the app's a check boots with is a binding of the kit's own, so the check of the app's layers sees a plugin's tests reach the kit, not the app's modules behind it.
+export type Exchange = appExchange;
+export type SessionSummary = appSessionSummary;
+export type { BridgeFixture } from '../../../../test/renderer/support/fixture';
+import type { Openable } from '../../../../src/shared/opening';
 import { bundledFiles } from '../../../../test/renderer/support/bundled';
 import { defaultFixture, type BridgeFixture } from '../../../../test/renderer/support/fixture';
 import { servePluginFolder, test as appTest, type App } from '../../../../test/renderer/support/harness';
@@ -19,11 +25,18 @@ import type { PluginRead, RunResult } from '../testing';
 export { expect } from '@playwright/test';
 export { HOME, PROJECT, session, settingsFileWith } from '../../../../test/renderer/support/fixture';
 export { chooseProject, menuItem, pickView, row, rowMark, rows, tab, tabBarGroup, tabBarProject, tabs, toastButton, viewMenu } from '../../../../test/renderer/support/window';
-export { keptChanges, OTHER, railItem, withLayout } from '../../../../test/renderer/panels/layout/layout';
+export { here, keptChanges, OTHER, railItem, withLayout } from '../../../../test/renderer/panels/layout/layout';
+export { file, fileDiff, sessionFile, summary } from '../../../../test/renderer/support/diffs';
 export { lookOf, token } from '../../../../test/renderer/support/looks';
+export { goLive } from '../../../../test/renderer/support/live';
+export { allowClipboard, clipboardText } from '../../../../test/renderer/support/clipboard';
+export { linkPage, ticketsLinks } from '../../../../test/tickets';
+
+/** Open `thing` in the main window through the openers, as a press in a list, or in a plugin's window of its own, opens it. */
+export const opened = (app: App, thing: Openable): Promise<number> => app.emit('onOpenInMainWindow', thing);
 
 /** What a check boots the window with: the plugins in force, as `readPlugin` read them, in the order main reads them; what each one's last run printed, by its name, none for a plugin that has not run; and the rest of the fixture. */
-export type PluginBoot = { plugins: readonly PluginRead[]; runs?: Readonly<Record<string, RunResult>>; sessions?: SessionSummary[] } & Omit<Partial<BridgeFixture>, 'pluginLinks' | 'bundledNeedsYou' | 'pluginsInForce'>;
+export type PluginBoot = { plugins: readonly PluginRead[]; runs?: Readonly<Record<string, RunResult>>; sessions?: SessionSummary[] } & Omit<Partial<BridgeFixture>, 'bundledNeedsYou' | 'pluginsInForce'>;
 
 export interface PluginApp extends App {
   /** Load the window with `plugins` in force: their kinds, their needs-you categories and types among the app's, their views, their options in Settings, and what `runs` printed as their links. */
@@ -77,7 +90,7 @@ export const test = appTest.extend<{ app: PluginApp }>({
         await app.boot({
           ...fixture,
           layout: { ...layout, plugins: { types: [...layout.plugins.types, ...plugins.flatMap((plugin) => plugin.panelTypes)], out: layout.plugins.out } },
-          pluginLinks: reports,
+          pluginLinks: [...reports, ...(fixture.pluginLinks ?? [])],
           bundledNeedsYou: needsYouWith(plugins),
           pluginsInForce: plugins.map(inSettings),
           pluginViews: { ...pluginViews, ...fixture.pluginViews },

@@ -1,11 +1,6 @@
+import { bootEditor, diffToggle, editor, editorTabs, fileLift, fileSentence, fromList, position } from './editor';
+import { type PluginApp, type Exchange, expect, file, fileDiff, goLive, here, HOME, PROJECT, sessionFile, summary, tab, test } from '@claude-ui/plugin-kit/window';
 import type { Page } from '@playwright/test';
-import type { Exchange } from '../../../../../src/shared/types';
-import { HOME, PROJECT } from '../../../support/fixture';
-import { type App, expect, test } from '../../../support/harness';
-import { goLive } from '../../../support/live';
-import { tab } from '../../../support/window';
-import { here } from '../../layout/layout';
-import { bootDiff, diffToggle, editor, editorTabs, file, fileDiff, fileLift, fileSentence, position, rows, sessionFile, summary } from '../explorer/explorer';
 
 // A file path claude prints in a session tab's terminal opens in the Editor on a press, read from the session's folder, at the line after it; so does a `file://` link claude sends.
 
@@ -18,7 +13,7 @@ const changedAtTop = fileDiff(
 const listed = summary({ files: [file('src/a.ts'), file('src/b.ts')] });
 
 /** Clear claude's screen and print `text` at its top left, where `pressTopLeft` presses. */
-async function print(app: App, text: string): Promise<void> {
+async function print(app: PluginApp, text: string): Promise<void> {
   expect(await app.emit('onTerminalData', 1, `\x1b[2J\x1b[H${text}`)).toBe(1);
 }
 
@@ -35,7 +30,7 @@ async function pressTopLeft(page: Page): Promise<void> {
 const asked: Exchange[] = [{ id: 'request-1', time: '2026-12-01T08:00:00.000Z', request: 'Where is it?', kind: 'typed', replaced: false, rewound: false, parts: [] }];
 
 test('with the history open over claude, a path claude prints opens in the Editor on one press on the dimmed claude', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`], history: asked });
+  await bootEditor(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`], history: asked });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/b.ts:150 has it');
   await page.keyboard.press('Control+Shift+ArrowUp');
@@ -47,7 +42,7 @@ test('with the history open over claude, a path claude prints opens in the Edito
 });
 
 test('with the history open over claude, a path lit through the dimmed claude goes out when the pointer moves onto the history', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`], history: asked });
+  await bootEditor(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`], history: asked });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/b.ts:150 has it');
   await page.keyboard.press('Control+Shift+ArrowUp');
@@ -62,7 +57,7 @@ test('with the history open over claude, a path lit through the dimmed claude go
 });
 
 test('a path claude prints, read from the session’s folder, opens in the Editor at the line after it', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`] });
+  await bootEditor(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`] });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/b.ts:150 has it');
   await pressTopLeft(page);
@@ -71,9 +66,9 @@ test('a path claude prints, read from the session’s folder, opens in the Edito
 });
 
 test('a path to a file already open with a change brings its line into sight, and the file read again keeps it there', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`] });
+  await bootEditor(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`] });
   await goLive(page, app, tab(page, here.title));
-  await rows(page).nth(1).click();
+  await fromList(app, 1).press();
   await expect(editorTabs(page)).toHaveText(['b.ts']);
   await page.keyboard.press('Escape');
   await expect(editor(page)).toBeHidden();
@@ -85,7 +80,7 @@ test('a path to a file already open with a change brings its line into sight, an
 });
 
 test('a line inside a fold under Changes only opens that fold', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`], editor: { changesOnly: true } });
+  await bootEditor(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`], editor: { changesOnly: true } });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/b.ts:150');
   await pressTopLeft(page);
@@ -94,7 +89,7 @@ test('a line inside a fold under Changes only opens that fold', async ({ app, pa
 
 test('with whitespace hidden, a file of a checkout with no change shows whole, at the line asked for', async ({ app, page }) => {
   const unchanged = fileDiff('src/c.ts', [], Array.from({ length: 200 }, (_, at) => `line ${at + 1}`));
-  await bootDiff(app, { since: listed }, { files: { 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { ignoreWs: true } });
+  await bootEditor(app, { since: listed }, { files: { 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { ignoreWs: true } });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/c.ts:150');
   await pressTopLeft(page);
@@ -103,7 +98,7 @@ test('with whitespace hidden, a file of a checkout with no change shows whole, a
 });
 
 test('under Changes only with whitespace hidden, a file of a checkout with no change says it has none, not that only whitespace changed', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/c.ts': fileDiff('src/c.ts', [], ['same']) }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { ignoreWs: true, changesOnly: true } });
+  await bootEditor(app, { since: listed }, { files: { 'src/c.ts': fileDiff('src/c.ts', [], ['same']) }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { ignoreWs: true, changesOnly: true } });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/c.ts:1');
   await pressTopLeft(page);
@@ -113,7 +108,7 @@ test('under Changes only with whitespace hidden, a file of a checkout with no ch
 
 test('under Changes only, a file with no change offers to show the whole file, which goes to the line asked for and is kept', async ({ app, page }) => {
   const unchanged = fileDiff('src/c.ts', [], Array.from({ length: 200 }, (_, at) => `line ${at + 1}`));
-  await bootDiff(app, { since: listed }, { files: { 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { changesOnly: true } });
+  await bootEditor(app, { since: listed }, { files: { 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { changesOnly: true } });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/c.ts:150');
   await pressTopLeft(page);
@@ -126,7 +121,7 @@ test('under Changes only, a file with no change offers to show the whole file, w
 test('a line asked for behind the sentence’s button is dropped once a step shows another file', async ({ app, page }) => {
   const unchanged = fileDiff('src/c.ts', [], Array.from({ length: 200 }, (_, at) => `line ${at + 1}`));
   const steps = summary({ files: [file('src/c.ts', { added: 0, deleted: 0 }), file('src/b.ts')] });
-  await bootDiff(app, { since: steps }, { files: { 'src/b.ts': changedAtTop, 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { changesOnly: true } });
+  await bootEditor(app, { since: steps }, { files: { 'src/b.ts': changedAtTop, 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { changesOnly: true } });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/c.ts:150');
   await pressTopLeft(page);
@@ -139,13 +134,13 @@ test('a line asked for behind the sentence’s button is dropped once a step sho
 
 test('a line asked for behind the sentence’s button waits while its tab is out of sight, and is brought into sight when it is shown again', async ({ app, page }) => {
   const unchanged = fileDiff('src/c.ts', [], Array.from({ length: 200 }, (_, at) => `line ${at + 1}`));
-  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop, 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { changesOnly: true } });
+  await bootEditor(app, { since: listed }, { files: { 'src/b.ts': changedAtTop, 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { changesOnly: true } });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/c.ts:150');
   await pressTopLeft(page);
   await expect(fileSentence(page)).toHaveText('No changes against this base.');
   await editorTabs(page).nth(0).locator('.tab-label').dblclick();
-  await rows(page).nth(1).click();
+  await fromList(app, 1).press();
   await expect(editorTabs(page)).toHaveText(['c.ts', 'b.ts']);
   await diffToggle(page, 'Changes only').click();
   await expect(editor(page).locator('.diff-fold')).toHaveCount(0);
@@ -155,7 +150,7 @@ test('a line asked for behind the sentence’s button waits while its tab is out
 
 test('with whitespace hidden, a file whose only change is whitespace offers to show it', async ({ app, page }) => {
   const spaced = summary({ files: [file('src/c.ts', { added: 1, deleted: 1 })] });
-  await bootDiff(app, { since: spaced }, { files: { 'src/c.ts': fileDiff('src/c.ts', [], ['same']) }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { ignoreWs: true, changesOnly: true } });
+  await bootEditor(app, { since: spaced }, { files: { 'src/c.ts': fileDiff('src/c.ts', [], ['same']) }, diskFiles: [`${PROJECT}/src/c.ts`], editor: { ignoreWs: true, changesOnly: true } });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/c.ts');
   await pressTopLeft(page);
@@ -166,7 +161,7 @@ test('with whitespace hidden, a file whose only change is whitespace offers to s
 });
 
 test('a path claude ends by moving the cursor rather than writing a space is still a link', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`] });
+  await bootEditor(app, { since: listed }, { files: { 'src/b.ts': changedAtTop }, diskFiles: [`${PROJECT}/src/b.ts`] });
   await goLive(page, app, tab(page, here.title));
   // `ESC [ 1 C` moves the cursor one cell right, leaving that cell empty, as claude does between words.
   await print(app, 'src/b.ts\x1b[1Cis here');
@@ -175,7 +170,7 @@ test('a path claude ends by moving the cursor rather than writing a space is sti
 });
 
 test('a path that names no file on disk stays words', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { diskFiles: [] });
+  await bootEditor(app, { since: listed }, { diskFiles: [] });
   await goLive(page, app, tab(page, here.title));
   await print(app, 'src/gone.ts is gone');
   const screen = (await page.locator('.term.active .xterm-screen').boundingBox())!;
@@ -188,7 +183,7 @@ test('a path that names no file on disk stays words', async ({ app, page }) => {
 
 test('a `file://` link claude sends opens its file in the Editor rather than the browser', async ({ app, page }) => {
   const notes = `${HOME}/notes/plan.md`;
-  await bootDiff(app, { since: listed }, { sessionFiles: { [notes]: sessionFile(fileDiff(notes, [], ['the plan']), 'unwritten') }, diskFiles: [notes] });
+  await bootEditor(app, { since: listed }, { sessionFiles: { [notes]: sessionFile(fileDiff(notes, [], ['the plan']), 'unwritten') }, diskFiles: [notes] });
   await goLive(page, app, tab(page, here.title));
   expect(await app.emit('onTerminalData', 1, `\x1b[2J\x1b[H\x1b]8;;file://${notes}\x07the plan\x1b]8;;\x07`)).toBe(1);
   const screen = (await page.locator('.term.active .xterm-screen').boundingBox())!;

@@ -1,27 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
-import { DEFAULT_DIFF_PICKS, type DiffFile, type DiffPicks, type DiffQuestion, type DiffRow, type DiffSummary, type FileDiff, type FolderEntry, type FolderListing, type SessionFileDiff, type SessionStart, type TouchedFile } from '../../../../../src/shared/diff/types';
+import { DEFAULT_DIFF_PICKS, type DiffPicks, type DiffQuestion, type DiffSummary, type FileDiff, type FolderEntry, type FolderListing, type SessionFileDiff, type TouchedFile } from '../../../../../src/shared/diff/types';
 import type { LayoutReport, PanelData } from '../../../../../src/shared/panels';
 import type { EditorUi, Exchange, HistoryUi, SessionSummary } from '../../../../../src/shared/types';
 import { defaultUi } from '../../../../../src/shared/config/defaults';
 import { type BridgeFixture, PROJECT } from '../../../support/fixture';
 import type { App } from '../../../support/harness';
+import { file, fileDiff, sessionFile, summary } from '../../../support/diffs';
+
+export { file, fileDiff, sessionFile, summary };
 import { here, withLayout } from '../../layout/layout';
-
-/** A summary as main reads one, with what a check does not name filled in: a base guessed from the remotes and no files. */
-export const summary = (over: Partial<DiffSummary> = {}): DiffSummary => ({
-  root: PROJECT,
-  branch: 'feature',
-  against: 'aaaaaaa',
-  base: { ref: 'upstream/main', source: 'convention' },
-  missing: null,
-  files: [],
-  untrackedLeftOut: 0,
-  counts: { ahead: 2, behind: 0, unpushed: 1 },
-  ...over,
-});
-
-/** A changed file, one line added unless a check says otherwise. */
-export const file = (path: string, over: Partial<DiffFile> = {}): DiffFile => ({ path, from: null, status: 'M', added: 1, deleted: 0, binary: false, generated: false, ...over });
 
 /** The layout: the sidebar, the terminal area, and an Explorer on the right with `explorerOptions`. */
 const diffLayout = (explorerOptions: Record<string, string> | undefined): Partial<BridgeFixture> & { layout: LayoutReport } =>
@@ -73,48 +60,10 @@ export async function bootDiff(
   });
 }
 
-/**
- * A file's diff from lines as a unified diff writes them, ` ` kept, `-` removed, `+` added, each hunk starting at the old and new lines it names, and the file as it is on disk.
- * Line numbers count on from each hunk's start.
- */
-export function fileDiff(path: string, hunks: { old: number; new: number; heading?: string; rows: string[] }[], lines: string[] | null = null): FileDiff {
-  let oldEnd = 1;
-  return {
-    path,
-    binary: false,
-    mode: null,
-    lines,
-    hunks: hunks.map((hunk) => {
-      let old = hunk.old;
-      let now = hunk.new;
-      const rows: DiffRow[] = hunk.rows.map((line) => {
-        const text = line.slice(1);
-        if (line.startsWith('-')) return { kind: 'del', old: old++, new: null, text };
-        if (line.startsWith('+')) return { kind: 'add', old: null, new: now++, text };
-        return { kind: 'context', old: old++, new: now++, text };
-      });
-      const gapBefore = hunk.old - oldEnd;
-      oldEnd = old;
-      return { oldStart: hunk.old, newStart: hunk.new, heading: hunk.heading ?? '', gapBefore, rows };
-    }),
-  };
-}
-
-/** What main reads of a file's changes since a session first changed it: `diff`'s hunks and lines, starting at `start`, on disk and not as it was then unless `over` says so. */
-export const sessionFile = (diff: FileDiff, start: SessionStart, over: Partial<Pick<SessionFileDiff, 'gone' | 'identical'>> = {}): SessionFileDiff => ({ ...diff, start, gone: false, identical: false, ...over });
-
 /** The Editor's view, in the drawer. */
 export const editor = (page: Page): Locator => page.locator('.editor-view');
-export const diffLines = (page: Page): Locator => editor(page).locator('.diff-hunks .diff-line');
-export const fileNote = (page: Page): Locator => editor(page).locator('.diff-file-note');
-/** The sentence in a file's place when it offers a button under it. */
-export const fileSentence = (page: Page): Locator => fileNote(page).locator(':scope > div:first-child');
-/** The button under that sentence. */
-export const fileLift = (page: Page): Locator => fileNote(page).locator('.pane-actions button');
 /** Where the stepper is, in words; a narrow header shows it as numbers instead. */
 export const position = (page: Page): Locator => editor(page).locator('.diff-position-long');
-/** A switch in the diff header's controls, Hide whitespace or Changes only. */
-export const diffToggle = (page: Page, label: 'Hide whitespace' | 'Changes only'): Locator => editor(page).locator('.diff-file-controls .pill', { hasText: label });
 /** The Editor's tabs, in its header. */
 export const editorTabs = (page: Page): Locator => page.locator('.editor-view .panel-tabs .tab');
 

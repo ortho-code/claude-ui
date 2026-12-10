@@ -19,7 +19,6 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/support/fixture.ts': "names the Editor, whose main code the window's checks play",
   'test/renderer/support/harness.ts': "serves the Editor's built folder in every window check",
   'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
-  'test/renderer/panels/types/editor/windows.ts': "loads an Editor window of its own and tells it what the Editor in the main window would",
   'test/unit/main/diff/data-file.test.ts': "checks the files the Editor keeps in its data folder",
   'test/unit/renderer/panels/types/editor/editor-tabs.test.ts': "checks the Editor's rules of its tabs",
   'test/unit/renderer/panels/types/editor/editor-windows.test.ts': "checks how the Editor keeps its windows against a stand-in for the app's",

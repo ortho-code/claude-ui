@@ -67,7 +67,7 @@
       { "from": "plugin-window-kit", "allow": ["plugin-window-kit", "plugin-contract", "shared", "panels", "services", "state", "tree", "start"] },
       { "from": "plugin-main-kit", "allow": ["plugin-main-kit", "plugin-contract", "shared", "main"] },
       // A plugin's tests reach the plugins and the test kit too, and nothing else of the app; the kit reaches whatever the app does with a plugin, and only a plugin's tests reach it.
-      { "from": "plugin-tests", "allow": ["plugin-tests", "plugins", "plugin-contract", "plugin-test-kit"] },
+      { "from": "plugin-tests", "allow": ["plugin-tests", "plugins", "plugin-contract", "plugin-test-kit", "plugin-window-kit", "plugin-main-kit"] },
       // A plugin's tests reach the kit by its own file alone, which eslint.config.mjs holds them to, since the layers follow its re-exports to the files behind it.
       { "from": "plugin-test-kit", "allow": ["plugin-test-kit", "plugin-contract", "shared", "main", "services", "state"] },
       // A kind builds on the app's shared code and the window's services and store, and the app never on a kind.

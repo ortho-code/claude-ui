@@ -1,6 +1,6 @@
+import { bootEditor, diffToggle, editor, fromList, menuRows, position } from './editor';
+import { expect, file, fileDiff, summary, test } from '@claude-ui/plugin-kit/window';
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from '../../../support/harness';
-import { bootDiff, diffToggle, editor, file, fileDiff, menuRows, position, rows, summary } from '../explorer/explorer';
 
 // The diff header: the file on a row of its own, under it the view's menu, the two switches and the stepper.
 
@@ -21,8 +21,8 @@ const box = async (locator: Locator): Promise<{ x: number; y: number; width: num
 };
 
 test('the view menu offers only the three views, the two switches standing beside it', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited } });
-  await rows(page).first().click();
+  await bootEditor(app, { since: listed }, { files: { 'src/a.ts': edited } });
+  await fromList(app, 0).press();
   await editor(page).locator('.diff-view-button').click();
   await expect(menuRows(page)).toHaveText(['Fit', 'Split', 'Unified']);
   await expect(diffToggle(page, 'Hide whitespace')).toBeVisible();
@@ -30,8 +30,8 @@ test('the view menu offers only the three views, the two switches standing besid
 });
 
 test('each switch shows whether it is on, as kept for the window and as pressed', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited }, editor: { ignoreWs: true } });
-  await rows(page).first().click();
+  await bootEditor(app, { since: listed }, { files: { 'src/a.ts': edited }, editor: { ignoreWs: true } });
+  await fromList(app, 0).press();
   await expect(diffToggle(page, 'Hide whitespace')).toHaveAttribute('aria-pressed', 'true');
   await expect(diffToggle(page, 'Hide whitespace')).toHaveClass(/active/);
   await expect(diffToggle(page, 'Changes only')).toHaveAttribute('aria-pressed', 'false');
@@ -43,8 +43,8 @@ test('each switch shows whether it is on, as kept for the window and as pressed'
 });
 
 test('the file has the first row to itself, and in a wide header the controls and the stepper in words share the second', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited } });
-  await rows(page).first().click();
+  await bootEditor(app, { since: listed }, { files: { 'src/a.ts': edited } });
+  await fromList(app, 0).press();
   await setHeaderWidth(page, 640);
   const path = await box(editor(page).locator('.diff-file-path'));
   const view = await box(editor(page).locator('.diff-view-button'));
@@ -56,8 +56,8 @@ test('the file has the first row to itself, and in a wide header the controls an
 });
 
 test('in a narrow header the position turns to numbers, and the stepper wraps onto a row of its own at the right, the switches keeping their words', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited } });
-  await rows(page).first().click();
+  await bootEditor(app, { since: listed }, { files: { 'src/a.ts': edited } });
+  await fromList(app, 0).press();
   await setHeaderWidth(page, 320);
   const short = editor(page).locator('.diff-position-short');
   await expect(short).toBeVisible();

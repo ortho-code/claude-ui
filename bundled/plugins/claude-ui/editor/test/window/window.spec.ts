@@ -1,15 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
-import { defaultUi } from '../../../../../src/shared/config/defaults';
-import type { CheckoutFileRef, StepFile } from '../../../../../src/shared/editor/refs';
-import type { DetachedFile, Exchange } from '../../../../../src/shared/types';
-import { allowClipboard, clipboardText } from '../../../support/clipboard';
-import { HOME, PROJECT } from '../../../support/fixture';
-import { expect, test } from '../../../support/harness';
-import { goLive } from '../../../support/live';
-import { tab } from '../../../support/window';
-import { here } from '../../layout/layout';
-import { bootDiff, diffToggle, editor, editorTabs, file, fileDiff, menuRows, rows, summary } from '../explorer/explorer';
+import { bootEditor, diffToggle, editor, editorTabs, fromList, menuRows } from './editor';
 import { bootEditorWindow, lastTabs, movedOn, otherWindows, putBack, putBackFrom, sentToWindow, sentToWindows, windowHolds } from './windows';
+import { allowClipboard, clipboardText, type Exchange, expect, file, fileDiff, goLive, here, HOME, PROJECT, summary, tab, test } from '@claude-ui/plugin-kit/window';
+import { type CheckoutFileRef, defaultUi, type DetachedFile, type StepFile } from '@claude-ui/plugin-kit/app';
+import type { Locator, Page } from '@playwright/test';
 
 // An Editor window of its own: Move to new window in a tab's menu opens one with the file and takes it out of the Editor; the window holds files in tabs, drawn with the Editor's file view, steps on through a file's opener's order, keeps its own picks, tells the main window's Editor what it holds, and puts a file back in it, kept and in sight; the main window's Editor sends a file to a window that holds it, and to the one last focused while it is out of sight.
 
@@ -18,7 +11,7 @@ const listed = summary({ files: names.map((name) => file(`src/${name}.ts`)) });
 const files = Object.fromEntries(names.map((name) => [`src/${name}.ts`, fileDiff(`src/${name}.ts`, [{ old: 1, new: 1, rows: [`+${name} line`] }], [`${name} line`])]));
 
 const steps: StepFile[] = names.map((name) => ({ root: PROJECT, question: 'since', against: 'aaaaaaa', file: file(`src/${name}.ts`) }));
-/** The file `name` as the Explorer opens it: compared as its read says, stepping through the files it lists. */
+/** The file `name` as a list opens it: compared as its read says, stepping through the files it lists. */
 const refOf = (name: string): CheckoutFileRef => ({ kind: 'checkout', root: PROJECT, file: file(`src/${name}.ts`), diff: { question: 'since', against: 'aaaaaaa' }, files: steps });
 const detached = (name: string): DetachedFile => ({ ref: refOf(name), picks: { ...defaultUi().editor, view: 'unified' }, session: null, transcript: '' });
 
@@ -26,9 +19,9 @@ const detached = (name: string): DetachedFile => ({ ref: refOf(name), picks: { .
 const fileWindow = (page: Page): Locator => page.locator('.editor-detached');
 
 test('Move to new window opens a window with the file and how the Editor draws a diff, and takes its tab out of the Editor', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, editor: { changesOnly: true } });
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).dblclick();
+  await bootEditor(app, { since: listed }, { files, editor: { changesOnly: true } });
+  await fromList(app, 0).keep();
+  await fromList(app, 1).keep();
   await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts']);
   expect(await sentToWindows(app)).toEqual([]);
   await editorTabs(page).filter({ hasText: 'a.ts' }).click({ button: 'right' });
@@ -38,7 +31,7 @@ test('Move to new window opens a window with the file and how the Editor draws a
 });
 
 test("a file put back from its own window opens in the drawer as a kept tab of the session tab on show", async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
+  await bootEditor(app, { since: listed }, { files });
   await expect(editor(page)).toBeHidden();
   expect(await putBack(app, refOf('b'))).toBe(1);
   await expect(page.locator('.drawer .editor-view')).toBeVisible();
@@ -89,8 +82,8 @@ test("under WSL, Copy Windows path of a path main cannot turn says so and copies
 });
 
 test("under WSL, an Editor tab's menu offers Copy Windows path after Copy path", async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, wsl: true });
-  await rows(page).nth(0).dblclick();
+  await bootEditor(app, { since: listed }, { files, wsl: true });
+  await fromList(app, 0).keep();
   await editorTabs(page).filter({ hasText: 'a.ts' }).click({ button: 'right' });
   await expect(menuRows(page).filter({ hasText: /^Copy/ })).toHaveText(['Copy path', 'Copy Windows path']);
 });
@@ -190,24 +183,24 @@ test("an Editor window's tab menu offers every other Editor window, and a move t
   await expect(windowTabs(page)).toHaveText(['b.ts']);
 });
 
-test('with the Editor out of sight and an Editor window open, a press in the Explorer sends the file to the window last focused', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
+test('with the Editor out of sight and an Editor window open, a press in a list sends the file to the window last focused', async ({ app, page }) => {
+  await bootEditor(app, { since: listed }, { files });
   await windowHolds(app, 3, [refOf('x')]);
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await expect.poll(() => sentToWindows(app)).toEqual([{ file: expect.objectContaining({ ref: expect.objectContaining({ file: expect.objectContaining({ path: 'src/a.ts' }) }) }), keep: false, spot: null, into: 3 }]);
   await expect(editor(page)).toBeHidden();
   await expect(page.locator('.drawer .editor-view')).toBeHidden();
 });
 
 test('with the Editor out of sight, a file it holds for the session tab on show opens in the drawer, not in an Editor window', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
+  await bootEditor(app, { since: listed }, { files });
   await goLive(page, app, tab(page, here.title));
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await expect(editor(page).locator('.diff-hunks')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(editor(page)).toBeHidden();
   await windowHolds(app, 3, [refOf('x')]);
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await expect(editor(page)).toBeVisible();
   await expect(editorTabs(page)).toHaveText(['a.ts']);
   expect(await sentToWindows(app)).toEqual([]);
@@ -216,37 +209,37 @@ test('with the Editor out of sight, a file it holds for the session tab on show 
 test('a file outside git sent to an Editor window carries the name of its session, and a checkout file none', async ({ app, page }) => {
   const notes = `${HOME}/notes/plan.md`;
   const history: Exchange[] = [{ id: 'request-1', time: '2026-11-23T08:00:00.000Z', request: 'Write the plan', kind: 'typed', replaced: false, rewound: false, parts: [{ kind: 'tool', name: 'Write', detail: notes, file: notes }] }];
-  await bootDiff(app, { since: listed }, { files, history });
+  await bootEditor(app, { since: listed }, { files, history });
   await goLive(page, app, tab(page, here.title));
   await windowHolds(app, 3, [refOf('x')]);
   await page.locator('.history-bar').click();
   await page.locator('.exchange-tool-file').click();
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await expect.poll(() => sentToWindows(app)).toEqual([
     expect.objectContaining({ file: expect.objectContaining({ ref: expect.objectContaining({ kind: 'session', path: notes }), session: here.title }) }),
     expect.objectContaining({ file: expect.objectContaining({ ref: expect.objectContaining({ kind: 'checkout' }), session: null }) }),
   ]);
 });
 
-test('a file an Editor window holds opens in that window', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
+test('a file an Editor window holds opens in that window', async ({ app }) => {
+  await bootEditor(app, { since: listed }, { files });
   await windowHolds(app, 3, [refOf('a')]);
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await expect.poll(() => sentToWindows(app)).toEqual([expect.objectContaining({ keep: false, into: 3 })]);
 });
 
 test('with the drawer open, a press opens the file in the drawer, an Editor window open or not', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
-  await rows(page).nth(0).dblclick();
+  await bootEditor(app, { since: listed }, { files });
+  await fromList(app, 0).keep();
   await expect(page.locator('.drawer .editor-view')).toBeVisible();
   await windowHolds(app, 3, [refOf('x')]);
-  await rows(page).nth(1).click();
+  await fromList(app, 1).press();
   await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts']);
   expect(await sentToWindows(app)).toEqual([]);
 });
 
 test('a file put back opens in the drawer, never in another Editor window, while one is open', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
+  await bootEditor(app, { since: listed }, { files });
   await windowHolds(app, 3, [refOf('x')]);
   await putBack(app, refOf('b'));
   await expect(page.locator('.drawer .editor-view')).toBeVisible();
@@ -255,10 +248,10 @@ test('a file put back opens in the drawer, never in another Editor window, while
 });
 
 test('an Editor tab dragged out of the window and let go of over an Editor window moves there', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
+  await bootEditor(app, { since: listed }, { files });
   await underPointer(page, 4);
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).dblclick();
+  await fromList(app, 0).keep();
+  await fromList(app, 1).keep();
   await windowHolds(app, 4, [refOf('x')]);
   await dragOutOfPage(page, editorTabs(page).filter({ hasText: 'a.ts' }));
   await expect.poll(() => sentToWindows(app)).toEqual([expect.objectContaining({ file: expect.objectContaining({ ref: expect.objectContaining({ file: expect.objectContaining({ path: 'src/a.ts' }) }) }), keep: true, into: 4 })]);
@@ -266,10 +259,10 @@ test('an Editor tab dragged out of the window and let go of over an Editor windo
 });
 
 test('an Editor tab let go of outside the window over no Editor window stays where it was', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
+  await bootEditor(app, { since: listed }, { files });
   await underPointer(page, 'main');
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).dblclick();
+  await fromList(app, 0).keep();
+  await fromList(app, 1).keep();
   // Carried past b.ts first, so the library has moved it along the row before the pointer leaves the window.
   const from = (await editorTabs(page).filter({ hasText: 'a.ts' }).locator('.tab-label').boundingBox())!;
   const past = (await editorTabs(page).filter({ hasText: 'b.ts' }).boundingBox())!;
@@ -300,9 +293,9 @@ test('a tab of an Editor window let go of over the main window goes back to it, 
 });
 
 test("an Editor tab's menu offers each Editor window, and a move there takes the tab out of the Editor", async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).dblclick();
+  await bootEditor(app, { since: listed }, { files });
+  await fromList(app, 0).keep();
+  await fromList(app, 1).keep();
   await windowHolds(app, 5, [refOf('c')]);
   await editorTabs(page).filter({ hasText: 'a.ts' }).click({ button: 'right' });
   await menuRows(page).filter({ hasText: 'Move to the window showing c.ts' }).click();
