@@ -45,6 +45,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `options` | Settings of its own, which `plugins` in `settings.json` gives and its script gets as variables ([Options](#options)); without it, none. |
 | `window` | Its window code, a module the window loads (below); without it, none. |
 | `opens` | What its window code opens when it is pressed anywhere (below); it needs `window`; without it, nothing. |
+| `main` | Its main-side code, which its window code calls (below); it needs `window`; without it, none. |
 
 ### `links`
 
@@ -75,6 +76,12 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `page` | `true` to open a link's page; `false` without it. |
 
 `opens` needs `file` or `page`.
+
+### `main`
+
+| Field | Meaning |
+|---|---|
+| `entry` | Required: the module the app runs on its own Node, in a worker thread of the plugin's own, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(host)`. |
 
 ### A kind
 

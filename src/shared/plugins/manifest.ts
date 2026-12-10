@@ -31,7 +31,7 @@ import { parseQuery } from '../query/parse';
 import { pluginKind } from './kinds';
 import { checkDeclarations, DECLARABLE, type Declarations } from '../options';
 import { checkInside, checkList, checkNames, isObject, optionalText, requiredText, type Said } from './manifest-fields';
-import { checkOpens, checkWindow } from './manifest-window';
+import { checkMain, checkOpens, checkWindow } from './manifest-window';
 
 /**
  * A plugin's `plugin.json`, checked the way a panel type's manifest is: every mistake named, and nothing dropped.
@@ -360,11 +360,12 @@ export function checkPluginManifest(name: string, dir: string, json: unknown, ta
   const views = checkNames(field('views'), 'views', said, (entry, place) => checkInside(entry, place, said));
   const window = checkWindow(field('window'), said);
   const opens = checkOpens(field('opens'), field('window') !== undefined, said);
+  const main = checkMain(field('main'), field('window') !== undefined, said);
   if (field('links') === undefined && panels.length === 0 && views.length === 0 && field('window') === undefined) said.problems.push('it adds nothing: give links, panels, views or window.');
   const options = checkDeclarations(field('options'), PLUGIN_OPTIONS);
   said.problems.push(...options.problems);
   said.notes.push(...options.notes);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
   const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, panels, views, options: options.declared, window, opens } : null, problems: named(said.problems), notes: named(said.notes) };
+  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, panels, views, options: options.declared, window, opens, main } : null, problems: named(said.problems), notes: named(said.notes) };
 }

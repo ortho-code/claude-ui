@@ -1,8 +1,8 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
-import { MANIFEST_OPENS_FIELDS, WINDOW_API, WINDOW_FIELDS, type OpensPart, type WindowPart } from './contract';
+import { MAIN_FIELDS, MANIFEST_OPENS_FIELDS, WINDOW_API, WINDOW_FIELDS, type MainPart, type OpensPart, type WindowPart } from './contract';
 import { checkInside, checkNames, isObject, requiredText, type Said } from './manifest-fields';
 
-/** The parts of a plugin's manifest about its window code: `window`, its module and stylesheets, and `opens`, what it opens. */
+/** The parts of a plugin's manifest about its window code: `window`, its module and stylesheets, `opens`, what it opens, and `main`, its main-side code, which its window code calls. */
 
 /** A file of the plugin's window code, inside its folder and ending in one of `endings`, named at `at`. */
 function checkCodeFile(raw: unknown, at: string, endings: readonly string[], said: Said): string | null {
@@ -52,4 +52,18 @@ export function checkOpens(raw: unknown, hasWindow: boolean, said: Said): OpensP
   if ((patterns === undefined || (Array.isArray(patterns) && patterns.length === 0)) && page !== true) said.problems.push('opens names nothing: give file patterns, or page: true.');
   for (const other of unknownFields(raw, MANIFEST_OPENS_FIELDS)) said.notes.push(`opens: ${other} is not a field this build reads; it is ignored.`);
   return { file, page: page === true };
+}
+
+/** Its main-side code, which only its window code calls, so it needs window code. */
+export function checkMain(raw: unknown, hasWindow: boolean, said: Said): MainPart | null {
+  if (raw === undefined) return null;
+  if (!isObject(raw)) {
+    said.problems.push('main is not an object.');
+    return null;
+  }
+  const field = fieldsOf(raw, MAIN_FIELDS);
+  const entry = checkCodeFile(field('entry'), 'main.entry', ['.js', '.mjs'], said);
+  if (!hasWindow) said.problems.push('main is for a plugin with window code, which calls it, and window is missing.');
+  for (const other of unknownFields(raw, MAIN_FIELDS)) said.notes.push(`main: ${other} is not a field this build reads; it is ignored.`);
+  return entry === null ? null : { entry };
 }

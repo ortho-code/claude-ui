@@ -17,9 +17,10 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens'] as const;
+export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main'] as const;
 export const WINDOW_FIELDS = ['entry', 'styles', 'api'] as const;
 export const MANIFEST_OPENS_FIELDS = ['file', 'page'] as const;
+export const MAIN_FIELDS = ['entry'] as const;
 export const LINKS_FIELDS = ['kinds', 'adds', 'records', 'run', 'interval', 'focus'] as const;
 export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields', 'standing', 'waitsOn', 'page'] as const;
 export const PAGE_FIELDS = ['scripts', 'styles', 'fonts'] as const;
@@ -63,6 +64,13 @@ export interface PluginManifest {
   window: WindowPart | null;
   /** What its window code opens when it is pressed anywhere; null for nothing. */
   opens: OpensPart | null;
+  /** Its main-side code, which its window code calls; null for a plugin with none. */
+  main: MainPart | null;
+}
+
+/** A plugin's main-side code: a module inside its folder, run on the app's own Node in a worker thread of its own, exporting `activate(host)`. */
+export interface MainPart {
+  entry: string;
 }
 
 /** A plugin's window code: an ES module the window loads, exporting `activate(app)`, the stylesheets loaded with it, each a path inside its folder, and the window API it is written against. */

@@ -36,6 +36,7 @@ describe('checkPluginManifest', () => {
         options: [],
         window: null,
         opens: null,
+        main: null,
       },
       problems: [],
       notes: [],
@@ -53,8 +54,8 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that carries only panels, or only views, as one with no links, and names one that adds none of them', () => {
-    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null });
-    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null });
+    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null, main: null });
+    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null, main: null });
     expect(problems({ version: 1, title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels, views or window.`]);
   });
 
@@ -275,5 +276,19 @@ describe('a plugin’s window code', () => {
     expect(problems(sound({}, { opens: { file: ['*.txt'] } }))).toEqual([`${AT}opens is for window code, and window is missing.`]);
     expect(problems(withWindow({ window: WINDOW, opens: {} }))).toEqual([`${AT}opens names nothing: give file patterns, or page: true.`]);
     expect(problems(withWindow({ window: WINDOW, opens: { file: ['notes/*.txt'] } }))).toEqual([`${AT}opens.file[0] notes/*.txt names a folder; give a file's name, such as *.txt.`]);
+  });
+});
+
+describe('a plugin’s main-side code', () => {
+  const withWindow = (rest: Record<string, unknown>): Record<string, unknown> => ({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 0 }, ...rest });
+
+  it('reads its module beside its window code', () => {
+    expect(check(withWindow({ main: { entry: 'main.mjs' } })).manifest).toMatchObject({ main: { entry: 'main.mjs' } });
+  });
+
+  it('refuses main without window code, a module that is not JavaScript, and one outside the folder', () => {
+    expect(problems({ version: 1, title: 'Notepad', views: ['a.jsonc'], main: { entry: 'main.js' } })).toEqual([`${AT}main is for a plugin with window code, which calls it, and window is missing.`]);
+    expect(problems(withWindow({ main: { entry: 'main.ts' } }))).toEqual([`${AT}main.entry main.ts is not a .js or .mjs file.`]);
+    expect(problems(withWindow({ main: { entry: '../main.js' } }))).toEqual([`${AT}main.entry ../main.js is not inside the plugin's folder; give a path relative to it.`]);
   });
 });
