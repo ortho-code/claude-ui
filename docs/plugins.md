@@ -38,11 +38,13 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `version` | Required, `1`: the one shape this version of the app reads. |
 | `title` | Required: what the plugin is called, never empty. |
 | `requires` | The plugins it needs, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none. |
-| `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin needs `links`, `panels` or `views`. |
+| `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin needs `links`, `panels`, `views` or `window`. |
 | `needsYou` | Its types of reasons a session needs you for, each the path of a file inside the plugin's folder that does not climb out of it with `..` ([Needs-you types](#needs-you-types)); without it, none. |
 | `panels` | Its panel types, each the path of a folder inside the plugin's folder holding a `panel.json` ([Panel types of your own](panel-types.md)), `.` for the plugin's own folder; the layout names one `<vendor>/<name>/<folder>`, such as `acme/todo/todo`, so no two may end in a folder of one name; without it, none. |
 | `views` | Its views of the session list, each the path of a file inside the plugin's folder that does not climb out of it with `..` ([Views](#views)); without it, none. |
 | `options` | Settings of its own, which `plugins` in `settings.json` gives and its script gets as variables ([Options](#options)); without it, none. |
+| `window` | Its window code, a module the window loads (below); without it, none. |
+| `opens` | What its window code opens when it is pressed anywhere (below); it needs `window`; without it, nothing. |
 
 ### `links`
 
@@ -56,6 +58,23 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `focus` | How long after its last good run an app window gaining focus runs it again, as `1m` or `1h`, from `1m` to `24h`, for a plugin that asks an outside service what it knows; without one, focus runs nothing. |
 
 `links` needs `kinds` or `adds`, or both.
+
+### `window`
+
+| Field | Meaning |
+|---|---|
+| `entry` | Required: the module the window loads, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(app)`. |
+| `styles` | Its stylesheets, each a `.css` file inside the plugin's folder, loaded with it; without it, none. |
+| `api` | Required: the window API it is written against, `0`, which makes no promise of stability yet. |
+
+### `opens`
+
+| Field | Meaning |
+|---|---|
+| `file` | The files it opens, each a pattern of a file's name, `*` standing for any characters, such as `*.txt`; without it, none. |
+| `page` | `true` to open a link's page; `false` without it. |
+
+`opens` needs `file` or `page`.
 
 ### A kind
 

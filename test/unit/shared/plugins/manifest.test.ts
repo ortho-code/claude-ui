@@ -34,6 +34,8 @@ describe('checkPluginManifest', () => {
         panels: [],
         views: [],
         options: [],
+        window: null,
+        opens: null,
       },
       problems: [],
       notes: [],
@@ -51,9 +53,9 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that carries only panels, or only views, as one with no links, and names one that adds none of them', () => {
-    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], views: [], options: [] });
-    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [] });
-    expect(problems({ version: 1, title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels or views.`]);
+    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null });
+    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null });
+    expect(problems({ version: 1, title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels, views or window.`]);
   });
 
   it('reads the view files it lists as paths inside its folder, and names one climbing out of it or one given twice', () => {
@@ -246,5 +248,32 @@ describe('checkPluginManifest', () => {
     expect(problems(sound({ kinds: [{ ...KIND, fields: [field([])] }] }))).toEqual([`${AT}links.kinds[0].fields[0].values is empty: a field takes at least one value.`]);
     expect(problems(sound({ kinds: [{ ...KIND, fields: [field([{ value: 'a', words: 'w', tokens: 'yes' }])] }] }))).toEqual([`${AT}links.kinds[0].fields[0].values[0].tokens is not true or false.`]);
     expect(problems(sound({ kinds: [{ ...KIND, words: 'yes' }] }))).toEqual([`${AT}links.kinds[0].words is not true or false.`]);
+  });
+});
+
+describe('a plugin’s window code', () => {
+  const WINDOW = { entry: 'window.js', styles: ['window.css'], api: 0 };
+  const withWindow = (rest: Record<string, unknown>): Record<string, unknown> => ({ version: 1, title: 'Notepad', ...rest });
+
+  it('reads its module, its stylesheets and the API it is written against, with what it opens, and adds something with nothing else', () => {
+    const { manifest, problems: said } = check(withWindow({ window: WINDOW, opens: { file: ['*.txt'] } }));
+    expect(said).toEqual([]);
+    expect(manifest).toMatchObject({ window: { entry: 'window.js', styles: ['window.css'], api: 0 }, opens: { file: ['*.txt'], page: false } });
+  });
+
+  it('refuses a module that is not JavaScript, a stylesheet that is not CSS, a file outside its folder, and an API this build does not have', () => {
+    expect(problems(withWindow({ window: { entry: 'window.ts', styles: ['look.scss'], api: 0 } }))).toEqual([
+      `${AT}window.entry window.ts is not a .js or .mjs file.`,
+      `${AT}window.styles[0] look.scss is not a .css file.`,
+    ]);
+    expect(problems(withWindow({ window: { entry: '../other/window.js', api: 0 } }))).toEqual([`${AT}window.entry ../other/window.js is not inside the plugin's folder; give a path relative to it.`]);
+    expect(problems(withWindow({ window: { entry: 'window.js', api: 1 } }))).toEqual([`${AT}window.api 1 is not a window API this build has (it has 0).`]);
+    expect(problems(withWindow({ window: { entry: 'window.js' } }))).toEqual([`${AT}window.api is missing (this build has 0).`]);
+  });
+
+  it('refuses opens without window code, opens naming nothing, and a pattern naming a folder', () => {
+    expect(problems(sound({}, { opens: { file: ['*.txt'] } }))).toEqual([`${AT}opens is for window code, and window is missing.`]);
+    expect(problems(withWindow({ window: WINDOW, opens: {} }))).toEqual([`${AT}opens names nothing: give file patterns, or page: true.`]);
+    expect(problems(withWindow({ window: WINDOW, opens: { file: ['notes/*.txt'] } }))).toEqual([`${AT}opens.file[0] notes/*.txt names a folder; give a file's name, such as *.txt.`]);
   });
 });

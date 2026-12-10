@@ -10,21 +10,26 @@ import {
   KIND_FIELDS,
   LINKS_FIELDS,
   MANIFEST_FIELDS,
+  MANIFEST_OPENS_FIELDS,
   PILL_FIELDS,
   PLUGIN_VERSION,
   ROLE_FIELDS,
   RULE_FIELDS,
   STANDING_TONES,
   VALUE_FIELDS,
+  WINDOW_API,
+  WINDOW_FIELDS,
   type FieldValueManifest,
   type KindField,
   type KindManifest,
   type KindRole,
   type LinksPart,
+  type OpensPart,
   type PluginManifest,
   type RecordFilter,
   type StandingRule,
   type StandingTone,
+  type WindowPart,
 } from './contract';
 import type { Field } from '../query/field';
 import { checkKindPage } from './kind-page';
@@ -388,6 +393,56 @@ function checkLinks(raw: unknown, taken: ReadonlySet<string>, requires: readonly
   return { kinds, adds, records, run, interval, focus };
 }
 
+/** A file of the plugin's window code, inside its folder and ending in one of `endings`, named at `at`. */
+function checkCodeFile(raw: unknown, at: string, endings: readonly string[], said: Said): string | null {
+  const file = checkInside(raw, at, said);
+  if (file === null || endings.some((ending) => file.endsWith(ending))) return file;
+  said.problems.push(`${at} ${file} is not a ${endings.join(' or ')} file.`);
+  return null;
+}
+
+/** Its window code: the module the window loads, the stylesheets loaded with it, and the window API it is written against, which has to be the one this build has. */
+function checkWindow(raw: unknown, said: Said): WindowPart | null {
+  if (raw === undefined) return null;
+  if (!isObject(raw)) {
+    said.problems.push('window is not an object.');
+    return null;
+  }
+  const field = fieldsOf(raw, WINDOW_FIELDS);
+  const entry = checkCodeFile(field('entry'), 'window.entry', ['.js', '.mjs'], said);
+  const styles = checkNames(field('styles'), 'window.styles', said, (style, at) => checkCodeFile(style, at, ['.css'], said));
+  const api = field('api');
+  if (api !== WINDOW_API) said.problems.push(api === undefined ? `window.api is missing (this build has ${WINDOW_API}).` : `window.api ${JSON.stringify(api)} is not a window API this build has (it has ${WINDOW_API}).`);
+  for (const other of unknownFields(raw, WINDOW_FIELDS)) said.notes.push(`window: ${other} is not a field this build reads; it is ignored.`);
+  return entry === null || api !== WINDOW_API ? null : { entry, styles, api };
+}
+
+/** A pattern of `opens.file`: a file's name, `*` standing for any run of characters, never a folder. */
+function checkFilePattern(raw: unknown, at: string, said: Said): string | null {
+  const pattern = requiredText(raw, at, said);
+  if (!pattern?.includes('/')) return pattern;
+  said.problems.push(`${at} ${pattern} names a folder; give a file's name, such as *.txt.`);
+  return null;
+}
+
+/** What its window code opens, which needs window code to open it, and has to name something. */
+function checkOpens(raw: unknown, hasWindow: boolean, said: Said): OpensPart | null {
+  if (raw === undefined) return null;
+  if (!isObject(raw)) {
+    said.problems.push('opens is not an object.');
+    return null;
+  }
+  const field = fieldsOf(raw, MANIFEST_OPENS_FIELDS);
+  const file = checkNames(field('file'), 'opens.file', said, (pattern, at) => checkFilePattern(pattern, at, said));
+  const page = field('page') ?? false;
+  if (typeof page !== 'boolean') said.problems.push('opens.page is not true or false.');
+  if (!hasWindow) said.problems.push('opens is for window code, and window is missing.');
+  const patterns = field('file');
+  if ((patterns === undefined || (Array.isArray(patterns) && patterns.length === 0)) && page !== true) said.problems.push('opens names nothing: give file patterns, or page: true.');
+  for (const other of unknownFields(raw, MANIFEST_OPENS_FIELDS)) said.notes.push(`opens: ${other} is not a field this build reads; it is ignored.`);
+  return { file, page: page === true };
+}
+
 /** A plugin's declared options: any kind a manifest can declare, each once, under any name an option may have, as a panel type's are. */
 const PLUGIN_OPTIONS: Declarations = { list: 'options', one: 'option', kinds: DECLARABLE, kindsFor: 'a manifest can declare', taken: () => null };
 
@@ -412,11 +467,13 @@ export function checkPluginManifest(name: string, dir: string, json: unknown, ta
   const needsYou = checkNames(field('needsYou'), 'needsYou', said, (entry, place) => checkInside(entry, place, said));
   const panels = checkPanels(field('panels'), name, said);
   const views = checkNames(field('views'), 'views', said, (entry, place) => checkInside(entry, place, said));
-  if (field('links') === undefined && panels.length === 0 && views.length === 0) said.problems.push('it adds nothing: give links, panels or views.');
+  const window = checkWindow(field('window'), said);
+  const opens = checkOpens(field('opens'), field('window') !== undefined, said);
+  if (field('links') === undefined && panels.length === 0 && views.length === 0 && field('window') === undefined) said.problems.push('it adds nothing: give links, panels, views or window.');
   const options = checkDeclarations(field('options'), PLUGIN_OPTIONS);
   said.problems.push(...options.problems);
   said.notes.push(...options.notes);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
   const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, panels, views, options: options.declared } : null, problems: named(said.problems), notes: named(said.notes) };
+  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, panels, views, options: options.declared, window, opens } : null, problems: named(said.problems), notes: named(said.notes) };
 }

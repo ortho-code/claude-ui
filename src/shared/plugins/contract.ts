@@ -8,13 +8,18 @@
 /** The `version` of a manifest, a records file and a links output that this build reads and writes. */
 export const PLUGIN_VERSION = 1;
 
+/** The version of the window API a plugin's window code is written against that this build has; 0 makes no promise of stability yet. */
+export const WINDOW_API = 0;
+
 /** The variable naming the file a run is handed its records in (`RecordsFile`). */
 export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options'] as const;
+export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens'] as const;
+export const WINDOW_FIELDS = ['entry', 'styles', 'api'] as const;
+export const MANIFEST_OPENS_FIELDS = ['file', 'page'] as const;
 export const LINKS_FIELDS = ['kinds', 'adds', 'records', 'run', 'interval', 'focus'] as const;
 export const KIND_FIELDS = ['id', 'icon', 'one', 'many', 'how', 'menu', 'has', 'pill', 'inTooltip', 'settles', 'words', 'roles', 'fields', 'standing', 'waitsOn', 'page'] as const;
 export const PAGE_FIELDS = ['scripts', 'styles', 'fonts'] as const;
@@ -54,6 +59,23 @@ export interface PluginManifest {
   views: string[];
   /** Its own settings, set in `plugins` in the settings by its name and handed to its script as `CLAUDE_UI_OPTION_<NAME>`, declared as a panel type's options are; none where left out. */
   options: OptionDecl[];
+  /** Its window code; null for a plugin with none. */
+  window: WindowPart | null;
+  /** What its window code opens when it is pressed anywhere; null for nothing. */
+  opens: OpensPart | null;
+}
+
+/** A plugin's window code: an ES module the window loads, exporting `activate(app)`, the stylesheets loaded with it, each a path inside its folder, and the window API it is written against. */
+export interface WindowPart {
+  entry: string;
+  styles: string[];
+  api: typeof WINDOW_API;
+}
+
+/** What a plugin's window code opens: files whose name matches one of `file`, globs such as `*.txt`, and a link's page where `page`. */
+export interface OpensPart {
+  file: string[];
+  page: boolean;
 }
 
 /** The kinds of link a plugin declares, the kinds of the plugins it requires that it adds links to, and the one script that prints its links. */
