@@ -30,6 +30,7 @@ import { registerGroupsIpc } from './sessions/groups';
 import { registerDiffIpc } from './diff/ipc';
 import { declarePageScheme, registerPageFrames } from './files/page-frames';
 import { declarePluginScheme, pluginWindows, registerPluginScheme } from './plugins/scheme';
+import { registerPluginHost } from './plugins/host';
 import { registerFilesIpc } from './files/resolve';
 import { registerFolderIpc } from './files/folder-watch';
 import { registerMarksIpc } from './status/marks';
@@ -155,6 +156,7 @@ declarePluginScheme();
 void app.whenReady().then(async () => {
   registerPageFrames();
   registerPluginScheme();
+  registerPluginHost();
   installAppMenu();
   // Feeds the macOS About item, which the app menu above provides for free.
   app.setAboutPanelOptions({ applicationName: 'Claude UI', applicationVersion: app.getVersion() });

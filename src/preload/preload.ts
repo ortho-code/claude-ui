@@ -7,7 +7,7 @@ import type { FileRef } from '../shared/editor/refs';
 import type { Spot } from '../shared/opening';
 import type { ViewDef } from '../shared/views/view';
 import type { PluginLinks } from '../shared/plugins/stored-link';
-import type { PluginWindow } from '../shared/plugins/window';
+import { PLUGIN_MAIN_MESSAGE, type PluginWindow } from '../shared/plugins/window';
 
 const api: ClaudeUiApi = {
   listSessions: () => ipcRenderer.invoke('sessions:list'),
@@ -36,6 +36,8 @@ const api: ClaudeUiApi = {
   onPluginLinks: (callback) => ipcRenderer.on('plugins:changed', (_event, links: PluginLinks[]) => callback(links)),
   getPluginWindows: () => ipcRenderer.invoke('plugins:windows'),
   onPluginWindows: (callback) => ipcRenderer.on('plugins:windows-changed', (_event, windows: PluginWindow[]) => callback(windows)),
+  openPluginMain: (name) => ipcRenderer.send('plugins:main', name),
+  onPluginMainStopped: (callback) => ipcRenderer.on('plugins:main-stopped', (_event, name: string, reason: string) => callback(name, reason)),
   settleNeedsYouTypes: (types) => ipcRenderer.send('meta:settleNeedsYouTypes', types),
   resolveNeedsYou: (resolved) => ipcRenderer.send('meta:resolveNeedsYou', resolved),
   markNeedsYou: (ids, reasons) => ipcRenderer.send('meta:markNeedsYou', ids, reasons),
@@ -165,3 +167,8 @@ const api: ClaudeUiApi = {
 };
 
 contextBridge.exposeInMainWorld('claudeUi', api);
+
+// A plugin's main-side port, handed on to the page as a message, the one way a port reaches it past the context bridge.
+// The page's own postMessage: main and the preload compile without the DOM's types.
+const page = globalThis as unknown as { postMessage(message: unknown, origin: string, ports: unknown[]): void };
+ipcRenderer.on('plugins:main-port', (event, name: string) => page.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', event.ports));

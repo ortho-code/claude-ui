@@ -1,0 +1,66 @@
+import { mkdirSync } from 'node:fs';
+import * as path from 'node:path';
+import { ipcMain, MessageChannelMain, utilityProcess, type MessagePortMain, type UtilityProcess, type WebContents } from 'electron';
+import { log } from '../logs/log';
+import { pluginDataDir } from '../paths';
+import { pluginsInForceNow } from './in-force';
+
+/**
+ * THE PLUGINS' MAIN-SIDE CODE, run in one host process, started when a plugin's window code first uses `app.main` (host-entry.ts).
+ * Each call for a plugin's port makes a channel: one end to the window that asked, the other to the host, which relays it to the plugin's worker.
+ * A host that stops is said in the log, the windows holding its ports told, and it is started again on the next ask; a second stop leaves every plugin's main code stopped until the app starts again, and an ask is answered with a port saying so.
+ */
+
+let host: UtilityProcess | null = null;
+let stops = 0;
+/** How many times the host may stop before no plugin's main code runs for the rest of the run. */
+const STOPS_ALLOWED = 2;
+
+function running(): UtilityProcess | null {
+  if (host) return host;
+  if (stops >= STOPS_ALLOWED) return null;
+  const child = utilityProcess.fork(path.join(__dirname, 'host-entry.js'), [], { serviceName: 'claude-ui plugins' });
+  child.on('exit', (code) => {
+    if (host !== child) return;
+    host = null;
+    stops++;
+    // Its ports went with it: each window holding one hears that its plugin's main code stopped, which fails its waiting calls and has it ask afresh.
+    for (const [name, windows] of holders) for (const contents of windows) if (!contents.isDestroyed()) contents.send('plugins:main-stopped', name, `the plugins' host stopped (exit code ${code})`);
+    holders.clear();
+    log('warn', 'plugin', `the plugins' host stopped (exit code ${code})${stops >= STOPS_ALLOWED ? ', a second time, so no plugin\'s main code runs until the app starts again' : ''}`);
+  });
+  host = child;
+  return child;
+}
+
+/** The windows holding a port to some plugin's main code, by the plugin's name, told when the host stops, since the ports it held go with it. */
+const holders = new Map<string, Set<WebContents>>();
+
+/** A port whose other end says at once that no main code answers it, and why. */
+function refused(reason: string): MessagePortMain {
+  const { port1, port2 } = new MessageChannelMain();
+  port2.start();
+  port2.postMessage({ type: 'ended', reason });
+  return port1;
+}
+
+/** Answer a window's ask for a plugin's port, `plugins:main`, with the port, `plugins:main-port`; a plugin not in force, with no main code, or with no host left gets a port that says so. */
+export function registerPluginHost(): void {
+  ipcMain.on('plugins:main', (event, name: unknown) => {
+    if (typeof name !== 'string') return;
+    const plugin = pluginsInForceNow().find((each) => each.name === name);
+    const child = plugin?.manifest.main ? running() : null;
+    let port: MessagePortMain;
+    if (!plugin?.manifest.main) port = refused(`${name} is not in force, or has no main code`);
+    else if (!child) port = refused("the plugins' host stopped twice, so no plugin's main code runs until the app starts again");
+    else {
+      const channel = new MessageChannelMain();
+      const data = path.join(pluginDataDir, name);
+      mkdirSync(data, { recursive: true });
+      child.postMessage({ name, entry: path.join(plugin.dir, plugin.manifest.main.entry), data }, [channel.port2]);
+      port = channel.port1;
+      holders.set(name, (holders.get(name) ?? new Set()).add(event.sender));
+    }
+    event.sender.postMessage('plugins:main-port', name, [port]);
+  });
+}

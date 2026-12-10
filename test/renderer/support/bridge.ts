@@ -15,6 +15,8 @@ import { soundDiffPicks } from '../../../src/shared/diff/picks';
 import { withKeptBase } from '../../../src/shared/diff/kept';
 import type { BaseLayers, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
 import type { ClaudeUiApi, GroupState } from '../../../src/shared/types';
+import { mainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
+import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
 import { CONFIG_ROOT, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { posix } from './posix';
 
@@ -183,6 +185,20 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onPluginLinks: on('onPluginLinks'),
     getPluginWindows: () => answer(fixture.pluginWindows),
     onPluginWindows: on('onPluginWindows'),
+    // A plugin's main-side code, run in the page over the protocol main's worker runs it by, since the checks have no main process; its port reaches the window as main's does.
+    onPluginMainStopped: on('onPluginMainStopped'),
+    openPluginMain: (name) => {
+      if (!Object.hasOwn(fixture.pluginMains, name)) return;
+      const url = fixture.pluginMains[name];
+      const channel = new MessageChannel();
+      let activated: () => void = () => undefined;
+      const end = mainEnd({ send: (message) => channel.port2.postMessage(message), listen: (heard) => (channel.port2.onmessage = (event: MessageEvent<MainMessage>) => heard(event.data)) }, new Promise<void>((resolve) => (activated = resolve)));
+      void import(/* @vite-ignore */ url).then(async (module: { activate(host: unknown): unknown }) => {
+        await module.activate({ plugin: { name, data: '' }, window: end });
+        activated();
+      });
+      window.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', [channel.port1]);
+    },
     settleNeedsYouTypes: (types) => {
       Object.assign(fixture, settledTypes(fixture, types, Date.now()));
     },

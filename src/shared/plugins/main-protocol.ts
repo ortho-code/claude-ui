@@ -1,0 +1,98 @@
+/**
+ * HOW A PLUGIN'S WINDOW CODE TALKS TO ITS MAIN-SIDE CODE: calls answered by name, and events sent the other way, over one port each end holds.
+ * The same on every carrier, an Electron port, a worker's port, or a channel in the page, since each end is handed a `Line` over its own.
+ */
+
+/** What goes over the port, either way. */
+export type MainMessage =
+  | { type: 'call'; id: number; method: string; args: unknown[] }
+  | { type: 'answer'; id: number; value?: unknown; error?: string }
+  | { type: 'event'; name: string; args: unknown[] }
+  /** From the host: the plugin's main code ended, crashed or stopped for a call left unanswered, and every call waiting is lost. */
+  | { type: 'ended'; reason: string };
+
+/** One end of the port as the protocol uses it. */
+export interface Line {
+  send(message: MainMessage): void;
+  listen(heard: (message: MainMessage) => void): void;
+}
+
+/** The main-side end: answer the window's calls by the handlers registered by name, and send it events. */
+export interface MainEnd {
+  handle(method: string, fn: (...args: unknown[]) => unknown): void;
+  send(event: string, ...args: unknown[]): void;
+}
+
+/** The main-side end over `line`, listening once `ready` settles, so calls wait until what answers them is registered: a call with no handler, and one whose handler throws or rejects, is answered with the error. */
+export function mainEnd(line: Line, ready: Promise<unknown> = Promise.resolve()): MainEnd {
+  const handlers = new Map<string, (...args: unknown[]) => unknown>();
+  void ready.then(() => line.listen((message) => {
+    if (message.type !== 'call') return;
+    const handler = handlers.get(message.method);
+    const answer = (value: unknown): void => line.send({ type: 'answer', id: message.id, value });
+    const fail = (error: unknown): void => line.send({ type: 'answer', id: message.id, error: error instanceof Error ? error.message : String(error) });
+    if (!handler) {
+      fail(`nothing handles ${message.method}`);
+      return;
+    }
+    try {
+      Promise.resolve(handler(...message.args)).then(answer, fail);
+    } catch (error) {
+      fail(error);
+    }
+  }));
+  return {
+    handle: (method, fn) => void handlers.set(method, fn),
+    send: (event, ...args) => line.send({ type: 'event', name: event, args }),
+  };
+}
+
+/** The window's end: calls answered by the main side, events heard from it, and `ended` when the main side is gone, which fails every call waiting. */
+export interface WindowEnd {
+  call(method: string, ...args: unknown[]): Promise<unknown>;
+  on(event: string, fn: (...args: unknown[]) => void): () => void;
+  onEnded(fn: (reason: string) => void): void;
+}
+
+/** The window's end over `line`. */
+export function windowEnd(line: Line): WindowEnd {
+  let next = 1;
+  const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+  const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
+  const ended = new Set<(reason: string) => void>();
+  let over: string | null = null;
+  line.listen((message) => {
+    if (message.type === 'answer') {
+      const call = waiting.get(message.id);
+      waiting.delete(message.id);
+      if (message.error !== undefined) call?.reject(new Error(message.error));
+      else call?.resolve(message.value);
+    } else if (message.type === 'event') {
+      for (const fn of listeners.get(message.name) ?? []) fn(...message.args);
+    } else if (message.type === 'ended') {
+      over = message.reason;
+      for (const call of waiting.values()) call.reject(new Error(message.reason));
+      waiting.clear();
+      for (const fn of ended) fn(message.reason);
+    }
+  });
+  return {
+    call: (method, ...args) =>
+      new Promise((resolve, reject) => {
+        if (over !== null) {
+          reject(new Error(over));
+          return;
+        }
+        const id = next++;
+        waiting.set(id, { resolve, reject });
+        line.send({ type: 'call', id, method, args });
+      }),
+    on: (event, fn) => {
+      const set = listeners.get(event) ?? new Set();
+      set.add(fn);
+      listeners.set(event, set);
+      return () => set.delete(fn);
+    },
+    onEnded: (fn) => void ended.add(fn),
+  };
+}

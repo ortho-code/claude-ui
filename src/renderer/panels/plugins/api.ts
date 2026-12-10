@@ -7,6 +7,7 @@ import { guarded } from './guard';
 import { open, registerPluginOpener, type PluginOpenable } from './openers';
 import { hold } from './registry';
 import { registerWindowPanel } from './window-panels';
+import { mainOf } from './main-port';
 
 /** The drawer over the terminal area as a plugin or the Editor uses it: its asks, and bringing the terminal area it stands in into view. */
 export type Drawer = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> & { bringIntoView(): void };
@@ -73,6 +74,7 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
       fullScreenButton: () => drawer.drawerFullScreenButton(),
       bringIntoView: () => drawer.bringIntoView(),
     },
+    main: mainOf(plugin, call),
     panels: {
       register: (type, panel) => {
         const full = `${name}/${type}`;

@@ -3,5 +3,6 @@
   "title": "Notepad",
   "window": { "entry": "window.js", "styles": ["window.css"], "api": 0 },
   "opens": { "file": ["*.txt"] },
-  "panels": ["panels/notes"]
+  "panels": ["panels/notes"],
+  "main": { "entry": "main.js" }
 }

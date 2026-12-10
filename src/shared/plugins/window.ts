@@ -6,6 +6,9 @@ export const PLUGIN_SCHEME = 'claude-ui-plugin';
 /** Where the files of plugin `name` are served under the scheme, its folder's root. */
 export const pluginBase = (name: string): string => `${PLUGIN_SCHEME}://${name}/`;
 
+/** The field of the window message a plugin's main-side port arrives in, holding the plugin's name. */
+export const PLUGIN_MAIN_MESSAGE = 'claudeUiPluginMain';
+
 /** A plugin in force with window code, as main tells the window of it. */
 export interface PluginWindow {
   name: string;
@@ -20,4 +23,6 @@ export interface PluginWindow {
   opens: OpensPart | null;
   /** The names of its panel types, `<vendor>/<plugin>/<type>`, which its window code may draw those of kind `window` of. */
   panelTypes: string[];
+  /** Whether it has main-side code, which its window code calls. */
+  main: boolean;
 }

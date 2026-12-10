@@ -71,6 +71,11 @@ export interface AppApi {
   sessions: SessionsApi;
   open: OpenApi;
   drawer: DrawerApi;
+  /**
+   * Call the plugin's own main-side code, and hear what it sends; its manifest names it in `main`.
+   * A call rejects when that code stops.
+   */
+  main: { call(method: string, ...args: unknown[]): Promise<unknown>; on(event: string, fn: (...args: unknown[]) => void): () => void };
   /** Draw the panels of type `name`, the last folder of one of its manifest's `panels`, such as `notes` for `acme/notepad/notes`; only a type whose `panel.json` is of kind `window` has its panels drawn so. */
   panels: { register(name: string, type: WindowPanelType): () => void };
   /** Say a problem of the plugin's own on the line under the window, named with the plugin. */

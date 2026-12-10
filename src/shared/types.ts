@@ -533,6 +533,10 @@ export interface ClaudeUiApi {
   getPluginWindows(): Promise<PluginWindow[]>;
   /** Hear of them whole again whenever which plugins are in force, or one of their window code, changes. */
   onPluginWindows(callback: (windows: PluginWindow[]) => void): void;
+  /** Ask main for a channel to plugin `name`'s main-side code: its port reaches the window as a message, `{ claudeUiPluginMain: name }` with the port among its ports (`PLUGIN_MAIN_MESSAGE`). */
+  openPluginMain(name: string): void;
+  /** Hear that plugin `name`'s main code stopped with the host that ran it, and why. */
+  onPluginMainStopped(callback: (name: string, reason: string) => void): void;
   /** Take every session's reasons of `types` off, each into its history as settled `off`: the types were switched off. */
   settleNeedsYouTypes(types: string[]): void;
   /** Take each session's `resolved` reasons off, each into its history as settled `resolved`: GitHub took back what they were marked for. */

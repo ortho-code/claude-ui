@@ -24,7 +24,7 @@ export function registerPluginScheme(): void {
 /** The plugins of `plugins` that have window code, as the window is told of them. */
 export function pluginWindows(plugins: readonly LoadedPlugin[]): PluginWindow[] {
   return plugins.flatMap(({ name, manifest, windowRevision }) =>
-    manifest.window && windowRevision !== null ? [{ name, title: manifest.title, requires: manifest.requires, revision: windowRevision, base: pluginBase(name), window: manifest.window, opens: manifest.opens, panelTypes: manifest.panels.map((entry) => `${name}/${panelTypeName(entry, name)}`) }] : [],
+    manifest.window && windowRevision !== null ? [{ name, title: manifest.title, requires: manifest.requires, revision: windowRevision, base: pluginBase(name), window: manifest.window, opens: manifest.opens, panelTypes: manifest.panels.map((entry) => `${name}/${panelTypeName(entry, name)}`), main: manifest.main !== null }] : [],
   );
 }
 

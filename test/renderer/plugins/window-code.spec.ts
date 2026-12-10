@@ -21,6 +21,7 @@ const NOTEPAD: PluginWindow = {
   window: { entry: 'window.js', styles: ['window.css'], api: 0 },
   opens: { file: ['*.txt'], page: false },
   panelTypes: ['acme/notepad/notes'],
+  main: true,
 };
 
 const notes = `${PROJECT}/notes.txt`;
@@ -103,8 +104,11 @@ test('a panel of a plugin’s window type loads its plugin’s code as it mounts
       ],
     },
   });
-  await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD] });
+  await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` } });
   await expect(page.locator('.plugin-panel')).toHaveText('Hi from the notes panel');
+  // Its window code called its main code, which answered and sent an event back.
+  await expect(page.locator('.plugin-panel')).toHaveAttribute('data-words', '3');
+  await expect(page.locator('.plugin-panel')).toHaveAttribute('data-counted', 'one two three');
   await expect(page.locator('.plugin-panel')).toHaveClass(/\bnotes-on-show\b/);
   await expect(page.locator('.panel-header .panel-title', { hasText: /^Notes$/ })).toHaveCount(1);
   expect(await imports(page)).toBe(1);
