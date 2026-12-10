@@ -85,7 +85,7 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
         return hold(name, registerWindowPanel(full, panel));
       },
     },
-    notes: { problem: (text) => loader.problem(name, text) },
+    notes: { problem: (text) => loader.problem(name, `${name}: ${text}`) },
     required: (other) => {
       if (!plugin.requires.includes(other)) throw new Error(`${name} asks for ${other}, which its manifest does not require.`);
       return loader.required(other);

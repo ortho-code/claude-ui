@@ -27,10 +27,11 @@ const NOTEPAD: PluginWindow = {
 
 const notes = `${PROJECT}/notes.txt`;
 const broken = `${PROJECT}/throw.txt`;
+const empty = `${PROJECT}/empty.txt`;
 
 /** Boot with the notepad in force, `openers` naming it for files, and claude live in the session's tab. */
 async function bootNotepad(app: App, page: Page, openers: Record<string, string> = { file: 'acme/notepad' }): Promise<void> {
-  await bootDiff(app, { since: summary({ files: [] }) }, { diskFiles: [notes, broken, `${PROJECT}/src/a.ts`] });
+  await bootDiff(app, { since: summary({ files: [] }) }, { diskFiles: [notes, broken, empty, `${PROJECT}/src/a.ts`] });
   await app.settingsOnDisk(settingsFileWith('settings.json', { openers }));
   await app.emit('onPluginWindows', [NOTEPAD]);
   await goLive(page, app, tab(page, here.title));
@@ -50,6 +51,12 @@ async function pressPath(app: App, page: Page, path: string): Promise<void> {
 
 const imports = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { notepadImports?: number }).notepadImports ?? 0);
 const notepad = (page: Page): Locator => page.locator('.drawer .notepad');
+
+test('a problem a plugin says of its own is named with it under the window', async ({ app, page }) => {
+  await bootNotepad(app, page);
+  await pressPath(app, page, empty);
+  await expect(page.locator('.panel-note').getByText(`acme/notepad: ${empty} is empty`)).toBeVisible();
+});
 
 test('a plugin’s window code loads only when first needed, and opens the file it was chosen for, its stylesheet with it', async ({ app, page }) => {
   await bootNotepad(app, page);
