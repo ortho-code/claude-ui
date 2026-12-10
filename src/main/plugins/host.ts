@@ -4,6 +4,8 @@ import { ipcMain, MessageChannelMain, utilityProcess, type MessagePortMain, type
 import { log } from '../logs/log';
 import { pluginDataDir } from '../paths';
 import { pluginsInForceNow } from './in-force';
+import { answerAsk } from './app-asks';
+import type { AppAsk, AppReply } from '../../shared/plugins/main-protocol';
 
 /**
  * THE PLUGINS' MAIN-SIDE CODE, run in one host process, started when a plugin's window code first uses `app.main` (host-entry.ts).
@@ -29,9 +31,20 @@ function running(): UtilityProcess | null {
     holders.clear();
     log('warn', 'plugin', `the plugins' host stopped (exit code ${code})${stops >= STOPS_ALLOWED ? ', a second time, so no plugin\'s main code runs until the app starts again' : ''}`);
   });
-  // A line a plugin's main code logs, said with the plugin.
-  child.on('message', (message: { log?: { level: 'info' | 'warn' | 'error'; message: string; plugin: string } }) => {
+  // A line a plugin's main code logs, said with the plugin, and what it asks the app, answered.
+  child.on('message', (message: { log?: { level: 'info' | 'warn' | 'error'; message: string; plugin: string }; ask?: AppAsk & { plugin: string } }) => {
     if (message.log) log(message.log.level, 'plugin', `${message.log.plugin}: ${message.log.message}`);
+    const { ask } = message;
+    if (ask) {
+      // A host that stopped while main was answering has no worker left waiting, so the answer goes nowhere rather than to a process that is gone.
+      const reply = (answer: Omit<AppReply, 'type' | 'id'>): void => {
+        if (host === child) child.postMessage({ answer: { type: 'app-answer', id: ask.id, ...answer } });
+      };
+      answerAsk(ask.plugin, ask).then(
+        (value) => reply({ value }),
+        (error: unknown) => reply({ error: error instanceof Error ? error.message : String(error) }),
+      );
+    }
   });
   host = child;
   return child;

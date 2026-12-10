@@ -1,4 +1,4 @@
-import type { Line, MainMessage, WorkerLog } from '../../shared/plugins/main-protocol';
+import type { AppAsk, AppReply, Line, MainMessage, WorkerLog } from '../../shared/plugins/main-protocol';
 
 /**
  * ONE PLUGIN'S MAIN-SIDE CODE IN THE HOST: the window's port relayed to the plugin's worker and back, since an Electron port cannot be handed to a worker thread.
@@ -10,14 +10,22 @@ export const CALL_LIMIT_MS = 10_000;
 
 /** A worker as the relay uses it: messages either way, ending it, and hearing it end on its own, with why. */
 export interface RelayWorker {
-  send(message: MainMessage): void;
-  listen(heard: (message: MainMessage | WorkerLog) => void): void;
+  send(message: MainMessage | AppReply): void;
+  listen(heard: (message: MainMessage | WorkerLog | AppAsk) => void): void;
   onExit(heard: (reason: string) => void): void;
   terminate(): void;
 }
 
-/** Relay `window`, the window's end of the plugin's port, to a worker `start` makes, started at once and again on the next call after one ended, a line it logs handed to `onLog`; `stop` ends the worker, as the window lets go of the port. */
-export function relay(window: Line, start: () => RelayWorker, onLog: (line: WorkerLog) => void = () => undefined, limitMs = CALL_LIMIT_MS): { stop(): void } {
+/** What the relay hands on that is not the window's: a line the worker logs, and what it asks the app, answered with the value or the message of what was thrown. */
+export interface RelayAround {
+  onLog?: (line: WorkerLog) => void;
+  ask?: (ask: AppAsk) => Promise<unknown>;
+  limitMs?: number;
+}
+
+/** Relay `window`, the window's end of the plugin's port, to a worker `start` makes, started at once and again on the next call after one ended, a line it logs and what it asks the app handed on as `around` says; `stop` ends the worker, as the window lets go of the port. */
+export function relay(window: Line, start: () => RelayWorker, around: RelayAround = {}): { stop(): void } {
+  const { onLog = () => undefined, ask = () => Promise.reject(new Error('nothing answers what a plugin asks the app')), limitMs = CALL_LIMIT_MS } = around;
   let worker: RelayWorker | null = null;
   const waiting = new Map<number, ReturnType<typeof setTimeout>>();
   const end = (reason: string): void => {
@@ -32,6 +40,13 @@ export function relay(window: Line, start: () => RelayWorker, onLog: (line: Work
     made.listen((message) => {
       if (message.type === 'log') {
         onLog(message);
+        return;
+      }
+      if (message.type === 'app') {
+        ask(message).then(
+          (value) => made.send({ type: 'app-answer', id: message.id, value }),
+          (error: unknown) => made.send({ type: 'app-answer', id: message.id, error: error instanceof Error ? error.message : String(error) }),
+        );
         return;
       }
       if (message.type === 'answer') {

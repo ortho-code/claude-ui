@@ -501,6 +501,7 @@ The app starts it when the plugin's window code first uses `app.main`, and start
 | `plugin` | Its `name`, and `data`, the path of a folder of its own to keep files in, which is there when it starts. |
 | `window` | Its window code's end: `handle(method, fn)` answers `app.main.call(method, ...args)` with what `fn` returns, and `send(event, ...args)` reaches `app.main.on(event)`. |
 | `log` | `log(level, message)` writes a line to the app's log, `info`, `warn` or `error`, said with the plugin. |
+| `bases` | The bases kept for each project, which the app keeps for every plugin, the base picker's among them: `kept(repoRoot)` reads them for a repository's root, the project's and each branch's, and `keep(repoRoot, branch, ref)` keeps `ref` for the project, or for its branch `branch` where that is not null, `ref` null clearing it. |
 
 A call it leaves unanswered for ten seconds ends its worker, as does a throw it does not catch outside a `handle`, which fails every call waiting, and the next use starts it afresh; a throw inside a `handle` answers the call with it.
 Every plugin's worker runs in one host process, so a crash of that process, such as in a native module, stops every plugin's main code: the host is started again on the next use, and a second crash leaves it stopped until the app starts again.

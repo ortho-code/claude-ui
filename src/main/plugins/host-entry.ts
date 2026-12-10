@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { Worker } from 'node:worker_threads';
-import type { MainMessage } from '../../shared/plugins/main-protocol';
+import type { AppAsk, AppReply, MainMessage } from '../../shared/plugins/main-protocol';
 import { relay } from './host-relay';
 
 /**
@@ -15,7 +15,26 @@ interface Start {
   data: string;
 }
 
+/** What the plugins' workers asked main and wait on, by the id the host gave each ask, since two workers' own ids can meet. */
+const asked = new Map<number, (reply: AppReply) => void>();
+let nextAsk = 1;
+
+/** Hand main what a plugin's worker asks the app, said with the plugin, and answer it with main's reply. */
+function askMain(plugin: string, ask: AppAsk): Promise<unknown> {
+  const id = nextAsk++;
+  return new Promise((resolve, reject) => {
+    asked.set(id, (reply) => (reply.error === undefined ? resolve(reply.value) : reject(new Error(reply.error))));
+    process.parentPort.postMessage({ ask: { ...ask, id, plugin } });
+  });
+}
+
 process.parentPort.on('message', (event) => {
+  const reply = (event.data as { answer?: AppReply }).answer;
+  if (reply) {
+    asked.get(reply.id)?.(reply);
+    asked.delete(reply.id);
+    return;
+  }
   const start = event.data as Start;
   const [port] = event.ports;
   if (!port) return;
@@ -33,8 +52,11 @@ process.parentPort.on('message', (event) => {
         terminate: () => void worker.terminate(),
       };
     },
-    // Main writes the app's log; the host hands it what the plugin's code logs, said with the plugin.
-    (line) => process.parentPort.postMessage({ log: { ...line, plugin: start.name } }),
+    {
+      // Main writes the app's log; the host hands it what the plugin's code logs, said with the plugin.
+      onLog: (line) => process.parentPort.postMessage({ log: { ...line, plugin: start.name } }),
+      ask: (ask) => askMain(start.name, ask),
+    },
   );
   // The window lets go of the port as the plugin goes, switched off or its code changed.
   port.on('close', () => relayed.stop());

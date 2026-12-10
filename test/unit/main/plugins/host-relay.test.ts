@@ -1,18 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MainMessage, WorkerLog } from '../../../../src/shared/plugins/main-protocol';
+import { appAsker, type AppAsk, type AppReply, type MainMessage, type WorkerLog } from '../../../../src/shared/plugins/main-protocol';
 import { relay, type RelayWorker } from '../../../../src/main/plugins/host-relay';
 
 /** A worker that answers `echo` at once and never answers `hang`, and records whether it was ended. */
-function fakeWorker(): RelayWorker & { ended: boolean; exit(reason: string): void; logs(line: WorkerLog): void } {
-  let heard: (message: MainMessage | WorkerLog) => void = () => undefined;
+function fakeWorker(): RelayWorker & { ended: boolean; replies: AppReply[]; exit(reason: string): void; logs(line: WorkerLog): void; asks(ask: AppAsk): void } {
+  let heard: (message: MainMessage | WorkerLog | AppAsk) => void = () => undefined;
   let exited: (reason: string) => void = () => undefined;
   const worker = {
     ended: false,
-    send: (message: MainMessage) => {
+    replies: [] as AppReply[],
+    send: (message: MainMessage | AppReply) => {
+      if (message.type === 'app-answer') worker.replies.push(message);
       if (message.type === 'call' && message.method === 'echo') heard({ type: 'answer', id: message.id, value: message.args[0] });
     },
-    listen: (fn: (message: MainMessage | WorkerLog) => void) => void (heard = fn),
+    listen: (fn: (message: MainMessage | WorkerLog | AppAsk) => void) => void (heard = fn),
     logs: (line: WorkerLog) => heard(line),
+    asks: (ask: AppAsk) => heard(ask),
     onExit: (fn: (reason: string) => void) => void (exited = fn),
     terminate: () => void (worker.ended = true),
     exit: (reason: string) => exited(reason),
@@ -45,16 +48,32 @@ describe('relay', () => {
     const window = windowSide();
     const worker = fakeWorker();
     const logged: WorkerLog[] = [];
-    relay(window, () => worker, (line) => logged.push(line));
+    relay(window, () => worker, { onLog: (line) => logged.push(line) });
     worker.logs({ type: 'log', level: 'warn', message: 'git said no' });
     expect(logged).toEqual([{ type: 'log', level: 'warn', message: 'git said no' }]);
+    expect(window.sent).toEqual([]);
+  });
+
+  it('hands what the worker asks the app to the host and its answer, or what was thrown, back to the worker, never to the window', async () => {
+    const window = windowSide();
+    const worker = fakeWorker();
+    const asked: AppAsk[] = [];
+    relay(window, () => worker, { ask: (ask) => (asked.push(ask), ask.id === 1 ? Promise.resolve({ project: 'main' }) : Promise.reject(new Error('no such repository'))) });
+    worker.asks({ type: 'app', id: 1, method: 'bases.kept', args: ['/repo'] });
+    worker.asks({ type: 'app', id: 2, method: 'bases.kept', args: ['/gone'] });
+    await vi.runAllTimersAsync();
+    expect(asked.map((ask) => ask.args)).toEqual([['/repo'], ['/gone']]);
+    expect(worker.replies).toEqual([
+      { type: 'app-answer', id: 1, value: { project: 'main' } },
+      { type: 'app-answer', id: 2, error: 'no such repository' },
+    ]);
     expect(window.sent).toEqual([]);
   });
 
   it('ends a worker that leaves a call unanswered past the limit, says so, and starts a new one for the next call', () => {
     const window = windowSide();
     const workers: ReturnType<typeof fakeWorker>[] = [];
-    relay(window, () => (workers.push(fakeWorker()), workers.at(-1)!), undefined, 1_000);
+    relay(window, () => (workers.push(fakeWorker()), workers.at(-1)!), { limitMs: 1_000 });
     window.call(1, 'hang');
     vi.advanceTimersByTime(999);
     expect(workers[0].ended).toBe(false);
@@ -76,5 +95,23 @@ describe('relay', () => {
     window.call(2, 'echo');
     relayed.stop();
     expect(workers[1].ended).toBe(true);
+  });
+});
+
+describe('appAsker', () => {
+  it('answers each ask with the reply of its own id, whatever order the replies come in', async () => {
+    const sent: AppAsk[] = [];
+    let deliver: (message: unknown) => void = () => undefined;
+    const ask = appAsker({ send: (message) => void sent.push(message), listen: (fn) => void (deliver = fn) });
+    const first = ask('bases.kept', '/one');
+    const second = ask('bases.keep', '/two', null, 'v1');
+    deliver({ type: 'app-answer', id: sent[1].id, error: 'refused' });
+    deliver({ type: 'app-answer', id: sent[0].id, value: { project: 'main' } });
+    await expect(first).resolves.toEqual({ project: 'main' });
+    await expect(second).rejects.toThrow('refused');
+    expect(sent.map((each) => [each.method, each.args])).toEqual([
+      ['bases.kept', ['/one']],
+      ['bases.keep', ['/two', null, 'v1']],
+    ]);
   });
 });

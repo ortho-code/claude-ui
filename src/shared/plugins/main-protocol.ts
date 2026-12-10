@@ -1,3 +1,4 @@
+import type { DiffBases } from '../diff/types';
 /**
  * HOW A PLUGIN'S WINDOW CODE TALKS TO ITS MAIN-SIDE CODE: calls answered by name, and events sent the other way, over one port each end holds.
  * The same on every carrier, an Electron port, a worker's port, or a channel in the page, since each end is handed a `Line` over its own.
@@ -30,11 +31,59 @@ export interface MainEnd {
   send(event: string, ...args: unknown[]): void;
 }
 
+/** What a plugin's main code may ask of the app, which keeps it for every plugin, by method: what each is handed and answers. */
+export interface AppAsks {
+  /** The bases kept for the project whose repository's root is `repoRoot`. */
+  'bases.kept': (repoRoot: string) => DiffBases;
+  /** Keep `ref` as the base of the project at `repoRoot`, or of its branch `branch` where that is not null; `ref` null clears it. */
+  'bases.keep': (repoRoot: string, branch: string | null, ref: string | null) => void;
+}
+
+/** A plugin's main code asking the app, sent from its worker through the host to main, and its answer back, `error` the message of what main threw. */
+export interface AppAsk {
+  type: 'app';
+  id: number;
+  method: keyof AppAsks;
+  args: unknown[];
+}
+export interface AppReply {
+  type: 'app-answer';
+  id: number;
+  value?: unknown;
+  error?: string;
+}
+
+/** Ask the app over `line`, each ask answered by the reply with its id. */
+export function appAsker(line: { send(ask: AppAsk): void; listen(heard: (message: unknown) => void): void }): <M extends keyof AppAsks>(method: M, ...args: Parameters<AppAsks[M]>) => Promise<ReturnType<AppAsks[M]>> {
+  let next = 1;
+  const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+  line.listen((message) => {
+    const reply = message as Partial<AppReply>;
+    if (reply.type !== 'app-answer' || reply.id === undefined) return;
+    const asked = waiting.get(reply.id);
+    waiting.delete(reply.id);
+    if (reply.error === undefined) asked?.resolve(reply.value);
+    else asked?.reject(new Error(reply.error));
+  });
+  return (method, ...args) => {
+    const id = next++;
+    return new Promise((resolve, reject) => {
+      waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
+      line.send({ type: 'app', id, method, args });
+    });
+  };
+}
+
 /** What a plugin's main code is handed as `activate(host)`: its name and its data folder, its end of the window's port, and the app's log, where a line is said with the plugin. */
 export interface HostApi {
   readonly plugin: { name: string; data: string };
   window: MainEnd;
   log(level: WorkerLog['level'], message: string): void;
+  /** The bases kept for each project, which the app keeps for every plugin: read for a repository's root, and kept or cleared for it or one of its branches. */
+  bases: {
+    kept(repoRoot: string): Promise<DiffBases>;
+    keep(repoRoot: string, branch: string | null, ref: string | null): Promise<void>;
+  };
 }
 
 /** The main-side end over `line`, listening once `ready` settles, so calls wait until what answers them is registered: a call with no handler, and one whose handler throws or rejects, is answered with the error. */
