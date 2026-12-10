@@ -4,6 +4,7 @@ import type { CheckoutFileRef, FileRef, StepFile } from '../../../../../shared/e
 import { isShown } from '../editor-tabs';
 import { checkoutReads, type ChangesRead } from '../checkout-reads';
 import { FileView, WHITESPACE_HIDDEN, type FileViewHost } from './file-view';
+import { reads } from '../reads';
 
 /** What a file's tab asks of the Editor it is in: the picks every tab draws by, and how wide the Editor is. */
 export interface DocHost {
@@ -71,7 +72,7 @@ export class FileDoc implements Doc {
     private readonly host: DocHost,
   ) {
     this.view = new FileView({
-      read: (file, context, ignoreWs) => window.claudeUi.diffFile(this.ref.root, this.ref.diff.against, file.path, file.status === 'R' ? file.from : null, context, ignoreWs),
+      read: (file, context, ignoreWs) => reads.diffFile(this.ref.root, this.ref.diff.against, file.path, file.status === 'R' ? file.from : null, context, ignoreWs),
       // A file the list counts lines for changed, so with no hunks left only whitespace did; one it counts none for changed nothing at all.
       unchanged: () => {
         const whitespace = host.picks().ignoreWs && this.ref.file.added + this.ref.file.deleted > 0;

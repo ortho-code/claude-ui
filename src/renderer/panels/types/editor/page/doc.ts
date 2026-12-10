@@ -9,6 +9,7 @@ import { viewButton } from '../../../view-switch';
 import type { Doc, DocHost, DocView } from '../file/doc';
 import { SessionDoc } from '../file/session-doc';
 import './doc.css';
+import { reads } from '../reads';
 
 /** What the tab shows: the page, or the file it is shown from. */
 type Shown = 'page' | 'source';
@@ -106,7 +107,7 @@ export class PageDoc implements Doc {
     if (this.shown !== 'page' || this.released) return;
     const ask = ++this.asks;
     if (!this.page.querySelector('iframe')) this.say(ASKING);
-    void window.claudeUi.pageFrame(this.ref.session, this.ref.url).then((frame) => {
+    void reads.pageFrame(this.ref.session, this.ref.url).then((frame) => {
       if (ask === this.asks && this.shown === 'page' && !this.released) this.draw(frame, again);
     });
   }

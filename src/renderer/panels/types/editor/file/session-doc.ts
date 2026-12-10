@@ -3,6 +3,7 @@ import type { FileRef, SessionFileRef } from '../../../../../shared/editor/refs'
 import { unlistedFile } from '../editor-tabs';
 import { drawnAsPicked, type Doc, type DocHost } from './doc';
 import { FileView, WHITESPACE_HIDDEN } from './file-view';
+import { reads } from '../reads';
 
 /** What the header says the file is compared with, for each start that has a comparison. */
 const MARKS: Partial<Record<SessionStart, string>> = { created: "Since this session's first edit", recorded: "Since this session's first edit" };
@@ -41,7 +42,7 @@ export class SessionDoc implements Doc {
     host: DocHost,
   ) {
     this.view = new FileView({
-      read: (_file, context, ignoreWs) => window.claudeUi.sessionFileDiff(this.ref.session, this.ref.path, context, ignoreWs).then((diff) => this.heard(diff)),
+      read: (_file, context, ignoreWs) => reads.sessionFileDiff(this.ref.session, this.ref.path, context, ignoreWs).then((diff) => this.heard(diff)),
       unchanged: () => this.unchanged(host.picks().ignoreWs),
       ...drawnAsPicked(host),
       // One file, so a step past its last change goes round within it.

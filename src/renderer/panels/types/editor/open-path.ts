@@ -3,6 +3,7 @@ import type { Spot } from '../../../../shared/opening';
 import { unlistedFile } from './editor-tabs';
 import { editorSetKey, openInEditor } from './state';
 import { checkoutReads } from './checkout-reads';
+import { reads } from './reads';
 
 /**
  * OPEN A FILE BY ITS PATH in the Editor, for the session on show.
@@ -11,7 +12,7 @@ import { checkoutReads } from './checkout-reads';
  * A preview unless `keep`, as a press on a row is; with `spot`, its line in sight.
  */
 export async function openPath(path: string, keep: boolean, spot: Spot | null = null, session = editorSetKey()): Promise<void> {
-  const checkout = await window.claudeUi.pathCheckout(path);
+  const checkout = await reads.pathCheckout(path);
   const question = checkout ? (checkoutReads.followedQuestion(checkout.root) ?? 'since') : null;
   const read = checkout && question ? await checkoutReads.read(checkout.root, question) : null;
   if (!checkout || !question || read?.kind !== 'summary' || !read.summary.against) {
