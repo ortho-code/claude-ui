@@ -6,7 +6,7 @@ import type { Asks, DrawerEntry } from '../contract';
 import type { AppApi, SessionInfo, SessionOnShow } from './app-api';
 import type { LookKit } from './look';
 import { guarded } from './guard';
-import { open, registerPluginOpener, type PluginOpenable } from './openers';
+import { open, registerPluginOpener, showing, shownNow, unsay, watchShown, type PluginOpenable } from './openers';
 import { hold } from './registry';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
@@ -40,6 +40,8 @@ const declares = (plugin: PluginWindow, kind: PluginOpenable): boolean => (kind 
  */
 export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): AppApi {
   const { name } = plugin;
+  /** Whether the plugin has said a file on show, so taking it back is registered once. */
+  let saidShown = false;
   const call =
     <A extends unknown[]>(where: string, fn: (...args: A) => void) =>
     (...args: A): void =>
@@ -62,6 +64,14 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
         if (!declares(plugin, kind)) throw new Error(`${name} registers an opener of a ${kind}, which its manifest's opens does not name.`);
         return hold(name, registerPluginOpener(name, kind, opener));
       },
+      showing: (file) => {
+        showing(file, name);
+        // Unsaid as the plugin goes, where it said the file on show last, so a file it no longer shows is not marked as on show.
+        if (!saidShown) hold(name, () => unsay(name));
+        saidShown = true;
+      },
+      shown: shownNow,
+      watchShown: (fn) => hold(name, watchShown(call('a shown watch', fn))),
     },
     drawer: {
       hold: (el, entry) => {

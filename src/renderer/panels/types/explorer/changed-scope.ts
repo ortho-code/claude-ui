@@ -1,6 +1,5 @@
 import type { DiffPicks, DiffQuestion, DiffSummary } from '../../../../shared/diff/types';
 import { questionOf, setOnTheirOwn } from '../../../../shared/diff/picks';
-import type { FileRef } from '../../../../shared/editor/refs';
 import type { ChangesRead } from '../editor/checkout-reads';
 import type { MenuItem } from '../../../ui/menu';
 import { ChangedRows, type RootQuestions } from './changed-rows';
@@ -9,6 +8,7 @@ import type { ListedScope } from './listed-scope';
 import { changedNote } from './notes';
 import { filesOf } from './reading';
 import type { ExplorerRoot } from './roots';
+import type { ShownFile } from '../../../../shared/opening';
 
 /** What Changed draws from: the panel's latest read of its roots, and the picks in force. */
 export interface ChangedRead {
@@ -69,8 +69,8 @@ export class ChangedScope implements ListedScope {
   }
 
   /** A checkout's file, by its root and path. */
-  placed(shown: FileRef | undefined): Placed | null {
-    return shown?.kind === 'checkout' ? { root: shown.root, path: shown.file.path } : null;
+  placed(shown: ShownFile | null): Placed | null {
+    return shown?.root ? { root: shown.root, path: shown.path.slice(shown.root.length + 1) } : null;
   }
 
   /** How many files the roots list, those of a root that starts folded left out. */

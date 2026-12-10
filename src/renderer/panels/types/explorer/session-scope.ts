@@ -1,11 +1,11 @@
 import type { TouchedFile } from '../../../../shared/diff/types';
-import type { FileRef } from '../../../../shared/editor/refs';
 import type { MenuItem } from '../../../ui/menu';
 import type { Tone } from '../../../ui/tone';
 import { span, type ListedFile, type ListSection, type Placed } from './files';
 import type { ListedScope } from './listed-scope';
 import { sessionNote } from './notes';
 import { sessionGroups, type SessionGroup } from './session-groups';
+import type { ShownFile } from '../../../../shared/opening';
 
 /**
  * THIS SESSION: the files the session on show read or changed with claude's file tools, its subagents' included, as main reads them from the transcripts, grouped by the Explorer's checkouts, the session's scratchpad and every other folder (`sessionGroups`).
@@ -95,8 +95,8 @@ export class SessionScope implements ListedScope {
   }
 
   /** Any file it lists, a checkout's or one outside git. */
-  placed(shown: FileRef | undefined): Placed | null {
-    const file = filePathOf(shown);
+  placed(shown: ShownFile | null): Placed | null {
+    const file = shown?.path ?? null;
     if (file === null) return null;
     const group = this.groups.find((each) => each.files.some((listed) => joined(each.path, listed.path) === file));
     return group ? { root: group.path, path: file.slice(group.path === '/' ? 1 : group.path.length + 1) } : null;
@@ -105,11 +105,6 @@ export class SessionScope implements ListedScope {
 
 /** A file's absolute path, from the folder of its group and its path there. */
 export const joined = (folder: string, path: string): string => (folder === '/' ? `/${path}` : `${folder}/${path}`);
-
-/** The absolute path of the file an Editor tab shows, a checkout's or one outside git; null for a page or no tab. */
-export function filePathOf(shown: FileRef | undefined): string | null {
-  return shown?.kind === 'checkout' ? joined(shown.root, shown.file.path) : shown?.kind === 'session' ? shown.path : null;
-}
 
 function listed(path: string, touched: TouchedFile): ListedFile {
   // A file only read stays one, gone or not: it is left out with the others only read, and its tooltip says it is gone.

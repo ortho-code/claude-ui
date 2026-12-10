@@ -1,5 +1,5 @@
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
-import type { Openable } from '../../../shared/opening';
+import type { Openable, ShownFile } from '../../../shared/opening';
 import type { DrawerEntry } from '../contract';
 import type { LookKit } from './look';
 
@@ -38,6 +38,11 @@ export interface SessionsApi {
 export interface OpenApi {
   open(thing: Openable): void;
   register<K extends 'file' | 'page'>(kind: K, opener: (thing: Extract<Openable, { kind: K }>) => void): () => void;
+  /** Say, as the opener of files, which file it shows for the tab on show, null for none; the file is unsaid again as the plugin goes, where it said the file on show last. */
+  showing(file: ShownFile | null): void;
+  /** The file the opener of files shows for the tab on show, whoever opens files; `watchShown` is told each change. */
+  shown(): ShownFile | null;
+  watchShown(fn: () => void): () => void;
 }
 
 /** The drawer over the terminal area, which a plugin may hold an element of its own in, listed on its rail as `entry` says. */

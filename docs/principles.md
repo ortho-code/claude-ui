@@ -21,6 +21,14 @@ The app's own part is the sessions and the general means to organise, follow and
 What belongs to one tool, service or team habit, such as an issue tracker, a review queue or a team's conventions, is something a user adds, as a panel type of their own, and the app does not ship it.
 A need that most users share may ship with the app, as pull requests do, but built so that a user without it loses nothing by switching it off.
 
+## Plugins stand apart where they can
+
+A plugin is best when it needs the app alone: where two work together, they meet through what the app offers every plugin, such as its openers, so either can be switched off or replaced by one of your own and the other goes on ([decided 2026-12-10](decisions/0356-plugins-stand-apart-where-they-can.md)).
+
+- Where two plugins belong together and nothing the app offers fits, one may offer an API of its own that the other requires; that is the exception, chosen, not the way two plugins meet by default.
+- The app and the plugin kit hold what more than one plugin needs, or what any plugin could use; something only one plugin needs stays in that plugin.
+- A plugin's checks stand apart as it does, with a stand-in where another plugin would be.
+
 ## You can shape it
 
 Anything a user may want otherwise is a setting, an option or a panel type of their own, with a default, rather than an answer fixed in the app.

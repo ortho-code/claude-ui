@@ -1,6 +1,6 @@
-import type { FileRef } from '../../../../shared/editor/refs';
 import type { MenuItem } from '../../../ui/menu';
 import type { ListSection, Placed } from './files';
+import type { ShownFile } from '../../../../shared/opening';
 
 /** What one of the Explorer's scopes lists, as the panel draws it after a read, a pick or a press: its sections, its count, the note under its list, where the jump goes, and which of its rows the Editor shows. */
 export interface ListedScope {
@@ -16,5 +16,5 @@ export interface ListedScope {
   /** What the row of the root at `path` calls it; undefined for no root there. */
   nameOf(path: string): string | undefined;
   /** The row of the file `shown` opens, the Editor's tab on show; null where the scope does not list it. */
-  placed(shown: FileRef | undefined): Placed | null;
+  placed(shown: ShownFile | null): Placed | null;
 }

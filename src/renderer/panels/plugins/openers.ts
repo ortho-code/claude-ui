@@ -1,4 +1,4 @@
-import type { Openable } from '../../../shared/opening';
+import type { Openable, ShownFile } from '../../../shared/opening';
 import type { OpensPart } from '../../../shared/plugins/contract';
 
 /**
@@ -54,6 +54,33 @@ export function registerPluginOpener<K extends PluginOpenable>(plugin: string, k
   return () => {
     if (own.get(kind) === held) own.delete(kind);
   };
+}
+
+let shown: ShownFile | null = null;
+/** The plugin that said the file on show, null where none did. */
+let shownBy: string | null = null;
+const shownWatchers = new Set<() => void>();
+
+/** Say, as plugin `by`, that `file` is the file the opener of files shows now, null for none; those watching are told of a change. */
+export function showing(file: ShownFile | null, by: string | null = null): void {
+  shownBy = file ? by : null;
+  if (file?.path === shown?.path && file?.root === shown?.root) return;
+  shown = file;
+  for (const told of shownWatchers) told();
+}
+
+/** Take back the file on show where plugin `by` said it last, as it goes. */
+export function unsay(by: string): void {
+  if (shownBy === by) showing(null);
+}
+
+/** The file the opener of files shows now, as it last said; null for none. */
+export const shownNow = (): ShownFile | null => shown;
+
+/** Call `fn` whenever the file on show changes, until the function it answers is called. */
+export function watchShown(fn: () => void): () => void {
+  shownWatchers.add(fn);
+  return () => shownWatchers.delete(fn);
 }
 
 /** Open `thing` with the plugin chosen for it, its code loaded first where it is not yet, else with the app's own opener of its kind; a plugin of `passing`, which failed to, is not chosen again. */

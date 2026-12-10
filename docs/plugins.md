@@ -467,7 +467,7 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `version` | The window API it is handed, `0`, which makes no promise of stability yet. |
 | `plugin` | Its `name`. |
 | `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, and `watch(slices, listener)`, which calls `listener` whenever the session on show or the sessions may have changed. |
-| `open` | `open(thing)` opens a file, a page or a web address by whoever opens it; `register(kind, opener)` opens the `file`s or `page`s its `opens` declares. |
+| `open` | `open(thing)` opens a file, a page or a web address by whoever opens it, a file with how a list of a checkout's changed files compares it where it came from one (`diff`: the checkout's `root`, the `question` and the commit it was read `against`, and the `files` a step goes through); `register(kind, opener)` opens the `file`s or `page`s its `opens` declares; `showing(file)` says, as the opener of files, which file it shows for the tab on show, by its `path` and the `root` of the checkout it compares it within, null for none, and `shown()` and `watchShown(fn)` tell any plugin of it. |
 | `drawer` | The drawer over the terminal area: `hold(el, entry)` keeps an element there, listed on the drawer's rail, and `show`, `hide`, `fullScreenButton()` and `bringIntoView()`. |
 | `main` | `call(method, ...args)` calls its main code and answers what it answers, rejecting when that code stops; `on(event, fn)` hears what it sends. |
 | `panels` | `register(name, type)` draws the panels of its panel type `name`, of kind `window`: `type.mount({ el, options })` is called once per layout entry, with the entry's options checked against its `panel.json`. |

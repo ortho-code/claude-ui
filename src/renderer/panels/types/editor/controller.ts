@@ -1,4 +1,6 @@
-import { allTabs } from './editor-tabs';
+import { allTabs, shownTab } from './editor-tabs';
+import { pathOf, type CheckoutFileRef, type FileRef } from '../../../../shared/editor/refs';
+import type { FileComparison, ShownFile } from '../../../../shared/opening';
 import type { AppApi } from '@claude-ui/plugin-kit/app';
 import type { PluginWindow } from '../../../../shared/plugins/window';
 import { BUILT_IN_PLUGINS } from '../../../../shared/plugins/windows';
@@ -72,7 +74,11 @@ export function startEditor(app: AppApi): void {
   // An Editor window puts a file back as a kept tab of the session tab on show, in sight, as a file opened from the Explorer and kept would be, and never into another Editor window.
   startEditorWindows(app, (windows) => editorStore.set({ windows }), (ref) => openHere(ref, true));
   // The Editor opens every file and every link's page pressed anywhere; a page as a kept tab, since a press on a link is a choice.
-  app.open.register('file', (file) => void openPath(file.path, file.keep, file.spot, file.session ?? undefined));
+  app.open.register('file', (file) => (file.diff ? openInEditor(compared(file.path, file.diff), file.keep, file.spot) : void openPath(file.path, file.keep, file.spot, file.session ?? undefined)));
+  // Which file it shows for the tab on show, for a list to mark its row.
+  const say = (): void => app.open.showing(shownFileOf(shownTab(editorTabsOnShow())?.ref));
+  editorStore.watch(['tabs'], say);
+  app.sessions.watch(['onShow'], say);
   app.open.register('page', (page) => openInEditor(page, true));
   place();
 }
@@ -83,6 +89,20 @@ export function stopEditor(): void {
   stopWatch = null;
   release = null;
   view = null;
+}
+
+/** A file a list of a checkout's changed files opened, as the Editor shows it: compared as the list read it, stepping through the list's files. */
+function compared(path: string, diff: FileComparison): CheckoutFileRef {
+  const relative = path.slice(diff.root.length + 1);
+  const step = diff.files.find((each) => each.root === diff.root && each.file.path === relative);
+  if (!step) throw new Error(`${path} is not among the files its list gave`);
+  return { kind: 'checkout', root: diff.root, file: step.file, diff: { question: diff.question, against: diff.against }, files: diff.files };
+}
+
+/** The file a tab shows, as a list marks it: a checkout's file within its checkout, a session's file within none; a page is no file a list holds. */
+function shownFileOf(ref: FileRef | undefined): ShownFile | null {
+  if (ref?.kind === 'checkout') return { path: pathOf(ref), root: ref.root };
+  return ref?.kind === 'session' ? { path: ref.path, root: null } : null;
 }
 
 function place(): void {

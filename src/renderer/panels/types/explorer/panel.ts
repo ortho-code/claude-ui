@@ -5,8 +5,6 @@ import type { SessionSummary } from '../../../../shared/types';
 import { store } from '../../../state/app';
 import { sessionById } from '../../../state/views';
 import type { StepFile } from '../../../../shared/editor/refs';
-import { shownTab } from '../editor/editor-tabs';
-import { editorStore, editorTabsOnShow, openInEditor } from '../editor/state';
 import type { MountedPanel, PanelHost, PanelView } from '../../contract';
 import type { PanelSlot } from '../../layout';
 import { CWD_OPTION, optionsOf } from '../../options';
@@ -22,7 +20,7 @@ import { ChangedScope } from './changed-scope';
 import { AllFiles, filesRoots } from './all-files';
 import type { ListedScope } from './listed-scope';
 import { joined, SessionScope } from './session-scope';
-import { open } from '../../plugins/openers';
+import { open, shownNow, watchShown } from '../../plugins/openers';
 import { PathLine } from './path-line';
 import type { ExplorerRoot } from './roots';
 import { fits, LastDrawn, readRoots, type Drawn } from './reading';
@@ -163,7 +161,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     );
     this.driver = new GateDriver(this.gate, { check: () => this.check(), runnable: () => this.runnable });
     this.stopWatchingSessions = host.watchSessions(() => this.sessionsMoved());
-    this.stopWatchingEditor = [editorStore.watch(['tabs'], () => this.editorMoved()), store.watch(['tabs', 'activeTab'], () => this.editorMoved())];
+    this.stopWatchingEditor = [watchShown(() => this.editorMoved()), store.watch(['tabs', 'activeTab'], () => this.editorMoved())];
     this.say(READING.changed);
     this.followSession();
     void this.loadPicks();
@@ -307,7 +305,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     const steps = this.lists.changed.order().flatMap((placed) => this.stepOf(placed) ?? []);
     const step = this.stepOf(pressed);
     if (!step) return;
-    openInEditor({ kind: 'checkout', root: step.root, file: step.file, diff: { question: step.question, against: step.against }, files: steps }, keep);
+    open({ kind: 'file', path: `${step.root}/${step.file.path}`, keep, spot: null, session: null, diff: { root: step.root, question: step.question, against: step.against, files: steps } });
   }
 
   /** A file of the list as the Editor steps through it, for the question its root's drawn read answers; null where that root has no comparison to make. */
@@ -321,7 +319,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** The file the Editor shows for the tab on show, as the list on show places it. */
   private picked(): Placed | null {
-    return this.scope().placed(shownTab(editorTabsOnShow())?.ref);
+    return this.scope().placed(shownNow());
   }
 
   /** The Editor's tabs or the tab on show changed: show the look of the session on show, and mark the row the Editor shows. */

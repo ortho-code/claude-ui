@@ -1,5 +1,4 @@
 import type { DiffFile, FolderEntry, FolderListing } from '../../../../shared/diff/types';
-import type { FileRef } from '../../../../shared/editor/refs';
 import type { ChangesRead } from '../editor/checkout-reads';
 import type { MenuItem } from '../../../ui/menu';
 import { ChangedRows, changeMark, type RootQuestions } from './changed-rows';
@@ -7,7 +6,8 @@ import { foldKey, span, type ListedFile, type ListedFolder, type ListSection, ty
 import type { ListedScope } from './listed-scope';
 import { filesOf } from './reading';
 import { folderName, type ExplorerRoot } from './roots';
-import { filePathOf, joined } from './session-scope';
+import { joined } from './session-scope';
+import type { ShownFile } from '../../../../shared/opening';
 
 /**
  * ALL FILES: every file and folder of the Explorer's roots, a folder read only once it is opened, so a tree of any size costs only what is open; every folder starts folded.
@@ -156,8 +156,8 @@ export class AllFiles implements ListedScope {
   }
 
   /** Any file under a root, by the deepest root holding it. */
-  placed(shown: FileRef | undefined): Placed | null {
-    const file = filePathOf(shown);
+  placed(shown: ShownFile | null): Placed | null {
+    const file = shown?.path ?? null;
     if (file === null) return null;
     const root = this.roots.filter((each) => file.startsWith(`${each.path}/`)).reduce<ExplorerRoot | null>((deepest, each) => (deepest && deepest.path.length >= each.path.length ? deepest : each), null);
     return root ? { root: root.path, path: file.slice(root.path.length + 1) } : null;

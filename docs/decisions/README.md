@@ -361,3 +361,5 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0353](0353-which-plugin-opens-a-file-or-a-page.md) | 2026-12-10 | Which plugin opens a file or a page | [Processes](../architecture/processes.md#processes) |
 | [0354](0354-a-plugin-draws-with-the-apps-tokens-its-own-and-the-apps-components.md) | 2026-12-10 | A plugin draws with the app's tokens, its own, and the app's components | [Processes](../architecture/processes.md#processes) |
 | [0355](0355-a-frozen-window-offers-a-restart-without-the-plugins-window-code.md) | 2026-12-10 | A frozen window offers a restart without the plugins' window code | [Processes](../architecture/processes.md#processes) |
+| [0356](0356-plugins-stand-apart-where-they-can.md) | 2026-12-10 | Plugins stand apart where they can | [Processes](../architecture/processes.md#processes) |
+| [0357](0357-a-list-opens-a-file-through-the-openers-which-keep-the-file-on-show.md) | 2026-12-10 | A list opens a file through the openers, which keep the file on show | [Processes](../architecture/processes.md#processes) |

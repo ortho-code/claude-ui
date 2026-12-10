@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Openable } from '../../../../../src/shared/opening';
-import { chooseOpener, open, registerOpener, registerPluginOpener, tellOpeners, type OpeningPlugin } from '../../../../../src/renderer/panels/plugins/openers';
+import { chooseOpener, open, registerOpener, registerPluginOpener, showing, shownNow, tellOpeners, unsay, watchShown, type OpeningPlugin } from '../../../../../src/renderer/panels/plugins/openers';
 
 const url: Openable = { kind: 'url', url: 'https://example.com/' };
 
@@ -82,5 +82,31 @@ describe('chooseOpener', () => {
 
   it('leaves a web address to the app', () => {
     expect(chooseOpener({ kind: 'url', url: 'https://example.com' }, [viewer], { file: 'acme/viewer' }, false)).toBeNull();
+  });
+});
+
+describe('the file on show', () => {
+  it('is the file the opener of files last said it shows, and those watching are told of a change, not of the same file said again', () => {
+    let told = 0;
+    const stop = watchShown(() => told++);
+    showing({ path: '/repo/a.ts', root: '/repo' });
+    showing({ path: '/repo/a.ts', root: '/repo' });
+    expect(shownNow()).toEqual({ path: '/repo/a.ts', root: '/repo' });
+    showing(null);
+    expect(shownNow()).toBeNull();
+    expect(told).toBe(2);
+    stop();
+    showing({ path: '/repo/b.ts', root: null });
+    expect(told).toBe(2);
+    showing(null);
+  });
+
+  it('is taken back as a plugin goes only where that plugin said it last', () => {
+    showing({ path: '/repo/a.ts', root: '/repo' }, 'acme/one');
+    showing({ path: '/repo/b.ts', root: '/repo' }, 'acme/two');
+    unsay('acme/one');
+    expect(shownNow()).toEqual({ path: '/repo/b.ts', root: '/repo' });
+    unsay('acme/two');
+    expect(shownNow()).toBeNull();
   });
 });

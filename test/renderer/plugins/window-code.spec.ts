@@ -5,7 +5,7 @@ import { NOTEPAD, NOTES_TYPE } from './notepad';
 import { goLive } from '../support/live';
 import { tab } from '../support/window';
 import { here, withLayout } from '../panels/layout/layout';
-import { bootDiff, editor, menuRows, summary } from '../panels/types/explorer/explorer';
+import { bootDiff, editor, file, menuRows, rows, summary } from '../panels/types/explorer/explorer';
 
 // A plugin's window code: loaded when first needed, here by a file it opens, handed the window API, and taken out again when it goes; a throw from it is said, and a second switches it off for the run.
 
@@ -41,6 +41,15 @@ test('a problem a plugin says of its own is named with it under the window', asy
   await bootNotepad(app, page);
   await pressPath(app, page, empty);
   await expect(page.locator('.panel-note').getByText(`acme/notepad: ${empty} is empty`)).toBeVisible();
+});
+
+test('a press in the Explorer’s list of changed files opens through the openers, so the plugin they name opens it', async ({ app, page }) => {
+  await bootDiff(app, { since: summary({ files: [file('notes.txt')] }) }, { diskFiles: [notes] });
+  await app.settingsOnDisk(settingsFileWith('settings.json', { openers: { file: 'acme/notepad' } }));
+  await app.emit('onPluginWindows', [NOTEPAD]);
+  await rows(page).nth(0).dblclick();
+  await expect(notepad(page)).toHaveText(`Notepad: ${notes}`);
+  await expect(editor(page)).toHaveCount(0);
 });
 
 test('a plugin’s window code loads only when first needed, and opens the file it was chosen for, its stylesheet with it', async ({ app, page }) => {
