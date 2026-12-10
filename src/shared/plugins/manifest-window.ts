@@ -1,6 +1,7 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
 import { MAIN_FIELDS, MANIFEST_OPENS_FIELDS, WINDOW_API, WINDOW_FIELDS, type MainPart, type OpensPart, type WindowPart } from './contract';
 import { checkInside, checkNames, isObject, requiredText, type Said } from './manifest-fields';
+import { APP_TOKENS } from './tokens';
 
 /** The parts of a plugin's manifest about its window code: `window`, its module and stylesheets, `opens`, what it opens, and `main`, its main-side code, which its window code calls. */
 
@@ -66,4 +67,39 @@ export function checkMain(raw: unknown, hasWindow: boolean, said: Said): MainPar
   if (!hasWindow) said.problems.push('main is for a plugin with window code, which calls it, and window is missing.');
   for (const other of unknownFields(raw, MAIN_FIELDS)) said.notes.push(`main: ${other} is not a field this build reads; it is ignored.`);
   return entry === null ? null : { entry };
+}
+
+/** The full name a token `name` of plugin `plugin` is set on the window's root by: a double dash between its vendor, its plugin and its name, which no app token and no token's name holds, so no two meet. */
+export const pluginToken = (plugin: string, name: string): string => `--${plugin.replace('/', '--')}--${name}`;
+
+/** A token's short name: lowercase letters and digits, in words joined by single dashes. */
+const TOKEN_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/**
+ * Its own tokens, which its stylesheets draw with: each a short name and a CSS value, the `var(…)` in it naming the app's tokens or its own, so a look of the app's reaches them too.
+ * Tokens are for window code to draw with, so they need it.
+ */
+export function checkTokens(raw: unknown, plugin: string, hasWindow: boolean, said: Said): Record<string, string> {
+  if (raw === undefined) return {};
+  if (!isObject(raw)) {
+    said.problems.push('tokens is not an object of names and values.');
+    return {};
+  }
+  if (!hasWindow) said.problems.push('tokens is for window code, which draws with them, and window is missing.');
+  if (plugin.includes('--')) said.problems.push(`tokens needs a plugin name without a double dash, which its tokens' names are joined by; ${plugin} has one.`);
+  const own = new Set(Object.keys(raw).map((name) => pluginToken(plugin, name)));
+  const known = new Set<string>([...APP_TOKENS, ...own]);
+  const tokens: Record<string, string> = {};
+  for (const [name, value] of Object.entries(raw)) {
+    if (!TOKEN_NAME.test(name)) said.problems.push(`tokens: ${name} is not lowercase letters and digits in words joined by single dashes.`);
+    else if (typeof value !== 'string' || value.trim() === '') said.problems.push(`tokens.${name} is not a CSS value.`);
+    else {
+      const named = [...value.matchAll(/var\(\s*(--[\w-]+)/gi)].map((match) => match[1]!);
+      const unknown = named.filter((token) => !known.has(token));
+      if (unknown.length > 0) said.problems.push(`tokens.${name} names ${unknown.join(', ')}, which neither the app nor this plugin declares.`);
+      else if (named.includes(pluginToken(plugin, name))) said.problems.push(`tokens.${name} names itself.`);
+      else tokens[name] = value;
+    }
+  }
+  return tokens;
 }

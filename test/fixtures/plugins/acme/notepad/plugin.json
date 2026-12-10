@@ -4,5 +4,6 @@
   "window": { "entry": "window.js", "styles": ["window.css"], "api": 0 },
   "opens": { "file": ["*.txt"] },
   "panels": ["panels/notes"],
-  "main": { "entry": "main.js" }
+  "main": { "entry": "main.js" },
+  "tokens": { "note": "var(--accent)" }
 }

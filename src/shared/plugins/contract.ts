@@ -17,7 +17,7 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main'] as const;
+export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens'] as const;
 export const WINDOW_FIELDS = ['entry', 'styles', 'api'] as const;
 export const MANIFEST_OPENS_FIELDS = ['file', 'page'] as const;
 export const MAIN_FIELDS = ['entry'] as const;
@@ -66,6 +66,8 @@ export interface PluginManifest {
   opens: OpensPart | null;
   /** Its main-side code, which its window code calls; null for a plugin with none. */
   main: MainPart | null;
+  /** The tokens its window code's stylesheets draw with beside the app's, by their short names, each a CSS value; set on the window's root as `--<vendor>--<plugin>--<name>` while its code is loaded. */
+  tokens: Record<string, string>;
 }
 
 /** A plugin's main-side code: a module inside its folder, run on the app's own Node in a worker thread of its own, exporting `activate(host)`. */

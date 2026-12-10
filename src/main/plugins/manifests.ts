@@ -99,7 +99,7 @@ async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>)
       return `plugins/${name}/plugin.json: links.run ${run} could not be read: ${(error as Error).message}`;
     }
   }
-  const windowRevision = manifest.window === null ? null : await windowRevisionOf(dir, [manifest.window.entry, ...manifest.window.styles]);
+  const windowRevision = manifest.window === null ? null : await windowRevisionOf(dir, [manifest.window.entry, ...manifest.window.styles], JSON.stringify(manifest.tokens));
   if (typeof windowRevision === 'object' && windowRevision !== null) return `plugins/${name}/plugin.json: window names ${windowRevision.file}, which could not be read: ${windowRevision.error}`;
   return { name, dir, manifest: { ...manifest, links }, revision: revisionOf(text, script), windowRevision, added: [], needsYou: await readTypeFiles(name, dir, manifest.needsYou), views: await readViewFiles(name, dir, manifest.views), options: {} };
 }
@@ -118,9 +118,9 @@ async function readTypeFiles(name: string, dir: string, listed: readonly string[
   return read.files;
 }
 
-/** What a plugin's window code is now, from the bytes of each of `files` in `dir`, in order; or the first that could not be read, with why. */
-async function windowRevisionOf(dir: string, files: readonly string[]): Promise<string | { file: string; error: string }> {
-  const hash = createHash('sha256');
+/** What a plugin's window code is now, from its `tokens` and the bytes of each of `files` in `dir`, in order; or the first that could not be read, with why. */
+async function windowRevisionOf(dir: string, files: readonly string[], tokens: string): Promise<string | { file: string; error: string }> {
+  const hash = createHash('sha256').update(tokens).update('\0');
   for (const file of files) {
     try {
       hash.update(file).update('\0').update(await fs.readFile(path.join(dir, file))).update('\0');

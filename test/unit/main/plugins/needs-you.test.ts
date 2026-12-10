@@ -24,7 +24,7 @@ beforeAll(() => registerAppKinds([ticket]));
 afterAll(registerMainKinds);
 
 /** A plugin of the kind `ticket`, named `name`, whose `needs-you/` folder holds `files`. */
-const plugin = (files: NeedsYouFile[], name = 'tickets'): LoadedPlugin => ({ name, dir: `/plugins/${name}`, revision: 'r', windowRevision: null, added: [], needsYou: files, views: { files: [], unread: [] }, options: {}, manifest: { name: 'tickets', title: 'Tickets', requires: [], needsYou: [], panels: [], views: [], links: { kinds: [ticket], adds: [], records: [], run: 'links.mjs', interval: null, focus: null }, options: [], window: null, opens: null, main: null } });
+const plugin = (files: NeedsYouFile[], name = 'tickets'): LoadedPlugin => ({ name, dir: `/plugins/${name}`, revision: 'r', windowRevision: null, added: [], needsYou: files, views: { files: [], unread: [] }, options: {}, manifest: { name: 'tickets', title: 'Tickets', requires: [], needsYou: [], panels: [], views: [], links: { kinds: [ticket], adds: [], records: [], run: 'links.mjs', interval: null, focus: null }, options: [], window: null, opens: null, main: null, tokens: {} } });
 const category = (id: string, order: number): NeedsYouFile => ({ name: `needs-you/${id}.jsonc`, json: { kind: 'category', id, label: id, order } });
 const file = (id: string, more: object = {}): NeedsYouFile => ({ name: `needs-you/${id}.jsonc`, json: { kind: 'type', id, label: id, category: 'back-to-work', of: 'ticket', when: 'ticket.state:blocked', ...more } });
 

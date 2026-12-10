@@ -37,6 +37,7 @@ describe('checkPluginManifest', () => {
         window: null,
         opens: null,
         main: null,
+        tokens: {},
       },
       problems: [],
       notes: [],
@@ -54,8 +55,8 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that carries only panels, or only views, as one with no links, and names one that adds none of them', () => {
-    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null, main: null });
-    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null, main: null });
+    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null, main: null, tokens: {} });
+    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null, main: null, tokens: {} });
     expect(problems({ version: 1, title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels, views or window.`]);
   });
 
@@ -290,5 +291,22 @@ describe('a plugin’s main-side code', () => {
     expect(problems({ version: 1, title: 'Notepad', views: ['a.jsonc'], main: { entry: 'main.js' } })).toEqual([`${AT}main is for a plugin with window code, which calls it, and window is missing.`]);
     expect(problems(withWindow({ main: { entry: 'main.ts' } }))).toEqual([`${AT}main.entry main.ts is not a .js or .mjs file.`]);
     expect(problems(withWindow({ main: { entry: '../main.js' } }))).toEqual([`${AT}main.entry ../main.js is not inside the plugin's folder; give a path relative to it.`]);
+  });
+});
+
+describe('a plugin’s own tokens', () => {
+  const withWindow = (tokens: unknown): Record<string, unknown> => ({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 0 }, tokens });
+
+  it('reads tokens whose values name the app’s tokens and its own', () => {
+    expect(check(withWindow({ note: 'var(--accent)', edge: '1px solid var(--acme--pages--note)' })).manifest).toMatchObject({ tokens: { note: 'var(--accent)', edge: '1px solid var(--acme--pages--note)' } });
+  });
+
+  it('refuses a name that is no token name, a value that is no text, one naming a token nobody declares, and tokens without window code', () => {
+    expect(problems(withWindow({ Note: 'red' }))).toEqual([`${AT}tokens: Note is not lowercase letters and digits in words joined by single dashes.`]);
+    expect(problems(withWindow({ note: 'VAR(--Accent-Ish)' }))).toEqual([`${AT}tokens.note names --Accent-Ish, which neither the app nor this plugin declares.`]);
+    expect(problems(withWindow({ note: 'var(--acme--pages--note)' }))).toEqual([`${AT}tokens.note names itself.`]);
+    expect(problems(withWindow({ note: 3 }))).toEqual([`${AT}tokens.note is not a CSS value.`]);
+    expect(problems(withWindow({ note: 'var(--accent-ish)' }))).toEqual([`${AT}tokens.note names --accent-ish, which neither the app nor this plugin declares.`]);
+    expect(problems({ version: 1, title: 'Notepad', views: ['a.jsonc'], tokens: { note: 'var(--accent)' } })).toEqual([`${AT}tokens is for window code, which draws with them, and window is missing.`]);
   });
 });

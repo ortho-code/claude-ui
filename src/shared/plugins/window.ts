@@ -25,4 +25,6 @@ export interface PluginWindow {
   panelTypes: string[];
   /** Whether it has main-side code, which its window code calls. */
   main: boolean;
+  /** Its own tokens by their full names, `--<vendor>--<plugin>--<name>`, each with its value, set on the window's root while its code is loaded. */
+  tokens: Record<string, string>;
 }

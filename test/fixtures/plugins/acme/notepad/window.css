@@ -2,4 +2,5 @@
 /* The fixture plugin's own look, which a check reads back to see its stylesheet loaded with its module. */
 .notepad {
   padding: 12px;
+  color: var(--acme--notepad--note);
 }

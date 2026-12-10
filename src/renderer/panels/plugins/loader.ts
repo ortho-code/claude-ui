@@ -15,6 +15,8 @@ import { releaseAll } from './registry';
 /** A plugin loaded: what its window code was when it was, what `activate` answered, its module and its stylesheets' links. */
 interface Active {
   revision: string;
+  /** Its tokens as they were set as it loaded. */
+  tokens: Record<string, string>;
   answer: unknown;
   module: PluginWindowModule;
   links: HTMLLinkElement[];
@@ -132,8 +134,9 @@ async function load(plugin: PluginWindow, drawer: Drawer): Promise<boolean> {
   }
   const api = apiFor(plugin, drawer, { problem: sayProblem, required: (other) => active.get(other)?.answer });
   try {
+    for (const [token, value] of Object.entries(plugin.tokens)) document.documentElement.style.setProperty(token, value);
     const answer: unknown = await module.activate(api);
-    active.set(plugin.name, { revision: plugin.revision, answer, module, links });
+    active.set(plugin.name, { revision: plugin.revision, tokens: plugin.tokens, answer, module, links });
     // Switched off, changed or gone while it was loading, a second throw meanwhile among them: taken out again at once.
     if (offForRun.has(plugin.name) || windows.find((each) => each.name === plugin.name)?.revision !== plugin.revision) {
       unload(plugin.name);
@@ -145,6 +148,7 @@ async function load(plugin: PluginWindow, drawer: Drawer): Promise<boolean> {
     threw(plugin.name, 'activate', error);
     releaseAll(plugin.name);
     for (const link of links) link.remove();
+    for (const token of Object.keys(plugin.tokens)) document.documentElement.style.removeProperty(token);
     return false;
   }
 }
@@ -159,4 +163,5 @@ function unload(name: string): void {
   if (was.module.deactivate) guarded(name, 'deactivate', () => was.module.deactivate?.());
   releaseAll(name);
   for (const link of was.links) link.remove();
+  for (const token of Object.keys(was.tokens)) document.documentElement.style.removeProperty(token);
 }

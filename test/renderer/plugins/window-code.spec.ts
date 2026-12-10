@@ -22,6 +22,7 @@ const NOTEPAD: PluginWindow = {
   opens: { file: ['*.txt'], page: false },
   panelTypes: ['acme/notepad/notes'],
   main: true,
+  tokens: { '--acme--notepad--note': 'var(--accent)' },
 };
 
 const notes = `${PROJECT}/notes.txt`;
@@ -65,6 +66,28 @@ test('without openers naming it, a file the app opens itself goes to the Editor,
   await pressPath(app, page, notes);
   await expect(editor(page)).toBeVisible();
   expect(await imports(page)).toBe(0);
+});
+
+/** What `token` resolves to on the window's root now; empty where it is not set. */
+const tokenValue = (page: Page, token: string): Promise<string> => page.evaluate((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(), token);
+
+test('a plugin’s own token is set on the window’s root while its code is loaded, and its stylesheet draws with it', async ({ app, page }) => {
+  await bootNotepad(app, page);
+  expect(await tokenValue(page, '--acme--notepad--note')).toBe('');
+  await pressPath(app, page, notes);
+  await expect(notepad(page)).toBeVisible();
+  const accent = await tokenValue(page, '--accent');
+  expect(await tokenValue(page, '--acme--notepad--note')).toBe(accent);
+  expect(await notepad(page).evaluate((el) => getComputedStyle(el).color)).toBe(await page.evaluate((colour) => {
+    const probe = document.createElement('div');
+    probe.style.color = colour;
+    document.body.append(probe);
+    const drawn = getComputedStyle(probe).color;
+    probe.remove();
+    return drawn;
+  }, accent));
+  await app.emit('onPluginWindows', []);
+  await expect.poll(() => tokenValue(page, '--acme--notepad--note')).toBe('');
 });
 
 test('a plugin switched off takes back what it registered: its drawer entry goes, and the file opens in the Editor', async ({ app, page }) => {

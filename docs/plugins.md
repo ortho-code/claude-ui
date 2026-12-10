@@ -46,6 +46,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `window` | Its window code, a module the window loads (below); without it, none. |
 | `opens` | What its window code opens when it is pressed anywhere (below); it needs `window`; without it, nothing. |
 | `main` | Its main-side code, which its window code calls (below); it needs `window`; without it, none. |
+| `tokens` | Its own tokens, which its stylesheets draw with beside [the app's](#the-apps-tokens), by their names, lowercase letters and digits in words joined by single dashes, each a CSS value whose `var(…)` names the app's tokens or its own but not itself, such as `{ "note": "var(--accent)" }`; set on the window's root as `--<vendor>--<plugin>--<name>`, `--acme--notepad--note`, while its window code is loaded, and set afresh when they change; it needs `window`; without it, none. |
 
 ### `links`
 
@@ -82,6 +83,15 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | Field | Meaning |
 |---|---|
 | `entry` | Required: the module the app runs on its own Node, in a worker thread of the plugin's own, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(host)`. |
+
+### The app’s tokens
+
+A plugin's stylesheet draws in the app's look through the custom properties the app declares, so a look of the app's reaches what a plugin draws too; a test holds this list to the app's stylesheets.
+The colours are `--bg`, `--surface`, `--surface-hover`, `--terminal-bg`, `--text`, `--muted`, `--accent`, `--border`, `--active`, `--group-rail`, `--waiting`, `--ready`, `--failed`, `--danger` and `--terminal-fg`.
+`--dimmed` is the opacity of something dimmed, and `--shadow-raised` the shadow of something floating.
+The radii are `--radius-control`, `--radius-surface` and `--radius-pill`, beside `--control-height`.
+The type is `--text-heading`, `--text-title`, `--text-body`, `--text-meta`, `--text-small`, `--text-badge`, `--font-mono` and `--text-mono`.
+The colours of code by its kind are `--syntax-token-changed`, `--syntax-token-comment`, `--syntax-token-constant`, `--syntax-token-deleted`, `--syntax-token-function`, `--syntax-token-inserted`, `--syntax-token-keyword`, `--syntax-token-link`, `--syntax-token-parameter`, `--syntax-token-punctuation`, `--syntax-token-string` and `--syntax-token-string-expression`.
 
 ### A kind
 
