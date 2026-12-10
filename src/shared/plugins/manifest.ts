@@ -2,7 +2,6 @@ import { durationLabel, parseDuration } from '../helpers/durations';
 import type { NextBounds } from '../helpers/control-file';
 import { fieldsOf, unknownFields } from '../helpers/fields';
 import { ICON_NAMES, isIconName, type IconName } from '../helpers/icons';
-import { escapes, isFixedPath } from '../helpers/path-check';
 import { ID_PATTERN } from '../panels';
 import {
   FIELD_FIELDS,
@@ -10,32 +9,29 @@ import {
   KIND_FIELDS,
   LINKS_FIELDS,
   MANIFEST_FIELDS,
-  MANIFEST_OPENS_FIELDS,
   PILL_FIELDS,
   PLUGIN_VERSION,
   ROLE_FIELDS,
   RULE_FIELDS,
   STANDING_TONES,
   VALUE_FIELDS,
-  WINDOW_API,
-  WINDOW_FIELDS,
   type FieldValueManifest,
   type KindField,
   type KindManifest,
   type KindRole,
   type LinksPart,
-  type OpensPart,
   type PluginManifest,
   type RecordFilter,
   type StandingRule,
   type StandingTone,
-  type WindowPart,
 } from './contract';
 import type { Field } from '../query/field';
 import { checkKindPage } from './kind-page';
 import { parseQuery } from '../query/parse';
 import { pluginKind } from './kinds';
 import { checkDeclarations, DECLARABLE, type Declarations } from '../options';
+import { checkInside, checkList, checkNames, isObject, optionalText, requiredText, type Said } from './manifest-fields';
+import { checkOpens, checkWindow } from './manifest-window';
 
 /**
  * A plugin's `plugin.json`, checked the way a panel type's manifest is: every mistake named, and nothing dropped.
@@ -69,29 +65,6 @@ export interface CheckedPlugin {
   problems: string[];
   /** What does not. */
   notes: string[];
-}
-
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** Where a check's sentences go. */
-interface Said {
-  problems: string[];
-  notes: string[];
-}
-
-/** A text field that has to be there and not blank: the value, or null with the problem said. */
-function requiredText(value: unknown, name: string, said: Said): string | null {
-  if (value === undefined) said.problems.push(`${name} is missing.`);
-  else if (typeof value !== 'string') said.problems.push(`${name} is not a string.`);
-  else if (value.trim() === '') said.problems.push(`${name} is empty.`);
-  else return value;
-  return null;
-}
-
-/** A text field that may be left out or null for none. */
-function optionalText(value: unknown, name: string, said: Said): string | null {
-  if (value === undefined || value === null) return null;
-  return requiredText(value, name, said);
 }
 
 function checkPill(value: unknown, at: string, said: Said): KindManifest['pill'] {
@@ -275,42 +248,10 @@ function checkFilter(raw: unknown, at: string, said: Said): RecordFilter | null 
   return { tool: name, ...(contains === null ? {} : { contains }), ...(results === true ? { results: true } : {}) };
 }
 
-/** A list field that has to be an array: its entries, each checked by `check` under `at[index]`. */
-function checkList<T>(raw: unknown, at: string, said: Said, check: (entry: unknown, at: string) => T | null): T[] {
-  if (!Array.isArray(raw)) {
-    said.problems.push(raw === undefined ? `${at} is missing.` : `${at} is not an array.`);
-    return [];
-  }
-  return raw.map((entry: unknown, index) => check(entry, `${at}[${index}]`)).filter((checked): checked is T => checked !== null);
-}
-
-/** A list of names, such as `requires` and `adds`, each one `named` allows, none twice; empty where left out. */
-function checkNames(raw: unknown, at: string, said: Said, named: (entry: unknown, at: string) => string | null): string[] {
-  if (raw === undefined) return [];
-  const names = checkList(raw, at, said, named);
-  const seen = new Set<string>();
-  for (const name of names) {
-    if (seen.has(name)) said.problems.push(`${at} names ${name} twice.`);
-    seen.add(name);
-  }
-  return names;
-}
-
 function checkPluginName(value: unknown, at: string, said: Said): string | null {
   const name = requiredText(value, at, said);
   if (name !== null && !isPluginName(name)) said.problems.push(`${at} ${name} is not a plugin's name, its vendor and its own joined by a slash, such as acme/tracker.`);
   return name !== null && isPluginName(name) ? name : null;
-}
-
-/** A path of a file or folder of the plugin's own, named at `at`. */
-function checkInside(raw: unknown, at: string, said: Said): string | null {
-  const given = requiredText(raw, at, said);
-  // Inside the folder, so a plugin is whole when its folder is copied and nobody's file is reached through somebody else's plugin.
-  if (given !== null && (isFixedPath(given) || escapes(given))) {
-    said.problems.push(`${at} ${given} is not inside the plugin's folder; give a path relative to it.`);
-    return null;
-  }
-  return given;
 }
 
 /**
@@ -391,56 +332,6 @@ function checkLinks(raw: unknown, taken: ReadonlySet<string>, requires: readonly
   const focus = checkInterval(field('focus'), 'focus', said);
   for (const other of unknownFields(raw, LINKS_FIELDS)) said.notes.push(`links: ${other} is not a field this build reads; it is ignored.`);
   return { kinds, adds, records, run, interval, focus };
-}
-
-/** A file of the plugin's window code, inside its folder and ending in one of `endings`, named at `at`. */
-function checkCodeFile(raw: unknown, at: string, endings: readonly string[], said: Said): string | null {
-  const file = checkInside(raw, at, said);
-  if (file === null || endings.some((ending) => file.endsWith(ending))) return file;
-  said.problems.push(`${at} ${file} is not a ${endings.join(' or ')} file.`);
-  return null;
-}
-
-/** Its window code: the module the window loads, the stylesheets loaded with it, and the window API it is written against, which has to be the one this build has. */
-function checkWindow(raw: unknown, said: Said): WindowPart | null {
-  if (raw === undefined) return null;
-  if (!isObject(raw)) {
-    said.problems.push('window is not an object.');
-    return null;
-  }
-  const field = fieldsOf(raw, WINDOW_FIELDS);
-  const entry = checkCodeFile(field('entry'), 'window.entry', ['.js', '.mjs'], said);
-  const styles = checkNames(field('styles'), 'window.styles', said, (style, at) => checkCodeFile(style, at, ['.css'], said));
-  const api = field('api');
-  if (api !== WINDOW_API) said.problems.push(api === undefined ? `window.api is missing (this build has ${WINDOW_API}).` : `window.api ${JSON.stringify(api)} is not a window API this build has (it has ${WINDOW_API}).`);
-  for (const other of unknownFields(raw, WINDOW_FIELDS)) said.notes.push(`window: ${other} is not a field this build reads; it is ignored.`);
-  return entry === null || api !== WINDOW_API ? null : { entry, styles, api };
-}
-
-/** A pattern of `opens.file`: a file's name, `*` standing for any run of characters, never a folder. */
-function checkFilePattern(raw: unknown, at: string, said: Said): string | null {
-  const pattern = requiredText(raw, at, said);
-  if (!pattern?.includes('/')) return pattern;
-  said.problems.push(`${at} ${pattern} names a folder; give a file's name, such as *.txt.`);
-  return null;
-}
-
-/** What its window code opens, which needs window code to open it, and has to name something. */
-function checkOpens(raw: unknown, hasWindow: boolean, said: Said): OpensPart | null {
-  if (raw === undefined) return null;
-  if (!isObject(raw)) {
-    said.problems.push('opens is not an object.');
-    return null;
-  }
-  const field = fieldsOf(raw, MANIFEST_OPENS_FIELDS);
-  const file = checkNames(field('file'), 'opens.file', said, (pattern, at) => checkFilePattern(pattern, at, said));
-  const page = field('page') ?? false;
-  if (typeof page !== 'boolean') said.problems.push('opens.page is not true or false.');
-  if (!hasWindow) said.problems.push('opens is for window code, and window is missing.');
-  const patterns = field('file');
-  if ((patterns === undefined || (Array.isArray(patterns) && patterns.length === 0)) && page !== true) said.problems.push('opens names nothing: give file patterns, or page: true.');
-  for (const other of unknownFields(raw, MANIFEST_OPENS_FIELDS)) said.notes.push(`opens: ${other} is not a field this build reads; it is ignored.`);
-  return { file, page: page === true };
 }
 
 /** A plugin's declared options: any kind a manifest can declare, each once, under any name an option may have, as a panel type's are. */
