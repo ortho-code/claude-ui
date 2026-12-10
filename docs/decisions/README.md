@@ -47,7 +47,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0039](0039-pin-star-in-the-gutter.md) | 2026-09-29 | A pin's star stands in the gutter | [Pins](../architecture/history.md#pins) |
 | [0040](0040-pinned-filter-is-a-labelled-switch.md) | 2026-09-29 | The pinned filter is a labelled switch | [Pins](../architecture/history.md#pins) |
 | [0041](0041-reply-kept-as-parts.md) | 2026-09-29 | A reply is kept as parts, in the order claude wrote them | [What it looks like](../architecture/history.md#what-it-looks-like) |
-| [0042](0042-script-describes-app-acts.md) | 2026-09-29 | A panel type's script describes and the app acts | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
+| [0042](0042-script-describes-app-acts.md) | 2026-09-29 | A panel type's script describes and the app acts — **Partly replaced** by [0351](0351-plugins-carry-code-in-the-window-and-on-the-apps-node.md): a plugin's window code is a module loaded into the window | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
 | [0043](0043-shared-type-folder-needs-no-trust-step.md) | 2026-09-29 | A shared panel type folder needs no trust step | [The config folder](../architecture/config.md#the-config-folder) |
 | [0044](0044-broken-run-keeps-list.md) | 2026-09-30 | A broken list run never shows an empty list | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
 | [0045](0045-panel-links-forgotten-when-session-gone.md) | 2026-09-30 | A panel's link to a session is forgotten when the session is gone | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
@@ -356,3 +356,8 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0348](0348-a-views-section-says-it-is-counted.md) | 2026-12-09 | A view's section says it is counted | [Views with sections](../architecture/session-list.md#views-with-sections) |
 | [0349](0349-the-apps-views-are-a-plugin-it-ships.md) | 2026-12-09 | The app's views are a plugin it ships | [Views with sections](../architecture/session-list.md#views-with-sections) |
 | [0350](0350-the-editor-no-longer-docks.md) | 2026-12-09 | The Editor no longer docks | [The Editor](../architecture/panels.md#the-editor) |
+| [0351](0351-plugins-carry-code-in-the-window-and-on-the-apps-node.md) | 2026-12-10 | Plugins carry code in the window and on the app's Node | [Processes](../architecture/processes.md#processes) |
+| [0352](0352-a-plugins-main-code-runs-in-one-host-a-worker-each.md) | 2026-12-10 | A plugin's main code runs in one host, a worker each | [Processes](../architecture/processes.md#processes) |
+| [0353](0353-which-plugin-opens-a-file-or-a-page.md) | 2026-12-10 | Which plugin opens a file or a page | [Processes](../architecture/processes.md#processes) |
+| [0354](0354-a-plugin-draws-with-the-apps-tokens-its-own-and-the-apps-components.md) | 2026-12-10 | A plugin draws with the app's tokens, its own, and the app's components | [Processes](../architecture/processes.md#processes) |
+| [0355](0355-a-frozen-window-offers-a-restart-without-the-plugins-window-code.md) | 2026-12-10 | A frozen window offers a restart without the plugins' window code | [Processes](../architecture/processes.md#processes) |

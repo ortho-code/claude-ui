@@ -26,7 +26,7 @@ A need that most users share may ship with the app, as pull requests do, but bui
 Anything a user may want otherwise is a setting, an option or a panel type of their own, with a default, rather than an answer fixed in the app.
 
 - The layout is a file of yours, and so are the settings, which you edit by hand or in Settings.
-- A panel type is a folder you write or copy from a colleague: a script that prints a list, which the app draws in its own look, or text, which shows as a `command` panel's output does ([Panel types of your own](panel-types.md)).
+- A plugin is a folder you write or copy from anyone ([Plugins](plugins.md)): it adds panel types, which a script fills with a list the app draws in its own look or with text shown as a `command` panel's output is, or which the plugin's own code draws with the app's components and in its look.
 - The built-in panels, the session list and the terminal area, are placed and sized by the layout, and a few settings shape what they do.
 - Something the app ships that a user could have written is written the way a user's would be, so it can be switched off, copied or replaced.
 
@@ -58,7 +58,7 @@ The app offers ways of working and prescribes none.
 ## What is yours stays yours
 
 - The config folder is yours: the app writes only `settings.json`, at the moments [the config folder](guide/layout.md#the-config-folder) lists, and the `.local.json` files beside your own; it never writes your layout or any other file there.
-- A panel type you were sent runs as you, so read it before you add it; anything a panel does beyond running its script, such as opening a link or starting a session, is something you press.
+- A plugin runs as you, its scripts and main code on the app's Node and its window code in the window, so read it before you add it: what a panel's script prints is something the app shows, and acting on it, such as opening a link or starting a session, is something you press, but a plugin's own code can act by itself.
 - The log records what the app did, not your prompts or conversations, apart from the last few lines a session printed when it failed to start.
 - The usage record notes when sessions were finished, set aside or kept, and what marked a session as needing you, as moments, session ids, types and counts, and stays on this machine.
 - What the app read from each transcript is kept in its cache folder, so a launch need not read again a transcript that did not change; it is rebuilt from the transcripts, and deleting it loses nothing ([decided 2026-12-03](decisions/0309-what-each-transcript-says-is-kept-across-restarts.md)).
@@ -73,7 +73,7 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 ## Where the app falls short today
 
-- A panel type draws in its own panel only; a plugin of your own can add a kind of link, with its mark on a session's row, its item in the session's menu and its filter, types and categories of reasons that mark a session as needing you by those links, panel types and views of the session list, but nothing else yet: no action.
+- A plugin cannot yet act on a session, mark a row beyond its kinds' marks, or keep data per session: what the app hands its code offers none of these.
 - The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
 - Which reasons can mark a session as needing you is the app's and its plugins': `needsYou` in your settings switches off or changes any of them, a plugin's type's query included, but a reason of your own outside a plugin cannot be added yet; and the app's own reasons, claude asking or being ready and the two reminders, are marked by the app itself, not by a plugin's link, so they stay the app's, and claude asking or being ready always shows on its dot.
 - The app keeps one view of its own, Everything, so a session list always has one to show; the others it ships are a plugin's.

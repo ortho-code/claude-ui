@@ -48,6 +48,9 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin can carry needs-you categories of its own, listed in `needsYou` beside its types, placed among the app's by their order; any plugin's type may file under one, and `needsYou`, `looks` and `strength` in `settings.json` name it by its id.
 - `views` in `settings.json` changes a plugin's view by its full id, such as `{ "acme/todo/due": { "name": "Soon" } }`, as it changes the app's.
 - A view's section can say `"counts": true`, and a `session-view` panel showing that view counts its rows on its icon and beside its title, as Now counts Needs you.
+- A plugin can carry code of its own: in the window, which opens files and pages, draws its panels with the app's components and tokens and its own, and holds things in the drawer, and on the app's Node, which its window code calls.
+  `openers` in `settings.json` names the plugin that opens a file or a page where more than one does.
+  A window with plugins' window code in it that stops responding offers a restart without it.
 
 ### Changed
 

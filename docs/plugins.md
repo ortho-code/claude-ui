@@ -1,9 +1,9 @@
 # Plugins of your own
 
 A folder under `plugins/<vendor>/` in the config folder is a plugin, named by its vendor's folder and its own, such as `acme/todo`.
-What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)); and views of the session list ([Views](#views)).
+What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)); views of the session list ([Views](#views)); and code of its own, in the window and on the app's Node, which opens files and pages, draws panels and holds things in the drawer ([Window code](#window-code), [Main code](#main-code)).
 A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
-A plugin is shared by copying its folder, and a plugin you were sent runs as you, the way a panel type's script does, so read it before you drop it in.
+A plugin is shared by copying its folder, and it runs as you, its scripts and main code on the app's Node and its window code in the window, so read it before you drop it in.
 
 This document is the contract a plugin is written against: what goes in its folder, what its script is given and prints, and what the app does with it.
 A test holds its tables of `plugin.json`, the record filters, the control file and what the script prints to the app's own checkers, so a field named there is one the app reads, and one the app reads is named there.
@@ -451,6 +451,54 @@ Settings › Plugins lists each plugin in force that declares an `on-off` option
 While `plugins` has a mistake in its shape, the switches cannot be changed, since a save would write the setting whole.
 For a plugin in force, an option it does not declare, or a value its kind cannot be, is left out on its own, the others given, and the log names it; `options` that is not an object is a mistake in the shape of `plugins`, which then is not used at all, and Settings names it in its Plugins section.
 A change to the options runs the plugin again, handed every session, as a change to its script does.
+
+## Window code
+
+A plugin's window code is the module its `window` names, plain JavaScript the window loads as it is, exporting `activate(app)`; it imports nothing of the app's, which hands it everything in `app`, and `@claude-ui/plugin-kit/app` gives the types of what it is handed.
+The window loads it when it is first needed: when a file or a page it opens is opened, when a panel of one of its panel types of kind `window` mounts ([Panel types of your own](panel-types.md)), a panel the layout places as the window starts among them, or when a plugin requiring it loads.
+Its stylesheets load with it, and its `tokens` are set on the window's root while it is loaded.
+It is loaded again when its `entry`, its stylesheets or its `tokens` change, but not when only a module its entry imports does, and goes when the plugin is switched off; everything it registered through `app` is taken back as it goes, after its `deactivate()`, where it exports one.
+What `activate` answers is what it offers the plugins requiring it, which they get from `app.required`.
+
+| `app` | What it holds |
+|---|---|
+| `version` | The window API it is handed, `0`, which makes no promise of stability yet. |
+| `plugin` | Its `name`. |
+| `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, and `watch(slices, listener)`, which calls `listener` whenever the session on show or the sessions may have changed. |
+| `open` | `open(thing)` opens a file, a page or a web address by whoever opens it; `register(kind, opener)` opens the `file`s or `page`s its `opens` declares. |
+| `drawer` | The drawer over the terminal area: `hold(el, entry)` keeps an element there, listed on the drawer's rail, and `show`, `hide`, `fullScreenButton()` and `bringIntoView()`. |
+| `main` | `call(method, ...args)` calls its main code and answers what it answers, rejecting when that code stops; `on(event, fn)` hears what it sends. |
+| `panels` | `register(name, type)` draws the panels of its panel type `name`, of kind `window`: `type.mount({ el, options })` is called once per layout entry, with the entry's options checked against its `panel.json`. |
+| `look` | The app's own components, drawn with its tokens: its menus, tooltips, tabs, header buttons, view button, resizer and icons, and the helpers they are built with. |
+| `notes` | `problem(text)` says a problem of its own on the line under the window, named with the plugin, in place of the last one said of it. |
+| `required` | `required(name)` answers what `activate` of plugin `name` answered, for a plugin its manifest `requires`. |
+
+Every call the app makes into its window code through `app` is caught, but not a callback handed to a component of `look`: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
+A window that has stopped responding for ten seconds by Electron's count offers a restart that leaves the plugins' window code out for one start, naming every plugin that has window code, since which one hung it cannot be told.
+
+### Which plugin opens a thing
+
+Where more than one plugin in force opens a file or a page, `openers` in `settings.json` names the one a press uses, by the kind of thing:
+
+```json
+{ "openers": { "file": "acme/phpstorm" } }
+```
+
+Without it, the app's own opener of that kind opens it; without one, the first plugin that opens it, by name.
+A web address is the app's own to open, in the browser.
+
+## Main code
+
+A plugin's main code is the module its `main` names, run on the app's Node in a worker thread of the plugin's own, exporting `activate(host)`, and `@claude-ui/plugin-kit/main` gives the types of what it is handed.
+The app starts it when the plugin's window code first uses `app.main`, and starts it again on the next use after it stopped; it stopping counts as a throw of the plugin's, so a second stop within a minute switches the plugin off.
+
+| `host` | What it holds |
+|---|---|
+| `plugin` | Its `name`, and `data`, the path of a folder of its own to keep files in, which is there when it starts. |
+| `window` | Its window code's end: `handle(method, fn)` answers `app.main.call(method, ...args)` with what `fn` returns, and `send(event, ...args)` reaches `app.main.on(event)`. |
+
+A call it leaves unanswered for ten seconds ends its worker, as does a throw it does not catch outside a `handle`, which fails every call waiting, and the next use starts it afresh; a throw inside a `handle` answers the call with it.
+Every plugin's worker runs in one host process, so a crash of that process, such as in a native module, stops every plugin's main code: the host is started again on the next use, and a second crash leaves it stopped until the app starts again.
 
 ## Testing a plugin
 

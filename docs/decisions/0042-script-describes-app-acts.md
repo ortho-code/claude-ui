@@ -2,6 +2,7 @@
 
 - **Date:** 2026-09-29
 - **Area:** [Types from the config folder](../architecture/panels.md#types-from-the-config-folder)
+- **Partly replaced** by [0351](0351-plugins-carry-code-in-the-window-and-on-the-apps-node.md): a plugin's window code is a module loaded into the window, with the bridge in reach; a panel type's script still only prints.
 
 ## Decision
 
