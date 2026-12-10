@@ -5,7 +5,7 @@ import type { AppAsk, AppReply, Line, MainMessage, WorkerLog } from '../../share
  * A call the worker leaves unanswered for `CALL_LIMIT_MS` ends the worker: the window hears `ended`, which fails every call waiting, and the next call starts the worker afresh.
  */
 
-/** How long a call into a plugin's main code may go unanswered before its worker is ended; a guess until the Editor's slowest read is measured. */
+/** How long a call into a plugin's main code may go unanswered before its worker is ended: a read of the diff of a 300,000-line file with half its lines changed took about a second and a half, the port's carrying of it not measured; a git command may take as long itself (`GIT_TIMEOUT_MS`), and one that does ends the worker rather than failing as git's. */
 export const CALL_LIMIT_MS = 10_000;
 
 /** A worker as the relay uses it: messages either way, ending it, and hearing it end on its own, with why. */

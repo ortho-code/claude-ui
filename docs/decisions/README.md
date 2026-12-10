@@ -363,3 +363,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0355](0355-a-frozen-window-offers-a-restart-without-the-plugins-window-code.md) | 2026-12-10 | A frozen window offers a restart without the plugins' window code | [Processes](../architecture/processes.md#processes) |
 | [0356](0356-plugins-stand-apart-where-they-can.md) | 2026-12-10 | Plugins stand apart where they can | [Processes](../architecture/processes.md#processes) |
 | [0357](0357-a-list-opens-a-file-through-the-openers-which-keep-the-file-on-show.md) | 2026-12-10 | A list opens a file through the openers, which keep the file on show | [Processes](../architecture/processes.md#processes) |
+| [0358](0358-the-editor-is-a-plugin-the-app-ships-with-main-code-of-its-own.md) | 2026-12-10 | The Editor is a plugin the app ships, with main code of its own | [Panels](../architecture/panels.md#the-editor) |

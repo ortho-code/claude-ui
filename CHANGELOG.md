@@ -101,6 +101,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A layout or `settings.json` naming one by its old id, such as `"show": "now"`, still works, with a note saying its id now, `claude-ui/views/now`; `views` in `settings.json` is renamed for you.
 - The Editor no longer docks beside the terminal: it opens over the terminal area, fills the window from its Full screen button, or moves a file to a window of its own.
   A layout entry of type `editor` now places nothing and says so under the window.
+- The Editor is a plugin the app ships, `claude-ui/editor`: `plugins` in `settings.json` switches it off, and a plugin of your own that `openers` names opens files in its place, a file pressed in the Explorer included.
+  How it draws a diff moves to its own data folder at the first start, and nothing needs doing.
 
 ### Fixed
 

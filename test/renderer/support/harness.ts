@@ -112,7 +112,8 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
 
     const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
       const pluginWindows = overrides.pluginWindows ?? [];
-      const withEditor = pluginWindows.some((each) => each.name === EDITOR_PLUGIN) ? pluginWindows : [EDITOR_WINDOW, ...pluginWindows];
+      // The Editor is in force in every check, as the app ships it, unless the check switches it off.
+      const withEditor = pluginWindows.some((each) => each.name === EDITOR_PLUGIN) || overrides.pluginsOff?.includes(EDITOR_PLUGIN) ? pluginWindows : [EDITOR_WINDOW, ...pluginWindows];
       await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: ticketsNeedsYou(), bundledViews: bundledViews(), pluginLinks: [ticketsReport({})], ...overrides, pluginWindows: withEditor });
       await page.addInitScript({ content: installScript });
       await page.goto(`${ORIGIN}/${html}`);
