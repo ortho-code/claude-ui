@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-10
 - **Area:** [Processes](../architecture/processes.md#processes)
+- **Partly replaced** by [0362](0362-the-window-api-is-version-1.md) on 2026-12-10: the window API is version 1, and a change that would break it comes as another version.
 - **Replaces in part** [0042](0042-script-describes-app-acts.md): a plugin's window code is a JavaScript module loaded into the window, with the bridge in reach; a panel type's script still only prints, and the app acts on it.
 
 ## Decision

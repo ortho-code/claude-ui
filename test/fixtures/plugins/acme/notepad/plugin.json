@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Notepad",
-  "window": { "entry": "window.js", "styles": ["window.css"], "api": 0 },
+  "window": { "entry": "window.js", "styles": ["window.css"], "api": 1 },
   "opens": { "file": ["*.txt"] },
   "panels": ["panels/notes"],
   "main": { "entry": "main.js" },

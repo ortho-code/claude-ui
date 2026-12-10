@@ -14,7 +14,7 @@ import { viewButton } from '../view-switch';
 
 /**
  * THE KIT OF THE APP'S LOOK, handed to a plugin's window code as `app.look`: the app's own components, drawn from its tokens, so a plugin's menus, tooltips, tabs and icons are the app's and follow a look of the app's.
- * What the Editor draws with today, under the names and signatures it has, part of the window API's version 0.
+ * Under the names and signatures the app's own code uses, the icons gathered under `icons`, part of the window API's version 1.
  */
 export const look = {
   element,

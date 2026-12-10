@@ -1,3 +1,4 @@
+import type { WINDOW_API } from '../../../shared/plugins/contract';
 import type { PanelCode } from '../contract';
 import type { PageFrame } from '../../../shared/editor/pages';
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
@@ -6,8 +7,8 @@ import type { DrawerEntry } from '../contract';
 import type { LookKit } from './look';
 
 /**
- * THE WINDOW API, version 0: what a plugin's window module is handed as `activate(app)`, and the shape that module has.
- * Version 0 makes no promise of stability; a plugin reaches the app through these places alone, never its store or its bridge.
+ * THE WINDOW API, version 1: what a plugin's window module is handed as `activate(app)`, and the shape that module has.
+ * A change that would break code written against it comes as another version, and one that only adds to it does not; a plugin reaches the app through these places alone, never its store or its bridge.
  */
 
 /** The session on show, as a plugin reads it. */
@@ -94,7 +95,7 @@ export interface MainApi {
 }
 
 export interface AppApi {
-  readonly version: 0;
+  readonly version: typeof WINDOW_API;
   readonly plugin: { name: string };
   sessions: SessionsApi;
   open: OpenApi;

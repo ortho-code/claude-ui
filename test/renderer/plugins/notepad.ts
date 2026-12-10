@@ -12,7 +12,7 @@ export const NOTEPAD: PluginWindow = {
   requires: [],
   revision: 'r1',
   base: fixturePluginBase('acme/notepad'),
-  window: { entry: 'window.js', styles: ['window.css'], api: 0 },
+  window: { entry: 'window.js', styles: ['window.css'], api: 1 },
   opens: { file: ['*.txt'], page: false },
   bundled: false,
   panelTypes: ['acme/notepad/notes'],

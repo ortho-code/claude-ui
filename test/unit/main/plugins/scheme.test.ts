@@ -15,7 +15,7 @@ import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
 import { testHome } from '../sessions/sessions-home';
 
 const root = path.join(testHome, 'scheme-plugins');
-const WINDOW = { entry: 'window.js', styles: [], api: 0 as const };
+const WINDOW = { entry: 'window.js', styles: [], api: 1 as const };
 
 /** Plugin `name` read from its folder under `root`, with window code or without. */
 function loaded(name: string, window: boolean): LoadedPlugin {

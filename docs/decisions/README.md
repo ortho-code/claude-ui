@@ -356,7 +356,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0348](0348-a-views-section-says-it-is-counted.md) | 2026-12-09 | A view's section says it is counted | [Views with sections](../architecture/session-list.md#views-with-sections) |
 | [0349](0349-the-apps-views-are-a-plugin-it-ships.md) | 2026-12-09 | The app's views are a plugin it ships | [Views with sections](../architecture/session-list.md#views-with-sections) |
 | [0350](0350-the-editor-no-longer-docks.md) | 2026-12-09 | The Editor no longer docks | [The Editor](../architecture/panels.md#the-editor) |
-| [0351](0351-plugins-carry-code-in-the-window-and-on-the-apps-node.md) | 2026-12-10 | Plugins carry code in the window and on the app's Node | [Processes](../architecture/processes.md#processes) |
+| [0351](0351-plugins-carry-code-in-the-window-and-on-the-apps-node.md) | 2026-12-10 | Plugins carry code in the window and on the app's Node — **Partly replaced** by [0362](0362-the-window-api-is-version-1.md): the window API is version 1 | [Processes](../architecture/processes.md#processes) |
 | [0352](0352-a-plugins-main-code-runs-in-one-host-a-worker-each.md) | 2026-12-10 | A plugin's main code runs in one host, a worker each | [Processes](../architecture/processes.md#processes) |
 | [0353](0353-which-plugin-opens-a-file-or-a-page.md) | 2026-12-10 | Which plugin opens a file or a page | [Processes](../architecture/processes.md#processes) |
 | [0354](0354-a-plugin-draws-with-the-apps-tokens-its-own-and-the-apps-components.md) | 2026-12-10 | A plugin draws with the app's tokens, its own, and the app's components | [Processes](../architecture/processes.md#processes) |
@@ -367,3 +367,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0359](0359-one-panel-contract-for-the-apps-panel-types-and-a-plugins.md) | 2026-12-10 | One panel contract for the app's panel types and a plugin's | [Panels](../architecture/panels.md#one-panel-contract) |
 | [0360](0360-a-panel-entrys-data-is-kept-by-the-app-a-part-for-the-entry-and-one-per-session.md) | 2026-12-10 | A panel entry's data is kept by the app, a part for the entry and one per session | [Panels](../architecture/panels.md#panels) |
 | [0361](0361-the-explorer-is-a-plugin-the-app-ships.md) | 2026-12-10 | The Explorer is a plugin the app ships | [The `explorer` type](../architecture/panels.md#the-explorer-type) |
+| [0362](0362-the-window-api-is-version-1.md) | 2026-12-10 | The window API is version 1 | [Processes](../architecture/processes.md#processes) |

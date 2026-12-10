@@ -160,7 +160,7 @@ describe('loadPlugins', () => {
     const yours = folder('yours-window');
     const dir = path.join(yours, 'acme/notepad');
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ version: 1, title: 'Notepad', window: { entry: 'window.js', styles: ['window.css'], api: 0 } }));
+    writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ version: 1, title: 'Notepad', window: { entry: 'window.js', styles: ['window.css'], api: 1 } }));
     writeFileSync(path.join(dir, 'window.js'), 'export function activate() {}');
     writeFileSync(path.join(dir, 'window.css'), '.notes {}');
     plugin(yours, 'acme/plain', ['plain']);
@@ -175,7 +175,7 @@ describe('loadPlugins', () => {
   it('leaves out a plugin whose window code cannot be read, saying which file', async () => {
     const yours = folder('yours-window-gone');
     mkdirSync(path.join(yours, 'acme/notepad'), { recursive: true });
-    writeFileSync(path.join(yours, 'acme/notepad/plugin.json'), JSON.stringify({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 0 } }));
+    writeFileSync(path.join(yours, 'acme/notepad/plugin.json'), JSON.stringify({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 1 } }));
     const read = await loadPlugins(folder('app-window-gone'), yours, new Set());
     expect(read.loaded).toEqual([]);
     expect(read.leftOut).toEqual([{ name: 'acme/notepad', why: expect.stringMatching(/^plugins\/acme\/notepad\/plugin\.json: window names window\.js, which could not be read: ENOENT/) }]);

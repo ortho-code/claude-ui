@@ -1,3 +1,4 @@
+import { WINDOW_API } from '../../../shared/plugins/contract';
 import { sessionLabel } from '../../rules/sessions';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
@@ -36,7 +37,7 @@ const SLICES = { onShow: ['tabs', 'activeTab'], sessions: ['sessions'] } as cons
 const declares = (plugin: PluginWindow, kind: PluginOpenable): boolean => (kind === 'page' ? plugin.opens?.page === true : (plugin.opens?.file.length ?? 0) > 0);
 
 /**
- * The window API, version 0, for plugin `plugin`: every callback it is handed runs guarded, and every registration is held for the plugin, so the app takes it back when the plugin goes.
+ * The window API, the version this build has (`WINDOW_API`), for plugin `plugin`: every callback it is handed runs guarded, and every registration is held for the plugin, so the app takes it back when the plugin goes.
  */
 export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): AppApi {
   const { name } = plugin;
@@ -47,7 +48,7 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
     (...args: A): void =>
       guarded(name, where, () => fn(...args));
   return {
-    version: 0,
+    version: WINDOW_API,
     plugin: { name },
     sessions: {
       onShow: (): SessionOnShow | null => {

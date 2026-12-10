@@ -254,23 +254,23 @@ describe('checkPluginManifest', () => {
 });
 
 describe('a plugin’s window code', () => {
-  const WINDOW = { entry: 'window.js', styles: ['window.css'], api: 0 };
+  const WINDOW = { entry: 'window.js', styles: ['window.css'], api: 1 };
   const withWindow = (rest: Record<string, unknown>): Record<string, unknown> => ({ version: 1, title: 'Notepad', ...rest });
 
   it('reads its module, its stylesheets and the API it is written against, with what it opens, and adds something with nothing else', () => {
     const { manifest, problems: said } = check(withWindow({ window: WINDOW, opens: { file: ['*.txt'] } }));
     expect(said).toEqual([]);
-    expect(manifest).toMatchObject({ window: { entry: 'window.js', styles: ['window.css'], api: 0 }, opens: { file: ['*.txt'], page: false } });
+    expect(manifest).toMatchObject({ window: { entry: 'window.js', styles: ['window.css'], api: 1 }, opens: { file: ['*.txt'], page: false } });
   });
 
   it('refuses a module that is not JavaScript, a stylesheet that is not CSS, a file outside its folder, and an API this build does not have', () => {
-    expect(problems(withWindow({ window: { entry: 'window.ts', styles: ['look.scss'], api: 0 } }))).toEqual([
+    expect(problems(withWindow({ window: { entry: 'window.ts', styles: ['look.scss'], api: 1 } }))).toEqual([
       `${AT}window.entry window.ts is not a .js or .mjs file.`,
       `${AT}window.styles[0] look.scss is not a .css file.`,
     ]);
-    expect(problems(withWindow({ window: { entry: '../other/window.js', api: 0 } }))).toEqual([`${AT}window.entry ../other/window.js is not inside the plugin's folder; give a path relative to it.`]);
-    expect(problems(withWindow({ window: { entry: 'window.js', api: 1 } }))).toEqual([`${AT}window.api 1 is not a window API this build has (it has 0).`]);
-    expect(problems(withWindow({ window: { entry: 'window.js' } }))).toEqual([`${AT}window.api is missing (this build has 0).`]);
+    expect(problems(withWindow({ window: { entry: '../other/window.js', api: 1 } }))).toEqual([`${AT}window.entry ../other/window.js is not inside the plugin's folder; give a path relative to it.`]);
+    expect(problems(withWindow({ window: { entry: 'window.js', api: 0 } }))).toEqual([`${AT}window.api 0 is not a window API this build has (it has 1).`]);
+    expect(problems(withWindow({ window: { entry: 'window.js' } }))).toEqual([`${AT}window.api is missing (this build has 1).`]);
   });
 
   it('refuses opens without window code, opens naming nothing, and a pattern naming a folder', () => {
@@ -281,7 +281,7 @@ describe('a plugin’s window code', () => {
 });
 
 describe('a plugin’s main-side code', () => {
-  const withWindow = (rest: Record<string, unknown>): Record<string, unknown> => ({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 0 }, ...rest });
+  const withWindow = (rest: Record<string, unknown>): Record<string, unknown> => ({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 1 }, ...rest });
 
   it('reads its module beside its window code', () => {
     expect(check(withWindow({ main: { entry: 'main.mjs' } })).manifest).toMatchObject({ main: { entry: 'main.mjs' } });
@@ -295,7 +295,7 @@ describe('a plugin’s main-side code', () => {
 });
 
 describe('a plugin’s own tokens', () => {
-  const withWindow = (tokens: unknown): Record<string, unknown> => ({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 0 }, tokens });
+  const withWindow = (tokens: unknown): Record<string, unknown> => ({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 1 }, tokens });
 
   it('reads tokens whose values name the app’s tokens and its own', () => {
     expect(check(withWindow({ note: 'var(--accent)', edge: '1px solid var(--acme--pages--note)' })).manifest).toMatchObject({ tokens: { note: 'var(--accent)', edge: '1px solid var(--acme--pages--note)' } });

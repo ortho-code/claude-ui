@@ -106,6 +106,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The Explorer is a plugin the app ships, `claude-ui/explorer`: a layout places it as `claude-ui/explorer/explorer`, and `plugins` in `settings.json` switches it off.
   A layout entry of type `explorer` is still read as it for this release; [UPGRADING.md](UPGRADING.md) says how to rename it.
 - A plugin's panel type takes `cwd`, the folder its panel looks in, its value checked as a `list` type's is, and its `panel.json` can declare an option of kind `choice`, with its `values`.
+- The window API a plugin's window code is written against is version 1: `window.api` in its `plugin.json` says `1`, and a change that would break it will come as another version.
 
 ### Fixed
 

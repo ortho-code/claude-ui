@@ -8,8 +8,8 @@
 /** The `version` of a manifest, a records file and a links output that this build reads and writes. */
 export const PLUGIN_VERSION = 1;
 
-/** The version of the window API a plugin's window code is written against that this build has; 0 makes no promise of stability yet. */
-export const WINDOW_API = 0;
+/** The version of the window API a plugin's window code is written against that this build has: a change that would break code written against it comes as another version, and one that only adds does not. */
+export const WINDOW_API = 1;
 
 /** The variable naming the file a run is handed its records in (`RecordsFile`). */
 export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';

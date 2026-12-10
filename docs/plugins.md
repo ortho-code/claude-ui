@@ -67,7 +67,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 |---|---|
 | `entry` | Required: the module the window loads, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(app)`. |
 | `styles` | Its stylesheets, each a `.css` file inside the plugin's folder, loaded with it; without it, none. |
-| `api` | Required: the window API it is written against, `0`, which makes no promise of stability yet. |
+| `api` | Required: the window API it is written against, `1`; a change that would break code written against a version comes as another version, while one that only adds to it does not, and this build reads version 1 alone. |
 
 ### `opens`
 
@@ -464,7 +464,7 @@ The code in a window of its own acts for its own plugin's windows alone.
 
 | `app` | What it holds |
 |---|---|
-| `version` | The window API it is handed, `0`, which makes no promise of stability yet. |
+| `version` | The window API it is handed, `1`. |
 | `plugin` | Its `name`. |
 | `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, which gives a session's id, its title as the app shows it, its transcript's path, its folder and its repository's root, whether that folder is in a repository, and the checkouts of it the session worked in, each with whether it is gone and when the session last changed a file there, and `watch(slices, listener)`, which calls `listener` whenever the session on show or the sessions may have changed. |
 | `open` | `open(thing)` opens a file, a page or a web address by whoever opens it, a file with how a list of a checkout's changed files compares it where it came from one (`diff`: the checkout's `root`, the `question` and the commit it was read `against`, and the `files` a step goes through); `register(kind, opener)` opens the `file`s or `page`s its `opens` declares; `showing(file)` says, as the opener of files, which file it shows for the tab on show, by its `path` and the `root` of the checkout it compares it within, null for none, and `shown()` and `watchShown(fn)` tell any plugin of it. |
