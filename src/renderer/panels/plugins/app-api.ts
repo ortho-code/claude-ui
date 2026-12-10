@@ -1,5 +1,6 @@
 import type { Openable } from '../../../shared/opening';
 import type { DrawerEntry } from '../contract';
+import type { LookKit } from './look';
 
 /**
  * THE WINDOW API, version 0: what a plugin's window module is handed as `activate(app)`, and the shape that module has.
@@ -78,6 +79,8 @@ export interface AppApi {
   main: { call(method: string, ...args: unknown[]): Promise<unknown>; on(event: string, fn: (...args: unknown[]) => void): () => void };
   /** Draw the panels of type `name`, the last folder of one of its manifest's `panels`, such as `notes` for `acme/notepad/notes`; only a type whose `panel.json` is of kind `window` has its panels drawn so. */
   panels: { register(name: string, type: WindowPanelType): () => void };
+  /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
+  look: LookKit;
   /** Say a problem of the plugin's own on the line under the window, named with the plugin. */
   notes: { problem(text: string): void };
   /** What `activate` of plugin `name` answered, for a plugin whose manifest requires it; it throws for any other. */

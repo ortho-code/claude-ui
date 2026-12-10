@@ -38,6 +38,7 @@ import { routeTerminals } from './ui/terminal';
 import { askPlatform } from './ui/platform';
 import { registerOpener } from './panels/plugins/openers';
 import { startPluginWindows } from './panels/plugins/loader';
+import { look } from './panels/plugins/look';
 import { hostOf } from './panels/types/builtin';
 
 // A disk change fired: re-read sessions; the store tells the list and the tabs only when the structure actually changed (a new/removed session, a rename, or a new branch becoming the tip).
@@ -144,7 +145,7 @@ registerOpener('url', ({ url }) => window.claudeUi.openExternal(url));
 const drawer = { ...claudeAnswers, bringIntoView: () => hostOf('claude').bringIntoView() };
 startEditor(drawer);
 // The plugins with window code, loaded when first needed: an open of what one opens, or a panel of one of its types.
-startPluginWindows(drawer);
+startPluginWindows(drawer, look);
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.
 initTree({
   where: () => whereOf(store.get()),

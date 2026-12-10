@@ -8,7 +8,7 @@ import { type App, expect, fixturePluginBase, test } from '../support/harness';
 import { goLive } from '../support/live';
 import { tab } from '../support/window';
 import { here, withLayout } from '../panels/layout/layout';
-import { bootDiff, editor, summary } from '../panels/types/explorer/explorer';
+import { bootDiff, editor, menuRows, summary } from '../panels/types/explorer/explorer';
 
 // A plugin's window code: loaded when first needed, here by a file it opens, handed the window API, and taken out again when it goes; a throw from it is said, and a second switches it off for the run.
 
@@ -132,6 +132,10 @@ test('a panel of a plugin’s window type loads its plugin’s code as it mounts
   // Its window code called its main code, which answered and sent an event back.
   await expect(page.locator('.plugin-panel')).toHaveAttribute('data-words', '3');
   await expect(page.locator('.plugin-panel')).toHaveAttribute('data-counted', 'one two three');
+  // The app's own menu, opened from the kit of its look.
+  await page.locator('.plugin-panel').click();
+  await menuRows(page).filter({ hasText: 'Count the words' }).click();
+  await expect(page.locator('.plugin-panel')).toHaveAttribute('data-counted', 'Hi from the notes panel');
   await expect(page.locator('.plugin-panel')).toHaveClass(/\bnotes-on-show\b/);
   await expect(page.locator('.panel-header .panel-title', { hasText: /^Notes$/ })).toHaveCount(1);
   expect(await imports(page)).toBe(1);

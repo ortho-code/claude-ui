@@ -3,6 +3,7 @@ import { store } from '../../state/app';
 import { sessionById, tabOnShow } from '../../state/views';
 import type { Asks, DrawerEntry } from '../contract';
 import type { AppApi, SessionInfo, SessionOnShow } from './app-api';
+import type { LookKit } from './look';
 import { guarded } from './guard';
 import { open, registerPluginOpener, type PluginOpenable } from './openers';
 import { hold } from './registry';
@@ -12,10 +13,11 @@ import { mainOf } from './main-port';
 /** The drawer over the terminal area as a plugin or the Editor uses it: its asks, and bringing the terminal area it stands in into view. */
 export type Drawer = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> & { bringIntoView(): void };
 
-/** What the API asks of the loader: saying a plugin's problem, and what a plugin loaded answered from `activate`. */
+/** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
   problem(plugin: string, text: string): void;
   required(plugin: string): unknown;
+  look: LookKit;
 }
 
 const sessionInfo = (id: string): SessionInfo | null => {
@@ -75,6 +77,7 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
       bringIntoView: () => drawer.bringIntoView(),
     },
     main: mainOf(plugin, call),
+    look: loader.look,
     panels: {
       register: (type, panel) => {
         const full = `${name}/${type}`;

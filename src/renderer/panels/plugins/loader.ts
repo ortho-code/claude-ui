@@ -2,6 +2,7 @@ import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { apiFor, type Drawer } from './api';
 import type { PluginWindowModule } from './app-api';
+import type { LookKit } from './look';
 import { guarded, tellGuard, threw } from './guard';
 import { chooseOpener, tellOpeners } from './openers';
 import { releaseAll } from './registry';
@@ -25,6 +26,8 @@ interface Active {
 let windows: readonly PluginWindow[] = [];
 /** The drawer over the terminal area, which the API hands a plugin; given as the window starts. */
 let drawer: Drawer | null = null;
+/** The kit of the app's look, given as the window starts, since its modules build markup as they load. */
+let kit: LookKit | null = null;
 /** Settled once main has first told the window which plugins have window code, so a panel that mounts before that waits for it. */
 let listed: () => void = () => undefined;
 const firstList = new Promise<void>((resolve) => (listed = resolve));
@@ -64,8 +67,9 @@ function sayProblem(plugin: string, text: string): void {
 }
 
 /** Hear of the plugins with window code from main, and answer the openers' questions by their manifests; nothing is loaded yet. */
-export function startPluginWindows(given: Drawer): void {
+export function startPluginWindows(given: Drawer, look: LookKit): void {
   drawer = given;
+  kit = look;
   tellGuard({
     // A warning: the window goes on, and the plugin is named where its failure shows.
     log: (line) => window.claudeUi.log('warn', 'plugin', line),
@@ -101,15 +105,15 @@ export function startPluginWindows(given: Drawer): void {
 export async function loaded(name: string): Promise<boolean> {
   await firstList;
   const plugin = windows.find((each) => each.name === name);
-  if (!plugin || offForRun.has(name) || drawer === null) return false;
+  if (!plugin || offForRun.has(name) || drawer === null || kit === null) return false;
   if (active.get(name)?.revision === plugin.revision) return true;
   const key = `${name}@${plugin.revision}`;
-  const going = loading.get(key) ?? load(plugin, drawer).finally(() => loading.delete(key));
+  const going = loading.get(key) ?? load(plugin, drawer, kit).finally(() => loading.delete(key));
   loading.set(key, going);
   return going;
 }
 
-async function load(plugin: PluginWindow, drawer: Drawer): Promise<boolean> {
+async function load(plugin: PluginWindow, drawer: Drawer, look: LookKit): Promise<boolean> {
   for (const required of plugin.requires) {
     if (!(await loaded(required))) {
       sayProblem(plugin.name, `${plugin.name} is not loaded: it requires ${required}, whose window code is not loaded.`);
@@ -132,7 +136,7 @@ async function load(plugin: PluginWindow, drawer: Drawer): Promise<boolean> {
     threw(plugin.name, 'loading its module', error);
     return false;
   }
-  const api = apiFor(plugin, drawer, { problem: sayProblem, required: (other) => active.get(other)?.answer });
+  const api = apiFor(plugin, drawer, { problem: sayProblem, required: (other) => active.get(other)?.answer, look });
   try {
     for (const [token, value] of Object.entries(plugin.tokens)) document.documentElement.style.setProperty(token, value);
     const answer: unknown = await module.activate(api);

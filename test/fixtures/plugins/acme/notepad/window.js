@@ -18,6 +18,8 @@ export function activate(app) {
   app.panels.register('notes', {
     mount: ({ el, options }) => {
       el.textContent = `${options.greeting ?? 'Hello'} from the notes panel`;
+      // The app's own menu, from the kit of its look.
+      el.addEventListener('click', () => app.look.openMenu(el, [{ label: 'Count the words', onSelect: () => void app.main.call('words', el.textContent) }]));
       app.main.on('counted', (text) => (el.dataset.counted = text));
       void app.main.call('words', 'one two three').then((words) => (el.dataset.words = String(words)));
       return { setVisible: (visible) => el.classList.toggle('notes-on-show', visible) };
