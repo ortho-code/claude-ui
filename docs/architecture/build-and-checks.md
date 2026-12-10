@@ -12,6 +12,7 @@ Two TypeScript projects, because the two sides need different module systems:
 TypeScript 7 removed the old `moduleResolution: "node"`, so both projects use the newer values above.
 `src/shared` holds types and pure helpers, and each side compiles its own copy, so no module is shared at runtime.
 The renderer's project compiles all of it without Node's types, so a module there that reached for Node fails the build even when the renderer never imports it.
+The preload is then built again into one file (`scripts/build-preload.mjs`), every module of the app's it imports built into it, since a window's preload runs sandboxed, where it can load Electron's own modules alone; a test holds it to that.
 After compiling main, `npm run build:main` writes the id of that build beside it, a hash of every file it wrote to `dist/main`, `dist/preload`, `dist/shared` and `dist/kinds`, which names the build whose session reads are kept ([Reading sessions](sessions.md#reading-sessions)).
 esbuild bundles the renderer from two entries, each with its page and stylesheet: `renderer.ts` for the main window, and `plugin-window.ts` for a plugin's window of its own, which starts that plugin's window code, with the plugins it requires, and nothing else, the Editor's among them.
 
