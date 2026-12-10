@@ -1,3 +1,4 @@
+import type { EditorMainCalls } from '../../../src/shared/editor/api';
 import type { PluginWindowInfo, PluginWindowSelf } from '../../../src/shared/plugins/windows';
 import { defaultUi } from '../../../src/shared/config/defaults';
 import type { FolderName } from '../../../src/shared/helpers/folders';
@@ -167,8 +168,12 @@ export interface BridgeFixture {
 }
 
 /** One call the window made, as it arrived; a callback argument is recorded as the string `<callback>`. */
+/** The Editor, as the plugin the app ships it as, whose main code the checks play (`editorMain` in bridge.ts). */
+export const EDITOR_PLUGIN = 'claude-ui/editor';
+
 export interface BridgeCall {
-  name: keyof ClaudeUiApi;
+  /** A bridge call, or one the Editor's window code makes of its main code. */
+  name: keyof ClaudeUiApi | keyof EditorMainCalls | 'picks' | 'keepPicks';
   args: unknown[];
 }
 

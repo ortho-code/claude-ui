@@ -1,7 +1,7 @@
-import type { DiffHunk, DiffRow, FileDiff } from '../../../../../shared/diff/types';
 import { colourLines, type Colour } from '../syntax';
 import './hunks.css';
 import { look } from '../look';
+import type { DiffHunk, DiffRow, FileDiff } from '@claude-ui/plugin-kit/app';
 
 /**
  * A file's hunks drawn into the diff's body: split as one grid of three columns in one scroller, so the two sides scroll together with nothing keeping them in step, or unified as one column.

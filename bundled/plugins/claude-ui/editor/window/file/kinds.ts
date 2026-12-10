@@ -1,7 +1,7 @@
-import type { FileRef } from '../../../../../shared/editor/refs';
 import { FileDoc, type Doc, type DocHost } from './doc';
 import { PageDoc } from '../page/doc';
 import { SessionDoc } from './session-doc';
+import type { FileRef } from '@claude-ui/plugin-kit/app';
 
 /** A new tab showing `ref`, of the kind its ref names. */
 export function docFor(ref: FileRef, host: DocHost): Doc {

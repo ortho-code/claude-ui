@@ -1,6 +1,3 @@
-/** The plugins built into the app rather than read from a folder, whose windows main makes as for a plugin in force with window code. */
-export const BUILT_IN_PLUGINS: readonly string[] = ['claude-ui/editor'];
-
 /** Where a plugin's window code runs, or a message to it comes from: one of the plugin's windows of its own, by id, or the main window. */
 export type PluginWindowFrom = number | 'main';
 

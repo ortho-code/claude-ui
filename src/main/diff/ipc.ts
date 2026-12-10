@@ -4,8 +4,7 @@ import { resolveRepo } from '../sessions/repo';
 import { keepBase, keptBases } from '../sessions/diff-bases';
 import { baseCount, baseLayers, branchOf, candidates, keepBasesFrom } from './bases';
 import { nestedRepositories } from './nested';
-import { fileDiff, pathCheckout, summaryRead } from './read';
-import { sessionFileDiff } from './session-file';
+import { summaryRead } from './read';
 import { findTranscript } from '../sessions/sessions';
 import { touchedFiles } from '../sessions/touched';
 
@@ -20,9 +19,6 @@ export function registerDiffIpc(): void {
   keepBasesFrom(keptBases);
   ipcMain.handle('diff:summary', (_event, dir: string, question: DiffQuestion) => summaryRead(dir, question));
   ipcMain.handle('diff:nested', (_event, dir: string) => nestedRepositories(dir));
-  ipcMain.handle('diff:file', (_event, dir: string, against: string, file: string, from: string | null, context: number, ignoreWs: boolean) => fileDiff(dir, against, file, from, context, ignoreWs));
-  ipcMain.handle('diff:sessionFile', async (_event, session: string, file: string, context: number, ignoreWs: boolean) => sessionFileDiff((await findTranscript(session)) ?? '', file, context, ignoreWs));
-  ipcMain.handle('diff:pathCheckout', (_event, file: string) => pathCheckout(file));
   ipcMain.handle('diff:sessionTouched', async (_event, session: string) => {
     const transcript = await findTranscript(session);
     return transcript ? touchedFiles(transcript) : [];

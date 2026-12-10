@@ -15,7 +15,6 @@ import './status/project-gone';
 import { startChrome } from './window/chrome';
 import './ui/flash';
 import { initTree, loadLayout, startPanels, treeContextChanged, treeSessionsChanged } from './panels/tree';
-import { EDITOR, startEditor, stopEditor } from './panels/types/editor/controller';
 import { WHERE_SLICES, whereOf } from './panels/run';
 import { history, paneFollows } from './panels/types/claude/pane';
 import { switchWorkspaceTerminal } from './panels/types/claude/terminals';
@@ -39,7 +38,7 @@ import { startLooks } from './status/looks';
 import { routeTerminals } from './ui/terminal';
 import { askPlatform } from './ui/platform';
 import { registerOpener, open } from './panels/plugins/openers';
-import { startBuiltIn, startPluginWindows } from './panels/plugins/loader';
+import { startPluginWindows } from './panels/plugins/loader';
 import { look } from './panels/plugins/look';
 import { hostOf } from './panels/types/builtin';
 
@@ -73,7 +72,7 @@ sessionsWatch.repaints();
 claudeWatch.repaints();
 
 // The view you are leaving behind — the filter, the folds, the help's fold, the tab bar's fold — is kept for the next launch; the snapshot is compared before it is written, so a change that ends where it began costs nothing.
-store.watch(['filter', 'folds', 'queryHelpOpen', 'tabBarExpanded', 'editorUi', 'historyUi'], () => persistUi());
+store.watch(['filter', 'folds', 'queryHelpOpen', 'tabBarExpanded', 'historyUi'], () => persistUi());
 
 // The panels run where you are: in the tab on show's folder, or without one in the project's root, or in nothing in the All view.
 // Told of the slices `whereOf` reads, the tabs among them: a `/clear` or a move into another folder changes the session under the same tab.
@@ -148,8 +147,6 @@ window.claudeUi.onOpenInMainWindow((thing) => open(thing));
 const drawer = { ...claudeAnswers, bringIntoView: () => hostOf('claude').bringIntoView() };
 // The plugins with window code, loaded when first needed: an open of what one opens, or a panel of one of its types.
 startPluginWindows(drawer, look);
-// The Editor, which opens every file and page in the terminal area's drawer, started as the plugin the app ships it as.
-startBuiltIn(EDITOR, { activate: startEditor, deactivate: stopEditor });
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.
 initTree({
   where: () => whereOf(store.get()),

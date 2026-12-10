@@ -3,8 +3,9 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { test as base, expect, type Route } from '@playwright/test';
 import { build } from 'esbuild';
-import type { ClaudeUiApi, SessionSummary, UiState } from '../../../src/shared/types';
-import { defaultFixture, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
+import type { SessionSummary, UiState } from '../../../src/shared/types';
+import { defaultFixture, EDITOR_PLUGIN, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
+import type { PluginWindow } from '../../../src/shared/plugins/window';
 import { bundledViews } from './views';
 import { ticketsNeedsYou, ticketsReport } from '../../tickets';
 
@@ -24,7 +25,7 @@ export interface App {
   /** Load the page of a plugin's window of its own, told it is `self`, or that it belongs to no plugin. */
   bootPluginWindow(self: PluginWindowSelf | null, overrides?: Partial<BridgeFixture>): Promise<void>;
   /** The arguments of every call to `name` so far, in order. */
-  calls(name: keyof ClaudeUiApi): Promise<unknown[][]>;
+  calls(name: BridgeCall['name']): Promise<unknown[][]>;
   /** The view the window last asked main to keep (`setUiState`), or nothing before it first has: saved on a debounce, so read with a poll. */
   saved(): Promise<UiState | undefined>;
   /** Fire what the window subscribed to as `name`, as main would; answers how many callbacks there were. */
@@ -34,9 +35,9 @@ export interface App {
   /** Put `settings` on disk as settings.json, as an edit by hand would, and tell the window as main does, with a read of it started now. */
   settingsOnDisk(settings: BridgeFixture['settings']): Promise<void>;
   /** Hold every answer to `name` until `release(name)`, as main still working on it would (`BridgeControl.hold`). */
-  hold(name: keyof ClaudeUiApi): Promise<void>;
+  hold(name: BridgeCall['name']): Promise<void>;
   /** Hand over what `hold` kept, in the order the calls were made, or `last first` (`BridgeControl.release`). */
-  release(name: keyof ClaudeUiApi, order?: 'called' | 'last first'): Promise<void>;
+  release(name: BridgeCall['name'], order?: 'called' | 'last first'): Promise<void>;
 }
 
 /** The fixture plugins, whose window code the page imports from `PLUGINS_PATH` on the origin, as the app imports a plugin's from its own scheme. */
@@ -54,6 +55,21 @@ export function servePluginFolder(name: string, dir: string): string {
   pluginFolders.set(name, dir);
   return `${ORIGIN}${PLUGIN_FOLDERS_PATH}${name}/`;
 }
+
+/** The Editor as the checks serve it: its built folder, told of as main tells the window of a plugin the app ships with window code and main code, in every check unless one names it itself. */
+export const EDITOR_WINDOW: PluginWindow = {
+  name: EDITOR_PLUGIN,
+  title: 'Editor',
+  requires: [],
+  revision: 'built',
+  base: servePluginFolder(EDITOR_PLUGIN, path.resolve(__dirname, '../../../dist/plugins/claude-ui/editor')),
+  window: { entry: 'window.js', styles: ['window.css'], api: 0 },
+  opens: { file: ['*'], page: true },
+  bundled: true,
+  panelTypes: [],
+  main: true,
+  tokens: {},
+};
 
 /** The folder and file `asked` names on the origin: a fixture plugin's, a served plugin's, or the built window's. */
 function whereOf(asked: string): [string, string] {
@@ -95,7 +111,9 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     await page.route(`${ORIGIN}/**`, serve);
 
     const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
-      await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: ticketsNeedsYou(), bundledViews: bundledViews(), pluginLinks: [ticketsReport({})], ...overrides });
+      const pluginWindows = overrides.pluginWindows ?? [];
+      const withEditor = pluginWindows.some((each) => each.name === EDITOR_PLUGIN) ? pluginWindows : [EDITOR_WINDOW, ...pluginWindows];
+      await page.addInitScript((fixture) => (window.__claudeUiFixture = fixture), { ...defaultFixture(), bundledNeedsYou: ticketsNeedsYou(), bundledViews: bundledViews(), pluginLinks: [ticketsReport({})], ...overrides, pluginWindows: withEditor });
       await page.addInitScript({ content: installScript });
       await page.goto(`${ORIGIN}/${html}`);
     };

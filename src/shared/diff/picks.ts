@@ -1,10 +1,20 @@
+import { defaultUi } from '../config/defaults';
+import type { EditorUi } from '../types';
 import { DIFF_QUESTIONS, DIFF_VIEWS, EXPLORER_SCOPES, type DiffPicks, type DiffQuestion, type DiffView, type ExplorerLook, type ExplorerScope } from './types';
 
 const isQuestion = (value: unknown): value is DiffQuestion => DIFF_QUESTIONS.includes(value as DiffQuestion);
 
 const isScope = (value: unknown): value is ExplorerScope => EXPLORER_SCOPES.includes(value as ExplorerScope);
 
-export const isDiffView = (value: unknown): value is DiffView => DIFF_VIEWS.includes(value as DiffView);
+const isDiffView = (value: unknown): value is DiffView => DIFF_VIEWS.includes(value as DiffView);
+
+/** How the Editor draws a diff, as kept: each pick that is not of its kind takes its default. */
+export function editorUiOf(raw: unknown): EditorUi {
+  const base = defaultUi().editor;
+  const editor = isObject(raw) ? raw : {};
+  const bool = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
+  return { view: isDiffView(editor.view) ? editor.view : base.view, ignoreWs: bool(editor.ignoreWs, base.ignoreWs), changesOnly: bool(editor.changesOnly, base.changesOnly) };
+}
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 

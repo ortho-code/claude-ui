@@ -94,6 +94,7 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
     main: mainOf(plugin, call),
     look: loader.look,
     windows: windowsOf(name, loader.place, call),
+    pages: { frame: (session, url) => window.claudeUi.pageFrame(session, url) },
     panels: {
       register: (type, panel) => {
         if (loader.place.self !== 'main') throw new Error(`${name} registers a panel type in a window of its own, which has no panels.`);

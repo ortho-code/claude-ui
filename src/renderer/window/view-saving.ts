@@ -1,13 +1,13 @@
 import type { PanelState } from '../../shared/panels';
 import { defaultUi } from '../../shared/config/defaults';
-import type { UiState } from '../../shared/types';
+import type { UiState, EditorUi } from '../../shared/types';
 import { holdLegacyState } from '../panels/tree-state';
 import { restoreTerminalArea, terminalAreaSnapshot } from '../panels/types/claude/stored-view';
 import { followListScroll, restoreSidebar, sidebarSnapshot } from '../panels/types/sessions/stored-view';
 import { store, type StoredView } from '../state/app';
 
 /**
- * THE VIEW THAT SURVIVES A RESTART: the sidebar's part (sessions/stored-view.ts), the terminal area's (claude/stored-view.ts) and the Editor's (`editorUi`, kept as it is), saved in the one shape `meta.json` keeps, and put back at start-up.
+ * THE VIEW THAT SURVIVES A RESTART: the sidebar's part (sessions/stored-view.ts) and the terminal area's (claude/stored-view.ts), saved in the one shape `meta.json` keeps, and put back at start-up.
  * Search, filters, folds, width and scroll are one answer to one question — put the window back the way it was — so they are snapshotted, stored and restored together rather than as a setting each.
  * The layout tree's sizes, folds and picks are not here any more: they are this machine's, in the app's file beside the layout (panels/tree-state.ts), and what `meta.json` kept of them is handed to the tree to move there once, and written back as it was read, so an older build still finds it.
  * renderer.ts wires it: a watcher of the view's slices and the start-up order; the list's scroll it follows itself, from the moment it starts saving.
@@ -15,6 +15,8 @@ import { store, type StoredView } from '../state/app';
 
 /** The tree's state as `meta.json` held it at start-up, written back unchanged. */
 let heldPanelState: PanelState = defaultUi().panelState;
+/** The Editor's picks as `meta.json` held them at start-up, written back unchanged: the Editor keeps its own in its data folder, which they were moved into once, and they stay here for an older build. */
+let heldEditor: EditorUi = defaultUi().editor;
 
 // Nothing is written until the start-up read has put the stored view back in the store (`startSavingUi`), or a save in between would write an empty sidebar straight over the real one.
 let uiRestored = false;
@@ -28,7 +30,7 @@ function uiSnapshot(view: StoredView = store.get()): UiState {
   return {
     ...sidebarSnapshot(view),
     ...terminalAreaSnapshot(view),
-    editor: view.editorUi,
+    editor: heldEditor,
     history: view.historyUi,
     // Adopted into the layout tree's sizes on the first launch that has them, and not written again: the tree owns the sidebar's width now.
     sidebarWidth: null,
@@ -65,7 +67,8 @@ export async function restoreUiState(): Promise<{ scrollTop: number; view: Store
   heldPanelState = state.panelState;
   holdLegacyState(state.panelState, state.sidebarWidth ?? Number(localStorage.getItem('sidebarWidth')));
   const sidebar = await restoreSidebar(state);
-  const view: StoredView = { ...sidebar.view, ...restoreTerminalArea(state), editorUi: state.editor, historyUi: state.history };
+  heldEditor = state.editor;
+  const view: StoredView = { ...sidebar.view, ...restoreTerminalArea(state), historyUi: state.history };
   // Seed the signature from what was just restored, so an opening render that changed nothing writes nothing.
   lastUiSignature = JSON.stringify(uiSnapshot(view));
   return { scrollTop: sidebar.scrollTop, view };

@@ -1,20 +1,15 @@
 import { allTabs, shownTab } from './editor-tabs';
-import { pathOf, type CheckoutFileRef, type FileRef } from '../../../../shared/editor/refs';
-import type { FileComparison, ShownFile } from '../../../../shared/opening';
-import type { AppApi } from '@claude-ui/plugin-kit/app';
-import type { PluginWindow } from '../../../../shared/plugins/window';
-import { BUILT_IN_PLUGINS } from '../../../../shared/plugins/windows';
 import { startedWith } from './app';
 import { startEditorWindow } from './detached';
 import { startEditorWindows } from './editor-windows';
 import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';
 import { openPath } from './open-path';
 import { EditorView } from './view';
-import type { DrawerEntry } from '@claude-ui/plugin-kit/app';
+import { pathOf, type AppApi, type CheckoutFileRef, type DrawerEntry, type EditorUi, type FileComparison, type FileRef, type ShownFile } from '@claude-ui/plugin-kit/app';
 
 /**
  * Where the Editor's one view is: held in the drawer over the terminal area while the tab on show has files open, and shown there while it is open.
- * Started with the window (renderer.ts), so the drawer works whatever the layout places.
+ * Started when the window first needs the Editor: a file or a page opened, a plugin requiring it, or an Explorer panel asking for its API.
  */
 
 
@@ -26,21 +21,6 @@ let release: (() => void) | null = null;
 let stopWatch: (() => void) | null = null;
 /** Whether the drawer shows the view, as `place` last put it. */
 let inDrawer = false;
-
-/** The Editor as the window knows a plugin with window code: the app ships it, and it opens every file and every link's page. */
-export const EDITOR: PluginWindow = {
-  name: BUILT_IN_PLUGINS[0]!,
-  title: 'Editor',
-  requires: [],
-  revision: 'built-in',
-  base: '',
-  window: { entry: '', styles: [], api: 0 },
-  opens: { file: ['*'], page: true },
-  bundled: true,
-  panelTypes: [],
-  main: false,
-  tokens: {},
-};
 
 /** The view on the drawer's rail: Files, with how many tabs the tab on show has open. */
 const entry: DrawerEntry = {
@@ -80,7 +60,13 @@ export function startEditor(app: AppApi): void {
   editorStore.watch(['tabs'], say);
   app.sessions.watch(['onShow'], say);
   app.open.register('page', (page) => openInEditor(page, true));
+  loadPicks(app);
   place();
+}
+
+/** The picks kept from the last launch, once the main code has read them; until then the defaults. */
+function loadPicks(app: AppApi): void {
+  void (app.main.call('picks') as Promise<EditorUi>).then((picks) => editorStore.set({ picks }));
 }
 
 /** Stop the Editor, switched off for the run: the app takes back what it registered through its API, and this what it holds of its own, so a change to its store no longer puts it in the drawer. */

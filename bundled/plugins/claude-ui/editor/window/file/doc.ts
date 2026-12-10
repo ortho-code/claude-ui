@@ -1,11 +1,8 @@
-import type { DiffFile, DiffView } from '../../../../../shared/diff/types';
-import type { EditorUi } from '../../../../../shared/types';
-import type { CheckoutFileRef, FileRef, StepFile } from '../../../../../shared/editor/refs';
 import { isShown } from '../editor-tabs';
 import { checkoutReads } from '../checkouts';
-import type { ChangesRead } from '@claude-ui/plugin-kit/app';
 import { FileView, WHITESPACE_HIDDEN, type FileViewHost } from './file-view';
 import { reads } from '../reads';
+import type { ChangesRead, CheckoutFileRef, DiffFile, DiffView, EditorUi, FileRef, StepFile } from '@claude-ui/plugin-kit/app';
 
 /** What a file's tab asks of the Editor it is in: the picks every tab draws by, and how wide the Editor is. */
 export interface DocHost {

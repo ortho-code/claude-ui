@@ -21,9 +21,8 @@ const WRITES_THE_PROJECT = {
 
 // A plugin's own tests, in its folder so it is a whole thing with them, held to the tests' limits rather than the app code's.
 const PLUGIN_TESTS = 'bundled/plugins/*/*/test/**/*.ts';
-/** An import leaving the Editor's folder, from a file `depth` folders inside it, for anywhere but shared/ or the app's store; or one naming a folder and then climbing out of it. */
-const EDITOR_LEAVES = (depth) => `^(?:\\.\\./){${depth},}(?!(?:\\.\\./)*(?:shared/|state/app$))|(?:^|/)[^./][^/]*/\\.\\.(?:/|$)`;
-const EDITOR_ONLY = "The Editor reaches the app through the API it is started with, '@claude-ui/plugin-kit/app' and shared/ alone.";
+/** An import leaving a shipped plugin's folder from a file `depth` folders inside it, or one naming a folder and then climbing out of it. */
+const PLUGIN_LEAVES = (depth) => `^(?:\\.\\./){${depth + 1},}|(?:^|/)[^./][^/]*/\\.\\.(?:/|$)`;
 const PLUGIN_TESTS_IMPORT = "A plugin's tests import their own plugin, '@claude-ui/plugin-kit', '@claude-ui/plugin-kit/testing' and '@claude-ui/plugin-kit/window' alone.";
 
 export default defineConfig(
@@ -67,13 +66,11 @@ export default defineConfig(
   { files: ['src/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB, WRITES_THE_PROJECT] }] } },
   { files: ['src/renderer/panels/types/claude/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [WRITES_THE_PROJECT] }] } },
   { files: ['src/renderer/panels/types/sessions/switcher.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB] }] } },
-  // The Editor reaches the app as a plugin's window code does: through the API it is started with, the plugin kit and shared/, no relative import leaving its folder for anywhere else, and none climbing out and back in; the diff picks it keeps in the app's store (state/app) are the one exception.
-  // A file in the folder's root leaves it with one `../`, a file one folder down with two; a bare package import is not held.
-  { files: ['src/renderer/panels/types/editor/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB, WRITES_THE_PROJECT, { regex: EDITOR_LEAVES(1), message: EDITOR_ONLY }] }] } },
-  { files: ['src/renderer/panels/types/editor/*/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB, WRITES_THE_PROJECT, { regex: EDITOR_LEAVES(2), message: EDITOR_ONLY }] }] } },
   // A plugin reaches its own folder and the plugin kit by its package name, as a plugin from outside the app would: its script the contract alone, its tests the kit's testing and window parts too.
   // fallow's layers are one glob for every plugin, so they cannot hold a plugin to its own folder; this holds for any plugin folder, a relative import going no higher than the plugin's own folder from each depth of its tests.
-  { files: ['bundled/plugins/*/*/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/*', '!@claude-ui/plugin-kit/app', '!@claude-ui/plugin-kit/main'], message: "A plugin's code imports its own folder, '@claude-ui/plugin-kit', and the types of '@claude-ui/plugin-kit/app' and '…/main' alone." }] }] } },
+  { files: ['bundled/plugins/*/*/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/*', '!@claude-ui/plugin-kit/app', '!@claude-ui/plugin-kit/main'], message: "A plugin's code imports its own folder, '@claude-ui/plugin-kit', '@claude-ui/plugin-kit/app' and '…/main' alone." }] }] } },
+  // A plugin's code in folders of its own is held as its root files are, and none climbs out of the plugin's folder.
+  ...[1, 2].map((depth) => ({ files: [`bundled/plugins/*/*/${'*/'.repeat(depth)}*.ts`], ignores: ['bundled/plugins/*/*/test/**'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['**/src/**', '**/packages/**', '@claude-ui/plugin-kit/*', '!@claude-ui/plugin-kit/app', '!@claude-ui/plugin-kit/main'], message: "A plugin's code imports its own folder, '@claude-ui/plugin-kit', '@claude-ui/plugin-kit/app' and '…/main' alone." }, { regex: PLUGIN_LEAVES(depth), message: "A plugin's code imports its own folder and the plugin kit alone." }] }] } })),
   { files: [PLUGIN_TESTS], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/testing/*', '@claude-ui/plugin-kit/window/*'], message: PLUGIN_TESTS_IMPORT }] }] } },
   { files: ['bundled/plugins/*/*/test/*/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../../../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/testing/*', '@claude-ui/plugin-kit/window/*'], message: PLUGIN_TESTS_IMPORT }] }] } },
   {

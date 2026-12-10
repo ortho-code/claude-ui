@@ -1,6 +1,3 @@
-import { keyOf, type FileRef } from '../../../../shared/editor/refs';
-import type { Spot } from '../../../../shared/opening';
-import type { EditorUi } from '../../../../shared/types';
 import { allTabs, EVEN_SHARE, focusedOn, groupOf, inGroupOf, NO_GROUP, sharedAs, shownTab, steppedIn, updated, type EditorTabs } from './editor-tabs';
 import { redrawAll, WIDE_PX, type Doc, type DocHost } from './file/doc';
 import { docFor } from './file/kinds';
@@ -8,6 +5,7 @@ import { groupDivider, shareWidth } from './divider';
 import { EditorGroupView, type TabSet } from './group';
 import './view.css';
 import { look } from './look';
+import { keyOf, type EditorUi, type FileRef, type Spot } from '@claude-ui/plugin-kit/app';
 
 /** A set of tabs as a view draws it: whose set it is and the set itself, changed by the rules, and how its files draw a diff. */
 export interface ShownSet extends TabSet {

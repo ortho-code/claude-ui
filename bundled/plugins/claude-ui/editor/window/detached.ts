@@ -1,15 +1,12 @@
-import { keyOf, tabNameOf, tabTooltipOf, type FileRef } from '../../../../shared/editor/refs';
-import type { DetachedFile, EditorUi, EditorWindowSummary } from '../../../../shared/types';
 import { allTabs, closed, NO_TABS, openedIn, shownTab, type EditorTab, type EditorTabs } from './editor-tabs';
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
 import { moveToWindow, windowMoves, type SendToWindow } from './window-moves';
-import type { AppApi } from '@claude-ui/plugin-kit/app';
-import type { EditorWindowOpen } from '../../../../shared/types';
 import type { ToMain, ToWindow } from './window-messages';
 import './detached.css';
-import type { MenuItem } from '@claude-ui/plugin-kit/app';
 import { look } from './look';
+import { keyOf, tabNameOf, tabTooltipOf, type AppApi, type DetachedFile, type EditorUi, type EditorWindowOpen, type EditorWindowSummary, type FileRef, type MenuItem } from '@claude-ui/plugin-kit/app';
+import { rememberTranscript, transcriptOf } from './reads';
 
 /** Its button's label and tooltip. */
 const BACK = 'Back to the main window';
@@ -57,11 +54,13 @@ class DetachedEditor {
     this.view = new EditorSetView(this.source(), () => [this.back]);
     this.el = this.view.el;
     this.el.classList.add('editor-detached');
+    this.sessions.set(keyOf(file.ref), file.session);
+    if (file.ref.kind === 'session') rememberTranscript(file.ref.session, file.transcript);
+    this.change((set) => openedIn(set, file.ref, true));
+    // Heard once the file it was made for is open, so a file sent while the window loaded follows it.
     app.windows.on((message, from) => {
       if (from === 'main') this.heard(message as ToWindow);
     });
-    this.sessions.set(keyOf(file.ref), file.session);
-    this.change((set) => openedIn(set, file.ref, true));
     this.view.focus();
   }
 
@@ -72,6 +71,7 @@ class DetachedEditor {
     }
     const { file: sent, keep, spot } = message;
     this.sessions.set(keyOf(sent.ref), sent.session);
+    if (sent.ref.kind === 'session') rememberTranscript(sent.ref.session, sent.transcript);
     this.change((set) => openedIn(set, sent.ref, keep));
     if (spot) this.view.revealSpot(keyOf(sent.ref), spot);
   }
@@ -101,7 +101,7 @@ class DetachedEditor {
 
   /** The tab's file as another window gets it: drawn as this window draws a diff now, with the session it belongs to as this window was told. */
   private fileOf(tab: EditorTab): DetachedFile {
-    return { ref: tab.ref, picks: this.picks, session: this.sessions.get(tab.key) ?? null };
+    return { ref: tab.ref, picks: this.picks, session: this.sessions.get(tab.key) ?? null, transcript: tab.ref.kind === 'session' ? transcriptOf(tab.ref.session) : '' };
   }
 
   /** Change the set by one of the rules, draw it, and tell main what it holds now; with no file left, the window closes. */

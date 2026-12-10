@@ -31,13 +31,13 @@ export function sidebarSnapshot(view: StoredView = store.get()): Omit<UiState, '
  * Put the sidebar back as it was stored: the filter's controls now (`restoreFilter`), and hand back the view the start-up read sets in the store with the listing, and the scroll to apply once there is a list to scroll.
  * A deleted group's fold comes back too, and goes once the groups have been read at start-up (`forgetDeletedGroupFolds`), as does the fold of a session no longer a parent.
  */
-export async function restoreSidebar(state: UiState): Promise<{ scrollTop: number; view: Omit<StoredView, 'tabBarExpanded' | 'editorUi' | 'historyUi'> }> {
+export async function restoreSidebar(state: UiState): Promise<{ scrollTop: number; view: Omit<StoredView, 'tabBarExpanded' | 'historyUi'> }> {
   const filter = await restoreFilter(state);
   // A stored query that does not read shows nothing until it does, rather than whatever the empty filter of the launch drew.
   forgetLastQuery();
   // The folds made under a filter apply only while it is on, so a filter stored off leaves them behind.
   const underFilter = isFiltering({ filter });
-  const view: Omit<StoredView, 'tabBarExpanded' | 'editorUi' | 'historyUi'> = {
+  const view: Omit<StoredView, 'tabBarExpanded' | 'historyUi'> = {
     filter,
     folds: {
       projects: new Set(state.collapsedProjects),

@@ -16,6 +16,13 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/unit/renderer/panels/types/list-doc.test.ts': "a list panel's row names its PR in a field of the list contract",
   'test/unit/plugins/views/views.ts': "reads the views plugin's views, which the app's own code draws, for the checks of how it draws them",
   'test/renderer/panels/types/list/sessions.spec.ts': "a list panel's row names its PR in a field of the list contract, which holds a session to it",
+  'test/renderer/support/fixture.ts': "names the Editor, whose main code the window's checks play",
+  'test/renderer/support/harness.ts': "serves the Editor's built folder in every window check",
+  'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
+  'test/renderer/panels/types/editor/windows.ts': "loads an Editor window of its own and tells it what the Editor in the main window would",
+  'test/unit/main/diff/data-file.test.ts': "checks the files the Editor keeps in its data folder",
+  'test/unit/renderer/panels/types/editor/editor-tabs.test.ts': "checks the Editor's rules of its tabs",
+  'test/unit/renderer/panels/types/editor/editor-windows.test.ts': "checks how the Editor keeps its windows against a stand-in for the app's",
 };
 
 /** What gives a shipped plugin away: its name as `<vendor>/<name>`, also within its folder's path, and as a string a needs-you category or type of its, each named by its file, or a kind of link it declares, which a query names in `has:` and in a field. */

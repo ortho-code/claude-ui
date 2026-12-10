@@ -1,5 +1,6 @@
 import type { DiffQuestion } from '../../shared/diff/types';
 import type { ClaudeUiApi } from '../../shared/types';
+import type { WorkingTree } from '../../shared/panels';
 import type { Watched } from './run';
 import { TreeWatch } from './tree-watch';
 
@@ -7,7 +8,10 @@ import { TreeWatch } from './tree-watch';
 export type ChangesRead = Awaited<ReturnType<ClaudeUiApi['diffSummary']>>;
 
 /** What the reads ask main. */
-export type ChangesBridge = Pick<ClaudeUiApi, 'diffSummary' | 'panelTree'>;
+export interface ChangesBridge {
+  diffSummary: ClaudeUiApi['diffSummary'];
+  workingTree(dir: string): Promise<WorkingTree>;
+}
 
 interface Follower {
   question: DiffQuestion;
@@ -133,7 +137,7 @@ export class CheckoutReads {
   }
 
   private async look(dir: string): Promise<Watched | null> {
-    const tree = await this.bridge().panelTree(dir);
+    const tree = await this.bridge().workingTree(dir);
     return tree.kind === 'tree' ? { dir, fingerprint: tree.fingerprint } : null;
   }
 }
@@ -144,4 +148,4 @@ function followedQuestions(checkout: Checkout): Set<DiffQuestion> {
 }
 
 /** The app's checkout reads, over the bridge, for the app's own panels; a plugin makes its own instance over its own reads. */
-export const checkoutReads = new CheckoutReads(() => window.claudeUi);
+export const checkoutReads = new CheckoutReads(() => ({ diffSummary: (dir, question) => window.claudeUi.diffSummary(dir, question), workingTree: (dir) => window.claudeUi.panelTree(dir) }));

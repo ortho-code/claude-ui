@@ -399,6 +399,8 @@ export interface DetachedFile {
   picks: EditorUi;
   /** The name of the session a file outside git or an artifact belongs to, which a window, holding files of any session, says in the tab's tooltip; null for a checkout's file, and for a session the main window does not know. */
   session: string | null;
+  /** The transcript of the session it belongs to, by its path, which a window, knowing no sessions of its own, reads a session's file from; empty for a checkout's file, and for a session claude has not written yet. */
+  transcript: string;
 }
 
 /** A file sent to an Editor window: as a preview unless `keep`, with `spot` brought into sight, into the window `into` names by its id, a new one, or the one last focused. */
@@ -466,7 +468,7 @@ import type { PageFrame } from './editor/pages';
 import type { FileRef } from './editor/refs';
 import type { Openable, Spot } from './opening';
 import type { PluginWindowFrom, PluginWindowInfo, PluginWindowSelf } from './plugins/windows';
-import type { BaseCandidate, BaseLayers, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, FolderListing, PathCheckout, SessionFileDiff, TouchedFile } from './diff/types';
+import type { BaseCandidate, BaseLayers, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FolderListing, TouchedFile } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { MatchSeen } from './query/match-changes';
 import type { ViewChange, ViewDef } from './views/view';
@@ -788,6 +790,18 @@ export interface ClaudeUiApi {
    * `token` is the one the run was requested with, so a superseded run's tail can be told apart.
    */
   onPanelRun(callback: (entryId: string, token: string, event: PanelRunEvent) => void): void;
+  /** The files `question` lists for the checkout `dir` is in, with the base and the commit it is measured against (src/main/diff/read.ts). */
+  diffSummary(dir: string, question: DiffQuestion): Promise<DiffSummaryRead>;
+  /** Every file session `session`'s file tools, its subagents' included, read or changed with a call that succeeded; none for a session with no transcript (src/main/sessions/touched.ts). */
+  sessionTouched(session: string): Promise<TouchedFile[]>;
+  /** Every local and remote branch that is no symbolic ref, the one `dir` has out included, which the base of Since branched can be set to. */
+  diffBaseCandidates(dir: string): Promise<BaseCandidate[]>;
+  /** The commits `ref` would count as the branch's own; null when it shares no history with it. */
+  diffBaseCount(dir: string, ref: string): Promise<number | null>;
+  /** What each layer of the base gives for the checkout at `dir`: its branch's kept base, none for a detached one, its project's, each saying whether it is gone, and the convention's guess. */
+  diffBaseLayers(dir: string): Promise<BaseLayers>;
+  /** Keep `ref` as the base for the branch `dir` has out, or for its whole project, or clear it with `null`. */
+  setDiffBase(dir: string, scope: 'branch' | 'project', ref: string | null): Promise<void>;
   /** The git working tree at `dir`, as a fingerprint of what git reports there, for a panel that runs again when it changes (src/main/panels/git-state.ts). */
   panelTree(dir: string): Promise<WorkingTree>;
   /** What the app keeps for a panel: the sessions its rows started, the group last picked for one, and a terminal panel's shells. */
@@ -798,36 +812,18 @@ export interface ClaudeUiApi {
   linkPanelSession(entryId: string, sessionId: string, link: Omit<PanelLink, 'startedAt'>, filed: { repoRoot: string; groupId: string | null }): Promise<PanelData>;
   /** Fires when a panel's data changed: a session linked, or one forgotten because it is gone. */
   onPanelDataChanged(callback: (entryId: string, data: PanelData) => void): void;
-  /** The files `question` lists for the checkout `dir` is in, with the base and the commit it is measured against (src/main/diff/read.ts). */
-  diffSummary(dir: string, question: DiffQuestion): Promise<DiffSummaryRead>;
   /** The repositories inside `dir`, up to three folders down, a checkout of the repository `dir` is in left out (src/main/diff/nested.ts). */
   nestedRepositories(dir: string): Promise<string[]>;
-  /** One file's hunks against the commit a summary named, with `context` unchanged lines around each change, whitespace-only changes left out with `ignoreWs`. */
-  diffFile(dir: string, against: string, file: string, from: string | null, context: number, ignoreWs: boolean): Promise<FileDiff>;
-  /** The absolute path `file`'s changes since session `session` first changed it, with `context` unchanged lines around each change, whitespace-only changes left out with `ignoreWs` (src/main/diff/session-file.ts). */
-  sessionFileDiff(session: string, file: string, context: number, ignoreWs: boolean): Promise<SessionFileDiff>;
   /** Each of `candidates` as the absolute path of a file on disk, a relative one read from `dir` and one starting `~/` from the home folder; null where there is no file (src/main/files/resolve.ts). */
   resolvePaths(dir: string, candidates: string[]): Promise<(string | null)[]>;
   /** The page at `url` that a link of session `session` opens in the Editor, for its frame (src/main/files/page-frames.ts). */
   pageFrame(session: string, url: string): Promise<PageFrame>;
-  /** The checkout the absolute path `file` is in; null for a path no repository holds, or one its repository ignores. */
-  pathCheckout(file: string): Promise<PathCheckout | null>;
-  /** Every file session `session`'s file tools, its subagents' included, read or changed with a call that succeeded; none for a session with no transcript (src/main/sessions/touched.ts). */
-  sessionTouched(session: string): Promise<TouchedFile[]>;
   /** The entries directly in the folder `dir`, each marked ignored as its repository says, or all of them with `inIgnored`, for a folder inside one git ignores (src/main/files/folder.ts). */
   listFolder(dir: string, inIgnored: boolean): Promise<FolderListing>;
   /** Watch `dirs` for the panel `owner`, in place of what it asked before; none stops its watching (src/main/files/folder-watch.ts). */
   watchFolders(owner: string, dirs: string[]): void;
   /** Fires when a folder some panel watches changed, once it has stayed quiet a moment. */
   onFolderChanged(callback: (dir: string) => void): void;
-  /** Every local and remote branch that is no symbolic ref, the one `dir` has out included, which the base of Since branched can be set to. */
-  diffBaseCandidates(dir: string): Promise<BaseCandidate[]>;
-  /** The commits `ref` would count as the branch's own; null when it shares no history with it. */
-  diffBaseCount(dir: string, ref: string): Promise<number | null>;
-  /** What each layer of the base gives for the checkout at `dir`: its branch's kept base, none for a detached one, its project's, each saying whether it is gone, and the convention's guess. */
-  diffBaseLayers(dir: string): Promise<BaseLayers>;
-  /** Keep `ref` as the base for the branch `dir` has out, or for its whole project, or clear it with `null`. */
-  setDiffBase(dir: string, scope: 'branch' | 'project', ref: string | null): Promise<void>;
   /** Keep an Explorer's picks as they are now, whole, in its data file. */
   setDiffPicks(entryId: string, picks: DiffPicks): Promise<void>;
   /** Where each of the app's own folders is, for Settings to show. */

@@ -4,7 +4,7 @@ import type { EditorWindowOpen, EditorWindowSummary } from '../../../../../../sr
 import type { AppApi } from '../../../../../../src/renderer/panels/plugins/app-api';
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../../../../src/shared/plugins/windows';
 
-type Module = typeof import('../../../../../../src/renderer/panels/types/editor/editor-windows');
+type Module = typeof import('../../../../../../bundled/plugins/claude-ui/editor/window/editor-windows');
 
 const ref = (path: string): CheckoutFileRef => ({
   kind: 'checkout',
@@ -14,7 +14,7 @@ const ref = (path: string): CheckoutFileRef => ({
   files: [],
 });
 const PICKS = { view: 'fit', ignoreWs: false, changesOnly: false } as const;
-const request = (path: string, into: EditorWindowOpen['into'] = 'new', keep = true): EditorWindowOpen => ({ file: { ref: ref(path), picks: PICKS, session: null }, keep, spot: null, into });
+const request = (path: string, into: EditorWindowOpen['into'] = 'new', keep = true): EditorWindowOpen => ({ file: { ref: ref(path), picks: PICKS, session: null, transcript: '' }, keep, spot: null, into });
 
 /** The app's windows as the Editor's code in the main window sees them: what it opens, sends and raises, and what main tells it. */
 function fakeApp() {
@@ -86,7 +86,7 @@ const sentTo = (id: number): string[] => fake.sent.filter(({ to, message }) => t
 
 beforeEach(async () => {
   vi.resetModules();
-  editorWindows = await import('../../../../../../src/renderer/panels/types/editor/editor-windows');
+  editorWindows = await import('../../../../../../bundled/plugins/claude-ui/editor/window/editor-windows');
   fake = fakeApp();
   told = [];
   back = [];

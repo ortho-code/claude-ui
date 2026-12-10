@@ -19,7 +19,7 @@ function bridge() {
       state.reads++;
       return Promise.resolve(summary(state.files, dir.startsWith(ROOT) ? ROOT : dir));
     },
-    panelTree: () => {
+    workingTree: () => {
       state.looks++;
       return Promise.resolve({ kind: 'tree', fingerprint: state.fingerprint });
     },
@@ -137,7 +137,7 @@ describe('CheckoutReads', () => {
     let files = ['a.ts'];
     const reads = new CheckoutReads(() => ({
       diffSummary: (dir) => (dir === ROOT ? Promise.resolve(summary(files)) : new Promise<ChangesRead>((resolve) => (answerSlow = resolve))),
-      panelTree: () => Promise.resolve({ kind: 'tree', fingerprint: 'a' }),
+      workingTree: () => Promise.resolve({ kind: 'tree', fingerprint: 'a' }),
     }));
     const heard: number[] = [];
     reads.follow(ROOT, 'since', (read) => heard.push(read.kind === 'summary' ? read.summary.files.length : 0));

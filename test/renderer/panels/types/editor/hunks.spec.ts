@@ -11,7 +11,8 @@ const listed = summary({ files: [file('src/a.ts', { added: 1, deleted: 1 }), fil
 const second = fileDiff('src/b.ts', [{ old: 1, new: 1, rows: ['+new first line', ' kept'] }], ['new first line', 'kept']);
 const changesOnly = { changesOnly: true };
 /** What the window last kept of the Editor. */
-const keptEditor = async (app: App): Promise<unknown> => ((await app.calls('setUiState')).at(-1)?.[0] as { editor: unknown } | undefined)?.editor;
+/** The picks the Editor last kept for the next launch, through its main code. */
+const keptEditor = async (app: App): Promise<unknown> => (await app.calls('keepPicks')).at(-1)?.[0];
 
 test('a file pressed in the list opens in the Editor, unified while it is narrow, and its row is marked', async ({ app, page }) => {
   await bootDiff(app, { since: listed }, { files: { 'src/a.ts': edited } });

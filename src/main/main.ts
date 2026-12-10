@@ -31,6 +31,7 @@ import { registerDiffIpc } from './diff/ipc';
 import { declarePageScheme, registerPageFrames } from './files/page-frames';
 import { declarePluginScheme, pluginWindows, registerPluginScheme } from './plugins/scheme';
 import { registerPluginHost } from './plugins/host';
+import { moveEditorData } from './plugins/editor-move';
 import { pluginWindowsLeftOut, registerPluginWindowsLeftOut } from './plugins/frozen';
 import { registerFilesIpc } from './files/resolve';
 import { registerFolderIpc } from './files/folder-watch';
@@ -170,6 +171,8 @@ void app.whenReady().then(async () => {
     return conversationToId;
   });
   await installStatusHooks();
+  // Before the Editor's main code can first read its data folder.
+  await moveEditorData();
   registerStatusIpc(currentWindow);
   // A transcript is also where an interrupt, and work stopped from claude's task list, are written, which no hook reports.
   registerSessionsWatcher(currentWindow, (file) => void transcriptChanged(file));

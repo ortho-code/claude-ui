@@ -1,7 +1,7 @@
 import { BrowserWindow, ipcMain, type WebContents } from 'electron';
 import * as path from 'node:path';
 import type { Openable } from '../../shared/opening';
-import { BUILT_IN_PLUGINS, type PluginWindowFrom, type PluginWindowInfo, type PluginWindowSelf } from '../../shared/plugins/windows';
+import type { PluginWindowFrom, PluginWindowInfo, PluginWindowSelf } from '../../shared/plugins/windows';
 import { pluginsInForceNow } from './in-force';
 import { settingsNow } from '../config/settings';
 import { watchWindow } from '../logs/diagnostics';
@@ -121,11 +121,11 @@ export function pluginWindowAt(plugin: string, from: WebContents | null, point: 
   return main && !main.isDestroyed() && main.webContents !== from && holds(main, point) ? 'main' : null;
 }
 
-/** Whether the page `sender` may act for `plugin`'s windows: one of a plugin's windows for that plugin alone; any other page for a plugin in force with window code, or one built into the app. */
+/** Whether the page `sender` may act for `plugin`'s windows: one of a plugin's windows for that plugin alone; any other page for a plugin in force with window code. */
 function mayActFor(sender: WebContents, plugin: string): boolean {
   const held = bySender(sender);
   if (held) return held.plugin === plugin;
-  return BUILT_IN_PLUGINS.includes(plugin) || pluginsInForceNow().some((each) => each.name === plugin && each.manifest.window !== null);
+  return pluginsInForceNow().some((each) => each.name === plugin && each.manifest.window !== null);
 }
 
 /** Where `sender` is, as the code of a plugin sees it: one of its windows, by id, or the main window. */

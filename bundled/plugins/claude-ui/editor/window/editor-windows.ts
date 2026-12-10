@@ -1,7 +1,5 @@
-import { keyOf, tabNameOf, type FileRef } from '../../../../shared/editor/refs';
-import type { EditorWindowOpen, EditorWindowSummary } from '../../../../shared/types';
-import type { AppApi } from '@claude-ui/plugin-kit/app';
 import type { ToMain, ToWindow } from './window-messages';
+import { keyOf, tabNameOf, type AppApi, type EditorWindowOpen, type EditorWindowSummary, type FileRef } from '@claude-ui/plugin-kit/app';
 
 /**
  * THE EDITOR'S WINDOWS OF ITS OWN, as its code in the main window keeps them: which files each holds, as each last said, so no two hold the same file, and where a file sent out goes.

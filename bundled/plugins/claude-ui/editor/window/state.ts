@@ -1,13 +1,10 @@
-import { keyOf, type FileRef } from '../../../../shared/editor/refs';
-import type { Spot } from '../../../../shared/opening';
-import type { DetachedFile, EditorWindowSummary } from '../../../../shared/types';
 import { allTabs, NO_TABS, openedIn, type EditorTabs } from './editor-tabs';
-import { store } from '../../../state/app';
-import { createStore } from '@claude-ui/plugin-kit/app';
 import { app } from './app';
 import { toEditorWindow } from './editor-windows';
+import { createStore, defaultUi, keyOf, type DetachedFile, type EditorUi, type EditorWindowSummary, type FileRef, type Spot } from '@claude-ui/plugin-kit/app';
+import { transcriptOf } from './reads';
 
-/** THE EDITOR'S STATE, in a store of its own: its tabs, one set per session tab, changed by the rules of `editor-tabs.ts` in the set of the tab on show, the drawer, a file asked into sight, and its windows; the session on show it reads through the API it was started with, and the diff's picks (`editorUi`) from the app's store. */
+/** THE EDITOR'S STATE, in a store of its own: its tabs, one set per session tab, changed by the rules of `editor-tabs.ts` in the set of the tab on show, the drawer, a file asked into sight, and its windows; and how it draws a diff; the session on show it reads through the API it was started with. */
 export interface EditorState {
   /**
    * Session id -> the files open in the Editor while its tab is on show, and the one on show among them; under '' while no tab is.
@@ -20,9 +17,11 @@ export interface EditorState {
   asked: { key: string; spot: Spot | null } | null;
   /** The Editor windows of their own, with the files each holds, as main last told of them; empty until it has. */
   windows: readonly EditorWindowSummary[];
+  /** How a diff is drawn: the view, whitespace, Changes only; kept by the Editor's main code for the next launch, the defaults until it has said them. */
+  picks: EditorUi;
 }
 
-export const editorStore = createStore<EditorState>({ tabs: new Map(), drawer: false, asked: null, windows: [] });
+export const editorStore = createStore<EditorState>({ tabs: new Map(), drawer: false, asked: null, windows: [], picks: defaultUi().editor });
 
 /** Whose set of the Editor's tabs is on show: the session of the tab on show, or '' while no tab is. */
 export function editorSetKey(): string {
@@ -64,7 +63,7 @@ export function openInEditor(ref: FileRef, keep: boolean, spot: Spot | null = nu
 
 /** `ref` as an Editor window gets it: drawn as the Editor draws a diff now, with the name of the session it belongs to where it belongs to one. */
 export function detachedFileOf(ref: FileRef): DetachedFile {
-  return { ref, picks: store.get().editorUi, session: ref.kind === 'checkout' ? null : (app().sessions.byId(ref.session)?.title ?? null) };
+  return ref.kind === 'checkout' ? { ref, picks: editorStore.get().picks, session: null, transcript: '' } : { ref, picks: editorStore.get().picks, session: app().sessions.byId(ref.session)?.title ?? null, transcript: transcriptOf(ref.session) };
 }
 
 /** Open a file in the Editor for the tab on show, a preview unless `keep`, and put the Editor in sight in the drawer; with `spot`, its line in sight too. */

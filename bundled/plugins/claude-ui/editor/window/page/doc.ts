@@ -1,12 +1,10 @@
-import type { PageFrame } from '../../../../../shared/editor/pages';
-import type { FileRef } from '../../../../../shared/editor/refs';
-import type { PageRef, Spot } from '../../../../../shared/opening';
 import type { Doc, DocHost, DocView } from '../file/doc';
 import { SessionDoc } from '../file/session-doc';
 import './doc.css';
 import { reads } from '../reads';
 import { look } from '../look';
 import { app } from '../app';
+import type { FileRef, PageFrame, PageRef, Spot } from '@claude-ui/plugin-kit/app';
 
 /** What the tab shows: the page, or the file it is shown from. */
 type Shown = 'page' | 'source';

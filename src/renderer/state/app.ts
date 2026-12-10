@@ -5,7 +5,7 @@ import type { SettingsView } from '../../shared/config/settings';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
-import type { EditorUi, GroupState, HistoryUi, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
+import type { GroupState, HistoryUi, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
 import { createStore } from './store';
 
@@ -132,8 +132,6 @@ export interface AppState {
    * Null until the first read.
    */
   settings: SettingsView | null;
-  /** The Editor's part of the view kept for the next launch: how it draws a file's diff. */
-  editorUi: EditorUi;
   /** The history's part of the view kept for the next launch: docked beside a running claude or not, and the docked column's width. */
   historyUi: HistoryUi;
 }
@@ -172,7 +170,7 @@ export function noFilter(): FilterState {
 }
 
 /** What the start-up read puts back in the store, in its own change beside the listing: the view as it was left. */
-export type StoredView = Pick<AppState, 'filter' | 'folds' | 'queryHelpOpen' | 'tabBarExpanded' | 'editorUi' | 'historyUi'>;
+export type StoredView = Pick<AppState, 'filter' | 'folds' | 'queryHelpOpen' | 'tabBarExpanded' | 'historyUi'>;
 
 /** A tab's data, as the surfaces draw it; its terminal — the xterm and its element — is the terminal area's own, under the same token. */
 export interface TabState {
@@ -368,7 +366,6 @@ export const store = createStore<AppState>(
     pluginKinds: [],
     pluginLinks: NO_PLUGIN_LINKS,
     settings: null,
-    editorUi: defaultUi().editor,
     historyUi: defaultUi().history,
   },
   {
@@ -398,7 +395,6 @@ export const store = createStore<AppState>(
     // Each session's line holds all its links of every kind, so the lines alone say whether anything drawn changed.
     pluginLinks: (a, b) => sameEntries(a.lines, b.lines),
     settings: sameData,
-    editorUi: sameData,
     historyUi: sameData,
   },
 );

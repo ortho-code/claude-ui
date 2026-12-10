@@ -201,10 +201,10 @@ describe("a plugin's window of its own", () => {
     expect(() => call('pluginWindows:open', win, 'acme/other', 'Notes', null)).toThrow();
   });
 
-  it('opens from the main window for a plugin in force with window code, or built into the app, and for no other', async () => {
+  it('opens from the main window for a plugin in force with window code, and for no other', async () => {
     expect(() => call('pluginWindows:open', main, 'acme/plain', 'Notes', null)).toThrow();
     expect(() => call('pluginWindows:open', main, 'acme/missing', 'Notes', null)).toThrow();
-    await call('pluginWindows:open', main, 'claude-ui/editor', 'a.ts', null);
+    await call('pluginWindows:open', main, 'acme/notepad', 'Notes', null);
     expect(made).toHaveLength(1);
   });
 

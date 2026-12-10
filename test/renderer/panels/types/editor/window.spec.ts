@@ -20,7 +20,7 @@ const files = Object.fromEntries(names.map((name) => [`src/${name}.ts`, fileDiff
 const steps: StepFile[] = names.map((name) => ({ root: PROJECT, question: 'since', against: 'aaaaaaa', file: file(`src/${name}.ts`) }));
 /** The file `name` as the Explorer opens it: compared as its read says, stepping through the files it lists. */
 const refOf = (name: string): CheckoutFileRef => ({ kind: 'checkout', root: PROJECT, file: file(`src/${name}.ts`), diff: { question: 'since', against: 'aaaaaaa' }, files: steps });
-const detached = (name: string): DetachedFile => ({ ref: refOf(name), picks: { ...defaultUi().editor, view: 'unified' }, session: null });
+const detached = (name: string): DetachedFile => ({ ref: refOf(name), picks: { ...defaultUi().editor, view: 'unified' }, session: null, transcript: '' });
 
 /** The Editor window, its one view. */
 const fileWindow = (page: Page): Locator => page.locator('.editor-detached');
@@ -33,7 +33,7 @@ test('Move to new window opens a window with the file and how the Editor draws a
   expect(await sentToWindows(app)).toEqual([]);
   await editorTabs(page).filter({ hasText: 'a.ts' }).click({ button: 'right' });
   await menuRows(page).filter({ hasText: 'Move to new window' }).click();
-  expect(await sentToWindows(app)).toEqual([{ file: { ref: expect.objectContaining({ kind: 'checkout', root: PROJECT, file: expect.objectContaining({ path: 'src/a.ts' }) }), picks: expect.objectContaining({ changesOnly: true }), session: null }, keep: true, spot: null, into: 'new' }]);
+  expect(await sentToWindows(app)).toEqual([{ file: { ref: expect.objectContaining({ kind: 'checkout', root: PROJECT, file: expect.objectContaining({ path: 'src/a.ts' }) }), picks: expect.objectContaining({ changesOnly: true }), session: null, transcript: '' }, keep: true, spot: null, into: 'new' }]);
   await expect(editorTabs(page)).toHaveText(['b.ts']);
 });
 
@@ -152,7 +152,7 @@ test('a file sent to an Editor window opens there as a preview the next one take
 test("a tab in an Editor window names in its tooltip the session a file outside git belongs to, and a checkout's file names none", async ({ app, page }) => {
   const notes = `${PROJECT}/notes.md`;
   await bootEditorWindow(app, detached('a'), { fileDiffs: { [PROJECT]: files } });
-  await sentToWindow(app, { ref: { kind: 'session', session: 'session-1', path: notes }, picks: detached('a').picks, session: 'Fix the login' }, true);
+  await sentToWindow(app, { ref: { kind: 'session', session: 'session-1', path: notes }, picks: detached('a').picks, session: 'Fix the login', transcript: '' }, true);
   await expect(windowTabs(page)).toHaveText(['a.ts', 'notes.md']);
   await windowTabs(page).filter({ hasText: 'notes.md' }).locator('.tab-label').hover();
   await expect(page.locator('#tooltip')).toContainText(`${notes}\nSession: Fix the login`);

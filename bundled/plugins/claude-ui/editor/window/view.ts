@@ -1,15 +1,12 @@
-import { tabTooltipOf } from '../../../../shared/editor/refs';
-import type { EditorUi } from '../../../../shared/types';
 import { closed, movedAcross, NO_TABS, type EditorGroup, type EditorTab } from './editor-tabs';
 import { changeEditorTabs, detachedFileOf, editorSetKey, editorStore, editorTabsOnShow } from './state';
-import { store } from '../../../state/app';
 import { app } from './app';
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
 import { moveToWindow, windowMoves, type SendToWindow } from './window-moves';
 import { toEditorWindow } from './editor-windows';
-import type { MenuItem } from '@claude-ui/plugin-kit/app';
 import { look } from './look';
+import { tabTooltipOf, type EditorUi, type MenuItem } from '@claude-ui/plugin-kit/app';
 
 /** A file sent out of the main window's Editor goes straight to the Editor's windows. */
 const sendHere: SendToWindow = (open) => void toEditorWindow(open);
@@ -17,14 +14,18 @@ const sendHere: SendToWindow = (open) => void toEditorWindow(open);
 /** The head's close button's label and tooltip. */
 const CLOSE_ALL = 'Close all files';
 
-const picks = (): EditorUi => store.get().editorUi;
+const picks = (): EditorUi => editorStore.get().picks;
 
 /** The set of the tab on show, in the store. */
 const SET_ON_SHOW: ShownSet = {
   current: () => ({ key: editorSetKey(), set: editorTabsOnShow() }),
   change: changeEditorTabs,
   picks,
-  pick: (change) => store.set({ editorUi: { ...picks(), ...change } }),
+  pick: (change) => {
+    const next = { ...picks(), ...change };
+    editorStore.set({ picks: next });
+    void app().main.call('keepPicks', next);
+  },
   moves,
   tooltipOf: (tab) => tabTooltipOf(tab.ref),
   droppedOutside: (tab, at) => void dropOnWindow(tab, at),
@@ -51,7 +52,7 @@ function moves(tab: EditorTab, group: EditorGroup, split: boolean): MenuItem[] {
  * THE EDITOR'S VIEW, one for the window: the files open for the tab on show, drawn as a set (set-view.ts), with the Editor's own buttons at the end of the last group's head.
  * Built apart from the layout, and shown in the drawer over the terminal area (controller.ts places it).
  * What is open lives in the store, one set per session, so a switch of session tabs draws it again from there.
- * How a diff is drawn (the view, whitespace, Changes only) is the window's `editorUi`, kept for the next launch.
+ * How a diff is drawn (the view, whitespace, Changes only) is the Editor's `picks`, kept for the next launch.
  */
 export class EditorView {
   private readonly set = new EditorSetView(SET_ON_SHOW, () => this.controls());
@@ -84,7 +85,7 @@ export class EditorView {
     };
     editorStore.watch(['tabs', 'asked'], redraw);
     app().sessions.watch(['onShow'], redraw);
-    store.watch(['editorUi'], (view, before) => this.set.redrawDocs(view.editorUi.ignoreWs !== before.editorUi.ignoreWs));
+    editorStore.watch(['picks'], (view, before) => this.set.redrawDocs(view.picks.ignoreWs !== before.picks.ignoreWs));
     this.set.draw();
   }
 

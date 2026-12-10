@@ -1,12 +1,9 @@
-import type { DiffFile, DiffView, FileDiff } from '../../../../../shared/diff/types';
 import { languageOf } from '../syntax';
-import type { Spot } from '../../../../../shared/opening';
-import { lineOfSpot } from '../../../../../shared/spots';
 import { foldHolding, HunkDrawer, type Reveal } from './hunks';
 import { drawMap, markCursor } from './steps';
 import './file-view.css';
-import type { MenuItem } from '@claude-ui/plugin-kit/app';
 import { look } from '../look';
+import { lineOfSpot, type DiffFile, type DiffView, type FileDiff, type MenuItem, type Spot } from '@claude-ui/plugin-kit/app';
 
 /**
  * The diff of one file: a header naming it, over the view, the whitespace and Changes only switches and the stepper, then its hunks with the change map beside them.

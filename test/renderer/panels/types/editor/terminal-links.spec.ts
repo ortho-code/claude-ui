@@ -120,7 +120,7 @@ test('under Changes only, a file with no change offers to show the whole file, w
   await expect(fileSentence(page)).toHaveText('No changes against this base.');
   await fileLift(page).click();
   await expect(editor(page).locator('[data-line="150"]')).toBeInViewport();
-  await expect.poll(async () => ((await app.calls('setUiState')).at(-1)?.[0] as { editor: { changesOnly: boolean } } | undefined)?.editor.changesOnly).toBe(false);
+  await expect.poll(async () => ((await app.calls('keepPicks')).at(-1)?.[0] as { changesOnly: boolean } | undefined)?.changesOnly).toBe(false);
 });
 
 test('a line asked for behind the sentence’s button is dropped once a step shows another file', async ({ app, page }) => {

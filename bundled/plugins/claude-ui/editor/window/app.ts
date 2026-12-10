@@ -7,7 +7,7 @@ export function startedWith(app: AppApi): void {
   given = app;
 }
 
-/** The API the Editor was started with; it throws before the Editor started, which neither its modules nor the Explorer reach, since the window starts the Editor before it draws any panel. */
+/** The API the Editor was started with; it throws before the Editor started, which none of its modules reaches, since each runs from `activate` on. */
 export function app(): AppApi {
   if (!given) throw new Error('the Editor is not started');
   return given;

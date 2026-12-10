@@ -1,3 +1,4 @@
+import type { PageFrame } from '../../../shared/editor/pages';
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
 import type { Openable, ShownFile } from '../../../shared/opening';
 import type { DrawerEntry } from '../contract';
@@ -120,6 +121,8 @@ export interface AppApi {
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;
+  /** A link's page as a frame shows it: `frame(session, url)` gives the address a frame loads the page of session `session`'s link to `url` from, whether its file is gone, and whether it changed since the link was given. */
+  pages: { frame(session: string, url: string): Promise<PageFrame> };
   /** Say a problem of the plugin's own on the line under the window, named with the plugin. */
   notes: { problem(text: string): void };
   /** What `activate` of plugin `name` answered, for a plugin whose manifest requires it; it throws for any other. */

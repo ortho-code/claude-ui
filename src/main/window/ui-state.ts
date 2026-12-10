@@ -1,5 +1,5 @@
-import type { EditorUi, HistoryUi, UiState } from '../../shared/types';
-import { isDiffView } from '../../shared/diff/picks';
+import type { HistoryUi, UiState } from '../../shared/types';
+import { editorUiOf } from '../../shared/diff/picks';
 import type { PanelState } from '../../shared/panels';
 import { defaultUi } from '../../shared/config/defaults';
 import { queryFromStoredFilter } from '../../shared/query/stored-filter';
@@ -9,17 +9,6 @@ import { queryFromStoredFilter } from '../../shared/query/stored-filter';
  * Only the containers are checked, not whether an id is still in the layout file — that file changes under the app, and the tree ignores state for an id it does not have.
  * The first slice's `{ width }` is not carried: it had one user and a week of life, and the tree starts that side from the file's size.
  */
-/** The Editor's part, field by field, each one missing or of the wrong kind taking its default. */
-function normalizeEditor(raw: unknown, bool: (value: unknown, fallback: boolean) => boolean): EditorUi {
-  const base = defaultUi().editor;
-  const editor = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  return {
-    view: isDiffView(editor.view) ? editor.view : base.view,
-    ignoreWs: bool(editor.ignoreWs, base.ignoreWs),
-    changesOnly: bool(editor.changesOnly, base.changesOnly),
-  };
-}
-
 /** The history's part, field by field, as the Editor's is. */
 function normalizeHistory(raw: unknown, bool: (value: unknown, fallback: boolean) => boolean, px: (value: unknown) => number | null): HistoryUi {
   const history = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -63,7 +52,7 @@ export function normalizeUi(raw: unknown): UiState {
     query: typeof ui.query === 'string' ? ui.query : queryFromStoredFilter(ui),
     queryHelpOpen: bool(ui.queryHelpOpen, base.queryHelpOpen),
     tabBarExpanded: bool(ui.tabBarExpanded, base.tabBarExpanded),
-    editor: normalizeEditor(ui.editor, bool),
+    editor: editorUiOf(ui.editor),
     history: normalizeHistory(ui.history, bool, px),
     collapsedProjects: strings(ui.collapsedProjects),
     collapsedGroups: strings(ui.collapsedGroups),

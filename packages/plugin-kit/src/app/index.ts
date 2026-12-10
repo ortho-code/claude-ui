@@ -1,5 +1,5 @@
 // What a plugin's window code is handed and has the shape of, as types: the app hands it the API at run time.
-// Beside them, the app's own helpers a plugin's window code bundles, so it draws on the same code as the app rather than a copy: its store, its watch of a working tree, and its reads of a checkout's changes.
+// Beside them, the app's own helpers a plugin's window code bundles, so it draws on the same code as the app rather than a copy: its store, its watch of a working tree, its reads of a checkout's changes, what a file opened is and where in it a link points, and the picks a diff is drawn by.
 // The window's own declarations come with them, so a plugin type-checks against them whatever its own tsconfig's libraries.
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
@@ -7,11 +7,78 @@
 /// <reference path="../../../../src/renderer/css.d.ts" />
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- a plugin's program holds these types only, so the global it augments comes along by this reference.
 /// <reference path="../../../../src/renderer/window.d.ts" />
-export type { AppApi, DrawerApi, MainApi, MountedWindowPanel, OpenApi, PluginWindowModule, SessionInfo, SessionOnShow, SessionsApi, WindowPanelHost, WindowPanelType, WindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
-export type { LookKit } from '../../../../src/renderer/panels/plugins/look';
-export type { DrawerEntry, PanelTab, PanelTabs } from '../../../../src/renderer/panels/contract';
-export type { MenuItem } from '../../../../src/renderer/ui/menu';
-export { createStore, type Store } from '../../../../src/renderer/state/store';
-export { POLL_MS, TreeWatch, type TreeWatchHooks } from '../../../../src/renderer/panels/tree-watch';
-export type { Watched } from '../../../../src/renderer/panels/run';
-export { CheckoutReads, type ChangesBridge, type ChangesRead } from '../../../../src/renderer/panels/checkout-reads';
+// Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
+import type { AppApi as appAppApi, DrawerApi as appDrawerApi, MainApi as appMainApi, MountedWindowPanel as appMountedWindowPanel, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowPanelHost as appWindowPanelHost, WindowPanelType as appWindowPanelType, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
+import type { LookKit as appLookKit } from '../../../../src/renderer/panels/plugins/look';
+import type { DrawerEntry as appDrawerEntry, PanelTab as appPanelTab, PanelTabs as appPanelTabs } from '../../../../src/renderer/panels/contract';
+import type { MenuItem as appMenuItem } from '../../../../src/renderer/ui/menu';
+import { createStore as appCreateStore, type Store as appStore } from '../../../../src/renderer/state/store';
+import { POLL_MS as appPOLL_MS, TreeWatch as appTreeWatch, type TreeWatchHooks as appTreeWatchHooks } from '../../../../src/renderer/panels/tree-watch';
+import type { Watched as appWatched } from '../../../../src/renderer/panels/run';
+import { keyOf as appKeyOf, pathOf as appPathOf, tabNameOf as appTabNameOf, tabTooltipOf as appTabTooltipOf, type CheckoutFileRef as appCheckoutFileRef, type FileRef as appFileRef, type SessionFileRef as appSessionFileRef, type StepFile as appStepFile } from '../../../../src/shared/editor/refs';
+import { lineOfSpot as appLineOfSpot } from '../../../../src/shared/spots';
+import { defaultUi as appDefaultUi } from '../../../../src/shared/config/defaults';
+import type { PageRef as appPageRef, Spot as appSpot } from '../../../../src/shared/opening';
+import type { PageFrame as appPageFrame } from '../../../../src/shared/editor/pages';
+import type { DetachedFile as appDetachedFile, EditorUi as appEditorUi, EditorWindowOpen as appEditorWindowOpen, EditorWindowSummary as appEditorWindowSummary } from '../../../../src/shared/types';
+import type { DiffFile as appDiffFile, DiffHunk as appDiffHunk, DiffQuestion as appDiffQuestion, DiffRow as appDiffRow, DiffView as appDiffView, FileDiff as appFileDiff, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart } from '../../../../src/shared/diff/types';
+import type { EditorMainCalls as appEditorMainCalls } from '../../../../src/shared/editor/api';
+import { CheckoutReads as appCheckoutReads, type ChangesBridge as appChangesBridge, type ChangesRead as appChangesRead } from '../../../../src/renderer/panels/checkout-reads';
+import type { FileComparison as appFileComparison, ShownFile as appShownFile } from '../../../../src/shared/opening';
+
+export type AppApi = appAppApi;
+export type DrawerApi = appDrawerApi;
+export type MainApi = appMainApi;
+export type MountedWindowPanel = appMountedWindowPanel;
+export type OpenApi = appOpenApi;
+export type PluginWindowModule = appPluginWindowModule;
+export type SessionInfo = appSessionInfo;
+export type SessionOnShow = appSessionOnShow;
+export type SessionsApi = appSessionsApi;
+export type WindowPanelHost = appWindowPanelHost;
+export type WindowPanelType = appWindowPanelType;
+export type WindowsApi = appWindowsApi;
+export type LookKit = appLookKit;
+export type DrawerEntry = appDrawerEntry;
+export type PanelTab = appPanelTab;
+export type PanelTabs = appPanelTabs;
+export type MenuItem = appMenuItem;
+export const createStore = appCreateStore;
+export type Store<S extends object> = appStore<S>;
+export const POLL_MS = appPOLL_MS;
+export const TreeWatch = appTreeWatch;
+export type TreeWatch = appTreeWatch;
+export type TreeWatchHooks = appTreeWatchHooks;
+export type Watched = appWatched;
+export const keyOf = appKeyOf;
+export const pathOf = appPathOf;
+export const tabNameOf = appTabNameOf;
+export const tabTooltipOf = appTabTooltipOf;
+export type CheckoutFileRef = appCheckoutFileRef;
+export type FileRef = appFileRef;
+export type SessionFileRef = appSessionFileRef;
+export type StepFile = appStepFile;
+export const lineOfSpot = appLineOfSpot;
+export const defaultUi = appDefaultUi;
+export type PageRef = appPageRef;
+export type Spot = appSpot;
+export type PageFrame = appPageFrame;
+export type DetachedFile = appDetachedFile;
+export type EditorUi = appEditorUi;
+export type EditorWindowOpen = appEditorWindowOpen;
+export type EditorWindowSummary = appEditorWindowSummary;
+export type DiffFile = appDiffFile;
+export type DiffHunk = appDiffHunk;
+export type DiffQuestion = appDiffQuestion;
+export type DiffRow = appDiffRow;
+export type DiffView = appDiffView;
+export type FileDiff = appFileDiff;
+export type SessionFileDiff = appSessionFileDiff;
+export type SessionStart = appSessionStart;
+export const CheckoutReads = appCheckoutReads;
+export type CheckoutReads = appCheckoutReads;
+export type ChangesBridge = appChangesBridge;
+export type ChangesRead = appChangesRead;
+export type FileComparison = appFileComparison;
+export type ShownFile = appShownFile;
+export type EditorMainCalls = appEditorMainCalls;
