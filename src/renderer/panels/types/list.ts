@@ -128,7 +128,8 @@ class ListPanel extends RunPanel<ListReady> {
    */
   async check(): Promise<Checked<ListReady>> {
     const { manifest } = this.folder;
-    if (!manifest) return { problems: this.folder.problems, ready: null };
+    // A type with no script is a window type, which never mounts as a list.
+    if (!manifest?.run) return { problems: this.folder.problems, ready: null };
     const [prepared, script] = await Promise.all([
       prepare(optionsOf(this.slot.entry), this.type, this.host.where()),
       window.claudeUi.checkPath(manifest.run, { dir: this.folder.dir }, this.folder.plugin === null ? 'executable' : 'file'),

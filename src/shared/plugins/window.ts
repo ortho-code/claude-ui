@@ -18,4 +18,6 @@ export interface PluginWindow {
   base: string;
   window: WindowPart;
   opens: OpensPart | null;
+  /** The names of its panel types, `<vendor>/<plugin>/<type>`, which its window code may draw those of kind `window` of. */
+  panelTypes: string[];
 }

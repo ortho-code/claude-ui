@@ -22,7 +22,7 @@ describe('checkManifest', () => {
       dir: '/cfg/panel-types/reviews',
       folder: 'panel-types/reviews',
       plugin: null,
-      manifest: { kind: 'list', title: 'Reviews', icon: 'check', run: 'queue', interval: '5m', options: [{ name: 'for', kind: 'text' }] },
+      manifest: { kind: 'list', title: 'Reviews', icon: 'check', run: 'queue', interval: '5m', options: [{ name: 'for', kind: 'text' }], bare: false },
       problems: [],
       notes: [],
     });
@@ -48,7 +48,25 @@ describe('checkManifest', () => {
       run: 'bin/list.sh',
       interval: null,
       options: [],
+      bare: false,
     });
+  });
+
+  it('reads a window type a plugin carries with no script, bare where it says so', () => {
+    const carried = { ...report({ version: 1, kind: 'window', title: 'Notes', bare: true }), name: 'acme/notepad/notes', plugin: 'acme/notepad', folder: 'plugins/acme/notepad/notes' };
+    expect(checkManifest(carried)).toMatchObject({ manifest: { kind: 'window', run: null, bare: true }, problems: [] });
+    expect(folderTypes([], {}, [carried]).types['acme/notepad/notes']).toMatchObject({ bare: true, options: [] });
+  });
+
+  it('refuses a window type outside a plugin, one given a script, and bare on another kind or as no true or false', () => {
+    expect(checkManifest(report({ version: 1, kind: 'window' })).problems).toEqual([`${AT}kind window is for a panel type a plugin carries, which its window code draws; move this folder into a plugin.`]);
+    const carried = { ...report({ version: 1, kind: 'window', run: 'notes.mjs' }), name: 'acme/notepad/notes', plugin: 'acme/notepad', folder: 'plugins/acme/notepad/notes' };
+    expect(checkManifest(carried).problems).toEqual(['plugins/acme/notepad/notes/panel.json: run is for a list or command type; a window type is drawn by its plugin’s window code.']);
+    expect(checkManifest(report({ ...SOUND, bare: true })).problems).toEqual([`${AT}bare is for a type of kind window, which draws its own header.`]);
+    expect(checkManifest(report({ ...SOUND, bare: 'yes' })).problems).toEqual([`${AT}bare is not true or false.`]);
+    const declares = (over: Record<string, unknown>) => checkManifest({ ...report({ version: 1, kind: 'window', ...over }), name: 'acme/notepad/notes', plugin: 'acme/notepad', folder: 'plugins/acme/notepad/notes' }).problems;
+    expect(declares({ interval: '5m' })).toEqual(['plugins/acme/notepad/notes/panel.json: interval is for a list or command type, which runs a script.']);
+    expect(declares({ options: [{ name: 'cwd', kind: 'text' }] })).toHaveLength(1);
   });
 
   it('says a folder has no manifest, or one that does not parse, or one that is not an object', () => {
@@ -62,8 +80,8 @@ describe('checkManifest', () => {
   it.each([
     [{ version: undefined }, 'version is missing (this build reads 1).'],
     [{ version: 2 }, 'version 2 is not one this build reads (it reads 1).'],
-    [{ kind: undefined }, 'kind is missing (this build has: list, command).'],
-    [{ kind: 'html' }, 'kind "html" is not a kind this build has (it has: list, command).'],
+    [{ kind: undefined }, 'kind is missing (this build has: list, command, window).'],
+    [{ kind: 'html' }, 'kind "html" is not a kind this build has (it has: list, command, window).'],
     [{ title: 3 }, 'title is not a string.'],
     [{ title: ' ' }, 'title is empty.'],
     [{ run: undefined }, 'run is missing: the script this type runs, relative to its folder.'],
@@ -117,7 +135,7 @@ describe('checkManifest', () => {
   it('collects every problem, not only the first', () => {
     expect(checkManifest(report({ kind: 'html', run: '/x' })).problems).toEqual([
       `${AT}version is missing (this build reads 1).`,
-      `${AT}kind "html" is not a kind this build has (it has: list, command).`,
+      `${AT}kind "html" is not a kind this build has (it has: list, command, window).`,
       `${AT}run /x is not inside the type’s folder; give a path relative to it.`,
     ]);
   });

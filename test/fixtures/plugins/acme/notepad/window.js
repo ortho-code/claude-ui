@@ -1,6 +1,6 @@
 /* global window, document -- a plugin's window code runs in the window, where both are given */
 // A plugin with window code, written as a person's own would be: plain JavaScript, importing nothing of the app.
-// It opens a text file in a drawer entry of its own, Notes, and throws on a file whose name holds "throw", so a check can see the app take a throw.
+// It opens a text file in a drawer entry of its own, Notes, and throws on a file whose name holds "throw", so a check can see the app take a throw; and it draws the panels of its type notes.
 
 window.notepadImports = (window.notepadImports ?? 0) + 1;
 
@@ -14,6 +14,12 @@ export function activate(app) {
     held ??= app.drawer.hold(view, { icon: 'file', label: 'Notes', count: () => 1, open: () => app.drawer.show(view), close: () => app.drawer.hide(view) });
     app.drawer.show(view);
     app.drawer.bringIntoView();
+  });
+  app.panels.register('notes', {
+    mount: ({ el, options }) => {
+      el.textContent = `${options.greeting ?? 'Hello'} from the notes panel`;
+      return { setVisible: (visible) => el.classList.toggle('notes-on-show', visible) };
+    },
   });
   return { opened: () => view.textContent };
 }

@@ -34,12 +34,13 @@ One JSON object, which may carry comments (`//` and `/* */`) and trailing commas
 | `version` | Required, `1`: the one shape this version of the app reads. |
 | `kind` | Required: what kind of panel the type is. |
 | `title` | What a panel of the type is called when its layout entry gives no `title`, never empty; the entry's id without either. |
-| `icon` | Its icon on a strip of icons, by name from the app's set (see [the layout file](guide/layout.md#the-layout-file)); its kind's without one, and in place of one this version does not have, which is noted: `list` for a `list` type, `command` for a `command` type, and `list` while the manifest has a mistake. |
-| `run` | Required: the script, a path relative to the type's folder and inside it, and executable; in a plugin, a `.js` or `.mjs` file, which need not be executable. |
-| `interval` | How often a panel of the type runs again on its own, as `30s`, `5m` or `1h`, from `10s` to `24h`; without one it runs only at the other moments [What the app does with it](#what-the-app-does-with-it) lists. |
+| `icon` | Its icon on a strip of icons, by name from the app's set (see [the layout file](guide/layout.md#the-layout-file)); its kind's without one, and in place of one this version does not have, which is noted: `list` for a `list` type, `command` for a `command` type, `list` for a `window` type, and `list` while the manifest has a mistake. |
+| `run` | Required for a `list` or `command` type, and not given for a `window` type: the script, a path relative to the type's folder and inside it, and executable; in a plugin, a `.js` or `.mjs` file, which need not be executable. |
+| `interval` | For a `list` or `command` type: how often a panel of the type runs again on its own, as `30s`, `5m` or `1h`, from `10s` to `24h`; without one it runs only at the other moments [What the app does with it](#what-the-app-does-with-it) lists. |
 | `options` | Settings of the type's own, which a layout entry gives under `options` and the script gets as variables. |
+| `bare` | For a `window` type: `true` when its panel draws its own header, so the layout draws none; `false` without it. |
 
-`kind` is one of: `list`, `command`.
+`kind` is one of: `list`, `command`, `window`.
 A `list` type's script prints a list, and the app draws it; a `command` type's prints text, which the app shows as a `command` panel shows what its command printed ([A `command` type](#a-command-type)).
 
 ### An option
@@ -120,6 +121,12 @@ A `command` type's script prints text, which the panel shows as it comes, as a `
 What it writes on stderr is shown with it; in a type a plugin carries, the two arrive as two streams, so a line written to each at once may show in either order.
 It takes `cwd`, `interval` and `watch` as a `list` type does, `watch` taking `git` alone, and `CLAUDE_UI_CONTROL`'s `next`; it is given no view and no sessions file.
 A run that exits other than 0 has failed, and the panel says so in its header, with the text it printed still on show; the 30-second and 1 MB limits hold as for a `list`.
+
+### A `window` type
+
+A `window` type is a plugin's alone: its plugin's window code draws its panels ([Plugins of your own](plugins.md#window)), so it runs no script and takes no `cwd`, `interval` or `watch`, only the options its manifest declares, checked as any type's are.
+The layout knows the type, its title, icon, options and `bare`, from its `panel.json` before any of the plugin's code has loaded; a panel of it loads that code as it mounts, and the plugin draws it in its body, handed the entry's options.
+A plugin whose code is not loaded, does not register the type, or throws drawing it, has its panel say so in its place; its plugin's code loaded again draws the panel afresh, and its code taken out takes the drawing away.
 
 ### Saying when it runs next
 

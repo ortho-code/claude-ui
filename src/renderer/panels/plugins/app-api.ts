@@ -48,12 +48,31 @@ export interface DrawerApi {
   bringIntoView(): void;
 }
 
+/** What a plugin's panel of a type of kind `window` is handed as it mounts: the body it draws in, and the options its layout entry gives, checked against what its `panel.json` declares. */
+export interface WindowPanelHost {
+  el: HTMLElement;
+  options: Readonly<Record<string, unknown>>;
+}
+
+/** A panel a plugin's window code draws: told when it goes behind another panel or comes back on screen, and when the layout lets go of it. */
+export interface MountedWindowPanel {
+  setVisible?(visible: boolean): void;
+  unmount?(): void;
+}
+
+/** A panel type of kind `window` a plugin's window code draws: mounted once per layout entry. */
+export interface WindowPanelType {
+  mount(host: WindowPanelHost): MountedWindowPanel | undefined;
+}
+
 export interface AppApi {
   readonly version: 0;
   readonly plugin: { name: string };
   sessions: SessionsApi;
   open: OpenApi;
   drawer: DrawerApi;
+  /** Draw the panels of type `name`, the last folder of one of its manifest's `panels`, such as `notes` for `acme/notepad/notes`; only a type whose `panel.json` is of kind `window` has its panels drawn so. */
+  panels: { register(name: string, type: WindowPanelType): () => void };
   /** Say a problem of the plugin's own on the line under the window, named with the plugin. */
   notes: { problem(text: string): void };
   /** What `activate` of plugin `name` answered, for a plugin whose manifest requires it; it throws for any other. */

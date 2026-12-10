@@ -7,7 +7,7 @@ import { chooseOpener, tellOpeners } from './openers';
 import { releaseAll } from './registry';
 
 /**
- * A PLUGIN'S WINDOW CODE, loaded when it is first needed: an open of something its manifest says it opens.
+ * A PLUGIN'S WINDOW CODE, loaded when it is first needed: an open of something its manifest says it opens, or a panel of one of its types of kind `window` mounting.
  * Each plugin it requires is loaded first; its stylesheets are linked, its module imported from where main serves it, and `activate` handed the window API.
  * A plugin switched off, gone, or whose window code changed is taken out again: `deactivate`, then everything it registered, its stylesheets unlinked; one that was loaded loads again with its new code.
  */
@@ -21,6 +21,11 @@ interface Active {
 }
 
 let windows: readonly PluginWindow[] = [];
+/** The drawer over the terminal area, which the API hands a plugin; given as the window starts. */
+let drawer: Drawer | null = null;
+/** Settled once main has first told the window which plugins have window code, so a panel that mounts before that waits for it. */
+let listed: () => void = () => undefined;
+const firstList = new Promise<void>((resolve) => (listed = resolve));
 const active = new Map<string, Active>();
 const loading = new Map<string, Promise<boolean>>();
 /** Plugins switched off for the run after throwing twice from one place. */
@@ -28,6 +33,20 @@ const offForRun = new Set<string>();
 /** What is wrong with each plugin's window code, said on the line under the window until it starts again. */
 const problems = new Map<string, string>();
 let problemsHeard: () => void = () => undefined;
+/** Who hears of each plugin's code loaded (true) or taken out (false), by the plugin's name: its panels of a `window` type. */
+const followers = new Map<string, Set<(loaded: boolean) => void>>();
+
+/** Hear of plugin `name`'s code loaded or taken out, until the function it answers is called; a plugin not loaded yet is tried again each time main tells of the plugins. */
+export function followPlugin(name: string, heard: (loaded: boolean) => void): () => void {
+  const set = followers.get(name) ?? new Set();
+  set.add(heard);
+  followers.set(name, set);
+  return () => set.delete(heard);
+}
+
+const tell = (name: string, loaded: boolean): void => {
+  for (const heard of followers.get(name) ?? []) heard(loaded);
+};
 
 /** The plugins' problems as the line under the window says them. */
 export const pluginProblemsNow = (): string[] => [...problems.values()];
@@ -43,7 +62,8 @@ function sayProblem(plugin: string, text: string): void {
 }
 
 /** Hear of the plugins with window code from main, and answer the openers' questions by their manifests; nothing is loaded yet. */
-export function startPluginWindows(drawer: Drawer): void {
+export function startPluginWindows(given: Drawer): void {
+  drawer = given;
   tellGuard({
     // A warning: the window goes on, and the plugin is named where its failure shows.
     log: (line) => window.claudeUi.log('warn', 'plugin', line),
@@ -55,28 +75,32 @@ export function startPluginWindows(drawer: Drawer): void {
   });
   tellOpeners({
     choose: (thing, hasOwn) => chooseOpener(thing, windows.filter((plugin) => !offForRun.has(plugin.name)), store.get().settings?.openers.value ?? {}, hasOwn),
-    load: (plugin) => loaded(plugin, drawer),
+    load: loaded,
     guard: (plugin, where, call) => guarded(plugin, where, call),
   });
   const heard = (next: PluginWindow[]): void => {
     // Every plugin loaded before, those unloaded only because a plugin they require changed among them, is loaded again where it is still in force.
     const before = [...active.keys()];
     windows = next;
+    listed();
     for (const name of before) {
       const now = next.find((plugin) => plugin.name === name);
       if (now?.revision !== active.get(name)?.revision) unload(name);
     }
-    for (const name of before) if (!active.has(name) && next.some((plugin) => plugin.name === name)) void loaded(name, drawer);
+    for (const name of before) if (!active.has(name) && next.some((plugin) => plugin.name === name)) void loaded(name);
+    // A plugin its panels wait on, its code fixed since it failed to load, say.
+    for (const [name, set] of followers) if (set.size > 0 && !active.has(name) && next.some((plugin) => plugin.name === name)) void loaded(name);
   };
   void window.claudeUi.getPluginWindows().then(heard);
   window.claudeUi.onPluginWindows(heard);
 }
 
-/** Plugin `name`'s window code loaded, with each plugin it requires first; answers whether it is. */
-function loaded(name: string, drawer: Drawer): Promise<boolean> {
+/** Plugin `name`'s window code loaded, with each plugin it requires first, once main has first said which plugins have window code; answers whether it is. */
+export async function loaded(name: string): Promise<boolean> {
+  await firstList;
   const plugin = windows.find((each) => each.name === name);
-  if (!plugin || offForRun.has(name)) return Promise.resolve(false);
-  if (active.get(name)?.revision === plugin.revision) return Promise.resolve(true);
+  if (!plugin || offForRun.has(name) || drawer === null) return false;
+  if (active.get(name)?.revision === plugin.revision) return true;
   const key = `${name}@${plugin.revision}`;
   const going = loading.get(key) ?? load(plugin, drawer).finally(() => loading.delete(key));
   loading.set(key, going);
@@ -85,7 +109,7 @@ function loaded(name: string, drawer: Drawer): Promise<boolean> {
 
 async function load(plugin: PluginWindow, drawer: Drawer): Promise<boolean> {
   for (const required of plugin.requires) {
-    if (!(await loaded(required, drawer))) {
+    if (!(await loaded(required))) {
       sayProblem(plugin.name, `${plugin.name} is not loaded: it requires ${required}, whose window code is not loaded.`);
       return false;
     }
@@ -115,6 +139,7 @@ async function load(plugin: PluginWindow, drawer: Drawer): Promise<boolean> {
       unload(plugin.name);
       return false;
     }
+    tell(plugin.name, true);
     return true;
   } catch (error) {
     threw(plugin.name, 'activate', error);
@@ -129,6 +154,7 @@ function unload(name: string): void {
   const was = active.get(name);
   if (!was) return;
   for (const plugin of windows) if (plugin.requires.includes(name)) unload(plugin.name);
+  tell(name, false);
   active.delete(name);
   if (was.module.deactivate) guarded(name, 'deactivate', () => was.module.deactivate?.());
   releaseAll(name);

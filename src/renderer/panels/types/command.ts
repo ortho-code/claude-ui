@@ -72,7 +72,8 @@ function folderRun(type: PanelType, folder: FolderType): CommandRun {
     notes: () => folder.notes,
     async check(options, host) {
       const { manifest } = folder;
-      if (!manifest) return { problems: folder.problems, ready: null };
+      // A type with no script is a window type, which never mounts as a command.
+      if (!manifest?.run) return { problems: folder.problems, ready: null };
       const [prepared, script] = await Promise.all([prepare(options, type, host.where()), window.claudeUi.checkPath(manifest.run, { dir: folder.dir }, folder.plugin === null ? 'executable' : 'file')]);
       const problems = [...prepared.problems, ...(script.problem ? [`${folder.folder}: run ${script.problem}.`] : [])];
       if (problems.length > 0 || !prepared.run) return { problems, ready: null, retry: prepared.retry, watched: prepared.watched };

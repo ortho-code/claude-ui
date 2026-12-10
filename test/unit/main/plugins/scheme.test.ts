@@ -54,6 +54,6 @@ describe('servePluginFile', () => {
 
 describe('pluginWindows', () => {
   it('tells of the plugins with window code alone, each with where its files are served', () => {
-    expect(pluginWindows([notepad, plain])).toEqual([{ name: 'acme/notepad', title: 'acme/notepad', requires: [], revision: 'w1', base: 'claude-ui-plugin://acme/notepad/', window: WINDOW, opens: { file: ['*.txt'], page: false } }]);
+    expect(pluginWindows([notepad, plain])).toEqual([{ name: 'acme/notepad', title: 'acme/notepad', requires: [], revision: 'w1', base: 'claude-ui-plugin://acme/notepad/', window: WINDOW, opens: { file: ['*.txt'], page: false }, panelTypes: [] }]);
   });
 });

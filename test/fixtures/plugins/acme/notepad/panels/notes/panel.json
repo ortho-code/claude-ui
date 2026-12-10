@@ -1,0 +1,1 @@
+{ "version": 1, "kind": "window", "title": "Notes", "icon": "file", "options": [{ "name": "greeting", "kind": "text", "default": "Hello" }] }

@@ -1,10 +1,13 @@
+import { readFileSync } from 'node:fs';
+import * as path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
-import { PROJECT, settingsFileWith } from '../support/fixture';
+import type { PluginTypeReport } from '../../../src/shared/panels';
+import { CONFIG_ROOT, PROJECT, settingsFileWith } from '../support/fixture';
 import { type App, expect, fixturePluginBase, test } from '../support/harness';
 import { goLive } from '../support/live';
 import { tab } from '../support/window';
-import { here } from '../panels/layout/layout';
+import { here, withLayout } from '../panels/layout/layout';
 import { bootDiff, editor, summary } from '../panels/types/explorer/explorer';
 
 // A plugin's window code: loaded when first needed, here by a file it opens, handed the window API, and taken out again when it goes; a throw from it is said, and a second switches it off for the run.
@@ -17,6 +20,7 @@ const NOTEPAD: PluginWindow = {
   base: fixturePluginBase('acme/notepad'),
   window: { entry: 'window.js', styles: ['window.css'], api: 0 },
   opens: { file: ['*.txt'], page: false },
+  panelTypes: ['acme/notepad/notes'],
 };
 
 const notes = `${PROJECT}/notes.txt`;
@@ -82,6 +86,33 @@ test('a plugin whose window code changed while it was loaded loads its new code'
   await expect.poll(() => imports(page)).toBe(2);
   await expect(page.locator('link[href*="window.css?v=r2"]')).toHaveCount(1);
   await expect(page.locator('link[href*="window.css?v=r1"]')).toHaveCount(0);
+});
+
+/** The notepad's panel type `notes`, as main reads its `panel.json` from the folder the plugin lists. */
+const NOTES_TYPE: PluginTypeReport = { name: 'acme/notepad/notes', plugin: 'acme/notepad', folder: 'plugins/acme/notepad/panels/notes', dir: `${CONFIG_ROOT}/plugins/acme/notepad/panels/notes`, status: 'read', error: null, json: JSON.parse(readFileSync(path.resolve(__dirname, '../../fixtures/plugins/acme/notepad/panels/notes/panel.json'), 'utf8')) };
+
+test('a panel of a plugin’s window type loads its plugin’s code as it mounts, and the plugin draws it with its entry’s options', async ({ app, page }) => {
+  const fixture = withLayout({
+    version: 2,
+    root: {
+      id: 'window',
+      columns: [
+        { id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions' }] },
+        { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] },
+        { id: 'right', size: '360px', panels: [{ id: 'notes', type: 'acme/notepad/notes', options: { greeting: 'Hi' } }] },
+      ],
+    },
+  });
+  await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD] });
+  await expect(page.locator('.plugin-panel')).toHaveText('Hi from the notes panel');
+  await expect(page.locator('.plugin-panel')).toHaveClass(/\bnotes-on-show\b/);
+  await expect(page.locator('.panel-header .panel-title', { hasText: /^Notes$/ })).toHaveCount(1);
+  expect(await imports(page)).toBe(1);
+  await app.emit('onPluginWindows', [{ ...NOTEPAD, revision: 'r2' }]);
+  await expect.poll(() => imports(page)).toBe(2);
+  await expect(page.locator('.plugin-panel')).toHaveText('Hi from the notes panel');
+  await app.emit('onPluginWindows', []);
+  await expect(page.locator('.plugin-panel')).toHaveText('');
 });
 
 test('a throw from a plugin is named under the window, and a second from the same place switches it off for the run', async ({ app, page }) => {

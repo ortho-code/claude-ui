@@ -11,13 +11,14 @@ import type { PanelType } from '../contract';
 import { goingNote } from '../deprecated';
 import { mountCommand } from './command';
 import { mountList } from './list';
+import { mountWindow } from '../plugins/window-panel';
 
 /**
  * Panel types of a person's own, from the config folder's `panel-types/` and from the folders the plugins in force list in `panels`: a folder each, holding a `panel.json` manifest and the script it runs.
  *
  * THE FOLDER'S NAME IS THE TYPE'S NAME, so the two cannot disagree, and a type is shared by copying its folder.
  * THE KIND DECIDES THE REST: a manifest says what kind of panel it is, and the kind brings its own options and behaviour.
- * This build has two: `list`, a script that prints a list the app draws (list.ts), and `command`, a script whose output shows as a `command` panel's does (command.ts).
+ * This build has three: `list`, a script that prints a list the app draws (list.ts), `command`, a script whose output shows as a `command` panel's does (command.ts), and `window`, a plugin's type its window code draws itself (plugins/window-panel.ts).
  * A manifest is checked the way the layout file is (layout.ts): every mistake named, and nothing dropped.
  * A type whose manifest is wrong is still a type, so every entry of it says what is wrong where the panel would be, rather than reading as a type nobody has.
  * A field this build does not read is NOTED rather than refused, so a manifest written for a later build still runs here, and a typo is still seen.
@@ -26,31 +27,33 @@ import { mountList } from './list';
 /** The manifest's `version`: the one shape this build reads. */
 const MANIFEST_VERSION = 1;
 
-export const KINDS = ['list', 'command'] as const;
+export const KINDS = ['list', 'command', 'window'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /**
  * The fields of `panel.json`: the ONE place they are named (see fields.ts), which `docs/panel-types.md` is held to by a test; an option's are `OPTION_FIELDS`.
  */
-export const MANIFEST_FIELDS = ['version', 'kind', 'title', 'icon', 'run', 'interval', 'options'] as const;
+export const MANIFEST_FIELDS = ['version', 'kind', 'title', 'icon', 'run', 'interval', 'options', 'bare'] as const;
 
 /** What every type of a kind takes without its manifest declaring it. */
-export const KIND_OPTIONS: Record<Kind, OptionDecl[]> = { list: [CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION], command: [CWD_OPTION, INTERVAL_OPTION, WATCH_OPTION] };
+export const KIND_OPTIONS: Record<Kind, OptionDecl[]> = { list: [CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION], command: [CWD_OPTION, INTERVAL_OPTION, WATCH_OPTION], window: [] };
 
 /** The icon a type of each kind has where its manifest names none: a `command` type's the built-in `command` type's. */
-const KIND_ICON: Record<Kind, IconName> = { list: 'list', command: 'command' };
+const KIND_ICON: Record<Kind, IconName> = { list: 'list', command: 'command', window: 'list' };
 
 /** A manifest as this build reads it, once checked. */
 export interface Manifest {
   kind: Kind;
   title: string | null;
   icon: IconName | null;
-  /** The script, relative to the type's folder and inside it. */
-  run: string;
+  /** The script, relative to the type's folder and inside it; null for a `window` type, which runs none. */
+  run: string | null;
   /** How often it runs again on its own, unless an entry says otherwise; null for only when shown and on Refresh. */
   interval: string | null;
   /** The options it declares, beyond its kind's own. */
   options: OptionDecl[];
+  /** Whether its panel brings its own header, so the layout draws none: a `window` type's choice; false for every other kind. */
+  bare: boolean;
 }
 
 /** One type folder, checked: the manifest when it is sound, and what to say about the folder either way. */
@@ -70,9 +73,12 @@ export interface FolderType {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** A manifest's declared options: any kind a manifest can declare, each once, under any name `OPTION_NAME` allows but its kind's own. */
+/** The option names a manifest cannot declare: those of the kinds that run a script, which a `window` type takes none of either. */
+const RUN_OPTION_NAMES = [CWD_OPTION.name, INTERVAL_OPTION.name, WATCH_OPTION.name];
+
+/** A manifest's declared options: any kind a manifest can declare, each once, under any name `OPTION_NAME` allows but its kind's own and those of a run. */
 function checkOptionList(raw: unknown, kind: Kind | null): { declared: OptionDecl[]; problems: string[]; notes: string[] } {
-  const own = kind ? KIND_OPTIONS[kind].map((option) => option.name) : [];
+  const own = [...new Set([...(kind ? KIND_OPTIONS[kind].map((option) => option.name) : []), ...RUN_OPTION_NAMES])];
   return checkDeclarations(raw, {
     list: 'options',
     one: 'option',
@@ -123,9 +129,16 @@ export function checkManifest(report: TypeReport | PluginTypeReport): FolderType
     notes.push(`icon ${JSON.stringify(rawIcon)} is not an icon this build has (it has: ${ICON_NAMES.join(', ')}); the ${KIND_ICON[kind ?? 'list']} icon is used.`);
   }
 
+  if (kind === 'window' && plugin === null) problems.push('kind window is for a panel type a plugin carries, which its window code draws; move this folder into a plugin.');
+  const bare = field('bare') ?? false;
+  if (typeof bare !== 'boolean') problems.push('bare is not true or false.');
+  else if (bare && kind !== 'window') problems.push('bare is for a type of kind window, which draws its own header.');
+
   const rawRun = field('run');
   let run: string | null = null;
-  if (rawRun === undefined) problems.push('run is missing: the script this type runs, relative to its folder.');
+  if (kind === 'window') {
+    if (rawRun !== undefined) problems.push('run is for a list or command type; a window type is drawn by its plugin’s window code.');
+  } else if (rawRun === undefined) problems.push('run is missing: the script this type runs, relative to its folder.');
   else if (typeof rawRun !== 'string') problems.push('run is not a string.');
   else if (rawRun.trim() === '') problems.push('run is empty.');
   // Inside the folder, so a type is whole when its folder is copied and nobody's script is reached through somebody else's type.
@@ -134,7 +147,7 @@ export function checkManifest(report: TypeReport | PluginTypeReport): FolderType
   else run = rawRun;
 
   const interval = field('interval') ?? null;
-  const intervalProblem = interval === null ? null : valueProblem(INTERVAL_OPTION, interval);
+  const intervalProblem = interval === null ? null : kind === 'window' ? 'interval is for a list or command type, which runs a script.' : valueProblem(INTERVAL_OPTION, interval);
   if (intervalProblem) problems.push(intervalProblem);
 
   const declared = checkOptionList(field('options'), kind);
@@ -147,7 +160,7 @@ export function checkManifest(report: TypeReport | PluginTypeReport): FolderType
   return {
     ...folder,
     // A kind and a script are also what an empty problem list promises; asked again so the types say so too.
-    manifest: problems.length === 0 && kind !== null && run !== null ? { kind, title, icon, run, interval: interval as string | null, options: declared.declared } : null,
+    manifest: problems.length === 0 && kind !== null && (run !== null || kind === 'window') ? { kind, title, icon, run, interval: interval as string | null, options: declared.declared, bare: bare === true } : null,
     problems: named(problems),
     notes: named(notes),
   };
@@ -169,8 +182,9 @@ function folderType(folder: FolderType, revision: string): PanelType {
     options: manifest ? [...KIND_OPTIONS[manifest.kind], ...manifest.options] : [],
     exactlyOne: [],
     revision,
+    ...(manifest?.bare ? { bare: true } : {}),
     // A type whose manifest is not sound has no kind: its panel says why as a list's does, never running.
-    mount: (slot, host) => (manifest?.kind === 'command' ? mountCommand(slot, host, type, folder) : mountList(slot, host, type, folder)),
+    mount: (slot, host) => (manifest?.kind === 'command' ? mountCommand(slot, host, type, folder) : manifest?.kind === 'window' ? mountWindow(slot, host, type, folder.plugin, folder.problems) : mountList(slot, host, type, folder)),
   };
   return type;
 }

@@ -6,6 +6,7 @@ import type { AppApi, SessionInfo, SessionOnShow } from './app-api';
 import { guarded } from './guard';
 import { open, registerPluginOpener, type PluginOpenable } from './openers';
 import { hold } from './registry';
+import { registerWindowPanel } from './window-panels';
 
 /** The drawer over the terminal area as a plugin or the Editor uses it: its asks, and bringing the terminal area it stands in into view. */
 export type Drawer = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> & { bringIntoView(): void };
@@ -71,6 +72,13 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
       hide: (el) => drawer.hideFromDrawer(el),
       fullScreenButton: () => drawer.drawerFullScreenButton(),
       bringIntoView: () => drawer.bringIntoView(),
+    },
+    panels: {
+      register: (type, panel) => {
+        const full = `${name}/${type}`;
+        if (!plugin.panelTypes.includes(full)) throw new Error(`${name} registers a panel type ${type}, which its manifest's panels does not list.`);
+        return hold(name, registerWindowPanel(full, panel));
+      },
     },
     notes: { problem: (text) => loader.problem(name, text) },
     required: (other) => {
