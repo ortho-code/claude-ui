@@ -2,6 +2,9 @@
 import './base.css';
 // The app's colours of code by its kind, public tokens a plugin draws with too.
 import './ui/syntax.css';
+// The app's components a plugin draws by their class names, as the main window has them.
+import './ui/pill.css';
+import './ui/decisive-button.css';
 import './ui/menu';
 import { element } from './ui/dom';
 import { installTooltips } from './ui/tooltip';

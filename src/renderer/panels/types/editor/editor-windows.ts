@@ -1,6 +1,6 @@
 import { keyOf, tabNameOf, type FileRef } from '../../../../shared/editor/refs';
 import type { EditorWindowOpen, EditorWindowSummary } from '../../../../shared/types';
-import type { AppApi } from '../../plugins/app-api';
+import type { AppApi } from '@claude-ui/plugin-kit/app';
 import type { ToMain, ToWindow } from './window-messages';
 
 /**

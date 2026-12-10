@@ -2,8 +2,6 @@ import type { DiffFile, DiffView, FileDiff } from '../../../../../shared/diff/ty
 import { languageOf } from '../syntax';
 import type { Spot } from '../../../../../shared/opening';
 import { lineOfSpot } from '../../../../../shared/spots';
-import '../../../../ui/decisive-button.css';
-import '../../../../ui/pill.css';
 import { foldHolding, HunkDrawer, type Reveal } from './hunks';
 import { drawMap, markCursor } from './steps';
 import './file-view.css';

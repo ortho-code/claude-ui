@@ -4,7 +4,7 @@ import { allTabs, closed, NO_TABS, openedIn, shownTab, type EditorTab, type Edit
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
 import { moveToWindow, windowMoves, type SendToWindow } from './window-moves';
-import type { AppApi } from '../../plugins/app-api';
+import type { AppApi } from '@claude-ui/plugin-kit/app';
 import type { EditorWindowOpen } from '../../../../shared/types';
 import type { ToMain, ToWindow } from './window-messages';
 import './detached.css';

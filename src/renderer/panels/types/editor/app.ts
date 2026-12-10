@@ -1,4 +1,4 @@
-import type { AppApi } from '../../plugins/app-api';
+import type { AppApi } from '@claude-ui/plugin-kit/app';
 
 let given: AppApi | null = null;
 

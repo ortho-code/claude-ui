@@ -1,5 +1,5 @@
 import { allTabs } from './editor-tabs';
-import type { AppApi } from '../../plugins/app-api';
+import type { AppApi } from '@claude-ui/plugin-kit/app';
 import type { PluginWindow } from '../../../../shared/plugins/window';
 import { BUILT_IN_PLUGINS } from '../../../../shared/plugins/windows';
 import { startedWith } from './app';
