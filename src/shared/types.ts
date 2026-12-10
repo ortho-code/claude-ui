@@ -533,6 +533,8 @@ export interface ClaudeUiApi {
   getPluginWindows(): Promise<PluginWindow[]>;
   /** Hear of them whole again whenever which plugins are in force, or one of their window code, changes. */
   onPluginWindows(callback: (windows: PluginWindow[]) => void): void;
+  /** The plugins whose window code this start leaves out, after the window stopped responding and was restarted without it; none on an ordinary start. */
+  getPluginWindowsLeftOut(): Promise<string[]>;
   /** Ask main for a channel to plugin `name`'s main-side code: its port reaches the window as a message, `{ claudeUiPluginMain: name }` with the port among its ports (`PLUGIN_MAIN_MESSAGE`). */
   openPluginMain(name: string): void;
   /** Hear that plugin `name`'s main code stopped with the host that ran it, and why. */

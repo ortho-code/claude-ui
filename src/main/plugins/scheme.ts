@@ -3,6 +3,7 @@ import { panelTypeName } from '../../shared/plugins/manifest';
 import { pluginToken } from '../../shared/plugins/manifest-window';
 import { pluginBase, PLUGIN_SCHEME, type PluginWindow } from '../../shared/plugins/window';
 import { servedFile } from '../files/served';
+import { pluginWindowsLeftOut } from './frozen';
 import { pluginsInForceNow } from './in-force';
 import type { LoadedPlugin } from './runs';
 
@@ -19,7 +20,7 @@ export function declarePluginScheme(): void {
 /** Serves the plugins' window code, once the app is ready, and answers the window's ask for the plugins that have some. */
 export function registerPluginScheme(): void {
   protocol.handle(PLUGIN_SCHEME, (request) => servePluginFile(request.url, pluginsInForceNow()));
-  ipcMain.handle('plugins:windows', () => pluginWindows(pluginsInForceNow()));
+  ipcMain.handle('plugins:windows', () => (pluginWindowsLeftOut() ? [] : pluginWindows(pluginsInForceNow())));
 }
 
 /** The plugins of `plugins` that have window code, as the window is told of them. */

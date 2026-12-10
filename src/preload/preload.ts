@@ -37,6 +37,7 @@ const api: ClaudeUiApi = {
   getPluginWindows: () => ipcRenderer.invoke('plugins:windows'),
   onPluginWindows: (callback) => ipcRenderer.on('plugins:windows-changed', (_event, windows: PluginWindow[]) => callback(windows)),
   openPluginMain: (name) => ipcRenderer.send('plugins:main', name),
+  getPluginWindowsLeftOut: () => ipcRenderer.invoke('plugins:windows-left-out'),
   onPluginMainStopped: (callback) => ipcRenderer.on('plugins:main-stopped', (_event, name: string, reason: string) => callback(name, reason)),
   settleNeedsYouTypes: (types) => ipcRenderer.send('meta:settleNeedsYouTypes', types),
   resolveNeedsYou: (resolved) => ipcRenderer.send('meta:resolveNeedsYou', resolved),

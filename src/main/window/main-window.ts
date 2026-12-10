@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, screen } from 'electron';
 import { execFile } from 'node:child_process';
 import * as path from 'node:path';
 import { watchWindow } from '../logs/diagnostics';
+import { offerRestartWhenFrozen } from '../plugins/frozen';
 import { settingsNow } from '../config/settings';
 import { getWindowBounds } from '../sessions/meta';
 import { placeWindow, MIN_WIDTH, MIN_HEIGHT } from './bounds';
@@ -85,6 +86,7 @@ export async function createWindow(): Promise<void> {
   }
   trackBounds(mainWindow);
   watchWindow(mainWindow);
+  offerRestartWhenFrozen(mainWindow);
   lockToApp(mainWindow);
 
   void mainWindow.loadFile(path.join(__dirname, '..', '..', 'renderer', 'index.html'));

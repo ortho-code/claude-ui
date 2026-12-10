@@ -157,3 +157,8 @@ test('a throw from a plugin is named under the window, and a second from the sam
   await pressPath(app, page, notes);
   await expect(editor(page)).toBeVisible();
 });
+
+test('a start that leaves the plugins’ window code out, after the window stopped responding, names them under the window', async ({ app, page }) => {
+  await app.boot({ pluginWindowsLeftOut: ['acme/notepad'] });
+  await expect(page.locator('.panel-note').getByText("The plugins' window code is left out for this start, since the window stopped responding: acme/notepad. It comes back at the next start.")).toBeVisible();
+});

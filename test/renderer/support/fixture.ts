@@ -56,6 +56,8 @@ export interface BridgeFixture {
   pluginWindows: PluginWindow[];
   /** The address of each fixture plugin's main-side module, by the plugin's name, which the stand-in runs in the page when the window asks for its port; none by default. */
   pluginMains: Record<string, string>;
+  /** The plugins whose window code this start leaves out, as main says after a restart from a frozen window; none by default. */
+  pluginWindowsLeftOut: string[];
   /** What the needs-you types last saw, as meta keeps it; null for never, the first look. */
   needsYouSeen: MatchSeen | null;
   /** Session -> the day it comes back and when it was set aside, as meta keeps it; marked, cleared and come due by main's own rules. */
@@ -272,6 +274,7 @@ export function defaultFixture(): BridgeFixture {
     pluginLinks: [],
     pluginWindows: [],
     pluginMains: {},
+    pluginWindowsLeftOut: [],
     lastClosed: 'quit',
     openSessions: [],
     runningSessions: [],

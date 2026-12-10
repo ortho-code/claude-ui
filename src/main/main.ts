@@ -31,6 +31,7 @@ import { registerDiffIpc } from './diff/ipc';
 import { declarePageScheme, registerPageFrames } from './files/page-frames';
 import { declarePluginScheme, pluginWindows, registerPluginScheme } from './plugins/scheme';
 import { registerPluginHost } from './plugins/host';
+import { pluginWindowsLeftOut, registerPluginWindowsLeftOut } from './plugins/frozen';
 import { registerFilesIpc } from './files/resolve';
 import { registerFolderIpc } from './files/folder-watch';
 import { registerMarksIpc } from './status/marks';
@@ -157,6 +158,7 @@ void app.whenReady().then(async () => {
   registerPageFrames();
   registerPluginScheme();
   registerPluginHost();
+  registerPluginWindowsLeftOut();
   installAppMenu();
   // Feeds the macOS About item, which the app menu above provides for free.
   app.setAboutPanelOptions({ applicationName: 'Claude UI', applicationVersion: app.getVersion() });
@@ -199,7 +201,7 @@ void app.whenReady().then(async () => {
     tellSettings();
     tellLayoutAgain();
     const win = currentWindow();
-    if (win && !win.isDestroyed()) win.webContents.send('plugins:windows-changed', pluginWindows(pluginsInForceNow()));
+    if (win && !win.isDestroyed()) win.webContents.send('plugins:windows-changed', pluginWindowsLeftOut() ? [] : pluginWindows(pluginsInForceNow()));
   });
   // A session exists while a tab holds it (one that has sent nothing yet has no transcript), or while its transcript is on disk: looked at, not taken from the listing's cache, which can still name a file Claude Code's retention has since removed.
   registerPanelData(currentWindow, async (ids) => {

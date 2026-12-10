@@ -97,6 +97,9 @@ export function startPluginWindows(given: Drawer, look: LookKit): void {
     // A plugin its panels wait on, its code fixed since it failed to load, say.
     for (const [name, set] of followers) if (set.size > 0 && !active.has(name) && next.some((plugin) => plugin.name === name)) void loaded(name);
   };
+  void window.claudeUi.getPluginWindowsLeftOut().then((names) => {
+    if (names.length > 0) sayProblem('', `The plugins' window code is left out for this start, since the window stopped responding: ${names.join(', ')}. It comes back at the next start.`);
+  });
   void window.claudeUi.getPluginWindows().then(heard);
   window.claudeUi.onPluginWindows(heard);
 }

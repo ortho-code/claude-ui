@@ -187,6 +187,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onPluginWindows: on('onPluginWindows'),
     // A plugin's main-side code, run in the page over the protocol main's worker runs it by, since the checks have no main process; its port reaches the window as main's does.
     onPluginMainStopped: on('onPluginMainStopped'),
+    getPluginWindowsLeftOut: () => answer(fixture.pluginWindowsLeftOut),
     openPluginMain: (name) => {
       if (!Object.hasOwn(fixture.pluginMains, name)) return;
       const url = fixture.pluginMains[name];
