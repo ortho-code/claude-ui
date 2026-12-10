@@ -9,6 +9,7 @@ import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, Fol
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { PluginLinks } from '../../../src/shared/plugins/stored-link';
+import type { PluginWindow } from '../../../src/shared/plugins/window';
 import type { MatchSeen } from '../../../src/shared/query/match-changes';
 import type { ClaudeUiApi, ClosedHow, DetachedFile, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
@@ -51,6 +52,8 @@ export interface BridgeFixture {
    * A check tells of a change with `emit('onPluginLinks', …)`.
    */
   pluginLinks: PluginLinks[];
+  /** The plugins in force with window code, as main tells the window of them, each served from `base` by the checks' own origin; none by default. */
+  pluginWindows: PluginWindow[];
   /** What the needs-you types last saw, as meta keeps it; null for never, the first look. */
   needsYouSeen: MatchSeen | null;
   /** Session -> the day it comes back and when it was set aside, as meta keeps it; marked, cleared and come due by main's own rules. */
@@ -265,6 +268,7 @@ export function defaultFixture(): BridgeFixture {
     kept: {},
     heldLinks: {},
     pluginLinks: [],
+    pluginWindows: [],
     lastClosed: 'quit',
     openSessions: [],
     runningSessions: [],

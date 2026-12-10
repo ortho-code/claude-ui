@@ -181,6 +181,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onViews: on('onViews'),
     getPluginLinks: () => answer(fixture.pluginLinks),
     onPluginLinks: on('onPluginLinks'),
+    getPluginWindows: () => answer(fixture.pluginWindows),
+    onPluginWindows: on('onPluginWindows'),
     settleNeedsYouTypes: (types) => {
       Object.assign(fixture, settledTypes(fixture, types, Date.now()));
     },

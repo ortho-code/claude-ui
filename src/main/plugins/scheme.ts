@@ -1,0 +1,38 @@
+import { ipcMain, protocol } from 'electron';
+import { pluginBase, PLUGIN_SCHEME, type PluginWindow } from '../../shared/plugins/window';
+import { servedFile } from '../files/served';
+import { pluginsInForceNow } from './in-force';
+import type { LoadedPlugin } from './runs';
+
+/**
+ * A PLUGIN'S WINDOW CODE, served from its folder under an address scheme only the app's windows load, so the window imports a plugin's module from it and nothing else on disk.
+ * Only the plugins in force with window code are served, each from its own folder and below.
+ */
+
+/** Declares the scheme as one a module can be imported from, which only works before the app is ready. */
+export function declarePluginScheme(): void {
+  protocol.registerSchemesAsPrivileged([{ scheme: PLUGIN_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
+}
+
+/** Serves the plugins' window code, once the app is ready, and answers the window's ask for the plugins that have some. */
+export function registerPluginScheme(): void {
+  protocol.handle(PLUGIN_SCHEME, (request) => servePluginFile(request.url, pluginsInForceNow()));
+  ipcMain.handle('plugins:windows', () => pluginWindows(pluginsInForceNow()));
+}
+
+/** The plugins of `plugins` that have window code, as the window is told of them. */
+export function pluginWindows(plugins: readonly LoadedPlugin[]): PluginWindow[] {
+  return plugins.flatMap(({ name, manifest, windowRevision }) =>
+    manifest.window && windowRevision !== null ? [{ name, title: manifest.title, requires: manifest.requires, revision: windowRevision, base: pluginBase(name), window: manifest.window, opens: manifest.opens }] : [],
+  );
+}
+
+/** The response to the window's request for `url`: a file of the folder of a plugin of `plugins` with window code, or 404 for anything else. */
+export async function servePluginFile(url: string, plugins: readonly LoadedPlugin[]): Promise<Response> {
+  const parsed = new URL(url);
+  const [name, ...rest] = decodeURIComponent(parsed.pathname).replace(/^\/+/, '').split('/');
+  const plugin = plugins.find((each) => each.name === `${parsed.hostname}/${name}` && each.manifest.window !== null);
+  const served = plugin ? await servedFile(plugin.dir, rest.join('/')) : null;
+  if (!served) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  return new Response(served.body, { headers: { 'content-type': served.type, 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
+}

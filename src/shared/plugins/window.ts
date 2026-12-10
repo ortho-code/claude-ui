@@ -1,0 +1,21 @@
+import type { OpensPart, WindowPart } from './contract';
+
+/** The address scheme a plugin's window code is served under, which only the app's windows load: `claude-ui-plugin://<vendor>/<name>/<file>`. */
+export const PLUGIN_SCHEME = 'claude-ui-plugin';
+
+/** Where the files of plugin `name` are served under the scheme, its folder's root. */
+export const pluginBase = (name: string): string => `${PLUGIN_SCHEME}://${name}/`;
+
+/** A plugin in force with window code, as main tells the window of it. */
+export interface PluginWindow {
+  name: string;
+  title: string;
+  /** The plugins it requires, which are loaded before it. */
+  requires: string[];
+  /** What its window code is now, which changes with its module or a stylesheet of it, so the window loads it again. */
+  revision: string;
+  /** Where its files are served, ending in a slash, which its module and stylesheets are named against. */
+  base: string;
+  window: WindowPart;
+  opens: OpensPart | null;
+}

@@ -467,6 +467,7 @@ import type { MatchSeen } from './query/match-changes';
 import type { ViewChange, ViewDef } from './views/view';
 import type { PluginLinks } from './plugins/stored-link';
 import type { PluginChanges } from './plugins/settings';
+import type { PluginWindow } from './plugins/window';
 import type { LogLevel } from './helpers/log';
 import type { Look } from './status/looks';
 import type { LeaveButton, RunningAtLaunch, SettingsChange, SettingsSaved, SettingsView, SetAsideNews, SetAsideRunning, UnavailableItems, UndoRunning } from './config/settings';
@@ -526,6 +527,10 @@ export interface ClaudeUiApi {
   getPluginLinks(): Promise<PluginLinks[]>;
   /** Hear of them whole again whenever a plugin's links or kinds change. */
   onPluginLinks(callback: (links: PluginLinks[]) => void): void;
+  /** The plugins in force with window code, in the order the plugins were given. */
+  getPluginWindows(): Promise<PluginWindow[]>;
+  /** Hear of them whole again whenever which plugins are in force, or one of their window code, changes. */
+  onPluginWindows(callback: (windows: PluginWindow[]) => void): void;
   /** Take every session's reasons of `types` off, each into its history as settled `off`: the types were switched off. */
   settleNeedsYouTypes(types: string[]): void;
   /** Take each session's `resolved` reasons off, each into its history as settled `resolved`: GitHub took back what they were marked for. */

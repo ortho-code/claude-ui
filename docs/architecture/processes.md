@@ -9,6 +9,9 @@ The standard Electron split, with the renderer locked down:
   `contextIsolation` is on and `nodeIntegration` is off, so the renderer never touches Node directly.
 - **Renderer** (`src/renderer`) is plain DOM, no framework yet, and talks only to the preload API.
 
+A plugin's window code is served to the renderer under a scheme of the app's own, `claude-ui-plugin://<vendor>/<name>/<file>` (`src/main/plugins/scheme.ts`): main serves only the plugins in force with window code, each from its own folder and below, and the window's policy lets scripts and stylesheets load from it and no other scheme but its own.
+Main tells the window which plugins those are, each with where its files are served and a revision of its module and stylesheets that changes with either (`getPluginWindows`, `onPluginWindows`); the window checks' stand-in tells of the plugins its fixture gives.
+
 Layers hold the split ([decided 2026-11-11](../decisions/0206-the-layers-are-fallows-zones.md)): a source file importing from another process's folder fails `npm run fallow`, which checks the layers declared in `.fallowrc.jsonc`, and code both sides need goes in `src/shared`.
 So does a rule of main's that the window checks' stand-in answers with, so the stand-in runs main's own code rather than a copy of it ([§ The window's checks](build-and-checks.md#the-windows-checks)), which is why some modules there are imported by main alone.
 The tests are outside it, under `test/`, since a test may assert across the line — the launcher's flags against the reserved list, for one.
