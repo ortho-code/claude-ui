@@ -1,12 +1,5 @@
 import type { DiffFile, DiffView, FileDiff } from '../../../../../shared/diff/types';
-import { element } from '../../../../ui/dom';
-import { setMarkup } from '../../../../ui/keyed';
-import { openMenu, type MenuItem } from '../../../../ui/menu';
-import { chevronIcon } from '../../../../ui/svg';
-import { menuCaret } from '../../../../ui/menu-caret';
-import { mutedText } from '../../../../ui/muted';
-import { languageOf } from '../../../../ui/syntax';
-import { flash } from '../../../../ui/flash';
+import { languageOf } from '../syntax';
 import type { Spot } from '../../../../../shared/opening';
 import { lineOfSpot } from '../../../../../shared/spots';
 import '../../../../ui/decisive-button.css';
@@ -14,6 +7,8 @@ import '../../../../ui/pill.css';
 import { foldHolding, HunkDrawer, type Reveal } from './hunks';
 import { drawMap, markCursor } from './steps';
 import './file-view.css';
+import type { MenuItem } from '@claude-ui/plugin-kit/app';
+import { look } from '../look';
 
 /**
  * The diff of one file: a header naming it, over the view, the whitespace and Changes only switches and the stepper, then its hunks with the change map beside them.
@@ -60,21 +55,21 @@ export interface FileViewHost {
 }
 
 export class FileView {
-  readonly el = element('div', 'diff-file-view');
-  private readonly header = element('div', 'diff-file-header');
-  private readonly path = element('span', 'diff-file-path');
-  private readonly position = element('span', 'diff-position');
-  private readonly viewButton = element('button', 'diff-view-button');
+  readonly el = look().element('div', 'diff-file-view');
+  private readonly header = look().element('div', 'diff-file-header');
+  private readonly path = look().element('span', 'diff-file-path');
+  private readonly position = look().element('span', 'diff-position');
+  private readonly viewButton = look().element('button', 'diff-view-button');
   private readonly whitespaceToggle = this.toggle('Hide whitespace', 'Leave out changes that only touch whitespace', () => this.host.pickIgnoreWs(!this.host.ignoreWs()));
   private readonly changesOnlyToggle = this.toggle('Changes only', 'Fold the unchanged lines between changes', () => this.host.pickChangesOnly(!this.host.changesOnly()));
   /** What the file is compared with, where its tab says so. */
-  private readonly comparedWith = element('span', 'diff-file-mark');
+  private readonly comparedWith = look().element('span', 'diff-file-mark');
   /** A line under the header saying why the file's changes cannot be shown, where its tab says so. */
-  private readonly notice = element('p', 'diff-file-notice');
-  private readonly frame = element('div', 'diff-frame');
-  private readonly body = element('div', 'diff-hunks');
-  private readonly map = element('div', 'diff-map');
-  private readonly note = element('p', 'pane-placeholder diff-file-note');
+  private readonly notice = look().element('p', 'diff-file-notice');
+  private readonly frame = look().element('div', 'diff-frame');
+  private readonly body = look().element('div', 'diff-hunks');
+  private readonly map = look().element('div', 'diff-map');
+  private readonly note = look().element('p', 'pane-placeholder diff-file-note');
   private file: DiffFile | null = null;
   private diff: FileDiff | null = null;
   private reveal: Reveal = new Map();
@@ -98,15 +93,15 @@ export class FileView {
   constructor(private readonly host: FileViewHost) {
     this.viewButton.type = 'button';
     this.viewButton.title = 'How the diff is drawn';
-    this.viewButton.addEventListener('click', () => openMenu(this.viewButton, this.viewItems()));
-    const readOnly = element('span', 'diff-read-only');
+    this.viewButton.addEventListener('click', () => look().openMenu(this.viewButton, this.viewItems()));
+    const readOnly = look().element('span', 'diff-read-only');
     // Nothing in the Editor edits a file yet, so every file says so.
     readOnly.textContent = 'Read only';
-    const title = element('div', 'diff-file-title');
-    title.append(this.path, element('span', 'diff-grow'), this.comparedWith, readOnly);
-    const steps = element('div', 'diff-steps');
+    const title = look().element('div', 'diff-file-title');
+    title.append(this.path, look().element('span', 'diff-grow'), this.comparedWith, readOnly);
+    const steps = look().element('div', 'diff-steps');
     steps.append(this.position, this.stepButton('up', 'Previous change (k)', -1), this.stepButton('down', 'Next change (j)', 1));
-    const controls = element('div', 'diff-file-controls');
+    const controls = look().element('div', 'diff-file-controls');
     controls.append(this.viewButton, this.whitespaceToggle, this.changesOnlyToggle, steps);
     this.header.append(title, controls);
     this.body.tabIndex = 0;
@@ -264,7 +259,7 @@ export class FileView {
     const row = this.body.querySelector<HTMLElement>(`[data-line="${line}"]`);
     if (!row) return;
     row.scrollIntoView({ block: 'center' });
-    flash(row);
+    look().flash(row);
   }
 
   /** What stands in a file's place when it has no rows to show, or null for one that has. */
@@ -292,10 +287,10 @@ export class FileView {
     const file = of > 1 ? { at, of } : null;
     const long = [change && `change ${change.at} of ${change.of}`, file && `file ${file.at} of ${file.of}`].filter(Boolean).join(' · ');
     const short = [change, file].filter((each) => each !== null).map((each) => `${each.at}/${each.of}`).join(' · ');
-    const longForm = element('span', 'diff-position-long');
+    const longForm = look().element('span', 'diff-position-long');
     longForm.textContent = long;
     // What a narrow header shows in its place, the long form staying a hover away.
-    const shortForm = element('span', 'diff-position-short');
+    const shortForm = look().element('span', 'diff-position-short');
     shortForm.textContent = short;
     this.position.replaceChildren(longForm, shortForm);
     this.position.title = long;
@@ -303,7 +298,7 @@ export class FileView {
 
   /** A generated file is one line until asked for: a lockfile is hundreds of lines nobody reviews, and it pushes the real changes out of sight. */
   private generatedBar(file: DiffFile): void {
-    const bar = element('button', 'diff-fold');
+    const bar = look().element('button', 'diff-fold');
     bar.type = 'button';
     bar.title = 'A lockfile, or marked linguist-generated in the repository';
     bar.append(`⋯ generated file, +${file.added} −${file.deleted}, press to show`);
@@ -347,18 +342,18 @@ export class FileView {
   }
 
   private stepButton(direction: 'up' | 'down', tip: string, delta: 1 | -1): HTMLButtonElement {
-    const button = element('button', 'icon-btn compact');
+    const button = look().element('button', 'icon-btn compact');
     button.type = 'button';
     button.title = tip;
     button.setAttribute('aria-label', tip);
-    setMarkup(button, chevronIcon(direction, 12));
+    look().setMarkup(button, look().icons.chevronIcon(direction, 12));
     button.addEventListener('click', () => this.step(delta));
     return button;
   }
 
   /** A switch in the header's controls, pressed while it is on. */
   private toggle(label: string, tip: string, press: () => void): HTMLButtonElement {
-    const button = element('button', 'pill');
+    const button = look().element('button', 'pill');
     button.type = 'button';
     button.textContent = label;
     button.title = tip;
@@ -372,7 +367,7 @@ export class FileView {
   }
 
   private redrawButton(): void {
-    this.viewButton.replaceChildren(VIEW_NAMES[this.host.view()], menuCaret());
+    this.viewButton.replaceChildren(VIEW_NAMES[this.host.view()], look().menuCaret());
     for (const [button, on] of [
       [this.whitespaceToggle, this.host.ignoreWs()],
       [this.changesOnlyToggle, this.host.changesOnly()],
@@ -386,9 +381,9 @@ export class FileView {
     const file = this.file;
     this.path.replaceChildren();
     if (!file) return;
-    if (file.status === 'R' && file.from) this.path.append(mutedText(`${file.from} → `));
+    if (file.status === 'R' && file.from) this.path.append(look().mutedText(`${file.from} → `));
     const cut = file.path.lastIndexOf('/');
-    this.path.append(mutedText(file.path.slice(0, cut + 1)), file.path.slice(cut + 1));
+    this.path.append(look().mutedText(file.path.slice(0, cut + 1)), file.path.slice(cut + 1));
     this.path.title = file.path;
   }
 
@@ -398,14 +393,14 @@ export class FileView {
     this.lifting = said?.lift != null;
     if (said?.lift) {
       const pick = said.lift;
-      const line = element('div');
+      const line = look().element('div');
       line.textContent = said.text;
       // The one way on, so the decisive look, as a cold tab's Resume has.
-      const lift = element('button', 'primary');
+      const lift = look().element('button', 'primary');
       lift.type = 'button';
       lift.textContent = LIFTS[pick];
       lift.addEventListener('click', () => (pick === 'changesOnly' ? this.host.pickChangesOnly(false) : this.host.pickIgnoreWs(false)));
-      const actions = element('div', 'pane-actions');
+      const actions = look().element('div', 'pane-actions');
       actions.append(lift);
       this.note.replaceChildren(line, actions);
     }

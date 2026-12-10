@@ -1,15 +1,12 @@
 import type { PageFrame } from '../../../../../shared/editor/pages';
 import type { FileRef } from '../../../../../shared/editor/refs';
 import type { PageRef, Spot } from '../../../../../shared/opening';
-import { element } from '../../../../ui/dom';
-import { outsideIcon } from '../../../../ui/svg';
-import { setTooltip } from '../../../../ui/tooltip';
-import { actionButton } from '../../../headers';
-import { viewButton } from '../../../view-switch';
 import type { Doc, DocHost, DocView } from '../file/doc';
 import { SessionDoc } from '../file/session-doc';
 import './doc.css';
 import { reads } from '../reads';
+import { look } from '../look';
+import { app } from '../app';
 
 /** What the tab shows: the page, or the file it is shown from. */
 type Shown = 'page' | 'source';
@@ -36,11 +33,11 @@ const SANDBOX = 'allow-scripts';
 export class PageDoc implements Doc {
   readonly kind = 'page';
   readonly view: DocView;
-  private readonly el = element('div', 'page-doc');
-  private readonly bar = element('div', 'page-bar');
-  private readonly switcher = element('div', 'panel-views');
-  private readonly line = element('span', 'page-line');
-  private readonly page = element('div', 'page-page');
+  private readonly el = look().element('div', 'page-doc');
+  private readonly bar = look().element('div', 'page-bar');
+  private readonly switcher = look().element('div', 'panel-views');
+  private readonly line = look().element('span', 'page-line');
+  private readonly page = look().element('div', 'page-page');
   private shown: Shown = 'page';
   /** The source's file view, made the first time it is shown. */
   private source: SessionDoc | null = null;
@@ -52,14 +49,14 @@ export class PageDoc implements Doc {
     private ref: PageRef,
     private readonly host: DocHost,
   ) {
-    const reload = actionButton('Reload');
+    const reload = look().actionButton('Reload');
     reload.addEventListener('click', () => this.refresh(true));
-    const outside = element('button', 'icon-btn compact page-outside');
+    const outside = look().element('button', 'icon-btn compact page-outside');
     outside.type = 'button';
-    outside.innerHTML = outsideIcon(14);
+    outside.innerHTML = look().icons.outsideIcon(14);
     outside.setAttribute('aria-label', 'Open in browser');
-    setTooltip(outside, 'Open in browser');
-    outside.addEventListener('click', () => window.claudeUi.openExternal(this.ref.url));
+    look().setTooltip(outside, 'Open in browser');
+    outside.addEventListener('click', () => app().open.open({ kind: 'url', url: this.ref.url }));
     this.bar.append(this.switcher, this.line, reload, outside);
     this.el.append(this.bar, this.page);
     this.view = {
@@ -89,7 +86,7 @@ export class PageDoc implements Doc {
 
   private show(shown: Shown): void {
     this.shown = shown;
-    this.switcher.replaceChildren(...SHOWN.map((each) => viewButton(each, each.id === shown, () => this.show(each.id))));
+    this.switcher.replaceChildren(...SHOWN.map((each) => look().viewButton(each, each.id === shown, () => this.show(each.id))));
     if (shown === 'source') {
       this.source ??= new SessionDoc({ kind: 'session', session: this.ref.session, path: this.ref.source }, this.host);
       this.line.textContent = '';
@@ -119,7 +116,7 @@ export class PageDoc implements Doc {
       return;
     }
     if (!again && this.page.querySelector('iframe')?.getAttribute('src') === frame.src) return;
-    const iframe = element('iframe', 'page-frame');
+    const iframe = look().element('iframe', 'page-frame');
     iframe.setAttribute('sandbox', SANDBOX);
     iframe.title = this.ref.title;
     iframe.src = frame.src;
@@ -128,16 +125,16 @@ export class PageDoc implements Doc {
 
   /** Put a sentence in the page's place, with a button to open the page in the browser where `outside`. */
   private say(text: string, outside = false): void {
-    const note = element('div', 'pane-placeholder page-note');
-    const words = element('p');
+    const note = look().element('div', 'pane-placeholder page-note');
+    const words = look().element('p');
     words.textContent = text;
     note.append(words);
     if (outside) {
-      const open = element('button', 'primary');
+      const open = look().element('button', 'primary');
       open.type = 'button';
       open.textContent = 'Open in browser';
-      open.addEventListener('click', () => window.claudeUi.openExternal(this.ref.url));
-      const row = element('div', 'pane-actions');
+      open.addEventListener('click', () => app().open.open({ kind: 'url', url: this.ref.url }));
+      const row = look().element('div', 'pane-actions');
       row.append(open);
       note.append(row);
     }

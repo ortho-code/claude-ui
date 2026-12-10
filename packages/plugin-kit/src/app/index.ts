@@ -9,6 +9,8 @@
 /// <reference path="../../../../src/renderer/window.d.ts" />
 export type { AppApi, DrawerApi, MainApi, MountedWindowPanel, OpenApi, PluginWindowModule, SessionInfo, SessionOnShow, SessionsApi, WindowPanelHost, WindowPanelType, WindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
 export type { LookKit } from '../../../../src/renderer/panels/plugins/look';
+export type { DrawerEntry, PanelTab, PanelTabs } from '../../../../src/renderer/panels/contract';
+export type { MenuItem } from '../../../../src/renderer/ui/menu';
 export { createStore, type Store } from '../../../../src/renderer/state/store';
 export { POLL_MS, TreeWatch, type TreeWatchHooks } from '../../../../src/renderer/panels/tree-watch';
 export type { Watched } from '../../../../src/renderer/panels/run';

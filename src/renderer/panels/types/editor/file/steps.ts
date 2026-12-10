@@ -1,5 +1,5 @@
-import { element } from '../../../../ui/dom';
 import './steps.css';
+import { look } from '../look';
 
 /**
  * Where the diff's stepper is, and the change map beside the diff: one tick per change block, placed where the block lands in the drawn diff, so a long file shows its shape before it is scrolled.
@@ -37,7 +37,7 @@ export function drawMap(map: HTMLElement, body: HTMLElement, blocks: number, cur
   for (let block = 0; block < blocks; block++) {
     const span = spans.get(block);
     if (!span) continue;
-    const tick = element('button', `diff-tick ${span.add && span.del ? 'mixed' : span.add ? 'add' : 'del'}${block === cursor ? ' current' : ''}`);
+    const tick = look().element('button', `diff-tick ${span.add && span.del ? 'mixed' : span.add ? 'add' : 'del'}${block === cursor ? ' current' : ''}`);
     tick.type = 'button';
     tick.style.top = `${(span.top / total) * 100}%`;
     tick.style.height = `${Math.max(MIN_TICK_PX, ((span.bottom - span.top) / total) * map.clientHeight)}px`;

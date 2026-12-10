@@ -1,10 +1,6 @@
 import { keyOf, tabNameOf, tabTooltipOf, type FileRef } from '../../../../shared/editor/refs';
 import type { DetachedFile, EditorUi, EditorWindowSummary } from '../../../../shared/types';
 import { allTabs, closed, NO_TABS, openedIn, shownTab, type EditorTab, type EditorTabs } from './editor-tabs';
-import { element } from '../../../ui/dom';
-import type { MenuItem } from '../../../ui/menu';
-import { RETURN_ICON } from '../../../ui/svg';
-import { setTooltip } from '../../../ui/tooltip';
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
 import { moveToWindow, windowMoves, type SendToWindow } from './window-moves';
@@ -12,13 +8,15 @@ import type { AppApi } from '../../plugins/app-api';
 import type { EditorWindowOpen } from '../../../../shared/types';
 import type { ToMain, ToWindow } from './window-messages';
 import './detached.css';
+import type { MenuItem } from '@claude-ui/plugin-kit/app';
+import { look } from './look';
 
 /** Its button's label and tooltip. */
 const BACK = 'Back to the main window';
 
 /** What the window shows when it was opened with no file. */
 function noFileNote(): HTMLElement {
-  const note = element('p', 'editor-detached-note');
+  const note = look().element('p', 'editor-detached-note');
   note.textContent = 'This window has no file to show.';
   return note;
 }
@@ -29,7 +27,7 @@ function noFileNote(): HTMLElement {
  * It tells the Editor in the main window the files it holds after every change, so a file opened that it holds is shown here, and it closes once its last tab goes.
  */
 class DetachedEditor {
-  private readonly back = element('button', 'icon-btn compact editor-back');
+  private readonly back = look().element('button', 'icon-btn compact editor-back');
   private set: EditorTabs = NO_TABS;
   private picks: EditorUi;
   /** Every other Editor window, as the main window's Editor last told of them, for the tab menu's moves. */
@@ -49,9 +47,9 @@ class DetachedEditor {
     this.sendOn = (open) => this.tellMain({ kind: 'to-window', open });
     this.picks = file.picks;
     this.back.type = 'button';
-    this.back.innerHTML = RETURN_ICON;
+    this.back.innerHTML = look().icons.RETURN_ICON;
     this.back.setAttribute('aria-label', BACK);
-    setTooltip(this.back, BACK);
+    look().setTooltip(this.back, BACK);
     this.back.addEventListener('click', () => {
       const shown = shownTab(this.set);
       if (shown) this.goBack(shown);

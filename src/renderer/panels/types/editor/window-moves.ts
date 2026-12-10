@@ -1,5 +1,5 @@
 import type { DetachedFile, EditorWindowOpen, EditorWindowSummary } from '../../../../shared/types';
-import type { MenuItem } from '../../../ui/menu';
+import type { MenuItem } from '@claude-ui/plugin-kit/app';
 
 /** How a file is sent to an Editor window from where the code runs: straight to the Editor's windows in the main window, through the main window from one of its own. */
 export type SendToWindow = (open: EditorWindowOpen) => void;

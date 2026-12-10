@@ -11,6 +11,7 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
  */
 const ORDER = [
   'src/renderer/base.css',
+  'src/renderer/ui/syntax.css',
   'src/renderer/links/ink.css',
   'src/renderer/ui/tooltip.css',
   'src/renderer/ui/menu-row.css',
@@ -83,7 +84,6 @@ const ORDER = [
   'src/renderer/panels/types/sessions/headings.css',
   'src/renderer/panels/types/sessions/rows.css',
   'src/renderer/panels/types/session-view/panel.css',
-  'src/renderer/ui/syntax.css',
   'src/renderer/panels/types/editor/file/hunks.css',
   'src/renderer/panels/types/editor/file/steps.css',
   'src/renderer/panels/types/editor/file/file-view.css',

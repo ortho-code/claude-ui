@@ -1,6 +1,4 @@
-import { element } from '../../../ui/dom';
-import { installSplitResizer } from '../../../ui/resizer';
-import { setTooltip } from '../../../ui/tooltip';
+import { look } from './look';
 
 /** Lay `first` and `second` out side by side, `share` of the width the first's, or with null let them take the width as their stylesheet says. */
 export function shareWidth(first: HTMLElement, second: HTMLElement | null, share: number | null): void {
@@ -14,12 +12,12 @@ export function shareWidth(first: HTMLElement, second: HTMLElement | null, share
  * `sides` names the two groups at the start of each drag.
  */
 export function groupDivider(sides: () => [HTMLElement, HTMLElement] | null, shared: (share: number | null) => void): HTMLElement {
-  const divider = element('div', 'divider drag between-columns editor-divider');
-  setTooltip(divider, 'Drag to resize, double-click to make them even');
+  const divider = look().element('div', 'divider drag between-columns editor-divider');
+  look().setTooltip(divider, 'Drag to resize, double-click to make them even');
   let start = 0;
   let room = 0;
   let dragged: number | null = null;
-  installSplitResizer(divider, {
+  look().installSplitResizer(divider, {
     axis: 'x',
     onStart: () => {
       const both = sides();

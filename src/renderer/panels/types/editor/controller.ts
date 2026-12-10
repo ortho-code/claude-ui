@@ -6,9 +6,9 @@ import { startedWith } from './app';
 import { startEditorWindow } from './detached';
 import { startEditorWindows } from './editor-windows';
 import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';
-import type { DrawerEntry } from '../../contract';
 import { openPath } from './open-path';
 import { EditorView } from './view';
+import type { DrawerEntry } from '@claude-ui/plugin-kit/app';
 
 /**
  * Where the Editor's one view is: held in the drawer over the terminal area while the tab on show has files open, and shown there while it is open.

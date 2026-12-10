@@ -2,13 +2,12 @@ import { keyOf, type FileRef } from '../../../../shared/editor/refs';
 import type { Spot } from '../../../../shared/opening';
 import type { EditorUi } from '../../../../shared/types';
 import { allTabs, EVEN_SHARE, focusedOn, groupOf, inGroupOf, NO_GROUP, sharedAs, shownTab, steppedIn, updated, type EditorTabs } from './editor-tabs';
-import { element } from '../../../ui/dom';
-import { placeChildren } from '../../../ui/keyed';
 import { redrawAll, WIDE_PX, type Doc, type DocHost } from './file/doc';
 import { docFor } from './file/kinds';
 import { groupDivider, shareWidth } from './divider';
 import { EditorGroupView, type TabSet } from './group';
 import './view.css';
+import { look } from './look';
 
 /** A set of tabs as a view draws it: whose set it is and the set itself, changed by the rules, and how its files draw a diff. */
 export interface ShownSet extends TabSet {
@@ -24,7 +23,7 @@ export interface ShownSet extends TabSet {
  * Each open file is a `Doc`, kept while its tab stays in the set drawn; the set itself is its source's, drawn again on `draw()`.
  */
 export class EditorSetView {
-  readonly el = element('div', 'editor-view');
+  readonly el = look().element('div', 'editor-view');
   /** A view per group drawn, the first always there. */
   private readonly groups: EditorGroupView[] = [];
   private readonly divider = groupDivider(
@@ -126,7 +125,7 @@ export class EditorSetView {
       gone.el.remove();
     }
     const els = this.groups.map((group) => group.el);
-    placeChildren(this.el, count > 1 ? [els[0]!, this.divider, ...els.slice(1)] : els);
+    look().placeChildren(this.el, count > 1 ? [els[0]!, this.divider, ...els.slice(1)] : els);
     this.groups.at(-1)?.holdControls(this.controls());
   }
 

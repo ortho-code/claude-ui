@@ -1,5 +1,7 @@
 // A plugin's window of its own (src/main/plugins/windows.ts): that plugin's window code, with the plugins it requires, and nothing else, bundled apart from the main window's renderer.ts, with what every module draws with first.
 import './base.css';
+// The app's colours of code by its kind, public tokens a plugin draws with too.
+import './ui/syntax.css';
 import './ui/menu';
 import { element } from './ui/dom';
 import { installTooltips } from './ui/tooltip';

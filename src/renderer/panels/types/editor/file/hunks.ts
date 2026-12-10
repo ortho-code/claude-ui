@@ -1,7 +1,7 @@
 import type { DiffHunk, DiffRow, FileDiff } from '../../../../../shared/diff/types';
-import { element } from '../../../../ui/dom';
-import { colourLines, type Colour } from '../../../../ui/syntax';
+import { colourLines, type Colour } from '../syntax';
 import './hunks.css';
+import { look } from '../look';
 
 /**
  * A file's hunks drawn into the diff's body: split as one grid of three columns in one scroller, so the two sides scroll together with nothing keeping them in step, or unified as one column.
@@ -42,11 +42,11 @@ export interface HunkDraw {
 /** One line of one side: its number, drawn from an attribute so a copied selection carries none, and its text coloured, with the words that changed marked. */
 function lineEl(row: DiffRow | null, side: 'old' | 'new', colours: Colour[] | null): HTMLElement {
   const empty = !row || (side === 'old' && row.kind === 'add') || (side === 'new' && row.kind === 'del');
-  const line = element('div', `diff-line${empty ? ' empty' : row.kind === 'context' ? '' : ` ${row.kind}`}`);
-  const number = element('i');
+  const line = look().element('div', `diff-line${empty ? ' empty' : row.kind === 'context' ? '' : ` ${row.kind}`}`);
+  const number = look().element('i');
   number.dataset.n = empty ? '' : String((side === 'old' ? row.old : row.new) ?? '');
   if (!empty && side === 'new' && row.new !== null) line.dataset.line = String(row.new);
-  const text = element('s');
+  const text = look().element('s');
   if (!empty) paint(text, row, colours);
   line.append(number, text);
   return line;
@@ -54,13 +54,13 @@ function lineEl(row: DiffRow | null, side: 'old' | 'new', colours: Colour[] | nu
 
 /** A unified line: both numbers, then its text. */
 function unifiedEl(row: DiffRow, colours: Colour[] | null): HTMLElement {
-  const line = element('div', `diff-line unified${row.kind === 'context' ? '' : ` ${row.kind}`}`);
-  const old = element('i');
+  const line = look().element('div', `diff-line unified${row.kind === 'context' ? '' : ` ${row.kind}`}`);
+  const old = look().element('i');
   old.dataset.n = row.old === null ? '' : String(row.old);
-  const now = element('i');
+  const now = look().element('i');
   now.dataset.n = row.new === null ? '' : String(row.new);
   if (row.new !== null) line.dataset.line = String(row.new);
-  const text = element('s');
+  const text = look().element('s');
   paint(text, row, colours);
   line.append(old, now, text);
   return line;
@@ -88,7 +88,7 @@ function paint(into: HTMLElement, row: DiffRow, colours: Colour[] | null): void 
     const piece = text.slice(at, end);
     if (!colour && !changed[at]) into.append(piece);
     else {
-      const span = element('span', changed[at] ? (row.kind === 'add' ? 'word-add' : 'word-del') : '');
+      const span = look().element('span', changed[at] ? (row.kind === 'add' ? 'word-add' : 'word-del') : '');
       if (colour) span.style.color = colour.colour;
       if (colour?.italic) span.style.fontStyle = 'italic';
       span.textContent = piece;
@@ -222,13 +222,13 @@ export class HunkDrawer {
   }
 
   private heading(text: string): HTMLElement {
-    const heading = element('div', 'diff-heading');
+    const heading = look().element('div', 'diff-heading');
     heading.textContent = text;
     return heading;
   }
 
   private context(row: DiffRow): void {
-    if (this.draw.split) this.body.append(lineEl(row, 'old', this.colours(row, 'old')), element('div', 'diff-gutter'), lineEl(row, 'new', this.colours(row, 'new')));
+    if (this.draw.split) this.body.append(lineEl(row, 'old', this.colours(row, 'old')), look().element('div', 'diff-gutter'), lineEl(row, 'new', this.colours(row, 'new')));
     else this.body.append(unifiedEl(row, this.colours(row, 'new')));
   }
 
@@ -261,7 +261,7 @@ export class HunkDrawer {
   }
 
   private foldBar(words: string, open: () => void): HTMLElement {
-    const bar = element('button', 'diff-fold');
+    const bar = look().element('button', 'diff-fold');
     bar.type = 'button';
     bar.title = 'Show them all';
     bar.append(`⋯ ${words}`);
@@ -270,7 +270,7 @@ export class HunkDrawer {
   }
 
   private step(label: string, tip: string, go: () => void): HTMLElement {
-    const step = element('span', 'diff-fold-step');
+    const step = look().element('span', 'diff-fold-step');
     step.textContent = label;
     step.title = tip;
     step.addEventListener('click', (event) => {
@@ -295,7 +295,7 @@ export class HunkDrawer {
       const old = lineEl(left, 'old', this.colours(left, 'old'));
       const now = lineEl(right, 'new', this.colours(right, 'new'));
       this.mark(left?.kind === 'del' || right?.kind === 'add', now, [old, now]);
-      this.body.append(old, element('div', 'diff-gutter'), now);
+      this.body.append(old, look().element('div', 'diff-gutter'), now);
     }
   }
 

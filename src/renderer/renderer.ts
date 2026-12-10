@@ -1,5 +1,7 @@
 // The bundle's stylesheets come in the order of these imports: what every module draws with, then the services', then the panel tree's and the panel types' own, each module's beside it.
 import './base.css';
+// The app's colours of code by its kind, public tokens a plugin draws with too.
+import './ui/syntax.css';
 // The kinds of link, given before any module that draws them loads.
 import '../kinds/in-window';
 import { usePluginLinks } from '../kinds/plugins';

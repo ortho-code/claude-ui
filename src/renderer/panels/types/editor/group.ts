@@ -1,13 +1,8 @@
 import { pathOf, tabNameOf } from '../../../../shared/editor/refs';
 import { closed, closedOthers, inGroupOf, kept, movedAcross, NO_GROUP, picked, reordered, type EditorGroup, type EditorTab, type EditorTabs } from './editor-tabs';
-import { element } from '../../../ui/dom';
-import { placeChildren } from '../../../ui/keyed';
-import type { MenuItem } from '../../../ui/menu';
-import { copyPathItems } from '../../../ui/copy-path';
-import type { PanelTab, PanelTabs } from '../../contract';
-import { tabsHeader } from '../../headers';
-import { HeaderTabs } from '../../tabs';
 import './group.css';
+import type { MenuItem, PanelTab, PanelTabs } from '@claude-ui/plugin-kit/app';
+import { look } from './look';
 
 /** The drag group every Editor group's tabs share, so a tab dragged from one row drops into the other. */
 const DRAG_GROUP = 'editor-groups';
@@ -29,16 +24,16 @@ export interface TabSet {
  * A press on a tab or in its menu changes the group holding that tab in its set, and a tab dragged into the other group's row moves there; the files themselves are the Editor's view's (view.ts), handed in to be shown.
  */
 export class EditorGroupView {
-  readonly el = element('div', 'editor-group');
-  private readonly tabs = new HeaderTabs(DRAG_GROUP);
+  readonly el = look().element('div', 'editor-group');
+  private readonly tabs = new (look().HeaderTabs)(DRAG_GROUP);
   /** Where the Editor's own buttons sit while this group's head holds them. */
-  private readonly controls = element('span', 'editor-controls');
-  private readonly body = element('div', 'editor-body');
+  private readonly controls = look().element('span', 'editor-controls');
+  private readonly body = look().element('div', 'editor-body');
   /** Whether it is wide enough for Fit to draw a diff split, as the Editor's view last measured it. */
   wide = false;
 
   constructor(private readonly set: TabSet) {
-    this.el.append(tabsHeader(this.tabs, [this.controls]), this.body);
+    this.el.append(look().tabsHeader(this.tabs, [this.controls]), this.body);
   }
 
   /** Let go of its tab strip's place in the drag group and its Sortables, as it leaves the window. */
@@ -48,7 +43,7 @@ export class EditorGroupView {
 
   /** Hold the Editor's own buttons at the end of this group's head, leaving in place those it holds already, so a press on one survives the draw its own press starts. */
   holdControls(buttons: readonly HTMLElement[]): void {
-    placeChildren(this.controls, buttons);
+    look().placeChildren(this.controls, buttons);
   }
 
   /** Draw `group`'s tabs, and below them `shown`, the view of its file on show, or nothing for null; `split` says whether another group stands beside it. */
@@ -107,7 +102,7 @@ function menu(set: TabSet, group: EditorGroup, id: string, split: boolean): Menu
   const path = pathOf(tab.ref);
   return [
     ...(tab.preview ? [{ label: 'Pin', onSelect: () => changeGroup(set, id, (each) => kept(each, id)) }] : []),
-    ...copyPathItems(path),
+    ...look().copyPathItems(path),
     ...set.moves(tab, group, split),
     ...(group.tabs.length > 1 ? [{ label: 'Close other tabs', onSelect: () => changeGroup(set, id, (each) => closedOthers(each, id)) }] : []),
     { label: 'Close', onSelect: () => changeGroup(set, id, (each) => closed(each, id)) },

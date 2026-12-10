@@ -4,14 +4,12 @@ import { closed, movedAcross, NO_TABS, type EditorGroup, type EditorTab } from '
 import { changeEditorTabs, detachedFileOf, editorSetKey, editorStore, editorTabsOnShow } from './state';
 import { store } from '../../../state/app';
 import { app } from './app';
-import { element } from '../../../ui/dom';
-import type { MenuItem } from '../../../ui/menu';
-import { closeIcon } from '../../../ui/svg';
-import { setTooltip } from '../../../ui/tooltip';
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
 import { moveToWindow, windowMoves, type SendToWindow } from './window-moves';
 import { toEditorWindow } from './editor-windows';
+import type { MenuItem } from '@claude-ui/plugin-kit/app';
+import { look } from './look';
 
 /** A file sent out of the main window's Editor goes straight to the Editor's windows. */
 const sendHere: SendToWindow = (open) => void toEditorWindow(open);
@@ -59,7 +57,7 @@ export class EditorView {
   private readonly set = new EditorSetView(SET_ON_SHOW, () => this.controls());
   readonly el = this.set.el;
   /** Closes every file of the tab on show at once, where Esc and a press on claude only close the drawer and keep them. */
-  private readonly closeButton = element('button', 'icon-btn compact editor-close');
+  private readonly closeButton = look().element('button', 'icon-btn compact editor-close');
 
   /**
    * `fullScreen` is the drawer's Full screen button, placed before Close all files.
@@ -70,9 +68,9 @@ export class EditorView {
     private readonly putInSight: () => void,
   ) {
     this.closeButton.type = 'button';
-    this.closeButton.innerHTML = closeIcon(14);
+    this.closeButton.innerHTML = look().icons.closeIcon(14);
     this.closeButton.setAttribute('aria-label', CLOSE_ALL);
-    setTooltip(this.closeButton, CLOSE_ALL);
+    look().setTooltip(this.closeButton, CLOSE_ALL);
     this.closeButton.addEventListener('click', () => changeEditorTabs(() => NO_TABS));
     // Esc closes the drawer it is in, as it closes the history.
     this.el.addEventListener('keydown', (event) => {

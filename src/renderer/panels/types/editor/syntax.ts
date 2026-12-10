@@ -22,12 +22,11 @@ import twig from '@shikijs/langs/twig';
 import typescript from '@shikijs/langs/typescript';
 import xml from '@shikijs/langs/xml';
 import yaml from '@shikijs/langs/yaml';
-import './syntax.css';
 
 /**
  * The app's syntax colour, as colour ranges over lines rather than markup, so a surface can lay its own marks over them, such as a diff's changed words.
  * Shiki, with the grammars imported one by one, since the window is one bundle and every grammar imported is in it, and its JavaScript regex engine, which needs no WASM.
- * Colours are CSS variables (`--syntax-token-*`, syntax.css), so they follow the app's palette rather than a theme's.
+ * Colours are CSS variables (`--syntax-token-*`, the app's tokens in `ui/syntax.css`), so they follow the app's palette rather than a theme's.
  * A file whose language is not here is plain text.
  */
 
