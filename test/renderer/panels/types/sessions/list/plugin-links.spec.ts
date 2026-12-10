@@ -6,7 +6,8 @@ import { expect, test } from '../../../../support/harness';
 import { row } from '../../../../support/window';
 import { kindManifest, pluginReport } from '../../../../../plugins';
 import { ticketsNeedsYou, ticketsReport } from '../../../../../tickets';
-import { editor, editorTabs, fileDiff, sessionFile } from '../../explorer/explorer';
+import { editor, editorTabs } from '../../../../../../bundled/plugins/claude-ui/editor/test/window/editor';
+import { fileDiff, sessionFile } from '../../../../support/diffs';
 
 // A plugin's kind of link is drawn as the app's own are (docs/architecture/sessions.md § Links): a mark counting a session's links, a list of them from the mark and the session's options, a pill under Links, and `has:`; its kinds come and go with what main tells of the plugins.
 const todo: KindManifest = kindManifest('todo', { one: 'todo item', many: 'todo items', how: 'named in your todo list', menu: 'Todo items', has: 'is named by a todo item', pill: { words: 'Todo', tooltip: 'Show only sessions a todo item names' } });

@@ -1,13 +1,11 @@
-import type { Page } from '@playwright/test';
-import { PROJECT } from '../../../support/fixture';
-import { type App, expect, test } from '../../../support/harness';
-import { here } from '../../layout/layout';
 import { bootDiff, file, rows, summary } from './explorer';
+import { type PluginApp, expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window';
+import type { Page } from '@playwright/test';
 
 // The Explorer reads its list again, unasked, when the checkout's working tree changes, looked at every 30 s, and when the session on show ends a turn, so the list keeps up while you work beside it.
 
 const POLL = 30_000;
-const reads = async (app: App): Promise<number> => (await app.calls('diffSummary')).length;
+const reads = async (app: PluginApp): Promise<number> => (await app.calls('diffSummary')).length;
 
 /** What main's reads now answer for Since branched in the project, without telling the window. */
 const nowLists = (page: Page, paths: string[]): Promise<void> =>
@@ -43,13 +41,10 @@ test('the session on show ending a turn reads the list again', async ({ app, pag
   await expect(rows(page)).toHaveCount(2);
 });
 
-test('a change in the working tree is read once by the list and once for every Editor tab on the checkout, the Editor reading on its own', async ({ app, page }) => {
+test('a change in the working tree is read once by the list', async ({ app, page }) => {
   await page.clock.install();
   await bootDiff(app, { since: summary({ files: [file('a.txt'), file('c.txt')] }) }, { tree: 'clean' });
   await expect(rows(page)).toHaveCount(2);
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).click();
-  await expect(page.locator('.editor-view .panel-tabs .tab')).toHaveCount(2);
   const before = await reads(app);
 
   await nowLists(page, ['a.txt', 'b.txt', 'c.txt']);
@@ -57,5 +52,5 @@ test('a change in the working tree is read once by the list and once for every E
   await page.clock.fastForward(POLL);
   await page.clock.fastForward(POLL);
   await expect(rows(page)).toHaveCount(3);
-  expect(await reads(app)).toBe(before + 2);
+  expect(await reads(app)).toBe(before + 1);
 });

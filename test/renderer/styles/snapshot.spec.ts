@@ -6,7 +6,7 @@ import { type BridgeFixture, CONFIG_ROOT, DIMMED, HOME, PROJECT, session, settin
 import { type App, expect, test } from '../support/harness';
 import { row, rows, tabLabel } from '../support/window';
 import { snapshot } from './capture';
-import { bootDiff, file, summary } from '../panels/types/explorer/explorer';
+import { file, summary } from '../support/diffs';
 
 // NOT A CHECK: a tool, for moving CSS without changing what anything looks like (docs/architecture/build-and-checks.md § The window's checks).
 // Skipped unless STYLE_SNAPSHOT names a folder; then each test below puts the window in one state and writes its computed styles there, one file per state.
@@ -330,7 +330,16 @@ test("the session dialog a list row opens, offering to continue the row's sessio
 
 test("the Explorer as a tree, scrolled so the path over its list shows, with the base its row over the list measures from", async ({ app, page }) => {
   const files = Array.from({ length: 40 }, (_, n) => file(`src/app/http/Controller${String(n).padStart(2, '0')}.php`));
-  await bootDiff(app, { since: summary({ files, counts: { ahead: 3, behind: 5, unpushed: 1 } }) });
+  const [sidebar, main] = LAYOUT.root.columns;
+  const here = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'A session', cwd: PROJECT, repoRoot: PROJECT });
+  await app.boot({
+    ...withLayout({ ...LAYOUT, root: { ...LAYOUT.root, columns: [sidebar, main, { id: 'right', size: '360px', panels: [{ id: 'changes', type: 'claude-ui/explorer/explorer' }] }] } }),
+    sessions: [here],
+    openSessions: [here.id],
+    activeSession: here.id,
+    history: { [here.id]: [] },
+    diffs: { [PROJECT]: { since: summary({ files, counts: { ahead: 3, behind: 5, unpushed: 1 } }) } },
+  });
   await page.locator('.explorer-panel').waitFor();
   await page.locator('.panel-header .panel-view').nth(1).click();
   await page.locator('.explorer-files .list-row', { hasText: 'Controller20.php' }).evaluate((row) => {

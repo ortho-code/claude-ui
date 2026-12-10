@@ -1,8 +1,6 @@
+import { bootDiff, file, fileDiff, opened, picksData, rootRows, rows, showing, shownList, summary } from './explorer';
+import { expect, PROJECT, session, tab, test } from '@claude-ui/plugin-kit/window';
 import type { Page } from '@playwright/test';
-import { PROJECT, session } from '../../../support/fixture';
-import { expect, test } from '../../../support/harness';
-import { tab } from '../../../support/window';
-import { bootDiff, editor, file, fileDiff, picksData, position, rootRows, rows, shownList, summary } from './explorer';
 
 // The Explorer shows one tree over the session's checkouts: the one it works in first, then the others it changed files in, then the repository's main checkout, folded, when it changed nothing there; each a row with its branch where that is not the folder's name and its count, its files inside an index line, and a jump to each.
 
@@ -44,13 +42,13 @@ test('the panel counts the files of the roots it opens with, not the folded main
   await expect(page.locator('.panel-count').first()).toHaveText('3');
 });
 
-test('the Editor steps from the last file of one root into the first of the next', async ({ app, page }) => {
+test('a press hands the opener the files of every root to step through, in the list’s order, and the row of the next is marked once the opener shows it', async ({ app, page }) => {
   await bootDiff(app, { since: main }, inWorktrees);
   await rows(page).first().click();
-  await expect(position(page)).toHaveText('change 1 of 1 · file 1 of 3');
-  await editor(page).locator('.diff-hunks').press('j');
-  await expect(position(page)).toHaveText('change 1 of 1 · file 2 of 3');
-  await expect(editor(page).locator('.diff-file-path')).toContainText('src/b.ts');
+  await expect.poll(async () => (await opened(page)).at(-1)?.diff?.files.length).toBe(3);
+  const second = (await opened(page)).at(-1)!.diff!.files[1];
+  expect(second.file.path).toBe('src/b.ts');
+  await showing(page, second.file.path, second.root);
   await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true');
 });
 

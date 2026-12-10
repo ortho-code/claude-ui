@@ -1,8 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
-import type { BaseCandidate, DiffBases } from '../../../../../src/shared/diff/types';
-import { PROJECT } from '../../../support/fixture';
-import { expect, test } from '../../../support/harness';
 import { bootDiff, file, menuRows, panel, picksData, questionButton, rootRows, summary } from './explorer';
+import { expect, PROJECT, test } from '@claude-ui/plugin-kit/window';
+import type { BaseCandidate, DiffBases } from '@claude-ui/plugin-kit/app';
+import type { Locator, Page } from '@playwright/test';
 
 // What Since branched is measured from is picked per checkout, from its kebab, or from the base words over the list while there is one checkout and it follows the panel: kept for the branch the checkout has out, or for every checkout of its repository.
 

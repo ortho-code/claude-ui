@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "title": "Opener",
+  "window": { "entry": "window.js", "api": 0 },
+  "opens": { "file": ["*"] }
+}

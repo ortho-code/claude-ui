@@ -1,9 +1,7 @@
+import { bootDiff, file, fileDiff, menuRows, opened, panel, picksData, questionButton, rootRows, rows, summary } from './explorer';
+import { type PluginApp, expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window';
+import type { DiffPicks, DiffQuestion } from '@claude-ui/plugin-kit/app';
 import type { Locator, Page } from '@playwright/test';
-import type { DiffPicks, DiffQuestion } from '../../../../../src/shared/diff/types';
-import { PROJECT } from '../../../support/fixture';
-import { type App, expect, test } from '../../../support/harness';
-import { here } from '../../layout/layout';
-import { bootDiff, editor, file, fileDiff, menuRows, panel, picksData, questionButton, rootRows, rows, summary } from './explorer';
 
 // Each checkout in the Explorer answers the panel's question, or one it is set to on its own from its kebab; the toolbar's question is what every checkout not set on its own answers, and a pick there leaves those set on their own as they are.
 
@@ -53,7 +51,7 @@ const kept = (page: Page): Promise<DiffPicks | undefined> =>
     return data.entry === undefined ? undefined : ({ ...(data.entry as object), ...(data.bySession ? { looks: data.bySession } : {}) } as DiffPicks);
   });
 /** The questions main was asked about `root`, in order. */
-const askedOf = async (app: App, root: string): Promise<DiffQuestion[]> =>
+const askedOf = async (app: PluginApp, root: string): Promise<DiffQuestion[]> =>
   (await app.calls('diffSummary')).filter((args) => args[0] === root).map((args) => args[1] as DiffQuestion);
 
 test('a checkout’s menu names its branch and base, and ticks Follow the panel while it follows the panel', async ({ app, page }) => {
@@ -159,13 +157,11 @@ test('a checkout’s row, kebab and all, is as tall as a file’s, its name the 
   expect((await box(root, '.list-trail')).right).toBe((await box(file, '.list-trail')).right);
 });
 
-test('a step into a checkout set on its own follows that checkout for its own question', async ({ app, page }) => {
+test('a file of a checkout set on its own is handed with its own question and commit, and the panel follows that checkout for its question', async ({ app, page }) => {
   await page.clock.install();
   await bootDiff(app, main, inWorktrees({ roots: { [OLD]: 'uncommitted' } }));
   await rows(page).first().click();
-  await editor(page).locator('.diff-hunks').press('j');
-  await expect(editor(page).locator('.diff-file-path')).toContainText('src/c.ts');
-  expect((await app.calls('diffFile')).at(-1)?.slice(0, 2)).toEqual([OLD, 'ccccccc']);
+  await expect.poll(async () => (await opened(page)).at(-1)?.diff?.files.find((step) => step.root === OLD)).toEqual(expect.objectContaining({ question: 'uncommitted', against: 'ccccccc' }));
   const before = (await askedOf(app, OLD)).length;
 
   await page.evaluate((dir) => void (window.__claudeUiFixture.trees[dir] = 'edited'), OLD);

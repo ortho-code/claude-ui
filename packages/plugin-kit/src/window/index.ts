@@ -36,10 +36,10 @@ export { linkPage, ticketsLinks } from '../../../../test/tickets';
 export const opened = (app: App, thing: Openable): Promise<number> => app.emit('onOpenInMainWindow', thing);
 
 /** What a check boots the window with: the plugins in force, as `readPlugin` read them, in the order main reads them; what each one's last run printed, by its name, none for a plugin that has not run; and the rest of the fixture. */
-export type PluginBoot = { plugins: readonly PluginRead[]; runs?: Readonly<Record<string, RunResult>>; sessions?: SessionSummary[] } & Omit<Partial<BridgeFixture>, 'bundledNeedsYou' | 'pluginsInForce'>;
+export type PluginBoot = { plugins?: readonly PluginRead[]; runs?: Readonly<Record<string, RunResult>>; sessions?: SessionSummary[] } & Omit<Partial<BridgeFixture>, 'bundledNeedsYou' | 'pluginsInForce'>;
 
 export interface PluginApp extends App {
-  /** Load the window with `plugins` in force: their kinds, their needs-you categories and types among the app's, their views, their options in Settings, and what `runs` printed as their links. */
+  /** Load the window with `plugins` in force, none where left out: their kinds, their needs-you categories and types among the app's, their views, their options in Settings, and what `runs` printed as their links. */
   boot(input: PluginBoot): Promise<void>;
   /** Tell the window of `plugin`'s next run, as main tells it, with every other plugin's last report beside it. */
   run(plugin: PluginRead, result: RunResult): Promise<void>;
@@ -82,7 +82,7 @@ export const test = appTest.extend<{ app: PluginApp }>({
     let reports: PluginLinks[] = [];
     const pluginApp: PluginApp = {
       ...app,
-      boot: async ({ plugins, runs = {}, ...fixture }) => {
+      boot: async ({ plugins = [], runs = {}, ...fixture }) => {
         reports = plugins.map((plugin) => reportOf(plugin, runs[plugin.name]));
         const pluginViews = Object.fromEntries(plugins.filter((plugin) => plugin.viewFiles.length > 0).map((plugin) => [plugin.name, plugin.viewFiles]));
         const windows = plugins.flatMap((plugin) => windowOf(plugin));

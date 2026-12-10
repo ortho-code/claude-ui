@@ -1,11 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Exchange } from '../../../../../src/shared/types';
 import { PROJECT, session } from '../../../support/fixture';
-import { expect, test } from '../../../support/harness';
+import { expect, test } from '@claude-ui/plugin-kit/window';
 import { goLive } from '../../../support/live';
 import { tab, tabBarFold } from '../../../support/window';
 import { here } from '../../layout/layout';
-import { bootDiff, editor, file, fileDiff, rows, summary } from '../explorer/explorer';
+import { bootEditor, editor, fromList } from '../../../../../bundled/plugins/claude-ui/editor/test/window/editor';
+import { file, fileDiff, summary } from '@claude-ui/plugin-kit/window';
 
 // The drawer's own full-screen button, in the head of what it shows, puts it over the whole window as a panel's full screen does, and anything that ends a panel's full screen ends it.
 
@@ -36,9 +37,9 @@ async function coversWindow(page: Page): Promise<boolean> {
 }
 
 test('Full screen in the Editor’s head puts the drawer over the whole window, and Back to the drawer puts it back beside claude', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
+  await bootEditor(app, { since: listed }, { files });
   await goLive(page, app, tab(page, here.title));
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await expect(page.locator('.drawer-scrim')).toBeVisible();
 
   await fullScreenIn(editor(page)).click();
@@ -87,9 +88,9 @@ test('over the whole window nothing of the tab bar lies on top of the drawer, it
 });
 
 test('closing the drawer gives the layout back, and the next file opens beside claude again', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
+  await bootEditor(app, { since: listed }, { files });
   await goLive(page, app, tab(page, here.title));
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await fullScreenIn(editor(page)).click();
   await expect(sidebar(page)).toBeHidden();
 
@@ -97,15 +98,15 @@ test('closing the drawer gives the layout back, and the next file opens beside c
   await expect(editor(page)).toBeHidden();
   await expect(sidebar(page)).toBeVisible();
 
-  await rows(page).nth(1).click();
+  await fromList(app, 1).press();
   await expect(page.locator('.drawer-scrim')).toBeVisible();
   await expect(fullScreenIn(editor(page))).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a switch to the history on the drawer’s rail keeps the whole window, and the history’s head brings the drawer back', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, history: asked });
+  await bootEditor(app, { since: listed }, { files, history: asked });
   await goLive(page, app, tab(page, here.title));
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await fullScreenIn(editor(page)).click();
   await expect(sidebar(page)).toBeHidden();
 
@@ -120,7 +121,7 @@ test('a switch to the history on the drawer’s rail keeps the whole window, and
 });
 
 test('docked, the history’s head has no Full screen of the drawer’s', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, history: asked });
+  await bootEditor(app, { since: listed }, { files, history: asked });
   await goLive(page, app, tab(page, here.title));
   await page.keyboard.press('Control+Shift+ArrowUp');
   await expect(fullScreenIn(historyHead(page))).toBeVisible();
@@ -130,7 +131,7 @@ test('docked, the history’s head has no Full screen of the drawer’s', async 
 });
 
 test('from a full-screen terminal area, Back to the drawer leaves the terminal area filling the window', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, history: asked });
+  await bootEditor(app, { since: listed }, { files, history: asked });
   await goLive(page, app, tab(page, here.title));
   const areaButton = page.locator('.tabbar-end .full-screen-toggle');
   await areaButton.click();
@@ -146,8 +147,8 @@ test('from a full-screen terminal area, Back to the drawer leaves the terminal a
 });
 
 test('over a tab with no claude, the drawer’s Full screen still puts it over the whole window', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
-  await rows(page).nth(0).click();
+  await bootEditor(app, { since: listed }, { files });
+  await fromList(app, 0).press();
   await expect(drawer(page)).toHaveClass(/\bwhole\b/);
   await fullScreenIn(editor(page)).click();
   await expect(sidebar(page)).toBeHidden();

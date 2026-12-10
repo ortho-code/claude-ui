@@ -22,7 +22,7 @@ import type { Watched as appWatched } from '../../../../src/renderer/panels/run'
 import { keyOf as appKeyOf, pathOf as appPathOf, tabNameOf as appTabNameOf, tabTooltipOf as appTabTooltipOf, type CheckoutFileRef as appCheckoutFileRef, type FileRef as appFileRef, type SessionFileRef as appSessionFileRef, type StepFile as appStepFile } from '../../../../src/shared/editor/refs';
 import { lineOfSpot as appLineOfSpot } from '../../../../src/shared/spots';
 import { defaultUi as appDefaultUi } from '../../../../src/shared/config/defaults';
-import type { PageRef as appPageRef, Spot as appSpot } from '../../../../src/shared/opening';
+import type { Openable as appOpenable, PageRef as appPageRef, Spot as appSpot } from '../../../../src/shared/opening';
 import type { PageFrame as appPageFrame } from '../../../../src/shared/editor/pages';
 import type { PluginWindowFrom as appPluginWindowFrom, PluginWindowInfo as appPluginWindowInfo } from '../../../../src/shared/plugins/windows';
 import type { DetachedFile as appDetachedFile, EditorUi as appEditorUi, EditorWindowOpen as appEditorWindowOpen, EditorWindowSummary as appEditorWindowSummary } from '../../../../src/shared/types';
@@ -30,7 +30,7 @@ import type { DiffSummary as appDiffSummary, DiffFile as appDiffFile, DiffHunk a
 import { CheckoutReads as appCheckoutReads, type ChangesBridge as appChangesBridge, type ChangesRead as appChangesRead } from '../../../../src/renderer/panels/checkout-reads';
 import type { FileComparison as appFileComparison, ShownFile as appShownFile } from '../../../../src/shared/opening';
 
-import { DEFAULT_DIFF_PICKS as appDEFAULT_DIFF_PICKS, DIFF_QUESTIONS as appDIFF_QUESTIONS, type BaseCandidate as appBaseCandidate, type BaseLayers as appBaseLayers, type BaseSource as appBaseSource, type DiffPicks as appDiffPicks, type ExplorerScope as appExplorerScope, type FolderEntry as appFolderEntry, type FolderListing as appFolderListing, type TouchedFile as appTouchedFile } from '../../../../src/shared/diff/types';
+import { DEFAULT_DIFF_PICKS as appDEFAULT_DIFF_PICKS, DIFF_QUESTIONS as appDIFF_QUESTIONS, type BaseCandidate as appBaseCandidate, type BaseLayers as appBaseLayers, type BaseSource as appBaseSource, type DiffBases as appDiffBases, type DiffPicks as appDiffPicks, type ExplorerScope as appExplorerScope, type FolderEntry as appFolderEntry, type FolderListing as appFolderListing, type TouchedFile as appTouchedFile } from '../../../../src/shared/diff/types';
 import { foldsFor as appFoldsFor, picksFor as appPicksFor, questionOf as appQuestionOf, scopeOf as appScopeOf, setOnTheirOwn as appSetOnTheirOwn, soundDiffPicks as appSoundDiffPicks, withFolds as appWithFolds, withLookOf as appWithLookOf, withQuestion as appWithQuestion, withReadHidden as appWithReadHidden, withRootQuestion as appWithRootQuestion, withScope as appWithScope } from '../../../../src/shared/diff/picks';
 import type { OptionDecl as appOptionDecl } from '../../../../src/shared/plugins/contract';
 import type { OptionsDecl as appOptionsDecl } from '../../../../src/shared/options';
@@ -109,6 +109,7 @@ export type StepFile = appStepFile;
 export const lineOfSpot = appLineOfSpot;
 export const defaultUi = appDefaultUi;
 export type PageRef = appPageRef;
+export type Openable = appOpenable;
 export type Spot = appSpot;
 export type PageFrame = appPageFrame;
 export type PluginWindowFrom = appPluginWindowFrom;
@@ -138,6 +139,7 @@ export const DIFF_QUESTIONS = appDIFF_QUESTIONS;
 export type BaseCandidate = appBaseCandidate;
 export type BaseLayers = appBaseLayers;
 export type BaseSource = appBaseSource;
+export type DiffBases = appDiffBases;
 export type DiffPicks = appDiffPicks;
 export type ExplorerScope = appExplorerScope;
 export type FolderEntry = appFolderEntry;

@@ -1,7 +1,7 @@
 import { NOTEPAD, NOTES_TYPE } from './notepad';
 import { expect, test } from '../support/harness';
 import { withLayout } from '../panels/layout/layout';
-import { menuRows } from '../panels/types/explorer/explorer';
+import { menuItem } from '../support/window';
 
 // A plugin's windows of its own: its code in the main window opens one and hears it, and the app's page for one starts its code there, told which window it is in and what it was opened with.
 
@@ -19,7 +19,7 @@ test('a plugin’s code opens a window of its own, and hears what its code there
   await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` }, pluginWindowOpened: 7 });
   const panel = page.locator('.plugin-panel .notes');
   await panel.click();
-  await menuRows(page).filter({ hasText: 'Open in a window' }).click();
+  await menuItem(page, 'Open in a window').click();
   await expect(panel).toHaveAttribute('data-window', '7');
   expect(await app.calls('openPluginWindow')).toEqual([['acme/notepad', 'Notes', 'Hello from the notes panel']]);
   await app.emit('onPluginWindowMessage', 'acme/other', 7, 'not yours');

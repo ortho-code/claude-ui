@@ -1,10 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Exchange } from '../../../../../src/shared/types';
-import { expect, test } from '../../../support/harness';
+import { expect, test } from '@claude-ui/plugin-kit/window';
 import { goLive } from '../../../support/live';
 import { historyAtTop, tab } from '../../../support/window';
 import { here } from '../../layout/layout';
-import { bootDiff, editor, editorTabs, file, fileDiff, rows, summary } from '../explorer/explorer';
+import { bootEditor, editor, editorTabs, fromList } from '../../../../../bundled/plugins/claude-ui/editor/test/window/editor';
+import { file, fileDiff, summary } from '@claude-ui/plugin-kit/window';
 
 // While the drawer over the terminal area is open with both the history and the Editor to show, a rail on its left edge switches between them; what is docked leaves it.
 
@@ -26,18 +27,18 @@ const rail = (page: Page): Locator => page.locator('.drawer > .panel-rail');
 const railIcon = (page: Page, name: RegExp): Locator => rail(page).getByRole('button', { name });
 
 /** The history open over the live terminal, then a file opened, which takes the drawer from it. */
-async function bothOpen(app: Parameters<typeof bootDiff>[0], page: Page): Promise<void> {
-  await bootDiff(app, { since: listed }, { files, history: asked });
+async function bothOpen(app: Parameters<typeof bootEditor>[0], page: Page): Promise<void> {
+  await bootEditor(app, { since: listed }, { files, history: asked });
   await goLive(page, app, tab(page, here.title));
   await page.locator('.history-bar').click();
   await expect(page.locator('.history')).toBeVisible();
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
 }
 
 test('with only a file to show the drawer has no rail', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files });
+  await bootEditor(app, { since: listed }, { files });
   await goLive(page, app, tab(page, here.title));
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await expect(page.locator('.drawer .editor-view')).toBeVisible();
   await expect(rail(page)).toBeHidden();
 });
@@ -68,14 +69,14 @@ test('a press on the other icon swaps what the drawer shows, and a press on the 
 
 test("the rail's count follows the files open", async ({ app, page }) => {
   await bothOpen(app, page);
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).click();
+  await fromList(app, 0).keep();
+  await fromList(app, 1).press();
   await expect(editorTabs(page)).toHaveCount(2);
   await expect(railIcon(page, /^Files/).locator('.rail-count')).toHaveText('2');
 });
 
 test('the history comes back from the rail where it was left when a file took the drawer', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, history: asked });
+  await bootEditor(app, { since: listed }, { files, history: asked });
   await goLive(page, app, tab(page, here.title));
   await page.locator('.history-bar').click();
   await page.keyboard.press('Control+Shift+ArrowUp');
@@ -83,7 +84,7 @@ test('the history comes back from the rail where it was left when a file took th
   await page.keyboard.press('Control+Shift+ArrowUp');
   const left = await historyAtTop(page);
   expect(left).not.toBe('Request 29');
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await expect(page.locator('.history')).toBeHidden();
   await railIcon(page, /^History$/).click();
   await expect(page.locator('.history')).toBeVisible();
@@ -91,14 +92,14 @@ test('the history comes back from the rail where it was left when a file took th
 });
 
 test("standing for a cold tab, the history closed from its own rail icon opens again at the end, not where it was", async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, history: asked });
+  await bootEditor(app, { since: listed }, { files, history: asked });
   await page.locator('#term-placeholder').getByRole('button', { name: 'Show history' }).click();
   await expect(page.locator('.history')).toHaveClass(/\bstandalone\b/);
   const end = await historyAtTop(page);
   for (let n = 0; n < 3; n++) await page.keyboard.press('Control+Shift+ArrowUp');
   const left = await historyAtTop(page);
   expect(left).not.toBe(end);
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await railIcon(page, /^History$/).click();
   await expect(page.locator('.history')).toHaveClass(/\bstandalone\b/);
   expect(await historyAtTop(page)).toBe(left);
@@ -109,11 +110,11 @@ test("standing for a cold tab, the history closed from its own rail icon opens a
 });
 
 test('a file opened with the history docked slides in over the docked history, from its side, and the docked history is not on the rail', async ({ app, page }) => {
-  await bootDiff(app, { since: listed }, { files, history: asked, historyUi: { docked: true } });
+  await bootEditor(app, { since: listed }, { files, history: asked, historyUi: { docked: true } });
   await goLive(page, app, tab(page, here.title));
   await page.locator('.history-bar').click();
   await expect(page.locator('.history-dock .history')).toBeVisible();
-  await rows(page).nth(0).click();
+  await fromList(app, 0).press();
   await expect(page.locator('.drawer .editor-view')).toBeVisible();
   const docked = (await page.locator('.history-dock').boundingBox())!;
   const drawn = async (): Promise<{ left: number; right: number }> => {

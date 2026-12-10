@@ -1,15 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
-import { here, opened, PROJECT, withLayout, type PluginApp } from '@claude-ui/plugin-kit/window';
+import { here, opened, PROJECT, withLayout, type BridgeFixture, type PluginApp } from '@claude-ui/plugin-kit/window';
 import { defaultUi, type DiffQuestion, type DiffSummary, type EditorUi, type FileDiff, type SessionFileDiff, type StepFile } from '@claude-ui/plugin-kit/app';
 import type { Exchange, SessionSummary } from '@claude-ui/plugin-kit/window';
 
-/** What a check boots beside the checkout's changed files: `editor` what the window keeps of the Editor (how it draws a diff), `tree` the project's working tree's fingerprint, `files` each file's diff by path, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `diskFiles` the files on disk a path a terminal prints resolves to. */
+/** What a check boots beside the checkout's changed files: `editor` what the window keeps of the Editor (how it draws a diff), `tree` the project's working tree's fingerprint, `files` each file's diff by path, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `historyUi` what the window keeps of the history (docked, its width), `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `diskFiles` the files on disk a path a terminal prints resolves to. */
 export interface EditorBoot {
   editor?: Partial<EditorUi>;
   tree?: string;
   files?: Record<string, FileDiff>;
   also?: SessionSummary;
   history?: Exchange[];
+  historyUi?: Partial<BridgeFixture['uiState']['history']>;
   sessionFiles?: Record<string, SessionFileDiff>;
   diskFiles?: string[];
   wsl?: boolean;
@@ -36,7 +37,7 @@ export async function bootEditor(app: PluginApp, diffs: Partial<Record<DiffQuest
     fileDiffs: { [PROJECT]: options.files ?? {} },
     sessionFiles: { [here.id]: options.sessionFiles ?? {} },
     diskFiles: options.diskFiles ?? [],
-    uiState: { ...defaultUi(), editor: { ...defaultUi().editor, ...options.editor } },
+    uiState: { ...defaultUi(), editor: { ...defaultUi().editor, ...options.editor }, history: { ...defaultUi().history, ...options.historyUi } },
     trees: options.tree ? { [PROJECT]: options.tree } : {},
     wsl: options.wsl === true,
   });

@@ -1,8 +1,6 @@
+import { bootDiff, file, listing, menuRows, note, opened, panel, pickFromScope, picksData, questionButton, rootRows, rows, scopeButton, shownList, summary } from './explorer';
+import { expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window';
 import type { Locator, Page } from '@playwright/test';
-import { PROJECT } from '../../../support/fixture';
-import { expect, test } from '../../../support/harness';
-import { here } from '../../layout/layout';
-import { bootDiff, editorTabs, file, listing, menuRows, note, panel, pickFromScope, picksData, questionButton, rootRows, rows, scopeButton, shownList, summary } from './explorer';
 
 // All files lists every file of the Explorer's roots, a folder read only once it is opened, every folder starting folded, what git ignores quieter.
 
@@ -108,10 +106,10 @@ test('a folder git ignores lists what it holds as ignored too, without asking gi
   expect((await listed(app)).at(-1)).toEqual([`${PROJECT}/node_modules`, true]);
 });
 
-test('a press on a file opens it in the Editor, and its row is the one marked', async ({ app, page }) => {
+test('a press on a file opens it through the openers, and its row is the one marked', async ({ app, page }) => {
   await bootDiff(app, { since: summary() }, { listings, data: picksData({ scope: 'all' }) });
   await row(page, 'README.md').click();
-  await expect(editorTabs(page)).toHaveText(['README.md']);
+  await expect.poll(async () => (await opened(page)).map((each) => each.path)).toEqual([`${PROJECT}/README.md`]);
   await expect(row(page, 'README.md')).toHaveClass(/picked/);
 });
 

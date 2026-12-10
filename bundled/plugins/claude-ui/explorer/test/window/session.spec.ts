@@ -1,8 +1,5 @@
-import { HOME, PROJECT, session } from '../../../support/fixture';
-import { expect, test } from '../../../support/harness';
-import { tab } from '../../../support/window';
-import { here } from '../../layout/layout';
-import { bootDiff, editorTabs, menuRows, note, panel, picksData, pickFromScope, questionButton, rootRows, rows, scopeButton, summary, touched } from './explorer';
+import { bootDiff, menuRows, note, opened, panel, pickFromScope, picksData, questionButton, rootRows, rows, scopeButton, summary, touched } from './explorer';
+import { expect, here, HOME, PROJECT, session, tab, test } from '@claude-ui/plugin-kit/window';
 
 // This session lists the files the session on show read or changed with claude's file tools, grouped by the Explorer's checkouts, the session's scratchpad and every other folder.
 
@@ -57,10 +54,10 @@ test('the scope picked is kept, so the panel opens on it again, and Changed’s 
   await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.panelData.changes)).toEqual(expect.objectContaining({ entry: { question: 'since', readHidden: true }, bySession: { [here.id]: { question: 'since', readHidden: true } } }));
 });
 
-test("a press on a file outside every checkout opens it in the Editor, and its row is the one marked", async ({ app, page }) => {
+test("a press on a file outside every checkout opens it through the openers, and its row is the one marked", async ({ app, page }) => {
   await bootDiff(app, { since: summary() }, { touched: files, data: picksData({ scope: 'session' }) });
   await rows(page).filter({ hasText: 'probe.mjs' }).click();
-  await expect(editorTabs(page)).toHaveText(['probe.mjs']);
+  await expect.poll(async () => (await opened(page)).map((each) => each.path.split('/').at(-1))).toEqual(['probe.mjs']);
   await expect(rows(page).filter({ hasText: 'probe.mjs' })).toHaveClass(/picked/);
 });
 

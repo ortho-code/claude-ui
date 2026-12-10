@@ -1,4 +1,4 @@
-import { bootEditor, editor, fileSentence } from './editor';
+import { bootEditor, diffLines, editor, fileSentence, fromList } from './editor';
 import { type PluginApp, type Exchange, expect, file, fileDiff, goLive, here, PROJECT, summary, tab, test } from '@claude-ui/plugin-kit/window';
 import type { Page } from '@playwright/test';
 
@@ -30,6 +30,15 @@ async function changeOnDisk(app: PluginApp, page: Page): Promise<void> {
   await page.clock.fastForward(POLL);
   await expect.poll(async () => (await app.calls('diffFile')).filter((call) => call[2] === 'src/c.ts').length).toBeGreaterThan(1);
 }
+
+test('a file opened while a panel fills the window leaves full screen, so the drawer it opens in is in sight', async ({ app, page }) => {
+  await bootEditor(app, { since: listed }, { files: { 'src/a.ts': fileDiff('src/a.ts', [{ old: 1, new: 1, rows: ['+a line'] }], ['a line']) } });
+  await page.locator('#sidebar').getByRole('button', { name: 'Full screen' }).click();
+  await expect(page.locator('#terminal-pane')).toBeHidden();
+  await fromList(app, 0).press();
+  await expect(page.locator('.drawer .editor-view')).toBeVisible();
+  await expect(diffLines(page).filter({ hasText: 'a line' })).toBeVisible();
+});
 
 test('a path claude prints opens the drawer, at the line asked for', async ({ app, page }) => {
   await bootEditor(app, { since: listed }, { files: { 'src/c.ts': unchanged }, diskFiles: [`${PROJECT}/src/c.ts`] });

@@ -1,11 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, settingsFileWith } from '../support/fixture';
-import { type App, EDITOR_WINDOW, expect, EXPLORER_WINDOW, test } from '../support/harness';
+import { type App, EDITOR_WINDOW, expect, test } from '../support/harness';
 import { NOTEPAD, NOTES_TYPE } from './notepad';
 import { goLive } from '../support/live';
-import { tab } from '../support/window';
+import { menuItem, tab } from '../support/window';
 import { here, withLayout } from '../panels/layout/layout';
-import { bootDiff, editor, file, menuRows, rows, summary } from '../panels/types/explorer/explorer';
 
 // A plugin's window code: loaded when first needed, here by a file it opens, handed the window API, and taken out again when it goes; a throw from it is said, and a second switches it off for the run.
 
@@ -16,7 +15,7 @@ const empty = `${PROJECT}/empty.txt`;
 
 /** Boot with the notepad in force, `openers` naming it for files, and claude live in the session's tab. */
 async function bootNotepad(app: App, page: Page, openers: Record<string, string> = { file: 'acme/notepad' }): Promise<void> {
-  await bootDiff(app, { since: summary({ files: [] }) }, { diskFiles: [notes, broken, empty, `${PROJECT}/src/a.ts`] });
+  await app.boot({ sessions: [here], openSessions: [here.id], activeSession: here.id, history: { [here.id]: [] }, diskFiles: [notes, broken, empty, `${PROJECT}/src/a.ts`] });
   await app.settingsOnDisk(settingsFileWith('settings.json', { openers }));
   await app.emit('onPluginWindows', [EDITOR_WINDOW, NOTEPAD]);
   await goLive(page, app, tab(page, here.title));
@@ -34,6 +33,8 @@ async function pressPath(app: App, page: Page, path: string): Promise<void> {
   await page.mouse.click(screen.x + 6, screen.y + 5);
 }
 
+/** The Editor's view, which opens a file no plugin of the check's is named for. */
+const editor = (page: Page): Locator => page.locator('.editor-view');
 const imports = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { notepadImports?: number }).notepadImports ?? 0);
 const notepad = (page: Page): Locator => page.locator('.drawer .notepad');
 
@@ -41,15 +42,6 @@ test('a problem a plugin says of its own is named with it under the window', asy
   await bootNotepad(app, page);
   await pressPath(app, page, empty);
   await expect(page.locator('.panel-note').getByText(`acme/notepad: ${empty} is empty`)).toBeVisible();
-});
-
-test('a press in the Explorer’s list of changed files opens through the openers, so the plugin they name opens it', async ({ app, page }) => {
-  await bootDiff(app, { since: summary({ files: [file('notes.txt')] }) }, { diskFiles: [notes] });
-  await app.settingsOnDisk(settingsFileWith('settings.json', { openers: { file: 'acme/notepad' } }));
-  await app.emit('onPluginWindows', [EDITOR_WINDOW, EXPLORER_WINDOW, NOTEPAD]);
-  await rows(page).nth(0).dblclick();
-  await expect(notepad(page)).toHaveText(`Notepad: ${notes}`);
-  await expect(editor(page)).toHaveCount(0);
 });
 
 test('a plugin’s window code loads only when first needed, and opens the file it was chosen for, its stylesheet with it', async ({ app, page }) => {
@@ -134,7 +126,7 @@ test('a panel of a plugin’s window type loads its plugin’s code as it mounts
   await expect(page.locator('.plugin-panel .notes')).toHaveAttribute('data-counted', 'one two three');
   // The app's own menu, opened from the kit of its look.
   await page.locator('.plugin-panel .notes').click();
-  await menuRows(page).filter({ hasText: 'Count the words' }).click();
+  await menuItem(page, 'Count the words').click();
   await expect(page.locator('.plugin-panel .notes')).toHaveAttribute('data-counted', 'Hi from the notes panel');
   await expect(page.locator('.plugin-panel .notes')).toHaveClass(/\bnotes-on-show\b/);
   // The layout tells it what it tells the app's own panels: the header's Refresh runs it again.

@@ -77,7 +77,7 @@ export const EDITOR_WINDOW: PluginWindow = {
 const EXPLORER_DIR = path.resolve(__dirname, '../../../dist/plugins/claude-ui/explorer');
 
 /** The Explorer, as main tells the window of it, served from its built folder in every check, with its panel type. */
-export const EXPLORER_WINDOW: PluginWindow = {
+const EXPLORER_WINDOW: PluginWindow = {
   name: EXPLORER_PLUGIN,
   title: 'Explorer',
   requires: [],

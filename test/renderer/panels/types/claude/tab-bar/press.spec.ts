@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import { session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
+import { expect, test } from '@claude-ui/plugin-kit/window';
 import { tab, tabLabel } from '../../../../support/window';
-import { bootDiff, editorTabs, file, fileDiff, rows, summary } from '../../explorer/explorer';
+import { bootEditor, editorTabs, fromList } from '../../../../../../bundled/plugins/claude-ui/editor/test/window/editor';
+import { file, fileDiff, summary } from '@claude-ui/plugin-kit/window';
 
 // A tab selects from its name alone, which underlines while the pointer is on it; its dot, its marks and the room around its menu and its button do nothing (decided 2026-12-02).
 // Its middle press and its right press still reach the whole tab.
@@ -83,9 +84,9 @@ test("a middle press past a tab's button still presses its button", async ({ app
 test("a press past an Editor tab's button selects nothing, and one on its name selects it", async ({ app, page }) => {
   const names = ['a', 'b'];
   const files = Object.fromEntries(names.map((name) => [`src/${name}.ts`, fileDiff(`src/${name}.ts`, [{ old: 1, new: 1, rows: [`+${name} line`] }], [`${name} line`])]));
-  await bootDiff(app, { since: summary({ files: names.map((name) => file(`src/${name}.ts`)) }) }, { files });
-  await rows(page).nth(0).dblclick();
-  await rows(page).nth(1).dblclick();
+  await bootEditor(app, { since: summary({ files: names.map((name) => file(`src/${name}.ts`)) }) }, { files });
+  await fromList(app, 0).keep();
+  await fromList(app, 1).keep();
   const b = editorTabs(page).filter({ hasText: 'b.ts' });
   const a = editorTabs(page).filter({ hasText: 'a.ts' });
   await expect(b).toHaveClass(/\bactive\b/);
@@ -99,8 +100,8 @@ test("a press past an Editor tab's button selects nothing, and one on its name s
 
 test("a double click past an Editor tab's button keeps nothing, and one on its name keeps its preview", async ({ app, page }) => {
   const files = { 'src/a.ts': fileDiff('src/a.ts', [{ old: 1, new: 1, rows: ['+a line'] }], ['a line']) };
-  await bootDiff(app, { since: summary({ files: [file('src/a.ts')] }) }, { files });
-  await rows(page).nth(0).click();
+  await bootEditor(app, { since: summary({ files: [file('src/a.ts')] }) }, { files });
+  await fromList(app, 0).press();
   const a = editorTabs(page).filter({ hasText: 'a.ts' });
   await expect(a).toHaveClass(/\bpreview\b/);
   const box = await a.boundingBox();

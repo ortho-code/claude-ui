@@ -1,7 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
-import { PROJECT } from '../../../support/fixture';
-import { expect, test } from '../../../support/harness';
 import { bootDiff, file, menuRows, rows, shownList, summary } from './explorer';
+import { expect, PROJECT, test } from '@claude-ui/plugin-kit/window';
+import type { Locator, Page } from '@playwright/test';
 
 // The path over the Explorer's list says where its topmost row in view sits, its checkout and the folders that hold it, cut in the middle when it does not fit, each part a press away.
 
