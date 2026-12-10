@@ -10,7 +10,11 @@ import { closeIcon } from '../../../ui/svg';
 import { setTooltip } from '../../../ui/tooltip';
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
-import { moveToWindow, windowMoves } from './window-moves';
+import { moveToWindow, windowMoves, type SendToWindow } from './window-moves';
+import { toEditorWindow } from './editor-windows';
+
+/** A file sent out of the main window's Editor goes straight to the Editor's windows. */
+const sendHere: SendToWindow = (open) => void toEditorWindow(open);
 
 /** The head's close button's label and tooltip. */
 const CLOSE_ALL = 'Close all files';
@@ -31,8 +35,8 @@ const SET_ON_SHOW: ShownSet = {
 /** A tab let go of at `at` over an Editor window moves there, as Move to the window showing ‹its file› does, unless the session tab on show changed meanwhile; anywhere else it stays. */
 async function dropOnWindow(tab: EditorTab, at: { x: number; y: number }): Promise<void> {
   const owner = editorSetKey();
-  const under = await window.claudeUi.windowAt(at.x, at.y);
-  if (typeof under === 'number' && editorSetKey() === owner) moveToWindow(detachedFileOf(tab.ref), under, () => changeGroup(SET_ON_SHOW, tab.key, (each) => closed(each, tab.key)));
+  const under = await app().windows.at(at);
+  if (typeof under === 'number' && editorSetKey() === owner) moveToWindow(sendHere, detachedFileOf(tab.ref), under, () => changeGroup(SET_ON_SHOW, tab.key, (each) => closed(each, tab.key)));
 }
 
 /**
@@ -41,7 +45,7 @@ async function dropOnWindow(tab: EditorTab, at: { x: number; y: number }): Promi
 function moves(tab: EditorTab, group: EditorGroup, split: boolean): MenuItem[] {
   return [
     ...(split || group.tabs.length > 1 ? [{ label: 'Move to the other side', onSelect: () => changeEditorTabs((set) => movedAcross(set, tab.key)) }] : []),
-    ...windowMoves(detachedFileOf(tab.ref), editorStore.get().windows, () => changeGroup(SET_ON_SHOW, tab.key, (each) => closed(each, tab.key))),
+    ...windowMoves(sendHere, detachedFileOf(tab.ref), editorStore.get().windows, () => changeGroup(SET_ON_SHOW, tab.key, (each) => closed(each, tab.key))),
   ];
 }
 

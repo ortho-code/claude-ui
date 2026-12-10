@@ -1,10 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { ClaudeUiApi, DetachedFile, EditorWindowSummary, ScheduledTask } from '../shared/types';
+import type { ClaudeUiApi, ScheduledTask } from '../shared/types';
 import type { LayoutReport, PanelData, PanelRunEvent } from '../shared/panels';
 import type { SettingsView } from '../shared/config/settings';
 import type { NeedsYouRegistry } from '../shared/status/needs-you';
-import type { FileRef } from '../shared/editor/refs';
-import type { Openable, Spot } from '../shared/opening';
+import type { Openable } from '../shared/opening';
 import type { PluginWindowFrom, PluginWindowInfo } from '../shared/plugins/windows';
 import type { ViewDef } from '../shared/views/view';
 import type { PluginLinks } from '../shared/plugins/stored-link';
@@ -166,14 +165,6 @@ const api: ClaudeUiApi = {
   diffBaseLayers: (dir) => ipcRenderer.invoke('diff:baseLayers', dir),
   setDiffBase: (dir, scope, ref) => ipcRenderer.invoke('meta:setDiffBase', dir, scope, ref),
   setDiffPicks: (entryId, picks) => ipcRenderer.invoke('panelData:setDiffPicks', entryId, picks),
-  toEditorWindow: (open) => ipcRenderer.send('editorWindow:open', open),
-  detachedFile: () => ipcRenderer.invoke('editorWindow:file'),
-  detachedTabs: (refs, shown) => ipcRenderer.send('editorWindow:tabs', refs, shown),
-  onEditorWindowOpen: (callback) => ipcRenderer.on('editorWindow:open', (_event, file: DetachedFile, keep: boolean, spot: Spot | null) => callback(file, keep, spot)),
-  onEditorWindows: (callback) => ipcRenderer.on('editor:windows', (_event, windows: EditorWindowSummary[]) => callback(windows)),
-  windowAt: (x, y) => ipcRenderer.invoke('editorWindow:at', x, y),
-  returnEditorFile: (ref) => ipcRenderer.send('editorWindow:back', ref),
-  onEditorFileReturned: (callback) => ipcRenderer.on('editor:back', (_event, ref: FileRef) => callback(ref)),
   getFolders: () => ipcRenderer.invoke('folders:get'),
   openFolder: (name) => ipcRenderer.send('folder:open', name),
   log: (level, area, message) => ipcRenderer.send('log:write', level, area, message),

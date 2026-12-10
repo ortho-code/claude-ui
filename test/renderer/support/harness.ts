@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { test as base, expect, type Route } from '@playwright/test';
 import { build } from 'esbuild';
-import type { ClaudeUiApi, DetachedFile, SessionSummary, UiState } from '../../../src/shared/types';
+import type { ClaudeUiApi, SessionSummary, UiState } from '../../../src/shared/types';
 import { defaultFixture, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { bundledViews } from './views';
 import { ticketsNeedsYou, ticketsReport } from '../../tickets';
@@ -21,7 +21,6 @@ export interface App {
   /** Load the window, as a first run with one session and no layout file, with whatever the check needs different. */
   boot(overrides?: Partial<BridgeFixture>): Promise<void>;
   /** Load a file's own window instead, showing `detached` as main names it, over the same fixture. */
-  bootFileWindow(detached: DetachedFile, overrides?: Partial<BridgeFixture>): Promise<void>;
   /** Load the page of a plugin's window of its own, told it is `self`, or that it belongs to no plugin. */
   bootPluginWindow(self: PluginWindowSelf | null, overrides?: Partial<BridgeFixture>): Promise<void>;
   /** The arguments of every call to `name` so far, in order. */
@@ -102,7 +101,6 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     };
     const app: App = {
       boot: (overrides = {}) => load('index.html', overrides),
-      bootFileWindow: (detached, overrides = {}) => load('editor-window.html', { ...overrides, detached }),
       bootPluginWindow: (self, overrides = {}) => load('plugin-window.html', { ...overrides, pluginWindowSelf: self }),
       calls: async (name) => (await page.evaluate(() => window.__claudeUiTest.calls)).filter((call) => call.name === name).map((call) => call.args),
       saved: async () => (await app.calls('setUiState')).at(-1)?.[0] as UiState | undefined,

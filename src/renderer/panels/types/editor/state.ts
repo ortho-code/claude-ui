@@ -5,6 +5,7 @@ import { allTabs, NO_TABS, openedIn, type EditorTabs } from './editor-tabs';
 import { store } from '../../../state/app';
 import { createStore } from '../../../state/store';
 import { app } from './app';
+import { toEditorWindow } from './editor-windows';
 
 /** THE EDITOR'S STATE, in a store of its own: its tabs, one set per session tab, changed by the rules of `editor-tabs.ts` in the set of the tab on show, the drawer, a file asked into sight, and its windows; the session on show it reads through the API it was started with, and the diff's picks (`editorUi`) from the app's store. */
 export interface EditorState {
@@ -57,7 +58,7 @@ export function openInEditor(ref: FileRef, keep: boolean, spot: Spot | null = nu
   const holder = windows.find((each) => each.keys.includes(key));
   const here = allTabs(editorTabsOnShow()).some((tab) => tab.key === key);
   const away = !drawer && windows.length > 0 && !here;
-  if (holder || away) window.claudeUi.toEditorWindow({ file: detachedFileOf(ref), keep, spot, into: holder?.id ?? 'last' });
+  if (holder || away) void toEditorWindow({ file: detachedFileOf(ref), keep, spot, into: holder?.id ?? 'last' });
   else openHere(ref, keep, spot);
 }
 

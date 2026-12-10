@@ -8,7 +8,6 @@ import { getWindowBounds } from '../sessions/meta';
 import { placeWindow, MIN_WIDTH, MIN_HEIGHT } from './bounds';
 import { OWN_CHROME } from './chrome';
 import { correctFramePlacement, isOwnMaximized, setMaximized, trackBounds } from './geometry';
-import { closeEditorWindows } from './editor-windows';
 import { closePluginWindows } from '../plugins/windows';
 import { appTitle, windowIcon } from './identity';
 import { lockToApp } from './lock';
@@ -102,8 +101,7 @@ export async function createWindow(): Promise<void> {
   });
   mainWindow.on('closed', () => {
     mainWindow = null;
-    // An Editor window or a plugin's window holds no session or shell; left open, it would keep the app from quitting, which it does outside macOS once no window is left.
-    closeEditorWindows();
+    // A plugin's window holds no session or shell; left open, it would keep the app from quitting, which it does outside macOS once no window is left.
     closePluginWindows();
   });
 }

@@ -5,7 +5,8 @@ import { element } from './ui/dom';
 import { installTooltips } from './ui/tooltip';
 import { askPlatform } from './ui/platform';
 import type { Drawer } from './panels/plugins/api';
-import { loaded, onPluginProblems, pluginProblemsNow, startPluginWindows } from './panels/plugins/loader';
+import { loaded, onPluginProblems, pluginProblemsNow, startBuiltIn, startPluginWindows } from './panels/plugins/loader';
+import { EDITOR, startEditor, stopEditor } from './panels/types/editor/controller';
 import { look } from './panels/plugins/look';
 import { listenForWindows } from './panels/plugins/windows';
 
@@ -40,7 +41,9 @@ void (async () => {
   }
   onPluginProblems(drawNotes);
   startPluginWindows(NO_DRAWER, look, { self: self.id, data: self.data });
-  if (!(await loaded(self.plugin))) {
+  // The Editor, built into the app, is started as it is in the main window rather than loaded.
+  if (self.plugin === EDITOR.name) startBuiltIn(EDITOR, { activate: startEditor, deactivate: stopEditor });
+  else if (!(await loaded(self.plugin))) {
     drawNotes();
     if (pluginProblemsNow().length === 0) notes.append(note(`${self.plugin} has no window code in force.`));
   }

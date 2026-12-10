@@ -103,7 +103,7 @@ export function raisePluginWindow(plugin: string, id: number): void {
 }
 
 /** Whether `win` covers the screen point `point`. */
-export const holds = (win: BrowserWindow, point: Electron.Point): boolean => {
+const holds = (win: BrowserWindow, point: Electron.Point): boolean => {
   const { x, y, width, height } = win.getBounds();
   return point.x >= x && point.x < x + width && point.y >= y && point.y < y + height;
 };

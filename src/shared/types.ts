@@ -828,22 +828,6 @@ export interface ClaudeUiApi {
   setDiffBase(dir: string, scope: 'branch' | 'project', ref: string | null): Promise<void>;
   /** Keep an Explorer's picks as they are now, whole, in its data file. */
   setDiffPicks(entryId: string, picks: DiffPicks): Promise<void>;
-  /** Open a file in an Editor window of its own (src/main/window/editor-windows.ts): the one holding it already, whatever `open.into` says, else as `open.into` says. */
-  toEditorWindow(open: EditorWindowOpen): void;
-  /** In an Editor window: the file it was made for; null in any other window. */
-  detachedFile(): Promise<DetachedFile | null>;
-  /** In an Editor window: the files it holds now, in their order, and the one on show, after any change to them. */
-  detachedTabs(refs: FileRef[], shown: FileRef | null): void;
-  /** Fires in an Editor window when a file is sent to it. */
-  onEditorWindowOpen(callback: (file: DetachedFile, keep: boolean, spot: Spot | null) => void): void;
-  /** Fires in every window when the Editor windows or the files they hold change: every one of them in the main window, every other one in an Editor window. */
-  onEditorWindows(callback: (windows: EditorWindowSummary[]) => void): void;
-  /** The window at the screen point `x`, `y`, where a tab dragged out of this window was let go of: an Editor window by its id, the main window, or none, this window counting as none. */
-  windowAt(x: number, y: number): Promise<number | 'main' | null>;
-  /** In an Editor window: put `ref` back in the main window's Editor. */
-  returnEditorFile(ref: FileRef): void;
-  /** Fires in the main window when an Editor window puts a file back. */
-  onEditorFileReturned(callback: (ref: FileRef) => void): void;
   /** Where each of the app's own folders is, for Settings to show. */
   getFolders(): Promise<Record<FolderName, string>>;
   /** Open one of the app's own folders in the OS file manager, by name; the window never sends a path. */

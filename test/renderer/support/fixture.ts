@@ -12,7 +12,7 @@ import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { PluginLinks } from '../../../src/shared/plugins/stored-link';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import type { MatchSeen } from '../../../src/shared/query/match-changes';
-import type { ClaudeUiApi, ClosedHow, DetachedFile, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
+import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.
@@ -145,8 +145,6 @@ export interface BridgeFixture {
    * A check changes one while the window runs to change the folder on disk.
    */
   listings: Record<string, FolderListing>;
-  /** What main says an Editor window was made for; null in the main window, which main names no file for. */
-  detached: DetachedFile | null;
   /** The window main finds under the pointer as a dragged tab is let go of outside the page: an Editor window by its id, the main window, or none. */
   underPointer: number | 'main' | null;
   /** The files on disk main resolves a path a terminal prints to, by absolute path; any other path names no file. */
@@ -319,7 +317,6 @@ export function defaultFixture(): BridgeFixture {
     sessionFiles: {},
     touched: {},
     listings: {},
-    detached: null,
     underPointer: null,
     diskFiles: [],
     fileTimes: {},

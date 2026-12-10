@@ -1,7 +1,10 @@
 import { allTabs } from './editor-tabs';
 import type { AppApi } from '../../plugins/app-api';
 import type { PluginWindow } from '../../../../shared/plugins/window';
+import { BUILT_IN_PLUGINS } from '../../../../shared/plugins/windows';
 import { startedWith } from './app';
+import { startEditorWindow } from './detached';
+import { startEditorWindows } from './editor-windows';
 import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';
 import type { DrawerEntry } from '../../contract';
 import { openPath } from './open-path';
@@ -24,7 +27,7 @@ let inDrawer = false;
 
 /** The Editor as the window knows a plugin with window code: the app ships it, and it opens every file and every link's page. */
 export const EDITOR: PluginWindow = {
-  name: 'claude-ui/editor',
+  name: BUILT_IN_PLUGINS[0]!,
   title: 'Editor',
   requires: [],
   revision: 'built-in',
@@ -49,6 +52,11 @@ const entry: DrawerEntry = {
 /** Build the view and keep it where the store says, in the drawer over the terminal area, reaching the app through `app`. */
 export function startEditor(app: AppApi): void {
   startedWith(app);
+  // In a window of its own, the Editor is that window's files, and nothing of the main window's.
+  if (app.windows.self !== 'main') {
+    startEditorWindow(app);
+    return;
+  }
   drawer = app.drawer;
   // Opening a file opens the drawer itself (`drawer` in the Editor's store), and the terminal area it stands in is brought into view.
   view = new EditorView(app.drawer.fullScreenButton(), () => app.drawer.bringIntoView());
@@ -62,17 +70,14 @@ export function startEditor(app: AppApi): void {
     onShow = now;
   });
   // An Editor window puts a file back as a kept tab of the session tab on show, in sight, as a file opened from the Explorer and kept would be, and never into another Editor window.
-  window.claudeUi.onEditorFileReturned((ref) => {
-    if (view) openHere(ref, true);
-  });
-  window.claudeUi.onEditorWindows((windows) => editorStore.set({ windows }));
+  startEditorWindows(app, (windows) => editorStore.set({ windows }), (ref) => openHere(ref, true));
   // The Editor opens every file and every link's page pressed anywhere; a page as a kept tab, since a press on a link is a choice.
   app.open.register('file', (file) => void openPath(file.path, file.keep, file.spot, file.session ?? undefined));
   app.open.register('page', (page) => openInEditor(page, true));
   place();
 }
 
-/** Stop the Editor, switched off for the run: the app takes back what it registered through its API, and this what it holds of its own, so a file returned from an Editor window or a change to its store no longer puts it in the drawer. */
+/** Stop the Editor, switched off for the run: the app takes back what it registered through its API, and this what it holds of its own, so a change to its store no longer puts it in the drawer. */
 export function stopEditor(): void {
   stopWatch?.();
   stopWatch = null;
