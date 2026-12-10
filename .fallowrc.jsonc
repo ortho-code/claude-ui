@@ -44,6 +44,8 @@
       { "name": "start", "patterns": ["src/renderer/renderer.ts", "src/renderer/plugin-window.ts", "src/renderer/window/view-saving.ts"] },
       { "name": "claude", "patterns": ["src/renderer/panels/types/claude/**"] },
       { "name": "sessions", "patterns": ["src/renderer/panels/types/sessions/**"] },
+      // The Explorer, on its way into a plugin the app ships: it reaches the plugin kit as a plugin does, until it moves.
+      { "name": "explorer", "patterns": ["src/renderer/panels/types/explorer/**"] },
       { "name": "types", "patterns": ["src/renderer/panels/types/**"] },
       // The layout tree, the one place that places the panel types.
       { "name": "tree", "patterns": ["src/renderer/panels/tree.ts"] },
@@ -72,16 +74,17 @@
       { "from": "plugin-test-kit", "allow": ["plugin-test-kit", "plugin-contract", "shared", "main", "services", "state"] },
       // A kind builds on the app's shared code and the window's services and store, and the app never on a kind.
       { "from": "kinds", "allow": ["kinds", "shared", "plugin-contract", "services", "state"] },
-      { "from": "start", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds"] },
+      { "from": "start", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds", "explorer"] },
       // A service sits below the panels, which draw on it, and so does the store, which they read.
       { "from": "services", "allow": ["shared", "plugin-contract", "start", "services", "state"] },
       { "from": "state", "allow": ["shared", "plugin-contract", "start", "services", "state"] },
-      { "from": "tree", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types"] },
+      { "from": "tree", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "explorer"] },
       // Only the tree places the panel types; what they share is here.
       { "from": "panels", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels"] },
       // The two built-ins never import each other's modules: they ask through the host (Asks) and share the store.
       { "from": "claude", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "types"] },
       { "from": "sessions", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "sessions", "types"] },
+      { "from": "explorer", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "explorer", "plugin-window-kit"] },
       { "from": "types", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types"] }
     ],
     // Every source file is in a layer, and a new folder beside the processes fails until it is given one; the tests, the scripts and the root's configs stand outside them.
