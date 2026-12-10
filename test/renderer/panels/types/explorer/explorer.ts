@@ -25,7 +25,7 @@ const diffLayout = (explorerOptions: Record<string, string> | undefined): Partia
   });
 
 /** What a panel's own file keeps when only its diff picks are set. */
-export const picksData = (picks: Partial<DiffPicks>): PanelData => ({ sessions: {}, lastGroup: {}, diff: { ...DEFAULT_DIFF_PICKS, ...picks } });
+export const picksData = ({ looks, ...entry }: Partial<DiffPicks>): PanelData => ({ sessions: {}, lastGroup: {}, entry: { ...DEFAULT_DIFF_PICKS, ...entry }, ...(looks ? { bySession: looks } : {}) });
 
 /**
  * Boot with the project's session on show, the Editor and the Explorer beside it, and main answering each question from `diffs`.

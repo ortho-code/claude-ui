@@ -47,7 +47,11 @@ const kebab = (page: Page, at: number): Locator => rootRows(page).nth(at).locato
 const mark = (page: Page, at: number): Locator => rootRows(page).nth(at).locator('.explorer-question');
 const ticked = (page: Page): Locator => menuRows(page).filter({ has: page.locator('.menu-tick svg') });
 /** What the Explorer's own file keeps of its picks, written there once anything was picked. */
-const kept = (page: Page): Promise<DiffPicks | undefined> => page.evaluate(() => window.__claudeUiFixture.panelData.changes.diff);
+const kept = (page: Page): Promise<DiffPicks | undefined> =>
+  page.evaluate(() => {
+    const data = window.__claudeUiFixture.panelData.changes;
+    return data.entry === undefined ? undefined : ({ ...(data.entry as object), ...(data.bySession ? { looks: data.bySession } : {}) } as DiffPicks);
+  });
 /** The questions main was asked about `root`, in order. */
 const askedOf = async (app: App, root: string): Promise<DiffQuestion[]> =>
   (await app.calls('diffSummary')).filter((args) => args[0] === root).map((args) => args[1] as DiffQuestion);

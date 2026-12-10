@@ -91,7 +91,7 @@ test('picking another question lists its files, and keeps the pick for the sessi
   await menuRows(page).filter({ hasText: 'Uncommitted' }).click();
   await expect(rows(page)).toHaveText(['Monly.txt+1']);
   await expect(questionButton(page)).toHaveText('Uncommitted');
-  expect((await app.calls('setDiffPicks')).at(-1)).toEqual(['changes', { question: 'uncommitted', looks: { [here.id]: { question: 'uncommitted' } } }]);
+  await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.panelData.changes)).toEqual(expect.objectContaining({ entry: { question: 'uncommitted' }, bySession: { [here.id]: { question: 'uncommitted' } } }));
   expect((await app.calls('diffSummary')).at(-1)).toEqual([PROJECT, 'uncommitted']);
 });
 

@@ -92,11 +92,6 @@ function changed(picks: DiffPicks, session: string, change: (look: ExplorerLook)
   return picksOf(picked ? look : picks, picks.roots ?? {}, looks);
 }
 
-/** The picks with the looks of sessions `ids` forgotten. */
-export function withoutLooks(picks: DiffPicks, ids: readonly string[]): DiffPicks {
-  return picksOf(picks, picks.roots ?? {}, Object.fromEntries(Object.entries(picks.looks ?? {}).filter(([session]) => !ids.includes(session))));
-}
-
 /** The picks with session `session`'s look kept as it shows now, so a pick beside another session, which changes the last pick, leaves it as it is; with no session (empty), unchanged. */
 export const withLookOf = (picks: DiffPicks, session: string): DiffPicks => changed(picks, session, (look) => look, false);
 

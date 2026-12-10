@@ -11,7 +11,6 @@ import { fileChanges, saveRefusal, SETTING_KEYS, settingProblem, settingsView, t
 import type { PluginsForSettings } from '../../../src/shared/plugins/settings';
 import { pluginViewFiles } from '../../../src/shared/views/view';
 import { withText } from '../../../src/shared/helpers/text';
-import { soundDiffPicks } from '../../../src/shared/diff/picks';
 import { withKeptBase } from '../../../src/shared/diff/kept';
 import type { BaseLayers, DiffQuestion, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
 import type { ClaudeUiApi, EditorUi, GroupState } from '../../../src/shared/types';
@@ -480,11 +479,18 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
           return fixture.diskFiles.includes(full) ? full : null;
         }),
       ),
-    // Main keeps the picks when they are sound (`soundDiffPicks`), in the panel's data, writing nothing for a key that is not an entry's id, and answers nothing.
-    setDiffPicks: (entryId, picks) => {
+    // Main keeps what a panel's type keeps, without reading it, in the panel's data, writing nothing for a key that is not an entry's id, and answers nothing.
+    keepPanelEntry: (entryId, entry) => {
       const data = fixture.panelData[entryId] ?? { sessions: {}, lastGroup: {} };
-      const sound = soundDiffPicks(picks);
-      if (sound && ID_PATTERN.test(entryId)) fixture.panelData[entryId] = { ...data, diff: sound };
+      if (ID_PATTERN.test(entryId)) fixture.panelData[entryId] = { ...data, entry: structuredClone(entry) };
+      return answer(undefined);
+    },
+    keepPanelSession: (entryId, session, kept) => {
+      const data = fixture.panelData[entryId] ?? { sessions: {}, lastGroup: {} };
+      const bySession = { ...data.bySession };
+      if (kept === null) delete bySession[session];
+      else bySession[session] = structuredClone(kept);
+      if (ID_PATTERN.test(entryId)) fixture.panelData[entryId] = { ...data, bySession };
       return answer(undefined);
     },
     // A panel with nothing kept has no file, which main answers as empty data.

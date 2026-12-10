@@ -274,8 +274,20 @@ export interface Refreshed {
 }
 
 /** What the tree gives a mounted panel: where it is, and the marks around it that are the tree's to draw — the panel's side of the conversation with the layout — and the asks it can make of the app's surfaces. */
+/** What the app keeps for a panel entry, for its type, without reading it: `entry` for the entry as a whole, null where none is kept, and `sessions` beside each session by its id, a session's part dropped once the session is gone. */
+export interface PanelData {
+  entry: unknown;
+  sessions: Readonly<Record<string, unknown>>;
+}
+
 export interface PanelHost extends Asks {
   where(): Where;
+  /** What the app keeps for this entry, as the panel last kept it. */
+  data(): Promise<PanelData>;
+  /** Keep `entry` for the entry as a whole, in place of what was kept. */
+  keepData(entry: unknown): Promise<void>;
+  /** Keep `data` beside session `session`, or forget what was kept beside it with null. */
+  keepSessionData(session: string, data: unknown): Promise<void>;
   /** The view picked for the panel: the one picked in its header on this machine, else its layout entry's `view` as the layout says it now; null without either, which is its first. */
   view(): string | null;
   /**

@@ -1,10 +1,11 @@
 import { DEFAULT_DIFF_PICKS, type DiffPicks, type DiffQuestion, type ExplorerScope } from '../../../../shared/diff/types';
-import { foldsFor, picksFor, withFolds, withLookOf, withQuestion, withReadHidden, withRootQuestion, withScope } from '../../../../shared/diff/picks';
+import { foldsFor, picksFor, soundDiffPicks, withFolds, withLookOf, withQuestion, withReadHidden, withRootQuestion, withScope } from '../../../../shared/diff/picks';
+import type { PanelData, PanelHost } from '../../contract';
 
 /**
- * An Explorer's picks as kept in its data file, and the session whose look it shows: each session has its own question, scope, hiding and folds, and one with none starts from the last pick made beside any.
+ * An Explorer's picks as the app keeps them for its entry, and the session whose look it shows: each session has its own question, scope, hiding and folds, kept beside that session, and one with none starts from the last pick made beside any; the checkouts set to a question of their own are the entry's.
  * Every pick is made beside the session shown and kept at once, and a session shown with no look of its own is given one, so a later pick beside another leaves it as it was.
- * Nothing is written before the kept picks have been read, since a write replaces the whole of them.
+ * Nothing is written before the kept picks have been read, since a write replaces what was kept for its part.
  */
 export class Looks {
   private kept: DiffPicks = DEFAULT_DIFF_PICKS;
@@ -13,17 +14,17 @@ export class Looks {
   /** Whether the kept picks have been read; until then a pick is held here only. */
   private loaded = false;
 
-  /** `entry` is the panel's key, which names its data file. */
-  constructor(private readonly entry: string) {}
+  /** `host` keeps them for the panel's entry. */
+  constructor(private readonly host: Pick<PanelHost, 'keepData' | 'keepSessionData'>) {}
 
   /** The picks in force: those of the session shown. */
   get picks(): DiffPicks {
     return picksFor(this.kept, this.session ?? '');
   }
 
-  /** Take the picks main kept, none for a panel with nothing kept yet, to be shown afresh. */
-  load(kept: DiffPicks | undefined): void {
-    if (kept) this.kept = kept;
+  /** Take the picks the app kept for the entry, the defaults for an entry with nothing sound kept yet, to be shown afresh. */
+  load(kept: PanelData): void {
+    this.kept = soundDiffPicks({ ...(typeof kept.entry === 'object' ? kept.entry : {}), looks: kept.sessions }) ?? DEFAULT_DIFF_PICKS;
     this.loaded = true;
     this.session = null;
   }
@@ -63,8 +64,20 @@ export class Looks {
     if (this.session) this.keep(withFolds(this.kept, this.session, scope, folds));
   }
 
+  /** Keep `picks`, writing only the parts that changed: the entry's, and the look beside each session. */
   private keep(picks: DiffPicks): void {
+    const before = this.kept;
     this.kept = picks;
-    if (this.loaded) void window.claudeUi.setDiffPicks(this.entry, picks);
+    if (!this.loaded) return;
+    const entry = entryPart(picks);
+    if (JSON.stringify(entry) !== JSON.stringify(entryPart(before))) void this.host.keepData(entry);
+    for (const [session, look] of Object.entries(picks.looks ?? {})) if (JSON.stringify(look) !== JSON.stringify(before.looks?.[session])) void this.host.keepSessionData(session, look);
   }
+}
+
+/** The picks the entry keeps as a whole: all but the looks, which are kept beside each session. */
+function entryPart(picks: DiffPicks): Omit<DiffPicks, 'looks'> {
+  const entry = { ...picks };
+  delete entry.looks;
+  return entry;
 }

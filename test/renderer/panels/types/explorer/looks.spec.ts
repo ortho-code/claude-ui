@@ -88,7 +88,7 @@ test('a session’s kept look is the one it opens on, its folds included', async
 test('a fold made by hand is kept with the session on show', async ({ app, page }) => {
   await boot(app);
   await rootRows(page).filter({ hasText: 'demo' }).click();
-  await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.panelData.changes.diff?.looks)).toEqual({ [here.id]: { question: 'since', folds: { changed: { [`${PROJECT}\n`]: true } } } });
+  await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.panelData.changes.bySession)).toEqual({ [here.id]: { question: 'since', folds: { changed: { [`${PROJECT}\n`]: true } } } });
 });
 
 test('a switch back to a session draws its last list at once, and reads it again behind it', async ({ app, page }) => {

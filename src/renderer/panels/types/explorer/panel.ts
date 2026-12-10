@@ -124,7 +124,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     private readonly host: PanelHost,
   ) {
     super();
-    this.looks = new Looks(slot.key);
+    this.looks = new Looks(host);
     this.all = new AllFiles(slot.key, () => this.drawn('all'), () => !this.disposed && scopeOf(this.looks.picks) === 'all', this.changed.questions);
     this.toolbar = new Toolbar(
       () => this.looks.picks.question,
@@ -224,7 +224,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** The picks kept for this panel, once its data has been read; a list read before then with another scope, or other questions, is read again. */
   private async loadPicks(): Promise<void> {
-    const kept = (await window.claudeUi.getPanelData(this.slot.key)).diff;
+    const kept = await this.host.data();
     if (this.disposed) return;
     const asked = this.looks.picks;
     this.looks.load(kept);

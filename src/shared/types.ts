@@ -468,7 +468,7 @@ import type { PageFrame } from './editor/pages';
 import type { FileRef } from './editor/refs';
 import type { Openable, Spot } from './opening';
 import type { PluginWindowFrom, PluginWindowInfo, PluginWindowSelf } from './plugins/windows';
-import type { BaseCandidate, BaseLayers, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FolderListing, TouchedFile } from './diff/types';
+import type { BaseCandidate, BaseLayers, DiffQuestion, DiffSummaryRead, DiffView, FolderListing, TouchedFile } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { MatchSeen } from './query/match-changes';
 import type { ViewChange, ViewDef } from './views/view';
@@ -825,7 +825,10 @@ export interface ClaudeUiApi {
   /** Fires when a folder some panel watches changed, once it has stayed quiet a moment. */
   onFolderChanged(callback: (dir: string) => void): void;
   /** Keep an Explorer's picks as they are now, whole, in its data file. */
-  setDiffPicks(entryId: string, picks: DiffPicks): Promise<void>;
+  /** Keep what panel entry `entryId`'s type keeps for the entry as a whole. */
+  keepPanelEntry(entryId: string, entry: unknown): Promise<void>;
+  /** Keep what panel entry `entryId`'s type keeps beside session `session`, or forget it with null. */
+  keepPanelSession(entryId: string, session: string, data: unknown): Promise<void>;
   /** Where each of the app's own folders is, for Settings to show. */
   getFolders(): Promise<Record<FolderName, string>>;
   /** Open one of the app's own folders in the OS file manager, by name; the window never sends a path. */

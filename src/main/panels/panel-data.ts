@@ -6,8 +6,6 @@ import { writeFileAtomic } from '../files/atomic';
 import { errorText, fsFailure, log } from '../logs/log';
 import { inTurn } from '../files/queue';
 import { ID_PATTERN, soundShells, withLink, type PanelData, type PanelLink, type PanelShells } from '../../shared/panels';
-import { soundDiffPicks, withoutLooks, withRootQuestion } from '../../shared/diff/picks';
-import type { DiffPicks } from '../../shared/diff/types';
 
 /**
  * What the app keeps for each panel, a file per entry: the sessions its rows started, and the group last picked for one (`PanelData`).
@@ -31,13 +29,6 @@ function fileOf(entryId: string): string | null {
 
 function soundLink(value: unknown): value is PanelLink {
   return isObject(value) && typeof value.key === 'string' && typeof value.label === 'string' && (value.href === null || typeof value.href === 'string') && typeof value.startedAt === 'string';
-}
-
-/** `picks` without the question of a checkout whose folder is gone, such as a worktree removed since, so the file does not keep one for every checkout ever opened. */
-async function withoutGoneCheckouts(picks: DiffPicks): Promise<DiffPicks> {
-  const roots = Object.entries(picks.roots ?? {});
-  const here = await Promise.all(roots.map(([root]) => fs.stat(root).then((stat) => stat.isDirectory(), () => false)));
-  return roots.filter((_, at) => !here[at]).reduce((kept, [root]) => withRootQuestion(kept, root, null), picks);
 }
 
 /** A file the app will not overwrite, kept beside itself under a name that says why, so nothing is lost to a bad read. */
@@ -93,10 +84,13 @@ export async function readPanelData(entryId: string): Promise<PanelData> {
     data.shells = read.shells;
     dropped += read.dropped;
   }
-  if (json.diff !== undefined) {
-    const picks = soundDiffPicks(json.diff);
-    if (picks) data.diff = await withoutGoneCheckouts(picks);
-    else dropped += 1;
+  if (json.entry !== undefined) data.entry = json.entry;
+  if (isObject(json.bySession)) data.bySession = { ...json.bySession };
+  // An Explorer's picks as a build before panel types kept their own parts wrote them, read into those parts: its looks beside each session, and the rest for the entry.
+  if (json.entry === undefined && isObject(json.diff)) {
+    const { looks, ...entry } = json.diff;
+    data.entry = entry;
+    if (isObject(looks)) data.bySession = { ...looks, ...data.bySession };
   }
   if (dropped > 0) log('warn', 'panel-data', `${file}: dropped ${dropped} ${dropped === 1 ? 'entry' : 'entries'} that ${dropped === 1 ? 'was' : 'were'} not sound`);
   return data;
@@ -116,7 +110,7 @@ let existing: Existing = (ids) => Promise.resolve(new Set(ids));
  * A check that fails keeps everything, since a link dropped by mistake cannot be had back.
  */
 async function prune(file: string, data: PanelData, keep: string[]): Promise<void> {
-  const ids = [...new Set([...Object.keys(data.sessions), ...Object.keys(data.diff?.looks ?? {})])].filter((id) => !keep.includes(id));
+  const ids = [...new Set([...Object.keys(data.sessions), ...Object.keys(data.bySession ?? {})])].filter((id) => !keep.includes(id));
   if (ids.length === 0) return;
   let alive: Set<string>;
   try {
@@ -126,8 +120,10 @@ async function prune(file: string, data: PanelData, keep: string[]): Promise<voi
     return;
   }
   const gone = ids.filter((id) => !alive.has(id));
-  for (const id of gone) delete data.sessions[id];
-  if (data.diff && gone.length > 0) data.diff = withoutLooks(data.diff, gone);
+  for (const id of gone) {
+    delete data.sessions[id];
+    if (data.bySession) delete data.bySession[id];
+  }
   if (gone.length > 0) log('info', 'panel-data', `${file}: forgot ${gone.length} ${gone.length === 1 ? 'session that no longer exists' : 'sessions that no longer exist'}`);
 }
 
@@ -188,16 +184,32 @@ export async function keepShells(entryId: string, shells: unknown): Promise<void
 }
 
 /**
- * Keep an Explorer's picks as the window says them now, when they are sound; the window holds them, so nothing is told back.
+ * Keep what a panel's type keeps for the entry as a whole, `entry`, as the window says it now; the app keeps it without reading it, and the window holds it, so nothing is told back.
  * Exported for the tests.
  */
-export async function keepDiffPicks(entryId: string, picks: unknown): Promise<void> {
-  const sound = soundDiffPicks(picks);
-  if (!sound) return;
+export async function keepEntryData(entryId: string, entry: unknown): Promise<void> {
   await update(entryId, (current) => {
-    current.diff = sound;
+    current.entry = entry;
     return true;
   });
+}
+
+/**
+ * Keep what a panel's type keeps beside session `session`, or forget it with null; dropped by the app once the session is gone.
+ * Exported for the tests.
+ */
+export async function keepSessionData(entryId: string, session: string, data: unknown): Promise<void> {
+  await update(
+    entryId,
+    (current) => {
+      const bySession = { ...current.bySession };
+      if (data === null) delete bySession[session];
+      else bySession[session] = data;
+      current.bySession = bySession;
+      return true;
+    },
+    [session],
+  );
 }
 
 /** Where a terminal panel's shell was when the app quit: its panel's entry, its own id, and its folder. */
@@ -255,9 +267,11 @@ export async function forgetSessions(ids: string[]): Promise<void> {
     const entryId = name.endsWith('.json') ? name.slice(0, -'.json'.length) : '';
     if (!fileOf(entryId)) continue;
     const { data, wrote } = await update(entryId, (current) => {
-      const linked = ids.filter((id) => Object.hasOwn(current.sessions, id) || Object.hasOwn(current.diff?.looks ?? {}, id));
-      for (const id of linked) delete current.sessions[id];
-      if (current.diff && linked.length > 0) current.diff = withoutLooks(current.diff, linked);
+      const linked = ids.filter((id) => Object.hasOwn(current.sessions, id) || Object.hasOwn(current.bySession ?? {}, id));
+      for (const id of linked) {
+        delete current.sessions[id];
+        if (current.bySession) delete current.bySession[id];
+      }
       return linked.length > 0;
     });
     if (wrote) tell(entryId, data);
@@ -277,5 +291,6 @@ export function registerPanelData(getWindow: () => BrowserWindow | null, session
     return data;
   });
   ipcMain.handle('panelData:setShells', (_event, entryId: string, shells: PanelShells) => keepShells(entryId, shells));
-  ipcMain.handle('panelData:setDiffPicks', (_event, entryId: string, picks: DiffPicks) => keepDiffPicks(entryId, picks));
+  ipcMain.handle('panelData:keepEntry', (_event, entryId: string, entry: unknown) => keepEntryData(entryId, entry));
+  ipcMain.handle('panelData:keepSession', (_event, entryId: string, session: string, data: unknown) => keepSessionData(entryId, session, data));
 }

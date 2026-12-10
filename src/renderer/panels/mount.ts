@@ -221,6 +221,18 @@ function fullScreenToggle(slot: PanelSlot, type: PanelType, context: MountContex
   return button;
 }
 
+/** What the app keeps for the entry keyed `key`, under that key, as the session links are. */
+function dataOf(key: string): Pick<PanelHost, 'data' | 'keepData' | 'keepSessionData'> {
+  return {
+    data: async () => {
+      const kept = await window.claudeUi.getPanelData(key);
+      return { entry: kept.entry ?? null, sessions: kept.bySession ?? {} };
+    },
+    keepData: (entry) => window.claudeUi.keepPanelEntry(key, entry),
+    keepSessionData: (session, data) => window.claudeUi.keepPanelSession(key, session, data),
+  };
+}
+
 /** Mount the panel for a slot, with its header's marks and controls and the host it reports through. */
 export function mountPanel(slot: PanelSlot, context: MountContext): Mounted {
   const type = context.typeOf(slot.type!);
@@ -297,6 +309,7 @@ export function mountPanel(slot: PanelSlot, context: MountContext): Mounted {
     watchSessions: (listener) => store.watch(SNAPSHOT_SLICES, listener),
     fullScreenButton,
     setFullScreen: (on) => context.setFullScreen(slot.key, on),
+    ...dataOf(slot.key),
     bringIntoView: () => context.bringIntoView(slot.key),
     ...context.host.asks,
   };

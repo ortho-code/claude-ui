@@ -20,7 +20,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   log: (level: string, area: string, message: string) => logged.push(`${level} ${area} ${message}`),
 }));
 
-import { forgetSessions, keepDiffPicks, keepShellFolders, keepShells, linkSession, readPanelData, registerPanelData } from '../../../../src/main/panels/panel-data';
+import { forgetSessions, keepEntryData, keepSessionData, keepShellFolders, keepShells, linkSession, readPanelData, registerPanelData } from '../../../../src/main/panels/panel-data';
 import { panelDataDir } from '../../../../src/main/paths';
 import type { PanelData, PanelShells } from '../../../../src/shared/panels';
 
@@ -136,53 +136,40 @@ describe('a panel’s own data', () => {
   });
 });
 
-describe('an Explorer’s picks', () => {
-  it('keeps the picks, as the window says them, and reads them back beside a link', async () => {
-    await handlers.get('panelData:setDiffPicks')?.(null, 'changes', { question: 'unpushed' });
+describe('what a panel’s type keeps', () => {
+  it('keeps the entry’s part, as the window says it, and reads it back beside a link', async () => {
+    await handlers.get('panelData:keepEntry')?.(null, 'changes', { question: 'unpushed' });
     await linkSession('changes', 's1', LINK, { repoRoot: '/repo', groupId: null });
-    expect((await readPanelData('changes')).diff).toEqual({ question: 'unpushed' });
+    expect(await readPanelData('changes')).toEqual({ sessions: { s1: expect.objectContaining({ key: LINK.key }) }, lastGroup: { '/repo': null }, entry: { question: 'unpushed' } });
   });
 
-  it('keeps only the question of picks that held more, as the panel kept them before the Editor drew diffs, and writes nothing when the question is not sound', async () => {
-    await keepDiffPicks('partly', { question: 'unpushed', view: 'sideways', ignoreWs: true });
-    expect((await readPanelData('partly')).diff).toEqual({ question: 'unpushed' });
-    await keepDiffPicks('bad', { question: 'everything' });
-    await expect(fs.access(file('bad'))).rejects.toThrow();
+  it('keeps a part beside each session, and forgets one with null', async () => {
+    await handlers.get('panelData:keepSession')?.(null, 'looks', 's1', { question: 'uncommitted' });
+    await keepSessionData('looks', 's2', { question: 'unpushed' });
+    await keepSessionData('looks', 's1', null);
+    expect((await readPanelData('looks')).bySession).toEqual({ s2: { question: 'unpushed' } });
   });
 
-  it('forgets the question of a checkout whose folder is gone, and keeps the others', async () => {
-    const gone = path.join(panelDataDir, 'removed-worktree');
-    await keepDiffPicks('roots', { question: 'since', roots: { [panelDataDir]: 'uncommitted', [gone]: 'unpushed' } });
-    expect((await readPanelData('roots')).diff).toEqual({ question: 'since', roots: { [panelDataDir]: 'uncommitted' } });
-  });
-
-  it('keeps the scope and the hiding of files only read when it forgets a gone checkout’s question', async () => {
-    const gone = path.join(panelDataDir, 'removed-worktree');
-    await keepDiffPicks('scoped', { question: 'since', roots: { [gone]: 'unpushed' }, scope: 'session', readHidden: true });
-    expect((await readPanelData('scoped')).diff).toEqual({ question: 'since', scope: 'session', readHidden: true });
-  });
-
-  it('forgets, at the next write, the look beside a session that no longer exists, and keeps the others', async () => {
-    const looks = { gone: { question: 'uncommitted' }, here: { question: 'unpushed', folds: { changed: { '/r\n': true } } } };
-    await keepDiffPicks('looks', { question: 'since', looks });
-    expect((await readPanelData('looks')).diff?.looks).toEqual(looks);
+  it('forgets, at the next write, the part beside a session that no longer exists, and keeps the others', async () => {
+    await keepSessionData('looks', 'gone', { question: 'uncommitted' });
+    await keepSessionData('looks', 'here', { question: 'unpushed' });
     alive = (ids) => Promise.resolve(new Set(ids.filter((id) => id === 'here')));
-    await keepDiffPicks('looks', { question: 'unpushed', looks });
-    expect((await readPanelData('looks')).diff).toEqual({ question: 'unpushed', looks: { here: looks.here } });
+    await keepEntryData('looks', { question: 'since' });
+    expect(await readPanelData('looks')).toEqual({ sessions: {}, lastGroup: {}, entry: { question: 'since' }, bySession: { here: { question: 'unpushed' } } });
     expect(logged).toEqual([expect.stringMatching(/^info panel-data .+looks\.json: forgot 1 session that no longer exists$/)]);
   });
 
-  it('forgets a deleted session’s look at once, in a panel that holds no link to it', async () => {
-    await keepDiffPicks('looks', { question: 'since', looks: { s1: { question: 'uncommitted' }, s2: { question: 'unpushed' } } });
+  it('forgets a deleted session’s part at once, in a panel that holds no link to it', async () => {
+    await keepSessionData('looks', 's1', { question: 'uncommitted' });
+    await keepSessionData('looks', 's2', { question: 'unpushed' });
     await forgetSessions(['s1']);
-    expect((await readPanelData('looks')).diff).toEqual({ question: 'since', looks: { s2: { question: 'unpushed' } } });
+    expect((await readPanelData('looks')).bySession).toEqual({ s2: { question: 'unpushed' } });
   });
 
-  it('drops picks in the file that are not sound, saying so', async () => {
+  it('reads an Explorer’s picks as an older build kept them into the entry’s part and the parts beside each session', async () => {
     await fs.mkdir(panelDataDir, { recursive: true });
-    await fs.writeFile(file('odd'), JSON.stringify({ version: 1, sessions: {}, lastGroup: {}, diff: { question: 'nope' } }));
-    expect(await readPanelData('odd')).toEqual({ sessions: {}, lastGroup: {} });
-    expect(logged).toEqual([expect.stringMatching(/^warn panel-data .+odd\.json: dropped 1 entry that was not sound$/)]);
+    await fs.writeFile(file('old'), JSON.stringify({ version: 1, sessions: {}, lastGroup: {}, diff: { question: 'since', roots: { '/r': 'unpushed' }, looks: { s1: { question: 'uncommitted' } } } }));
+    expect(await readPanelData('old')).toEqual({ sessions: {}, lastGroup: {}, entry: { question: 'since', roots: { '/r': 'unpushed' } }, bySession: { s1: { question: 'uncommitted' } } });
   });
 });
 

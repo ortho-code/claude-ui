@@ -7,7 +7,6 @@ import type { OptionDecl } from './plugins/contract';
  * And nothing in it is trusted at the type level: main hands the parsed JSON over as `unknown`, and the renderer's validator names every mistake in its place rather than dropping it — a person wrote the file, so a silent drop would be a lie about what they wrote.
  */
 
-import type { DiffPicks } from './diff/types';
 import type { PluginLeftOut } from './plugins/settings';
 
 /**
@@ -368,8 +367,10 @@ export interface PanelData {
   lastGroup: Record<string, string | null>;
   /** A terminal panel's shells, kept for the next launch; absent where its file has none. */
   shells?: PanelShells;
-  /** An Explorer's picks; absent where its file has none. */
-  diff?: DiffPicks;
+  /** What the panel's type keeps for the entry as a whole, which the app keeps without reading; absent where it has kept none. */
+  entry?: unknown;
+  /** What the panel's type keeps beside each session, by the session's id, which the app keeps without reading and drops once the session is gone; absent where it has kept none. */
+  bySession?: Record<string, unknown>;
 }
 
 /** A shell a terminal panel holds, as kept for the next launch: its tab, and where its next shell starts. */
