@@ -5,6 +5,7 @@ import { ipcMain, protocol } from 'electron';
 import { PAGE_SCHEME, type PageFrame } from '../../shared/editor/pages';
 import type { KindPage } from '../../shared/plugins/contract';
 import { linkPageOf, type LinkPage } from '../plugins/page-links';
+import { servedFile } from './served';
 import { pluginLinksNow } from '../plugins/runs';
 
 /**
@@ -37,29 +38,6 @@ export function pagePolicy(page: KindPage): string {
 
 /** What a response that finds no page carries: no host at all. */
 const NO_PAGE_POLICY = pagePolicy({ scripts: [], styles: [], fonts: [] });
-
-const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.htm': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.csv': 'text/csv; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.md': 'text/markdown; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.pdf': 'application/pdf',
-};
 
 /**
  * Declares the scheme as one a page can be loaded from with an origin of its own, which only works before the app is ready.
@@ -103,14 +81,9 @@ export async function serve(url: string): Promise<Response> {
   const frame = frames.get(parsed.hostname);
   if (!frame) return notFound();
   const asked = decodeURIComponent(parsed.pathname).replace(/^\/+/, '') || frame.page;
-  // Both by their real paths, so neither `..` nor a link inside the folder reaches a file outside it.
-  const [folder, file] = await Promise.all([fs.realpath(frame.folder).catch(() => null), fs.realpath(path.resolve(frame.folder, asked)).catch(() => null)]);
-  if (!folder || !file) return notFound();
-  const inside = path.relative(folder, file);
-  if (inside.startsWith('..') || path.isAbsolute(inside)) return notFound();
-  const body = await fs.readFile(file).catch(() => null);
-  if (!body) return notFound();
-  return new Response(body, { headers: { 'content-type': TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'content-security-policy': frame.policy, 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
+  const served = await servedFile(frame.folder, asked);
+  if (!served) return notFound();
+  return new Response(served.body, { headers: { 'content-type': served.type, 'content-security-policy': frame.policy, 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
 }
 
 const notFound = (): Response => new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'content-security-policy': NO_PAGE_POLICY } });
