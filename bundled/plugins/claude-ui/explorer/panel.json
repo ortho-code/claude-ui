@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "kind": "window",
+  "title": "Changes",
+  "icon": "diff",
+  "options": [{ "name": "folders", "kind": "choice", "values": ["separate", "combined"] }]
+}

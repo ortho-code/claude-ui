@@ -50,6 +50,9 @@ import { mutedText as appMutedText } from '../../../../src/renderer/ui/muted';
 import { setTooltip as appSetTooltip } from '../../../../src/renderer/ui/tooltip';
 import { layersIcon as appLayersIcon, WORKTREE_ICON as appWORKTREE_ICON } from '../../../../src/renderer/ui/svg';
 import type { Tone as appTone } from '../../../../src/renderer/ui/tone';
+// The tones' stylesheet, for a plugin's window of its own, which loads the kit's components with theirs; a plugin's own bundle leaves it to the window.
+import '../../../../src/renderer/ui/tone.css';
+import type { WorkingTree as appWorkingTree } from '../../../../src/shared/panels';
 export type AppApi = appAppApi;
 export type DrawerApi = appDrawerApi;
 export type MainApi = appMainApi;
@@ -177,3 +180,4 @@ export const setTooltip = appSetTooltip;
 export const layersIcon = appLayersIcon;
 export const WORKTREE_ICON = appWORKTREE_ICON;
 export type Tone = appTone;
+export type WorkingTree = appWorkingTree;

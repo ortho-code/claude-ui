@@ -18,6 +18,8 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/panels/types/list/sessions.spec.ts': "a list panel's row names its PR in a field of the list contract, which holds a session to it",
   'test/renderer/support/fixture.ts': "names the Editor, whose main code the window's checks play",
   'test/renderer/support/bridge.ts': "plays the Editor's main code for the window's checks, typed by its calls",
+  'test/renderer/panels/types/explorer/explorer.ts': "places the Explorer in the layout of the app's checks of it",
+  'test/renderer/panels/layout/notes.spec.ts': "checks that a layout entry of the Explorer's old type is read as its new one",
   'test/renderer/support/harness.ts': "serves the Editor's built folder in every window check",
   'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
 };

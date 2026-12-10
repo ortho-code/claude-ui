@@ -28,6 +28,10 @@ export interface SessionInfo {
   transcript: string;
   cwd: string;
   repoRoot: string;
+  /** Whether its folder is in a git repository. */
+  isRepo: boolean;
+  /** The checkouts of its repository it worked in, each by its root, whether it is gone, and when the session last changed a file there, empty where it changed none. */
+  checkouts: readonly { root: string; gone: boolean; at: string }[];
 }
 
 /** What a plugin reads of the sessions: read only, each slice told of by a subscription. */

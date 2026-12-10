@@ -47,16 +47,18 @@ A `list` type's script prints a list, and the app draws it; a `command` type's p
 
 | Field | Meaning |
 |---|---|
-| `name` | Required: lowercase letters, digits and underscores, starting with a letter; the script gets it as `CLAUDE_UI_OPTION_<NAME>`. `cwd`, `interval` and `watch` are the kind's own and cannot be declared. |
+| `name` | Required: lowercase letters, digits and underscores, starting with a letter; the script gets it as `CLAUDE_UI_OPTION_<NAME>`. `cwd`, `interval` and `watch` are the kinds' own and cannot be declared: a `list` and a `command` type take all three, and a `window` type takes `cwd`, the folder its panel looks in. |
 | `kind` | Required: what the value is. |
 | `fields` | For a `list`: what each item holds, each declared as an option is, by `name` and `kind`; an item is then an object of them. A `list` without `fields` holds texts. `fields` on an option that is not a `list`, or an empty `fields`, is a mistake. |
+| `values` | For a `choice`: the texts it may be, each once; required for a `choice`, and a mistake on any other kind. |
 | `default` | The value it has while not given, a value of its `kind`, which the script gets in its place; required for an `on-off`, optional for every other kind, and without it an option not given is not handed. A list's field has none. |
 | `words` | What Settings calls it beside its control, its `name` where left out; Settings draws a plugin's `on-off` options so far, and no panel type's. |
 
-An option's `kind` is one of: `text`, `list`, `on-off`, `number`.
+An option's `kind` is one of: `text`, `list`, `on-off`, `number`, `choice`.
 A field's `kind` is one of: `text`, `number`.
 
 A `text` is a string, and an empty one is a mistake: leave the option out instead.
+A `choice` is one of its `values`, and the script gets it as that text.
 An `on-off` is `true` or `false`, and the script gets it as `true` or `false`; a `number` is a JSON number, and the script gets it as JavaScript writes it, such as `2` or `0.5`.
 A `list` is an array, never an empty one, of texts or, with `fields`, of objects of those fields; an object may leave a field out, and the script decides what that means, but a field the list does not declare is a mistake, named by where it is, such as `actions[0].buton`.
 
@@ -124,7 +126,7 @@ A run that exits other than 0 has failed, and the panel says so in its header, w
 
 ### A `window` type
 
-A `window` type is a plugin's alone: its plugin's window code draws its panels ([Plugins of your own](plugins.md#window)), so it runs no script and takes no `cwd`, `interval` or `watch`, only the options its manifest declares, checked as any type's are.
+A `window` type is a plugin's alone: its plugin's window code draws its panels ([Plugins of your own](plugins.md#window)), so it runs no script and takes no `interval` or `watch`; it takes `cwd`, the folder its panel looks in, whose value is checked as a `list` type's is and which its window code resolves, as the plugin kit's `prepare` does, and the options its manifest declares, checked as any type's are.
 The layout knows the type, its title, icon, options and `bare`, from its `panel.json` before any of the plugin's code has loaded; a panel of it loads that code as it mounts, and the plugin draws it in its body, handed the entry's options.
 A plugin whose code is not loaded, does not register the type, or throws drawing it, has its panel say so in its place; its plugin's code loaded again draws the panel afresh, and its code taken out takes the drawing away.
 

@@ -1,15 +1,14 @@
-import type { DiffQuestion } from '../../shared/diff/types';
-import type { ClaudeUiApi } from '../../shared/types';
+import type { DiffQuestion, DiffSummaryRead } from '../../shared/diff/types';
 import type { WorkingTree } from '../../shared/panels';
 import type { Watched } from './run';
 import { TreeWatch } from './tree-watch';
 
 /** A checkout's changed files for one question, as git last said them, or why git would not say. */
-export type ChangesRead = Awaited<ReturnType<ClaudeUiApi['diffSummary']>>;
+export type ChangesRead = DiffSummaryRead;
 
 /** What the reads ask main. */
 export interface ChangesBridge {
-  diffSummary: ClaudeUiApi['diffSummary'];
+  diffSummary(dir: string, question: DiffQuestion): Promise<ChangesRead>;
   workingTree(dir: string): Promise<WorkingTree>;
 }
 

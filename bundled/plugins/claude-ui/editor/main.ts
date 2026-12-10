@@ -1,4 +1,4 @@
-import { fileDiff, keepBasesFrom, logElsewhere, pathCheckout, sessionFileDiff, summaryRead, workingTree, type EditorUi, type HostApi } from '@claude-ui/plugin-kit/main';
+import { fileDiff, tieToHost, pathCheckout, sessionFileDiff, summaryRead, workingTree, type EditorUi, type HostApi } from '@claude-ui/plugin-kit/main';
 import type { EditorMainCalls } from './calls';
 import { picksFile } from './main/picks';
 
@@ -16,8 +16,7 @@ const calls: EditorMainCalls = {
 };
 
 export function activate(host: HostApi): void {
-  logElsewhere((level, area, message) => host.log(level, `${area}: ${message}`));
-  keepBasesFrom((repoRoot) => host.bases.kept(repoRoot));
+  tieToHost(host);
   picksFile.in(host.plugin.data);
   for (const [name, call] of Object.entries(calls)) host.window.handle(name, call as (...args: unknown[]) => unknown);
   host.window.handle('picks', () => picksFile.read());

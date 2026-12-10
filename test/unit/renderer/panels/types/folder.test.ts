@@ -52,10 +52,10 @@ describe('checkManifest', () => {
     });
   });
 
-  it('reads a window type a plugin carries with no script, bare where it says so', () => {
+  it('reads a window type a plugin carries with no script, bare where it says so, taking the folder it looks in as its own option', () => {
     const carried = { ...report({ version: 1, kind: 'window', title: 'Notes', bare: true }), name: 'acme/notepad/notes', plugin: 'acme/notepad', folder: 'plugins/acme/notepad/notes' };
     expect(checkManifest(carried)).toMatchObject({ manifest: { kind: 'window', run: null, bare: true }, problems: [] });
-    expect(folderTypes([], {}, [carried]).types['acme/notepad/notes']).toMatchObject({ bare: true, options: [] });
+    expect(folderTypes([], {}, [carried]).types['acme/notepad/notes']).toMatchObject({ bare: true, options: [{ name: 'cwd', kind: 'path', against: 'context', must: 'directory' }] });
   });
 
   it('refuses a window type outside a plugin, one given a script, and bare on another kind or as no true or false', () => {
@@ -101,8 +101,8 @@ describe('checkManifest', () => {
     [{ options: [{ name: 'interval', kind: 'text' }] }, 'option interval is the list kind’s own; call it something else.'],
     [{ options: [{ name: 'watch', kind: 'text' }] }, 'option watch is the list kind’s own; call it something else.'],
     [{ options: [{ name: 'for', kind: 'text' }, { name: 'for', kind: 'text' }] }, 'option for is declared twice.'],
-    [{ options: [{ name: 'for' }] }, 'option for has no kind (it can be: text, list, on-off, number).'],
-    [{ options: [{ name: 'repo', kind: 'path' }] }, 'option repo: kind "path" is not one a manifest can declare in this build (it can: text, list, on-off, number).'],
+    [{ options: [{ name: 'for' }] }, 'option for has no kind (it can be: text, list, on-off, number, choice).'],
+    [{ options: [{ name: 'repo', kind: 'path' }] }, 'option repo: kind "path" is not one a manifest can declare in this build (it can: text, list, on-off, number, choice).'],
     [{ options: [{ name: 'for', kind: 'text', fields: [{ name: 'a', kind: 'text' }] }] }, 'option for: fields are for a list; a text has none.'],
     [{ options: [{ name: 'actions', kind: 'list', fields: {} }] }, 'option actions: fields is not an array.'],
     [{ options: [{ name: 'actions', kind: 'list', fields: [] }] }, 'option actions: fields is empty; leave it out for a list of texts.'],

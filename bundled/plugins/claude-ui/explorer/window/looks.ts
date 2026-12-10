@@ -57,6 +57,16 @@ export class Looks {
     this.keep(withReadHidden(this.kept, this.session ?? '', hidden));
   }
 
+  /** The checkouts set to a question of their own, by their roots. */
+  ownRoots(): string[] {
+    return Object.keys(this.kept.roots ?? {});
+  }
+
+  /** Forget the questions of the checkouts at `gone`, whose folders are gone. */
+  forget(gone: readonly string[]): void {
+    if (gone.length > 0) this.keep(gone.reduce((picks, root) => withRootQuestion(picks, root, null), this.kept));
+  }
+
   /** Keep `folds` for the list of `scope` beside the session shown; with no session, nothing is kept. */
   keepFolds(scope: ExplorerScope, folds: Readonly<Record<string, boolean>>): void {
     if (this.session) this.keep(withFolds(this.kept, this.session, scope, folds));

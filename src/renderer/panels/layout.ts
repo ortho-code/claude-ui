@@ -2,7 +2,7 @@ import { ID_PATTERN, LAYOUT_VERSION, isViewId, parseSize, type Layout, type Layo
 import { notInForceWords, outOfForce, type PluginLeftOut } from '../../shared/plugins/settings';
 import { ICON_NAMES, isIconName, type IconName } from '../../shared/helpers/icons';
 import type { PanelTypeDecl } from './contract';
-import { goneTypeNote } from './gone-types';
+import { goneTypeNote, movedType } from './gone-types';
 
 /**
  * From one read of the layout file to the window's tree.
@@ -351,7 +351,11 @@ class Resolver {
     // An entry keeps its place in the file for its name and fallback key, whatever was left out before it.
     const slots = entries.flatMap((raw, index) => {
       const gone = isObject(raw) ? goneTypeNote(raw) : null;
-      if (gone === null) return [validateEntry(raw, index, this.types, this.seen, `${common.id}/${index}`, this.pluginsOut)];
+      if (gone === null) {
+        const moved = isObject(raw) ? movedType(raw) : { entry: raw, note: null };
+        if (moved.note !== null) this.gone.push(moved.note);
+        return [validateEntry(moved.entry, index, this.types, this.seen, `${common.id}/${index}`, this.pluginsOut)];
+      }
       this.gone.push(gone);
       return [];
     });

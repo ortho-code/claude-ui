@@ -103,6 +103,9 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A layout entry of type `editor` now places nothing and says so under the window.
 - The Editor is a plugin the app ships, `claude-ui/editor`: `plugins` in `settings.json` switches it off, and a plugin of your own that `openers` names opens files in its place, a file pressed in the Explorer included.
   How it draws a diff moves to its own data folder at the first start, and nothing needs doing.
+- The Explorer is a plugin the app ships, `claude-ui/explorer`: a layout places it as `claude-ui/explorer/explorer`, and `plugins` in `settings.json` switches it off.
+  A layout entry of type `explorer` is still read as it for this release; [UPGRADING.md](UPGRADING.md) says how to rename it.
+- A plugin's panel type takes `cwd`, the folder its panel looks in, its value checked as a `list` type's is, and its `panel.json` can declare an option of kind `choice`, with its `values`.
 
 ### Fixed
 

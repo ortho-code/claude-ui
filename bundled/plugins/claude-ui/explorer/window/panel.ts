@@ -1,13 +1,11 @@
 import { Looks } from './looks';
-import { store } from '../../../state/app';
-import { sessionById } from '../../../state/views';
-import { checkoutReads } from './reads';
+import { checkoutReads, reads } from './reads';
 import { FileList, type FilesView, type Placed } from './files';
 import { ChangedScope } from './changed-scope';
 import { AllFiles, filesRoots } from './all-files';
 import type { ListedScope } from './listed-scope';
 import { joined, SessionScope } from './session-scope';
-import { open, shownNow, watchShown } from '../../plugins/openers';
+import { app } from './app';
 import { PathLine } from './path-line';
 import type { ExplorerRoot } from './roots';
 import { fits, LastDrawn, readRoots, type Drawn } from './reading';
@@ -17,7 +15,7 @@ import { Toolbar } from './toolbar';
 import { TurnEnds } from './turn-ends';
 import { pickBase } from './base-picker';
 import './panel.css';
-import { type ChangesRead, CWD_OPTION, type DiffPicks, type DiffQuestion, type DiffSummary, Driven, element, type ExplorerScope, GateDriver, type MenuItem, type MountedPanel, NO_CONTEXT, type OptionDecl, type OptionsDecl, optionsOf, type PanelHost, type PanelSlot, type PanelView, prepare, questionOf, resolveContext, RunGate, runKey, scopeOf, type SessionSummary, setOnTheirOwn, type StepFile } from '@claude-ui/plugin-kit/app';
+import { type ChangesRead, CWD_OPTION, type DiffPicks, type DiffQuestion, type DiffSummary, Driven, element, type ExplorerScope, GateDriver, type MenuItem, type MountedPanel, NO_CONTEXT, type OptionDecl, type OptionsDecl, optionsOf, type PanelHost, type PanelSlot, type PanelView, prepare, questionOf, resolveContext, RunGate, runKey, scopeOf, type SessionInfo, setOnTheirOwn, type StepFile } from '@claude-ui/plugin-kit/app';
 
 /**
  * The Explorer, as a flat list or a tree: under Changed the files that changed in the checkouts it shows, each checkout for one of three questions, the panel's or one it is set to on its own; under This session the files the session on show read or changed with claude's file tools (`SessionScope`); under All files every file there, a folder at a time (`AllFiles`).
@@ -49,12 +47,12 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       () => optionsOf(this.slot.entry).folders === 'combined',
     ),
     session: new FileList(
-      (file, keep) => open({ kind: 'file', path: joined(file.root, file.path), keep, spot: null, session: null }),
+      (file, keep) => app().open.open({ kind: 'file', path: joined(file.root, file.path), keep, spot: null, session: null }),
       () => optionsOf(this.slot.entry).folders === 'combined',
     ),
     // A row per folder whatever `folders` says: a chain of folders that each hold only the next is known only once each of them is read (decision 0311).
     all: new FileList(
-      (file, keep) => open({ kind: 'file', path: joined(file.root, file.path), keep, spot: null, session: null }),
+      (file, keep) => app().open.open({ kind: 'file', path: joined(file.root, file.path), keep, spot: null, session: null }),
       () => false,
     ),
   };
@@ -149,7 +147,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     );
     this.driver = new GateDriver(this.gate, { check: () => this.check(), runnable: () => this.runnable });
     this.stopWatchingSessions = host.watchSessions(() => this.sessionsMoved());
-    this.stopWatchingEditor = [watchShown(() => this.editorMoved()), store.watch(['tabs', 'activeTab'], () => this.editorMoved())];
+    this.stopWatchingEditor = [app().open.watchShown(() => this.editorMoved()), app().sessions.watch(['onShow'], () => this.editorMoved())];
     this.say(READING.changed);
     this.followSession();
     void this.loadPicks();
@@ -216,9 +214,22 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     if (this.disposed) return;
     const asked = this.looks.picks;
     this.looks.load(kept);
+    this.forgetGoneCheckouts();
     this.followSession();
     const picks = this.looks.picks;
     if (scopeOf(picks) !== scopeOf(asked) || (this.roots.length && this.roots.some((root) => questionOf(picks, root.path) !== questionOf(asked, root.path)))) this.gate.refresh();
+  }
+
+  /** Forget the question of each checkout set on its own whose folder is gone, as a removed worktree's; a check that fails forgets nothing. */
+  private forgetGoneCheckouts(): void {
+    const roots = this.looks.ownRoots();
+    if (roots.length === 0) return;
+    reads.folders(roots).then(
+      (present) => {
+        if (!this.disposed) this.looks.forget(roots.filter((root) => !present.includes(root)));
+      },
+      () => undefined,
+    );
   }
 
   /** The toolbar's pick: every checkout that follows the panel answers `question`. */
@@ -293,7 +304,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     const steps = this.lists.changed.order().flatMap((placed) => this.stepOf(placed) ?? []);
     const step = this.stepOf(pressed);
     if (!step) return;
-    open({ kind: 'file', path: `${step.root}/${step.file.path}`, keep, spot: null, session: null, diff: { root: step.root, question: step.question, against: step.against, files: steps } });
+    app().open.open({ kind: 'file', path: `${step.root}/${step.file.path}`, keep, spot: null, session: null, diff: { root: step.root, question: step.question, against: step.against, files: steps } });
   }
 
   /** A file of the list as the Editor steps through it, for the question its root's drawn read answers; null where that root has no comparison to make. */
@@ -307,7 +318,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** The file the Editor shows for the tab on show, as the list on show places it. */
   private picked(): Placed | null {
-    return this.scope().placed(shownNow());
+    return this.scope().placed(app().open.shown());
   }
 
   /** The Editor's tabs or the tab on show changed: show the look of the session on show, and mark the row the Editor shows. */
@@ -329,10 +340,10 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   }
 
   /** The session whose checkouts are roots: the one on show, unless the panel has a folder of its own. */
-  private rootsSession(): SessionSummary | null {
+  private rootsSession(): SessionInfo | null {
     if (optionsOf(this.slot.entry).cwd) return null;
     const id = this.host.where().tab?.id;
-    return id ? sessionById(id) : null;
+    return id ? app().sessions.byId(id) : null;
   }
 
   /** Check the options against the selection as it is now, and tell the host what is wrong and where the panel looks; null once the panel is gone. */

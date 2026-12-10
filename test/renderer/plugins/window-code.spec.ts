@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, settingsFileWith } from '../support/fixture';
-import { type App, EDITOR_WINDOW, expect, test } from '../support/harness';
+import { type App, EDITOR_WINDOW, expect, EXPLORER_WINDOW, test } from '../support/harness';
 import { NOTEPAD, NOTES_TYPE } from './notepad';
 import { goLive } from '../support/live';
 import { tab } from '../support/window';
@@ -46,7 +46,7 @@ test('a problem a plugin says of its own is named with it under the window', asy
 test('a press in the Explorer’s list of changed files opens through the openers, so the plugin they name opens it', async ({ app, page }) => {
   await bootDiff(app, { since: summary({ files: [file('notes.txt')] }) }, { diskFiles: [notes] });
   await app.settingsOnDisk(settingsFileWith('settings.json', { openers: { file: 'acme/notepad' } }));
-  await app.emit('onPluginWindows', [NOTEPAD]);
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, EXPLORER_WINDOW, NOTEPAD]);
   await rows(page).nth(0).dblclick();
   await expect(notepad(page)).toHaveText(`Notepad: ${notes}`);
   await expect(editor(page)).toHaveCount(0);

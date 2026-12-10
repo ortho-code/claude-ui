@@ -26,7 +26,7 @@ interface Loader {
 
 const sessionInfo = (id: string): SessionInfo | null => {
   const session = sessionById(id);
-  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot } : null;
+  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })) } : null;
 };
 
 /** The slices of the app's store each slice of `sessions.watch` is told by. */

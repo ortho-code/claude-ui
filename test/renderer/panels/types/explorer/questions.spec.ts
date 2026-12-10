@@ -174,3 +174,9 @@ test('a step into a checkout set on its own follows that checkout for its own qu
   await expect.poll(async () => (await askedOf(app, OLD)).length).toBeGreaterThan(before);
   expect(new Set((await askedOf(app, OLD)).slice(before))).toEqual(new Set(['uncommitted']));
 });
+
+test('a checkout set to its own question whose folder is gone is forgotten as the panel reads what it kept', async ({ app, page }) => {
+  const gone = `${PROJECT}-removed`;
+  await bootDiff(app, { since: summary({ files: [file('a.txt')] }) }, { data: picksData({ question: 'since', roots: { [gone]: 'unpushed', [PROJECT]: 'uncommitted' } }), goneFolders: [gone] });
+  await expect.poll(() => kept(page)).toEqual(expect.objectContaining({ roots: { [PROJECT]: 'uncommitted' } }));
+});

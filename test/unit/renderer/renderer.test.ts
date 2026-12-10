@@ -73,18 +73,13 @@ const ORDER = [
   'src/renderer/panels/types/list.css',
   'src/renderer/panels/tabs.css',
   'src/renderer/panels/types/terminal.css',
-  'src/renderer/ui/menu-caret.css',
-  'src/renderer/ui/muted.css',
-  'src/renderer/panels/types/explorer/files.css',
-  'src/renderer/panels/types/explorer/path-line.css',
-  'src/renderer/panels/types/explorer/toolbar.css',
-  'src/renderer/panels/types/explorer/base-picker.css',
-  'src/renderer/panels/types/explorer/panel.css',
   'src/renderer/ui/members-rail.css',
   'src/renderer/panels/types/sessions/headings.css',
   'src/renderer/panels/types/sessions/rows.css',
   'src/renderer/panels/types/session-view/panel.css',
   'src/renderer/panels/types/sessions/list.css',
+  'src/renderer/ui/menu-caret.css',
+  'src/renderer/ui/muted.css',
 ];
 
 /** The stylesheets in the bundle, in order, read from the line esbuild writes before each file's rules when it does not minify. */

@@ -71,3 +71,11 @@ test('an entry of the type editor, which the app no longer has, places nothing a
   // The three the file draws once its docs column takes no room: sidebar and main, main and right, and the terminal over the drawer.
   await expect(page.locator('.divider')).toHaveCount(3);
 });
+
+test('an entry of the type explorer, which moved into a plugin the app ships, is read as the new type and says to rename it under the window', async ({ app, page }) => {
+  const [sidebar, main, right] = LAYOUT.root.columns;
+  await app.boot(withLayout({ ...LAYOUT, root: { ...LAYOUT.root, columns: [sidebar, main, { id: 'changes', size: '360px', panels: [{ id: 'files', type: 'explorer' }] }, right] } }));
+  await expect(page.locator('.explorer-panel')).toBeVisible();
+  await expect(page.locator('.panel-note').getByText('files names type "explorer", which is "claude-ui/explorer/explorer" now, a plugin the app ships; it is read as that for this release, so rename it in the layout.')).toBeVisible();
+  await expect(page.locator('.panel-problems')).toHaveCount(0);
+});

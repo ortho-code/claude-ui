@@ -1,6 +1,6 @@
 import { checkoutReads, reads as explorerReads } from './reads';
 import { explorerRoots, type ExplorerRoot, type NestedRepository } from './roots';
-import { type ChangesRead, type DiffFile, type DiffPicks, type DiffQuestion, type DiffSummary, type ExplorerScope, questionOf, scopeOf, type SessionSummary, type TouchedFile } from '@claude-ui/plugin-kit/app';
+import { type ChangesRead, type DiffFile, type DiffPicks, type DiffQuestion, type DiffSummary, type ExplorerScope, questionOf, scopeOf, type SessionInfo, type TouchedFile } from '@claude-ui/plugin-kit/app';
 
 /** What one read of the Explorer's roots found. */
 export interface RootsRead {
@@ -19,7 +19,7 @@ export interface RootsRead {
  * `session` gives that record as it is when it is asked: at the start, for the checkouts read early, and again once the folder's read has landed.
  * `named` is the checkout git last named for `dir`, so a checkout set on its own is asked its own question at once; a read git refused names no checkout, and the repositories inside the folder are then its only roots.
  */
-export async function readRoots(dir: string, named: string, picks: DiffPicks, session: () => SessionSummary | null): Promise<RootsRead> {
+export async function readRoots(dir: string, named: string, picks: DiffPicks, session: () => SessionInfo | null): Promise<RootsRead> {
   const early = new Map(earlyRoots(dir, session()).map((path) => [path, checkoutReads.read(path, questionOf(picks, path))]));
   for (const read of early.values()) void read.catch(() => undefined);
   const ask = (path: string): Promise<ChangesRead> => early.get(path) ?? checkoutReads.read(path, questionOf(picks, path));
@@ -41,7 +41,7 @@ export async function readRoots(dir: string, named: string, picks: DiffPicks, se
 /**
  * The roots of `session`'s record a read of the folder `dir` can ask beside the folder's own read rather than after it: its checkouts and its repository's main checkout, while `dir` is inside that repository, since outside it they are no roots; the one holding `dir` left out, which the folder's read answers for.
  */
-function earlyRoots(dir: string, session: SessionSummary | null): string[] {
+function earlyRoots(dir: string, session: SessionInfo | null): string[] {
   if (!session?.isRepo || !within(dir, session.repoRoot)) return [];
   const paths = [...new Set([...session.checkouts.filter((each) => !each.gone).map((each) => each.root), session.repoRoot])];
   const holding = paths.filter((path) => within(dir, path)).reduce((deepest, path) => (path.length > deepest.length ? path : deepest), '');

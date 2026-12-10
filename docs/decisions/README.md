@@ -366,3 +366,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0358](0358-the-editor-is-a-plugin-the-app-ships-with-main-code-of-its-own.md) | 2026-12-10 | The Editor is a plugin the app ships, with main code of its own | [Panels](../architecture/panels.md#the-editor) |
 | [0359](0359-one-panel-contract-for-the-apps-panel-types-and-a-plugins.md) | 2026-12-10 | One panel contract for the app's panel types and a plugin's | [Panels](../architecture/panels.md#one-panel-contract) |
 | [0360](0360-a-panel-entrys-data-is-kept-by-the-app-a-part-for-the-entry-and-one-per-session.md) | 2026-12-10 | A panel entry's data is kept by the app, a part for the entry and one per session | [Panels](../architecture/panels.md#panels) |
+| [0361](0361-the-explorer-is-a-plugin-the-app-ships.md) | 2026-12-10 | The Explorer is a plugin the app ships | [The `explorer` type](../architecture/panels.md#the-explorer-type) |

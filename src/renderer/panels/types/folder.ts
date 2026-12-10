@@ -36,7 +36,7 @@ export type Kind = (typeof KINDS)[number];
 export const MANIFEST_FIELDS = ['version', 'kind', 'title', 'icon', 'run', 'interval', 'options', 'bare'] as const;
 
 /** What every type of a kind takes without its manifest declaring it. */
-export const KIND_OPTIONS: Record<Kind, OptionDecl[]> = { list: [CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION], command: [CWD_OPTION, INTERVAL_OPTION, WATCH_OPTION], window: [] };
+export const KIND_OPTIONS: Record<Kind, OptionDecl[]> = { list: [CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION], command: [CWD_OPTION, INTERVAL_OPTION, WATCH_OPTION], window: [CWD_OPTION] };
 
 /** The icon a type of each kind has where its manifest names none: a `command` type's the built-in `command` type's. */
 const KIND_ICON: Record<Kind, IconName> = { list: 'list', command: 'command', window: 'list' };
@@ -73,7 +73,7 @@ export interface FolderType {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The option names a manifest cannot declare: those of the kinds that run a script, which a `window` type takes none of either. */
+/** The option names a manifest cannot declare: those of the kinds that run a script, of which a `window` type takes `cwd`, the folder its panel looks in. */
 const RUN_OPTION_NAMES = [CWD_OPTION.name, INTERVAL_OPTION.name, WATCH_OPTION.name];
 
 /** A manifest's declared options: any kind a manifest can declare, each once, under any name `OPTION_NAME` allows but its kind's own and those of a run. */

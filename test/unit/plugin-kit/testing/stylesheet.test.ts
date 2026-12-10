@@ -29,6 +29,10 @@ describe('stylesheetProblems', () => {
     expect(stylesheetProblems('.a {\n  color: RGB(0 0 0);\n  font-family: var(--font-mono), monospace;\n}')).toHaveLength(2);
   });
 
+  it('takes a font family from elsewhere by a CSS-wide keyword', () => {
+    expect(stylesheetProblems('.a {\n  font-family: inherit;\n}')).toEqual([]);
+  });
+
   it('takes tokens, colour-mix over tokens, and anything in a comment', () => {
     expect(stylesheetProblems('/* was #fff */\n.a {\n  color: var(--text);\n  background: color-mix(in srgb, var(--accent) 20%, transparent);\n  font-family: var(--font-mono);\n}')).toEqual([]);
   });

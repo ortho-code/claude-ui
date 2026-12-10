@@ -23,9 +23,6 @@ const WRITES_THE_PROJECT = {
 const PLUGIN_TESTS = 'bundled/plugins/*/*/test/**/*.ts';
 /** An import leaving a shipped plugin's folder from a file `depth` folders inside it, or one naming a folder and then climbing out of it. */
 const PLUGIN_LEAVES = (depth) => `^(?:\\.\\./){${depth + 1},}|(?:^|/)[^./][^/]*/\\.\\.(?:/|$)`;
-/** An import leaving the Explorer's folder, but for the app's live state and its openers, which it reaches until it moves, and for `also`. */
-const EXPLORER_LEAVES = (also) => `^\\.\\./(?!\\.\\./\\.\\./state/(?:app|views)$|\\.\\./plugins/openers$${also.map((each) => `|${each}$`).join('')})`;
-const EXPLORER_ONLY = "The Explorer imports its own folder and the plugin kit alone, but the app's live state and its openers until it moves.";
 const PLUGIN_TESTS_IMPORT = "A plugin's tests import their own plugin, '@claude-ui/plugin-kit', '@claude-ui/plugin-kit/testing' and '@claude-ui/plugin-kit/window' alone.";
 
 export default defineConfig(
@@ -67,10 +64,6 @@ export default defineConfig(
   // A session is opened one way, through the `openSession` ask, which shows its project and then its tab (decision 0308): only the terminal area reaches its tabs directly, and only the switcher writes the project on show, so no surface can open a tab without its project.
   // A file matching a later block takes that block's list instead of this one, so each later block repeats the restriction it still owes.
   { files: ['src/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB, WRITES_THE_PROJECT] }] } },
-  // The Explorer, on its way into a plugin the app ships, reaches the app as a plugin does: its own folder and the plugin kit, but the app's live state and its openers until it moves, and the app's declaration of its type in index.ts; only reads.ts reaches the app's bridge.
-  { files: ['src/renderer/panels/types/explorer/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB, WRITES_THE_PROJECT, { regex: EXPLORER_LEAVES([]), message: EXPLORER_ONLY }] }], 'no-restricted-properties': ['error', { object: 'window', property: 'claudeUi', message: "The Explorer reaches the app's bridge through reads.ts alone." }] } },
-  { files: ['src/renderer/panels/types/explorer/index.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB, WRITES_THE_PROJECT, { regex: EXPLORER_LEAVES(['\\.\\./contract']), message: EXPLORER_ONLY }] }] } },
-  { files: ['src/renderer/panels/types/explorer/reads.ts'], rules: { 'no-restricted-properties': 'off' } },
   { files: ['src/renderer/panels/types/claude/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [WRITES_THE_PROJECT] }] } },
   { files: ['src/renderer/panels/types/sessions/switcher.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB] }] } },
   // A plugin reaches its own folder and the plugin kit by its package name, as a plugin from outside the app would: its script the contract alone, its tests the kit's testing and window parts too.

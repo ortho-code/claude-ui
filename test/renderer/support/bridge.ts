@@ -15,9 +15,9 @@ import { withKeptBase } from '../../../src/shared/diff/kept';
 import type { BaseLayers, DiffQuestion, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
 import type { ClaudeUiApi, EditorUi, GroupState } from '../../../src/shared/types';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
-import { mainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
+import { mainEnd, type MainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
 import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
-import { CONFIG_ROOT, EDITOR_PLUGIN, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
+import { CONFIG_ROOT, EDITOR_PLUGIN, EXPLORER_PLUGIN, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { posix } from './posix';
 
 /** The stand-in's side for a check: every call the window made, and a way to fire what it subscribed to. */
@@ -157,18 +157,58 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       return Promise.resolve();
     },
   };
-  /** A port to the Editor's main code as played here, each call written down before it is answered. */
-  const editorPort = (): MessagePort => {
+  /**
+   * The Explorer's main code as the checks play it, since the checks have no Node to run its own: each call answered from the fixture's tables in the shape its code answers, and written down by its name as a bridge call is.
+   */
+  const explorerMain = {
+    diffSummary: gitReads.diffSummary,
+    workingTree: gitReads.workingTree,
+    // What a session's file tools touched is the fixture's, by the session its transcript is, read when asked, so a check can change it mid-run.
+    touched: (transcript: string) => answer(transcript ? (fixture.touched[sessionOf(transcript)] ?? []) : []),
+    // The branches it lists for a checkout, and what each would count, are the fixture's; a branch left out of the counts is one whose ask failed, as when git does not answer.
+    diffBaseCandidates: (dir: string) => answer(fixture.bases.candidates[dir] ?? []),
+    diffBaseLayers: (dir: string) => answer(baseLayers(dir)),
+    diffBaseCount: (dir: string, ref: string) => {
+      const counts = fixture.bases.counts[dir] ?? {};
+      return Object.hasOwn(counts, ref) ? answer(counts[ref]) : Promise.reject(new Error('git did not answer'));
+    },
+    // It keeps a base for the repository the checkout is in, for the branch it has out or for the whole project, and refuses a branch's for a detached checkout; while the fixture is holding, the keep waits, unwritten, until a check lets it through.
+    setDiffBase: async (dir: string, scope: 'branch' | 'project', ref: string | null) => {
+      const repo = fixture.bases.repoOf[dir] ?? dir;
+      const branch = Object.values(fixture.diffs[dir] ?? {})[0]?.branch ?? null;
+      if (scope === 'branch' && branch === null) throw new Error('This checkout has no branch out, so a base cannot be kept for it.');
+      while (fixture.bases.holding) await new Promise((resolve) => setTimeout(resolve, 20));
+      fixture.bases.kept = withKeptBase(fixture.bases.kept, repo, scope === 'branch' ? branch : null, ref);
+    },
+    // The repositories inside a folder are the fixture's, by the folder; one left out holds none, as a folder holds in most checkouts.
+    nestedRepositories: (dir: string) => answer(fixture.nested[dir] ?? []),
+    // A folder's entries are the fixture's, read when asked, so a check can change one mid-run; inside an ignored folder every entry is ignored, as main marks them without asking git.
+    listFolder: (dir: string, inIgnored: boolean) => {
+      const listing: FolderListing = Object.hasOwn(fixture.listings, dir) ? fixture.listings[dir] : { kind: 'failed', error: `ENOENT: no such file or directory, scandir '${dir}'` };
+      if (listing.kind !== 'listed' || !inIgnored) return answer(listing);
+      return answer({ ...listing, entries: listing.entries.map((entry) => ({ ...entry, ignored: true })) });
+    },
+    // Which folders it watches is written down, as main's watch is asked; a change is told by a check (`onFolderChanged`).
+    watchFolders: () => answer(undefined),
+    // Every folder asked about is on disk but one the fixture says is gone.
+    folders: (dirs: string[]) => answer(dirs.filter((dir) => !fixture.goneFolders.includes(dir))),
+  };
+  /** A port to a shipped plugin's main code as played here by `played`, each call written down before it is answered; `onOpen` is handed its end, to send from. */
+  const playedPort = (played: object, onOpen: (end: MainEnd) => void = () => undefined): MessagePort => {
     const channel = new MessageChannel();
     const end = mainEnd({ send: (message) => channel.port2.postMessage(message), listen: (heard) => (channel.port2.onmessage = (event: MessageEvent<MainMessage>) => heard(event.data)) });
-    for (const [method, call] of Object.entries(editorMain) as [keyof typeof editorMain, (...args: unknown[]) => unknown][]) {
+    for (const [method, call] of Object.entries(played) as [BridgeCall['name'], (...args: unknown[]) => unknown][]) {
       end.handle(method, (...args) => {
         calls.push({ name: method, args: structuredClone(args) });
         return throughHold(method, () => call(...args));
       });
     }
+    onOpen(end);
     return channel.port1;
   };
+  /** A folder change a check tells, as the Explorer's main code sends it once its watch sees one. */
+  const explorerEnds: MainEnd[] = [];
+  listeners.set('onFolderChanged', [(dir: unknown) => explorerEnds.forEach((end) => end.send('folderChanged', dir))]);
   const api: ClaudeUiApi = {
     listSessions: () => answer(fixture.sessions),
     // Where the answer starts is main's own rule, `readFrom`; a fixture transcript never changes after its one read, so nothing in it is ever marked as changed.
@@ -261,8 +301,9 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     openInMainWindow: sent,
     onOpenInMainWindow: on('onOpenInMainWindow'),
     openPluginMain: (name) => {
-      if (name === EDITOR_PLUGIN) {
-        window.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', [editorPort()]);
+      if (name === EDITOR_PLUGIN || name === EXPLORER_PLUGIN) {
+        const port = name === EDITOR_PLUGIN ? playedPort(editorMain) : playedPort(explorerMain, (end) => explorerEnds.push(end));
+        window.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', [port]);
         return;
       }
       if (!Object.hasOwn(fixture.pluginMains, name)) return;
@@ -435,34 +476,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onPanelRun: on('onPanelRun'),
     // Main's look at the folder's git working tree is the fixture's table in its place, read when asked, so a check can change a tree mid-run; a folder left out answers `none`, the fixture's convention.
     panelTree: gitReads.workingTree,
-    diffSummary: gitReads.diffSummary,
-    // What a session's file tools touched is the fixture's, read when asked, so a check can change it mid-run.
-    sessionTouched: (session) => answer(fixture.touched[session] ?? []),
-    // The branches it lists for a checkout, and what each would count, are the fixture's; a branch left out of the counts is one whose ask failed, as when git does not answer.
-    diffBaseCandidates: (dir) => answer(fixture.bases.candidates[dir] ?? []),
-    diffBaseLayers: (dir) => answer(baseLayers(dir)),
-    diffBaseCount: (dir, ref) => {
-      const counts = fixture.bases.counts[dir] ?? {};
-      return Object.hasOwn(counts, ref) ? answer(counts[ref]) : Promise.reject(new Error('git did not answer'));
-    },
-    // It keeps a base for the repository the checkout is in, for the branch it has out or for the whole project, and refuses a branch's for a detached checkout; while the fixture is holding, the keep waits, unwritten, until a check lets it through.
-    setDiffBase: async (dir, scope, ref) => {
-      const repo = fixture.bases.repoOf[dir] ?? dir;
-      const branch = Object.values(fixture.diffs[dir] ?? {})[0]?.branch ?? null;
-      if (scope === 'branch' && branch === null) throw new Error('This checkout has no branch out, so a base cannot be kept for it.');
-      while (fixture.bases.holding) await new Promise((resolve) => setTimeout(resolve, 20));
-      fixture.bases.kept = withKeptBase(fixture.bases.kept, repo, scope === 'branch' ? branch : null, ref);
-    },
-    // The repositories inside a folder are the fixture's, by the folder; one left out holds none, as a folder holds in most checkouts.
-    nestedRepositories: (dir) => answer(fixture.nested[dir] ?? []),
-    // A folder's entries are the fixture's, read when asked, so a check can change one mid-run; inside an ignored folder every entry is ignored, as main marks them without asking git.
-    listFolder: (dir, inIgnored) => {
-      const listing: FolderListing = Object.hasOwn(fixture.listings, dir) ? fixture.listings[dir] : { kind: 'failed', error: `ENOENT: no such file or directory, scandir '${dir}'` };
-      if (listing.kind !== 'listed' || !inIgnored) return answer(listing);
-      return answer({ ...listing, entries: listing.entries.map((entry) => ({ ...entry, ignored: true })) });
-    },
-    watchFolders: sent,
-    onFolderChanged: on('onFolderChanged'),
     // A page's frame is there for a page a link of the session the fixture's plugins tell of opens in the Editor, while its file is on disk, at an address that changes with the file's time, as main's (src/main/files/page-frames.ts).
     pageFrame: (session, url) => {
       const page = linkPageOf(fixture.pluginLinks, session, url);

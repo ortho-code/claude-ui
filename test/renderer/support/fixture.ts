@@ -23,6 +23,8 @@ import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, HistoryPin, SetAside
 export type GroupsGiven = Omit<GroupState, 'parents' | 'parentOf'> & Partial<Pick<GroupState, 'parents' | 'parentOf'>>;
 
 export interface BridgeFixture {
+  /** The folders the Explorer's main code finds gone, so the picks of a checkout there are forgotten. */
+  goneFolders: string[];
   sessions: SessionSummary[];
   pinned: string[];
   finished: Record<string, number>;
@@ -170,16 +172,19 @@ export interface BridgeFixture {
 /** One call the window made, as it arrived; a callback argument is recorded as the string `<callback>`. */
 /** The Editor, as the plugin the app ships it as, whose main code the checks play (`editorMain` in bridge.ts). */
 export const EDITOR_PLUGIN = 'claude-ui/editor';
+/** The Explorer, as the plugin the app ships it as, whose main code the checks play (`explorerMain` in bridge.ts). */
+export const EXPLORER_PLUGIN = 'claude-ui/explorer';
 
 export interface BridgeCall {
   /** A bridge call, or one the Editor's window code makes of its main code. */
-  name: keyof ClaudeUiApi | keyof EditorMainCalls | 'picks' | 'keepPicks';
+  name: keyof ClaudeUiApi | keyof EditorMainCalls | 'picks' | 'keepPicks' | 'workingTree' | 'nestedRepositories' | 'listFolder' | 'watchFolders' | 'touched' | 'diffBaseCandidates' | 'diffBaseCount' | 'diffBaseLayers' | 'setDiffBase' | 'folders';
   args: unknown[];
 }
 
 /** The subscriptions a check can fire, by the name the window subscribes with. */
-export type BridgeEvent = Extract<keyof ClaudeUiApi, `on${string}`>;
-export type BridgeEventArgs<K extends BridgeEvent> = Parameters<Parameters<ClaudeUiApi[K]>[0]>;
+/** What a check tells the window, as main would: a bridge event, or a folder the Explorer watches changing, which its main code tells. */
+export type BridgeEvent = Extract<keyof ClaudeUiApi, `on${string}`> | 'onFolderChanged';
+export type BridgeEventArgs<K extends BridgeEvent> = K extends 'onFolderChanged' ? [dir: string] : K extends keyof ClaudeUiApi ? Parameters<Parameters<ClaudeUiApi[K]>[0]> : never;
 
 export const HOME = '/home/tester';
 export const PROJECT = `${HOME}/projects/demo`;
@@ -278,6 +283,7 @@ export function defaultFixture(): BridgeFixture {
     pluginsInForce: [],
     pluginsLeftOut: [],
     pluginsOff: [],
+    goneFolders: [],
     needsYouSeen: null,
     setAside: {},
     kept: {},

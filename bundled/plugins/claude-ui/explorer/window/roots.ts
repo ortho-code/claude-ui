@@ -1,4 +1,4 @@
-import type { SessionSummary } from '@claude-ui/plugin-kit/app';
+import type { SessionInfo } from '@claude-ui/plugin-kit/app';
 
 /** Why a folder is a root of the Explorer, which orders the roots: where the panel looks, a repository inside that folder, another checkout the session worked in, or the repository's main checkout it did not. */
 export type RootReason = 'works' | 'nested' | 'checkout' | 'shared';
@@ -24,7 +24,7 @@ export interface NestedRepository {
  * A root after the first that the record lists no change in starts folded, the main checkout then included, as does a repository inside the folder with no change; one the record marks gone is left out, and none is listed twice.
  * With no session, a panel with a folder of its own, no checkout of the session's is.
  */
-export function explorerRoots(first: string | null, dir: string, session: Pick<SessionSummary, 'repoRoot' | 'isRepo' | 'checkouts'> | null, nested: readonly NestedRepository[]): ExplorerRoot[] {
+export function explorerRoots(first: string | null, dir: string, session: Pick<SessionInfo, 'repoRoot' | 'isRepo' | 'checkouts'> | null, nested: readonly NestedRepository[]): ExplorerRoot[] {
   const roots: ExplorerRoot[] = first ? [{ path: first, name: folderName(first), reason: 'works', folded: false }] : [];
   const listed = new Set(roots.map((root) => root.path));
   const add = (root: ExplorerRoot): void => {

@@ -108,10 +108,10 @@ export function valueProblem(option: OptionDecl, value: unknown): string | null 
 }
 
 /** The fields of an option a manifest declares, a list's field being declared as an option is: the ONE place they are named (see fields.ts), which `docs/panel-types.md` is held to by a test. */
-export const OPTION_FIELDS = ['name', 'kind', 'fields', 'default', 'words'] as const;
+export const OPTION_FIELDS = ['name', 'kind', 'fields', 'values', 'default', 'words'] as const;
 
 /** The kinds a manifest can declare an option of, a panel type's and a plugin's alike; the others are the app's own options'. */
-export const DECLARABLE = ['text', 'list', 'on-off', 'number'] as const satisfies readonly OptionDecl['kind'][];
+export const DECLARABLE = ['text', 'list', 'on-off', 'number', 'choice'] as const satisfies readonly OptionDecl['kind'][];
 
 /** The kinds a list's field can be in this build: no field is a list, for now, which only this check would have to allow; a list without fields holds texts. */
 export const FIELD_KINDS = ['text', 'number'] as const;
@@ -169,6 +169,14 @@ export function checkDeclarations(raw: unknown, how: Declarations): { declared: 
         notes.push(...checked.notes.map(under));
         decl.fields = checked.declared;
       }
+    }
+    const values = field('values');
+    if (kind === 'choice' || values !== undefined) {
+      const under = (line: string): string => `${how.one} ${name}: ${line}`;
+      if (kind !== 'choice') problems.push(under(`values are for a choice; a ${String(kind)} has none.`));
+      else if (!Array.isArray(values) || values.length === 0 || values.some((one) => typeof one !== 'string' || one === '')) problems.push(under('values is not a list of the texts it may be.'));
+      else if (new Set(values).size !== values.length) problems.push(under('values names one value twice.'));
+      else decl.values = values as string[];
     }
     const words = field('words');
     if (words !== undefined) {

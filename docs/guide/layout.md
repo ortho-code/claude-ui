@@ -182,10 +182,10 @@ A panel's options are checked by the panel itself, when it appears and before ea
 
 ## The Explorer
 
-An `explorer` panel lists the files that changed in the checkout it looks in, and in the session's other checkouts, beside the session that is changing them:
+An Explorer panel, of the type `claude-ui/explorer/explorer` from the plugin the app ships, lists the files that changed in the checkout it looks in, and in the session's other checkouts, beside the session that is changing them:
 
 ```json
-{ "id": "changes", "type": "explorer" }
+{ "id": "changes", "type": "claude-ui/explorer/explorer" }
 ```
 
 It looks where a `command` panel would run, follows the session into a worktree the same way, and takes a `cwd` the same way.

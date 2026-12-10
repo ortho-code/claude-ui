@@ -19,7 +19,7 @@ const diffLayout = (explorerOptions: Record<string, string> | undefined): Partia
       columns: [
         { id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions' }] },
         { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] },
-        { id: 'right', size: '360px', panels: [{ id: 'changes', type: 'explorer', ...(explorerOptions ? { options: explorerOptions } : {}) }] },
+        { id: 'right', size: '360px', panels: [{ id: 'changes', type: 'claude-ui/explorer/explorer', ...(explorerOptions ? { options: explorerOptions } : {}) }] },
       ],
     },
   });
@@ -29,12 +29,12 @@ export const picksData = ({ looks, ...entry }: Partial<DiffPicks>): PanelData =>
 
 /**
  * Boot with the project's session on show, the Editor and the Explorer beside it, and main answering each question from `diffs`.
- * `data` is what the Explorer's own file keeps and `editor` what the window keeps of the Editor (how it draws a diff), `tree` the project's working tree's fingerprint, `files` each file's diff by path, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `historyUi` what the window keeps of the history (docked, its width), `as` what the session on show has otherwise than the fixture's, `checkouts` the other checkouts main answers for, each with its questions' answers, its files' diffs and its working tree's fingerprint, `nested` the repositories main finds inside a folder, by the folder, `explorerOptions` the Explorer entry's options, `bases` the branches main offers as a base, what each counts, which repository each checkout is in and what is kept, `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `pluginsOff` the plugins switched off, `touched` the files main reads the session on show's file tools read or changed, `alsoTouched` those of the second session, and `diskFiles` the files on disk a path a terminal prints resolves to.
+ * `data` is what the Explorer's own file keeps and `editor` what the window keeps of the Editor (how it draws a diff), `tree` the project's working tree's fingerprint, `files` each file's diff by path, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `historyUi` what the window keeps of the history (docked, its width), `as` what the session on show has otherwise than the fixture's, `checkouts` the other checkouts main answers for, each with its questions' answers, its files' diffs and its working tree's fingerprint, `nested` the repositories main finds inside a folder, by the folder, `explorerOptions` the Explorer entry's options, `bases` the branches main offers as a base, what each counts, which repository each checkout is in and what is kept, `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `pluginsOff` the plugins switched off, `goneFolders` the folders the Explorer's main code finds gone, `touched` the files main reads the session on show's file tools read or changed, `alsoTouched` those of the second session, and `diskFiles` the files on disk a path a terminal prints resolves to.
  */
 export async function bootDiff(
   app: App,
   diffs: Partial<Record<DiffQuestion, DiffSummary>>,
-  options: { data?: PanelData; editor?: Partial<EditorUi>; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; historyUi?: Partial<HistoryUi>; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; wsl?: boolean; listings?: Record<string, FolderListing>; pluginsOff?: string[] } = {},
+  options: { data?: PanelData; editor?: Partial<EditorUi>; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; historyUi?: Partial<HistoryUi>; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; wsl?: boolean; listings?: Record<string, FolderListing>; pluginsOff?: string[]; goneFolders?: string[] } = {},
 ): Promise<void> {
   const also = options.also ? [options.also] : [];
   const shown = { ...here, ...options.as };
@@ -58,6 +58,7 @@ export async function bootDiff(
     trees: { ...(options.tree ? { [PROJECT]: options.tree } : {}), ...Object.fromEntries(checkouts.flatMap(([root, checkout]) => (checkout.tree ? [[root, checkout.tree]] : []))) },
     wsl: options.wsl === true,
     pluginsOff: options.pluginsOff ?? [],
+    goneFolders: options.goneFolders ?? [],
   });
 }
 

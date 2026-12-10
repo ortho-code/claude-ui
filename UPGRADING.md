@@ -25,6 +25,9 @@ Only if `plugins` in `settings.json` names `artifacts`: write `claude-ui/artifac
 Only if your layout file has an entry of type `editor`: take it out, and the group or column holding only it.
 The Editor no longer docks, so the entry places nothing, and a note under the window names it until it is gone; a later release will name it as a type there is not.
 
+Only if your layout file has an entry of type `explorer`: write `claude-ui/explorer/explorer` there.
+The Explorer is a plugin the app ships now; this release still reads `explorer` as it, and a note under the window says so until the entry is renamed.
+
 Only if a panel type of yours reads the sessions file's `prs`, or a reason's `pr`: read a session's PRs from `links` instead, its links of kind `pr`, and a reason's PR from its `link`, whose `key` is now `github.com/owner/name#7` in lower case.
 The sessions file no longer holds `prs`, and a reason no longer holds `pr`.
 
