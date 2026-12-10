@@ -364,3 +364,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0356](0356-plugins-stand-apart-where-they-can.md) | 2026-12-10 | Plugins stand apart where they can | [Processes](../architecture/processes.md#processes) |
 | [0357](0357-a-list-opens-a-file-through-the-openers-which-keep-the-file-on-show.md) | 2026-12-10 | A list opens a file through the openers, which keep the file on show | [Processes](../architecture/processes.md#processes) |
 | [0358](0358-the-editor-is-a-plugin-the-app-ships-with-main-code-of-its-own.md) | 2026-12-10 | The Editor is a plugin the app ships, with main code of its own | [Panels](../architecture/panels.md#the-editor) |
+| [0359](0359-one-panel-contract-for-the-apps-panel-types-and-a-plugins.md) | 2026-12-10 | One panel contract for the app's panel types and a plugin's | [Panels](../architecture/panels.md#one-panel-contract) |

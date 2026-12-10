@@ -128,20 +128,23 @@ test('a panel of a plugin’s window type loads its plugin’s code as it mounts
     },
   });
   await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` } });
-  await expect(page.locator('.plugin-panel')).toHaveText('Hi from the notes panel');
+  await expect(page.locator('.plugin-panel .notes')).toHaveText('Hi from the notes panel');
   // Its window code called its main code, which answered and sent an event back.
-  await expect(page.locator('.plugin-panel')).toHaveAttribute('data-words', '3');
-  await expect(page.locator('.plugin-panel')).toHaveAttribute('data-counted', 'one two three');
+  await expect(page.locator('.plugin-panel .notes')).toHaveAttribute('data-words', '3');
+  await expect(page.locator('.plugin-panel .notes')).toHaveAttribute('data-counted', 'one two three');
   // The app's own menu, opened from the kit of its look.
-  await page.locator('.plugin-panel').click();
+  await page.locator('.plugin-panel .notes').click();
   await menuRows(page).filter({ hasText: 'Count the words' }).click();
-  await expect(page.locator('.plugin-panel')).toHaveAttribute('data-counted', 'Hi from the notes panel');
-  await expect(page.locator('.plugin-panel')).toHaveClass(/\bnotes-on-show\b/);
+  await expect(page.locator('.plugin-panel .notes')).toHaveAttribute('data-counted', 'Hi from the notes panel');
+  await expect(page.locator('.plugin-panel .notes')).toHaveClass(/\bnotes-on-show\b/);
+  // The layout tells it what it tells the app's own panels: the header's Refresh runs it again.
+  await page.locator('.panel-header', { has: page.locator('.panel-title', { hasText: /^Notes$/ }) }).getByRole('button', { name: 'Refresh' }).click();
+  await expect(page.locator('.plugin-panel .notes')).toHaveAttribute('data-refreshed', '1');
   await expect(page.locator('.panel-header .panel-title', { hasText: /^Notes$/ })).toHaveCount(1);
   expect(await imports(page)).toBe(1);
   await app.emit('onPluginWindows', [EDITOR_WINDOW, { ...NOTEPAD, revision: 'r2' }]);
   await expect.poll(() => imports(page)).toBe(2);
-  await expect(page.locator('.plugin-panel')).toHaveText('Hi from the notes panel');
+  await expect(page.locator('.plugin-panel .notes')).toHaveText('Hi from the notes panel');
   await app.emit('onPluginWindows', [EDITOR_WINDOW]);
   await expect(page.locator('.plugin-panel')).toHaveText('');
 });

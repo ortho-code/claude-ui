@@ -1,3 +1,4 @@
+import type { PanelCode } from '../contract';
 import type { PageFrame } from '../../../shared/editor/pages';
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
 import type { Openable, ShownFile } from '../../../shared/opening';
@@ -59,23 +60,6 @@ export interface DrawerApi {
   bringIntoView(): void;
 }
 
-/** What a plugin's panel of a type of kind `window` is handed as it mounts: the body it draws in, and the options its layout entry gives, checked against what its `panel.json` declares. */
-export interface WindowPanelHost {
-  el: HTMLElement;
-  options: Readonly<Record<string, unknown>>;
-}
-
-/** A panel a plugin's window code draws: told when it goes behind another panel or comes back on screen, and when the layout lets go of it. */
-export interface MountedWindowPanel {
-  setVisible?(visible: boolean): void;
-  unmount?(): void;
-}
-
-/** A panel type of kind `window` a plugin's window code draws: mounted once per layout entry. */
-export interface WindowPanelType {
-  mount(host: WindowPanelHost): MountedWindowPanel | undefined;
-}
-
 /** The plugin's windows of its own, which the app makes and its window code fills, each running that code told which window it is in. */
 export interface WindowsApi {
   /** Where this code runs: the main window, or one of the plugin's windows by its id. */
@@ -116,8 +100,8 @@ export interface AppApi {
    * A call rejects when that code stops.
    */
   main: MainApi;
-  /** Draw the panels of type `name`, the last folder of one of its manifest's `panels`, such as `notes` for `acme/notepad/notes`; only a type whose `panel.json` is of kind `window` has its panels drawn so. */
-  panels: { register(name: string, type: WindowPanelType): () => void };
+  /** Draw the panels of type `name`, the last folder of one of its manifest's `panels`, such as `notes` for `acme/notepad/notes`, with the panel contract the app's own types draw with; only a type whose `panel.json` is of kind `window` has its panels drawn so, its options checked against that file before it mounts. */
+  panels: { register(name: string, type: PanelCode): () => void };
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;

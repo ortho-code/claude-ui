@@ -21,7 +21,7 @@ test('the kit boots a plugin’s window code from its folder: its panel type dra
       },
     }),
   });
-  const panel = page.locator('.plugin-panel');
+  const panel = page.locator('.plugin-panel .notes');
   await expect(panel).toHaveText('Hello from the notes panel');
   await expect(panel).toHaveAttribute('data-words', '3');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--acme--notepad--note').trim())).not.toBe('');

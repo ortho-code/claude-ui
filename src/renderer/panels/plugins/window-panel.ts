@@ -3,7 +3,6 @@ import { element } from '../../ui/dom';
 import type { MountedPanel, PanelHost, PanelType } from '../contract';
 import type { PanelSlot } from '../layout';
 import { optionsOf } from '../options';
-import type { MountedWindowPanel } from './app-api';
 import { guarded } from './guard';
 import { followPlugin, loaded } from './loader';
 import { windowPanelType } from './window-panels';
@@ -16,8 +15,7 @@ import { windowPanelType } from './window-panels';
 /** A panel of a `window` type of plugin `plugin`: its body at once, drawn by its plugin once the plugin's code has loaded and registered the type; what keeps it from being drawn, `problems` of its manifest among it, said in its place. */
 export function mountWindow(slot: PanelSlot, host: PanelHost, type: PanelType, plugin: string | null, manifestProblems: readonly string[]): MountedPanel {
   const el = element('div', 'panel-body plugin-panel');
-  const options = optionsOf(slot.entry);
-  let drawn: MountedWindowPanel | null = null;
+  let drawn: MountedPanel | null = null;
   let visible = false;
   let gone = false;
   let stopFollowing: () => void = () => undefined;
@@ -30,17 +28,20 @@ export function mountWindow(slot: PanelSlot, host: PanelHost, type: PanelType, p
       return;
     }
     host.setProblems([]);
-    drawn = guarded(owner, `drawing a ${type.name} panel`, () => panel.mount({ el, options })) ?? null;
+    drawn = guarded(owner, `drawing a ${type.name} panel`, () => panel.mount(slot, host)) ?? null;
     if (!drawn) host.setProblems([`${owner}'s window code could not draw this panel; the line under the window says why.`]);
-    else if (visible && drawn.setVisible) guarded(owner, `showing a ${type.name} panel`, () => drawn?.setVisible?.(true));
+    else {
+      el.replaceChildren(drawn.el);
+      if (visible) tell('showing', (panel) => panel.setVisible(true));
+    }
   };
   /** Its drawing taken away, its plugin's code going. */
   const undraw = (owner: string): void => {
-    if (drawn?.unmount) guarded(owner, `taking a ${type.name} panel away`, () => drawn?.unmount?.());
+    if (drawn) guarded(owner, `taking a ${type.name} panel away`, () => drawn?.unmount());
     drawn = null;
     el.replaceChildren();
   };
-  const problems = optionProblems(options, type);
+  const problems = optionProblems(optionsOf(slot.entry), type);
   if (problems.length > 0 || plugin === null) host.setProblems(problems.length > 0 ? problems : [...manifestProblems]);
   else {
     // Drawn again with its plugin's new code, and taken away when the code goes, as its plugin is reloaded or switched off for the run.
@@ -53,15 +54,23 @@ export function mountWindow(slot: PanelSlot, host: PanelHost, type: PanelType, p
       if (!drawn) draw(plugin, ok);
     });
   }
+  /** Tell the panel the plugin drew, guarded as its code. */
+  const tell = (what: string, call: (panel: MountedPanel) => void): void => {
+    const panel = drawn;
+    if (panel && plugin !== null) guarded(plugin, `${what} a ${type.name} panel`, () => call(panel));
+  };
   return {
     el,
-    refresh: () => undefined,
-    contextChanged: () => undefined,
+    refresh: () => tell('refreshing', (panel) => panel.refresh()),
+    contextChanged: () => tell('moving', (panel) => panel.contextChanged()),
     setVisible: (now) => {
       visible = now;
-      if (drawn?.setVisible && plugin !== null) guarded(plugin, `showing a ${type.name} panel`, () => drawn?.setVisible?.(now));
+      tell('showing', (panel) => panel.setVisible(now));
     },
-    recheck: () => undefined,
+    recheck: () => tell('checking', (panel) => panel.recheck()),
+    sessionsChanged: () => tell('repainting', (panel) => panel.sessionsChanged?.()),
+    viewChanged: () => tell('switching the view of', (panel) => panel.viewChanged?.()),
+    fullScreenChanged: (on) => tell('filling the window with', (panel) => panel.fullScreenChanged?.(on)),
     unmount: () => {
       gone = true;
       stopFollowing();

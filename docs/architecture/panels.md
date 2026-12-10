@@ -158,6 +158,12 @@ A `terminal` keeps its shells, and each refits from its own `ResizeObserver` onc
 
 At start-up the default layout is drawn before the first paint, the file is read before a single row is drawn — so the sidebar and terminal area are moved into the tree while they are still empty — and panels are shown only once the tabs are restored, so a panel's first run is in the restored tab's folder.
 
+### One panel contract
+
+What a panel type does is one contract for the app's own types and a plugin's alike (`PanelCode` in `panels/contract.ts`, which the plugin kit gives as its own): a panel mounted for each layout entry of the type, handed the entry and the host it reaches the window through, and told by the layout when to run again, when its context moved, when it shows or hides, and when it goes ([decided 2026-12-10](../decisions/0359-one-panel-contract-for-the-apps-panel-types-and-a-plugins.md)).
+A plugin's type of kind `window` is mounted by the app once its plugin's code has registered it (`window-panel.ts`), each call into it guarded as the plugin's.
+The Sessions and Claude panels reach the app beyond the contract, as its core; the other types the app ships do too, until each is held to it.
+
 ### A type owns its options
 
 A panel type is a module under `src/renderer/panels/types/`, and it declares its options in one place: name, kind (`text`, `path`, `duration`, `choice` or `list`), for a `path` what it resolves against and what it must point at, for a `duration` the shortest and longest it may be, for a `choice` the values it may be, for a `list` the fields of its items, if they are objects, and which groups of options are exactly-one-of.

@@ -27,7 +27,10 @@ export function activate(app) {
     app.drawer.bringIntoView();
   });
   app.panels.register('notes', {
-    mount: ({ el, options }) => {
+    mount: (slot) => {
+      const el = document.createElement('div');
+      el.className = 'notes';
+      const options = slot.entry?.options ?? {};
       el.textContent = `${options.greeting ?? 'Hello'} from the notes panel`;
       // The app's own menu, from the kit of its look.
       el.addEventListener('click', () =>
@@ -39,7 +42,7 @@ export function activate(app) {
       app.windows.on((message, from) => (el.dataset.heard = `${from}: ${message}`));
       app.main.on('counted', (text) => (el.dataset.counted = text));
       void app.main.call('words', 'one two three').then((words) => (el.dataset.words = String(words)));
-      return { setVisible: (visible) => el.classList.toggle('notes-on-show', visible) };
+      return { el, refresh: () => (el.dataset.refreshed = String(Number(el.dataset.refreshed ?? 0) + 1)), contextChanged: () => undefined, recheck: () => undefined, unmount: () => undefined, setVisible: (visible) => el.classList.toggle('notes-on-show', visible) };
     },
   });
   return { opened: () => view.textContent };

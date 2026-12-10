@@ -8,9 +8,11 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- a plugin's program holds these types only, so the global it augments comes along by this reference.
 /// <reference path="../../../../src/renderer/window.d.ts" />
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
-import type { AppApi as appAppApi, DrawerApi as appDrawerApi, MainApi as appMainApi, MountedWindowPanel as appMountedWindowPanel, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowPanelHost as appWindowPanelHost, WindowPanelType as appWindowPanelType, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
+import type { AppApi as appAppApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
 import type { LookKit as appLookKit } from '../../../../src/renderer/panels/plugins/look';
-import type { DrawerEntry as appDrawerEntry, PanelTab as appPanelTab, PanelTabs as appPanelTabs } from '../../../../src/renderer/panels/contract';
+import type { DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
+import type { PanelSlot as appPanelSlot } from '../../../../src/renderer/panels/layout';
+import { optionsOf as appOptionsOf } from '../../../../src/renderer/panels/options';
 import type { MenuItem as appMenuItem } from '../../../../src/renderer/ui/menu';
 import { createStore as appCreateStore, type Store as appStore } from '../../../../src/renderer/state/store';
 import { POLL_MS as appPOLL_MS, TreeWatch as appTreeWatch, type TreeWatchHooks as appTreeWatchHooks } from '../../../../src/renderer/panels/tree-watch';
@@ -29,19 +31,26 @@ import type { FileComparison as appFileComparison, ShownFile as appShownFile } f
 export type AppApi = appAppApi;
 export type DrawerApi = appDrawerApi;
 export type MainApi = appMainApi;
-export type MountedWindowPanel = appMountedWindowPanel;
 export type OpenApi = appOpenApi;
 export type PluginWindowModule = appPluginWindowModule;
 export type SessionInfo = appSessionInfo;
 export type SessionOnShow = appSessionOnShow;
 export type SessionsApi = appSessionsApi;
-export type WindowPanelHost = appWindowPanelHost;
-export type WindowPanelType = appWindowPanelType;
 export type WindowsApi = appWindowsApi;
 export type LookKit = appLookKit;
 export type DrawerEntry = appDrawerEntry;
 export type PanelTab = appPanelTab;
 export type PanelTabs = appPanelTabs;
+// The panel contract, the app's own panel types' and a plugin's alike.
+export type PanelCode = appPanelCode;
+export type PanelSlot = appPanelSlot;
+export type PanelHost = appPanelHost;
+export type MountedPanel = appMountedPanel;
+export type Where = appWhere;
+export type PanelFolder = appPanelFolder;
+export type PanelStatus = appPanelStatus;
+export type PanelView = appPanelView;
+export const optionsOf = appOptionsOf;
 export type MenuItem = appMenuItem;
 export const createStore = appCreateStore;
 export type Store<S extends object> = appStore<S>;

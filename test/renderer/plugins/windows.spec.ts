@@ -17,7 +17,7 @@ test('a plugin’s code opens a window of its own, and hears what its code there
     },
   });
   await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` }, pluginWindowOpened: 7 });
-  const panel = page.locator('.plugin-panel');
+  const panel = page.locator('.plugin-panel .notes');
   await panel.click();
   await menuRows(page).filter({ hasText: 'Open in a window' }).click();
   await expect(panel).toHaveAttribute('data-window', '7');

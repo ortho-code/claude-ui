@@ -382,8 +382,14 @@ export interface MountedPanel {
   unmount(): void;
 }
 
-export interface PanelType extends PanelTypeDecl, OptionsDecl {
+/**
+ * WHAT A PANEL TYPE DOES, the one contract for the app's panel types and a plugin's alike: a panel mounted for each layout entry of the type, handed the entry and the host it reaches the window through.
+ * Its name, title, icon and options are its declaration's, the app's own or a plugin's `panel.json`.
+ */
+export interface PanelCode {
   /** What the header's one button does, for its tooltip and label, from the entry's options: "Refresh" when the type says nothing, and no button for null. */
   actionLabel?(options: Record<string, unknown>): string | null;
   mount(slot: PanelSlot, host: PanelHost): MountedPanel;
 }
+
+export interface PanelType extends PanelTypeDecl, OptionsDecl, PanelCode {}
