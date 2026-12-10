@@ -394,7 +394,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
         .reduce((longest, dir) => (dir.length > longest.length ? dir : longest), '');
       return answer(root ? { root, file: path.slice(root.length + 1) } : null);
     },
-    diffCommits: unmodelled('diffCommits'),
     // The branches main lists for a checkout, and what each would count, are the fixture's; a branch left out of the counts is one whose ask failed, as when git does not answer.
     diffBaseCandidates: (dir) => answer(fixture.bases.candidates[dir] ?? []),
     diffBaseLayers: (dir) => answer(baseLayers(dir)),

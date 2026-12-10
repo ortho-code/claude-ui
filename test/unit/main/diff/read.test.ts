@@ -7,7 +7,7 @@ import { commit, git, remoteBranch, repo, useRepo, write } from './repo-fixture'
 
 vi.mock('electron', async () => (await import('../sessions/meta-fixture')).electronStub);
 
-const { diffCommits, diffSummary, fileDiff, pathCheckout } = await import('../../../../src/main/diff/read');
+const { diffSummary, fileDiff, pathCheckout } = await import('../../../../src/main/diff/read');
 
 useMetaDir();
 useRepo();
@@ -177,14 +177,5 @@ describe('the checkout a path is in', () => {
     } finally {
       await fs.rm(outside, { recursive: true, force: true });
     }
-  });
-});
-
-describe('the commits', () => {
-  it('lists the commits since the base, newest first, without merges', async () => {
-    const base = branched({ 'a.txt': 'one\n' });
-    commit('first');
-    commit('second');
-    expect((await diffCommits(repo(), base)).map((c) => c.subject)).toEqual(['second', 'first']);
   });
 });

@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { parseNameStatus, parseNumstat, parseUnified } from '../../shared/diff/parse';
-import type { DiffCommit, DiffFile, DiffQuestion, DiffSummary, FileDiff, PathCheckout } from '../../shared/diff/types';
+import type { DiffFile, DiffQuestion, DiffSummary, FileDiff, PathCheckout } from '../../shared/diff/types';
 import { markWords } from '../../shared/diff/words';
 import { git } from '../git';
 import { againstOf, baseOf, branchOf, countsOf } from './bases';
@@ -22,9 +22,6 @@ const UNTRACKED_CAP = 500;
 
 /** How many paths go to one `check-attr` call, to stay clear of the system's limit on a command line. */
 const ATTR_BATCH = 500;
-
-/** How many commits the header lists; one more is asked for, so a list cut short is told from one exactly this long. */
-const COMMITS_CAP = 50;
 
 /** Lockfiles by name, which every package manager writes and nobody reviews; a repository can still say otherwise with `linguist-generated=false`. */
 const LOCKFILES = new Set(['Cargo.lock', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'composer.lock', 'Gemfile.lock', 'poetry.lock', 'uv.lock', 'Pipfile.lock', 'go.sum', 'mix.lock', 'pubspec.lock', 'flake.lock']);
@@ -167,13 +164,4 @@ export async function pathCheckout(file: string): Promise<PathCheckout | null> {
     () => false,
   );
   return ignored ? null : { root, file: relative };
-}
-
-/** The commits between `against` and `HEAD`, newest first, without merges, up to one past `COMMITS_CAP`. */
-export async function diffCommits(dir: string, against: string): Promise<DiffCommit[]> {
-  const out = await text(dir, ['log', '--no-merges', `-n${COMMITS_CAP + 1}`, '--format=%h%x00%s', `${against}..HEAD`, '--']);
-  return out.split('\n').flatMap((line) => {
-    const [sha, subject] = line.split('\0');
-    return sha ? [{ sha, subject: subject ?? '' }] : [];
-  });
 }

@@ -143,7 +143,6 @@ const api: ClaudeUiApi = {
   onFolderChanged: (callback) => ipcRenderer.on('files:folderChanged', (_event, dir: string) => callback(dir)),
   resolvePaths: (dir, candidates) => ipcRenderer.invoke('files:resolve', dir, candidates),
   pageFrame: (session, url) => ipcRenderer.invoke('pages:frame', session, url),
-  diffCommits: (dir, against) => ipcRenderer.invoke('diff:commits', dir, against),
   diffBaseCandidates: (dir) => ipcRenderer.invoke('diff:baseCandidates', dir),
   diffBaseCount: (dir, ref) => ipcRenderer.invoke('diff:baseCount', dir, ref),
   diffBaseLayers: (dir) => ipcRenderer.invoke('diff:baseLayers', dir),

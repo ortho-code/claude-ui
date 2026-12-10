@@ -188,11 +188,6 @@ export interface PathCheckout {
   file: string;
 }
 
-export interface DiffCommit {
-  sha: string;
-  subject: string;
-}
-
 /** A branch the base can be set to; `isDefault` when its remote names it as its default branch, `local` for a branch of this repository rather than of a remote. */
 export interface BaseCandidate {
   ref: string;

@@ -461,7 +461,7 @@ import type { FolderName } from './helpers/folders';
 import type { PageFrame } from './editor/pages';
 import type { FileRef } from './editor/refs';
 import type { Spot } from './opening';
-import type { BaseCandidate, BaseLayers, DiffCommit, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, FolderListing, PathCheckout, SessionFileDiff, TouchedFile } from './diff/types';
+import type { BaseCandidate, BaseLayers, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, FolderListing, PathCheckout, SessionFileDiff, TouchedFile } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { MatchSeen } from './query/match-changes';
 import type { ViewChange, ViewDef } from './views/view';
@@ -785,8 +785,6 @@ export interface ClaudeUiApi {
   watchFolders(owner: string, dirs: string[]): void;
   /** Fires when a folder some panel watches changed, once it has stayed quiet a moment. */
   onFolderChanged(callback: (dir: string) => void): void;
-  /** The commits between the commit a summary named and `HEAD`, newest first. */
-  diffCommits(dir: string, against: string): Promise<DiffCommit[]>;
   /** Every local and remote branch that is no symbolic ref, the one `dir` has out included, which the base of Since branched can be set to. */
   diffBaseCandidates(dir: string): Promise<BaseCandidate[]>;
   /** The commits `ref` would count as the branch's own; null when it shares no history with it. */
