@@ -7,6 +7,7 @@ import { ticketsNeedsYou } from '../../tickets';
 export function session(over: Partial<SessionSummary> = {}): SessionSummary {
   return {
     id: 'id',
+    transcript: '',
     conversationId: 'conv',
     cwd: '/repo',
     repoRoot: '/repo',

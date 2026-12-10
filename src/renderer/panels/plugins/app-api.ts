@@ -22,6 +22,8 @@ export interface SessionInfo {
   id: string;
   /** Its name as the app shows it: its title, else its first message, else `New: ` and its folder's name. */
   title: string;
+  /** Its transcript, by its path; empty for a session claude has not written yet. */
+  transcript: string;
   cwd: string;
   repoRoot: string;
 }

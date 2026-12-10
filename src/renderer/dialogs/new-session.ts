@@ -12,6 +12,7 @@ import type { SessionSummary } from '../../shared/types';
 export function newSession(id: string, over: Partial<SessionSummary> & Pick<SessionSummary, 'cwd' | 'repoRoot'>): SessionSummary {
   return {
     id,
+    transcript: '',
     conversationId: id,
     isRepo: false,
     worktree: '',

@@ -327,3 +327,16 @@ describe('logs deleted while the app runs', () => {
     expect((await lines(FIRST)).at(-1)).toBe('INFO  session after');
   });
 });
+
+describe('the log in a process that started none', () => {
+  it('hands each line on, a line said once only the first time', async () => {
+    vi.resetModules();
+    const { log, logElsewhere, logOnce } = await import('../../../../src/main/logs/log');
+    const lines: string[] = [];
+    logElsewhere((level, area, message) => lines.push(`${level} ${area} ${message}`));
+    log('warn', 'diff', 'git said no');
+    logOnce('info', 'diff', 'once');
+    logOnce('info', 'diff', 'once');
+    expect(lines).toEqual(['warn diff git said no', 'info diff once']);
+  });
+});

@@ -27,6 +27,7 @@ export function sessionsByKey(sessions: SessionSummary[]): Map<string, SessionSu
  */
 const AFFECTS_ROW: Record<keyof SessionSummary, boolean> = {
   id: true,
+  transcript: false,
   conversationId: true,
   cwd: true,
   repoRoot: true,

@@ -466,7 +466,7 @@ The code in a window of its own acts for its own plugin's windows alone.
 |---|---|
 | `version` | The window API it is handed, `0`, which makes no promise of stability yet. |
 | `plugin` | Its `name`. |
-| `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, and `watch(slices, listener)`, which calls `listener` whenever the session on show or the sessions may have changed. |
+| `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, which gives a session's id, its title as the app shows it, its transcript's path, its folder and its repository's root, and `watch(slices, listener)`, which calls `listener` whenever the session on show or the sessions may have changed. |
 | `open` | `open(thing)` opens a file, a page or a web address by whoever opens it, a file with how a list of a checkout's changed files compares it where it came from one (`diff`: the checkout's `root`, the `question` and the commit it was read `against`, and the `files` a step goes through); `register(kind, opener)` opens the `file`s or `page`s its `opens` declares; `showing(file)` says, as the opener of files, which file it shows for the tab on show, by its `path` and the `root` of the checkout it compares it within, null for none, and `shown()` and `watchShown(fn)` tell any plugin of it. |
 | `drawer` | The drawer over the terminal area: `hold(el, entry)` keeps an element there, listed on the drawer's rail, and `show`, `hide`, `fullScreenButton()` and `bringIntoView()`. |
 | `main` | `call(method, ...args)` calls its main code and answers what it answers, rejecting when that code stops; `on(event, fn)` hears what it sends. |
@@ -493,13 +493,14 @@ A web address is the app's own to open, in the browser.
 
 ## Main code
 
-A plugin's main code is the module its `main` names, run on the app's Node in a worker thread of the plugin's own, exporting `activate(host)`, and `@claude-ui/plugin-kit/main` gives the types of what it is handed.
+A plugin's main code is the module its `main` names, run on the app's Node in a worker thread of the plugin's own, exporting `activate(host)`; `@claude-ui/plugin-kit/main` gives the types of what it is handed, and the app's own helpers a plugin the app ships bundles, among them `git`, `resolveRepo`, `readAppended` to read a transcript as it grows, `fileOfCall` for the file a tool call names, and `logElsewhere`, which hands the lines those helpers log to what it is given, such as `host.log`.
 The app starts it when the plugin's window code first uses `app.main`, and starts it again on the next use after it stopped; it stopping counts as a throw of the plugin's, so a second stop within a minute switches the plugin off.
 
 | `host` | What it holds |
 |---|---|
 | `plugin` | Its `name`, and `data`, the path of a folder of its own to keep files in, which is there when it starts. |
 | `window` | Its window code's end: `handle(method, fn)` answers `app.main.call(method, ...args)` with what `fn` returns, and `send(event, ...args)` reaches `app.main.on(event)`. |
+| `log` | `log(level, message)` writes a line to the app's log, `info`, `warn` or `error`, said with the plugin. |
 
 A call it leaves unanswered for ten seconds ends its worker, as does a throw it does not catch outside a `handle`, which fails every call waiting, and the next use starts it afresh; a throw inside a `handle` answers the call with it.
 Every plugin's worker runs in one host process, so a crash of that process, such as in a native module, stops every plugin's main code: the host is started again on the next use, and a second crash leaves it stopped until the app starts again.

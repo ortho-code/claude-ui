@@ -29,6 +29,10 @@ function running(): UtilityProcess | null {
     holders.clear();
     log('warn', 'plugin', `the plugins' host stopped (exit code ${code})${stops >= STOPS_ALLOWED ? ', a second time, so no plugin\'s main code runs until the app starts again' : ''}`);
   });
+  // A line a plugin's main code logs, said with the plugin.
+  child.on('message', (message: { log?: { level: 'info' | 'warn' | 'error'; message: string; plugin: string } }) => {
+    if (message.log) log(message.log.level, 'plugin', `${message.log.plugin}: ${message.log.message}`);
+  });
   host = child;
   return child;
 }

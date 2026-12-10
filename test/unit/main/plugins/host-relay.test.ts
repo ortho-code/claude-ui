@@ -1,17 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MainMessage } from '../../../../src/shared/plugins/main-protocol';
+import type { MainMessage, WorkerLog } from '../../../../src/shared/plugins/main-protocol';
 import { relay, type RelayWorker } from '../../../../src/main/plugins/host-relay';
 
 /** A worker that answers `echo` at once and never answers `hang`, and records whether it was ended. */
-function fakeWorker(): RelayWorker & { ended: boolean; exit(reason: string): void } {
-  let heard: (message: MainMessage) => void = () => undefined;
+function fakeWorker(): RelayWorker & { ended: boolean; exit(reason: string): void; logs(line: WorkerLog): void } {
+  let heard: (message: MainMessage | WorkerLog) => void = () => undefined;
   let exited: (reason: string) => void = () => undefined;
   const worker = {
     ended: false,
     send: (message: MainMessage) => {
       if (message.type === 'call' && message.method === 'echo') heard({ type: 'answer', id: message.id, value: message.args[0] });
     },
-    listen: (fn: (message: MainMessage) => void) => void (heard = fn),
+    listen: (fn: (message: MainMessage | WorkerLog) => void) => void (heard = fn),
+    logs: (line: WorkerLog) => heard(line),
     onExit: (fn: (reason: string) => void) => void (exited = fn),
     terminate: () => void (worker.ended = true),
     exit: (reason: string) => exited(reason),
@@ -40,10 +41,20 @@ describe('relay', () => {
     expect(workers).toHaveLength(1);
   });
 
+  it('hands a line the worker logs to the host, never to the window', () => {
+    const window = windowSide();
+    const worker = fakeWorker();
+    const logged: WorkerLog[] = [];
+    relay(window, () => worker, (line) => logged.push(line));
+    worker.logs({ type: 'log', level: 'warn', message: 'git said no' });
+    expect(logged).toEqual([{ type: 'log', level: 'warn', message: 'git said no' }]);
+    expect(window.sent).toEqual([]);
+  });
+
   it('ends a worker that leaves a call unanswered past the limit, says so, and starts a new one for the next call', () => {
     const window = windowSide();
     const workers: ReturnType<typeof fakeWorker>[] = [];
-    relay(window, () => (workers.push(fakeWorker()), workers.at(-1)!), 1_000);
+    relay(window, () => (workers.push(fakeWorker()), workers.at(-1)!), undefined, 1_000);
     window.call(1, 'hang');
     vi.advanceTimersByTime(999);
     expect(workers[0].ended).toBe(false);

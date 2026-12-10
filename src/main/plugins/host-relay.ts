@@ -1,4 +1,4 @@
-import type { Line, MainMessage } from '../../shared/plugins/main-protocol';
+import type { Line, MainMessage, WorkerLog } from '../../shared/plugins/main-protocol';
 
 /**
  * ONE PLUGIN'S MAIN-SIDE CODE IN THE HOST: the window's port relayed to the plugin's worker and back, since an Electron port cannot be handed to a worker thread.
@@ -11,13 +11,13 @@ export const CALL_LIMIT_MS = 10_000;
 /** A worker as the relay uses it: messages either way, ending it, and hearing it end on its own, with why. */
 export interface RelayWorker {
   send(message: MainMessage): void;
-  listen(heard: (message: MainMessage) => void): void;
+  listen(heard: (message: MainMessage | WorkerLog) => void): void;
   onExit(heard: (reason: string) => void): void;
   terminate(): void;
 }
 
-/** Relay `window`, the window's end of the plugin's port, to a worker `start` makes, started at once and again on the next call after one ended; `stop` ends the worker, as the window lets go of the port. */
-export function relay(window: Line, start: () => RelayWorker, limitMs = CALL_LIMIT_MS): { stop(): void } {
+/** Relay `window`, the window's end of the plugin's port, to a worker `start` makes, started at once and again on the next call after one ended, a line it logs handed to `onLog`; `stop` ends the worker, as the window lets go of the port. */
+export function relay(window: Line, start: () => RelayWorker, onLog: (line: WorkerLog) => void = () => undefined, limitMs = CALL_LIMIT_MS): { stop(): void } {
   let worker: RelayWorker | null = null;
   const waiting = new Map<number, ReturnType<typeof setTimeout>>();
   const end = (reason: string): void => {
@@ -30,6 +30,10 @@ export function relay(window: Line, start: () => RelayWorker, limitMs = CALL_LIM
     const made = start();
     worker = made;
     made.listen((message) => {
+      if (message.type === 'log') {
+        onLog(message);
+        return;
+      }
       if (message.type === 'answer') {
         clearTimeout(waiting.get(message.id));
         waiting.delete(message.id);

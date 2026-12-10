@@ -276,6 +276,11 @@ describe('listSessions', () => {
     expect(byId.get('b')?.title).toBe('AI Title B');
   });
 
+  it('carries the path of the transcript each session was read from', async () => {
+    const sessions = await listSessions();
+    expect(sessions.find((s) => s.id === 't')?.transcript).toBe(path.join(projectsDir, '-tmp-proj', 't.jsonl'));
+  });
+
   it('names the files a session’s stored links open in the Editor from that are no longer on disk, each once, and none for a session without links', async () => {
     const sessions = await listSessions();
     expect(sessions.find((s) => s.id === 'art')?.goneFiles).toEqual([`${testHome}/pad/two.html`]);

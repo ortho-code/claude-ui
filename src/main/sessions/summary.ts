@@ -171,6 +171,8 @@ type TranscriptFacts = Pick<SessionSummary, 'id' | 'conversationId' | 'cwd' | 't
 function summaryFrom(facts: TranscriptFacts): SessionSummary {
   return {
     id: facts.id,
+    // Filled in by listSessions, which knows the file it read.
+    transcript: '',
     conversationId: facts.conversationId,
     cwd: facts.cwd,
     // Filled in by listSessions once the repo is resolved; default to the cwd's own group.

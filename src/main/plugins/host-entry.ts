@@ -33,6 +33,8 @@ process.parentPort.on('message', (event) => {
         terminate: () => void worker.terminate(),
       };
     },
+    // Main writes the app's log; the host hands it what the plugin's code logs, said with the plugin.
+    (line) => process.parentPort.postMessage({ log: { ...line, plugin: start.name } }),
   );
   // The window lets go of the port as the plugin goes, switched off or its code changed.
   port.on('close', () => relayed.stop());

@@ -185,6 +185,7 @@ export function session(overrides: Partial<SessionSummary> = {}): SessionSummary
   const id = overrides.id ?? '00000000-0000-4000-8000-000000000001';
   return {
     id,
+    transcript: `${HOME}/.claude/projects/demo/${id}.jsonl`,
     conversationId: `conversation-${id}`,
     cwd: PROJECT,
     repoRoot: PROJECT,

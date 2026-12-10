@@ -53,6 +53,8 @@ export interface SetAside {
 export interface SessionSummary {
   /** Session id, taken from the .jsonl filename. */
   id: string;
+  /** The transcript it was read from, by its path; empty for a session claude has not written yet. */
+  transcript: string;
   /** First user/assistant message uuid; identifies the conversation (branches share it). */
   conversationId: string;
   /** Absolute working directory the session ran in. */

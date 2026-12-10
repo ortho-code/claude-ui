@@ -11,6 +11,13 @@ export type MainMessage =
   /** From the host: the plugin's main code ended, crashed or stopped for a call left unanswered, and every call waiting is lost. */
   | { type: 'ended'; reason: string };
 
+/** What a worker sends the host beside the window's messages: a line for the app's log, said with the plugin. */
+export interface WorkerLog {
+  type: 'log';
+  level: 'info' | 'warn' | 'error';
+  message: string;
+}
+
 /** One end of the port as the protocol uses it. */
 export interface Line {
   send(message: MainMessage): void;
@@ -23,10 +30,11 @@ export interface MainEnd {
   send(event: string, ...args: unknown[]): void;
 }
 
-/** What a plugin's main code is handed as `activate(host)`: its name and its data folder, and its end of the window's port. */
+/** What a plugin's main code is handed as `activate(host)`: its name and its data folder, its end of the window's port, and the app's log, where a line is said with the plugin. */
 export interface HostApi {
   readonly plugin: { name: string; data: string };
   window: MainEnd;
+  log(level: WorkerLog['level'], message: string): void;
 }
 
 /** The main-side end over `line`, listening once `ready` settles, so calls wait until what answers them is registered: a call with no handler, and one whose handler throws or rejects, is answered with the error. */

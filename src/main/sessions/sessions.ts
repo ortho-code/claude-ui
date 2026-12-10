@@ -110,6 +110,7 @@ async function summarizeUncached(file: string, key: string, previous: Summarized
   let summarized: Summarized | null = null;
   if (read) {
     const { summary, leftWorktreePath, movedOut, records } = read;
+    summary.transcript = file;
     const repo = await resolveRepo(summary.cwd);
     summary.repoRoot = repo.repoRoot;
     summary.worktree = repo.worktree;

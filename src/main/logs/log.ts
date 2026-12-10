@@ -334,12 +334,26 @@ export function lastClosed(): Promise<ClosedHow> {
   return active?.lastClosed() ?? Promise.resolve('unknown');
 }
 
+/** Where a line goes in a process that started no log of its own, such as a plugin's main code in a worker: handed on rather than written. */
+let elsewhere: ((level: LogLevel, area: string, message: string) => void) | null = null;
+const said = new Set<string>();
+
+/** Hand every line to `to` from now on, in a process that starts no log of its own. */
+export function logElsewhere(to: (level: LogLevel, area: string, message: string) => void): void {
+  elsewhere = to;
+}
+
 export function log(level: LogLevel, area: string, message: string): void {
-  active?.write(level, area, message);
+  if (active) active.write(level, area, message);
+  else elsewhere?.(level, area, message);
 }
 
 export function logOnce(level: LogLevel, area: string, message: string): void {
-  active?.writeOnce(level, area, message);
+  if (active) active.writeOnce(level, area, message);
+  else if (elsewhere && !said.has(`${level}\n${area}\n${message}`)) {
+    said.add(`${level}\n${area}\n${message}`);
+    elsewhere(level, area, message);
+  }
 }
 
 export function logCrash(area: string, message: string): void {
