@@ -1,6 +1,6 @@
 import { keyOf, tabTooltipOf, type FileRef } from '../../../../shared/editor/refs';
 import type { DetachedFile, EditorUi, EditorWindowSummary } from '../../../../shared/types';
-import { allTabs, closed, NO_TABS, openedIn, shownTab, type EditorTab, type EditorTabs } from '../../../rules/editor-tabs';
+import { allTabs, closed, NO_TABS, openedIn, shownTab, type EditorTab, type EditorTabs } from './editor-tabs';
 import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
 import { RETURN_ICON } from '../../../ui/svg';

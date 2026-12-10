@@ -1,5 +1,5 @@
-import type { DiffFile } from '../../shared/diff/types';
-import { keyOf, type CheckoutFileRef, type FileRef, type StepFile } from '../../shared/editor/refs';
+import type { DiffFile } from '../../../../shared/diff/types';
+import { keyOf, type CheckoutFileRef, type FileRef, type StepFile } from '../../../../shared/editor/refs';
 
 /**
  * A set of the Editor's tabs, in groups, and what opening, keeping, closing, stepping and reordering do to a group and to the set.

@@ -1,5 +1,5 @@
 import type { DiffFile, DiffQuestion } from '../../../../shared/diff/types';
-import type { ChangesRead } from '../../checkout-reads';
+import type { ChangesRead } from '../editor/checkout-reads';
 import type { ExplorerRoot } from './roots';
 import { QUESTION_NAMES } from './questions';
 import { kebabButton, type MenuItem } from '../../../ui/menu';

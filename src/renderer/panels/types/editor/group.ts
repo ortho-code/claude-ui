@@ -1,5 +1,5 @@
 import { pathOf, tabNameOf } from '../../../../shared/editor/refs';
-import { closed, closedOthers, inGroupOf, kept, movedAcross, NO_GROUP, picked, reordered, type EditorGroup, type EditorTab, type EditorTabs } from '../../../rules/editor-tabs';
+import { closed, closedOthers, inGroupOf, kept, movedAcross, NO_GROUP, picked, reordered, type EditorGroup, type EditorTab, type EditorTabs } from './editor-tabs';
 import { element } from '../../../ui/dom';
 import { placeChildren } from '../../../ui/keyed';
 import type { MenuItem } from '../../../ui/menu';
@@ -14,7 +14,7 @@ const DRAG_GROUP = 'editor-groups';
 
 /** The set of tabs a group belongs to, which a press on a tab or in its menu changes. */
 export interface TabSet {
-  /** Change the set by one of the rules of `rules/editor-tabs.ts`. */
+  /** Change the set by one of the rules of `editor-tabs.ts`. */
   change(change: (set: EditorTabs) => EditorTabs): void;
   /** Where a tab's menu offers to move its file: to another group or another window; `split` says whether another group stands beside `group`. */
   moves(tab: EditorTab, group: EditorGroup, split: boolean): MenuItem[];

@@ -1,5 +1,5 @@
 import { store } from '../../../state/app';
-import { allTabs } from '../../../rules/editor-tabs';
+import { allTabs } from './editor-tabs';
 import type { Drawer } from '../../plugins/api';
 import { registerOpener } from '../../plugins/openers';
 import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';

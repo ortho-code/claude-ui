@@ -1,7 +1,7 @@
 import type { DiffPicks, DiffQuestion, DiffSummary } from '../../../../shared/diff/types';
 import { questionOf, setOnTheirOwn } from '../../../../shared/diff/picks';
 import type { FileRef } from '../../../../shared/editor/refs';
-import type { ChangesRead } from '../../checkout-reads';
+import type { ChangesRead } from '../editor/checkout-reads';
 import type { MenuItem } from '../../../ui/menu';
 import { ChangedRows, type RootQuestions } from './changed-rows';
 import type { ListSection, Placed } from './files';

@@ -1,6 +1,6 @@
 import { tabTooltipOf } from '../../../../shared/editor/refs';
 import type { EditorUi } from '../../../../shared/types';
-import { closed, movedAcross, NO_TABS, type EditorGroup, type EditorTab } from '../../../rules/editor-tabs';
+import { closed, movedAcross, NO_TABS, type EditorGroup, type EditorTab } from './editor-tabs';
 import { changeEditorTabs, detachedFileOf, editorSetKey, editorStore, editorTabsOnShow } from './state';
 import { store } from '../../../state/app';
 import { element } from '../../../ui/dom';

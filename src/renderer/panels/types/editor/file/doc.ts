@@ -1,8 +1,8 @@
 import type { DiffFile, DiffView } from '../../../../../shared/diff/types';
 import type { EditorUi } from '../../../../../shared/types';
 import type { CheckoutFileRef, FileRef, StepFile } from '../../../../../shared/editor/refs';
-import { isShown } from '../../../../rules/editor-tabs';
-import { checkoutReads, type ChangesRead } from '../../../checkout-reads';
+import { isShown } from '../editor-tabs';
+import { checkoutReads, type ChangesRead } from '../checkout-reads';
 import { FileView, WHITESPACE_HIDDEN, type FileViewHost } from './file-view';
 
 /** What a file's tab asks of the Editor it is in: the picks every tab draws by, and how wide the Editor is. */

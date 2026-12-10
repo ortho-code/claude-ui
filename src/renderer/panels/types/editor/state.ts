@@ -1,13 +1,13 @@
 import { keyOf, type FileRef } from '../../../../shared/editor/refs';
 import type { Spot } from '../../../../shared/opening';
 import type { DetachedFile, EditorWindowSummary } from '../../../../shared/types';
-import { allTabs, NO_TABS, openedIn, type EditorTabs } from '../../../rules/editor-tabs';
+import { allTabs, NO_TABS, openedIn, type EditorTabs } from './editor-tabs';
 import { sessionLabel } from '../../../rules/sessions';
 import { store } from '../../../state/app';
 import { createStore } from '../../../state/store';
 import { sessionById, tabOnShow } from '../../../state/views';
 
-/** THE EDITOR'S STATE, in a store of its own: its tabs, one set per session tab, changed by the rules of `rules/editor-tabs.ts` in the set of the tab on show, the drawer, a file asked into sight, and its windows; the session on show it reads from the app's store. */
+/** THE EDITOR'S STATE, in a store of its own: its tabs, one set per session tab, changed by the rules of `editor-tabs.ts` in the set of the tab on show, the drawer, a file asked into sight, and its windows; the session on show it reads from the app's store. */
 export interface EditorState {
   /**
    * Session id -> the files open in the Editor while its tab is on show, and the one on show among them; under '' while no tab is.

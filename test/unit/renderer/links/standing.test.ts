@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detailLines, markOf, NO_VERDICT, rollUpTone, standingOf, type Verdict } from '../../../../src/renderer/links/standing';
 import type { Link } from '../../../../src/shared/links/link';
 import { ticketKinds, ticketsNeedsYou } from '../../../tickets';
-import { session } from '../../renderer/fixtures';
+import { session } from '../fixtures';
 
 /** The needs-you types, the app's and the tickets fixture's, whose roles say whose turn a state is. */
 const REGISTRY = ticketsNeedsYou();

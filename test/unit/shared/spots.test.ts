@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchorOf, headingLine, lineOfSpot, spotOf } from '../../../../src/renderer/rules/spots';
+import { anchorOf, headingLine, lineOfSpot, spotOf } from '../../../src/shared/spots';
 
 describe('spotOf', () => {
   it('reads `L12` and `12` as a line, any other fragment as a heading anchor in lower case, and none as no spot', () => {

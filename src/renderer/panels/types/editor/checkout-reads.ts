@@ -1,7 +1,7 @@
-import type { DiffQuestion } from '../../shared/diff/types';
-import type { ClaudeUiApi } from '../../shared/types';
-import type { Watched } from './run';
-import { TreeWatch } from './tree-watch';
+import type { DiffQuestion } from '../../../../shared/diff/types';
+import type { ClaudeUiApi } from '../../../../shared/types';
+import type { Watched } from '../../run';
+import { TreeWatch } from '../../tree-watch';
 
 /** A checkout's changed files for one question, as git last said them, or why git would not say. */
 export type ChangesRead = Awaited<ReturnType<ClaudeUiApi['diffSummary']>>;
