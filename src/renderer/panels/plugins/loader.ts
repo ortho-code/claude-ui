@@ -24,6 +24,8 @@ interface Active {
 }
 
 let windows: readonly PluginWindow[] = [];
+/** The plugins built into the app, which main does not list: started with the window and kept among `windows`. */
+const builtIn: PluginWindow[] = [];
 /** The drawer over the terminal area, which the API hands a plugin; given as the window starts. */
 let drawer: Drawer | null = null;
 /** The kit of the app's look, given as the window starts, since its modules build markup as they load. */
@@ -80,28 +82,46 @@ export function startPluginWindows(given: Drawer, look: LookKit): void {
     },
   });
   tellOpeners({
-    choose: (thing, hasOwn) => chooseOpener(thing, windows.filter((plugin) => !offForRun.has(plugin.name)), store.get().settings?.openers.value ?? {}, hasOwn),
+    choose: (thing, hasOwn, passing = []) => chooseOpener(thing, windows.filter((plugin) => !offForRun.has(plugin.name) && !passing.includes(plugin.name)), store.get().settings?.openers.value ?? {}, hasOwn),
     load: loaded,
     guard: (plugin, where, call) => guarded(plugin, where, call),
   });
   const heard = (next: PluginWindow[]): void => {
     // Every plugin loaded before, those unloaded only because a plugin they require changed among them, is loaded again where it is still in force.
     const before = [...active.keys()];
-    windows = next;
+    windows = [...builtIn, ...next];
     listed();
     for (const name of before) {
-      const now = next.find((plugin) => plugin.name === name);
+      const now = windows.find((plugin) => plugin.name === name);
       if (now?.revision !== active.get(name)?.revision) unload(name);
     }
-    for (const name of before) if (!active.has(name) && next.some((plugin) => plugin.name === name)) void loaded(name);
+    for (const name of before) if (!active.has(name) && windows.some((plugin) => plugin.name === name)) void loaded(name);
     // A plugin its panels wait on, its code fixed since it failed to load, say.
-    for (const [name, set] of followers) if (set.size > 0 && !active.has(name) && next.some((plugin) => plugin.name === name)) void loaded(name);
+    for (const [name, set] of followers) if (set.size > 0 && !active.has(name) && windows.some((plugin) => plugin.name === name)) void loaded(name);
   };
   void window.claudeUi.getPluginWindowsLeftOut().then((names) => {
     if (names.length > 0) sayProblem('', `The plugins' window code is left out for this start, since the window stopped responding: ${names.join(', ')}. It comes back at the next start.`);
   });
   void window.claudeUi.getPluginWindows().then(heard);
   window.claudeUi.onPluginWindows(heard);
+}
+
+/** Start `plugin`, built into the app, with `module` as its window code: handed its API at once, guarded as a plugin's, and switched off for the run as one is, its `deactivate` stopping what it holds outside the API. */
+export function startBuiltIn(plugin: PluginWindow, module: PluginWindowModule): void {
+  if (drawer === null || kit === null) throw new Error(`${plugin.name} starts after the plugins' window code`);
+  builtIn.push(plugin);
+  windows = [...builtIn, ...windows.filter((each) => each.name !== plugin.name)];
+  const api = apiFor(plugin, drawer, { problem: sayProblem, required: (other) => active.get(other)?.answer, look: kit });
+  let answer: unknown;
+  try {
+    answer = module.activate(api);
+  } catch (error) {
+    threw(plugin.name, 'activate', error);
+    releaseAll(plugin.name);
+    return;
+  }
+  active.set(plugin.name, { revision: plugin.revision, tokens: plugin.tokens, answer, module, links: [] });
+  tell(plugin.name, true);
 }
 
 /** Plugin `name`'s window code loaded, with each plugin it requires first, once main has first said which plugins have window code; answers whether it is. */

@@ -484,7 +484,8 @@ Where more than one plugin in force opens a file or a page, `openers` in `settin
 { "openers": { "file": "acme/phpstorm" } }
 ```
 
-Without it, the app's own opener of that kind opens it; without one, the first plugin that opens it, by name.
+Without it, the app's own opener of that kind opens it: one the app registers itself, or else a plugin it ships that opens it, as the Editor opens files and pages; without one, the first plugin that opens it, by name.
+A plugin chosen that does not load, or opens nothing of the kind, gives way to the next of these.
 A web address is the app's own to open, in the browser.
 
 ## Main code

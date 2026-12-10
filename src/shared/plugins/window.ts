@@ -21,6 +21,8 @@ export interface PluginWindow {
   base: string;
   window: WindowPart;
   opens: OpensPart | null;
+  /** Whether the app ships it, which makes it the app's own opener of what it opens. */
+  bundled: boolean;
   /** The names of its panel types, `<vendor>/<plugin>/<type>`, which its window code may draw those of kind `window` of. */
   panelTypes: string[];
   /** Whether it has main-side code, which its window code calls. */

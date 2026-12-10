@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Openable } from '../../../../../src/shared/opening';
-import { chooseOpener, open, registerOpener, type OpeningPlugin } from '../../../../../src/renderer/panels/plugins/openers';
+import { chooseOpener, open, registerOpener, registerPluginOpener, tellOpeners, type OpeningPlugin } from '../../../../../src/renderer/panels/plugins/openers';
 
 const url: Openable = { kind: 'url', url: 'https://example.com/' };
 
@@ -31,12 +31,29 @@ describe('the openers', () => {
     expect(opened).toEqual(['second']);
     stopSecond();
   });
+
+  it('give a file to the next choice when the plugin chosen does not load, the plugin the app ships among them', async () => {
+    const opened: string[] = [];
+    const stop = registerPluginOpener('zeta/editor', 'file', (thing) => opened.push(`editor ${thing.path}`));
+    tellOpeners({
+      choose: (_thing, _hasOwn, passing = []) => (passing.includes('acme/broken') ? 'zeta/editor' : 'acme/broken'),
+      load: (plugin) => Promise.resolve(plugin !== 'acme/broken'),
+      guard: (_plugin, _where, call) => call(),
+    });
+    open(fileAt('/p/a.ts'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(opened).toEqual(['editor /p/a.ts']);
+    stop();
+  });
 });
 
 const fileAt = (path: string): Openable => ({ kind: 'file', path, keep: false, spot: null, session: null });
 const page: Openable = { kind: 'page', session: 's1', url: 'https://example.com/a', title: 'A', seq: null, source: '/pad/a.html' };
-const notepad: OpeningPlugin = { name: 'acme/notepad', opens: { file: ['*.txt', 'NOTES'], page: false } };
-const viewer: OpeningPlugin = { name: 'acme/viewer', opens: { file: ['*'], page: true } };
+const notepad: OpeningPlugin = { name: 'acme/notepad', opens: { file: ['*.txt', 'NOTES'], page: false }, bundled: false };
+const viewer: OpeningPlugin = { name: 'acme/viewer', opens: { file: ['*'], page: true }, bundled: false };
+/** A plugin the app ships, named after the others so only its being shipped puts it first. */
+const shipped: OpeningPlugin = { name: 'zeta/editor', opens: { file: ['*'], page: true }, bundled: true };
 
 describe('chooseOpener', () => {
   it('takes the plugin openers names for the kind, where it opens the thing, over the app’s own', () => {
@@ -48,6 +65,13 @@ describe('chooseOpener', () => {
     expect(chooseOpener(fileAt('/p/notes.txt'), [viewer, notepad], {}, true)).toBeNull();
     expect(chooseOpener(fileAt('/p/notes.txt'), [viewer, notepad], {}, false)).toBe('acme/notepad');
     expect(chooseOpener(page, [notepad, viewer], {}, false)).toBe('acme/viewer');
+  });
+
+  it('takes a plugin the app ships as the app\'s own, over the others by name, unless the settings name another', () => {
+    expect(chooseOpener(fileAt('/p/notes.txt'), [notepad, viewer, shipped], {}, false)).toBe('zeta/editor');
+    expect(chooseOpener(page, [viewer, shipped], {}, false)).toBe('zeta/editor');
+    expect(chooseOpener(fileAt('/p/notes.txt'), [notepad, shipped], { file: 'acme/notepad' }, false)).toBe('acme/notepad');
+    expect(chooseOpener(fileAt('/p/notes.txt'), [notepad, shipped], {}, true)).toBeNull();
   });
 
   it('matches a file by its name alone, `*` standing for any characters and nothing else special', () => {

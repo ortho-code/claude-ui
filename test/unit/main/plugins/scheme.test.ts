@@ -9,6 +9,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 }));
 vi.mock('node:os', async () => (await import('../sessions/sessions-home')).osStub);
 
+import { bundledPluginsDir } from '../../../../src/main/plugins/manifests';
 import { pluginWindows, servePluginFile } from '../../../../src/main/plugins/scheme';
 import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
 import { testHome } from '../sessions/sessions-home';
@@ -54,6 +55,10 @@ describe('servePluginFile', () => {
 
 describe('pluginWindows', () => {
   it('tells of the plugins with window code alone, each with where its files are served', () => {
-    expect(pluginWindows([notepad, plain])).toEqual([{ name: 'acme/notepad', title: 'acme/notepad', requires: [], revision: 'w1', base: 'claude-ui-plugin://acme/notepad/', window: WINDOW, opens: { file: ['*.txt'], page: false }, panelTypes: [], main: false, tokens: { '--acme--notepad--note': 'var(--accent)' } }]);
+    expect(pluginWindows([notepad, plain])).toEqual([{ name: 'acme/notepad', title: 'acme/notepad', requires: [], revision: 'w1', base: 'claude-ui-plugin://acme/notepad/', window: WINDOW, opens: { file: ['*.txt'], page: false }, bundled: false, panelTypes: [], main: false, tokens: { '--acme--notepad--note': 'var(--accent)' } }]);
+  });
+
+  it('marks a plugin in the folder of those the app ships as one it ships', () => {
+    expect(pluginWindows([{ ...notepad, dir: path.join(bundledPluginsDir, 'acme', 'notepad') }])[0]?.bundled).toBe(true);
   });
 });

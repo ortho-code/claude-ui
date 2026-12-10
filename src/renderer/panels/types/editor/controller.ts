@@ -1,7 +1,7 @@
-import { store } from '../../../state/app';
 import { allTabs } from './editor-tabs';
-import type { Drawer } from '../../plugins/api';
-import { registerOpener } from '../../plugins/openers';
+import type { AppApi } from '../../plugins/app-api';
+import type { PluginWindow } from '../../../../shared/plugins/window';
+import { startedWith } from './app';
 import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';
 import type { DrawerEntry } from '../../contract';
 import { openPath } from './open-path';
@@ -14,9 +14,28 @@ import { EditorView } from './view';
 
 
 let view: EditorView | null = null;
-let drawer: Drawer | null = null;
+let drawer: AppApi['drawer'] | null = null;
+/** What takes the view off the drawer's rail, while it is held there. */
+let release: (() => void) | null = null;
+/** What stops `place` hearing the Editor's own store. */
+let stopWatch: (() => void) | null = null;
 /** Whether the drawer shows the view, as `place` last put it. */
 let inDrawer = false;
+
+/** The Editor as the window knows a plugin with window code: the app ships it, and it opens every file and every link's page. */
+export const EDITOR: PluginWindow = {
+  name: 'claude-ui/editor',
+  title: 'Editor',
+  requires: [],
+  revision: 'built-in',
+  base: '',
+  window: { entry: '', styles: [], api: 0 },
+  opens: { file: ['*'], page: true },
+  bundled: true,
+  panelTypes: [],
+  main: false,
+  tokens: {},
+};
 
 /** The view on the drawer's rail: Files, with how many tabs the tab on show has open. */
 const entry: DrawerEntry = {
@@ -27,22 +46,38 @@ const entry: DrawerEntry = {
   close: () => editorStore.set({ drawer: false }),
 };
 
-/** Build the view and keep it where the store says, in `given`, the drawer over the terminal area. */
-export function startEditor(given: Drawer): void {
-  drawer = given;
+/** Build the view and keep it where the store says, in the drawer over the terminal area, reaching the app through `app`. */
+export function startEditor(app: AppApi): void {
+  startedWith(app);
+  drawer = app.drawer;
   // Opening a file opens the drawer itself (`drawer` in the Editor's store), and the terminal area it stands in is brought into view.
-  view = new EditorView(given.drawerFullScreenButton(), () => given.bringIntoView());
-  editorStore.watch(['drawer', 'tabs'], place);
-  store.watch(['tabs', 'activeTab'], place);
-  // Any change of the tab on show, a switch, a close, a new one, closes the drawer, so it never opens on its own on a tab whose files were left closed.
-  store.watch(['activeTab'], () => editorStore.set({ drawer: false }));
+  view = new EditorView(app.drawer.fullScreenButton(), () => app.drawer.bringIntoView());
+  stopWatch = editorStore.watch(['drawer', 'tabs'], place);
+  app.sessions.watch(['onShow'], place);
+  // Any change of the session on show, a switch, a close, a new one, closes the drawer, so it never opens on its own on a tab whose files were left closed.
+  let onShow = app.sessions.onShow()?.id ?? null;
+  app.sessions.watch(['onShow'], () => {
+    const now = app.sessions.onShow()?.id ?? null;
+    if (now !== onShow) editorStore.set({ drawer: false });
+    onShow = now;
+  });
   // An Editor window puts a file back as a kept tab of the session tab on show, in sight, as a file opened from the Explorer and kept would be, and never into another Editor window.
-  window.claudeUi.onEditorFileReturned((ref) => openHere(ref, true));
+  window.claudeUi.onEditorFileReturned((ref) => {
+    if (view) openHere(ref, true);
+  });
   window.claudeUi.onEditorWindows((windows) => editorStore.set({ windows }));
   // The Editor opens every file and every link's page pressed anywhere; a page as a kept tab, since a press on a link is a choice.
-  registerOpener('file', (file) => void openPath(file.path, file.keep, file.spot, file.session ?? undefined));
-  registerOpener('page', (page) => openInEditor(page, true));
+  app.open.register('file', (file) => void openPath(file.path, file.keep, file.spot, file.session ?? undefined));
+  app.open.register('page', (page) => openInEditor(page, true));
   place();
+}
+
+/** Stop the Editor, switched off for the run: the app takes back what it registered through its API, and this what it holds of its own, so a file returned from an Editor window or a change to its store no longer puts it in the drawer. */
+export function stopEditor(): void {
+  stopWatch?.();
+  stopWatch = null;
+  release = null;
+  view = null;
 }
 
 function place(): void {
@@ -50,12 +85,13 @@ function place(): void {
   // Off the drawer's rail with nothing to show.
   if (editorTabsOnShow().groups.length === 0) {
     inDrawer = false;
-    drawer.releaseFromDrawer(view.el);
+    release?.();
+    release = null;
     return;
   }
-  drawer.holdInDrawer(view.el, entry);
+  release ??= drawer.hold(view.el, entry);
   if (editorStore.get().drawer) {
-    drawer.showInDrawer(view.el);
+    drawer.show(view.el);
     // Opening the drawer takes the keys, as opening the history does.
     if (!inDrawer) {
       view.focus();
@@ -63,7 +99,7 @@ function place(): void {
     }
     inDrawer = true;
   } else {
-    drawer.hideFromDrawer(view.el);
+    drawer.hide(view.el);
     inDrawer = false;
   }
 }

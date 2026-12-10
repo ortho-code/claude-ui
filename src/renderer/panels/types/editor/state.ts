@@ -2,12 +2,11 @@ import { keyOf, type FileRef } from '../../../../shared/editor/refs';
 import type { Spot } from '../../../../shared/opening';
 import type { DetachedFile, EditorWindowSummary } from '../../../../shared/types';
 import { allTabs, NO_TABS, openedIn, type EditorTabs } from './editor-tabs';
-import { sessionLabel } from '../../../rules/sessions';
 import { store } from '../../../state/app';
 import { createStore } from '../../../state/store';
-import { sessionById, tabOnShow } from '../../../state/views';
+import { app } from './app';
 
-/** THE EDITOR'S STATE, in a store of its own: its tabs, one set per session tab, changed by the rules of `editor-tabs.ts` in the set of the tab on show, the drawer, a file asked into sight, and its windows; the session on show it reads from the app's store. */
+/** THE EDITOR'S STATE, in a store of its own: its tabs, one set per session tab, changed by the rules of `editor-tabs.ts` in the set of the tab on show, the drawer, a file asked into sight, and its windows; the session on show it reads through the API it was started with, and the diff's picks (`editorUi`) from the app's store. */
 export interface EditorState {
   /**
    * Session id -> the files open in the Editor while its tab is on show, and the one on show among them; under '' while no tab is.
@@ -25,13 +24,13 @@ export interface EditorState {
 export const editorStore = createStore<EditorState>({ tabs: new Map(), drawer: false, asked: null, windows: [] });
 
 /** Whose set of the Editor's tabs is on show: the session of the tab on show, or '' while no tab is. */
-export function editorSetKey(view = store.get()): string {
-  return tabOnShow(view)?.session.id ?? '';
+export function editorSetKey(): string {
+  return app().sessions.onShow()?.id ?? '';
 }
 
 /** The Editor's tabs for the tab on show. */
-export function editorTabsOnShow(view = store.get()): EditorTabs {
-  return editorStore.get().tabs.get(editorSetKey(view)) ?? NO_TABS;
+export function editorTabsOnShow(): EditorTabs {
+  return editorStore.get().tabs.get(editorSetKey()) ?? NO_TABS;
 }
 
 /** Change the set of the tab on show by one of the rules; a rule that returns the set itself tells no one. */
@@ -63,9 +62,8 @@ export function openInEditor(ref: FileRef, keep: boolean, spot: Spot | null = nu
 }
 
 /** `ref` as an Editor window gets it: drawn as the Editor draws a diff now, with the name of the session it belongs to where it belongs to one. */
-export function detachedFileOf(ref: FileRef, view = store.get()): DetachedFile {
-  const session = ref.kind === 'checkout' ? null : sessionById(ref.session, view);
-  return { ref, picks: view.editorUi, session: session ? sessionLabel(session) : null };
+export function detachedFileOf(ref: FileRef): DetachedFile {
+  return { ref, picks: store.get().editorUi, session: ref.kind === 'checkout' ? null : (app().sessions.byId(ref.session)?.title ?? null) };
 }
 
 /** Open a file in the Editor for the tab on show, a preview unless `keep`, and put the Editor in sight in the drawer; with `spot`, its line in sight too. */

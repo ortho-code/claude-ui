@@ -3,7 +3,7 @@ import type { OpensPart } from '../../../shared/plugins/contract';
 
 /**
  * THE OPENERS: what opens each kind of thing pressed anywhere in the window, a file, a link's page or a web address, so a surface that names one opens it without knowing who shows it.
- * The app's own opener of a kind is registered by the app (`registerOpener`), one a kind; a plugin's by its window code, for what its manifest says it opens (`registerPluginOpener`).
+ * The app's own opener of a kind is registered by the app (`registerOpener`), one a kind, or else is a plugin the app ships; a plugin's opener is registered by its window code, for what its manifest says it opens (`registerPluginOpener`).
  * Which one opens a thing is `chooseOpener`'s, by the plugins' manifests and `openers` in the settings, so it is known before any plugin's code has loaded; a registration hands back what takes it away again.
  */
 
@@ -14,15 +14,16 @@ export type PluginOpenable = 'file' | 'page';
 const openers = new Map<Openable['kind'], (thing: Openable) => void>();
 const pluginOpeners = new Map<string, Map<PluginOpenable, (thing: Openable) => void>>();
 
-/** A plugin that may open things: its name, and what its manifest says it opens. */
+/** A plugin that may open things: its name, what its manifest says it opens, and whether the app ships it. */
 export interface OpeningPlugin {
   name: string;
   opens: OpensPart | null;
+  bundled: boolean;
 }
 
 /** What `open` asks of whoever loads plugins: the plugin to open `thing`, or null for the app's own opener; and that plugin's window code loaded, answering whether it is. */
 export interface OpenerChoice {
-  choose(thing: Openable, hasOwn: boolean): string | null;
+  choose(thing: Openable, hasOwn: boolean, passing?: readonly string[]): string | null;
   load(plugin: string): Promise<boolean>;
   /** Run a call into plugin `plugin`'s code, so a throw from it is said rather than thrown. */
   guard(plugin: string, where: string, call: () => void): void;
@@ -55,10 +56,10 @@ export function registerPluginOpener<K extends PluginOpenable>(plugin: string, k
   };
 }
 
-/** Open `thing` with the plugin chosen for it, its code loaded first where it is not yet, else with the app's own opener of its kind. */
-export function open(thing: Openable): void {
+/** Open `thing` with the plugin chosen for it, its code loaded first where it is not yet, else with the app's own opener of its kind; a plugin of `passing`, which failed to, is not chosen again. */
+export function open(thing: Openable, passing: readonly string[] = []): void {
   const own = openers.get(thing.kind);
-  const plugin = thing.kind === 'url' ? null : choice.choose(thing, own !== undefined);
+  const plugin = thing.kind === 'url' ? null : choice.choose(thing, own !== undefined, passing);
   if (plugin === null) {
     own?.(thing);
     return;
@@ -66,7 +67,8 @@ export function open(thing: Openable): void {
   void choice.load(plugin).then((loaded) => {
     const opener = loaded && thing.kind !== 'url' ? pluginOpeners.get(plugin)?.get(thing.kind) : undefined;
     if (opener) choice.guard(plugin, `opening a ${thing.kind}`, () => opener(thing));
-    else own?.(thing);
+    // One that does not load, or opens nothing of the kind, gives way to the next choice, which the settings no longer name.
+    else open(thing, [...passing, plugin]);
   });
 }
 
@@ -82,7 +84,7 @@ function opensIt(opens: OpensPart | null, thing: Openable): boolean {
 }
 
 /**
- * The plugin of `plugins` to open `thing`: the one `named` names for its kind, where that one opens it; else none while the app has an opener of its own for the kind (`hasOwn`); else the first that opens it, by name.
+ * The plugin of `plugins` to open `thing`: the one `named` names for its kind, where that one opens it; else none while the app has an opener of its own for the kind (`hasOwn`); else the first plugin the app ships that opens it, by name; else the first that opens it, by name.
  * A web address is the app's own to open.
  */
 export function chooseOpener(thing: Openable, plugins: readonly OpeningPlugin[], named: Readonly<Partial<Record<PluginOpenable, string>>>, hasOwn: boolean): string | null {
@@ -91,5 +93,6 @@ export function chooseOpener(thing: Openable, plugins: readonly OpeningPlugin[],
   const chosen = opening.find((plugin) => plugin.name === named[thing.kind]);
   if (chosen) return chosen.name;
   if (hasOwn) return null;
-  return [...opening].sort((a, b) => a.name.localeCompare(b.name))[0]?.name ?? null;
+  const byName = [...opening].sort((a, b) => a.name.localeCompare(b.name));
+  return (byName.find((plugin) => plugin.bundled) ?? byName[0])?.name ?? null;
 }

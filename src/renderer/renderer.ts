@@ -13,7 +13,7 @@ import './status/project-gone';
 import { startChrome } from './window/chrome';
 import './ui/flash';
 import { initTree, loadLayout, startPanels, treeContextChanged, treeSessionsChanged } from './panels/tree';
-import { startEditor } from './panels/types/editor/controller';
+import { EDITOR, startEditor, stopEditor } from './panels/types/editor/controller';
 import { WHERE_SLICES, whereOf } from './panels/run';
 import { history, paneFollows } from './panels/types/claude/pane';
 import { switchWorkspaceTerminal } from './panels/types/claude/terminals';
@@ -37,7 +37,7 @@ import { startLooks } from './status/looks';
 import { routeTerminals } from './ui/terminal';
 import { askPlatform } from './ui/platform';
 import { registerOpener } from './panels/plugins/openers';
-import { startPluginWindows } from './panels/plugins/loader';
+import { startBuiltIn, startPluginWindows } from './panels/plugins/loader';
 import { look } from './panels/plugins/look';
 import { hostOf } from './panels/types/builtin';
 
@@ -139,13 +139,13 @@ void watchSettings();
 void startChrome();
 
 installTooltips();
-// The Editor's one view, which opens in the terminal area's drawer.
 // A web address opens in the browser.
 registerOpener('url', ({ url }) => window.claudeUi.openExternal(url));
 const drawer = { ...claudeAnswers, bringIntoView: () => hostOf('claude').bringIntoView() };
-startEditor(drawer);
 // The plugins with window code, loaded when first needed: an open of what one opens, or a panel of one of its types.
 startPluginWindows(drawer, look);
+// The Editor, which opens every file and page in the terminal area's drawer, started as the plugin the app ships it as.
+startBuiltIn(EDITOR, { activate: startEditor, deactivate: stopEditor });
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.
 initTree({
   where: () => whereOf(store.get()),

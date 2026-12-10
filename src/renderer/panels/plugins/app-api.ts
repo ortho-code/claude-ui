@@ -19,6 +19,7 @@ export interface SessionOnShow {
 /** A session by its id, as a plugin reads it. */
 export interface SessionInfo {
   id: string;
+  /** Its name as the app shows it: its title, else its first message, else `New: ` and its folder's name. */
   title: string;
   cwd: string;
   repoRoot: string;

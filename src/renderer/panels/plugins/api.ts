@@ -1,3 +1,4 @@
+import { sessionLabel } from '../../rules/sessions';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { sessionById, tabOnShow } from '../../state/views';
@@ -22,7 +23,7 @@ interface Loader {
 
 const sessionInfo = (id: string): SessionInfo | null => {
   const session = sessionById(id);
-  return session ? { id: session.id, title: session.title, cwd: session.cwd, repoRoot: session.repoRoot } : null;
+  return session ? { id: session.id, title: sessionLabel(session), cwd: session.cwd, repoRoot: session.repoRoot } : null;
 };
 
 /** The slices of the app's store each slice of `sessions.watch` is told by. */

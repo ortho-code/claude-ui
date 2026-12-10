@@ -3,6 +3,7 @@ import type { EditorUi } from '../../../../shared/types';
 import { closed, movedAcross, NO_TABS, type EditorGroup, type EditorTab } from './editor-tabs';
 import { changeEditorTabs, detachedFileOf, editorSetKey, editorStore, editorTabsOnShow } from './state';
 import { store } from '../../../state/app';
+import { app } from './app';
 import { element } from '../../../ui/dom';
 import type { MenuItem } from '../../../ui/menu';
 import { closeIcon } from '../../../ui/svg';
@@ -80,7 +81,7 @@ export class EditorView {
       this.reveal();
     };
     editorStore.watch(['tabs', 'asked'], redraw);
-    store.watch(['tabs', 'activeTab'], redraw);
+    app().sessions.watch(['onShow'], redraw);
     store.watch(['editorUi'], (view, before) => this.set.redrawDocs(view.editorUi.ignoreWs !== before.editorUi.ignoreWs));
     this.set.draw();
   }
