@@ -20,7 +20,7 @@ panel-types/commits/
 ```
 
 The folder's name is the type's name: lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
-A folder named like a built-in type (`sessions`, `claude`, `editor`, `command`, `terminal`, `explorer`, `session-view`) is not read, and a note under the window says so.
+A folder named like a built-in type (`sessions`, `claude`, `command`, `terminal`, `explorer`, `session-view`) is not read, and a note under the window says so.
 A type a plugin carries is named after its plugin and the last folder of the path its `panels` lists, such as `acme/todo/todo`, so it never meets a built-in's name; it is shared with its plugin, not by copying its folder alone.
 
 ## The manifest
