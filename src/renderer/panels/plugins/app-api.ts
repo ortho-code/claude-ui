@@ -66,6 +66,12 @@ export interface WindowPanelType {
   mount(host: WindowPanelHost): MountedWindowPanel | undefined;
 }
 
+/** Calling the plugin's own main-side code, and hearing what it sends. */
+export interface MainApi {
+  call(method: string, ...args: unknown[]): Promise<unknown>;
+  on(event: string, fn: (...args: unknown[]) => void): () => void;
+}
+
 export interface AppApi {
   readonly version: 0;
   readonly plugin: { name: string };
@@ -76,7 +82,7 @@ export interface AppApi {
    * Call the plugin's own main-side code, and hear what it sends; its manifest names it in `main`.
    * A call rejects when that code stops.
    */
-  main: { call(method: string, ...args: unknown[]): Promise<unknown>; on(event: string, fn: (...args: unknown[]) => void): () => void };
+  main: MainApi;
   /** Draw the panels of type `name`, the last folder of one of its manifest's `panels`, such as `notes` for `acme/notepad/notes`; only a type whose `panel.json` is of kind `window` has its panels drawn so. */
   panels: { register(name: string, type: WindowPanelType): () => void };
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */

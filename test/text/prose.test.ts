@@ -48,6 +48,11 @@ function scriptComments(text: string): Line[][] {
     const body = text.slice(range.pos, range.end);
     const line = lineOf(range.pos);
     if (range.kind === ts.SyntaxKind.SingleLineCommentTrivia) {
+      // A triple-slash directive is an instruction to the compiler, not prose.
+      if (body.startsWith('/// <')) {
+        run = null;
+        continue;
+      }
       const entry = { line, text: body.replace(/^\/\/\s?/, '') };
       const alone = text.slice(text.lastIndexOf('\n', range.pos - 1) + 1, range.pos).trim() === '';
       if (!alone) {
@@ -202,6 +207,10 @@ describe('prose', () => {
       expect(wrappedIn('a.ts', '/**\n * A docblock carried\n * on.\n */\nconst a = 1;\n')).toEqual(['a.ts:2: A docblock carried']);
       expect(wrappedIn('a.css', '/* A rule\n   explained. */\n')).toEqual(['a.css:1: A rule']);
       expect(wrappedIn('a.md', 'A paragraph carried\non to the next line.\n')).toEqual(['a.md:1: A paragraph carried']);
+    });
+
+    it('not a triple-slash directive, which is no prose', () => {
+      expect(wrappedIn('a.ts', '/// <reference lib="dom" />\n/// <reference path="./a.d.ts" />\nexport {};\n')).toEqual([]);
     });
 
     it('a sentence that goes on after a colon, a semicolon or a bracket at the end of a line', () => {

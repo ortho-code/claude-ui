@@ -1,0 +1,10 @@
+// What a plugin's window code is handed and has the shape of, as types alone: the app hands it the API at run time, so a plugin imports nothing of the app's code.
+// The window's own declarations come with them, so a plugin type-checks against them whatever its own tsconfig's libraries.
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- css.d.ts declares a wildcard module, which only a script can, and a script cannot be imported.
+/// <reference path="../../../../src/renderer/css.d.ts" />
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- a plugin's program holds these types only, so the global it augments comes along by this reference.
+/// <reference path="../../../../src/renderer/window.d.ts" />
+export type { AppApi, DrawerApi, MainApi, MountedWindowPanel, OpenApi, PluginWindowModule, SessionInfo, SessionOnShow, SessionsApi, WindowPanelHost, WindowPanelType } from '../../../../src/renderer/panels/plugins/app-api';
+export type { LookKit } from '../../../../src/renderer/panels/plugins/look';

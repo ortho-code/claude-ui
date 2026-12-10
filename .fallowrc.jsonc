@@ -36,6 +36,8 @@
       { "name": "plugin-contract", "patterns": ["src/shared/plugins/contract.ts", "packages/plugin-kit/src/index.ts"] },
       // The plugin kit's tools for a plugin's tests, which do what the app does with a plugin.
       { "name": "plugin-test-kit", "patterns": ["packages/plugin-kit/src/testing/**", "packages/plugin-kit/src/window/**"] },
+      // The types of what a plugin's window code and main code are handed, which the kit gives by its package name; a plugin imports them as types alone.
+      { "name": "plugin-api-types", "patterns": ["packages/plugin-kit/src/app/**", "packages/plugin-kit/src/main/**"] },
       { "name": "shared", "patterns": ["src/shared/**"] },
       // The renderer's start-ups, the main window's and a file's own window's, and the saving of the view, which reads what each panel holds.
       { "name": "start", "patterns": ["src/renderer/renderer.ts", "src/renderer/editor-window.ts", "src/renderer/window/view-saving.ts"] },
@@ -59,7 +61,9 @@
       { "from": "shared", "allow": ["shared", "plugin-contract"] },
       // The contract stands on its own, and a bundled plugin reaches nothing past it.
       { "from": "plugin-contract", "allow": ["plugin-contract"] },
-      { "from": "plugins", "allow": ["plugins", "plugin-contract"] },
+      { "from": "plugins", "allow": ["plugins", "plugin-contract", "plugin-api-types"] },
+      // The API's types are the app's own, given by name: the window's for window code, the shared protocol's for main code.
+      { "from": "plugin-api-types", "allow": ["plugin-api-types", "plugin-contract", "shared", "panels", "services", "state", "tree", "start"] },
       // A plugin's tests reach the plugins and the test kit too, and nothing else of the app; the kit reaches whatever the app does with a plugin, and only a plugin's tests reach it.
       { "from": "plugin-tests", "allow": ["plugin-tests", "plugins", "plugin-contract", "plugin-test-kit"] },
       // A plugin's tests reach the kit by its own file alone, which eslint.config.mjs holds them to, since the layers follow its re-exports to the files behind it.

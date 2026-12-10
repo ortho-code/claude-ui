@@ -23,6 +23,12 @@ export interface MainEnd {
   send(event: string, ...args: unknown[]): void;
 }
 
+/** What a plugin's main code is handed as `activate(host)`: its name and its data folder, and its end of the window's port. */
+export interface HostApi {
+  readonly plugin: { name: string; data: string };
+  window: MainEnd;
+}
+
 /** The main-side end over `line`, listening once `ready` settles, so calls wait until what answers them is registered: a call with no handler, and one whose handler throws or rejects, is answered with the error. */
 export function mainEnd(line: Line, ready: Promise<unknown> = Promise.resolve()): MainEnd {
   const handlers = new Map<string, (...args: unknown[]) => unknown>();

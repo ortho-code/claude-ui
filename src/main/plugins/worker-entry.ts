@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { parentPort, workerData } from 'node:worker_threads';
-import { mainEnd, type Line } from '../../shared/plugins/main-protocol';
+import { mainEnd, type HostApi, type Line } from '../../shared/plugins/main-protocol';
 
 /**
  * A PLUGIN'S MAIN-SIDE CODE, in a worker thread of its own inside the host: its module imported and `activate(host)` called, the window's calls answered once it has.
@@ -15,7 +15,8 @@ const line: Line = { send: (message) => port.postMessage(message), listen: (hear
 let activated: () => void = () => undefined;
 // The window's calls wait in the port until `activate` has registered what answers them.
 const window = mainEnd(line, new Promise<void>((resolve) => (activated = resolve)));
-void import(pathToFileURL(entry).href).then(async (module: { activate(host: unknown): unknown }) => {
-  await module.activate({ plugin: { name, data }, window });
+const host: HostApi = { plugin: { name, data }, window };
+void import(pathToFileURL(entry).href).then(async (module: { activate(host: HostApi): unknown }) => {
+  await module.activate(host);
   activated();
 });
