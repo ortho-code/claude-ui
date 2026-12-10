@@ -1,16 +1,7 @@
-import type { DiffQuestion, DiffSummary, ExplorerScope } from '../../../../shared/diff/types';
 import { SHELL_WRITES } from './notes';
 import { BASE_SOURCE_WORDS, basePhrases, QUESTION_NAMES, questionItems } from './questions';
-import { element } from '../../../ui/dom';
-import { wordButton } from '../../../ui/word-button';
-import { openMenu, type MenuItem } from '../../../ui/menu';
-import { menuCaret } from '../../../ui/menu-caret';
-import { drawCollapseAll } from '../../../ui/collapse-all';
-import { mutedText } from '../../../ui/muted';
-import { unavailable } from '../../../ui/unavailable';
-import { layersIcon } from '../../../ui/svg';
-import { setTooltip } from '../../../ui/tooltip';
 import './toolbar.css';
+import { type DiffQuestion, type DiffSummary, drawCollapseAll, element, type ExplorerScope, layersIcon, menuCaret, type MenuItem, mutedText, openMenu, setTooltip, unavailable, wordButton } from '@claude-ui/plugin-kit/app';
 
 /**
  * The Explorer's row over its list: what it lists, Changed, This session or All files, as a menu that under This session also says whether the files only read are listed; under Changed and All files which question the list answers, as a menu of the three, and what it is measured from.

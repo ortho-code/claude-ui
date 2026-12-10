@@ -1,13 +1,11 @@
-import type { DiffFile, FolderEntry, FolderListing } from '../../../../shared/diff/types';
-import type { ChangesRead } from '../../checkout-reads';
-import type { MenuItem } from '../../../ui/menu';
+import { reads } from './reads';
 import { ChangedRows, changeMark, type RootQuestions } from './changed-rows';
 import { foldKey, span, type ListedFile, type ListedFolder, type ListSection, type Placed } from './files';
 import type { ListedScope } from './listed-scope';
 import { filesOf } from './reading';
 import { folderName, type ExplorerRoot } from './roots';
 import { joined } from './session-scope';
-import type { ShownFile } from '../../../../shared/opening';
+import type { ChangesRead, DiffFile, FolderEntry, FolderListing, MenuItem, ShownFile } from '@claude-ui/plugin-kit/app';
 
 /**
  * ALL FILES: every file and folder of the Explorer's roots, a folder read only once it is opened, so a tree of any size costs only what is open; every folder starts folded.
@@ -28,7 +26,7 @@ let subscribed = false;
 function hear(listener: (dir: string) => void): () => void {
   if (!subscribed) {
     subscribed = true;
-    window.claudeUi.onFolderChanged((dir) => {
+    reads.onFolderChanged((dir) => {
       for (const each of hearing) each(dir);
     });
   }
@@ -103,7 +101,7 @@ export class AllFiles implements ListedScope {
     this.stopHearing = null;
     if (this.watching === '') return;
     this.watching = '';
-    window.claudeUi.watchFolders(this.owner, []);
+    reads.watchFolders(this.owner, []);
   }
 
   sections(): ListSection[] {
@@ -187,7 +185,7 @@ export class AllFiles implements ListedScope {
   }
 
   private async list(asked: readonly Wanted[]): Promise<void> {
-    const found = await Promise.all(asked.map((each) => window.claudeUi.listFolder(each.dir, each.inIgnored)));
+    const found = await Promise.all(asked.map((each) => reads.listFolder(each.dir, each.inIgnored)));
     asked.forEach((each, at) => this.listed.set(each.dir, found[at]!));
   }
 
@@ -217,7 +215,7 @@ export class AllFiles implements ListedScope {
     const joinedDirs = dirs.join('\n');
     if (joinedDirs === this.watching) return;
     this.watching = joinedDirs;
-    window.claudeUi.watchFolders(this.owner, dirs);
+    reads.watchFolders(this.owner, dirs);
   }
 
   /** A watched folder changed: list it again, and every open folder under it, since a `.gitignore` in it reaches them too, then any folder kept open that the change brought back. */

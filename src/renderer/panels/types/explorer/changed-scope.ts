@@ -1,14 +1,10 @@
-import type { DiffPicks, DiffQuestion, DiffSummary } from '../../../../shared/diff/types';
-import { questionOf, setOnTheirOwn } from '../../../../shared/diff/picks';
-import type { ChangesRead } from '../../checkout-reads';
-import type { MenuItem } from '../../../ui/menu';
 import { ChangedRows, type RootQuestions } from './changed-rows';
 import type { ListSection, Placed } from './files';
 import type { ListedScope } from './listed-scope';
 import { changedNote } from './notes';
 import { filesOf } from './reading';
 import type { ExplorerRoot } from './roots';
-import type { ShownFile } from '../../../../shared/opening';
+import { type ChangesRead, type DiffPicks, type DiffQuestion, type DiffSummary, type MenuItem, questionOf, setOnTheirOwn, type ShownFile } from '@claude-ui/plugin-kit/app';
 
 /** What Changed draws from: the panel's latest read of its roots, and the picks in force. */
 export interface ChangedRead {

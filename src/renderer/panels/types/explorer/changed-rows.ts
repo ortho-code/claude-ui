@@ -1,12 +1,7 @@
-import type { DiffFile, DiffQuestion } from '../../../../shared/diff/types';
-import type { ChangesRead } from '../../checkout-reads';
 import type { ExplorerRoot } from './roots';
 import { QUESTION_NAMES } from './questions';
-import { kebabButton, type MenuItem } from '../../../ui/menu';
-import { WORKTREE_ICON } from '../../../ui/svg';
-import { element } from '../../../ui/dom';
-import type { Tone } from '../../../ui/tone';
 import { span, type ListedFile, type ListSection } from './files';
+import { type ChangesRead, type DiffFile, type DiffQuestion, element, kebabButton, type MenuItem, type Tone, WORKTREE_ICON } from '@claude-ui/plugin-kit/app';
 
 /**
  * What Changed lists, as the Explorer's list draws it: a section per checkout, its row naming the branch it has out where that is not the folder's own name, the base its branch keeps, where it keeps one, the question it is set to on its own, where it is, and its count, with a kebab to pick that question and its base; its files under it with git's letter and the lines each adds and removes.

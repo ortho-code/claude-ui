@@ -1,11 +1,9 @@
-import type { TouchedFile } from '../../../../shared/diff/types';
-import type { MenuItem } from '../../../ui/menu';
-import type { Tone } from '../../../ui/tone';
+import { reads } from './reads';
 import { span, type ListedFile, type ListSection, type Placed } from './files';
 import type { ListedScope } from './listed-scope';
 import { sessionNote } from './notes';
 import { sessionGroups, type SessionGroup } from './session-groups';
-import type { ShownFile } from '../../../../shared/opening';
+import type { MenuItem, ShownFile, Tone, TouchedFile } from '@claude-ui/plugin-kit/app';
 
 /**
  * THIS SESSION: the files the session on show read or changed with claude's file tools, its subagents' included, as main reads them from the transcripts, grouped by the Explorer's checkouts, the session's scratchpad and every other folder (`sessionGroups`).
@@ -30,7 +28,7 @@ export class SessionScope implements ListedScope {
 
   /** Ask main what session `session` touched; nothing for no session. */
   static read(session: string): Promise<TouchedFile[]> {
-    return session ? window.claudeUi.sessionTouched(session) : Promise.resolve([]);
+    return session ? reads.sessionTouched(session) : Promise.resolve([]);
   }
 
   /** Keep what a read found for session `session`, or why main could not say. */

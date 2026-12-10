@@ -1,5 +1,4 @@
-import { DIFF_QUESTIONS, type BaseSource, type DiffQuestion, type DiffSummary } from '../../../../shared/diff/types';
-import type { MenuItem } from '../../../ui/menu';
+import { type BaseSource, DIFF_QUESTIONS, type DiffQuestion, type DiffSummary, type MenuItem } from '@claude-ui/plugin-kit/app';
 
 /**
  * How the Explorer says its questions: their names, a question with the commits it counts, and what a list is measured from, which the menu over the list and a checkout's own menu both say, alike.

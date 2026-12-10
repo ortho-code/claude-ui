@@ -146,6 +146,3 @@ export class CheckoutReads {
 function followedQuestions(checkout: Checkout): Set<DiffQuestion> {
   return new Set([...checkout.followers].map((follower) => follower.question));
 }
-
-/** The app's checkout reads, over the bridge, for the app's own panels; a plugin makes its own instance over its own reads. */
-export const checkoutReads = new CheckoutReads(() => ({ diffSummary: (dir, question) => window.claudeUi.diffSummary(dir, question), workingTree: (dir) => window.claudeUi.panelTree(dir) }));

@@ -1,4 +1,4 @@
-import type { TouchedFile } from '../../../../shared/diff/types';
+import type { TouchedFile } from '@claude-ui/plugin-kit/app';
 
 /** Why a folder holds a group of This session: one of the Explorer's checkouts, the session's scratchpad, or any other folder. */
 export type SessionGroupKind = 'checkout' | 'scratchpad' | 'folder';

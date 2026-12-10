@@ -1,6 +1,5 @@
-import type { MenuItem } from '../../../ui/menu';
 import type { ListSection, Placed } from './files';
-import type { ShownFile } from '../../../../shared/opening';
+import type { MenuItem, ShownFile } from '@claude-ui/plugin-kit/app';
 
 /** What one of the Explorer's scopes lists, as the panel draws it after a read, a pick or a press: its sections, its count, the note under its list, where the jump goes, and which of its rows the Editor shows. */
 export interface ListedScope {

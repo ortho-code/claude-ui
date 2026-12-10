@@ -1,11 +1,7 @@
-import type { BaseCandidate, BaseLayers, DiffSummary } from '../../../../shared/diff/types';
-import type { ClaudeUiApi } from '../../../../shared/types';
-import { element } from '../../../ui/dom';
-import { flash } from '../../../ui/flash';
-import { listen, runModal } from '../../../ui/modal';
-import { wordButton } from '../../../ui/word-button';
+import { reads } from './reads';
 import { BASE_SOURCE_WORDS } from './questions';
 import './base-picker.css';
+import { type BaseCandidate, type BaseLayers, type DiffSummary, element, flash, listen, runModal, wordButton } from '@claude-ui/plugin-kit/app';
 
 /**
  * THE BASE PICKER: what Since branched in one checkout is measured from, picked from every local and remote branch of its repository, searched by name.
@@ -17,7 +13,7 @@ import './base-picker.css';
  */
 
 /** What the picker asks main: the branches and what each level keeps, a count per branch, and the keeping. */
-export type BasePickerBridge = Pick<ClaudeUiApi, 'diffBaseCandidates' | 'diffBaseCount' | 'diffBaseLayers' | 'setDiffBase'>;
+export type BasePickerBridge = Pick<typeof reads, 'diffBaseCandidates' | 'diffBaseCount' | 'diffBaseLayers' | 'setDiffBase'>;
 
 /** A row of the list: a branch by its name, or null for Default. */
 type Choice = string | null;
@@ -51,7 +47,7 @@ const COUNT_WORDS = { asking: '…', failed: 'could not count', none: 'no shared
  * Open the picker for the checkout `summary` was read from; true once main has kept or cleared a base, which a save sent before Cancel or Esc closed the dialog is waited for, false when none was kept.
  * The branch the checkout has out is not offered: it would count nothing as its own.
  */
-export async function pickBase(summary: DiffSummary, bridge: BasePickerBridge = window.claudeUi): Promise<boolean> {
+export async function pickBase(summary: DiffSummary, bridge: BasePickerBridge = reads): Promise<boolean> {
   const view = new PickerView(summary, bridge);
   document.body.append(view.overlay);
   try {

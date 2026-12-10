@@ -1,4 +1,4 @@
-import type { SessionSummary } from '../../../../shared/types';
+import type { SessionSummary } from '@claude-ui/plugin-kit/app';
 
 /** Why a folder is a root of the Explorer, which orders the roots: where the panel looks, a repository inside that folder, another checkout the session worked in, or the repository's main checkout it did not. */
 export type RootReason = 'works' | 'nested' | 'checkout' | 'shared';

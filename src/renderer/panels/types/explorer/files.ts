@@ -1,12 +1,5 @@
-import { listCard, setFolded } from '../../../ui/card';
-import { element } from '../../../ui/dom';
-import { flash } from '../../../ui/flash';
-import { placeChildren, Keyed } from '../../../ui/keyed';
-import type { Tone } from '../../../ui/tone';
-import '../../../ui/tone.css';
-import '../../../ui/members-rail.css';
-import '../list.css';
 import './files.css';
+import { element, flash, Keyed, listCard, placeChildren, setFolded, type Tone } from '@claude-ui/plugin-kit/app';
 
 /**
  * The Explorer's list of files, a section per root, flat or as a tree, in the compact row a list panel of changed files draws (list.css), so the two read alike.

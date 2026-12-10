@@ -1,18 +1,7 @@
-import type { DiffPicks, DiffQuestion, DiffSummary, ExplorerScope } from '../../../../shared/diff/types';
-import { questionOf, scopeOf, setOnTheirOwn } from '../../../../shared/diff/picks';
 import { Looks } from './looks';
-import type { SessionSummary } from '../../../../shared/types';
 import { store } from '../../../state/app';
 import { sessionById } from '../../../state/views';
-import type { StepFile } from '../../../../shared/editor/refs';
-import type { MountedPanel, PanelHost, PanelView } from '../../contract';
-import type { PanelSlot } from '../../layout';
-import type { OptionsDecl } from '../../../../shared/options';
-import type { OptionDecl } from '../../../../shared/plugins/contract';
-import { checkoutReads, type ChangesRead } from '../../checkout-reads';
-import { CWD_OPTION, Driven, GateDriver, NO_CONTEXT, optionsOf, prepare, resolveContext, RunGate, runKey } from '@claude-ui/plugin-kit/app';
-import { element } from '../../../ui/dom';
-import type { MenuItem } from '../../../ui/menu';
+import { checkoutReads } from './reads';
 import { FileList, type FilesView, type Placed } from './files';
 import { ChangedScope } from './changed-scope';
 import { AllFiles, filesRoots } from './all-files';
@@ -28,6 +17,7 @@ import { Toolbar } from './toolbar';
 import { TurnEnds } from './turn-ends';
 import { pickBase } from './base-picker';
 import './panel.css';
+import { type ChangesRead, CWD_OPTION, type DiffPicks, type DiffQuestion, type DiffSummary, Driven, element, type ExplorerScope, GateDriver, type MenuItem, type MountedPanel, NO_CONTEXT, type OptionDecl, type OptionsDecl, optionsOf, type PanelHost, type PanelSlot, type PanelView, prepare, questionOf, resolveContext, RunGate, runKey, scopeOf, type SessionSummary, setOnTheirOwn, type StepFile } from '@claude-ui/plugin-kit/app';
 
 /**
  * The Explorer, as a flat list or a tree: under Changed the files that changed in the checkouts it shows, each checkout for one of three questions, the panel's or one it is set to on its own; under This session the files the session on show read or changed with claude's file tools (`SessionScope`); under All files every file there, a folder at a time (`AllFiles`).

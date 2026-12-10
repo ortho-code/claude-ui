@@ -1,8 +1,6 @@
-import type { DiffFile, DiffPicks, DiffQuestion, DiffSummary, ExplorerScope, TouchedFile } from '../../../../shared/diff/types';
-import { questionOf, scopeOf } from '../../../../shared/diff/picks';
-import type { SessionSummary } from '../../../../shared/types';
-import { checkoutReads, type ChangesRead } from '../../checkout-reads';
+import { checkoutReads, reads as explorerReads } from './reads';
 import { explorerRoots, type ExplorerRoot, type NestedRepository } from './roots';
+import { type ChangesRead, type DiffFile, type DiffPicks, type DiffQuestion, type DiffSummary, type ExplorerScope, questionOf, scopeOf, type SessionSummary, type TouchedFile } from '@claude-ui/plugin-kit/app';
 
 /** What one read of the Explorer's roots found. */
 export interface RootsRead {
@@ -25,7 +23,7 @@ export async function readRoots(dir: string, named: string, picks: DiffPicks, se
   const early = new Map(earlyRoots(dir, session()).map((path) => [path, checkoutReads.read(path, questionOf(picks, path))]));
   for (const read of early.values()) void read.catch(() => undefined);
   const ask = (path: string): Promise<ChangesRead> => early.get(path) ?? checkoutReads.read(path, questionOf(picks, path));
-  const [firstRead, inside] = await Promise.all([checkoutReads.read(dir, questionOf(picks, named)), window.claudeUi.nestedRepositories(dir)]);
+  const [firstRead, inside] = await Promise.all([checkoutReads.read(dir, questionOf(picks, named)), explorerReads.nestedRepositories(dir)]);
   const insideReads = await Promise.all(inside.map(ask));
   const reads = new Map(inside.map((path, at) => [path, insideReads[at]!]));
   const nested = inside.map((path): NestedRepository => ({ path, changed: filesOf(reads.get(path)).length > 0 }));
