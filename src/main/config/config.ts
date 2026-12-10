@@ -7,6 +7,7 @@ import type { LayoutReport, PathBase, PathCheck, PathKind, PluginTypesReport, Ty
 import { pathProblem, resolvePathIn, type Found } from '../../shared/helpers/path-check';
 import { ownWrites } from './app-files';
 import { readJsoncFile } from './jsonc';
+import { MANIFEST_FILE, readType } from './type-read';
 import { readLocalLayout } from '../panels/layout-state';
 import { fsFailure, log } from '../logs/log';
 
@@ -55,7 +56,6 @@ export async function checkPath(value: string, base: PathBase, must: PathKind): 
 
 
 /** The manifest a type's folder holds. */
-export const MANIFEST_FILE = 'panel.json';
 
 /**
  * The folders under one of the config folder's folders of things a person adds, `panel-types/` or `plugins/`, by name, in name order: a folder, or a link to one, since one shared as a git checkout may well be linked in.
@@ -92,10 +92,6 @@ export async function readTypes(root = typesDir): Promise<TypeReport[]> {
   return Promise.all(folders.map(({ name, dir }) => readType(name, dir)));
 }
 
-/** The type in `dir`, named `name`: its manifest read as it is. */
-export async function readType(name: string, dir: string): Promise<TypeReport> {
-  return { name, dir, ...(await readJsoncFile(path.join(dir, MANIFEST_FILE))) };
-}
 
 /** What the plugins give the layout's read and the watch: their panel types and those not in force, and the folders of their types to watch; given by main's start-up, which knows the plugins, and none before it does. */
 export interface PluginTypes {

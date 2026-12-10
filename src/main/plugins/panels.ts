@@ -1,9 +1,9 @@
 import * as path from 'node:path';
-import { readType } from '../config/config';
 import { pluginDataDir } from '../paths';
-import type { PluginTypeReport, PluginTypesReport } from '../../shared/panels';
-import { isNodeScript, panelTypeName } from '../../shared/plugins/manifest';
+import type { PluginTypesReport } from '../../shared/panels';
+import { isNodeScript } from '../../shared/plugins/manifest';
 import type { PluginLeftOut } from '../../shared/plugins/settings';
+import { pluginTypesOf } from './plugin-types';
 import type { LoadedPlugin } from './runs';
 
 /** What the plugins say of themselves that the layout's read needs: those in force, those left out and those switched off. */
@@ -20,14 +20,7 @@ export const SWITCHED_OFF = 'it is switched off in the settings';
  * The panel types of the plugins in force, each folder a plugin's `panels` lists read as one in `panel-types/` is and named `<vendor>/<plugin>/<folder>`, read afresh so an edit to a manifest shows without the plugins being read again; and the plugins not in force, each with why.
  */
 export async function pluginTypes({ inForce, leftOut, off }: PluginsNow): Promise<PluginTypesReport> {
-  const types = await Promise.all(
-    inForce.flatMap((plugin) =>
-      plugin.manifest.panels.map(async (entry): Promise<PluginTypeReport> => {
-        const type = await readType(`${plugin.name}/${panelTypeName(entry, plugin.name)}`, path.join(plugin.dir, entry));
-        return { ...type, plugin: plugin.name, folder: path.posix.join('plugins', plugin.name, entry) };
-      }),
-    ),
-  );
+  const types = (await Promise.all(inForce.map((plugin) => pluginTypesOf(plugin.name, plugin.dir, plugin.manifest.panels)))).flat();
   return { types, out: pluginsOut({ leftOut, off }) };
 }
 
