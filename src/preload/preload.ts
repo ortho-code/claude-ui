@@ -4,7 +4,8 @@ import type { LayoutReport, PanelData, PanelRunEvent } from '../shared/panels';
 import type { SettingsView } from '../shared/config/settings';
 import type { NeedsYouRegistry } from '../shared/status/needs-you';
 import type { FileRef } from '../shared/editor/refs';
-import type { Spot } from '../shared/opening';
+import type { Openable, Spot } from '../shared/opening';
+import type { PluginWindowFrom, PluginWindowInfo } from '../shared/plugins/windows';
 import type { ViewDef } from '../shared/views/view';
 import type { PluginLinks } from '../shared/plugins/stored-link';
 import { PLUGIN_MAIN_MESSAGE, type PluginWindow } from '../shared/plugins/window';
@@ -37,6 +38,17 @@ const api: ClaudeUiApi = {
   getPluginWindows: () => ipcRenderer.invoke('plugins:windows'),
   onPluginWindows: (callback) => ipcRenderer.on('plugins:windows-changed', (_event, windows: PluginWindow[]) => callback(windows)),
   openPluginMain: (name) => ipcRenderer.send('plugins:main', name),
+  openPluginWindow: (plugin, title, data) => ipcRenderer.invoke('pluginWindows:open', plugin, title, data),
+  pluginWindowSelf: () => ipcRenderer.invoke('pluginWindows:self'),
+  pluginWindowList: (plugin) => ipcRenderer.invoke('pluginWindows:list', plugin),
+  onPluginWindowList: (callback) => ipcRenderer.on('pluginWindows:changed', (_event, plugin: string, windows: PluginWindowInfo[]) => callback(plugin, windows)),
+  sendPluginWindow: (plugin, to, message) => ipcRenderer.send('pluginWindows:send', plugin, to, message),
+  onPluginWindowMessage: (callback) => ipcRenderer.on('pluginWindows:message', (_event, plugin: string, from: PluginWindowFrom, message: unknown) => callback(plugin, from, message)),
+  raisePluginWindow: (plugin, id) => ipcRenderer.send('pluginWindows:raise', plugin, id),
+  setPluginWindowTitle: (title) => ipcRenderer.send('pluginWindows:title', title),
+  pluginWindowAt: (plugin, x, y) => ipcRenderer.invoke('pluginWindows:at', plugin, x, y),
+  openInMainWindow: (thing) => ipcRenderer.send('pluginWindows:openInMain', thing),
+  onOpenInMainWindow: (callback) => ipcRenderer.on('pluginWindows:openInMain', (_event, thing: Openable) => callback(thing)),
   getPluginWindowsLeftOut: () => ipcRenderer.invoke('plugins:windows-left-out'),
   onPluginMainStopped: (callback) => ipcRenderer.on('plugins:main-stopped', (_event, name: string, reason: string) => callback(name, reason)),
   settleNeedsYouTypes: (types) => ipcRenderer.send('meta:settleNeedsYouTypes', types),

@@ -1,3 +1,4 @@
+import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
 import type { Openable } from '../../../shared/opening';
 import type { DrawerEntry } from '../contract';
 import type { LookKit } from './look';
@@ -67,6 +68,29 @@ export interface WindowPanelType {
   mount(host: WindowPanelHost): MountedWindowPanel | undefined;
 }
 
+/** The plugin's windows of its own, which the app makes and its window code fills, each running that code told which window it is in. */
+export interface WindowsApi {
+  /** Where this code runs: the main window, or one of the plugin's windows by its id. */
+  readonly self: PluginWindowFrom;
+  /** Open a window of the plugin's own, titled `title`, with its window code started there and handed `data`; answers its id. */
+  open(options: { title: string; data: unknown }): Promise<number>;
+  /** In one of its windows, what it was opened with; null in the main window. */
+  data(): unknown;
+  /** Send `message` to the plugin's code in one of its windows, or in the main window; one sent before that code listens is handed to it once it does, and one to a window that is not open is dropped. */
+  send(to: PluginWindowFrom, message: unknown): void;
+  /** Hear what the plugin's code in another window sends here, and from where. */
+  on(fn: (message: unknown, from: PluginWindowFrom) => void): () => void;
+  /** Its windows, each with when it last had the focus and last came to the top; `watch` is told each change. */
+  list(): readonly PluginWindowInfo[];
+  watch(fn: () => void): () => void;
+  /** Bring window `id` forward without taking the focus. */
+  raise(id: number): void;
+  /** Title the window this code runs in, one of the plugin's own; the main window's title is the app's, and it throws there. */
+  setTitle(title: string): void;
+  /** The plugin's window, or the main window, at a screen point, the window this code runs in apart; null for none. */
+  at(point: { x: number; y: number }): Promise<PluginWindowFrom | null>;
+}
+
 /** Calling the plugin's own main-side code, and hearing what it sends. */
 export interface MainApi {
   call(method: string, ...args: unknown[]): Promise<unknown>;
@@ -88,6 +112,7 @@ export interface AppApi {
   panels: { register(name: string, type: WindowPanelType): () => void };
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
+  windows: WindowsApi;
   /** Say a problem of the plugin's own on the line under the window, named with the plugin. */
   notes: { problem(text: string): void };
   /** What `activate` of plugin `name` answered, for a plugin whose manifest requires it; it throws for any other. */

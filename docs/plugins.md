@@ -459,6 +459,8 @@ The window loads it when it is first needed: when a file or a page it opens is o
 Its stylesheets load with it, and its `tokens` are set on the window's root while it is loaded.
 It is loaded again when its `entry`, its stylesheets or its `tokens` change, but not when only a module its entry imports does, and goes when the plugin is switched off; everything it registered through `app` is taken back as it goes, after its `deactivate()`, where it exports one.
 What `activate` answers is what it offers the plugins requiring it, which they get from `app.required`.
+In a window of its own, its code is started as in the main window, with the plugins it requires, and `app.windows.self` the window's id; there `drawer` and `panels` throw, since that window has neither, `open.open` opens what it is given in the main window, and `sessions` knows no session.
+The code in a window of its own acts for its own plugin's windows alone.
 
 | `app` | What it holds |
 |---|---|
@@ -472,6 +474,7 @@ What `activate` answers is what it offers the plugins requiring it, which they g
 | `look` | The app's own components, drawn with its tokens: its menus, tooltips, tabs, header buttons, view button, resizer and icons, and the helpers they are built with. |
 | `notes` | `problem(text)` says a problem of its own on the line under the window, named with the plugin, in place of the last one said of it. |
 | `required` | `required(name)` answers what `activate` of plugin `name` answered, for a plugin its manifest `requires`. |
+| `windows` | Its windows of its own: `open({ title, data })` opens one, with its window code started there, and answers its id; `self` says where the code runs, `'main'` or a window's id, and `data()` what that window was opened with; `send(to, message)` reaches its code in a window or in the main window, which hears it with `on(fn)`, what was sent before that code listened included, and one to a window that is not open is dropped; `list()` and `watch(fn)` its windows, with when each last had the focus and came to the top; `raise(id)` brings one forward without the focus; `setTitle(title)` titles the window the code runs in, and throws in the main window, whose title is the app's; `at({ x, y })` answers its window, or the main window, at a screen point. |
 
 Every call the app makes into its window code through `app` is caught, but not a callback handed to a component of `look`: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A window that has stopped responding for ten seconds by Electron's count offers a restart that leaves the plugins' window code out for one start, naming every plugin that has window code, since which one hung it cannot be told.

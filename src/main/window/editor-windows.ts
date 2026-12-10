@@ -8,6 +8,7 @@ import { watchWindow } from '../logs/diagnostics';
 import { appTitle, windowIcon } from './identity';
 import { lockToApp } from './lock';
 import { rendererArguments } from './renderer-args';
+import { holds } from '../plugins/windows';
 
 /** An Editor window opens at this size, given no position, so it opens where Electron and the window manager put it. */
 const SIZE = { width: 960, height: 800 };
@@ -72,11 +73,6 @@ function targetOf(request: EditorWindowOpen): Detached | undefined {
   if (request.into === 'last') return open.reduce<Detached | undefined>((latest, each) => (!latest || each.focusedAt > latest.focusedAt ? each : latest), undefined);
   return undefined;
 }
-
-const holds = (win: BrowserWindow, point: Electron.Point): boolean => {
-  const { x, y, width, height } = win.getBounds();
-  return point.x >= x && point.x < x + width && point.y >= y && point.y < y + height;
-};
 
 /**
  * The window at the screen point `point`, where a tab dragged out of `from`'s window was let go of: an Editor window by its id, the main window, or none; `from`'s own window counts as none.

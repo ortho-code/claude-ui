@@ -462,7 +462,8 @@ import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData,
 import type { FolderName } from './helpers/folders';
 import type { PageFrame } from './editor/pages';
 import type { FileRef } from './editor/refs';
-import type { Spot } from './opening';
+import type { Openable, Spot } from './opening';
+import type { PluginWindowFrom, PluginWindowInfo, PluginWindowSelf } from './plugins/windows';
 import type { BaseCandidate, BaseLayers, DiffPicks, DiffQuestion, DiffSummaryRead, DiffView, FileDiff, FolderListing, PathCheckout, SessionFileDiff, TouchedFile } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { MatchSeen } from './query/match-changes';
@@ -537,6 +538,25 @@ export interface ClaudeUiApi {
   getPluginWindowsLeftOut(): Promise<string[]>;
   /** Ask main for a channel to plugin `name`'s main-side code: its port reaches the window as a message, `{ claudeUiPluginMain: name }` with the port among its ports (`PLUGIN_MAIN_MESSAGE`). */
   openPluginMain(name: string): void;
+  /** Open a window of plugin `plugin`'s own, titled `title`, its window code handed `data`; answers its id. */
+  openPluginWindow(plugin: string, title: string, data: unknown): Promise<number>;
+  /** In a plugin's window of its own: whose it is, its id and what it was opened with; null in any other window. */
+  pluginWindowSelf(): Promise<PluginWindowSelf | null>;
+  /** Plugin `plugin`'s windows of its own, and each change of them. */
+  pluginWindowList(plugin: string): Promise<PluginWindowInfo[]>;
+  onPluginWindowList(callback: (plugin: string, windows: PluginWindowInfo[]) => void): void;
+  /** Send `message` from plugin `plugin`'s code here to its code in window `to`, or in the main window; and hear what its code elsewhere sends here. */
+  sendPluginWindow(plugin: string, to: PluginWindowFrom, message: unknown): void;
+  onPluginWindowMessage(callback: (plugin: string, from: PluginWindowFrom, message: unknown) => void): void;
+  /** Bring plugin `plugin`'s window `id` forward without taking the focus. */
+  raisePluginWindow(plugin: string, id: number): void;
+  /** Title this window, a plugin's window of its own. */
+  setPluginWindowTitle(title: string): void;
+  /** The window of plugin `plugin`'s, or the main window, at the screen point `x`, `y`, this window apart. */
+  pluginWindowAt(plugin: string, x: number, y: number): Promise<PluginWindowFrom | null>;
+  /** Open `thing` in the main window, from a plugin's window of its own; and, in the main window, hear such an open. */
+  openInMainWindow(thing: Openable): void;
+  onOpenInMainWindow(callback: (thing: Openable) => void): void;
   /** Hear that plugin `name`'s main code stopped with the host that ran it, and why. */
   onPluginMainStopped(callback: (name: string, reason: string) => void): void;
   /** Take every session's reasons of `types` off, each into its history as settled `off`: the types were switched off. */

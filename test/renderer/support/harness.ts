@@ -1,3 +1,4 @@
+import type { PluginWindowSelf } from '../../../src/shared/plugins/windows';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { test as base, expect, type Route } from '@playwright/test';
@@ -21,6 +22,8 @@ export interface App {
   boot(overrides?: Partial<BridgeFixture>): Promise<void>;
   /** Load a file's own window instead, showing `detached` as main names it, over the same fixture. */
   bootFileWindow(detached: DetachedFile, overrides?: Partial<BridgeFixture>): Promise<void>;
+  /** Load the page of a plugin's window of its own, told it is `self`, or that it belongs to no plugin. */
+  bootPluginWindow(self: PluginWindowSelf | null, overrides?: Partial<BridgeFixture>): Promise<void>;
   /** The arguments of every call to `name` so far, in order. */
   calls(name: keyof ClaudeUiApi): Promise<unknown[][]>;
   /** The view the window last asked main to keep (`setUiState`), or nothing before it first has: saved on a debounce, so read with a poll. */
@@ -100,6 +103,7 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     const app: App = {
       boot: (overrides = {}) => load('index.html', overrides),
       bootFileWindow: (detached, overrides = {}) => load('editor-window.html', { ...overrides, detached }),
+      bootPluginWindow: (self, overrides = {}) => load('plugin-window.html', { ...overrides, pluginWindowSelf: self }),
       calls: async (name) => (await page.evaluate(() => window.__claudeUiTest.calls)).filter((call) => call.name === name).map((call) => call.args),
       saved: async () => (await app.calls('setUiState')).at(-1)?.[0] as UiState | undefined,
       // Typed on `App`; untyped across into the page, where Playwright's own typing of an argument loses the pairing of an event with its arguments.

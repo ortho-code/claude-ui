@@ -36,7 +36,7 @@ import { installTooltips } from './ui/tooltip';
 import { startLooks } from './status/looks';
 import { routeTerminals } from './ui/terminal';
 import { askPlatform } from './ui/platform';
-import { registerOpener } from './panels/plugins/openers';
+import { registerOpener, open } from './panels/plugins/openers';
 import { startBuiltIn, startPluginWindows } from './panels/plugins/loader';
 import { look } from './panels/plugins/look';
 import { hostOf } from './panels/types/builtin';
@@ -141,6 +141,8 @@ void startChrome();
 installTooltips();
 // A web address opens in the browser.
 registerOpener('url', ({ url }) => window.claudeUi.openExternal(url));
+// What a press in a plugin's window of its own opens, opened here, as a press here would.
+window.claudeUi.onOpenInMainWindow((thing) => open(thing));
 const drawer = { ...claudeAnswers, bringIntoView: () => hostOf('claude').bringIntoView() };
 // The plugins with window code, loaded when first needed: an open of what one opens, or a panel of one of its types.
 startPluginWindows(drawer, look);

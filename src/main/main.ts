@@ -49,6 +49,7 @@ import { NO_TRANSCRIPT } from '../shared/sessions/history';
 import type { HistorySlice } from '../shared/types';
 import { createWindow, currentWindow, registerWindowIpc } from './window/main-window';
 import { registerEditorWindowIpc } from './window/editor-windows';
+import { registerPluginWindowIpc } from './plugins/windows';
 import { learnMaximizeInset, registerGeometry } from './window/geometry';
 import { registerAppKinds } from '../kinds';
 
@@ -143,6 +144,7 @@ registerGroupsIpc();
 registerMarksIpc();
 registerWindowIpc();
 registerEditorWindowIpc(currentWindow);
+registerPluginWindowIpc(currentWindow);
 registerGeometry(currentWindow);
 registerClipboardIpc();
 registerLinkIpc();

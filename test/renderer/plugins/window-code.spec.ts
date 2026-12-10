@@ -1,10 +1,7 @@
-import { readFileSync } from 'node:fs';
-import * as path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import type { PluginWindow } from '../../../src/shared/plugins/window';
-import type { PluginTypeReport } from '../../../src/shared/panels';
-import { CONFIG_ROOT, PROJECT, settingsFileWith } from '../support/fixture';
-import { type App, expect, fixturePluginBase, test } from '../support/harness';
+import { PROJECT, settingsFileWith } from '../support/fixture';
+import { type App, expect, test } from '../support/harness';
+import { NOTEPAD, NOTES_TYPE } from './notepad';
 import { goLive } from '../support/live';
 import { tab } from '../support/window';
 import { here, withLayout } from '../panels/layout/layout';
@@ -12,19 +9,6 @@ import { bootDiff, editor, menuRows, summary } from '../panels/types/explorer/ex
 
 // A plugin's window code: loaded when first needed, here by a file it opens, handed the window API, and taken out again when it goes; a throw from it is said, and a second switches it off for the run.
 
-const NOTEPAD: PluginWindow = {
-  name: 'acme/notepad',
-  title: 'Notepad',
-  requires: [],
-  revision: 'r1',
-  base: fixturePluginBase('acme/notepad'),
-  window: { entry: 'window.js', styles: ['window.css'], api: 0 },
-  opens: { file: ['*.txt'], page: false },
-  bundled: false,
-  panelTypes: ['acme/notepad/notes'],
-  main: true,
-  tokens: { '--acme--notepad--note': 'var(--accent)' },
-};
 
 const notes = `${PROJECT}/notes.txt`;
 const broken = `${PROJECT}/throw.txt`;
@@ -121,7 +105,6 @@ test('a plugin whose window code changed while it was loaded loads its new code'
 });
 
 /** The notepad's panel type `notes`, as main reads its `panel.json` from the folder the plugin lists. */
-const NOTES_TYPE: PluginTypeReport = { name: 'acme/notepad/notes', plugin: 'acme/notepad', folder: 'plugins/acme/notepad/panels/notes', dir: `${CONFIG_ROOT}/plugins/acme/notepad/panels/notes`, status: 'read', error: null, json: JSON.parse(readFileSync(path.resolve(__dirname, '../../fixtures/plugins/acme/notepad/panels/notes/panel.json'), 'utf8')) };
 
 test('a panel of a plugin’s window type loads its plugin’s code as it mounts, and the plugin draws it with its entry’s options', async ({ app, page }) => {
   const fixture = withLayout({

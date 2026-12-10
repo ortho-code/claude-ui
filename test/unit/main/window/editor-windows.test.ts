@@ -62,6 +62,7 @@ vi.mock('../../../../src/main/config/settings', () => ({ settingsNow: () => Prom
 vi.mock('../../../../src/main/logs/diagnostics', () => ({ watchWindow: () => {} }));
 vi.mock('../../../../src/main/window/identity', () => ({ appTitle: () => 'Claude UI', windowIcon: () => undefined }));
 vi.mock('../../../../src/main/logs/log', () => ({ log: () => {} }));
+vi.mock('../../../../src/main/plugins/in-force', () => ({ pluginsInForceNow: () => [] }));
 
 const { closeEditorWindows, toEditorWindow, registerEditorWindowIpc } = await import('../../../../src/main/window/editor-windows');
 

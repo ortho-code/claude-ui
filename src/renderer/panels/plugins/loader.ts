@@ -6,6 +6,7 @@ import type { LookKit } from './look';
 import { guarded, tellGuard, threw } from './guard';
 import { chooseOpener, tellOpeners } from './openers';
 import { releaseAll } from './registry';
+import { MAIN_WINDOW, type WindowPlace } from './windows';
 
 /**
  * A PLUGIN'S WINDOW CODE, loaded when it is first needed: an open of something its manifest says it opens, or a panel of one of its types of kind `window` mounting.
@@ -30,6 +31,8 @@ const builtIn: PluginWindow[] = [];
 let drawer: Drawer | null = null;
 /** The kit of the app's look, given as the window starts, since its modules build markup as they load. */
 let kit: LookKit | null = null;
+/** The window this code runs in, which each plugin's API is told. */
+let place: WindowPlace = MAIN_WINDOW;
 /** Settled once main has first told the window which plugins have window code, so a panel that mounts before that waits for it. */
 let listed: () => void = () => undefined;
 const firstList = new Promise<void>((resolve) => (listed = resolve));
@@ -69,9 +72,10 @@ function sayProblem(plugin: string, text: string): void {
 }
 
 /** Hear of the plugins with window code from main, and answer the openers' questions by their manifests; nothing is loaded yet. */
-export function startPluginWindows(given: Drawer, look: LookKit): void {
+export function startPluginWindows(given: Drawer, look: LookKit, where: WindowPlace = MAIN_WINDOW): void {
   drawer = given;
   kit = look;
+  place = where;
   tellGuard({
     // A warning: the window goes on, and the plugin is named where its failure shows.
     log: (line) => window.claudeUi.log('warn', 'plugin', line),
@@ -111,7 +115,7 @@ export function startBuiltIn(plugin: PluginWindow, module: PluginWindowModule): 
   if (drawer === null || kit === null) throw new Error(`${plugin.name} starts after the plugins' window code`);
   builtIn.push(plugin);
   windows = [...builtIn, ...windows.filter((each) => each.name !== plugin.name)];
-  const api = apiFor(plugin, drawer, { problem: sayProblem, required: (other) => active.get(other)?.answer, look: kit });
+  const api = apiFor(plugin, drawer, { problem: sayProblem, required: (other) => active.get(other)?.answer, look: kit, place });
   let answer: unknown;
   try {
     answer = module.activate(api);
@@ -159,7 +163,7 @@ async function load(plugin: PluginWindow, drawer: Drawer, look: LookKit): Promis
     threw(plugin.name, 'loading its module', error);
     return false;
   }
-  const api = apiFor(plugin, drawer, { problem: sayProblem, required: (other) => active.get(other)?.answer, look });
+  const api = apiFor(plugin, drawer, { problem: sayProblem, required: (other) => active.get(other)?.answer, look, place });
   try {
     for (const [token, value] of Object.entries(plugin.tokens)) document.documentElement.style.setProperty(token, value);
     const answer: unknown = await module.activate(api);

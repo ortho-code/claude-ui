@@ -10,6 +10,7 @@ import { open, registerPluginOpener, type PluginOpenable } from './openers';
 import { hold } from './registry';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
+import { windowsOf, type WindowPlace } from './windows';
 
 /** The drawer over the terminal area as a plugin or the Editor uses it: its asks, and bringing the terminal area it stands in into view. */
 export type Drawer = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> & { bringIntoView(): void };
@@ -19,6 +20,8 @@ interface Loader {
   problem(plugin: string, text: string): void;
   required(plugin: string): unknown;
   look: LookKit;
+  /** The window the code runs in. */
+  place: WindowPlace;
 }
 
 const sessionInfo = (id: string): SessionInfo | null => {
@@ -53,7 +56,8 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
       watch: (slices, listener) => hold(name, store.watch([...new Set(slices.flatMap((slice) => SLICES[slice]))], call('a sessions watch', listener))),
     },
     open: {
-      open,
+      // A press in a plugin's window of its own opens what the main window opens, as a press there would.
+      open: loader.place.self === 'main' ? open : (thing) => window.claudeUi.openInMainWindow(thing),
       register: (kind, opener) => {
         if (!declares(plugin, kind)) throw new Error(`${name} registers an opener of a ${kind}, which its manifest's opens does not name.`);
         return hold(name, registerPluginOpener(name, kind, opener));
@@ -79,8 +83,10 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
     },
     main: mainOf(plugin, call),
     look: loader.look,
+    windows: windowsOf(name, loader.place, call),
     panels: {
       register: (type, panel) => {
+        if (loader.place.self !== 'main') throw new Error(`${name} registers a panel type in a window of its own, which has no panels.`);
         const full = `${name}/${type}`;
         if (!plugin.panelTypes.includes(full)) throw new Error(`${name} registers a panel type ${type}, which its manifest's panels does not list.`);
         return hold(name, registerWindowPanel(full, panel));

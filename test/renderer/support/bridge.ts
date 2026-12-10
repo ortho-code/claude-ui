@@ -188,6 +188,18 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     // A plugin's main-side code, run in the page over the protocol main's worker runs it by, since the checks have no main process; its port reaches the window as main's does.
     onPluginMainStopped: on('onPluginMainStopped'),
     getPluginWindowsLeftOut: () => answer(fixture.pluginWindowsLeftOut),
+    // A plugin's windows of its own: main makes, lists, raises, titles and finds them, and relays what their code sends, on its own side; a window hears who it is, and every window the list and what is sent to it, each of which a check fires.
+    openPluginWindow: () => answer(fixture.pluginWindowOpened),
+    pluginWindowSelf: () => answer(fixture.pluginWindowSelf),
+    pluginWindowList: () => answer(fixture.pluginWindowList),
+    onPluginWindowList: on('onPluginWindowList'),
+    sendPluginWindow: sent,
+    onPluginWindowMessage: on('onPluginWindowMessage'),
+    raisePluginWindow: sent,
+    setPluginWindowTitle: sent,
+    pluginWindowAt: () => answer(fixture.underPointer),
+    openInMainWindow: sent,
+    onOpenInMainWindow: on('onOpenInMainWindow'),
     openPluginMain: (name) => {
       if (!Object.hasOwn(fixture.pluginMains, name)) return;
       const url = fixture.pluginMains[name];

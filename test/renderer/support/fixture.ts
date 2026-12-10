@@ -1,3 +1,4 @@
+import type { PluginWindowInfo, PluginWindowSelf } from '../../../src/shared/plugins/windows';
 import { defaultUi } from '../../../src/shared/config/defaults';
 import type { FolderName } from '../../../src/shared/helpers/folders';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../../src/shared/status/needs-you';
@@ -58,6 +59,12 @@ export interface BridgeFixture {
   pluginMains: Record<string, string>;
   /** The plugins whose window code this start leaves out, as main says after a restart from a frozen window; none by default. */
   pluginWindowsLeftOut: string[];
+  /** The id main answers for a plugin's window it opens. */
+  pluginWindowOpened: number;
+  /** Who a plugin's window of its own is, as main tells its page; null in the main window. */
+  pluginWindowSelf: PluginWindowSelf | null;
+  /** A plugin's windows, as main first lists them. */
+  pluginWindowList: PluginWindowInfo[];
   /** What the needs-you types last saw, as meta keeps it; null for never, the first look. */
   needsYouSeen: MatchSeen | null;
   /** Session -> the day it comes back and when it was set aside, as meta keeps it; marked, cleared and come due by main's own rules. */
@@ -275,6 +282,9 @@ export function defaultFixture(): BridgeFixture {
     pluginWindows: [],
     pluginMains: {},
     pluginWindowsLeftOut: [],
+    pluginWindowOpened: 2,
+    pluginWindowSelf: null,
+    pluginWindowList: [],
     lastClosed: 'quit',
     openSessions: [],
     runningSessions: [],
