@@ -50,6 +50,50 @@ describe('artifactLinks', () => {
   });
 });
 
+describe('artifactLinks, from the artifacts MCP server', () => {
+  const files = (id: string, input: unknown, result: Result): HandedRecord => ({ kind: 'tool', tool: 'mcp__claude-artifacts__publish_files', id, at: '2026-02-01T08:59:00.000Z', input, result });
+  const served = (name: string, ...extra: string[]) => ({ files: [...extra.map((as) => ({ as, path: `/pad/${name}/${as}` })), { as: 'index.html', path: `/pad/${name}/index.html` }] });
+  const said = (fields: unknown): unknown => [{ type: 'text', text: JSON.stringify(fields) }, { type: 'text', text: 'Once this session’s watch on this artifact connects, …' }];
+  const artifact = (name: string, title: string, seq: number) => ({ slug: `slug-${name}`, url: `https://claude.ai/artifact/${name}`, title, seq, version: `v${seq}` });
+
+  it('links each artifact once at its latest publish, opening in the Editor from the file it served as its page', () => {
+    const links = artifactLinks([
+      files('p1', { ...served('one', 'logo.svg'), title: 'First Mockup' }, answered(said(artifact('one', 'First Mockup', 1)), '2026-02-02T09:00:00.000Z')),
+      files('p2', { ...served('two'), title: 'Second' }, answered(said(artifact('two', 'Second', 1)), '2026-02-03T09:00:00.000Z')),
+      files('p3', { slug: 'slug-one', base_version: 'v1', ...served('one') }, answered(said(artifact('one', 'First Mockup', 2)), '2026-02-04T09:00:00.000Z')),
+    ]);
+    expect(links).toEqual([
+      { key: 'https://claude.ai/artifact/one', label: 'First Mockup · v2', opens: { url: 'https://claude.ai/artifact/one', editor: { source: '/pad/one/index.html', at: '2026-02-04T09:00:00.000Z', title: 'First Mockup', seq: 2 } } },
+      { key: 'https://claude.ai/artifact/two', label: 'Second · v1', opens: { url: 'https://claude.ai/artifact/two', editor: { source: '/pad/two/index.html', at: '2026-02-03T09:00:00.000Z', title: 'Second', seq: 1 } } },
+    ]);
+  });
+
+  it('keeps the page’s file from an earlier publish where a republish served only other files, which the server keeps', () => {
+    const links = artifactLinks([
+      files('p1', served('one'), answered(said(artifact('one', 'Page', 1)), '2026-02-02T09:00:00.000Z')),
+      files('p2', { slug: 'slug-one', files: [{ as: 'logo.svg', path: '/pad/one/logo.svg' }] }, answered(said(artifact('one', 'Page', 2)), '2026-02-03T09:00:00.000Z')),
+    ]);
+    expect(links.map((link) => link.opens)).toEqual([{ url: 'https://claude.ai/artifact/one', editor: { source: '/pad/one/index.html', at: '2026-02-03T09:00:00.000Z', title: 'Page', seq: 2 } }]);
+  });
+
+  it('opens on claude.ai only an artifact whose page was never served from a file this session named', () => {
+    const links = artifactLinks([files('p1', { slug: 'slug-one', files: [{ as: 'logo.svg', path: '/pad/one/logo.svg' }] }, answered(said(artifact('one', 'Page', 3))))]);
+    expect(links).toEqual([{ key: 'https://claude.ai/artifact/one', label: 'Page · v3', opens: { url: 'https://claude.ai/artifact/one' } }]);
+  });
+
+  it('links no publish that failed, has no result to go by, or whose result is not the artifact it published', () => {
+    expect(
+      artifactLinks([
+        files('e1', served('err'), answered(said(artifact('err', 'Failed', 1)), undefined, true)),
+        files('m1', served('multi'), null),
+        files('n1', served('none'), undefined),
+        files('t1', served('text'), answered([{ type: 'text', text: 'Conflict: the live version is v2.' }])),
+        files('u1', served('nourl'), answered(said({ slug: 'slug-nourl', title: 'No url', seq: 1 }))),
+      ]),
+    ).toEqual([]);
+  });
+});
+
 describe('the artifact kind', () => {
   it('lets a page load scripts from the hosts claude.ai lets an artifact load them from, and stylesheets and fonts from Google Fonts', async () => {
     const plugin = await readPlugin(path.resolve(__dirname, '..'));

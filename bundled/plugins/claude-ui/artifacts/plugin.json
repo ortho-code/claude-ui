@@ -21,7 +21,10 @@
         }
       }
     ],
-    "records": [{ "tool": "Artifact", "results": true }],
+    "records": [
+      { "tool": "Artifact", "results": true },
+      { "tool": "mcp__claude-artifacts__publish_files", "results": true }
+    ],
     "run": "links.js"
   }
 }
