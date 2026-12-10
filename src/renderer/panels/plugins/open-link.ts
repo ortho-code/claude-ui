@@ -1,5 +1,5 @@
-import { linkedFile } from '../rules/paths-in';
-import { showToast } from '../ui/toast';
+import { linkedFile } from '../../rules/paths-in';
+import { showToast } from '../../ui/toast';
 import { open } from './openers';
 
 /**

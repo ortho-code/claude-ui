@@ -1,4 +1,4 @@
-import type { Openable } from '../../shared/opening';
+import type { Openable } from '../../../shared/opening';
 
 /**
  * THE OPENERS: what opens each kind of thing pressed anywhere in the window, a file, a link's page or a web address, so a surface that names one opens it without knowing who shows it.

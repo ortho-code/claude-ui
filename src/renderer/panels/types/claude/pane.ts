@@ -9,8 +9,8 @@ import { HistoryBar } from './history/bar';
 import { HistoryDock } from './history/dock';
 import { HistoryView } from './history/view';
 import { hostOf } from '../builtin';
-import { openLink } from '../../../plugins/open-link';
-import { open } from '../../../plugins/openers';
+import { openLink } from '../../plugins/open-link';
+import { open } from '../../plugins/openers';
 import { activateTab, startTab } from './terminals';
 import { isOnShow, terminalOf, terminalsEl } from './tab-state';
 // Its Resume, in its own actions and in the history's note.

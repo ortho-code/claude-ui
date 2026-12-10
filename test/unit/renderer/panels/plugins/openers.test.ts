@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Openable } from '../../../../src/shared/opening';
-import { open, registerOpener } from '../../../../src/renderer/plugins/openers';
+import type { Openable } from '../../../../../src/shared/opening';
+import { open, registerOpener } from '../../../../../src/renderer/panels/plugins/openers';
 
 const url: Openable = { kind: 'url', url: 'https://example.com/' };
 

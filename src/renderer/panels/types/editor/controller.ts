@@ -1,6 +1,6 @@
 import { store } from '../../../state/app';
 import { allTabs } from '../../../rules/editor-tabs';
-import { registerOpener } from '../../../plugins/openers';
+import { registerOpener } from '../../plugins/openers';
 import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';
 import type { Asks, DrawerEntry } from '../../contract';
 import { openPath } from './open-path';

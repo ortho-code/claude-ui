@@ -36,7 +36,7 @@ import { installTooltips } from './ui/tooltip';
 import { startLooks } from './status/looks';
 import { routeTerminals } from './ui/terminal';
 import { askPlatform } from './ui/platform';
-import { registerOpener } from './plugins/openers';
+import { registerOpener } from './panels/plugins/openers';
 import { hostOf } from './panels/types/builtin';
 
 // A disk change fired: re-read sessions; the store tells the list and the tabs only when the structure actually changed (a new/removed session, a rename, or a new branch becoming the tip).

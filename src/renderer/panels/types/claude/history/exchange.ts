@@ -4,7 +4,7 @@ import { showMoment, type Moment } from '../../../../ui/moments';
 import { chevronIcon, PIN_ICON, PINNED_ICON } from '../../../../ui/svg';
 import { setTooltip } from '../../../../ui/tooltip';
 import { wordButton } from '../../../../ui/word-button';
-import { open } from '../../../../plugins/openers';
+import { open } from '../../../plugins/openers';
 import { renderMarkdown } from './markdown';
 import { replyBlocks, reportLine, toolSummary } from './model';
 import './exchange.css';

@@ -22,7 +22,7 @@ import { ChangedScope } from './changed-scope';
 import { AllFiles, filesRoots } from './all-files';
 import type { ListedScope } from './listed-scope';
 import { joined, SessionScope } from './session-scope';
-import { open } from '../../../plugins/openers';
+import { open } from '../../plugins/openers';
 import { PathLine } from './path-line';
 import type { ExplorerRoot } from './roots';
 import { fits, LastDrawn, readRoots, type Drawn } from './reading';
