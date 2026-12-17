@@ -1,6 +1,7 @@
 import { closed, movedAcross, NO_TABS, type EditorGroup, type EditorTab } from './editor-tabs';
 import { changeEditorTabs, detachedFileOf, editorSetKey, editorStore, editorTabsOnShow } from './state';
 import { app } from './app';
+import { call } from './reads';
 import { EditorSetView, type ShownSet } from './set-view';
 import { changeGroup } from './group';
 import { moveToWindow, windowMoves, type SendToWindow } from './window-moves';
@@ -26,7 +27,7 @@ const SET_ON_SHOW: ShownSet = {
   pick: (change) => {
     const next = { ...picks(), ...change };
     editorStore.set({ picks: next });
-    void app().main.call('keepPicks', next);
+    void call('keepPicks', next);
   },
   moves,
   tooltipOf: (tab) => tabTooltipOf(tab.ref),

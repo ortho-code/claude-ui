@@ -14,7 +14,7 @@ import { withText } from '../../../src/shared/helpers/text';
 import { withKeptBase } from '../../../src/shared/diff/kept';
 import type { BaseLayers, DiffQuestion, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
 import type { ClaudeUiApi, GroupState } from '../../../src/shared/types';
-import { editorUiOf, type EditorUi } from '../../../bundled/plugins/claude-ui/editor/picks';
+import { editorUiOf } from '../../../bundled/plugins/claude-ui/editor/picks';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
 import { mainEnd, type MainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
 import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
@@ -135,7 +135,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
    * The Editor's main code as the checks play it, since the checks have no Node to run its own: each call answered from the fixture's tables in the shape its code answers, and written down by its name as a bridge call is.
    * Its picks file is played by the fixture's `uiState.editor`: read as the Editor's main code reads its `picks.json`, and replaced by `keepPicks`.
    */
-  const editorMain: EditorMainCalls & { picks(): Promise<EditorUi>; keepPicks(picks: EditorUi): Promise<void> } = {
+  const editorMain: EditorMainCalls = {
     diffSummary: gitReads.diffSummary,
     workingTree: gitReads.workingTree,
     // A file's diff is the fixture's, by root and path; one left out has no changes, as git says of a file that matches its base.

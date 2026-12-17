@@ -1,14 +1,4 @@
-import type { AppApi } from '@claude-ui/plugin-kit/app';
+import { apiHolder } from '@claude-ui/plugin-kit/app/helpers';
 
-let given: AppApi | null = null;
-
-/** Keep `app`, the API the Editor was started with, for its modules to reach the app through. */
-export function startedWith(app: AppApi): void {
-  given = app;
-}
-
-/** The API the Editor was started with; it throws before the Editor started, which none of its modules reaches, since each runs from `activate` on. */
-export function app(): AppApi {
-  if (!given) throw new Error('the Editor is not started');
-  return given;
-}
+/** The API the Editor was started with, kept for its modules to reach the app through; `app` throws before the Editor started, which none of its modules reaches, since each runs from `activate` on. */
+export const { startedWith, app } = apiHolder('the Editor');

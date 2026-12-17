@@ -175,3 +175,26 @@ export function windowEnd(line: Line): WindowEnd {
     onEnded: (fn) => void ended.add(fn),
   };
 }
+
+/** What one end of a plugin offers the other by name: each call its main code answers, or each event it sends, as a function of what it is handed. */
+export type Named<C> = { [K in keyof C]: (...args: never[]) => unknown };
+
+/** Call the main code `main` answers by the name of one of the calls `C` declares, what it is handed and what it answers typed by that declaration. */
+export function callsTo<C extends Named<C>>(main: () => { call(method: string, ...args: unknown[]): Promise<unknown> }): <K extends keyof C & string>(method: K, ...args: Parameters<C[K]>) => Promise<Awaited<ReturnType<C[K]>>> {
+  return (method, ...args) => main().call(method, ...args) as Promise<Awaited<ReturnType<C[typeof method]>>>;
+}
+
+/** Hear an event the main code `main` sends by the name of one of the events `E` declares, what it carries typed by that declaration. */
+export function eventsFrom<E extends Named<E>>(main: () => { on(event: string, fn: (...args: unknown[]) => void): () => void }): <K extends keyof E & string>(event: K, fn: (...args: Parameters<E[K]>) => void) => () => void {
+  return (event, fn) => main().on(event, (...args) => fn(...(args as Parameters<E[typeof event]>)));
+}
+
+/** Answer each of `calls`' own properties over `window`, the main code's end, by its name; typed by the plugin's declaration of its calls, each is checked against it. */
+export function answerAll<C extends Named<C>>(window: MainEnd, calls: C): void {
+  for (const [method, call] of Object.entries(calls) as [string, (...args: unknown[]) => unknown][]) window.handle(method, call);
+}
+
+/** Send the window code an event over `window`, the main code's end, by the name of one of the events `E` declares, what it carries typed by that declaration. */
+export function eventsTo<E extends Named<E>>(window: MainEnd): <K extends keyof E & string>(event: K, ...args: Parameters<E[K]>) => void {
+  return (event, ...args) => window.send(event, ...args);
+}

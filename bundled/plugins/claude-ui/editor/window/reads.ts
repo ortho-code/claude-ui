@@ -1,4 +1,5 @@
 import type { PageFrame } from '@claude-ui/plugin-kit/app';
+import { callsTo } from '@claude-ui/plugin-kit/app/helpers';
 import type { EditorMainCalls } from '../calls';
 import { app } from './app';
 
@@ -13,8 +14,8 @@ export function rememberTranscript(session: string, transcript: string): void {
 /** Session `session`'s transcript: as the app knows the session, else as a file sent here carried it; empty for one claude has not written yet. */
 export const transcriptOf = (session: string): string => app().sessions.byId(session)?.transcript || (transcripts.get(session) ?? '');
 
-/** Call `method` of the Editor's main code. */
-const call = <K extends keyof EditorMainCalls>(method: K, ...args: Parameters<EditorMainCalls[K]>): ReturnType<EditorMainCalls[K]> => app().main.call(method, ...args) as ReturnType<EditorMainCalls[K]>;
+/** Call a method of the Editor's main code. */
+export const call = callsTo<EditorMainCalls>(() => app().main);
 
 /**
  * The Editor's reads of git and a working tree and of a session's files, by its main code, and of a link's page, by the app, all made here, in this window and in an Editor window of its own alike; its picks it asks of its main code apart.

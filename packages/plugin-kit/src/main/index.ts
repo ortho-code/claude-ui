@@ -1,7 +1,7 @@
 // What a plugin's main code is handed, as types: the host hands it at run time.
 // Beside them, the app's own helpers a plugin's main code bundles, so it runs the same code as the app rather than a copy: git, a folder's repository and its working tree, a transcript read as it grows and the files its tool calls name, git's failure in its own words, a checkout's changes, a file's diff and the bases it is measured from, which checkout a path is in, diffs parsed and their changed words marked, a session's files and a file's changes since the session first changed it, a folder's listing, its watch, and the repositories inside a folder, a file written whole one write at a time, and the app's log, handed to the host.
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
-import type { HostApi as appHostApi, MainEnd as appMainEnd } from '../../../../src/shared/plugins/main-protocol';
+import { answerAll as appAnswerAll, eventsTo as appEventsTo, type HostApi as appHostApi, type MainEnd as appMainEnd, type Named as appNamed } from '../../../../src/shared/plugins/main-protocol';
 import { failure as appFailure, git as appGit } from '../../../../src/main/git';
 import { resolveRepo as appResolveRepo } from '../../../../src/main/sessions/repo';
 import { readAppended as appReadAppended, type TranscriptCursor as appTranscriptCursor } from '../../../../src/main/sessions/transcript';
@@ -26,6 +26,10 @@ import type { BaseCandidate as appBaseCandidate, BaseLayers as appBaseLayers, Di
 
 export type HostApi = appHostApi;
 export type MainEnd = appMainEnd;
+// Its window code's calls answered, and events sent it, by the names its own declaration of them gives.
+export const answerAll = appAnswerAll;
+export const eventsTo = appEventsTo;
+export type Named<C> = appNamed<C>;
 export const failure = appFailure;
 export const git = appGit;
 export const resolveRepo = appResolveRepo;

@@ -4,9 +4,9 @@ import { startEditorWindow } from './detached';
 import { startEditorWindows } from './editor-windows';
 import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';
 import { openPath } from './open-path';
+import { call } from './reads';
 import { EditorView } from './view';
 import type { AppApi, DrawerEntry, FileComparison, ShownFile } from '@claude-ui/plugin-kit/app';
-import type { EditorUi } from '../picks';
 import { pathOf, type CheckoutFileRef, type FileRef } from '../refs';
 
 /**
@@ -62,13 +62,13 @@ export function startEditor(app: AppApi): void {
   editorStore.watch(['tabs'], say);
   app.sessions.watch(['onShow'], say);
   app.open.register('page', (page) => openInEditor(page, true));
-  loadPicks(app);
+  loadPicks();
   place();
 }
 
 /** The picks kept from the last launch, once the main code has read them; until then the defaults. */
-function loadPicks(app: AppApi): void {
-  void (app.main.call('picks') as Promise<EditorUi>).then((picks) => editorStore.set({ picks }));
+function loadPicks(): void {
+  void call('picks').then((picks) => editorStore.set({ picks }));
 }
 
 /** Stop the Editor, switched off for the run: the app takes back what it registered through its API, and this what it holds of its own, so a change to its store no longer puts it in the drawer. */
