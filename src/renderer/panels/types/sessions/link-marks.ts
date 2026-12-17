@@ -1,6 +1,7 @@
 import type { Link } from '../../../../shared/links/link';
 import type { SessionSummary } from '../../../../shared/types';
 import { linkReadings, type LinkReading, type ReadingView } from '../../../links/reading';
+import type { NamedItem } from '../../../rules/session-menu';
 import { store } from '../../../state/app';
 import { open } from '../../plugins/openers';
 import { openMenu, type MenuItem } from '../../../ui/menu';
@@ -51,11 +52,11 @@ function itemsOf(reading: LinkReading, session: SessionSummary, links: readonly 
   });
 }
 
-/** An item of the session's menu per kind it has links of, "PRs (2)", listing them, in the order the kinds were given. */
-export function linkMenuItems(session: SessionSummary): MenuItem[] {
+/** An item of the session's menu per kind it has links of, "PRs (2)", listing them, in the order the kinds were given, each named by its kind's id. */
+export function linkMenuItems(session: SessionSummary): NamedItem[] {
   return linkReadings().flatMap((reading) => {
     const links = linksOf(reading, session);
-    return links.length === 0 ? [] : [{ label: `${reading.drawing.menu} (${links.length})`, submenu: itemsOf(reading, session, links) }];
+    return links.length === 0 ? [] : [{ name: reading.kind, item: { label: `${reading.drawing.menu} (${links.length})`, submenu: itemsOf(reading, session, links) } }];
   });
 }
 

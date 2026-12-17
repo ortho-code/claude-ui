@@ -4,6 +4,7 @@ import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { store } from '../../../state/app';
 import { attachToParent, carryOver, detachFromParent, makeParent, removeAsParent } from '../../../state/groups';
 import { sessionById } from '../../../state/views';
+import type { NamedItem } from '../../../rules/session-menu';
 import type { MenuItem } from '../../../ui/menu';
 import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';
@@ -12,22 +13,26 @@ import { hostOf } from '../builtin';
  * A session's items for its piece of work: making it the parent the work hangs from, or attaching it to one, and the way back out of either.
  * A parent's children sit in its group, which Attach to a parent moves them into.
  */
-export function parentItems(session: SessionSummary): MenuItem[] {
+export function parentItems(session: SessionSummary): NamedItem[] {
   const key = entityKey(session);
   const { groupState } = store.get();
-  if (groupState.parents.includes(key)) return [{ label: 'Remove as parent', onSelect: () => void removeAsParentFor(session) }];
+  if (groupState.parents.includes(key)) return [{ name: 'remove-parent', item: { label: 'Remove as parent', onSelect: () => void removeAsParentFor(session) } }];
   if (key in groupState.parentOf) {
     return [
-      { label: 'Make parent', disabled: 'Detach it from its parent first: a piece of work is one level deep' },
-      { label: 'Detach from parent', onSelect: () => void detachFromParent([key]) },
+      { name: 'make-parent', item: { label: 'Make parent', disabled: 'Detach it from its parent first: a piece of work is one level deep' } },
+      { name: 'detach-from-parent', item: { label: 'Detach from parent', onSelect: () => void detachFromParent([key]) } },
     ];
   }
   const parents = parentsFor(session);
   return [
-    { label: 'Make parent', onSelect: () => void makeParent(key) },
-    parents.length > 0
-      ? { label: 'Attach to a parent', submenu: parents.map((parent) => ({ label: sessionLabel(parent), onSelect: () => void attachToParent([key], entityKey(parent)) })) }
-      : { label: 'Attach to a parent', disabled: 'No parent in this project to attach it to' },
+    { name: 'make-parent', item: { label: 'Make parent', onSelect: () => void makeParent(key) } },
+    {
+      name: 'attach-to-parent',
+      item:
+        parents.length > 0
+          ? { label: 'Attach to a parent', submenu: parents.map((parent) => ({ label: sessionLabel(parent), onSelect: () => void attachToParent([key], entityKey(parent)) })) }
+          : { label: 'Attach to a parent', disabled: 'No parent in this project to attach it to' },
+    },
   ];
 }
 
