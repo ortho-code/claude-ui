@@ -4,23 +4,36 @@ What claude-ui holds to, and what a change to it is checked against.
 Where a feature and a principle disagree, the feature changes, or the principle is rewritten on purpose with its reason; neither is left to drift.
 The last section lists where the app falls short of them today.
 
-## Claude Code is the source of truth
+## The app is the sessions, the agent's terminal and the handles
 
-The app runs the real `claude` CLI and reads what Claude Code writes; it does not imitate Claude Code, and it keeps no second copy of what Claude Code keeps.
+The app's own part is three things ([decided 2026-12-17](decisions/0369-the-app-is-the-sessions-the-agents-terminal-and-the-handles.md)):
 
-- The app never writes a session or a transcript in `~/.claude`: it reads them, and the one change it makes is deleting a session, which you press, and which moves its files to the system's trash.
+- **The sessions**: reading an agent's sessions from its own store, starting, resuming, stopping and deleting them, and what the agent says of each, its transcript and its status from its hooks, such as busy, waiting, ready or working in the background.
+- **The agent's terminal**: the agent's real CLI, running in a terminal for a session.
+- **The handles**: what everything else is built on, the plugin API and its loading, the layout and its panels, the config folder and the settings, the openers, the query and the fields it reads, and the window's boundary, which never navigates and lets only web addresses leave, to the browser.
+
+Everything else is a plugin: every way of drawing, organising, marking and acting on sessions, the session list and the tabs among them.
+The app ships the plugins most users want, written against what any plugin is handed, so each can be switched off, copied, or replaced by one that does something else entirely, as the Editor and the Explorer already are.
+What belongs to one tool, service or team habit, such as an issue tracker, a review queue or a team's conventions, is a plugin a user adds, and the app does not ship it.
+Claude Code is the only agent today: these principles speak of an agent, and the code stays Claude Code's until a second one is real.
+
+## The agent is the source of truth
+
+The app runs the agent's real CLI and reads what the agent writes; it does not imitate the agent, and it keeps no second copy of what the agent keeps.
+
+- The app never writes a session or a transcript in the agent's store, `~/.claude` for Claude Code: it reads them, and the one change it makes is deleting a session, which you press, and which moves its files to the system's trash.
   Beyond the sessions, it only creates `~/.claude/projects` when that is missing, and removes the status hooks an older version of the app put in `~/.claude/settings.json`.
-- Where Claude Code has a way to do something, the app uses that way: a session it starts gets its id with `--session-id` and its name with `--name`, Claude Code's own flags for them, and the status hooks come in through `--settings`, never added to Claude Code's own settings file.
-- What Claude Code keeps nothing for, the app keeps in files of its own: pins, groups, notes, and the marks that say a session needs you or is set aside.
-  These add to Claude Code; none of them replaces or shadows something Claude Code already has.
-- When Claude Code gains its own way to do something the app does itself, the app moves to it.
+- Where the agent has a way to do something, the app uses that way: a session it starts gets its id with `--session-id` and its name with `--name`, Claude Code's own flags for them, and the status hooks come in through `--settings`, never added to Claude Code's own settings file.
+- What the agent keeps nothing for, the app and its plugins keep in files of their own: pins, groups, notes, and the marks that say a session needs you or is set aside.
+  These add to the agent; none of them replaces or shadows something the agent already has.
+- When the agent gains its own way to do something the app or a plugin does itself, they move to it.
 
-## The core is sessions; what belongs to one tool is an extension
+## Everything is named by its full name
 
-The app's own part is the sessions and the general means to organise, follow and extend them: the session list and its groups, the tabs, the terminal, the history, the status cues, the layout and its panels.
-What belongs to one tool, service or team habit, such as an issue tracker, a review queue or a team's conventions, is something a user adds, as a panel type of their own, and the app does not ship it.
-A need that most users share may ship with the app, as pull requests do, but built so that a user without it loses nothing by switching it off.
-The Editor and the Explorer ship so, as plugins of the app's own, written against what any plugin is handed, so either can be switched off or replaced by one of yours.
+What a plugin adds is named by the plugin's full name and the thing's own id, `<vendor>/<name>/<id>`, everywhere it is named: in a query, a view, a layout, the settings and another plugin's code ([decided 2026-12-17](decisions/0370-everything-a-plugin-adds-is-named-by-its-full-name.md)).
+So a name means the same thing whatever else is installed, and two plugins can never take one name from each other.
+The app's own words, those of the sessions, the agent and the handles, are the only names without a vendor.
+A long name is the price of that, and completion where you type it pays it back, rather than a short form that holds only while it happens to be unique.
 
 ## Plugins stand apart where they can
 
@@ -41,16 +54,10 @@ Anything a user may want otherwise is a setting, an option or a panel type of th
 
 ## The app observes; you decide
 
-What the app shows about a session is what it and its plugins can read or ask: claude's status from its hooks, and a plugin's links from what it reads: the app hands it a session's transcript records and the links a panel row held the session to, and the shipped plugins' links come from those, with what each plugin's own source says of them.
+What the app shows about a session is what it and its plugins can read or ask: the agent's status from its hooks, and a plugin's links from what it reads: the app hands it a session's transcript records and the links a panel row held the session to, and the shipped plugins' links come from those, with what each plugin's own source says of them.
 
 - Where something cannot be known reliably, the app says so or shows nothing, rather than a guess: in a folder several sessions share, git knows that a file changed, not which session changed it.
 - Finishing, setting aside, grouping and naming are yours: the app can offer them at the moment they are cheap, but never does them on a timer or in a sweep.
-
-## Retire work; do not add it
-
-Every new mark, state or list is weighed by one question: does it take something off your mind, or add one more thing to keep up?
-A mark that only accumulates, and goes only when you remember to clear it, makes losing track worse however useful each one looks.
-So whatever asks for your attention also says what settles it, and goes once it is settled, as a session's needs-you mark goes once you act on it, such as by typing a prompt there, closing its tab or marking it finished, and not when you only look at it.
 
 ## One implementation, one behaviour
 
@@ -82,7 +89,9 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 ## Where the app falls short today
 
+- Most of what is not the sessions, the agent's terminal or the handles is still the app's own rather than a plugin it ships: the session list and its views, the tabs, the history, needs-you and the dot, finishing, setting aside, pins, notes, groups and parent sessions; each moves once a plugin can do what it does.
 - A plugin cannot yet act on a session, mark a row beyond its kinds' marks, or keep data per session: what the app hands its code offers none of these.
+- What plugins added before names were full is still named bare: a kind and its fields, a needs-you type and category, and a row's mark ids, such as `has:pr` and `pr.approved`; views and panel types already carry their full names.
 - The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
 - Which reasons can mark a session as needing you is the app's and its plugins': `needsYou` in your settings switches off or changes any of them, a plugin's type's query included, but a reason of your own outside a plugin cannot be added yet; and the app's own reasons, claude asking or being ready and the two reminders, are marked by the app itself, not by a plugin's link, so they stay the app's, and claude asking or being ready always shows on its dot.
 - The app keeps one view of its own, Everything, so a session list always has one to show; the others it ships are a plugin's.

@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-06
 - **Area:** [Links](../architecture/sessions.md#links)
+- **Partly replaced** by [0370](0370-everything-a-plugin-adds-is-named-by-its-full-name.md) on 2026-12-17: a kind's fields are named by its plugin's full name, the kind's id and the field's name.
 
 ## Decision
 

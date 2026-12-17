@@ -13,7 +13,7 @@ The app only reads the copy: it never puts it back, renames it, or writes a sess
 
 The copy holds what was said only in it, such as while two claudes ran the session at once, and nothing else in the app or in `claude --resume`'s list shows it, so without a mark it is deleted unseen.
 A mark on the row makes it findable, and a filter on it can come later.
-Continuing from the copy, by forking a session from it or by putting it back in place of the current one, would have the app write or rename Claude Code's transcripts, which [the principles](../principles.md#claude-code-is-the-source-of-truth) rule out.
+Continuing from the copy, by forking a session from it or by putting it back in place of the current one, would have the app write or rename Claude Code's transcripts, which [the principles](../principles.md#the-agent-is-the-source-of-truth) rule out.
 
 ## Turned down
 

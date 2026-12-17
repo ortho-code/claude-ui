@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-10
 - **Area:** [Panels](../architecture/panels.md#one-panel-contract)
+- **Partly replaced** by [0369](0369-the-app-is-the-sessions-the-agents-terminal-and-the-handles.md) on 2026-12-17: the Sessions panel is to become a plugin, so its exception lasts only until it moves; the Claude panel's terminal stays the app's.
 
 ## Decision
 

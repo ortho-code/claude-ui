@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-09
 - **Replaces in part** [0318](0318-a-plugin-adds-needs-you-types-of-its-own-kinds.md), which turned down categories of a plugin's own.
+- **Partly replaced** by [0370](0370-everything-a-plugin-adds-is-named-by-its-full-name.md) on 2026-12-17: a category is named by its plugin's full name and its own id.
 - **Area:** [Status cues](../architecture/status-cues.md#status-cues)
 
 ## Decision
