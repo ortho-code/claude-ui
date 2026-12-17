@@ -1,4 +1,5 @@
-import { DIFF_QUESTIONS, type DiffQuestion } from '@claude-ui/plugin-kit/app';
+import type { DiffQuestion } from '@claude-ui/plugin-kit/app';
+import { DIFF_QUESTIONS } from '@claude-ui/plugin-kit/app/helpers';
 
 /** What the Explorer lists: what git says changed in its checkouts, what the session on show read or changed, or every file, a folder at a time. */
 export type ExplorerScope = 'changed' | 'session' | 'all';

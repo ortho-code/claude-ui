@@ -16,7 +16,8 @@ import { TurnEnds } from './turn-ends';
 import { pickBase } from './base-picker';
 import './panel.css';
 import { element } from './look';
-import { type ChangesRead, CWD_OPTION, type DiffQuestion, type DiffSummary, Driven, GateDriver, type MenuItem, type MountedPanel, NO_CONTEXT, type OptionDecl, type OptionsDecl, optionsOf, type PanelHost, type PanelSlot, type PanelView, prepare, resolveContext, RunGate, runKey, type SessionInfo, type StepFile } from '@claude-ui/plugin-kit/app';
+import type { ChangesRead, DiffQuestion, DiffSummary, MenuItem, MountedPanel, OptionDecl, OptionsDecl, PanelHost, PanelSlot, PanelView, SessionInfo, StepFile } from '@claude-ui/plugin-kit/app';
+import { CWD_OPTION, Driven, GateDriver, NO_CONTEXT, optionsOf, prepare, resolveContext, RunGate, runKey } from '@claude-ui/plugin-kit/app/helpers';
 import { questionOf, scopeOf, setOnTheirOwn, type DiffPicks, type ExplorerScope } from './picks';
 
 /**

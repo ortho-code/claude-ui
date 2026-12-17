@@ -9,6 +9,7 @@
     "./testing": "./src/testing/index.ts",
     "./window": "./src/window/index.ts",
     "./app": "./src/app/index.ts",
+    "./app/helpers": "./src/app/helpers/index.ts",
     "./main": "./src/main/index.ts"
   }
 }

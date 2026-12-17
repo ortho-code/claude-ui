@@ -1,4 +1,5 @@
-import { CheckoutReads, type BaseCandidate, type BaseLayers, type ChangesRead, type DiffQuestion, type FolderListing, type TouchedFile, type WorkingTree } from '@claude-ui/plugin-kit/app';
+import type { BaseCandidate, BaseLayers, ChangesRead, DiffQuestion, FolderListing, TouchedFile, WorkingTree } from '@claude-ui/plugin-kit/app';
+import { CheckoutReads } from '@claude-ui/plugin-kit/app/helpers';
 import { app } from './app';
 
 /** Call `method` of the Explorer's main code. */

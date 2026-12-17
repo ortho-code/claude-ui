@@ -10,6 +10,7 @@ export default defineConfig({
       { find: /^@claude-ui\/plugin-kit$/, replacement: path.resolve(import.meta.dirname, 'packages/plugin-kit/src/index.ts') },
       { find: /^@claude-ui\/plugin-kit\/testing$/, replacement: path.resolve(import.meta.dirname, 'packages/plugin-kit/src/testing/index.ts') },
       { find: /^@claude-ui\/plugin-kit\/app$/, replacement: path.resolve(import.meta.dirname, 'packages/plugin-kit/src/app/index.ts') },
+      { find: /^@claude-ui\/plugin-kit\/app\/helpers$/, replacement: path.resolve(import.meta.dirname, 'packages/plugin-kit/src/app/helpers/index.ts') },
       { find: /^@claude-ui\/plugin-kit\/main$/, replacement: path.resolve(import.meta.dirname, 'packages/plugin-kit/src/main/index.ts') },
     ],
   },
