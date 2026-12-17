@@ -29,7 +29,7 @@ interface Checkout {
 }
 
 /**
- * ONE READ OF A CHECKOUT'S CHANGES FOR EVERY READER OF AN INSTANCE: the readers of one instance, such as the Explorer's panels, or each Editor tab on that checkout, follow it rather than each asking git and each watching the tree.
+ * ONE READ OF A CHECKOUT'S CHANGES FOR EVERY READER: its followers follow a checkout rather than each asking git and each watching the tree.
  * A checkout is watched while anyone follows it, on one `TreeWatch`; a change found reads it again once for each question followed.
  * Any read that finds the tree changed since another question followed was last read here reads that one again too, so a read for one question never hides a change from the followers of another.
  * A read asked while the same one, of the same folder and question, is under way joins it.
@@ -53,12 +53,6 @@ export class CheckoutReads {
       checkout.watch.stop();
       this.checkouts.delete(root);
     };
-  }
-
-  /** The question the first reader still following the checkout at `root` follows, such as the Explorer showing it; null while nobody follows it. */
-  followedQuestion(root: string): DiffQuestion | null {
-    const first = this.checkouts.get(root)?.followers.values().next();
-    return first && !first.done ? first.value.question : null;
   }
 
   /** Read `dir`'s changes for `question` now, joining a read of the same already under way; the root's followers hear the answer before it is returned. */

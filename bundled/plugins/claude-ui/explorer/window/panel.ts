@@ -1,5 +1,5 @@
 import { Looks } from './looks';
-import { checkoutReads, reads } from './reads';
+import { reads } from './reads';
 import { FileList, type FilesView, type Placed } from './files';
 import { ChangedScope } from './changed-scope';
 import { AllFiles, filesRoots } from './all-files';
@@ -26,7 +26,7 @@ import { questionOf, scopeOf, setOnTheirOwn, type DiffPicks, type ExplorerScope 
  * Each scope has a list of its own, so its folds stay as they were left while another is shown.
  *
  * WHEN IT READS, through the gate every panel that runs something goes through (`RunGate`): on first being shown, on Refresh, on a context change once it has read, shown or not, and when the session on show ends a turn, so the list catches up while you work beside it.
- * It reads through the window's one set of checkout reads (`checkoutReads`), and follows each checkout git answered for there, for that checkout's question: the checkout's working tree changing, or another reader's read of the same checkout and question, redraws it too, unasked.
+ * It reads through the app's one set of checkout reads (`app.checkouts`), and follows each checkout git answered for there, for that checkout's question: the checkout's working tree changing, or anyone's read of the same checkout and question, such as the Editor's as it opens a file by its path, redraws it too, unasked.
  * Each read checks the panel first (`prepare`), so it reads where the header says it looks.
  */
 
@@ -286,10 +286,10 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     else this.draw(this.failure);
   }
 
-  /** Pick the base of the checkout `summary` was read from; once one is kept or cleared, every checkout followed in the window is read again, since a project's base reaches every checkout of its repository and the working trees did not change. */
+  /** Pick the base of the checkout `summary` was read from; the app reads every followed checkout again once one is kept or cleared, which redraws this one. */
   private changeBase(summary: DiffSummary | null): void {
     if (!summary) return;
-    void pickBase(summary).then((kept) => (kept ? checkoutReads.readAgain() : undefined));
+    void pickBase(summary);
   }
 
   /** The checkouts it shows that are set to a question of their own. */
@@ -434,7 +434,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     if (!start) return;
     for (const [path, question] of wanted) {
       if (this.following.has(path)) continue;
-      this.following.set(path, { question, stop: checkoutReads.follow(path, question, (read) => this.heard(path, read)) });
+      this.following.set(path, { question, stop: app().checkouts.follow(path, question, (read) => this.heard(path, read)) });
     }
   }
 

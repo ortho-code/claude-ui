@@ -1,4 +1,4 @@
-import { answerAll, branchOf, candidates, baseCount, baseLayers, eventsTo, FolderWatches, listFolder, tieToHost, nestedRepositories, resolveRepo, summaryRead, touchedFiles, workingTree, type HostApi } from '@claude-ui/plugin-kit/main';
+import { answerAll, branchOf, candidates, baseCount, baseLayers, eventsTo, FolderWatches, listFolder, tieToHost, nestedRepositories, resolveRepo, touchedFiles, type HostApi } from '@claude-ui/plugin-kit/main';
 import { statSync } from 'node:fs';
 import type { ExplorerMainCalls, ExplorerMainEvents } from './calls';
 
@@ -22,8 +22,6 @@ export function activate(host: HostApi): void {
   const watches = new FolderWatches();
   const tell = eventsTo<ExplorerMainEvents>(host.window);
   const calls: ExplorerMainCalls = {
-    diffSummary: summaryRead,
-    workingTree,
     nestedRepositories,
     listFolder,
     watchFolders: (owner, dirs) => watches.set(owner, dirs, (dir) => tell('folderChanged', dir)),

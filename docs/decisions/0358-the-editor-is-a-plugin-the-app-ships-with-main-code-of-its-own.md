@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-10
 - **Area:** [Panels](../architecture/panels.md#the-editor)
+- **Partly replaced** by [0368](0368-a-checkouts-changes-are-an-app-service-the-plugins-share.md) on 2026-12-17: its main code no longer answers the reads of a checkout's changes and of its working tree, which the app reads for every plugin.
 
 ## Decision
 

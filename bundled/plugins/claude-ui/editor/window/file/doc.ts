@@ -1,7 +1,7 @@
 import { isShown } from '../editor-tabs';
-import { checkoutReads } from '../checkouts';
 import { FileView, WHITESPACE_HIDDEN, type FileViewHost } from './file-view';
 import { reads } from '../reads';
+import { app } from '../app';
 import type { ChangesRead, DiffFile, StepFile } from '@claude-ui/plugin-kit/app';
 import type { DiffView, EditorUi } from '../../picks';
 import type { CheckoutFileRef, FileRef } from '../../refs';
@@ -57,7 +57,7 @@ export interface Doc {
 }
 
 /**
- * One file's tab in the Editor: its diff against what its opener asked, drawn by the file view, and read again whenever a read of its checkout for its question tells it something new (`checkoutReads`): a change of the checkout's working tree, which is watched while any tab or Explorer follows it, or another reader's read of a newer tree, so it needs no panel beside it.
+ * One file's tab in the Editor: its diff against what its opener asked, drawn by the file view, and read again whenever a read of its checkout for its question tells it something new (`app.checkouts`): a change of the checkout's working tree, which the app watches while anyone follows it, or anyone's read of it, such as the Explorer's at a turn's end, so it needs no panel beside it.
  * Its sequence steps from file to file as the list it was opened from orders them.
  */
 export class FileDoc implements Doc {
@@ -141,7 +141,7 @@ export class FileDoc implements Doc {
   }
 
   private follow(): () => void {
-    return checkoutReads.follow(this.ref.root, this.ref.diff.question, (read) => this.heard(read));
+    return app().checkouts.follow(this.ref.root, this.ref.diff.question, (read) => this.heard(read));
   }
 
   /** Its checkout's changes were read again: take the comparison and the file from them, where git gave one. */

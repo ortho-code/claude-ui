@@ -1,7 +1,7 @@
 import { bootEditor, editorTabs, fileSentence, fromList } from './editor';
 import { type PluginApp, expect, file, fileDiff, PROJECT, summary, test } from '@claude-ui/plugin-kit/window';
 
-// A file open in the Editor is read again, on its own watch, when its checkout's working tree changes, against the commit its list now measures from; that comparison stays with its tab.
+// A file open in the Editor is read again when its checkout's working tree changes, on the watch the app keeps, or when anyone reads that checkout, against the commit its list now measures from; that comparison stays with its tab.
 
 const POLL = 30_000;
 const listed = summary({ files: [file('src/a.ts'), file('src/b.ts')] });
@@ -50,4 +50,19 @@ test('a file put back as it was while open says it has no changes, not that only
   await page.clock.fastForward(POLL);
   await page.clock.fastForward(POLL);
   await expect(fileSentence(page)).toHaveText('No changes against this base.');
+});
+
+test('a file open in the Editor is read again as soon as another plugin reads its checkout, without waiting for the watch', async ({ app, page }) => {
+  await page.clock.install();
+  await bootEditor(app, { since: listed }, { files, tree: 'clean' });
+  await fromList(app, 0).press();
+  await expect.poll(async () => (await againstOfA(app)).at(-1)).toBe('aaaaaaa');
+
+  await page.evaluate(([dir, now]) => {
+    window.__claudeUiFixture.diffs[dir].since = now;
+    window.__claudeUiFixture.trees[dir] = 'committed';
+  }, [PROJECT, summary({ against: 'bbbbbbb', files: listed.files })] as const);
+  // Another plugin's read, as the Explorer makes one at a turn's end: through the app's one set of reads.
+  await page.evaluate((dir) => window.claudeUi.readCheckout(dir, 'since'), PROJECT);
+  await expect.poll(async () => (await againstOfA(app)).at(-1)).toBe('bbbbbbb');
 });

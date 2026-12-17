@@ -1,5 +1,5 @@
 // What a plugin's main code is handed, as types: the host hands it at run time.
-// Beside them, the app's own helpers a plugin's main code bundles, so it runs the same code as the app rather than a copy: git, a folder's repository and its working tree, a transcript read as it grows and the files its tool calls name, git's failure in its own words, a checkout's changes, a file's diff and the bases it is measured from, which checkout a path is in, diffs parsed and their changed words marked, a session's files and a file's changes since the session first changed it, a folder's listing, its watch, and the repositories inside a folder, a file written whole one write at a time, and the app's log, handed to the host.
+// Beside them, the app's own helpers a plugin's main code bundles, so it runs the same code as the app rather than a copy: git, a folder's repository, a transcript read as it grows and the files its tool calls name, git's failure in its own words, a file's diff and the bases a checkout's changes are measured from, which checkout a path is in, diffs parsed and their changed words marked, a session's files and a file's changes since the session first changed it, a folder's listing, its watch, and the repositories inside a folder, a file written whole one write at a time, and the app's log, handed to the host.
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
 import { answerAll as appAnswerAll, eventsTo as appEventsTo, type HostApi as appHostApi, type MainEnd as appMainEnd, type Named as appNamed } from '../../../../src/shared/plugins/main-protocol';
 import { failure as appFailure, git as appGit } from '../../../../src/main/git';
@@ -7,13 +7,11 @@ import { resolveRepo as appResolveRepo } from '../../../../src/main/sessions/rep
 import { readAppended as appReadAppended, type TranscriptCursor as appTranscriptCursor } from '../../../../src/main/sessions/transcript';
 import { fileOfCall as appFileOfCall, fileToolCalls as appFileToolCalls } from '../../../../src/main/sessions/tool-calls';
 import { log as appLog, logElsewhere as appLogElsewhere } from '../../../../src/main/logs/log';
-import { workingTree as appWorkingTree } from '../../../../src/main/panels/git-state';
-import type { WorkingTree as appWorkingTreeShape } from '../../../../src/shared/panels';
 import { writeFileAtomic as appWriteFileAtomic } from '../../../../src/main/files/atomic';
 import { inTurn as appInTurn } from '../../../../src/main/files/queue';
 import { parseNameStatus as appParseNameStatus, parseNumstat as appParseNumstat, parseUnified as appParseUnified } from '../../../../src/shared/diff/parse';
 import { markWords as appMarkWords } from '../../../../src/shared/diff/words';
-import { fileDiff as appFileDiffRead, pathCheckout as appPathCheckoutRead, summaryRead as appSummaryRead } from '../../../../src/main/diff/read';
+import { fileDiff as appFileDiffRead, pathCheckout as appPathCheckoutRead } from '../../../../src/main/diff/read';
 import { baseCount as appBaseCount, baseLayers as appBaseLayersRead, branchOf as appBranchOf, candidates as appCandidates, keepBasesFrom as appKeepBasesFrom, type KeptBasesSource as appKeptBasesSource } from '../../../../src/main/diff/bases';
 import { sessionFileDiff as appSessionFileDiffRead } from '../../../../src/main/diff/session-file';
 import { touchedFiles as appTouchedFiles } from '../../../../src/main/sessions/touched';
@@ -22,7 +20,7 @@ import { tieToHost as appTieToHost } from '../../../../src/main/plugins/host-tie
 import { FolderWatches as appFolderWatches } from '../../../../src/main/files/folder-watch';
 import { nestedRepositories as appNestedRepositories } from '../../../../src/main/diff/nested';
 import type { FolderListing as appFolderListing } from '../../../../src/shared/diff/types';
-import type { BaseCandidate as appBaseCandidate, BaseLayers as appBaseLayers, DiffBase as appDiffBase, DiffBases as appDiffBases, DiffCounts as appDiffCounts, DiffFile as appDiffFile, DiffQuestion as appDiffQuestion, DiffSummary as appDiffSummary, DiffSummaryRead as appDiffSummaryRead, FileDiff as appFileDiff, KeptLayer as appKeptLayer, PathCheckout as appPathCheckout, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart, TouchedFile as appTouchedFile } from '../../../../src/shared/diff/types';
+import type { BaseCandidate as appBaseCandidate, BaseLayers as appBaseLayers, DiffBase as appDiffBase, DiffBases as appDiffBases, DiffCounts as appDiffCounts, DiffFile as appDiffFile, DiffQuestion as appDiffQuestion, DiffSummary as appDiffSummary, FileDiff as appFileDiff, KeptLayer as appKeptLayer, PathCheckout as appPathCheckout, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart, TouchedFile as appTouchedFile } from '../../../../src/shared/diff/types';
 
 export type HostApi = appHostApi;
 export type MainEnd = appMainEnd;
@@ -39,15 +37,12 @@ export const fileOfCall = appFileOfCall;
 export const fileToolCalls = appFileToolCalls;
 export const log = appLog;
 export const logElsewhere = appLogElsewhere;
-export const workingTree = appWorkingTree;
-export type WorkingTree = appWorkingTreeShape;
 export const writeFileAtomic = appWriteFileAtomic;
 export const inTurn = appInTurn;
 export const parseNameStatus = appParseNameStatus;
 export const parseNumstat = appParseNumstat;
 export const parseUnified = appParseUnified;
 export const markWords = appMarkWords;
-export const summaryRead = appSummaryRead;
 export const fileDiff = appFileDiffRead;
 export const pathCheckout = appPathCheckoutRead;
 export const baseCount = appBaseCount;
@@ -72,7 +67,6 @@ export type DiffCounts = appDiffCounts;
 export type DiffFile = appDiffFile;
 export type DiffQuestion = appDiffQuestion;
 export type DiffSummary = appDiffSummary;
-export type DiffSummaryRead = appDiffSummaryRead;
 export type FileDiff = appFileDiff;
 export type KeptLayer = appKeptLayer;
 export type PathCheckout = appPathCheckout;

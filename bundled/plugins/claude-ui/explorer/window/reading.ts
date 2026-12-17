@@ -1,4 +1,5 @@
-import { checkoutReads, reads as explorerReads } from './reads';
+import { reads as explorerReads } from './reads';
+import { app } from './app';
 import { explorerRoots, type ExplorerRoot, type NestedRepository } from './roots';
 import type { ChangesRead, DiffFile, DiffQuestion, DiffSummary, SessionInfo, TouchedFile } from '@claude-ui/plugin-kit/app';
 import { questionOf, scopeOf, type DiffPicks, type ExplorerScope } from './picks';
@@ -16,15 +17,15 @@ export interface RootsRead {
 }
 
 /**
- * Read the Explorer's roots in the folder `dir` for `picks`: the checkout `dir` is in and the repositories inside `dir`, then the other roots the session's record gives (`explorerRoots`), each for its own question, through the window's one set of checkout reads.
+ * Read the Explorer's roots in the folder `dir` for `picks`: the checkout `dir` is in and the repositories inside `dir`, then the other roots the session's record gives (`explorerRoots`), each for its own question, through the app's one set of checkout reads.
  * `session` gives that record as it is when it is asked: at the start, for the checkouts read early, and again once the folder's read has landed.
  * `named` is the checkout git last named for `dir`, so a checkout set on its own is asked its own question at once; a read git refused names no checkout, and the repositories inside the folder are then its only roots.
  */
 export async function readRoots(dir: string, named: string, picks: DiffPicks, session: () => SessionInfo | null): Promise<RootsRead> {
-  const early = new Map(earlyRoots(dir, session()).map((path) => [path, checkoutReads.read(path, questionOf(picks, path))]));
+  const early = new Map(earlyRoots(dir, session()).map((path) => [path, app().checkouts.read(path, questionOf(picks, path))]));
   for (const read of early.values()) void read.catch(() => undefined);
-  const ask = (path: string): Promise<ChangesRead> => early.get(path) ?? checkoutReads.read(path, questionOf(picks, path));
-  const [firstRead, inside] = await Promise.all([checkoutReads.read(dir, questionOf(picks, named)), explorerReads.nestedRepositories(dir)]);
+  const ask = (path: string): Promise<ChangesRead> => early.get(path) ?? app().checkouts.read(path, questionOf(picks, path));
+  const [firstRead, inside] = await Promise.all([app().checkouts.read(dir, questionOf(picks, named)), explorerReads.nestedRepositories(dir)]);
   const insideReads = await Promise.all(inside.map(ask));
   const reads = new Map(inside.map((path, at) => [path, insideReads[at]!]));
   const nested = inside.map((path): NestedRepository => ({ path, changed: filesOf(reads.get(path)).length > 0 }));

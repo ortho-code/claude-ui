@@ -2,15 +2,17 @@
 
 - **Date:** 2026-12-17
 - **Area:** [Processes](../architecture/processes.md#processes)
+- **Replaces in part** [0358](0358-the-editor-is-a-plugin-the-app-ships-with-main-code-of-its-own.md) and [0361](0361-the-explorer-is-a-plugin-the-app-ships.md): neither plugin's main code answers the reads of a checkout's changes and of its working tree any more; the app does.
+- **Replaces in part** [0366](0366-the-plugin-kit-gives-window-code-its-types-apart-from-the-helpers-it-bundles.md): the helpers the kit gives window code no longer hold the watch of a working tree and the reads of a checkout's changes.
 
 ## Decision
 
 A checkout's changes, the files git lists for a question and the watch of its working tree, are read in main for every window and plugin, once per checkout and question whoever asked, and a plugin's window code reaches them as `app.checkouts`, an addition to the window API that makes it 1.2: `follow` hears every read of a checkout's changes for a question, `read` reads them now, joining a read under way, and `followedQuestion` names the question the first follower in the window follows.
-Main runs one `CheckoutReads`, the same code the plugins bundle, so a follower is told by the same rule: each read of its question, unless the last it was told said the same about the same working tree.
+Main runs one `CheckoutReads`, the same code each plugin bundled for itself before, so a follower is told by the same rule: each read of its question, unless the last it was told said the same about the same working tree.
 A window follows under an id it gives each follower, and its followers go as it goes or once it has loaded its page again.
 Keeping a base, which a plugin asks of the app through its host, reads every followed checkout again.
 `host.bases` stays as version 1 has it; the plugins' main code gets no reads of the changes until one needs them.
-The shipped plugins are to follow through it rather than through reads of their own, and the plugin kit then to stop giving the reads and the working tree's watch; git for a plugin's own main code beyond the changes stays a later question.
+The shipped plugins follow through it rather than through reads of their own, and the plugin kit no longer gives the reads, the working tree's watch, or the main-side reads behind them; git for a plugin's own main code beyond the changes stays a later question.
 
 ## Why
 

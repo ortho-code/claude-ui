@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-17
 - **Area:** [Processes](../architecture/processes.md#processes)
+- **Partly replaced** by [0368](0368-a-checkouts-changes-are-an-app-service-the-plugins-share.md) on 2026-12-17: the helpers no longer hold the watch of a working tree and the reads of a checkout's changes, which a plugin follows through `app.checkouts`.
 
 ## Decision
 

@@ -3,7 +3,7 @@ import { NO_TRANSCRIPT, readFrom } from '../../../src/shared/sessions/history';
 import { createdGroup, movedGroup, movedProject, regrouped, renamedGroup, seededOrder, withoutGroup } from '../../../src/shared/sessions/grouping';
 import { attachedToParent, carriedOver, detachedFromParent, finishedWithAfter, madeParent, removedAsParent, unfinishing } from '../../../src/shared/sessions/parents';
 import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
-import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState } from '../../../src/shared/panels';
+import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState, type WorkingTree } from '../../../src/shared/panels';
 import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/helpers/path-check';
 import { withHeldLink } from '../../../src/shared/links/held';
 import { finishedFrom, cameDue, clearedSetAside, keptFrom, markedSetAside, purgedSession, togglePinned, clearedFinished, unkept, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, markedSetAsideAnew, settledNeedsYou, settledTypes } from '../../../src/shared/status/session-marks';
@@ -20,7 +20,7 @@ import { mainEnd, type MainEnd, type MainMessage } from '../../../src/shared/plu
 import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
 import { CONFIG_ROOT, EDITOR_PLUGIN, EXPLORER_PLUGIN, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { posix } from './posix';
-import { CheckoutReads } from '../../../src/shared/checkouts/checkout-reads';
+import { CheckoutReads, type ChangesBridge } from '../../../src/shared/checkouts/checkout-reads';
 
 /** The stand-in's side for a check: every call the window made, and a way to fire what it subscribed to. */
 export interface BridgeControl {
@@ -113,7 +113,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
 
   /** A session's id from its transcript's path, as the fixture names transcripts (`session` in fixture.ts). */
   const sessionOf = (transcript: string): string => transcript.slice(transcript.lastIndexOf('/') + 1).replace(/\.jsonl$/, '');
-  /** The reads of git the app's bridge and the Editor's main code both answer, as main's own reads are one code for both: a checkout's changed files and a folder's working tree. */
+  /** Main's reads of git: a checkout's changed files, for its checkout reads, and a folder's working tree, for them and for a panel that watches git. */
   const gitReads = {
     // Its reads of a checkout are the fixture's table in their place, read when asked, so a check can change one mid-run; a folder left out is in no working tree, which git answers with its refusal.
     // It measures Since branched from the first kept base: the branch's, then the project's, then its guess, which is the fixture's own.
@@ -134,8 +134,17 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   };
   /**
    * Main's one set of reads of a checkout's changes, which a window follows under its followers' ids (src/main/checkouts/checkouts.ts): the `CheckoutReads` main runs, over the fixture's tables, its reads told to the window as main sends them.
+   * Each look at git it makes is written down, and can be held, by the name main's read has, `diffSummary` or `workingTree`, as a bridge call is.
    */
-  const checkouts = new CheckoutReads(() => gitReads);
+  const asked = <T>(name: 'diffSummary' | 'workingTree', args: unknown[], read: () => Promise<T>): Promise<T> => {
+    calls.push({ name, args: structuredClone(args) });
+    return throughHold(name, read) as Promise<T>;
+  };
+  const checkoutGit: ChangesBridge = {
+    diffSummary: (dir, question) => asked<DiffSummaryRead>('diffSummary', [dir, question], () => gitReads.diffSummary(dir, question)),
+    workingTree: (dir) => asked<WorkingTree>('workingTree', [dir], () => gitReads.workingTree(dir)),
+  };
+  const checkouts = new CheckoutReads(() => checkoutGit);
   const following = new Map<number, () => void>();
   const tellRead = (id: number, read: DiffSummaryRead): void => {
     for (const callback of listeners.get('onCheckoutRead') ?? []) (callback as (id: number, read: DiffSummaryRead) => void)(id, read);
@@ -145,8 +154,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
    * Its picks file is played by the fixture's `uiState.editor`: read as the Editor's main code reads its `picks.json`, and replaced by `keepPicks`.
    */
   const editorMain: EditorMainCalls = {
-    diffSummary: gitReads.diffSummary,
-    workingTree: gitReads.workingTree,
     // A file's diff is the fixture's, by root and path; one left out has no changes, as git says of a file that matches its base.
     diffFile: (root, _against, path) => answer(Object.hasOwn(fixture.fileDiffs, root) && Object.hasOwn(fixture.fileDiffs[root], path) ? fixture.fileDiffs[root][path] : { path, hunks: [], binary: false, mode: null, lines: null }),
     // A file's changes since a session first changed it are the fixture's, by the session its transcript is and path; one left out is a file the session never changed, shown as it is.
@@ -171,8 +178,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
    * The Explorer's main code as the checks play it, since the checks have no Node to run its own: each call answered from the fixture's tables in the shape its code answers, and written down by its name as a bridge call is.
    */
   const explorerMain = {
-    diffSummary: gitReads.diffSummary,
-    workingTree: gitReads.workingTree,
     // What a session's file tools touched is the fixture's, by the session its transcript is, read when asked, so a check can change it mid-run.
     touched: (transcript: string) => answer(transcript ? (fixture.touched[sessionOf(transcript)] ?? []) : []),
     // The branches it lists for a checkout, and what each would count, are the fixture's; a branch left out of the counts is one whose ask failed, as when git does not answer.
@@ -189,6 +194,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       if (scope === 'branch' && branch === null) throw new Error('This checkout has no branch out, so a base cannot be kept for it.');
       while (fixture.bases.holding) await new Promise((resolve) => setTimeout(resolve, 20));
       fixture.bases.kept = withKeptBase(fixture.bases.kept, repo, scope === 'branch' ? branch : null, ref);
+      // Main reads every followed checkout again once a base is kept (`bases.keep` in src/main/plugins/app-asks.ts).
+      void checkouts.readAgain();
     },
     // The repositories inside a folder are the fixture's, by the folder; one left out holds none, as a folder holds in most checkouts.
     nestedRepositories: (dir: string) => answer(fixture.nested[dir] ?? []),

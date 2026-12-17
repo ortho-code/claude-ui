@@ -1,9 +1,7 @@
-import type { BaseCandidate, BaseLayers, DiffQuestion, DiffSummaryRead, FolderListing, TouchedFile, WorkingTree } from '@claude-ui/plugin-kit/main';
+import type { BaseCandidate, BaseLayers, FolderListing, TouchedFile } from '@claude-ui/plugin-kit/main';
 
-/** What the Explorer's main code answers its window code, by the name of each call: git's reads of a checkout, its bases and the repositories inside it, a folder's listing and its watch, a session's files, and which folders are still there. */
+/** What the Explorer's main code answers its window code, by the name of each call: git's reads of a checkout's bases and the repositories inside it, a folder's listing and its watch, a session's files, and which folders are still there. */
 export interface ExplorerMainCalls {
-  diffSummary(dir: string, question: DiffQuestion): Promise<DiffSummaryRead>;
-  workingTree(dir: string): Promise<WorkingTree>;
   nestedRepositories(dir: string): Promise<string[]>;
   listFolder(dir: string, inIgnored: boolean): Promise<FolderListing>;
   /** Watch `dirs` for the panel `owner` names, in place of what it watched; none stops its watches. */

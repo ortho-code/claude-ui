@@ -18,7 +18,7 @@ export const transcriptOf = (session: string): string => app().sessions.byId(ses
 export const call = callsTo<EditorMainCalls>(() => app().main);
 
 /**
- * The Editor's reads of git and a working tree and of a session's files, by its main code, and of a link's page, by the app, all made here, in this window and in an Editor window of its own alike; its picks it asks of its main code apart.
+ * The Editor's reads of a file's diff and the checkout it is in, and of a session's files, by its main code, and of a link's page, by the app, all made here, in this window and in an Editor window of its own alike; its picks it asks of its main code apart.
  * A session's are asked by its id and answered from its transcript.
  */
 export const reads = {
@@ -26,6 +26,4 @@ export const reads = {
   sessionFileDiff: (session: string, file: string, context: number, ignoreWs: boolean) => call('sessionFileDiff', transcriptOf(session), file, context, ignoreWs),
   pathCheckout: (file: string) => call('pathCheckout', file),
   pageFrame: (session: string, url: string): Promise<PageFrame> => app().pages.frame(session, url),
-  diffSummary: (...args: Parameters<EditorMainCalls['diffSummary']>) => call('diffSummary', ...args),
-  workingTree: (dir: string) => call('workingTree', dir),
 };

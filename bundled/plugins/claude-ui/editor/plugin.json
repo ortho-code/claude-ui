@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Editor",
-  "window": { "entry": "window.js", "styles": ["window.css"], "api": 1 },
+  "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.2" },
   "main": { "entry": "main.mjs" },
   "opens": { "file": ["*"], "page": true },
   "tokens": { "page-background": "#fff" }

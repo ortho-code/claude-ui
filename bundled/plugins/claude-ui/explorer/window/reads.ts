@@ -1,5 +1,5 @@
-import type { BaseCandidate, BaseLayers, ChangesRead, DiffQuestion, FolderListing, TouchedFile, WorkingTree } from '@claude-ui/plugin-kit/app';
-import { callsTo, CheckoutReads, eventsFrom } from '@claude-ui/plugin-kit/app/helpers';
+import type { BaseCandidate, BaseLayers, FolderListing, TouchedFile } from '@claude-ui/plugin-kit/app';
+import { callsTo, eventsFrom } from '@claude-ui/plugin-kit/app/helpers';
 import type { ExplorerMainCalls, ExplorerMainEvents } from '../calls';
 import { app } from './app';
 
@@ -10,12 +10,10 @@ const call = callsTo<ExplorerMainCalls>(() => app().main);
 const hear = eventsFrom<ExplorerMainEvents>(() => app().main);
 
 /**
- * THE EXPLORER'S READS of git, of folders and of a session's files, all made here, through one seam: by its main code.
+ * THE EXPLORER'S READS of a checkout's bases and the repositories inside it, of folders and of a session's files, all made here, through one seam: by its main code; a checkout's changes it reads through the app (`app.checkouts`).
  * A session's files are asked by its id and answered from its transcript.
  */
 export const reads = {
-  diffSummary: (dir: string, question: DiffQuestion): Promise<ChangesRead> => call('diffSummary', dir, question),
-  workingTree: (dir: string): Promise<WorkingTree> => call('workingTree', dir),
   nestedRepositories: (dir: string): Promise<string[]> => call('nestedRepositories', dir),
   listFolder: (dir: string, inIgnored: boolean): Promise<FolderListing> => call('listFolder', dir, inIgnored),
   // A watch that fails leaves main watching the set it had before, until the window asks for a different set.
@@ -31,6 +29,3 @@ export const reads = {
   /** Which of `dirs` are still folders on disk. */
   folders: (dirs: string[]): Promise<string[]> => call('folders', dirs),
 };
-
-/** The Explorer's one set of checkout reads: one read of a checkout for every panel of it. */
-export const checkoutReads = new CheckoutReads(() => reads);

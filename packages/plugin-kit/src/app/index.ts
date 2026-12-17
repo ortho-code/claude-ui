@@ -16,12 +16,11 @@ import type { FileComparison as appFileComparison, Openable as appOpenable, Page
 import type { PageFrame as appPageFrame } from '../../../../src/shared/editor/pages';
 import type { PluginWindowFrom as appPluginWindowFrom, PluginWindowInfo as appPluginWindowInfo } from '../../../../src/shared/plugins/windows';
 import type { BaseCandidate as appBaseCandidate, BaseLayers as appBaseLayers, BaseSource as appBaseSource, DiffBases as appDiffBases, DiffFile as appDiffFile, DiffHunk as appDiffHunk, DiffQuestion as appDiffQuestion, DiffRow as appDiffRow, DiffSummary as appDiffSummary, FileDiff as appFileDiff, FolderEntry as appFolderEntry, FolderListing as appFolderListing, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart, TouchedFile as appTouchedFile } from '../../../../src/shared/diff/types';
-import type { ChangesBridge as appChangesBridge, ChangesRead as appChangesRead } from '../../../../src/shared/checkouts/checkout-reads';
+import type { ChangesRead as appChangesRead } from '../../../../src/shared/checkouts/checkout-reads';
 import type { OptionDecl as appOptionDecl } from '../../../../src/shared/plugins/contract';
 import type { OptionsDecl as appOptionsDecl } from '../../../../src/shared/options';
 import type { SessionSummary as appSessionSummary } from '../../../../src/shared/types';
 import type { Tone as appTone } from '../../../../src/renderer/ui/tone';
-import type { WorkingTree as appWorkingTree } from '../../../../src/shared/panels';
 
 // The window API.
 export type AppApi = appAppApi;
@@ -67,8 +66,6 @@ export type FileComparison = appFileComparison;
 export type ShownFile = appShownFile;
 // What a list of a checkout's files reads: a checkout's changes, its bases, a folder's listing and a session's files.
 export type SessionSummary = appSessionSummary;
-export type WorkingTree = appWorkingTree;
-export type ChangesBridge = appChangesBridge;
 export type ChangesRead = appChangesRead;
 export type DiffSummary = appDiffSummary;
 export type DiffFile = appDiffFile;

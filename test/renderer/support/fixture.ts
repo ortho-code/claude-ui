@@ -178,8 +178,8 @@ export const EDITOR_PLUGIN = 'claude-ui/editor';
 export const EXPLORER_PLUGIN = 'claude-ui/explorer';
 
 export interface BridgeCall {
-  /** A bridge call, or one the Editor's window code makes of its main code. */
-  name: keyof ClaudeUiApi | keyof EditorMainCalls | 'picks' | 'keepPicks' | 'workingTree' | 'nestedRepositories' | 'listFolder' | 'watchFolders' | 'touched' | 'diffBaseCandidates' | 'diffBaseCount' | 'diffBaseLayers' | 'setDiffBase' | 'folders';
+  /** A bridge call, one a shipped plugin's window code makes of its main code, or a look at git main's reads of a checkout make. */
+  name: keyof ClaudeUiApi | keyof EditorMainCalls | 'picks' | 'keepPicks' | 'diffSummary' | 'workingTree' | 'nestedRepositories' | 'listFolder' | 'watchFolders' | 'touched' | 'diffBaseCandidates' | 'diffBaseCount' | 'diffBaseLayers' | 'setDiffBase' | 'folders';
   args: unknown[];
 }
 
