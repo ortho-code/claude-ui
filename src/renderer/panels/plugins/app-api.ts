@@ -92,6 +92,8 @@ export interface WindowsApi {
 export interface MainApi {
   call(method: string, ...args: unknown[]): Promise<unknown>;
   on(event: string, fn: (...args: unknown[]) => void): () => void;
+  /** Call `fn` each time the main code started again after it stopped and its `activate` is done, having lost whatever it held, such as a watch it was asked for, so the plugin can ask for it again. */
+  onRestart(fn: () => void): () => void;
 }
 
 export interface AppApi {

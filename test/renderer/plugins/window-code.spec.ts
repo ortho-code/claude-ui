@@ -144,6 +144,21 @@ test('a panel of a plugin’s window type loads its plugin’s code as it mounts
   await expect(page.locator('.plugin-panel')).toHaveText('');
 });
 
+test('a plugin’s main code that stops starts again, a second stop within a minute leaves it stopped for the run, and its window code goes on', async ({ app, page }) => {
+  await bootNotesPanel(app, 'Hi');
+  const panel = page.locator('.plugin-panel .notes');
+  await expect(panel).toHaveAttribute('data-words', '3');
+  expect(await app.emit('onPluginMainStopped', 'acme/notepad', 'it crashed')).toBe(1);
+  await expect(page.locator('.panel-note').getByText("acme/notepad's main code stopped (it crashed), and starts again.")).toBeVisible();
+  // Its main code answers again, and what it sends is heard again.
+  await panel.click();
+  await menuItem(page, 'Count the words').click();
+  await expect(panel).toHaveAttribute('data-counted', 'Hi from the notes panel');
+  await app.emit('onPluginMainStopped', 'acme/notepad', 'it crashed');
+  await expect(page.locator('.panel-note').getByText("acme/notepad's main code stopped again (it crashed), so it stays stopped until the app starts again or the plugin is loaded again.")).toBeVisible();
+  await expect(panel).toHaveText('Hi from the notes panel');
+});
+
 test('a throw from a plugin is named under the window, and a second from the same place switches it off for the run', async ({ app, page }) => {
   await bootNotepad(app, page);
   await pressPath(app, page, broken);

@@ -16,6 +16,8 @@ export const reads = {
   // A watch that fails leaves main watching the set it had before, until the window asks for a different set.
   watchFolders: (owner: string, dirs: string[]) => void call('watchFolders', owner, dirs).catch(() => undefined),
   onFolderChanged: (heard: (dir: string) => void) => void app().main.on('folderChanged', (dir) => heard(dir as string)),
+  /** Its main code started again, with no folder watched. */
+  onMainRestart: (heard: () => void) => void app().main.onRestart(heard),
   sessionTouched: (session: string) => call<TouchedFile[]>('touched', app().sessions.byId(session)?.transcript ?? ''),
   diffBaseCandidates: (dir: string) => call<BaseCandidate[]>('diffBaseCandidates', dir),
   diffBaseCount: (dir: string, ref: string) => call<number | null>('diffBaseCount', dir, ref),

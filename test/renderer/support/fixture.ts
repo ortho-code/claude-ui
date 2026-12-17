@@ -60,6 +60,8 @@ export interface BridgeFixture {
   pluginWindows: PluginWindow[];
   /** The address of each fixture plugin's main-side module, by the plugin's name, which the stand-in runs in the page when the window asks for its port; none by default. */
   pluginMains: Record<string, string>;
+  /** The plugins whose main code main refuses a port to, as it does once their host stopped for good, the port saying so as it arrives; none by default. */
+  refusedMains: string[];
   /** The plugins whose window code this start leaves out, as main says after a restart from a frozen window; none by default. */
   pluginWindowsLeftOut: string[];
   /** The id main answers for a plugin's window it opens. */
@@ -291,6 +293,7 @@ export function defaultFixture(): BridgeFixture {
     pluginLinks: [],
     pluginWindows: [],
     pluginMains: {},
+    refusedMains: [],
     pluginWindowsLeftOut: [],
     pluginWindowOpened: 2,
     pluginWindowSelf: null,

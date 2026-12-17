@@ -1,19 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { appAsker, type AppAsk, type AppReply, type MainMessage, type WorkerLog } from '../../../../src/shared/plugins/main-protocol';
+import { appAsker, type AppAsk, type AppReply, type HostPing, type MainMessage, type WorkerLog, type WorkerPong } from '../../../../src/shared/plugins/main-protocol';
 import { relay, type RelayWorker } from '../../../../src/main/plugins/host-relay';
 
-/** A worker that answers `echo` at once and never answers `hang`, and records whether it was ended. */
-function fakeWorker(): RelayWorker & { ended: boolean; replies: AppReply[]; exit(reason: string): void; logs(line: WorkerLog): void; asks(ask: AppAsk): void } {
-  let heard: (message: MainMessage | WorkerLog | AppAsk) => void = () => undefined;
+/** A worker that answers `echo` at once and never answers `hang`, answers each ping unless `busy`, as a thread caught in a loop does not, and records whether it was ended and how often it was pinged. */
+function fakeWorker(): RelayWorker & { ended: boolean; busy: boolean; pings: number; replies: AppReply[]; exit(reason: string): void; logs(line: WorkerLog): void; asks(ask: AppAsk): void } {
+  let heard: (message: MainMessage | WorkerLog | AppAsk | WorkerPong) => void = () => undefined;
   let exited: (reason: string) => void = () => undefined;
   const worker = {
     ended: false,
+    busy: false,
+    pings: 0,
     replies: [] as AppReply[],
-    send: (message: MainMessage | AppReply) => {
+    send: (message: MainMessage | AppReply | HostPing) => {
+      if (message.type === 'ping') {
+        worker.pings++;
+        if (!worker.busy) heard({ type: 'pong' });
+      }
       if (message.type === 'app-answer') worker.replies.push(message);
       if (message.type === 'call' && message.method === 'echo') heard({ type: 'answer', id: message.id, value: message.args[0] });
     },
-    listen: (fn: (message: MainMessage | WorkerLog | AppAsk) => void) => void (heard = fn),
+    listen: (fn: (message: MainMessage | WorkerLog | AppAsk | WorkerPong) => void) => void (heard = fn),
     logs: (line: WorkerLog) => heard(line),
     asks: (ask: AppAsk) => heard(ask),
     onExit: (fn: (reason: string) => void) => void (exited = fn),
@@ -70,19 +76,43 @@ describe('relay', () => {
     expect(window.sent).toEqual([]);
   });
 
-  it('ends a worker that leaves a call unanswered past the limit, says so, and starts a new one for the next call', () => {
+  it('keeps a worker that answers its pings however long a call waits, as one waiting on git does', () => {
     const window = windowSide();
     const workers: ReturnType<typeof fakeWorker>[] = [];
-    relay(window, () => (workers.push(fakeWorker()), workers.at(-1)!), { limitMs: 1_000 });
+    relay(window, () => (workers.push(fakeWorker()), workers.at(-1)!));
     window.call(1, 'hang');
-    vi.advanceTimersByTime(999);
+    vi.advanceTimersByTime(60_000);
+    expect(workers[0].pings).toBeGreaterThan(0);
+    expect(workers[0].ended).toBe(false);
+    expect(window.sent).toEqual([]);
+  });
+
+  it('ends a worker that answers no ping for the limit while a call waits, says so, and starts a new one for the next call', () => {
+    const window = windowSide();
+    const workers: ReturnType<typeof fakeWorker>[] = [];
+    relay(window, () => (workers.push(fakeWorker()), workers.at(-1)!), { hungMs: 3_000 });
+    workers[0].busy = true;
+    window.call(1, 'hang');
+    vi.advanceTimersByTime(2_999);
     expect(workers[0].ended).toBe(false);
     vi.advanceTimersByTime(1);
     expect(workers[0].ended).toBe(true);
-    expect(window.sent).toEqual([{ type: 'ended', reason: 'its main code left hang unanswered for 1 seconds, so it was stopped' }]);
+    expect(window.sent).toEqual([{ type: 'ended', reason: 'its main code answered nothing for 3 seconds while hang waited, so it was stopped' }]);
     window.call(2, 'echo');
     expect(workers).toHaveLength(2);
     expect(window.sent.at(-1)).toEqual({ type: 'answer', id: 2, value: 2 });
+  });
+
+  it('stops pinging once no call waits, so a worker busy between calls is left alone', () => {
+    const window = windowSide();
+    const worker = fakeWorker();
+    relay(window, () => worker);
+    window.call(1, 'echo');
+    const pinged = worker.pings;
+    worker.busy = true;
+    vi.advanceTimersByTime(60_000);
+    expect(worker.pings).toBe(pinged);
+    expect(worker.ended).toBe(false);
   });
 
   it('tells the window when the worker stops on its own, and ends it when the window lets go', () => {

@@ -301,6 +301,12 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     openInMainWindow: sent,
     onOpenInMainWindow: on('onOpenInMainWindow'),
     openPluginMain: (name) => {
+      if (fixture.refusedMains.includes(name)) {
+        const channel = new MessageChannel();
+        channel.port2.postMessage({ type: 'ended', reason: "the plugins' host stopped twice, so no plugin's main code runs until the app starts again" } satisfies MainMessage);
+        window.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', [channel.port1]);
+        return;
+      }
       if (name === EDITOR_PLUGIN || name === EXPLORER_PLUGIN) {
         const port = name === EDITOR_PLUGIN ? playedPort(editorMain) : playedPort(explorerMain, (end) => explorerEnds.push(end));
         window.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', [port]);

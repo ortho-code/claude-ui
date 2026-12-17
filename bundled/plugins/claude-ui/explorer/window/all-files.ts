@@ -18,16 +18,25 @@ interface Wanted {
   inIgnored: boolean;
 }
 
-/** The panels listening for a watched folder's change, told through one subscription to main for the whole window. */
-const hearing = new Set<(dir: string) => void>();
+/** What a panel hears of main's watches: a watched folder's change, and main starting again with nothing watched. */
+interface WatchListener {
+  changed(dir: string): void;
+  restarted(): void;
+}
+
+/** The panels listening to main's watches, told through one subscription to main for the whole window. */
+const hearing = new Set<WatchListener>();
 let subscribed = false;
 
-/** Hear every change main tells of a watched folder, until the returned function is called. */
-function hear(listener: (dir: string) => void): () => void {
+/** Hear every change main tells of a watched folder, and main starting again, until the returned function is called. */
+function hear(listener: WatchListener): () => void {
   if (!subscribed) {
     subscribed = true;
     reads.onFolderChanged((dir) => {
-      for (const each of hearing) each(dir);
+      for (const each of hearing) each.changed(dir);
+    });
+    reads.onMainRestart(() => {
+      for (const each of hearing) each.restarted();
     });
   }
   hearing.add(listener);
@@ -211,7 +220,7 @@ export class AllFiles implements ListedScope {
   private watch(): void {
     if (!this.shown()) return;
     const dirs = this.wanted().map((each) => each.dir);
-    this.stopHearing ??= hear((dir) => void this.changed(dir));
+    this.stopHearing ??= hear({ changed: (dir) => void this.changed(dir), restarted: () => void this.restarted() });
     const joinedDirs = dirs.join('\n');
     if (joinedDirs === this.watching) return;
     this.watching = joinedDirs;
@@ -225,6 +234,14 @@ export class AllFiles implements ListedScope {
     await this.list(asked);
     // Lists what the change made wanted and not yet listed, and watches what is wanted now.
     await this.read(false);
+    this.heard();
+  }
+
+  /** Main started again, watching nothing and having seen no change since it stopped: list every folder shown again, and watch them again. */
+  private async restarted(): Promise<void> {
+    if (!this.shown()) return;
+    this.watching = '';
+    await this.read(true);
     this.heard();
   }
 }

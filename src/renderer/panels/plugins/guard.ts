@@ -1,5 +1,6 @@
 /**
  * EVERY CALL INTO A PLUGIN'S WINDOW CODE goes through `guarded`, so a throw from a plugin never stops the window: it is written to the log and named with the plugin where the window says such problems, and a second throw from the same place within `AGAIN_MS` switches the plugin off for the run.
+ * Its main code stopping is said and counted here too, apart from its throws, since it stops only the main code (`mainStopped`).
  */
 
 /** How soon a second throw from the same place switches a plugin off for the run. */
@@ -31,6 +32,19 @@ export function guarded<T>(plugin: string, where: string, fn: () => T, now = Dat
     threw(plugin, where, error, now);
     return undefined;
   }
+}
+
+/** When each plugin's main code last stopped, by the plugin's name. */
+const lastStop = new Map<string, number>();
+
+/** Say that plugin `plugin`'s main code stopped, for `reason`; answers true when it stopped within `AGAIN_MS` before, after which it stays stopped, its window code going on. */
+export function mainStopped(plugin: string, reason: string, now = Date.now()): boolean {
+  told.log(`${plugin}'s main code stopped: ${reason}`);
+  const before = lastStop.get(plugin);
+  lastStop.set(plugin, now);
+  const again = before !== undefined && now - before <= AGAIN_MS;
+  told.problem(plugin, again ? `${plugin}'s main code stopped again (${reason}), so it stays stopped until the app starts again or the plugin is loaded again.` :`${plugin}'s main code stopped (${reason}), and starts again.`);
+  return again;
 }
 
 /** Say plugin `plugin`'s throw at `where`, and switch it off for the run when it threw from there within `AGAIN_MS` before. */

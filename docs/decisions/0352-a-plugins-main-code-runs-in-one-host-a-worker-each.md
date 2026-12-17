@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-10
 - **Area:** [Processes](../architecture/processes.md#processes)
+- **Partly replaced** by [0363](0363-a-plugins-main-code-is-ended-only-when-its-thread-stops-answering.md) on 2026-12-17: a worker is ended only when it answers no ping for about five seconds while a call waits, not for a call left unanswered for ten, and main code that stopped starts again at once where the window listens to it, not only on its next use.
 
 ## Decision
 

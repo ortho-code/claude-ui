@@ -9,7 +9,9 @@ export type MainMessage =
   | { type: 'call'; id: number; method: string; args: unknown[] }
   | { type: 'answer'; id: number; value?: unknown; error?: string }
   | { type: 'event'; name: string; args: unknown[] }
-  /** From the host: the plugin's main code ended, crashed or stopped for a call left unanswered, and every call waiting is lost. */
+  /** From the main side, once it answers calls: its `activate` returned. */
+  | { type: 'ready' }
+  /** From the host: the plugin's main code ended, crashed or stopped for answering nothing while a call waited, and every call waiting is lost. */
   | { type: 'ended'; reason: string };
 
 /** What a worker sends the host beside the window's messages: a line for the app's log, said with the plugin. */
@@ -17,6 +19,14 @@ export interface WorkerLog {
   type: 'log';
   level: 'info' | 'warn' | 'error';
   message: string;
+}
+
+/** From the host to a worker while a call waits, which its thread answers with a pong as long as it runs, however long the call itself takes. */
+export interface HostPing {
+  type: 'ping';
+}
+export interface WorkerPong {
+  type: 'pong';
 }
 
 /** One end of the port as the protocol uses it. */
@@ -86,7 +96,7 @@ export interface HostApi {
   };
 }
 
-/** The main-side end over `line`, listening once `ready` settles, so calls wait until what answers them is registered: a call with no handler, and one whose handler throws or rejects, is answered with the error. */
+/** The main-side end over `line`, listening once `ready` settles, and saying so, so calls wait until what answers them is registered: a call with no handler, and one whose handler throws or rejects, is answered with the error. */
 export function mainEnd(line: Line, ready: Promise<unknown> = Promise.resolve()): MainEnd {
   const handlers = new Map<string, (...args: unknown[]) => unknown>();
   void ready.then(() => line.listen((message) => {
@@ -104,16 +114,18 @@ export function mainEnd(line: Line, ready: Promise<unknown> = Promise.resolve())
       fail(error);
     }
   }));
+  void ready.then(() => line.send({ type: 'ready' }));
   return {
     handle: (method, fn) => void handlers.set(method, fn),
     send: (event, ...args) => line.send({ type: 'event', name: event, args }),
   };
 }
 
-/** The window's end: calls answered by the main side, events heard from it, and `ended` when the main side is gone, which fails every call waiting. */
+/** The window's end: calls answered by the main side, events heard from it, `ready` once the main side answers calls, and `ended` when it is gone, which fails every call waiting. */
 export interface WindowEnd {
   call(method: string, ...args: unknown[]): Promise<unknown>;
   on(event: string, fn: (...args: unknown[]) => void): () => void;
+  onReady(fn: () => void): void;
   onEnded(fn: (reason: string) => void): void;
 }
 
@@ -123,9 +135,12 @@ export function windowEnd(line: Line): WindowEnd {
   const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
   const ended = new Set<(reason: string) => void>();
+  const readied = new Set<() => void>();
   let over: string | null = null;
   line.listen((message) => {
-    if (message.type === 'answer') {
+    if (message.type === 'ready') {
+      for (const fn of readied) fn();
+    } else if (message.type === 'answer') {
       const call = waiting.get(message.id);
       waiting.delete(message.id);
       if (message.error !== undefined) call?.reject(new Error(message.error));
@@ -156,6 +171,7 @@ export function windowEnd(line: Line): WindowEnd {
       listeners.set(event, set);
       return () => set.delete(fn);
     },
+    onReady: (fn) => void readied.add(fn),
     onEnded: (fn) => void ended.add(fn),
   };
 }

@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { parentPort, workerData } from 'node:worker_threads';
-import { appAsker, mainEnd, type HostApi, type Line, type WorkerLog } from '../../shared/plugins/main-protocol';
+import { appAsker, mainEnd, type HostApi, type Line, type WorkerLog, type WorkerPong } from '../../shared/plugins/main-protocol';
 
 /**
  * A PLUGIN'S MAIN-SIDE CODE, in a worker thread of its own inside the host: its module imported and `activate(host)` called, the window's calls answered once it has.
@@ -11,6 +11,10 @@ const { name, entry, data } = workerData as { name: string; entry: string; data:
 const port = parentPort;
 if (!port) throw new Error('worker-entry runs only as a worker thread');
 const line: Line = { send: (message) => port.postMessage(message), listen: (heard) => port.on('message', heard) };
+// Answered once the thread is free between two steps of the plugin's work, so only work holding the thread leaves a ping waiting.
+port.on('message', (message: { type?: string }) => {
+  if (message.type === 'ping') port.postMessage({ type: 'pong' } satisfies WorkerPong);
+});
 
 let activated: () => void = () => undefined;
 // The window's calls wait in the port until `activate` has registered what answers them.

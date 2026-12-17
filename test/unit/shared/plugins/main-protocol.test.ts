@@ -42,6 +42,28 @@ describe('the main-side protocol', () => {
     expect(await answer).toBe('here');
   });
 
+  it('tells the window the main side is ready once it is, and an end that never was ready tells it nothing of the kind', async () => {
+    const [window, main] = channel();
+    const calls = windowEnd(window);
+    const readied: string[] = [];
+    calls.onReady(() => readied.push('main'));
+    let ready: () => void = () => undefined;
+    mainEnd(main, new Promise<void>((resolve) => (ready = resolve)));
+    await Promise.resolve();
+    expect(readied).toEqual([]);
+    ready();
+    await expect.poll(() => readied).toEqual(['main']);
+
+    const [refusedWindow, , toRefused] = channel();
+    const refused = windowEnd(refusedWindow);
+    const told: string[] = [];
+    refused.onReady(() => told.push('ready'));
+    refused.onEnded((reason) => told.push(reason));
+    toRefused({ type: 'ended', reason: 'its main code is stopped until the app starts again' });
+    await Promise.resolve();
+    expect(told).toEqual(['its main code is stopped until the app starts again']);
+  });
+
   it('hands the window the events the main side sends, and fails every waiting call when the main side ends', async () => {
     const [window, main, toWindow] = channel();
     const calls = windowEnd(window);

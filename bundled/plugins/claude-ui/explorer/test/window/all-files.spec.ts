@@ -127,6 +127,34 @@ test('a change main tells of a watched folder lists it again, and only the folde
   await expect.poll(async () => (await app.calls('watchFolders')).at(-1)).toEqual(['changes', []]);
 });
 
+test('after its main code stopped and started again, it lists its folders again and asks main to watch them again', async ({ app, page }) => {
+  await bootDiff(app, { since: summary() }, { listings, data: picksData({ scope: 'all' }) });
+  await expect(rows(page)).toHaveCount(6);
+  await expect.poll(async () => (await app.calls('watchFolders')).at(-1)).toEqual(['changes', [PROJECT]]);
+  const watches = (await app.calls('watchFolders')).length;
+  await page.evaluate((dir) => {
+    const root = window.__claudeUiFixture.listings[dir];
+    if (root.kind === 'listed') root.entries.push({ name: 'NEW.md', folder: false, ignored: false, link: null });
+  }, PROJECT);
+  expect(await app.emit('onPluginMainStopped', 'claude-ui/explorer', 'it crashed')).toBe(1);
+  await expect(row(page, 'NEW.md')).toHaveCount(1);
+  await expect.poll(async () => (await app.calls('watchFolders')).slice(watches)).toEqual([['changes', [PROJECT]]]);
+});
+
+test('main refusing its main code a new port after it stopped lists and watches nothing again', async ({ app, page }) => {
+  await bootDiff(app, { since: summary() }, { listings, data: picksData({ scope: 'all' }) });
+  await expect(rows(page)).toHaveCount(6);
+  await expect.poll(async () => (await app.calls('watchFolders')).at(-1)).toEqual(['changes', [PROJECT]]);
+  const watches = (await app.calls('watchFolders')).length;
+  const lists = (await app.calls('listFolder')).length;
+  await page.evaluate(() => window.__claudeUiFixture.refusedMains.push('claude-ui/explorer'));
+  expect(await app.emit('onPluginMainStopped', 'claude-ui/explorer', 'it crashed')).toBe(1);
+  await expect(page.locator('.panel-note').getByText(/claude-ui\/explorer's main code stopped again/)).toBeVisible();
+  await page.waitForTimeout(300);
+  expect((await app.calls('watchFolders')).length).toBe(watches);
+  expect((await app.calls('listFolder')).length).toBe(lists);
+});
+
 test('a listing that lands after another scope was picked starts no watch again', async ({ app, page }) => {
   await bootDiff(app, { since: summary() }, { listings, data: picksData({ scope: 'all' }) });
   await expect(rows(page)).toHaveCount(6);
