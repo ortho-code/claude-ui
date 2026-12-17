@@ -33,6 +33,7 @@ import { registerPluginHost } from './plugins/host';
 import { moveEditorData } from './plugins/editor-move';
 import { pluginWindowsLeftOut, registerPluginWindowsLeftOut } from './plugins/frozen';
 import { registerFilesIpc } from './files/resolve';
+import { registerCheckoutsIpc } from './checkouts/checkouts';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
@@ -148,6 +149,7 @@ registerLinkIpc();
 registerTerminalIpc();
 registerPanelsIpc((plugin, script) => pluginPanelRun(pluginsInForceNow(), plugin, script));
 registerFilesIpc();
+registerCheckoutsIpc();
 declarePageScheme();
 declarePluginScheme();
 

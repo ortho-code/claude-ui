@@ -5,6 +5,8 @@ import { NOTEPAD, NOTES_TYPE } from './notepad';
 import { goLive } from '../support/live';
 import { menuItem, tab } from '../support/window';
 import { here, withLayout } from '../panels/layout/layout';
+import { file, summary } from '../support/diffs';
+import type { BridgeFixture } from '../support/fixture';
 
 // A plugin's window code: loaded when first needed, here by a file it opens, handed the window API, and taken out again when it goes; a throw from it is said, and a second switches it off for the run.
 
@@ -14,8 +16,8 @@ const broken = `${PROJECT}/throw.txt`;
 const empty = `${PROJECT}/empty.txt`;
 
 /** Boot with the notepad in force, `openers` naming it for files, and claude live in the session's tab. */
-async function bootNotepad(app: App, page: Page, openers: Record<string, string> = { file: 'acme/notepad' }): Promise<void> {
-  await app.boot({ sessions: [here], openSessions: [here.id], activeSession: here.id, history: { [here.id]: [] }, diskFiles: [notes, broken, empty, `${PROJECT}/src/a.ts`] });
+async function bootNotepad(app: App, page: Page, openers: Record<string, string> = { file: 'acme/notepad' }, more: Partial<BridgeFixture> = {}): Promise<void> {
+  await app.boot({ sessions: [here], openSessions: [here.id], activeSession: here.id, history: { [here.id]: [] }, diskFiles: [notes, broken, empty, `${PROJECT}/src/a.ts`], ...more });
   await app.settingsOnDisk(settingsFileWith('settings.json', { openers }));
   await app.emit('onPluginWindows', [EDITOR_WINDOW, NOTEPAD]);
   await goLive(page, app, tab(page, here.title));
@@ -93,6 +95,17 @@ test('a plugin switched off takes back what it registered: its drawer entry goes
   await expect(page.locator('link[href*="fixture-plugins/acme/notepad/window.css"]')).toHaveCount(0);
   await pressPath(app, page, notes);
   await expect(editor(page)).toBeVisible();
+});
+
+test('a plugin hears every read of the changes of a checkout it follows, whoever asked for it, and stops following as it goes', async ({ app, page }) => {
+  await bootNotepad(app, page, undefined, { diffs: { [PROJECT]: { since: summary({ files: [file('src/a.ts')] }) } } });
+  await pressPath(app, page, notes);
+  await expect.poll(() => app.calls('followCheckout')).toEqual([[1, PROJECT, 'since']]);
+  await expect(notepad(page)).not.toHaveAttribute('data-changes');
+  await page.evaluate((root) => window.claudeUi.readCheckout(root, 'since'), PROJECT);
+  await expect(notepad(page)).toHaveAttribute('data-changes', 'src/a.ts');
+  await app.emit('onPluginWindows', [EDITOR_WINDOW]);
+  await expect.poll(() => app.calls('unfollowCheckout')).toEqual([[1]]);
 });
 
 test('a plugin whose window code changed while it was loaded loads its new code', async ({ app, page }) => {

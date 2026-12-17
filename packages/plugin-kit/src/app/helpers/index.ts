@@ -2,11 +2,11 @@
 // They hold no state of the app's, and the build of a shipped plugin's window code refuses the app's store and its components: whatever of the app's state a plugin reads comes through `app` (`@claude-ui/plugin-kit/app` gives its types).
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
 import { CWD_OPTION as appCWD_OPTION, optionsOf as appOptionsOf } from '../../../../../src/renderer/panels/options';
-import { NO_CONTEXT as appNO_CONTEXT, prepare as appPrepare, resolveContext as appResolveContext, runKey as appRunKey, RunGate as appRunGate, type Prepared as appPrepared, type Watched as appWatched } from '../../../../../src/renderer/panels/run';
+import { NO_CONTEXT as appNO_CONTEXT, prepare as appPrepare, resolveContext as appResolveContext, runKey as appRunKey, RunGate as appRunGate, type Prepared as appPrepared } from '../../../../../src/renderer/panels/run';
 import { Driven as appDriven, GateDriver as appGateDriver, type GateDriverHooks as appGateDriverHooks } from '../../../../../src/renderer/panels/gate-driver';
 import { createStore as appCreateStore, type Store as appStore } from '../../../../../src/renderer/state/store';
-import { POLL_MS as appPOLL_MS, TreeWatch as appTreeWatch, type TreeWatchHooks as appTreeWatchHooks } from '../../../../../src/renderer/panels/tree-watch';
-import { CheckoutReads as appCheckoutReads } from '../../../../../src/renderer/panels/checkout-reads';
+import { POLL_MS as appPOLL_MS, TreeWatch as appTreeWatch, type TreeWatchHooks as appTreeWatchHooks, type Watched as appWatched } from '../../../../../src/shared/checkouts/tree-watch';
+import { CheckoutReads as appCheckoutReads } from '../../../../../src/shared/checkouts/checkout-reads';
 import { lineOfSpot as appLineOfSpot } from '../../../../../src/shared/spots';
 import { DIFF_QUESTIONS as appDIFF_QUESTIONS } from '../../../../../src/shared/diff/types';
 import { apiHolder as appApiHolder } from '../../../../../src/renderer/panels/plugins/api-holder';

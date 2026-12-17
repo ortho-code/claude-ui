@@ -12,6 +12,7 @@ import { open, registerPluginOpener, showing, shownNow, unsay, watchShown, type 
 import { hold } from './registry';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
+import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
 /** The drawer over the terminal area as a plugin or the Editor uses it: its asks, and bringing the terminal area it stands in into view. */
@@ -95,6 +96,11 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
       bringIntoView: () => drawer.bringIntoView(),
     },
     main: mainOf(plugin, call),
+    checkouts: {
+      follow: (root, question, heard) => hold(name, followCheckout(root, question, call('a checkout follower', heard))),
+      read: readCheckout,
+      followedQuestion,
+    },
     look: loader.look,
     windows: windowsOf(name, loader.place, call),
     pages: { frame: (session, url) => window.claudeUi.pageFrame(session, url) },

@@ -7,7 +7,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- a plugin's program holds these types only, so the global it augments comes along by this reference.
 /// <reference path="../../../../src/renderer/window.d.ts" />
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
-import type { AppApi as appAppApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
+import type { AppApi as appAppApi, CheckoutsApi as appCheckoutsApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
 import type { LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit } from '../../../../src/renderer/panels/plugins/look';
 import type { DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelData as appPanelData, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
 import type { PanelSlot as appPanelSlot } from '../../../../src/renderer/panels/layout';
@@ -16,7 +16,7 @@ import type { FileComparison as appFileComparison, Openable as appOpenable, Page
 import type { PageFrame as appPageFrame } from '../../../../src/shared/editor/pages';
 import type { PluginWindowFrom as appPluginWindowFrom, PluginWindowInfo as appPluginWindowInfo } from '../../../../src/shared/plugins/windows';
 import type { BaseCandidate as appBaseCandidate, BaseLayers as appBaseLayers, BaseSource as appBaseSource, DiffBases as appDiffBases, DiffFile as appDiffFile, DiffHunk as appDiffHunk, DiffQuestion as appDiffQuestion, DiffRow as appDiffRow, DiffSummary as appDiffSummary, FileDiff as appFileDiff, FolderEntry as appFolderEntry, FolderListing as appFolderListing, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart, TouchedFile as appTouchedFile } from '../../../../src/shared/diff/types';
-import type { ChangesBridge as appChangesBridge, ChangesRead as appChangesRead } from '../../../../src/renderer/panels/checkout-reads';
+import type { ChangesBridge as appChangesBridge, ChangesRead as appChangesRead } from '../../../../src/shared/checkouts/checkout-reads';
 import type { OptionDecl as appOptionDecl } from '../../../../src/shared/plugins/contract';
 import type { OptionsDecl as appOptionsDecl } from '../../../../src/shared/options';
 import type { SessionSummary as appSessionSummary } from '../../../../src/shared/types';
@@ -25,6 +25,7 @@ import type { WorkingTree as appWorkingTree } from '../../../../src/shared/panel
 
 // The window API.
 export type AppApi = appAppApi;
+export type CheckoutsApi = appCheckoutsApi;
 export type DrawerApi = appDrawerApi;
 export type MainApi = appMainApi;
 export type OpenApi = appOpenApi;

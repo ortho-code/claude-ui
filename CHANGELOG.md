@@ -52,6 +52,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   `openers` in `settings.json` names the plugin that opens a file or a page where more than one does.
   Its window code can open windows of its own, and talk to itself across them.
   A window with plugins' window code in it that stops responding offers a restart without it.
+- A plugin's window code can follow a checkout's changes through `app.checkouts`, which the app reads once for every plugin following them, whoever asked: window API 1.2.
 
 ### Changed
 

@@ -373,3 +373,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0365](0365-a-throw-nothing-caught-is-named-with-the-plugin-its-stack-runs-through.md) | 2026-12-17 | A throw nothing caught is named with the plugin its stack runs through | [Processes](../architecture/processes.md#processes) |
 | [0366](0366-the-plugin-kit-gives-window-code-its-types-apart-from-the-helpers-it-bundles.md) | 2026-12-17 | The plugin kit gives window code its types apart from the helpers it bundles | [Processes](../architecture/processes.md#processes) |
 | [0367](0367-the-window-api-has-minor-versions.md) | 2026-12-17 | The window API has minor versions | [Processes](../architecture/processes.md#processes) |
+| [0368](0368-a-checkouts-changes-are-an-app-service-the-plugins-share.md) | 2026-12-17 | A checkout's changes are an app service the plugins share | [Processes](../architecture/processes.md#processes) |

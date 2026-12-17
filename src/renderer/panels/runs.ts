@@ -2,10 +2,10 @@ import type { PanelRunEvent, PanelRunRequest } from '../../shared/panels';
 import type { MountedPanel, PanelHost } from './contract';
 import type { PanelSlot } from './layout';
 import { optionsOf, watchesGit, watchesSessions } from './options';
-import { PANEL_NEXT, RunGate, resolveContext, runFailed, runKey, type Watched } from './run';
+import { PANEL_NEXT, RunGate, resolveContext, runFailed, runKey } from './run';
 import { NO_CONTROL, readControl } from '../../shared/helpers/control-file';
 import { listenForRuns } from './run-events';
-import { POLL_MS, TreeWatch } from './tree-watch';
+import { POLL_MS, TreeWatch, type Watched } from '../../shared/checkouts/tree-watch';
 import { Driven, GateDriver } from './gate-driver';
 
 /**

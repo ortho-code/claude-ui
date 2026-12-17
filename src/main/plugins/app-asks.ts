@@ -1,10 +1,15 @@
 import type { AppAsk, AppAsks } from '../../shared/plugins/main-protocol';
 import { keepBase, keptBases } from '../sessions/diff-bases';
+import { readCheckoutsAgain } from '../checkouts/checkouts';
 
 /** How main answers each ask of a plugin's main code, its arguments checked first, since they come from a plugin's code. */
 const answers: { [M in keyof AppAsks]: (args: unknown[]) => Promise<ReturnType<AppAsks[M]>> } = {
   'bases.kept': ([repoRoot]) => keptBases(text(repoRoot, 'repoRoot')),
-  'bases.keep': ([repoRoot, branch, ref]) => keepBase(text(repoRoot, 'repoRoot'), textOrNull(branch, 'branch'), textOrNull(ref, 'ref')),
+  // A base kept changes what a read of the project's checkouts answers while no working tree changed, so every followed checkout is read again once it is kept.
+  'bases.keep': async ([repoRoot, branch, ref]) => {
+    await keepBase(text(repoRoot, 'repoRoot'), textOrNull(branch, 'branch'), textOrNull(ref, 'ref'));
+    void readCheckoutsAgain();
+  },
 };
 
 /** Answer `ask`, from `plugin`'s main code; an ask main does not know is refused. */

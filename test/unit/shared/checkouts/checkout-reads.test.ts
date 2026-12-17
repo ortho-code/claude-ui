@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CheckoutReads, type ChangesBridge, type ChangesRead } from '../../../../src/renderer/panels/checkout-reads';
-import { POLL_MS } from '../../../../src/renderer/panels/tree-watch';
+import { CheckoutReads, type ChangesBridge, type ChangesRead } from '../../../../src/shared/checkouts/checkout-reads';
+import { POLL_MS } from '../../../../src/shared/checkouts/tree-watch';
 import type { DiffSummary } from '../../../../src/shared/diff/types';
 
 const ROOT = '/repo';

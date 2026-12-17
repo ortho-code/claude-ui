@@ -1,4 +1,8 @@
-import type { Watched } from './run';
+/** A watched folder and its git working tree's fingerprint at one moment. */
+export interface Watched {
+  dir: string;
+  fingerprint: string;
+}
 
 /**
  * How often git is asked about a panel's working tree: for a change, while the panel watches one, and again after a check it did not answer, the retries.

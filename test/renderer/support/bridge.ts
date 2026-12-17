@@ -12,7 +12,7 @@ import type { PluginsForSettings } from '../../../src/shared/plugins/settings';
 import { pluginViewFiles } from '../../../src/shared/views/view';
 import { withText } from '../../../src/shared/helpers/text';
 import { withKeptBase } from '../../../src/shared/diff/kept';
-import type { BaseLayers, DiffQuestion, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
+import type { BaseLayers, DiffQuestion, DiffSummaryRead, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
 import type { ClaudeUiApi, GroupState } from '../../../src/shared/types';
 import { editorUiOf } from '../../../bundled/plugins/claude-ui/editor/picks';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
@@ -20,6 +20,7 @@ import { mainEnd, type MainEnd, type MainMessage } from '../../../src/shared/plu
 import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
 import { CONFIG_ROOT, EDITOR_PLUGIN, EXPLORER_PLUGIN, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { posix } from './posix';
+import { CheckoutReads } from '../../../src/shared/checkouts/checkout-reads';
 
 /** The stand-in's side for a check: every call the window made, and a way to fire what it subscribed to. */
 export interface BridgeControl {
@@ -130,6 +131,14 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       const tree = fixture.trees[dir];
       return answer(typeof tree === 'string' ? { kind: 'tree' as const, fingerprint: tree } : { kind: 'failed' as const, error: tree.error });
     },
+  };
+  /**
+   * Main's one set of reads of a checkout's changes, which a window follows under its followers' ids (src/main/checkouts/checkouts.ts): the `CheckoutReads` main runs, over the fixture's tables, its reads told to the window as main sends them.
+   */
+  const checkouts = new CheckoutReads(() => gitReads);
+  const following = new Map<number, () => void>();
+  const tellRead = (id: number, read: DiffSummaryRead): void => {
+    for (const callback of listeners.get('onCheckoutRead') ?? []) (callback as (id: number, read: DiffSummaryRead) => void)(id, read);
   };
   /**
    * The Editor's main code as the checks play it, since the checks have no Node to run its own: each call answered from the fixture's tables in the shape its code answers, and written down by its name as a bridge call is.
@@ -531,6 +540,16 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       return answer((fixture.panelData[entryId] = withLink(data, sessionId, link, filed, new Date().toISOString())));
     },
     onPanelDataChanged: on('onPanelDataChanged'),
+    followCheckout: (id, root, question) => {
+      following.get(id)?.();
+      following.set(id, checkouts.follow(root, question, (read) => tellRead(id, structuredClone(read))));
+    },
+    unfollowCheckout: (id) => {
+      following.get(id)?.();
+      following.delete(id);
+    },
+    readCheckout: (dir, question) => checkouts.read(dir, question).then((read) => structuredClone(read)),
+    onCheckoutRead: on('onCheckoutRead'),
     getFolders: () => answer(fixture.folders),
     openFolder: sent,
     log: sent,

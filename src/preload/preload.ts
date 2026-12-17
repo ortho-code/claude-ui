@@ -7,6 +7,7 @@ import type { Openable } from '../shared/opening';
 import type { PluginWindowFrom, PluginWindowInfo } from '../shared/plugins/windows';
 import type { ViewDef } from '../shared/views/view';
 import type { PluginLinks } from '../shared/plugins/stored-link';
+import type { DiffSummaryRead } from '../shared/diff/types';
 import { PLUGIN_MAIN_MESSAGE, type PluginWindow } from '../shared/plugins/window';
 
 const api: ClaudeUiApi = {
@@ -151,6 +152,10 @@ const api: ClaudeUiApi = {
   onPanelDataChanged: (callback) => ipcRenderer.on('panelData:changed', (_event, entryId: string, data: PanelData) => callback(entryId, data)),
   resolvePaths: (dir, candidates) => ipcRenderer.invoke('files:resolve', dir, candidates),
   pageFrame: (session, url) => ipcRenderer.invoke('pages:frame', session, url),
+  followCheckout: (id, root, question) => ipcRenderer.send('checkouts:follow', id, root, question),
+  unfollowCheckout: (id) => ipcRenderer.send('checkouts:unfollow', id),
+  readCheckout: (dir, question) => ipcRenderer.invoke('checkouts:read', dir, question),
+  onCheckoutRead: (callback) => ipcRenderer.on('checkouts:read', (_event, id: number, read: DiffSummaryRead) => callback(id, read)),
   keepPanelEntry: (entryId, entry) => ipcRenderer.invoke('panelData:keepEntry', entryId, entry),
   keepPanelSession: (entryId, session, data) => ipcRenderer.invoke('panelData:keepSession', entryId, session, data),
   getFolders: () => ipcRenderer.invoke('folders:get'),

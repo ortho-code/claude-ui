@@ -431,6 +431,7 @@ export interface UiState {
 import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData, PanelLink, PanelRunEvent, PanelRunRequest, PanelShells, PanelState, PathBase, PathCheck, PathKind, WorkingTree } from './panels';
 import type { FolderName } from './helpers/folders';
 import type { PageFrame } from './editor/pages';
+import type { DiffQuestion, DiffSummaryRead } from './diff/types';
 import type { Openable } from './opening';
 import type { PluginWindowFrom, PluginWindowInfo, PluginWindowSelf } from './plugins/windows';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
@@ -768,7 +769,15 @@ export interface ClaudeUiApi {
   resolvePaths(dir: string, candidates: string[]): Promise<(string | null)[]>;
   /** The page at `url` that a link of session `session` opens in the Editor, for its frame (src/main/files/page-frames.ts). */
   pageFrame(session: string, url: string): Promise<PageFrame>;
-  /** Keep an Explorer's picks as they are now, whole, in its data file. */
+  /**
+   * Follow `root`'s changes for `question` under the id `id`, which this window gives each of its followers: every read of them, whoever asked, comes as `onCheckoutRead` with that id, unless it says what the last one told it did about the same tree (src/main/checkouts/checkouts.ts).
+   * Followed until `unfollowCheckout(id)`, or the window goes or loads its page again.
+   */
+  followCheckout(id: number, root: string, question: DiffQuestion): void;
+  unfollowCheckout(id: number): void;
+  /** Read `dir`'s changes for `question` now, joining a read of the same under way; its checkout's followers hear it before it is answered. */
+  readCheckout(dir: string, question: DiffQuestion): Promise<DiffSummaryRead>;
+  onCheckoutRead(callback: (id: number, read: DiffSummaryRead) => void): void;
   /** Keep what panel entry `entryId`'s type keeps for the entry as a whole. */
   keepPanelEntry(entryId: string, entry: unknown): Promise<void>;
   /** Keep what panel entry `entryId`'s type keeps beside session `session`, or forget it with null. */

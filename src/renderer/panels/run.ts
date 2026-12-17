@@ -8,6 +8,7 @@ import { pickedFor, tabOnShow } from '../state/on-show';
 import type { PanelFolder, Where } from './contract';
 import { INTERVAL_OPTION, checkOptions, watchesGit } from './options';
 import type { OptionsDecl } from '../../shared/options';
+import type { Watched } from '../../shared/checkouts/tree-watch';
 
 /**
  * What the types that run something share — `command`, `terminal`, and the `list` kind behind the config folder's types: where a panel runs, when it runs again, and how a run's end is worded.
@@ -101,12 +102,6 @@ export function folderOf(place: Placement, where: Where, context: PanelContext, 
   if (place.kind === 'fixed') return null;
   const worktree = where.tab?.worktree ?? '';
   return { name: worktree || folderName(context.projectRoot), worktree: worktree !== '', path: dir, picked: where.tab?.picked ?? false, session: where.tab?.id ?? null };
-}
-
-/** A watched folder and its git working tree's fingerprint at one moment. */
-export interface Watched {
-  dir: string;
-  fingerprint: string;
 }
 
 /**

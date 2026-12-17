@@ -5,6 +5,8 @@ import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins
 import type { Openable, ShownFile } from '../../../shared/opening';
 import type { DrawerEntry } from '../contract';
 import type { LookKit } from './look';
+import type { ChangesRead } from '../../../shared/checkouts/checkout-reads';
+import type { DiffQuestion } from '../../../shared/diff/types';
 
 /**
  * THE WINDOW API, version 1: what a plugin's window module is handed as `activate(app)`, and the shape that module has.
@@ -88,6 +90,22 @@ export interface WindowsApi {
   at(point: { x: number; y: number }): Promise<PluginWindowFrom | null>;
 }
 
+/**
+ * A checkout's changes, as git says them for a question, read by the app once for every plugin and window that follows the checkout, whoever asked: since 1.2.
+ * A read is a summary of the changed files, or git's own words where it could not give one.
+ */
+export interface CheckoutsApi {
+  /**
+   * Hear every read of the changes of the checkout at `root` for `question`, whoever asked, unless it says what the last one told did about the same tree; the checkout's working tree is watched while anyone follows it.
+   * What it returns stops it, and the app stops it as the plugin goes.
+   */
+  follow(root: string, question: DiffQuestion, heard: (read: ChangesRead) => void): () => void;
+  /** Read the changes of the checkout `dir` is in for `question` now, joining a read of the same already under way; the checkout's followers hear it before it is answered. */
+  read(dir: string, question: DiffQuestion): Promise<ChangesRead>;
+  /** The question the first follower in this window still following the checkout at `root` follows, of any plugin, such as a list showing it; null while none does. */
+  followedQuestion(root: string): DiffQuestion | null;
+}
+
 /** Calling the plugin's own main-side code, and hearing what it sends. */
 export interface MainApi {
   call(method: string, ...args: unknown[]): Promise<unknown>;
@@ -112,6 +130,8 @@ export interface AppApi {
   main: MainApi;
   /** Draw the panels of type `name`, the last folder of one of its manifest's `panels`, such as `notes` for `acme/notepad/notes`, with the panel contract the app's own types draw with; only a type whose `panel.json` is of kind `window` has its panels drawn so, its options checked against that file before it mounts. */
   panels: { register(name: string, type: PanelCode): () => void };
+  /** A checkout's changes, read once for every plugin following them: since 1.2. */
+  checkouts: CheckoutsApi;
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;

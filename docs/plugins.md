@@ -67,7 +67,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 |---|---|
 | `entry` | Required: the module the window loads, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(app)`. |
 | `styles` | Its stylesheets, each a `.css` file inside the plugin's folder, loaded with it; without it, none. |
-| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.1, so it reads major 1 with a minor up to 1 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
+| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.2, so it reads major 1 with a minor up to 2 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
 
 ### `opens`
 
@@ -465,12 +465,13 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `app` | What it holds |
 |---|---|
 | `version` | The major of the window API it is handed, `1`. |
-| `minor` | Its minor, `1` in this build: a plugin naming an older minor reads it, as 0 where it is missing on a build before 1.1, to use what a later one added only where the build has it. |
+| `minor` | Its minor, `2` in this build: a plugin naming an older minor reads it, as 0 where it is missing on a build before 1.1, to use what a later one added only where the build has it. |
 | `plugin` | Its `name`. |
 | `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, which gives a session's id, its title as the app shows it, its transcript's path, its folder and its repository's root, whether that folder is in a repository, and the checkouts of it the session worked in, each with whether it is gone and when the session last changed a file there, and `watch(slices, listener)`, which calls `listener` whenever the session on show or the sessions may have changed. |
 | `open` | `open(thing)` opens a file, a page or a web address by whoever opens it, a file with how a list of a checkout's changed files compares it where it came from one (`diff`: the checkout's `root`, the `question` and the commit it was read `against`, and the `files` a step goes through); `register(kind, opener)` opens the `file`s or `page`s its `opens` declares; `showing(file)` says, as the opener of files, which file it shows for the tab on show, by its `path` and the `root` of the checkout it compares it within, null for none, and `shown()` and `watchShown(fn)` tell any plugin of it. |
 | `drawer` | The drawer over the terminal area: `hold(el, entry)` keeps an element there, listed on the drawer's rail, and `show`, `hide`, `fullScreenButton()` and `bringIntoView()`. |
 | `main` | `call(method, ...args)` calls its main code and answers what it answers, rejecting when that code stops; `on(event, fn)` hears what it sends; `onRestart(fn)` is told each time it started again after it stopped and its `activate` is done, having lost what it held, such as a watch, so the plugin can ask for it again. |
+| `checkouts` | A checkout's changes, as git says them for a question (`since`, `unpushed` or `uncommitted`), read by the app once for every plugin and window following that checkout, whoever asked: `follow(root, question, heard)` hears every read of them, unless one says what the last it was told did about the same working tree, the working tree watched while anyone follows it, and answers what stops it; `read(dir, question)` reads them now, joining a read of the same under way, its checkout's followers hearing it first; `followedQuestion(root)` gives the question the first follower in this window, of any plugin, follows, such as a list showing it. A read is a `summary` of the changed files, or git's own words where it `failed`. A base kept for the project, as the Explorer's base picker keeps one, reads every followed checkout again. |
 | `panels` | `register(name, type)` draws the panels of its panel type `name`, of kind `window`, with the panel contract the app's own panel types draw with (`PanelCode` in the kit's `/app`): `type.mount(slot, host)` is called once per layout entry, once its options checked against its `panel.json` have no problem, and answers the mounted panel, its body `el` and what the layout tells it: `refresh`, `contextChanged`, `setVisible`, `recheck` and `unmount`, and where it wants them `sessionsChanged`, `viewChanged` and `fullScreenChanged`; the `host` is the one the app's own panels are handed, for its header, its count and status, its problems and the folder it looks in, and what the app keeps for the entry: `data()` answers `{ entry, sessions }`, `keepData(entry)` keeps the part for the entry as a whole and `keepSessionData(session, data)` a part beside a session, null forgetting it, which the app drops once the session is gone; `optionsOf(slot.entry)` gives the entry's options. |
 | `look` | The app's own components, drawn with its tokens: its menus, kebab and word buttons, cards, tooltips, tabs, header buttons, view button, resizer, modal dialog, collapse-all and icons, and the helpers they are built with, written out as `LookKit` in `@claude-ui/plugin-kit/app`. |
 | `notes` | `problem(text)` says a problem of its own on the line under the window, named with the plugin, in place of the last one said of it. |
@@ -482,8 +483,9 @@ What each minor of the window API added, so a plugin names the one it needs:
 
 | Minor | Added |
 |---|---|
-| `1.0` | Everything above, but what 1.1 added. |
+| `1.0` | Everything above, but what 1.1 and 1.2 added. |
 | `1.1` | `minor`; `main.onRestart`; in `look`, `Keyed`, `kebabButton`, `wordButton`, `listCard`, `setFolded`, `unavailable`, `drawCollapseAll`, `runModal`, `listen`, and `icons.layersIcon` and `icons.WORKTREE_ICON`. |
+| `1.2` | `checkouts`. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.

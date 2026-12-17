@@ -1,7 +1,6 @@
-import type { DiffQuestion, DiffSummaryRead } from '../../shared/diff/types';
-import type { WorkingTree } from '../../shared/panels';
-import type { Watched } from './run';
-import { TreeWatch } from './tree-watch';
+import type { DiffQuestion, DiffSummaryRead } from '../diff/types';
+import type { WorkingTree } from '../panels';
+import { TreeWatch, type Watched } from './tree-watch';
 
 /** A checkout's changed files for one question, as git last said them, or why git would not say. */
 export type ChangesRead = DiffSummaryRead;
