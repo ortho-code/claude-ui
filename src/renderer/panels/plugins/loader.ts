@@ -6,6 +6,7 @@ import type { LookKit } from './look';
 import { guarded, tellGuard, threw } from './guard';
 import { chooseOpener, tellOpeners } from './openers';
 import { releaseAll } from './registry';
+import { hearUncaught } from './uncaught';
 import { listenForWindows, MAIN_WINDOW, wakeFor, type WindowPlace } from './windows';
 
 /**
@@ -86,6 +87,7 @@ export function startPluginWindows(given: Drawer, look: LookKit, where: WindowPl
       unload(plugin);
     },
   });
+  hearUncaught(() => windows);
   tellOpeners({
     choose: (thing, hasOwn, passing = []) => chooseOpener(thing, windows.filter((plugin) => !offForRun.has(plugin.name) && !passing.includes(plugin.name)), store.get().settings?.openers.value ?? {}, hasOwn),
     load: loaded,

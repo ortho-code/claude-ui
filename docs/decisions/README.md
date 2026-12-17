@@ -370,3 +370,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0362](0362-the-window-api-is-version-1.md) | 2026-12-10 | The window API is version 1 | [Processes](../architecture/processes.md#processes) |
 | [0363](0363-a-plugins-main-code-is-ended-only-when-its-thread-stops-answering.md) | 2026-12-17 | A plugin's main code is ended only when its thread stops answering | [Processes](../architecture/processes.md#processes) |
 | [0364](0364-a-plugin-draws-the-apps-components-through-look-alone.md) | 2026-12-17 | A plugin draws the app's components through `look` alone | [Processes](../architecture/processes.md#processes) |
+| [0365](0365-a-throw-nothing-caught-is-named-with-the-plugin-its-stack-runs-through.md) | 2026-12-17 | A throw nothing caught is named with the plugin its stack runs through | [Processes](../architecture/processes.md#processes) |

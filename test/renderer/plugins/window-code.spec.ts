@@ -159,6 +159,19 @@ test('a plugin’s main code that stops starts again, a second stop within a min
   await expect(panel).toHaveText('Hi from the notes panel');
 });
 
+test('a throw from a callback a plugin handed the app’s own menu is named with the plugin under the window, and a second switches it off for the run', async ({ app, page }) => {
+  await bootNotesPanel(app, 'Hi');
+  const panel = page.locator('.plugin-panel .notes');
+  await expect(panel).toHaveText('Hi from the notes panel');
+  await panel.click();
+  await menuItem(page, 'Throw').click();
+  await expect(page.locator('.panel-note').getByText('acme/notepad threw in code of its own the app did not call: notepad threw from a menu')).toBeVisible();
+  await panel.click();
+  await menuItem(page, 'Throw').click();
+  await expect(page.locator('.panel-note').getByText(/acme\/notepad threw again in code of its own the app did not call/)).toBeVisible();
+  await expect(panel).toHaveCount(0);
+});
+
 test('a throw from a plugin is named under the window, and a second from the same place switches it off for the run', async ({ app, page }) => {
   await bootNotepad(app, page);
   await pressPath(app, page, broken);

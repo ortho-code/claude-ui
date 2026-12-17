@@ -1,6 +1,6 @@
 /* global window, document -- a plugin's window code runs in the window, where both are given */
 // A plugin with window code, written as a person's own would be: plain JavaScript, importing nothing of the app.
-// It opens a text file in a drawer entry of its own, Notes, and throws on a file whose name holds "throw", so a check can see the app take a throw; it draws the panels of its type notes; and in a window of its own it says what it was opened with and what it hears.
+// It opens a text file in a drawer entry of its own, Notes, and throws on a file whose name holds "throw", and from its panel menu's Throw, so a check can see the app take a throw; it draws the panels of its type notes; and in a window of its own it says what it was opened with and what it hears.
 
 window.notepadImports = (window.notepadImports ?? 0) + 1;
 
@@ -37,6 +37,12 @@ export function activate(app) {
         app.look.openMenu(el, [
           { label: 'Count the words', onSelect: () => void app.main.call('words', el.textContent) },
           { label: 'Open in a window', onSelect: () => void app.windows.open({ title: 'Notes', data: el.textContent }).then((id) => (el.dataset.window = String(id))) },
+          {
+            label: 'Throw',
+            onSelect: () => {
+              throw new Error('notepad threw from a menu');
+            },
+          },
         ]),
       );
       app.windows.on((message, from) => (el.dataset.heard = `${from}: ${message}`));
