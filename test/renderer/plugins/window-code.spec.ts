@@ -105,9 +105,8 @@ test('a plugin whose window code changed while it was loaded loads its new code'
   await expect(page.locator('link[href*="window.css?v=r1"]')).toHaveCount(0);
 });
 
-/** The notepad's panel type `notes`, as main reads its `panel.json` from the folder the plugin lists. */
-
-test('a panel of a plugin’s window type loads its plugin’s code as it mounts, and the plugin draws it with its entry’s options', async ({ app, page }) => {
+/** Boot with a panel of the notepad's type `notes` beside claude, greeting `greeting`, the notepad in force with its main code. */
+async function bootNotesPanel(app: App, greeting: string): Promise<void> {
   const fixture = withLayout({
     version: 2,
     root: {
@@ -115,11 +114,15 @@ test('a panel of a plugin’s window type loads its plugin’s code as it mounts
       columns: [
         { id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions' }] },
         { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] },
-        { id: 'right', size: '360px', panels: [{ id: 'notes', type: 'acme/notepad/notes', options: { greeting: 'Hi' } }] },
+        { id: 'right', size: '360px', panels: [{ id: 'notes', type: 'acme/notepad/notes', options: { greeting } }] },
       ],
     },
   });
   await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` } });
+}
+
+test('a panel of a plugin’s window type loads its plugin’s code as it mounts, and the plugin draws it with its entry’s options', async ({ app, page }) => {
+  await bootNotesPanel(app, 'Hi');
   await expect(page.locator('.plugin-panel .notes')).toHaveText('Hi from the notes panel');
   // Its window code called its main code, which answered and sent an event back.
   await expect(page.locator('.plugin-panel .notes')).toHaveAttribute('data-words', '3');
