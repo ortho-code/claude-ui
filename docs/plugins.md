@@ -505,7 +505,7 @@ A web address is the app's own to open, in the browser.
 
 ## Main code
 
-A plugin's main code is the module its `main` names, run on the app's Node in a worker thread of the plugin's own, exporting `activate(host)`; `@claude-ui/plugin-kit/main` gives the types of what it is handed, and the app's own helpers a plugin the app ships bundles, among them `git`, `resolveRepo`, `readAppended` to read a transcript as it grows, `fileOfCall` for the file a tool call names, and `logElsewhere`, which hands the lines those helpers log to what it is given, such as `host.log`.
+A plugin's main code is the module its `main` names, run on the app's Node in a worker thread of the plugin's own, exporting `activate(host)`; `@claude-ui/plugin-kit/main` gives the types of what it is handed, and the app's own helpers a plugin the app ships bundles, among them `git`, `failure` for what a failed git call said, `parseNameStatus`, `parseNumstat` and `parseUnified` for what git's diffs print, `resolveRepo`, `readAppended` to read a transcript as it grows, `fileOfCall` for the file a tool call names, and `logElsewhere`, which hands the lines those helpers log to what it is given, such as `host.log`.
 The app starts it when the plugin's window code first calls it or listens to it with `on`; after it stopped, the app starts it again at once where the window code listens to it, with `on` or `onRestart`, else on its next call.
 A stop is said under the window, and a second within a minute leaves the main code stopped until the app starts again or the plugin is loaded again, its calls failing at once, while the window code goes on.
 
