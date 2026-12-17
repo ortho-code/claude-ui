@@ -1,37 +1,102 @@
+import { listCard, setFolded } from '../../ui/card';
+import { drawCollapseAll } from '../../ui/collapse-all';
 import { copyPathItems } from '../../ui/copy-path';
 import { element } from '../../ui/dom';
 import { flash } from '../../ui/flash';
-import { placeChildren, setMarkup } from '../../ui/keyed';
-import { openMenu } from '../../ui/menu';
+import { Keyed, placeChildren, setMarkup } from '../../ui/keyed';
+import { kebabButton, openMenu, type MenuItem } from '../../ui/menu';
 import { menuCaret } from '../../ui/menu-caret';
+import { listen, runModal } from '../../ui/modal';
 import { mutedText } from '../../ui/muted';
-import { installSplitResizer } from '../../ui/resizer';
-import { chevronIcon, closeIcon, outsideIcon, RETURN_ICON } from '../../ui/svg';
+import { installSplitResizer, type SplitResizerOptions } from '../../ui/resizer';
+import { chevronIcon, closeIcon, layersIcon, outsideIcon, RETURN_ICON, WORKTREE_ICON, type Direction } from '../../ui/svg';
 import { setTooltip } from '../../ui/tooltip';
+import { unavailable } from '../../ui/unavailable';
+import { wordButton } from '../../ui/word-button';
+import type { PanelTabs, PanelView } from '../contract';
 import { actionButton, tabsHeader } from '../headers';
 import { HeaderTabs } from '../tabs';
 import { viewButton } from '../view-switch';
 
+/** Elements kept by key across draws, `Keyed` of `look`: each drawn by its key once and the same after that, and those not drawn since the last sweep taken off the page. */
+export interface LookKeyed<E> {
+  draw: (key: string, build: (key: string) => E) => E;
+  find: (key: string) => E | undefined;
+  sweep: (keep?: (key: string) => boolean) => void;
+  clear: () => void;
+  entries: () => MapIterator<[string, E]>;
+  values: () => MapIterator<E>;
+}
+
+/** A panel header's tabs, `HeaderTabs` of `look`: its element, its fold button, drawn from what the panel says of its tabs, and released as the panel goes. */
+export interface LookHeaderTabs {
+  readonly el: HTMLDivElement;
+  readonly foldButton: HTMLButtonElement;
+  draw: (said: PanelTabs) => void;
+  release: () => void;
+}
+
 /**
- * THE KIT OF THE APP'S LOOK, handed to a plugin's window code as `app.look`: the app's own components, drawn from its tokens, so a plugin's menus, tooltips, tabs and icons are the app's and follow a look of the app's.
- * Under the names and signatures the app's own code uses, the icons gathered under `icons`, part of the window API's version 1.
+ * THE KIT OF THE APP'S LOOK, handed to a plugin's window code as `app.look`: the app's own components, drawn from its tokens and reading its settings, so a plugin's menus, cards, buttons, tooltips, tabs and icons are the app's and follow a look of the app's.
+ * Part of the window API's version 1, written out here rather than read from the components, so a change to one that would break a plugin fails where `look` is built: each member is a property rather than a method, since TypeScript lets a method's parameter narrow unnoticed.
  */
-export const look = {
+export interface LookKit {
+  element: <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string) => HTMLElementTagNameMap[K];
+  placeChildren: (parent: Node, children: readonly Node[]) => void;
+  setMarkup: (el: Element, markup: string) => void;
+  Keyed: new <E>(root: (kept: E) => Element, forget?: (kept: E) => void) => LookKeyed<E>;
+  openMenu: (anchor: HTMLElement, items: MenuItem[], follow?: () => MenuItem[] | null) => void;
+  kebabButton: (className: string, tooltip: string, items: () => MenuItem[] | null) => HTMLButtonElement;
+  menuCaret: () => HTMLElement;
+  setTooltip: (el: HTMLElement, text: string | null | undefined) => void;
+  flash: (el: HTMLElement) => void;
+  mutedText: (words: string) => HTMLElement;
+  unavailable: (control: HTMLElement) => boolean;
+  wordButton: (className: string) => HTMLButtonElement;
+  listCard: (modifier: string) => { card: HTMLElement; content: HTMLElement; title: HTMLElement; meta: HTMLElement };
+  setFolded: (caret: HTMLElement, folded: boolean) => void;
+  drawCollapseAll: (button: HTMLButtonElement, allFolded: boolean, reason: string | null) => void;
+  runModal: <T>(overlay: HTMLElement, escapeValue: T, bind: (finish: (result: T) => void) => (() => void)[]) => Promise<T>;
+  listen: <K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, handler: (event: HTMLElementEventMap[K]) => void) => () => void;
+  copyPathItems: (path: string) => MenuItem[];
+  installSplitResizer: (handle: HTMLElement, options: SplitResizerOptions) => void;
+  actionButton: (label: string) => HTMLButtonElement;
+  tabsHeader: (tabs: LookHeaderTabs, controls: HTMLElement[]) => HTMLElement;
+  HeaderTabs: new (dragGroup?: string | null) => LookHeaderTabs;
+  viewButton: (view: PanelView, shown: boolean, pick: () => void) => HTMLButtonElement;
+  icons: {
+    chevronIcon: (direction: Direction, size: number) => string;
+    closeIcon: (size: number) => string;
+    outsideIcon: (size: number) => string;
+    layersIcon: (size: number) => string;
+    RETURN_ICON: string;
+    WORKTREE_ICON: string;
+  };
+}
+
+export const look: LookKit = {
   element,
   placeChildren,
   setMarkup,
+  Keyed,
   openMenu,
+  kebabButton,
   menuCaret,
   setTooltip,
   flash,
   mutedText,
+  unavailable,
+  wordButton,
+  listCard,
+  setFolded,
+  drawCollapseAll,
+  runModal,
+  listen,
   copyPathItems,
   installSplitResizer,
   actionButton,
   tabsHeader,
   HeaderTabs,
   viewButton,
-  icons: { chevronIcon, closeIcon, outsideIcon, RETURN_ICON },
+  icons: { chevronIcon, closeIcon, outsideIcon, layersIcon, RETURN_ICON, WORKTREE_ICON },
 };
-
-export type LookKit = typeof look;

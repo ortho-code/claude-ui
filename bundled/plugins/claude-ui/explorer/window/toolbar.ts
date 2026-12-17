@@ -1,7 +1,8 @@
 import { SHELL_WRITES } from './notes';
 import { BASE_SOURCE_WORDS, basePhrases, QUESTION_NAMES, questionItems } from './questions';
 import './toolbar.css';
-import { type DiffQuestion, type DiffSummary, drawCollapseAll, element, type ExplorerScope, layersIcon, menuCaret, type MenuItem, mutedText, openMenu, setTooltip, unavailable, wordButton } from '@claude-ui/plugin-kit/app';
+import type { DiffQuestion, DiffSummary, ExplorerScope, MenuItem } from '@claude-ui/plugin-kit/app';
+import { drawCollapseAll, element, layersIcon, menuCaret, mutedText, openMenu, setTooltip, unavailable, wordButton } from './look';
 
 /**
  * The Explorer's row over its list: what it lists, Changed, This session or All files, as a menu that under This session also says whether the files only read are listed; under Changed and All files which question the list answers, as a menu of the three, and what it is measured from.

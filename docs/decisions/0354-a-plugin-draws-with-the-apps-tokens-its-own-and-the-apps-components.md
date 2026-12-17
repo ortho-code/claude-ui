@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-10
 - **Area:** [Processes](../architecture/processes.md#processes)
+- **Partly replaced** by [0364](0364-a-plugin-draws-the-apps-components-through-look-alone.md) on 2026-12-17: `look` is written out as an interface of its own, and it is the only way a plugin reaches the app's components' code.
 
 ## Decision
 

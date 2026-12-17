@@ -76,6 +76,7 @@ export class HeaderTabs {
   }
 
   /** Take the strip out of its drag group and let go of its rows' Sortables, as it leaves the window. */
+  // fallow-ignore-next-line unused-class-member -- a plugin calls it through `LookHeaderTabs` of `app.look`, which names no class
   release(): void {
     if (this.dragGroup !== null) stripsOf.get(this.dragGroup)?.delete(this);
     this.rows.clear();

@@ -1,5 +1,5 @@
 import './path-line.css';
-import { element, openMenu, wordButton } from '@claude-ui/plugin-kit/app';
+import { element, openMenu, wordButton } from './look';
 
 /** Where the topmost row in view sits, as the path names it: its root, by the name its row has, and the folders that hold it. */
 export interface Place {

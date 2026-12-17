@@ -72,8 +72,7 @@
       { "from": "plugin-test-kit", "allow": ["plugin-test-kit", "plugin-contract", "shared", "main", "services", "state"] },
       // A kind builds on the app's shared code and the window's services and store, and the app never on a kind.
       { "from": "kinds", "allow": ["kinds", "shared", "plugin-contract", "services", "state"] },
-      // A window's start-up, which loads in a plugin's window of its own every component the plugin kit gives, with its stylesheet.
-      { "from": "start", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds", "plugin-window-kit"] },
+      { "from": "start", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds"] },
       // A service sits below the panels, which draw on it, and so does the store, which they read.
       { "from": "services", "allow": ["shared", "plugin-contract", "start", "services", "state"] },
       { "from": "state", "allow": ["shared", "plugin-contract", "start", "services", "state"] },

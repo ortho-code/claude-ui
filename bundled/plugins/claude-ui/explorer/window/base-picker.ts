@@ -1,7 +1,8 @@
 import { reads } from './reads';
 import { BASE_SOURCE_WORDS } from './questions';
 import './base-picker.css';
-import { type BaseCandidate, type BaseLayers, type DiffSummary, element, flash, listen, runModal, wordButton } from '@claude-ui/plugin-kit/app';
+import type { BaseCandidate, BaseLayers, DiffSummary } from '@claude-ui/plugin-kit/app';
+import { element, flash, listen, runModal, wordButton } from './look';
 
 /**
  * THE BASE PICKER: what Since branched in one checkout is measured from, picked from every local and remote branch of its repository, searched by name.

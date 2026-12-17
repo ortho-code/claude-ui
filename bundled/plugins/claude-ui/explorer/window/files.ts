@@ -1,5 +1,6 @@
 import './files.css';
-import { element, flash, Keyed, listCard, placeChildren, setFolded, type Tone } from '@claude-ui/plugin-kit/app';
+import type { Tone } from '@claude-ui/plugin-kit/app';
+import { element, flash, keyed, listCard, placeChildren, setFolded } from './look';
 
 /**
  * The Explorer's list of files, a section per root, flat or as a tree, in the compact row a list panel of changed files draws (list.css), so the two read alike.
@@ -83,9 +84,9 @@ interface Folder {
 
 export class FileList {
   readonly el = element('div', 'list-body compact explorer-files');
-  private readonly rows = new Keyed<Row>((row) => row.card);
+  private readonly rows = keyed<Row>((row) => row.card);
   /** Each root's block of rows, inside its index line, by the root's path. */
-  private readonly blocks = new Keyed<HTMLElement>((block) => block);
+  private readonly blocks = keyed<HTMLElement>((block) => block);
   /** The roots and folders folded (true) or opened (false) by hand, by root and path, a root's own path empty; one not in it is as it starts. */
   private folds: Record<string, boolean> = {};
   /** Whether each root and folder drawn last starts folded, by its key, which a press on its row reads, since the row outlives a draw. */

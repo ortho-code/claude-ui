@@ -1,7 +1,8 @@
 import type { ExplorerRoot } from './roots';
 import { QUESTION_NAMES } from './questions';
 import { span, type ListedFile, type ListSection } from './files';
-import { type ChangesRead, type DiffFile, type DiffQuestion, element, kebabButton, type MenuItem, type Tone, WORKTREE_ICON } from '@claude-ui/plugin-kit/app';
+import type { ChangesRead, DiffFile, DiffQuestion, MenuItem, Tone } from '@claude-ui/plugin-kit/app';
+import { element, kebabButton, worktreeIcon } from './look';
 
 /**
  * What Changed lists, as the Explorer's list draws it: a section per checkout, its row naming the branch it has out where that is not the folder's own name, the base its branch keeps, where it keeps one, the question it is set to on its own, where it is, and its count, with a kebab to pick that question and its base; its files under it with git's letter and the lines each adds and removes.
@@ -85,7 +86,7 @@ function branchMark(read: ChangesRead | undefined, name: string): HTMLElement | 
   const branch = read?.kind === 'summary' ? read.summary.branch : null;
   if (!branch || branch === name) return null;
   const mark = element('span', 'explorer-branch');
-  mark.innerHTML = WORKTREE_ICON;
+  mark.innerHTML = worktreeIcon();
   mark.append(span('explorer-branch-name', branch));
   mark.title = branch;
   return mark;

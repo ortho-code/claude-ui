@@ -135,7 +135,7 @@ export function header(title: string, controls: HTMLElement[] = []): HTMLElement
 }
 
 /** A header whose panel has tabs: the tabs where the title would be, then its controls, on the tabs' first line however many they wrap onto, and the tabs' fold on its bottom line (panels/tabs.ts). */
-export function tabsHeader(tabs: HeaderTabs, controls: HTMLElement[]): HTMLElement {
+export function tabsHeader(tabs: Pick<HeaderTabs, 'el' | 'foldButton'>, controls: HTMLElement[]): HTMLElement {
   const row = element('div', 'panel-header with-tabs');
   const line = element('span', 'panel-header-controls');
   line.append(...controls);

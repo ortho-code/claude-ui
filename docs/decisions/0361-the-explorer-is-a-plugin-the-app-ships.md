@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-10
 - **Area:** [The `explorer` type](../architecture/panels.md#the-explorer-type)
+- **Partly replaced** by [0364](0364-a-plugin-draws-the-apps-components-through-look-alone.md) on 2026-12-17: the plugin kit gives no components to bundle, so a plugin's window of its own loads those `look` hands out, and a shipped plugin's build refuses one of the app's stylesheets rather than leaving it out.
 
 ## Decision
 

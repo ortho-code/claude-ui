@@ -5,8 +5,8 @@ import './ui/syntax.css';
 // The app's components a plugin draws by their class names, as the main window has them.
 import './ui/pill.css';
 import './ui/decisive-button.css';
-// Every component the plugin kit gives a plugin's window code, with its stylesheet, which the plugin's own bundle leaves to the window.
-import '@claude-ui/plugin-kit/app';
+import './ui/tone.css';
+// Every component `look` hands a plugin's window code comes with its stylesheet through `look`'s own imports below.
 import './ui/menu';
 import { element } from './ui/dom';
 import { installTooltips } from './ui/tooltip';

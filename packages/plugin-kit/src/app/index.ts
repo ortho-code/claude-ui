@@ -9,7 +9,7 @@
 /// <reference path="../../../../src/renderer/window.d.ts" />
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
 import type { AppApi as appAppApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
-import type { LookKit as appLookKit } from '../../../../src/renderer/panels/plugins/look';
+import type { LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit } from '../../../../src/renderer/panels/plugins/look';
 import type { DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
 import type { PanelSlot as appPanelSlot } from '../../../../src/renderer/panels/layout';
 import { CWD_OPTION as appCWD_OPTION, optionsOf as appOptionsOf } from '../../../../src/renderer/panels/options';
@@ -36,22 +36,7 @@ import type { OptionDecl as appOptionDecl } from '../../../../src/shared/plugins
 import type { OptionsDecl as appOptionsDecl } from '../../../../src/shared/options';
 import type { SessionSummary as appSessionSummary } from '../../../../src/shared/types';
 import type { PanelData as appPanelData } from '../../../../src/renderer/panels/contract';
-import { listCard as appListCard, setFolded as appSetFolded } from '../../../../src/renderer/ui/card';
-import { Keyed as appKeyed, placeChildren as appPlaceChildren } from '../../../../src/renderer/ui/keyed';
-import { element as appElement } from '../../../../src/renderer/ui/dom';
-import { flash as appFlash } from '../../../../src/renderer/ui/flash';
-import { wordButton as appWordButton } from '../../../../src/renderer/ui/word-button';
-import { listen as appListen, runModal as appRunModal } from '../../../../src/renderer/ui/modal';
-import { drawCollapseAll as appDrawCollapseAll } from '../../../../src/renderer/ui/collapse-all';
-import { unavailable as appUnavailable } from '../../../../src/renderer/ui/unavailable';
-import { kebabButton as appKebabButton, openMenu as appOpenMenu } from '../../../../src/renderer/ui/menu';
-import { menuCaret as appMenuCaret } from '../../../../src/renderer/ui/menu-caret';
-import { mutedText as appMutedText } from '../../../../src/renderer/ui/muted';
-import { setTooltip as appSetTooltip } from '../../../../src/renderer/ui/tooltip';
-import { layersIcon as appLayersIcon, WORKTREE_ICON as appWORKTREE_ICON } from '../../../../src/renderer/ui/svg';
 import type { Tone as appTone } from '../../../../src/renderer/ui/tone';
-// The tones' stylesheet, for a plugin's window of its own, which loads the kit's components with theirs; a plugin's own bundle leaves it to the window.
-import '../../../../src/renderer/ui/tone.css';
 import type { WorkingTree as appWorkingTree } from '../../../../src/shared/panels';
 export type AppApi = appAppApi;
 export type DrawerApi = appDrawerApi;
@@ -161,25 +146,8 @@ export type OptionDecl = appOptionDecl;
 export type OptionsDecl = appOptionsDecl;
 export type SessionSummary = appSessionSummary;
 export type PanelData = appPanelData;
-// The app's own components, which a panel's code draws with as the app's own panels do, built from its tokens.
-export const listCard = appListCard;
-export const setFolded = appSetFolded;
-export const Keyed = appKeyed;
-export type Keyed<E> = appKeyed<E>;
-export const placeChildren = appPlaceChildren;
-export const element = appElement;
-export const flash = appFlash;
-export const wordButton = appWordButton;
-export const listen = appListen;
-export const runModal = appRunModal;
-export const drawCollapseAll = appDrawCollapseAll;
-export const unavailable = appUnavailable;
-export const kebabButton = appKebabButton;
-export const openMenu = appOpenMenu;
-export const menuCaret = appMenuCaret;
-export const mutedText = appMutedText;
-export const setTooltip = appSetTooltip;
-export const layersIcon = appLayersIcon;
-export const WORKTREE_ICON = appWORKTREE_ICON;
+// The app's own components come in `app.look`, drawn by the app; these are the shapes of what they draw and are given.
+export type LookKeyed<E> = appLookKeyed<E>;
+export type LookHeaderTabs = appLookHeaderTabs;
 export type Tone = appTone;
 export type WorkingTree = appWorkingTree;
