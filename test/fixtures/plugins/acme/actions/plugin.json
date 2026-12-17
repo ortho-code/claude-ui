@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "title": "Actions",
+  "window": { "entry": "window.js", "api": "1.3", "start": true }
+}

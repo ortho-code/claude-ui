@@ -3,7 +3,8 @@ import type { PanelCode } from '../contract';
 import type { PageFrame } from '../../../shared/editor/pages';
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
 import type { Openable, ShownFile } from '../../../shared/opening';
-import type { DrawerEntry } from '../contract';
+import type { DrawerEntry, SessionSurface } from '../contract';
+import type { SessionMenuPlace } from '../../rules/session-menu';
 import type { LookKit } from './look';
 import type { ChangesRead } from '../../../shared/checkouts/checkout-reads';
 import type { DiffQuestion } from '../../../shared/diff/types';
@@ -106,6 +107,42 @@ export interface CheckoutsApi {
   followedQuestion(root: string): DiffQuestion | null;
 }
 
+/** What an action is told of the menu it is asked for. */
+export interface SessionActionContext {
+  /** Where the menu was opened: the session's row, its tab, or a panel's row naming it. */
+  surface: SessionSurface;
+}
+
+/** An item a plugin adds to a session's menu, on every surface that builds it: since 1.3. */
+export interface SessionAction {
+  /** Its id in the plugin, lowercase letters, digits, hyphens and underscores; its full name is the plugin's name and its id, `<vendor>/<name>/<id>`. */
+  id: string;
+  /** Where in the menu it goes, after the app's own items of that place, the plugins' items by their full names. */
+  place: SessionMenuPlace;
+  /** `true` to add it to a finished session's menu too; without it, only to a session not finished. */
+  finished?: boolean;
+  /** The item for `session`, or null to leave it out of this session's menu; asked each time the menu is built. */
+  item(session: SessionInfo, context: SessionActionContext): SessionActionItem | null;
+}
+
+/** What an action's item says and does. */
+export interface SessionActionItem {
+  label: string;
+  /** Why it cannot be taken now: the item is drawn dimmed with it, or left out, as `unavailableItems` says; empty, the item is left out as one whose `item` threw. */
+  unavailable?: string;
+  /** What a press does; never called while `unavailable` is given. */
+  run(): void;
+}
+
+/** Adding to what can be done with a session: since 1.3. */
+export interface ActionsApi {
+  /**
+   * Add `action` to every session's menu; what it answers takes it out again, and the app takes it out as the plugin goes.
+   * It throws for an id that is not lowercase letters, digits, hyphens and underscores, for a place that is none of `SessionMenuPlace`, for an id the plugin has registered already, and in a window of the plugin's own, which has no session menus.
+   */
+  register(action: SessionAction): () => void;
+}
+
 /** Calling the plugin's own main-side code, and hearing what it sends. */
 export interface MainApi {
   call(method: string, ...args: unknown[]): Promise<unknown>;
@@ -132,6 +169,8 @@ export interface AppApi {
   panels: { register(name: string, type: PanelCode): () => void };
   /** A checkout's changes, read once for every plugin following them: since 1.2. */
   checkouts: CheckoutsApi;
+  /** Items of its own in a session's menu: since 1.3. */
+  actions: ActionsApi;
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;

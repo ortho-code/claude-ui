@@ -10,6 +10,7 @@ import { listen, runModal } from '../../ui/modal';
 import { mutedText } from '../../ui/muted';
 import { installSplitResizer, type SplitResizerOptions } from '../../ui/resizer';
 import { chevronIcon, closeIcon, layersIcon, outsideIcon, RETURN_ICON, WORKTREE_ICON, type Direction } from '../../ui/svg';
+import { copyText } from '../../ui/toast';
 import { setTooltip } from '../../ui/tooltip';
 import { unavailable } from '../../ui/unavailable';
 import { wordButton } from '../../ui/word-button';
@@ -59,6 +60,8 @@ export interface LookKit {
   runModal: <T>(overlay: HTMLElement, escapeValue: T, bind: (finish: (result: T) => void) => (() => void)[]) => Promise<T>;
   listen: <K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, handler: (event: HTMLElementEventMap[K]) => void) => () => void;
   copyPathItems: (path: string) => MenuItem[];
+  /** Copy `text` to the clipboard and say `confirmation` in the toast, as every copy of the app's own does: since 1.3. */
+  copyText: (text: string, confirmation: string) => Promise<void>;
   installSplitResizer: (handle: HTMLElement, options: SplitResizerOptions) => void;
   actionButton: (label: string) => HTMLButtonElement;
   tabsHeader: (tabs: LookHeaderTabs, controls: HTMLElement[]) => HTMLElement;
@@ -93,6 +96,7 @@ export const look: LookKit = {
   runModal,
   listen,
   copyPathItems,
+  copyText,
   installSplitResizer,
   actionButton,
   tabsHeader,

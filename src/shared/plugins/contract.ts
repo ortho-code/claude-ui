@@ -12,7 +12,7 @@ export const PLUGIN_VERSION = 1;
 export const WINDOW_API = 1;
 
 /** The minor of `WINDOW_API` this build has: each addition to the API raises it, so a plugin naming a minor this build lacks is refused rather than failing on a call it does not find. */
-export const WINDOW_API_MINOR = 2;
+export const WINDOW_API_MINOR = 3;
 
 /** The variable naming the file a run is handed its records in (`RecordsFile`). */
 export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
@@ -21,7 +21,7 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
 export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens'] as const;
-export const WINDOW_FIELDS = ['entry', 'styles', 'api'] as const;
+export const WINDOW_FIELDS = ['entry', 'styles', 'api', 'start'] as const;
 export const MANIFEST_OPENS_FIELDS = ['file', 'page'] as const;
 export const MAIN_FIELDS = ['entry'] as const;
 export const LINKS_FIELDS = ['kinds', 'adds', 'records', 'run', 'interval', 'focus'] as const;
@@ -84,6 +84,8 @@ export interface WindowPart {
   styles: string[];
   /** The major of the window API it names, which the manifest gives as a whole number or as text such as "1.1", its minor no newer than this build's. */
   api: typeof WINDOW_API;
+  /** Whether the main window loads it as it starts, and whenever it comes into force, beside the moments it is first needed; since 1.3. */
+  start: boolean;
 }
 
 /** What a plugin's window code opens: files whose name matches one of `file`, globs such as `*.txt`, and a link's page where `page`. */

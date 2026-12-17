@@ -24,8 +24,10 @@ export function checkWindow(raw: unknown, said: Said): WindowPart | null {
   const entry = checkCodeFile(field('entry'), 'window.entry', ['.js', '.mjs'], said);
   const styles = checkNames(field('styles'), 'window.styles', said, (style, at) => checkCodeFile(style, at, ['.css'], said));
   const api = checkApi(field('api'), said);
+  const start = field('start') ?? false;
+  if (typeof start !== 'boolean') said.problems.push('window.start is not true or false.');
   for (const other of unknownFields(raw, WINDOW_FIELDS)) said.notes.push(`window: ${other} is not a field this build reads; it is ignored.`);
-  return entry === null || !api ? null : { entry, styles, api: WINDOW_API };
+  return entry === null || !api || typeof start !== 'boolean' ? null : { entry, styles, api: WINDOW_API, start };
 }
 
 /** The window API this build has, as a manifest names it. */

@@ -10,7 +10,7 @@ import { hearUncaught } from './uncaught';
 import { listenForWindows, MAIN_WINDOW, wakeFor, type WindowPlace } from './windows';
 
 /**
- * A PLUGIN'S WINDOW CODE, loaded when it is first needed: an open of something its manifest says it opens, or a panel of one of its types of kind `window` mounting.
+ * A PLUGIN'S WINDOW CODE, loaded when it is first needed: an open of something its manifest says it opens, or a panel of one of its types of kind `window` mounting; or as the main window starts, where its manifest says `start`.
  * Each plugin it requires is loaded first; its stylesheets are linked, its module imported from where main serves it, and `activate` handed the window API.
  * A plugin switched off, gone, or whose window code changed is taken out again: `deactivate`, then everything it registered, its stylesheets unlinked; one that was loaded loads again with its new code.
  */
@@ -105,6 +105,8 @@ export function startPluginWindows(given: Drawer, look: LookKit, where: WindowPl
     for (const name of before) if (!active.has(name) && windows.some((plugin) => plugin.name === name)) void loaded(name);
     // A plugin its panels wait on, its code fixed since it failed to load, say.
     for (const [name, set] of followers) if (set.size > 0 && !active.has(name) && windows.some((plugin) => plugin.name === name)) void loaded(name);
+    // A plugin whose manifest asks to load at start, such as one that only adds to menus, which nothing else would load; a window of a plugin's own loads only that plugin's code.
+    if (place.self === 'main') for (const plugin of windows) if (plugin.window.start && !active.has(plugin.name)) void loaded(plugin.name);
   };
   void window.claudeUi.getPluginWindowsLeftOut().then((names) => {
     if (names.length > 0) sayProblem('', `The plugins' window code is left out for this start, since the window stopped responding: ${names.join(', ')}. It comes back at the next start.`);

@@ -4,8 +4,11 @@ import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
-import type { Asks, DrawerEntry } from '../contract';
-import type { AppApi, SessionInfo, SessionOnShow } from './app-api';
+import type { Asks, DrawerEntry, SessionSurface } from '../contract';
+import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionOnShow } from './app-api';
+import { SESSION_MENU_PLACES } from '../../rules/session-menu';
+import { ID_PATTERN } from '../../../shared/panels';
+import { isRegistered, registerSessionAction } from './session-actions';
 import type { LookKit } from './look';
 import { guarded } from './guard';
 import { open, registerPluginOpener, showing, shownNow, unsay, watchShown, type PluginOpenable } from './openers';
@@ -31,6 +34,40 @@ const sessionInfo = (id: string): SessionInfo | null => {
   const session = sessionById(id);
   return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })) } : null;
 };
+
+/**
+ * Add plugin `plugin`'s `action` to every session's menu, held for the plugin: its item asked for guarded, a throw leaving it out of that menu, and its press guarded too.
+ */
+function registerAction(plugin: PluginWindow, place: WindowPlace, action: SessionAction): () => void {
+  const { name } = plugin;
+  if (place.self !== 'main') throw new Error(`${name} registers a session action in a window of its own, which has no session menus.`);
+  if (typeof action.id !== 'string' || !ID_PATTERN.test(action.id)) throw new Error(`${name} registers a session action ${JSON.stringify(action.id)}, which is not lowercase letters, digits, hyphens and underscores.`);
+  // Checked here, since the menu files each item by its place as it is built, for every session.
+  if (!SESSION_MENU_PLACES.includes(action.place)) throw new Error(`${name} registers the session action ${action.id} in ${JSON.stringify(action.place)}, which is none of ${SESSION_MENU_PLACES.join(', ')}.`);
+  const full = `${name}/${action.id}`;
+  if (isRegistered(full)) throw new Error(`${name} registers the session action ${action.id} twice.`);
+  return hold(
+    name,
+    registerSessionAction({
+      name: full,
+      place: action.place,
+      finished: action.finished === true,
+      item: (session, surface) => {
+        const info = sessionInfo(session.id);
+        const given = info === null ? null : guarded(name, `its session action ${action.id}`, () => itemOf(action, info, surface));
+        if (!given) return null;
+        return given.unavailable === undefined ? { label: given.label, onSelect: () => guarded(name, `its session action ${action.id}`, () => given.run()) } : { label: given.label, disabled: given.unavailable };
+      },
+    }),
+  );
+}
+
+/** `action`'s item for a session, throwing for an `unavailable` that gives no reason, which the menu could not show. */
+function itemOf(action: SessionAction, session: SessionInfo, surface: SessionSurface): SessionActionItem | null {
+  const given = action.item(session, { surface });
+  if (given?.unavailable === '') throw new Error('its item is unavailable without a reason');
+  return given;
+}
 
 /** The slices of the app's store each slice of `sessions.watch` is told by. */
 const SLICES = { onShow: ['tabs', 'activeTab'], sessions: ['sessions'] } as const;
@@ -101,6 +138,7 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
       read: readCheckout,
       followedQuestion,
     },
+    actions: { register: (action) => registerAction(plugin, loader.place, action) },
     look: loader.look,
     windows: windowsOf(name, loader.place, call),
     pages: { frame: (session, url) => window.claudeUi.pageFrame(session, url) },

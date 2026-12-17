@@ -8,7 +8,7 @@ import type { MenuItem } from '../ui/menu';
 export type SessionMenuPlace = 'open' | 'linked' | 'organise' | 'copy' | 'leave';
 
 /** The places in the order a session's menu shows them. */
-const SESSION_MENU_PLACES: readonly SessionMenuPlace[] = ['open', 'linked', 'organise', 'copy', 'leave'];
+export const SESSION_MENU_PLACES: readonly SessionMenuPlace[] = ['open', 'linked', 'organise', 'copy', 'leave'];
 
 /** An item of a session's menu by its name: the app's own words for its own items, a kind's id for its links, a plugin's full name for what it adds. */
 export interface NamedItem {

@@ -53,6 +53,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   Its window code can open windows of its own, and talk to itself across them.
   A window with plugins' window code in it that stops responding offers a restart without it.
 - A plugin's window code can follow a checkout's changes through `app.checkouts`, which the app reads once for every plugin following them, whoever asked: window API 1.2.
+- A plugin's window code can add items to a session's menu, on its row, its tab and a panel's row alike, in the place among the app's items it names, through `app.actions`: window API 1.3.
+  Its manifest can ask for its window code to load as the window starts (`"start": true` in `window`), and `app.look.copyText` copies to the clipboard as the app's own copies do.
 
 ### Changed
 

@@ -7,9 +7,10 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- a plugin's program holds these types only, so the global it augments comes along by this reference.
 /// <reference path="../../../../src/renderer/window.d.ts" />
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
-import type { AppApi as appAppApi, CheckoutsApi as appCheckoutsApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
+import type { SessionMenuPlace as appSessionMenuPlace } from '../../../../src/renderer/rules/session-menu';
+import type { ActionsApi as appActionsApi, SessionAction as appSessionAction, SessionActionContext as appSessionActionContext, SessionActionItem as appSessionActionItem, AppApi as appAppApi, CheckoutsApi as appCheckoutsApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
 import type { LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit } from '../../../../src/renderer/panels/plugins/look';
-import type { DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelData as appPanelData, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
+import type { SessionSurface as appSessionSurface, DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelData as appPanelData, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
 import type { PanelSlot as appPanelSlot } from '../../../../src/renderer/panels/layout';
 import type { MenuItem as appMenuItem } from '../../../../src/renderer/ui/menu';
 import type { FileComparison as appFileComparison, Openable as appOpenable, PageRef as appPageRef, ShownFile as appShownFile, Spot as appSpot, StepFile as appStepFile } from '../../../../src/shared/opening';
@@ -33,6 +34,13 @@ export type SessionInfo = appSessionInfo;
 export type SessionOnShow = appSessionOnShow;
 export type SessionsApi = appSessionsApi;
 export type WindowsApi = appWindowsApi;
+// Items of a plugin's own in a session's menu.
+export type ActionsApi = appActionsApi;
+export type SessionAction = appSessionAction;
+export type SessionActionContext = appSessionActionContext;
+export type SessionActionItem = appSessionActionItem;
+export type SessionMenuPlace = appSessionMenuPlace;
+export type SessionSurface = appSessionSurface;
 export type DrawerEntry = appDrawerEntry;
 export type PluginWindowFrom = appPluginWindowFrom;
 export type PluginWindowInfo = appPluginWindowInfo;

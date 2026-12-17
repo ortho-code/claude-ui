@@ -19,6 +19,7 @@ import { setAsideDialog } from '../../../dialogs/set-aside-dialog';
 import { isFiltering, leaveTab, projName, projectGroups, sessionById, sessionStarting, tabWith } from '../../../state/views';
 import { copyText, showToast } from '../../../ui/toast';
 import type { SessionSurface } from '../../contract';
+import { withPluginActions } from '../../plugins/session-actions';
 import { hostOf } from '../builtin';
 import { sessionHeader } from './describe';
 import { renderedSections, sidebarRows } from './drawn';
@@ -210,7 +211,7 @@ export async function confirmAndDelete(keys: readonly string[], confirmed: () =>
 // `own` is what the surface itself offers beyond its buttons, such as a panel row's actions: under the header, before the session's items, behind a rule of their own.
 export function sessionMenuItems(session: SessionSummary, from: SessionSurface, own: readonly MenuItem[] = []): MenuItem[] {
   const finished = store.get().finished.has(entityKey(session));
-  const places = finished ? finishedPlaces(session) : unfinishedPlaces(session, from);
+  const places = withPluginActions(finished ? finishedPlaces(session) : unfinishedPlaces(session, from), session, from, finished);
   // Selecting several starts in the list, so only its row offers it, with that row ticked (docs/architecture/session-list.md § Selecting several).
   const select: MenuItem[] = from === 'row' ? [{ label: 'Select…', onSelect: () => startBulk([entityKey(session)]) }] : [];
   return [
