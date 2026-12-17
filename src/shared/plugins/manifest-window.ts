@@ -1,5 +1,5 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
-import { MAIN_FIELDS, MANIFEST_OPENS_FIELDS, WINDOW_API, WINDOW_FIELDS, type MainPart, type OpensPart, type WindowPart } from './contract';
+import { MAIN_FIELDS, MANIFEST_OPENS_FIELDS, WINDOW_API, WINDOW_API_MINOR, WINDOW_FIELDS, type MainPart, type OpensPart, type WindowPart } from './contract';
 import { checkInside, checkNames, isObject, requiredText, type Said } from './manifest-fields';
 import { APP_TOKENS } from './tokens';
 
@@ -23,10 +23,30 @@ export function checkWindow(raw: unknown, said: Said): WindowPart | null {
   const field = fieldsOf(raw, WINDOW_FIELDS);
   const entry = checkCodeFile(field('entry'), 'window.entry', ['.js', '.mjs'], said);
   const styles = checkNames(field('styles'), 'window.styles', said, (style, at) => checkCodeFile(style, at, ['.css'], said));
-  const api = field('api');
-  if (api !== WINDOW_API) said.problems.push(api === undefined ? `window.api is missing (this build has ${WINDOW_API}).` : `window.api ${JSON.stringify(api)} is not a window API this build has (it has ${WINDOW_API}).`);
+  const api = checkApi(field('api'), said);
   for (const other of unknownFields(raw, WINDOW_FIELDS)) said.notes.push(`window: ${other} is not a field this build reads; it is ignored.`);
-  return entry === null || api !== WINDOW_API ? null : { entry, styles, api };
+  return entry === null || !api ? null : { entry, styles, api: WINDOW_API };
+}
+
+/** The window API this build has, as a manifest names it. */
+const HAS = `${WINDOW_API}.${WINDOW_API_MINOR}`;
+
+/** Whether `raw`, the window API a manifest names, is one this build has: a whole number, its minor 0, or text such as "1.1", of this build's major and a minor no newer than its own. */
+function checkApi(raw: unknown, said: Said): boolean {
+  if (raw === undefined) {
+    said.problems.push(`window.api is missing (this build has ${HAS}).`);
+    return false;
+  }
+  const named: [number, number] | null = typeof raw === 'number' && Number.isInteger(raw) ? [raw, 0] : typeof raw === 'string' && /^\d+(\.\d+)?$/.test(raw) ? [Number(raw.split('.')[0]), Number(raw.split('.')[1] ?? 0)] : null;
+  if (named === null) {
+    said.problems.push(`window.api ${JSON.stringify(raw)} is not a version: give a whole number or major.minor, such as "${HAS}".`);
+    return false;
+  }
+  const [major, minor] = named;
+  const written = minor === 0 && typeof raw === 'number' ? `${major}` : `${major}.${minor}`;
+  if (major !== WINDOW_API) said.problems.push(`window.api ${written} is not a window API this build has (it has ${HAS}).`);
+  else if (minor > WINDOW_API_MINOR) said.problems.push(`window.api ${written} is newer than this build's ${HAS}: it needs a later version of the app.`);
+  return major === WINDOW_API && minor <= WINDOW_API_MINOR;
 }
 
 /** A pattern of `opens.file`: a file's name, `*` standing for any run of characters, never a folder. */

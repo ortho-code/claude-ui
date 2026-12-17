@@ -8,7 +8,7 @@ import type { LookKit } from './look';
 
 /**
  * THE WINDOW API, version 1: what a plugin's window module is handed as `activate(app)`, and the shape that module has.
- * A change that would break code written against it comes as another version, and one that only adds to it does not; a plugin reaches the app through these places alone, never its store or its bridge.
+ * A change that would break code written against it comes as another major, and one that only adds to it raises the minor (`WINDOW_API_MINOR`); a plugin reaches the app through these places alone, never its store or its bridge.
  */
 
 /** The session on show, as a plugin reads it. */
@@ -97,7 +97,10 @@ export interface MainApi {
 }
 
 export interface AppApi {
+  /** The major of the window API this build has. */
   readonly version: typeof WINDOW_API;
+  /** Its minor, which a plugin naming an older one reads, as 0 where it is missing on a build before 1.1, to use what a later minor added only where the build has it. */
+  readonly minor: number;
   readonly plugin: { name: string };
   sessions: SessionsApi;
   open: OpenApi;

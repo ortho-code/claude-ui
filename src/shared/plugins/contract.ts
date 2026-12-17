@@ -8,8 +8,11 @@
 /** The `version` of a manifest, a records file and a links output that this build reads and writes. */
 export const PLUGIN_VERSION = 1;
 
-/** The version of the window API a plugin's window code is written against that this build has: a change that would break code written against it comes as another version, and one that only adds does not. */
+/** The major version of the window API a plugin's window code is written against that this build has: a change that would break code written against it comes as another major. */
 export const WINDOW_API = 1;
+
+/** The minor of `WINDOW_API` this build has: each addition to the API raises it, so a plugin naming a minor this build lacks is refused rather than failing on a call it does not find. */
+export const WINDOW_API_MINOR = 1;
 
 /** The variable naming the file a run is handed its records in (`RecordsFile`). */
 export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
@@ -79,6 +82,7 @@ export interface MainPart {
 export interface WindowPart {
   entry: string;
   styles: string[];
+  /** The major of the window API it names, which the manifest gives as a whole number or as text such as "1.1", its minor no newer than this build's. */
   api: typeof WINDOW_API;
 }
 

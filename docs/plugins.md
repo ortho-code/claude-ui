@@ -67,7 +67,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 |---|---|
 | `entry` | Required: the module the window loads, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(app)`. |
 | `styles` | Its stylesheets, each a `.css` file inside the plugin's folder, loaded with it; without it, none. |
-| `api` | Required: the window API it is written against, `1`; a change that would break code written against a version comes as another version, while one that only adds to it does not, and this build reads version 1 alone. |
+| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.1, so it reads major 1 with a minor up to 1 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
 
 ### `opens`
 
@@ -464,7 +464,8 @@ The code in a window of its own acts for its own plugin's windows alone.
 
 | `app` | What it holds |
 |---|---|
-| `version` | The window API it is handed, `1`. |
+| `version` | The major of the window API it is handed, `1`. |
+| `minor` | Its minor, `1` in this build: a plugin naming an older minor reads it, as 0 where it is missing on a build before 1.1, to use what a later one added only where the build has it. |
 | `plugin` | Its `name`. |
 | `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, which gives a session's id, its title as the app shows it, its transcript's path, its folder and its repository's root, whether that folder is in a repository, and the checkouts of it the session worked in, each with whether it is gone and when the session last changed a file there, and `watch(slices, listener)`, which calls `listener` whenever the session on show or the sessions may have changed. |
 | `open` | `open(thing)` opens a file, a page or a web address by whoever opens it, a file with how a list of a checkout's changed files compares it where it came from one (`diff`: the checkout's `root`, the `question` and the commit it was read `against`, and the `files` a step goes through); `register(kind, opener)` opens the `file`s or `page`s its `opens` declares; `showing(file)` says, as the opener of files, which file it shows for the tab on show, by its `path` and the `root` of the checkout it compares it within, null for none, and `shown()` and `watchShown(fn)` tell any plugin of it. |
@@ -476,6 +477,13 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `required` | `required(name)` answers what `activate` of plugin `name` answered, for a plugin its manifest `requires`. |
 | `pages` | `frame(session, url)` gives the address a frame loads the page of session `session`'s link to `url` from, whether its file is gone, and whether it changed since the link was given. |
 | `windows` | Its windows of its own: `open({ title, data })` opens one, with its window code started there, and answers its id; `self` says where the code runs, `'main'` or a window's id, and `data()` what that window was opened with; `send(to, message)` reaches its code in a window or in the main window, which hears it with `on(fn)`, what was sent before that code listened included, and one to a window that is not open is dropped; `list()` and `watch(fn)` its windows, with when each last had the focus and came to the top; `raise(id)` brings one forward without the focus; `setTitle(title)` titles the window the code runs in, and throws in the main window, whose title is the app's; `at({ x, y })` answers its window, or the main window, at a screen point. |
+
+What each minor of the window API added, so a plugin names the one it needs:
+
+| Minor | Added |
+|---|---|
+| `1.0` | Everything above, but what 1.1 added. |
+| `1.1` | `minor`; `main.onRestart`; in `look`, `Keyed`, `kebabButton`, `wordButton`, `listCard`, `setFolded`, `unavailable`, `drawCollapseAll`, `runModal`, `listen`, and `icons.layersIcon` and `icons.WORKTREE_ICON`. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Explorer",
-  "window": { "entry": "window.js", "styles": ["window.css"], "api": 1 },
+  "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.1" },
   "main": { "entry": "main.mjs" },
   "panels": ["."]
 }

@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-10
 - **Area:** [Processes](../architecture/processes.md#processes)
+- **Partly replaced** by [0367](0367-the-window-api-has-minor-versions.md) on 2026-12-17: an addition raises the API's minor, which a manifest names, rather than leaving its version as it was.
 
 ## Decision
 

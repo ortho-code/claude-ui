@@ -1,4 +1,4 @@
-import { WINDOW_API } from '../../../shared/plugins/contract';
+import { WINDOW_API, WINDOW_API_MINOR } from '../../../shared/plugins/contract';
 import { sessionLabel } from '../../rules/sessions';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
@@ -50,6 +50,7 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
       guarded(name, where, () => fn(...args));
   return {
     version: WINDOW_API,
+    minor: WINDOW_API_MINOR,
     plugin: { name },
     sessions: {
       onShow: (): SessionOnShow | null => {

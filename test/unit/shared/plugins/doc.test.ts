@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { readJsonc } from '../../../../src/main/config/jsonc';
 import { CONTROL_NAMES } from '../../../../src/shared/helpers/control-file';
-import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, FIELD_FIELDS, RULE_FIELDS, FILTER_FIELDS, KIND_FIELDS, KNOWN_FIELDS, LINK_FIELDS, LINKS_FIELDS, MAIN_FIELDS, MANIFEST_FIELDS, MANIFEST_OPENS_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PILL_FIELDS, ROLE_FIELDS, TOKENS_FIELDS, VALUE_FIELDS, WINDOW_FIELDS } from '../../../../src/shared/plugins/contract';
+import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, FIELD_FIELDS, RULE_FIELDS, FILTER_FIELDS, KIND_FIELDS, KNOWN_FIELDS, LINK_FIELDS, LINKS_FIELDS, MAIN_FIELDS, MANIFEST_FIELDS, MANIFEST_OPENS_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PILL_FIELDS, ROLE_FIELDS, TOKENS_FIELDS, VALUE_FIELDS, WINDOW_API, WINDOW_API_MINOR, WINDOW_FIELDS } from '../../../../src/shared/plugins/contract';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
 import { FIELDS } from '../../../../src/shared/status/needs-you';
 
@@ -81,5 +81,15 @@ describe('docs/plugins.md', () => {
       const checked = checkPluginManifest('acme/todo', '/plugins/acme/todo', parsed.json, new Set());
       expect([...checked.problems, ...checked.notes]).toEqual([]);
     }
+  });
+
+  it('says what each minor of the window API added, up to the one this build has', () => {
+    const start = lines.findIndex((line) => line.startsWith('What each minor of the window API added'));
+    expect(start, 'docs/plugins.md lists no minors of the window API').toBeGreaterThanOrEqual(0);
+    const after = lines.slice(start + 1);
+    const table = after.slice(after.findIndex((line) => line.startsWith('|')));
+    const rows = table.slice(0, table.findIndex((line) => !line.startsWith('|')));
+    const listed = rows.flatMap((line) => /^\| `([^`]+)` \|/.exec(line)?.[1] ?? []);
+    expect(listed).toEqual(Array.from({ length: WINDOW_API_MINOR + 1 }, (_, minor) => `${WINDOW_API}.${minor}`));
   });
 });
