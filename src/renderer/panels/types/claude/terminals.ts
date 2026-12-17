@@ -5,7 +5,7 @@ import { elsewhereReason, entityKey, unstartableReason } from '../../../rules/se
 import { store, type TabState, type View } from '../../../state/app';
 import { clearNeedsYou } from '../../../state/needs-you';
 import { clearNudge } from '../../../state/statuses';
-import { tabOnShow } from '../../../state/views';
+import { tabOnShow } from '../../../state/on-show';
 import { bindTerminal, createTerminal, fitTerminal, lastLines } from '../../../ui/terminal';
 import { filePathLinks, sentLinks } from '../../../ui/terminal-paths';
 import { openLink } from '../../plugins/open-link';

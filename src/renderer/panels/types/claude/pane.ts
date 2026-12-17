@@ -1,6 +1,7 @@
 import { projectGoneReason, READING_SESSIONS, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { store, type TabState, type View } from '../../../state/app';
-import { projectGone, tabOnShow, visibleTabs } from '../../../state/views';
+import { projectGone, visibleTabs } from '../../../state/views';
+import { tabOnShow } from '../../../state/on-show';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { element, fromMarkup } from '../../../ui/dom';
 import type { DrawerEntry } from '../../contract';

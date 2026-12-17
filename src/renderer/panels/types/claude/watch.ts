@@ -1,6 +1,7 @@
 import { sessionLabel } from '../../../rules/sessions';
 import { store } from '../../../state/app';
-import { STATUS_SLICES, tabOnShow } from '../../../state/views';
+import { STATUS_SLICES } from '../../../state/views';
+import { tabOnShow } from '../../../state/on-show';
 import { showToast } from '../../../ui/toast';
 import { jumpToSession } from './asks';
 import { toastAttention, toastNotLeft } from './attention';

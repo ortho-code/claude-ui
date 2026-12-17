@@ -84,11 +84,6 @@ export function tabDot(tab: TabState): 'stopping' | undefined {
   return tab.stopping && tab.terminalId !== null ? 'stopping' : undefined;
 }
 
-/** The tab on show, from the token the store keeps. */
-export function tabOnShow(view: View<'tabs' | 'activeTab'>): TabState | null {
-  return view.activeTab === null ? null : (view.tabs.find((t) => t.token === view.activeTab) ?? null);
-}
-
 /** The session behind an id, from its tab or the list; null for one the app no longer has. */
 export function sessionById(id: string, view: View<'sessions' | 'tabs'> = store.get()): SessionSummary | null {
   return tabWith(id, view)?.session ?? view.sessions.find((s) => s.id === id) ?? null;

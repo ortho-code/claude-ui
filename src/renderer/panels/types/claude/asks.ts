@@ -5,7 +5,8 @@ import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessi
 import { newSession } from '../../../dialogs/new-session';
 import { store } from '../../../state/app';
 import { carryOver, moveSessionToGroup } from '../../../state/groups';
-import { projName, sessionById, tabOnShow, tabWith } from '../../../state/views';
+import { projName, sessionById, tabWith } from '../../../state/views';
+import { tabOnShow } from '../../../state/on-show';
 import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';
 import type { Asks } from '../../contract';

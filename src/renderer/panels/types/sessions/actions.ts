@@ -10,7 +10,8 @@ import { openMenu, type MenuItem } from '../../../ui/menu';
 import { store, type TabState } from '../../../state/app';
 import { startBulk } from '../../../state/bulk';
 import { applyGroupState, moveSessionsToGroup } from '../../../state/groups';
-import { pickCheckout, pickedFor } from '../../../state/picks';
+import { pickCheckout } from '../../../state/picks';
+import { pickedFor } from '../../../state/on-show';
 import { clearSetAside, markSetAside, setAsideAnew } from '../../../state/set-aside';
 import { clearNeedsYou, restoreNeedsYou } from '../../../state/needs-you';
 import { canMarkRead, toggleAck } from '../../../state/statuses';
@@ -61,7 +62,7 @@ function siblingMenuItems(siblings: SessionSummary[]): MenuItem[] {
 // A pick is the session's (`pickCheckout`), so it is made alike from every surface, a tab or none, and holds while the session is on show; a gone checkout has nothing to look at, so it is unavailable and says why, and stays in the list whatever `unavailableItems` says, since the list says where the session worked, and a pick of it shows by its tick.
 // Shared by the worktree mark, the kebab submenu and a panel's folder mark (`checkoutMenu`).
 export function worktreeItems(session: SessionSummary): MenuItem[] {
-  const picked = pickedFor(session);
+  const picked = pickedFor(session, store.get());
   const checkouts = session.checkouts.map(({ root, at, gone }): MenuItem => ({
     label: `${folderName(root)} · ${at ? relativeTime(at) : session.worktree ? 'runs here' : 'left'}`,
     checked: root === picked,
