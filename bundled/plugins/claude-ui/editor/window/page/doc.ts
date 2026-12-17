@@ -4,7 +4,8 @@ import './doc.css';
 import { reads } from '../reads';
 import { look } from '../look';
 import { app } from '../app';
-import type { FileRef, PageFrame, PageRef, Spot } from '@claude-ui/plugin-kit/app';
+import type { PageFrame, PageRef, Spot } from '@claude-ui/plugin-kit/app';
+import type { FileRef } from '../../refs';
 
 /** What the tab shows: the page, or the file it is shown from. */
 type Shown = 'page' | 'source';

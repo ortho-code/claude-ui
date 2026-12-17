@@ -1,4 +1,5 @@
-import { DEFAULT_DIFF_PICKS, type DiffPicks, type DiffQuestion, type ExplorerScope, foldsFor, type PanelData, type PanelHost, picksFor, soundDiffPicks, withFolds, withLookOf, withQuestion, withReadHidden, withRootQuestion, withScope } from '@claude-ui/plugin-kit/app';
+import type { DiffQuestion, PanelData, PanelHost } from '@claude-ui/plugin-kit/app';
+import { DEFAULT_DIFF_PICKS, type DiffPicks, type ExplorerScope, foldsFor, picksFor, soundDiffPicks, withFolds, withLookOf, withQuestion, withReadHidden, withRootQuestion, withScope } from './picks';
 
 /**
  * An Explorer's picks as the app keeps them for its entry, and the session whose look it shows: each session has its own question, scope, hiding and folds, kept beside that session, and one with none starts from the last pick made beside any; the checkouts set to a question of their own are the entry's.

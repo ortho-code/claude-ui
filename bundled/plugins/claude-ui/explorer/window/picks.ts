@@ -1,20 +1,37 @@
-import { defaultUi } from '../config/defaults';
-import type { EditorUi } from '../types';
-import { DIFF_QUESTIONS, DIFF_VIEWS, EXPLORER_SCOPES, type DiffPicks, type DiffQuestion, type DiffView, type ExplorerLook, type ExplorerScope } from './types';
+import { DIFF_QUESTIONS, type DiffQuestion } from '@claude-ui/plugin-kit/app';
+
+/** What the Explorer lists: what git says changed in its checkouts, what the session on show read or changed, or every file, a folder at a time. */
+export type ExplorerScope = 'changed' | 'session' | 'all';
+
+export const EXPLORER_SCOPES: readonly ExplorerScope[] = ['changed', 'session', 'all'];
+
+/** How an Explorer looks: the question its checkouts answer unless set on their own, what it lists, and whether This session leaves out the files only read. */
+export interface ExplorerLook {
+  question: DiffQuestion;
+  /** What it lists; the key is left out for Changed. */
+  scope?: Exclude<ExplorerScope, 'changed'>;
+  /** This session leaves out the files the session only read; the key is left out while it lists them. */
+  readHidden?: true;
+  /** The roots and folders folded or opened by hand, by the list's key for each, per scope, one not in it as it starts; the key is left out while none is. */
+  folds?: Partial<Record<ExplorerScope, Record<string, boolean>>>;
+}
+
+/**
+ * What an Explorer keeps of what was picked in it; how a file's diff is drawn is the Editor's.
+ * Its own question, scope and hiding are the last ones picked beside any session, which a session with no look of its own starts from; it keeps no folds of its own.
+ */
+export interface DiffPicks extends Omit<ExplorerLook, 'folds'> {
+  /** A question a checkout is set to on its own, by the checkout's root; a checkout not in it answers the look's question, and the key is left out while none is set. */
+  roots?: Record<string, DiffQuestion>;
+  /** How it looks beside each session it was looked at beside, by the session's id; the key is left out while there is none. */
+  looks?: Record<string, ExplorerLook>;
+}
+
+export const DEFAULT_DIFF_PICKS: DiffPicks = { question: 'since' };
 
 const isQuestion = (value: unknown): value is DiffQuestion => DIFF_QUESTIONS.includes(value as DiffQuestion);
 
 const isScope = (value: unknown): value is ExplorerScope => EXPLORER_SCOPES.includes(value as ExplorerScope);
-
-const isDiffView = (value: unknown): value is DiffView => DIFF_VIEWS.includes(value as DiffView);
-
-/** How the Editor draws a diff, as kept: each pick that is not of its kind takes its default. */
-export function editorUiOf(raw: unknown): EditorUi {
-  const base = defaultUi().editor;
-  const editor = isObject(raw) ? raw : {};
-  const bool = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
-  return { view: isDiffView(editor.view) ? editor.view : base.view, ignoreWs: bool(editor.ignoreWs, base.ignoreWs), changesOnly: bool(editor.changesOnly, base.changesOnly) };
-}
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -48,8 +65,7 @@ function soundLook(value: unknown): ExplorerLook | null {
 /**
  * The sound part of an Explorer's kept picks, or null when its question is not sound: read tolerantly, as the rest of a panel's data is.
  * A checkout's own question or a session's look that is not sound is dropped, the rest kept; a scope, a hiding or a fold that is not sound is the default.
- * A file that also holds how a diff was drawn, as the panel kept it before the Editor drew diffs, keeps only its picks.
- * Main's rule, pure, so that the window's checks keep the picks the way main does.
+ * Kept data that also holds how a diff was drawn, as the panel kept it before the Editor drew diffs, keeps only its picks.
  */
 export function soundDiffPicks(value: unknown): DiffPicks | null {
   const last = soundLook(value);

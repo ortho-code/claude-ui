@@ -1,5 +1,4 @@
 import type { HistoryUi, UiState } from '../../shared/types';
-import { editorUiOf } from '../../shared/diff/picks';
 import type { PanelState } from '../../shared/panels';
 import { defaultUi } from '../../shared/config/defaults';
 import { queryFromStoredFilter } from '../../shared/query/stored-filter';
@@ -52,7 +51,7 @@ export function normalizeUi(raw: unknown): UiState {
     query: typeof ui.query === 'string' ? ui.query : queryFromStoredFilter(ui),
     queryHelpOpen: bool(ui.queryHelpOpen, base.queryHelpOpen),
     tabBarExpanded: bool(ui.tabBarExpanded, base.tabBarExpanded),
-    editor: editorUiOf(ui.editor),
+    ...(ui.editor === undefined ? {} : { editor: ui.editor }),
     history: normalizeHistory(ui.history, bool, px),
     collapsedProjects: strings(ui.collapsedProjects),
     collapsedGroups: strings(ui.collapsedGroups),

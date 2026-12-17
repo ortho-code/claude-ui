@@ -3,7 +3,8 @@ import { foldHolding, HunkDrawer, type Reveal } from './hunks';
 import { drawMap, markCursor } from './steps';
 import './file-view.css';
 import { look } from '../look';
-import { lineOfSpot, type DiffFile, type DiffView, type FileDiff, type MenuItem, type Spot } from '@claude-ui/plugin-kit/app';
+import { lineOfSpot, type DiffFile, type FileDiff, type MenuItem, type Spot } from '@claude-ui/plugin-kit/app';
+import type { DiffView } from '../../picks';
 
 /**
  * The diff of one file: a header naming it, over the view, the whitespace and Changes only switches and the stepper, then its hunks with the change map beside them.

@@ -1,7 +1,7 @@
 import { FileDoc, type Doc, type DocHost } from './doc';
 import { PageDoc } from '../page/doc';
 import { SessionDoc } from './session-doc';
-import type { FileRef } from '@claude-ui/plugin-kit/app';
+import type { FileRef } from '../../refs';
 
 /** A new tab showing `ref`, of the kind its ref names. */
 export function docFor(ref: FileRef, host: DocHost): Doc {

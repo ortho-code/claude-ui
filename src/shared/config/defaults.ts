@@ -18,7 +18,6 @@ export function defaultUi(): UiState {
     query: '',
     queryHelpOpen: false,
     tabBarExpanded: true,
-    editor: { view: 'fit', ignoreWs: false, changesOnly: false },
     history: { docked: false, width: null },
     collapsedProjects: [],
     collapsedGroups: [],

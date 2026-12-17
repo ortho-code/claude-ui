@@ -5,7 +5,9 @@ import { startEditorWindows } from './editor-windows';
 import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';
 import { openPath } from './open-path';
 import { EditorView } from './view';
-import { pathOf, type AppApi, type CheckoutFileRef, type DrawerEntry, type EditorUi, type FileComparison, type FileRef, type ShownFile } from '@claude-ui/plugin-kit/app';
+import type { AppApi, DrawerEntry, FileComparison, ShownFile } from '@claude-ui/plugin-kit/app';
+import type { EditorUi } from '../picks';
+import { pathOf, type CheckoutFileRef, type FileRef } from '../refs';
 
 /**
  * Where the Editor's one view is: held in the drawer over the terminal area while the tab on show has files open, and shown there while it is open.

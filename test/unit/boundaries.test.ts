@@ -96,7 +96,7 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/shared/plugins/contract', null],
   ['bundled/plugins/claude-ui/artifacts/x.ts', './artifacts', null],
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/shared/plugins/manifest', 'plugins → shared'],
-  ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/shared/editor/refs', 'plugins → shared'],
+  ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/shared/opening', 'plugins → shared'],
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/main/plugins/runs', 'plugins → main'],
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/renderer/ui/svg', 'plugins → services'],
   ['src/shared/plugins/contract.ts', '../helpers/icons', 'plugin-contract → shared'],

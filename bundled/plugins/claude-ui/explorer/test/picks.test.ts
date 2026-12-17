@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foldsFor, lookFor, picksFor, withLookOf, questionOf, scopeOf, setOnTheirOwn, soundDiffPicks, withFolds, withQuestion, withReadHidden, withRootQuestion, withScope } from '../../../../src/shared/diff/picks';
+import { foldsFor, lookFor, picksFor, withLookOf, questionOf, scopeOf, setOnTheirOwn, soundDiffPicks, withFolds, withQuestion, withReadHidden, withRootQuestion, withScope } from '../window/picks';
 
 describe('soundDiffPicks', () => {
   it('keeps the sound questions of single checkouts and drops the rest', () => {

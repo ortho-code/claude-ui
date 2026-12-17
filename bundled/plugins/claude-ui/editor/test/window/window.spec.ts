@@ -1,7 +1,10 @@
 import { bootEditor, diffToggle, editor, editorTabs, fromList, menuRows } from './editor';
 import { bootEditorWindow, lastTabs, movedOn, otherWindows, putBack, putBackFrom, sentToWindow, sentToWindows, windowHolds } from './windows';
 import { allowClipboard, clipboardText, type Exchange, expect, file, fileDiff, goLive, here, HOME, PROJECT, summary, tab, test } from '@claude-ui/plugin-kit/window';
-import { type CheckoutFileRef, defaultUi, type DetachedFile, type StepFile } from '@claude-ui/plugin-kit/app';
+import type { StepFile } from '@claude-ui/plugin-kit/app';
+import { DEFAULT_PICKS } from '../../picks';
+import type { CheckoutFileRef } from '../../refs';
+import type { DetachedFile } from '../../window/between-windows';
 import type { Locator, Page } from '@playwright/test';
 
 // An Editor window of its own: Move to new window in a tab's menu opens one with the file and takes it out of the Editor; the window holds files in tabs, drawn with the Editor's file view, steps on through a file's opener's order, keeps its own picks, tells the main window's Editor what it holds, and puts a file back in it, kept and in sight; the main window's Editor sends a file to a window that holds it, and to the one last focused while it is out of sight.
@@ -13,7 +16,7 @@ const files = Object.fromEntries(names.map((name) => [`src/${name}.ts`, fileDiff
 const steps: StepFile[] = names.map((name) => ({ root: PROJECT, question: 'since', against: 'aaaaaaa', file: file(`src/${name}.ts`) }));
 /** The file `name` as a list opens it: compared as its read says, stepping through the files it lists. */
 const refOf = (name: string): CheckoutFileRef => ({ kind: 'checkout', root: PROJECT, file: file(`src/${name}.ts`), diff: { question: 'since', against: 'aaaaaaa' }, files: steps });
-const detached = (name: string): DetachedFile => ({ ref: refOf(name), picks: { ...defaultUi().editor, view: 'unified' }, session: null, transcript: '' });
+const detached = (name: string): DetachedFile => ({ ref: refOf(name), picks: { ...DEFAULT_PICKS, view: 'unified' }, session: null, transcript: '' });
 
 /** The Editor window, its one view. */
 const fileWindow = (page: Page): Locator => page.locator('.editor-detached');

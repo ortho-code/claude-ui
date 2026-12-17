@@ -16,7 +16,8 @@ import { TurnEnds } from './turn-ends';
 import { pickBase } from './base-picker';
 import './panel.css';
 import { element } from './look';
-import { type ChangesRead, CWD_OPTION, type DiffPicks, type DiffQuestion, type DiffSummary, Driven, type ExplorerScope, GateDriver, type MenuItem, type MountedPanel, NO_CONTEXT, type OptionDecl, type OptionsDecl, optionsOf, type PanelHost, type PanelSlot, type PanelView, prepare, questionOf, resolveContext, RunGate, runKey, scopeOf, type SessionInfo, setOnTheirOwn, type StepFile } from '@claude-ui/plugin-kit/app';
+import { type ChangesRead, CWD_OPTION, type DiffQuestion, type DiffSummary, Driven, GateDriver, type MenuItem, type MountedPanel, NO_CONTEXT, type OptionDecl, type OptionsDecl, optionsOf, type PanelHost, type PanelSlot, type PanelView, prepare, resolveContext, RunGate, runKey, type SessionInfo, type StepFile } from '@claude-ui/plugin-kit/app';
+import { questionOf, scopeOf, setOnTheirOwn, type DiffPicks, type ExplorerScope } from './picks';
 
 /**
  * The Explorer, as a flat list or a tree: under Changed the files that changed in the checkouts it shows, each checkout for one of three questions, the panel's or one it is set to on its own; under This session the files the session on show read or changed with claude's file tools (`SessionScope`); under All files every file there, a folder at a time (`AllFiles`).

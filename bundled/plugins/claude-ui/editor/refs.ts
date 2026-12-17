@@ -1,5 +1,4 @@
-import type { DiffFile, DiffQuestion } from '../diff/types';
-import type { PageRef } from '../opening';
+import type { DiffFile, DiffQuestion, PageRef, StepFile } from '@claude-ui/plugin-kit/app';
 
 /** What a tab of the Editor shows: a file of a checkout, against a commit; any other file, against the text it had when a session first changed it; or a page a link of a session opens in the Editor, from the file it is shown from. */
 export type FileRef = CheckoutFileRef | SessionFileRef | PageRef;
@@ -21,14 +20,6 @@ export interface SessionFileRef {
   kind: 'session';
   session: string;
   path: string;
-}
-
-/** A file a tab steps through: the checkout it is in, the question that checkout was read for and the commit it was read against, and the file. */
-export interface StepFile {
-  root: string;
-  question: DiffQuestion;
-  against: string;
-  file: DiffFile;
 }
 
 /** The absolute path of the file `ref` shows. */

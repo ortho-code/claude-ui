@@ -44,6 +44,13 @@ describe("the Editor's picks, moved from meta.json", () => {
     expect(await readJson(editorFile('picks.json'))).toEqual({ view: 'unified', ignoreWs: false, changesOnly: true });
   });
 
+  it('write no file where meta.json holds none, and count as moved', async () => {
+    await writeMetaFile({ version: 3, ui: {}, diffBases: BASES });
+    await moveEditorData();
+    expect(existsSync(editorFile('picks.json'))).toBe(false);
+    expect((await readMetaFile()).moved).toContain('editorData');
+  });
+
   it('are not copied again once moved', async () => {
     await writeMetaFile({ version: 3, ui: { editor: PICKS }, diffBases: BASES, moved: ['editorData'] });
     await moveEditorData();

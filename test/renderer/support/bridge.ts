@@ -13,7 +13,8 @@ import { pluginViewFiles } from '../../../src/shared/views/view';
 import { withText } from '../../../src/shared/helpers/text';
 import { withKeptBase } from '../../../src/shared/diff/kept';
 import type { BaseLayers, DiffQuestion, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
-import type { ClaudeUiApi, EditorUi, GroupState } from '../../../src/shared/types';
+import type { ClaudeUiApi, GroupState } from '../../../src/shared/types';
+import { editorUiOf, type EditorUi } from '../../../bundled/plugins/claude-ui/editor/picks';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
 import { mainEnd, type MainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
 import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
@@ -132,7 +133,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   };
   /**
    * The Editor's main code as the checks play it, since the checks have no Node to run its own: each call answered from the fixture's tables in the shape its code answers, and written down by its name as a bridge call is.
-   * Its picks are the window's first-run picks the fixture holds (`uiState.editor`), as kept from the last launch.
+   * Its picks file is played by the fixture's `uiState.editor`: read as the Editor's main code reads its `picks.json`, and replaced by `keepPicks`.
    */
   const editorMain: EditorMainCalls & { picks(): Promise<EditorUi>; keepPicks(picks: EditorUi): Promise<void> } = {
     diffSummary: gitReads.diffSummary,
@@ -151,7 +152,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
         .reduce((longest, dir) => (dir.length > longest.length ? dir : longest), '');
       return answer(root ? { root, file: path.slice(root.length + 1) } : null);
     },
-    picks: () => answer(fixture.uiState.editor),
+    picks: () => answer(editorUiOf(fixture.uiState.editor)),
     keepPicks: (picks) => {
       fixture.uiState = { ...fixture.uiState, editor: picks };
       return Promise.resolve();

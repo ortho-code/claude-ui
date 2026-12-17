@@ -384,40 +384,6 @@ export interface Settings {
   unavailableItems: UnavailableItems;
 }
 
-/** What the window keeps of the Editor: one per window, whatever the layout places. */
-export interface EditorUi {
-  view: DiffView;
-  /** Changes that only touch whitespace left out of a file's diff. */
-  ignoreWs: boolean;
-  /** A file's unchanged lines folded back to a few around each change, where the whole file is shown otherwise. */
-  changesOnly: boolean;
-}
-
-/** A file for an Editor window of its own: the file, and how its diff is drawn there, a new window starting from these picks and then keeping its own. */
-export interface DetachedFile {
-  ref: FileRef;
-  picks: EditorUi;
-  /** The name of the session a file outside git or an artifact belongs to, which a window, holding files of any session, says in the tab's tooltip; null for a checkout's file, and for a session the main window does not know. */
-  session: string | null;
-  /** The transcript of the session it belongs to, by its path, which a window, knowing no sessions of its own, reads a session's file from; empty for a checkout's file, and for a session claude has not written yet. */
-  transcript: string;
-}
-
-/** A file sent to an Editor window: as a preview unless `keep`, with `spot` brought into sight, into the window `into` names by its id, a new one, or the one last focused. */
-export interface EditorWindowOpen {
-  file: DetachedFile;
-  keep: boolean;
-  spot: Spot | null;
-  into: number | 'new' | 'last';
-}
-
-/** An Editor window as another window lists it: its id, its name (the file it shows) and the keys of the files it holds. */
-export interface EditorWindowSummary {
-  id: number;
-  name: string;
-  keys: string[];
-}
-
 /** What the window keeps of the history beside the terminal. */
 export interface HistoryUi {
   /** Docking picked: open over a tab's terminal, it is a column beside it rather than a drawer over it. */
@@ -436,8 +402,8 @@ export interface UiState {
    * Open by default, every tab in sight; the terminal area's part of the stored view, where the rest is the sidebar's.
    */
   tabBarExpanded: boolean;
-  /** The Editor's part: how it draws a file's diff. */
-  editor: EditorUi;
+  /** How the Editor drew a file's diff while it was part of the app, kept as read for an older build and for the Editor's move into its data folder; the app reads nothing in it, and it is left out where there was none. */
+  editor?: unknown;
   /** The history's part: whether it is docked beside the terminal or opens as a drawer over it, and the docked column's width. */
   history: HistoryUi;
   /** Folded-away projects, by repo root. */
@@ -465,10 +431,8 @@ export interface UiState {
 import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData, PanelLink, PanelRunEvent, PanelRunRequest, PanelShells, PanelState, PathBase, PathCheck, PathKind, WorkingTree } from './panels';
 import type { FolderName } from './helpers/folders';
 import type { PageFrame } from './editor/pages';
-import type { FileRef } from './editor/refs';
-import type { Openable, Spot } from './opening';
+import type { Openable } from './opening';
 import type { PluginWindowFrom, PluginWindowInfo, PluginWindowSelf } from './plugins/windows';
-import type { DiffView } from './diff/types';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { MatchSeen } from './query/match-changes';
 import type { ViewChange, ViewDef } from './views/view';

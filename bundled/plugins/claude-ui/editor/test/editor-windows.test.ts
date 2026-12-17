@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AppApi, CheckoutFileRef, EditorWindowOpen, EditorWindowSummary, PluginWindowFrom, PluginWindowInfo } from '@claude-ui/plugin-kit/app';
+import type { AppApi, PluginWindowFrom, PluginWindowInfo } from '@claude-ui/plugin-kit/app';
+import type { CheckoutFileRef } from '../refs';
+import type { EditorWindowOpen, EditorWindowSummary } from '../window/between-windows';
 
 type Module = typeof import('../window/editor-windows');
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { keyOf, pathOf, type CheckoutFileRef, type DiffFile, type FileRef } from '@claude-ui/plugin-kit/app';
+import type { DiffFile } from '@claude-ui/plugin-kit/app';
+import { keyOf, pathOf, type CheckoutFileRef, type FileRef } from '../refs';
 import { allTabs, closed, EVEN_SHARE, focusedOn, inGroupOf, kept, movedAcross, NO_GROUP, NO_TABS, opened, openedIn, picked, reordered, sharedAs, shownTab, stepped, steppedIn, updated, type EditorGroup, type EditorTabs } from '../window/editor-tabs';
 
 const file = (path: string): DiffFile => ({ path, from: null, status: 'M', added: 1, deleted: 0, binary: false, generated: false });

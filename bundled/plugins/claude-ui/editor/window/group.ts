@@ -1,7 +1,8 @@
 import { closed, closedOthers, inGroupOf, kept, movedAcross, NO_GROUP, picked, reordered, type EditorGroup, type EditorTab, type EditorTabs } from './editor-tabs';
 import './group.css';
 import { look } from './look';
-import { pathOf, tabNameOf, type MenuItem, type PanelTab, type PanelTabs } from '@claude-ui/plugin-kit/app';
+import type { MenuItem, PanelTab, PanelTabs } from '@claude-ui/plugin-kit/app';
+import { pathOf, tabNameOf } from '../refs';
 
 /** The drag group every Editor group's tabs share, so a tab dragged from one row drops into the other. */
 const DRAG_GROUP = 'editor-groups';

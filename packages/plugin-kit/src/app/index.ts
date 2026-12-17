@@ -1,5 +1,5 @@
 // What a plugin's window code is handed and has the shape of, as types: the app hands it the API at run time.
-// Beside them, the app's own helpers a plugin's window code bundles, so it draws on the same code as the app rather than a copy: its store, its watch of a working tree, its reads of a checkout's changes, what a file opened is and where in it a link points, and the picks a diff is drawn by.
+// Beside them, the app's own helpers a plugin's window code bundles, so it draws on the same code as the app rather than a copy: its store, its watch of a working tree, its reads of a checkout's changes, and where in a file a link points.
 // The window's own declarations come with them, so a plugin type-checks against them whatever its own tsconfig's libraries.
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
@@ -19,19 +19,15 @@ import type { MenuItem as appMenuItem } from '../../../../src/renderer/ui/menu';
 import { createStore as appCreateStore, type Store as appStore } from '../../../../src/renderer/state/store';
 import { POLL_MS as appPOLL_MS, TreeWatch as appTreeWatch, type TreeWatchHooks as appTreeWatchHooks } from '../../../../src/renderer/panels/tree-watch';
 import type { Watched as appWatched } from '../../../../src/renderer/panels/run';
-import { keyOf as appKeyOf, pathOf as appPathOf, tabNameOf as appTabNameOf, tabTooltipOf as appTabTooltipOf, type CheckoutFileRef as appCheckoutFileRef, type FileRef as appFileRef, type SessionFileRef as appSessionFileRef, type StepFile as appStepFile } from '../../../../src/shared/editor/refs';
 import { lineOfSpot as appLineOfSpot } from '../../../../src/shared/spots';
-import { defaultUi as appDefaultUi } from '../../../../src/shared/config/defaults';
-import type { Openable as appOpenable, PageRef as appPageRef, Spot as appSpot } from '../../../../src/shared/opening';
+import type { Openable as appOpenable, PageRef as appPageRef, Spot as appSpot, StepFile as appStepFile } from '../../../../src/shared/opening';
 import type { PageFrame as appPageFrame } from '../../../../src/shared/editor/pages';
 import type { PluginWindowFrom as appPluginWindowFrom, PluginWindowInfo as appPluginWindowInfo } from '../../../../src/shared/plugins/windows';
-import type { DetachedFile as appDetachedFile, EditorUi as appEditorUi, EditorWindowOpen as appEditorWindowOpen, EditorWindowSummary as appEditorWindowSummary } from '../../../../src/shared/types';
-import type { DiffSummary as appDiffSummary, DiffFile as appDiffFile, DiffHunk as appDiffHunk, DiffQuestion as appDiffQuestion, DiffRow as appDiffRow, DiffView as appDiffView, FileDiff as appFileDiff, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart } from '../../../../src/shared/diff/types';
+import type { DiffSummary as appDiffSummary, DiffFile as appDiffFile, DiffHunk as appDiffHunk, DiffQuestion as appDiffQuestion, DiffRow as appDiffRow, FileDiff as appFileDiff, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart } from '../../../../src/shared/diff/types';
 import { CheckoutReads as appCheckoutReads, type ChangesBridge as appChangesBridge, type ChangesRead as appChangesRead } from '../../../../src/renderer/panels/checkout-reads';
 import type { FileComparison as appFileComparison, ShownFile as appShownFile } from '../../../../src/shared/opening';
 
-import { DEFAULT_DIFF_PICKS as appDEFAULT_DIFF_PICKS, DIFF_QUESTIONS as appDIFF_QUESTIONS, type BaseCandidate as appBaseCandidate, type BaseLayers as appBaseLayers, type BaseSource as appBaseSource, type DiffBases as appDiffBases, type DiffPicks as appDiffPicks, type ExplorerScope as appExplorerScope, type FolderEntry as appFolderEntry, type FolderListing as appFolderListing, type TouchedFile as appTouchedFile } from '../../../../src/shared/diff/types';
-import { foldsFor as appFoldsFor, picksFor as appPicksFor, questionOf as appQuestionOf, scopeOf as appScopeOf, setOnTheirOwn as appSetOnTheirOwn, soundDiffPicks as appSoundDiffPicks, withFolds as appWithFolds, withLookOf as appWithLookOf, withQuestion as appWithQuestion, withReadHidden as appWithReadHidden, withRootQuestion as appWithRootQuestion, withScope as appWithScope } from '../../../../src/shared/diff/picks';
+import { DIFF_QUESTIONS as appDIFF_QUESTIONS, type BaseCandidate as appBaseCandidate, type BaseLayers as appBaseLayers, type BaseSource as appBaseSource, type DiffBases as appDiffBases, type FolderEntry as appFolderEntry, type FolderListing as appFolderListing, type TouchedFile as appTouchedFile } from '../../../../src/shared/diff/types';
 import type { OptionDecl as appOptionDecl } from '../../../../src/shared/plugins/contract';
 import type { OptionsDecl as appOptionsDecl } from '../../../../src/shared/options';
 import type { SessionSummary as appSessionSummary } from '../../../../src/shared/types';
@@ -83,32 +79,19 @@ export const TreeWatch = appTreeWatch;
 export type TreeWatch = appTreeWatch;
 export type TreeWatchHooks = appTreeWatchHooks;
 export type Watched = appWatched;
-export const keyOf = appKeyOf;
-export const pathOf = appPathOf;
-export const tabNameOf = appTabNameOf;
-export const tabTooltipOf = appTabTooltipOf;
-export type CheckoutFileRef = appCheckoutFileRef;
-export type FileRef = appFileRef;
-export type SessionFileRef = appSessionFileRef;
 export type StepFile = appStepFile;
 export const lineOfSpot = appLineOfSpot;
-export const defaultUi = appDefaultUi;
 export type PageRef = appPageRef;
 export type Openable = appOpenable;
 export type Spot = appSpot;
 export type PageFrame = appPageFrame;
 export type PluginWindowFrom = appPluginWindowFrom;
 export type PluginWindowInfo = appPluginWindowInfo;
-export type DetachedFile = appDetachedFile;
-export type EditorUi = appEditorUi;
-export type EditorWindowOpen = appEditorWindowOpen;
-export type EditorWindowSummary = appEditorWindowSummary;
 export type DiffSummary = appDiffSummary;
 export type DiffFile = appDiffFile;
 export type DiffHunk = appDiffHunk;
 export type DiffQuestion = appDiffQuestion;
 export type DiffRow = appDiffRow;
-export type DiffView = appDiffView;
 export type FileDiff = appFileDiff;
 export type SessionFileDiff = appSessionFileDiff;
 export type SessionStart = appSessionStart;
@@ -118,30 +101,15 @@ export type ChangesBridge = appChangesBridge;
 export type ChangesRead = appChangesRead;
 export type FileComparison = appFileComparison;
 export type ShownFile = appShownFile;
-// What a list of a checkout's files reads and keeps: its questions, its scopes, a folder's listing, a session's files, and the picks of a panel of it.
-export const DEFAULT_DIFF_PICKS = appDEFAULT_DIFF_PICKS;
+// What a list of a checkout's files reads: its questions, a checkout's bases, a folder's listing and a session's files.
 export const DIFF_QUESTIONS = appDIFF_QUESTIONS;
 export type BaseCandidate = appBaseCandidate;
 export type BaseLayers = appBaseLayers;
 export type BaseSource = appBaseSource;
 export type DiffBases = appDiffBases;
-export type DiffPicks = appDiffPicks;
-export type ExplorerScope = appExplorerScope;
 export type FolderEntry = appFolderEntry;
 export type FolderListing = appFolderListing;
 export type TouchedFile = appTouchedFile;
-export const foldsFor = appFoldsFor;
-export const picksFor = appPicksFor;
-export const questionOf = appQuestionOf;
-export const scopeOf = appScopeOf;
-export const setOnTheirOwn = appSetOnTheirOwn;
-export const soundDiffPicks = appSoundDiffPicks;
-export const withFolds = appWithFolds;
-export const withLookOf = appWithLookOf;
-export const withQuestion = appWithQuestion;
-export const withReadHidden = appWithReadHidden;
-export const withRootQuestion = appWithRootQuestion;
-export const withScope = appWithScope;
 export type OptionDecl = appOptionDecl;
 export type OptionsDecl = appOptionsDecl;
 export type SessionSummary = appSessionSummary;

@@ -1,6 +1,6 @@
 import type { PanelState } from '../../shared/panels';
 import { defaultUi } from '../../shared/config/defaults';
-import type { UiState, EditorUi } from '../../shared/types';
+import type { UiState } from '../../shared/types';
 import { holdLegacyState } from '../panels/tree-state';
 import { restoreTerminalArea, terminalAreaSnapshot } from '../panels/types/claude/stored-view';
 import { followListScroll, restoreSidebar, sidebarSnapshot } from '../panels/types/sessions/stored-view';
@@ -16,7 +16,7 @@ import { store, type StoredView } from '../state/app';
 /** The tree's state as `meta.json` held it at start-up, written back unchanged. */
 let heldPanelState: PanelState = defaultUi().panelState;
 /** The Editor's picks as `meta.json` held them at start-up, written back unchanged: the Editor keeps its own in its data folder, which they were moved into once, and they stay here for an older build. */
-let heldEditor: EditorUi = defaultUi().editor;
+let heldEditor: unknown;
 
 // Nothing is written until the start-up read has put the stored view back in the store (`startSavingUi`), or a save in between would write an empty sidebar straight over the real one.
 let uiRestored = false;
@@ -30,7 +30,7 @@ function uiSnapshot(view: StoredView = store.get()): UiState {
   return {
     ...sidebarSnapshot(view),
     ...terminalAreaSnapshot(view),
-    editor: heldEditor,
+    ...(heldEditor === undefined ? {} : { editor: heldEditor }),
     history: view.historyUi,
     // Adopted into the layout tree's sizes on the first launch that has them, and not written again: the tree owns the sidebar's width now.
     sidebarWidth: null,

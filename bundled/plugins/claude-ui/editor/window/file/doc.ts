@@ -2,7 +2,9 @@ import { isShown } from '../editor-tabs';
 import { checkoutReads } from '../checkouts';
 import { FileView, WHITESPACE_HIDDEN, type FileViewHost } from './file-view';
 import { reads } from '../reads';
-import type { ChangesRead, CheckoutFileRef, DiffFile, DiffView, EditorUi, FileRef, StepFile } from '@claude-ui/plugin-kit/app';
+import type { ChangesRead, DiffFile, StepFile } from '@claude-ui/plugin-kit/app';
+import type { DiffView, EditorUi } from '../../picks';
+import type { CheckoutFileRef, FileRef } from '../../refs';
 
 /** What a file's tab asks of the Editor it is in: the picks every tab draws by, and how wide the Editor is. */
 export interface DocHost {

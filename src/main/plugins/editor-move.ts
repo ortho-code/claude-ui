@@ -26,8 +26,14 @@ export async function moveEditorData(): Promise<void> {
   if ((await getMoved()).includes('editorData')) return;
   const dir = path.join(pluginDataDir, EDITOR);
   try {
+    const held = (await getUiState()).editor;
+    if (held === undefined) {
+      await markMoved('editorData');
+      log('info', 'plugin', `${EDITOR}: meta.json held no picks of its own to move`);
+      return;
+    }
     await fs.mkdir(dir, { recursive: true });
-    const picks = await writeIfMissing(path.join(dir, 'picks.json'), (await getUiState()).editor);
+    const picks = await writeIfMissing(path.join(dir, 'picks.json'), held);
     await markMoved('editorData');
     log('info', 'plugin', `${EDITOR}: ${picks ? 'its picks moved' : 'its picks were in its data folder already, so none moved'} from meta.json`);
   } catch (error) {

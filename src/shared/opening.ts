@@ -1,5 +1,4 @@
-import type { DiffQuestion } from './diff/types';
-import type { StepFile } from './editor/refs';
+import type { DiffFile, DiffQuestion } from './diff/types';
 /** Where in a file a link lands: a line, or a markdown heading by its GitHub-style anchor. */
 export type Spot = { line: number } | { heading: string };
 
@@ -20,6 +19,14 @@ export interface FileComparison {
   question: DiffQuestion;
   against: string;
   files: readonly StepFile[];
+}
+
+/** A file a step goes through: the checkout it is in, the question that checkout was read for and the commit it was read against, and the file. */
+export interface StepFile {
+  root: string;
+  question: DiffQuestion;
+  against: string;
+  file: DiffFile;
 }
 
 /**

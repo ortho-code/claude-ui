@@ -1,5 +1,6 @@
 import { QUESTION_NAMES } from './questions';
-import type { DiffQuestion, DiffSummary, ExplorerScope } from '@claude-ui/plugin-kit/app';
+import type { DiffQuestion, DiffSummary } from '@claude-ui/plugin-kit/app';
+import type { ExplorerScope } from './picks';
 
 /** What an empty list says while a read of its scope is under way. */
 export const READING: Record<ExplorerScope, string> = {

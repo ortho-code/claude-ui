@@ -1,7 +1,8 @@
 import { SHELL_WRITES } from './notes';
 import { BASE_SOURCE_WORDS, basePhrases, QUESTION_NAMES, questionItems } from './questions';
 import './toolbar.css';
-import type { DiffQuestion, DiffSummary, ExplorerScope, MenuItem } from '@claude-ui/plugin-kit/app';
+import type { DiffQuestion, DiffSummary, MenuItem } from '@claude-ui/plugin-kit/app';
+import type { ExplorerScope } from './picks';
 import { drawCollapseAll, element, layersIcon, menuCaret, mutedText, openMenu, setTooltip, unavailable, wordButton } from './look';
 
 /**

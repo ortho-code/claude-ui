@@ -1,7 +1,10 @@
 import { allTabs, NO_TABS, openedIn, type EditorTabs } from './editor-tabs';
 import { app } from './app';
 import { toEditorWindow } from './editor-windows';
-import { createStore, defaultUi, keyOf, type DetachedFile, type EditorUi, type EditorWindowSummary, type FileRef, type Spot } from '@claude-ui/plugin-kit/app';
+import { createStore, type Spot } from '@claude-ui/plugin-kit/app';
+import { DEFAULT_PICKS, type EditorUi } from '../picks';
+import { keyOf, type FileRef } from '../refs';
+import type { DetachedFile, EditorWindowSummary } from './between-windows';
 import { transcriptOf } from './reads';
 
 /** THE EDITOR'S STATE, in a store of its own: its tabs, one set per session tab, changed by the rules of `editor-tabs.ts` in the set of the tab on show, the drawer, a file asked into sight, and its windows; and how it draws a diff; the session on show it reads through the API it was started with. */
@@ -21,7 +24,7 @@ export interface EditorState {
   picks: EditorUi;
 }
 
-export const editorStore = createStore<EditorState>({ tabs: new Map(), drawer: false, asked: null, windows: [], picks: defaultUi().editor });
+export const editorStore = createStore<EditorState>({ tabs: new Map(), drawer: false, asked: null, windows: [], picks: DEFAULT_PICKS });
 
 /** Whose set of the Editor's tabs is on show: the session of the tab on show, or '' while no tab is. */
 export function editorSetKey(): string {

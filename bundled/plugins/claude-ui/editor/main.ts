@@ -1,4 +1,5 @@
-import { fileDiff, tieToHost, pathCheckout, sessionFileDiff, summaryRead, workingTree, type EditorUi, type HostApi } from '@claude-ui/plugin-kit/main';
+import { fileDiff, tieToHost, pathCheckout, sessionFileDiff, summaryRead, workingTree, type HostApi } from '@claude-ui/plugin-kit/main';
+import type { EditorUi } from './picks';
 import type { EditorMainCalls } from './calls';
 import { picksFile } from './main/picks';
 

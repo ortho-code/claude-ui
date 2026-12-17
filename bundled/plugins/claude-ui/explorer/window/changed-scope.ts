@@ -4,7 +4,8 @@ import type { ListedScope } from './listed-scope';
 import { changedNote } from './notes';
 import { filesOf } from './reading';
 import type { ExplorerRoot } from './roots';
-import { type ChangesRead, type DiffPicks, type DiffQuestion, type DiffSummary, type MenuItem, questionOf, setOnTheirOwn, type ShownFile } from '@claude-ui/plugin-kit/app';
+import type { ChangesRead, DiffQuestion, DiffSummary, MenuItem, ShownFile } from '@claude-ui/plugin-kit/app';
+import { questionOf, setOnTheirOwn, type DiffPicks } from './picks';
 
 /** What Changed draws from: the panel's latest read of its roots, and the picks in force. */
 export interface ChangedRead {

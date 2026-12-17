@@ -1,4 +1,5 @@
-import { keyOf, type CheckoutFileRef, type DiffFile, type FileRef, type StepFile } from '@claude-ui/plugin-kit/app';
+import type { DiffFile, StepFile } from '@claude-ui/plugin-kit/app';
+import { keyOf, type CheckoutFileRef, type FileRef } from '../refs';
 
 /**
  * A set of the Editor's tabs, in groups, and what opening, keeping, closing, stepping and reordering do to a group and to the set.

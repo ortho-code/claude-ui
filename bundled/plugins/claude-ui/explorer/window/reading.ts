@@ -1,6 +1,7 @@
 import { checkoutReads, reads as explorerReads } from './reads';
 import { explorerRoots, type ExplorerRoot, type NestedRepository } from './roots';
-import { type ChangesRead, type DiffFile, type DiffPicks, type DiffQuestion, type DiffSummary, type ExplorerScope, questionOf, scopeOf, type SessionInfo, type TouchedFile } from '@claude-ui/plugin-kit/app';
+import type { ChangesRead, DiffFile, DiffQuestion, DiffSummary, SessionInfo, TouchedFile } from '@claude-ui/plugin-kit/app';
+import { questionOf, scopeOf, type DiffPicks, type ExplorerScope } from './picks';
 
 /** What one read of the Explorer's roots found. */
 export interface RootsRead {

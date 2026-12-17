@@ -47,16 +47,15 @@ describe('tabBarExpanded', () => {
   });
 });
 
-describe('the Editor', () => {
-  it('starts as a drawer, drawing a diff Fit, whole and with whitespace', async () => {
-    expect((await getUiState()).editor).toEqual({ view: 'fit', ignoreWs: false, changesOnly: false });
+describe("the Editor's picks of an older build", () => {
+  it('are left out where meta.json holds none', async () => {
+    expect('editor' in (await getUiState())).toBe(false);
   });
 
-  it('gives each field that is missing or of the wrong kind its default, keeping the rest, and drops docked, which an older build kept', async () => {
-    await writeMetaFile({ ui: { editor: { docked: true, view: 'sideways', ignoreWs: 'yes', changesOnly: true } }, version: 3 });
-    expect((await getUiState()).editor).toEqual({ view: 'fit', ignoreWs: false, changesOnly: true });
-    await writeMetaFile({ ui: { editor: 'docked' }, version: 3 });
-    expect((await getUiState()).editor).toEqual({ view: 'fit', ignoreWs: false, changesOnly: false });
+  it('are kept as they were read, whatever their shape, for the Editor to read', async () => {
+    const held = { docked: true, view: 'sideways', ignoreWs: 'yes', changesOnly: true };
+    await writeMetaFile({ ui: { editor: held }, version: 3 });
+    expect((await getUiState()).editor).toEqual(held);
   });
 });
 
@@ -102,7 +101,6 @@ describe('ui state', () => {
       query: '',
       queryHelpOpen: false,
       tabBarExpanded: true,
-      editor: { view: 'fit', ignoreWs: false, changesOnly: false },
       history: { docked: false, width: null },
       collapsedProjects: [],
       collapsedGroups: [],

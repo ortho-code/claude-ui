@@ -2,7 +2,8 @@ import { unlistedFile } from '../editor-tabs';
 import { drawnAsPicked, type Doc, type DocHost } from './doc';
 import { FileView, WHITESPACE_HIDDEN } from './file-view';
 import { reads } from '../reads';
-import type { DiffFile, FileRef, SessionFileDiff, SessionFileRef, SessionStart } from '@claude-ui/plugin-kit/app';
+import type { DiffFile, SessionFileDiff, SessionStart } from '@claude-ui/plugin-kit/app';
+import type { FileRef, SessionFileRef } from '../../refs';
 
 /** What the header says the file is compared with, for each start that has a comparison. */
 const MARKS: Partial<Record<SessionStart, string>> = { created: "Since this session's first edit", recorded: "Since this session's first edit" };

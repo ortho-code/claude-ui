@@ -5,7 +5,10 @@ import { moveToWindow, windowMoves, type SendToWindow } from './window-moves';
 import type { ToMain, ToWindow } from './window-messages';
 import './detached.css';
 import { look } from './look';
-import { keyOf, tabNameOf, tabTooltipOf, type AppApi, type DetachedFile, type EditorUi, type EditorWindowOpen, type EditorWindowSummary, type FileRef, type MenuItem } from '@claude-ui/plugin-kit/app';
+import type { AppApi, MenuItem } from '@claude-ui/plugin-kit/app';
+import type { EditorUi } from '../picks';
+import { keyOf, tabNameOf, tabTooltipOf, type FileRef } from '../refs';
+import type { DetachedFile, EditorWindowOpen, EditorWindowSummary } from './between-windows';
 import { rememberTranscript, transcriptOf } from './reads';
 
 /** Its button's label and tooltip. */

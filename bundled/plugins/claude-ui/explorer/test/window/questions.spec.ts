@@ -1,6 +1,7 @@
 import { bootDiff, file, fileDiff, menuRows, opened, panel, picksData, questionButton, rootRows, rows, summary } from './explorer';
 import { type PluginApp, expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window';
-import type { DiffPicks, DiffQuestion } from '@claude-ui/plugin-kit/app';
+import type { DiffQuestion } from '@claude-ui/plugin-kit/app';
+import type { DiffPicks } from '../../window/picks';
 import type { Locator, Page } from '@playwright/test';
 
 // Each checkout in the Explorer answers the panel's question, or one it is set to on its own from its kebab; the toolbar's question is what every checkout not set on its own answers, and a pick there leaves those set on their own as they are.

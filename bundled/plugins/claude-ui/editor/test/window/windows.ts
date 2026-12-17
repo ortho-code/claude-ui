@@ -1,5 +1,7 @@
 import type { PluginApp, BridgeFixture } from '@claude-ui/plugin-kit/window';
-import type { DetachedFile, EditorWindowOpen, FileRef, Spot } from '@claude-ui/plugin-kit/app';
+import type { Spot } from '@claude-ui/plugin-kit/app';
+import type { FileRef } from '../../refs';
+import type { DetachedFile, EditorWindowOpen } from '../../window/between-windows';
 
 /** The Editor, as the app names its windows of its own. */
 const EDITOR = 'claude-ui/editor';
