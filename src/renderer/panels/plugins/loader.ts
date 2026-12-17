@@ -75,8 +75,8 @@ export function startPluginWindows(given: Drawer, look: LookKit, where: WindowPl
   drawer = given;
   kit = look;
   place = where;
-  // A plugin whose windows of its own are open has its code here loaded to hear them, before anything else here needs it.
-  if (where.self === 'main') wakeFor((plugin) => void loaded(plugin));
+  // A plugin whose windows of its own are open has its code here loaded to hear them, before anything else here needs it; in one of those windows only that plugin's own messages and lists arrive, so only its code is loaded.
+  wakeFor(loaded);
   listenForWindows();
   tellGuard({
     // A warning: the window goes on, and the plugin is named where its failure shows.

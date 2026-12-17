@@ -18,17 +18,23 @@ const hearers = new Map<string, Set<Heard>>();
 const watchers = new Map<string, Set<() => void>>();
 const lists = new Map<string, readonly PluginWindowInfo[]>();
 
-/** By plugin: what was sent here before its code listened, handed to the first listener it registers, in order. */
+/** By plugin: what was sent here before its code listened, handed to the first listener it registers, in order, while the load of its code it set going runs. */
 const early = new Map<string, [unknown, PluginWindowFrom][]>();
 
 let listening = false;
 
-/** What loads a plugin's window code here when one of its windows of its own speaks to it, or main lists one, before it listens; the main window sets it, so a plugin whose windows are open hears them. */
-let wake: (plugin: string) => void = () => undefined;
+/** What loads a plugin's window code here when one of its windows of its own speaks to it, or main lists one, before it listens, answering once that load has ended; null until the page's loader sets it, while what arrives is held. */
+let wake: ((plugin: string) => Promise<unknown>) | null = null;
 
-/** Load a plugin's window code with `fn` when its windows speak to it before it listens. */
-export function wakeFor(fn: (plugin: string) => void): void {
+/** Load a plugin's window code with `fn` when its windows speak to it before it listens, `fn` answering once that load has ended. */
+export function wakeFor(fn: (plugin: string) => Promise<unknown>): void {
   wake = fn;
+  for (const plugin of early.keys()) holdWhileLoading(plugin);
+}
+
+/** Hold what was sent to `plugin` only while the load of its code this sets going runs: what its code took by then it hears, and what it left it never listened for. */
+function holdWhileLoading(plugin: string): void {
+  void wake?.(plugin).finally(() => early.delete(plugin));
 }
 
 /** Hear the bridge once for every plugin, since its listeners cannot be taken away again: each message and list handed to the plugin it is of; started as a page starts, so nothing sent to a plugin's code before it loads is lost. */
@@ -39,14 +45,18 @@ export function listenForWindows(): void {
     const hearing = hearers.get(plugin);
     if (hearing && hearing.size > 0) for (const heard of hearing) heard(message, from);
     else {
-      early.set(plugin, [...(early.get(plugin) ?? []), [message, from]]);
-      wake(plugin);
+      const queued = early.get(plugin);
+      if (queued) queued.push([message, from]);
+      else {
+        early.set(plugin, [[message, from]]);
+        holdWhileLoading(plugin);
+      }
     }
   });
   window.claudeUi.onPluginWindowList((plugin, windows) => {
     lists.set(plugin, windows);
     for (const told of watchers.get(plugin) ?? []) told();
-    if (windows.length > 0) wake(plugin);
+    if (windows.length > 0) void wake?.(plugin);
   });
 }
 
