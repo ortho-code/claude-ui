@@ -179,7 +179,8 @@ void (async () => {
   // The plugins' kinds and their last links, before the list's first draw, so a view's query naming a plugin's kind reads and its rows show their marks.
   usePluginLinks(await window.claudeUi.getPluginLinks());
   window.claudeUi.onPluginLinks(usePluginLinks);
-  // The parts themselves come with the sessions, in their full read; these are main's word after a delete, and the parts of plugins that came into force.
+  // The plugins' parts and session fields, asked as the window started, before the list's first draw and the filter you left, so a query naming a session field reads; main tells them again after a delete, and when which plugins are in force changed.
+  await partsHeld;
   window.claudeUi.onPluginSessions(usePluginSessions);
   watchSwitchedOff();
   // Before the first render: restoring filters afterwards would draw the whole list and then visibly cut it down.

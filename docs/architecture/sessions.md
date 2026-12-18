@@ -84,6 +84,10 @@ So the row's marks, their lists, the menu's items, the row's tooltip, the pills,
 `has:` and `is:ready-to-finish` read a session's links without what a list says of each, its dates and approvals, which only a drawn list needs, and once per session for each evaluation (`QueryFacts.links`); A kind's role and field terms, `<kind>:` and `<kind>.<field>:`, and its free words read the session's links of that kind and what their plugin knows of them (`QueryFacts.kindFacts`).
 Ready to finish asks every link of a kind that settles: a link of a kind that does not neither makes a session ready to finish nor holds one back.
 
+**A plugin's session fields read what it keeps beside each session** ([decided 2026-12-18](../decisions/0378-a-plugin-declares-session-fields-over-its-data.md)): its manifest's `sessionFields`, checked in `src/shared/plugins/session-fields.ts`, are `is:` and `has:` values named by the plugin's full name, each reading the plugin's part (`QueryFacts.sessionData`) by a JSON Pointer, and a free-word source where it lets words search the text there.
+They are registered beside the kinds, in their own registry (`registerSessionFields`): main as it reads the plugins in force, the window from what main tells it with the parts, as it starts and on each change, whether or not a plugin's window code loads (`pluginSessionsState`, `src/renderer/state/plugin-sessions.ts`), and the kit for a plugin's own needs-you types and views as it reads the plugin, so `coreFields` reads them wherever a query is checked or answered.
+Their pills sit under Marks after the app's own, the plugins' by full name, made again as the kinds' pills are.
+
 ### Superseded copies
 
 **A session whose transcript replaced an older copy of it says so on its row** ([decided 2026-11-24](../decisions/0253-a-superseded-copy-is-marked-on-its-row.md)).

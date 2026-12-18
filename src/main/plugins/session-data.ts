@@ -6,7 +6,8 @@ import { writeFileAtomic } from '../files/atomic';
 import { inTurn } from '../files/queue';
 import { readVersioned } from '../files/versioned';
 import { goneOf } from '../sessions/gone';
-import { unkeepable, type PluginSessionParts } from '../../shared/plugins/session-data';
+import { unkeepable, type PluginSessionParts, type PluginSessions } from '../../shared/plugins/session-data';
+import type { SessionField } from '../../shared/plugins/session-fields';
 
 /**
  * WHAT THE APP KEEPS BESIDE EACH SESSION FOR A PLUGIN, a file per plugin: a part per session, which the app keeps without reading it, so its shape is the plugin's.
@@ -88,31 +89,37 @@ export async function forgetPluginSessions(ids: string[]): Promise<boolean> {
   return changed.some(Boolean);
 }
 
-/** Each of `plugins`' parts, by plugin, as the window is handed them, in turn with the writes. */
-async function partsOf(plugins: readonly string[]): Promise<Record<string, PluginSessionParts>> {
-  const read = await Promise.all(plugins.map((plugin) => inTurn(fileOf(plugin), () => readParts(plugin))));
-  return Object.fromEntries(plugins.map((plugin, at) => [plugin, read[at]!]));
+/** A plugin in force, by its name, with the session fields its manifest declares. */
+export interface InForce {
+  name: string;
+  fields: SessionField[];
 }
 
-/** Tells the window every plugin in force's parts, as they stand; set once the window is known. */
+/** What the window is told of `plugins`: each one's parts, read in turn with the writes, and their session fields. */
+async function toldOf(plugins: readonly InForce[]): Promise<PluginSessions> {
+  const read = await Promise.all(plugins.map(({ name }) => inTurn(fileOf(name), () => readParts(name))));
+  return { parts: Object.fromEntries(plugins.map(({ name }, at) => [name, read[at]!])), fields: plugins.flatMap((plugin) => plugin.fields) };
+}
+
+/** Tells the window every plugin in force's parts and fields, as they stand; set once the window is known. */
 let tellWindow: () => Promise<void> = () => Promise.resolve();
 
 /** Tell the window the parts again: after a delete forgot some, and when which plugins are in force changed. */
 export const tellPluginSessions = (): Promise<void> => tellWindow();
 
 /**
- * Hand the window the parts of the plugins in force, `inForce` saying which those are now, and keep what their window code says.
+ * Hand the window the parts of the plugins in force and their session fields, `inForce` saying which those are now, whether or not their window code loads, and keep what their window code says.
  * A part of a plugin not in force is not written, since nothing of it should run.
  */
-export function registerPluginSessionData(getWindow: () => BrowserWindow | null, inForce: () => readonly string[]): void {
+export function registerPluginSessionData(getWindow: () => BrowserWindow | null, inForce: () => readonly InForce[]): void {
   tellWindow = async () => {
-    const parts = await partsOf(inForce());
+    const told = await toldOf(inForce());
     const win = getWindow();
-    if (win && !win.isDestroyed()) win.webContents.send('pluginSessions:changed', parts);
+    if (win && !win.isDestroyed()) win.webContents.send('pluginSessions:changed', told);
   };
-  ipcMain.handle('pluginSessions:all', () => partsOf(inForce()));
+  ipcMain.handle('pluginSessions:all', () => toldOf(inForce()));
   ipcMain.handle('pluginSessions:keep', async (_event, plugin: string, session: string, data: unknown) => {
-    if (!inForce().includes(plugin)) throw new Error(`${plugin} is not in force, so nothing is kept for it.`);
+    if (!inForce().some(({ name }) => name === plugin)) throw new Error(`${plugin} is not in force, so nothing is kept for it.`);
     const why = unkeepable(data);
     if (why !== null) throw new Error(`${plugin}'s part for ${session} is not kept: ${why}.`);
     await keepPart(plugin, session, data);

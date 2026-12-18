@@ -14,6 +14,8 @@ import { sidePopover } from '../../../ui/side-popover';
 import { isFiltering } from '../../../state/views';
 import { closeIcon, folderGoneIcon, SET_ASIDE_ICON, NOTE_ICON, PINNED_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
 import { linkReadings } from '../../../links/reading';
+import { pluginIcon } from '../../../links/plugin-reading';
+import { sessionFields } from '../../../../shared/plugins/session-fields';
 // The filter pill its pills and presets wear, shared with the history's All · Pinned.
 import '../../../ui/pill.css';
 import '../../../ui/popover.css';
@@ -52,6 +54,7 @@ const filtersContent = fromMarkup(`
       <span class="facet-pills">
         <button id="pinned-filter" type="button" class="pill" data-tooltip="Show only pinned sessions" aria-pressed="false"></button>
         <button id="note-filter" type="button" class="pill" data-tooltip="Show only sessions with a note" aria-pressed="false"></button>
+        <span id="session-field-pills"></span>
       </span>
       <span class="facet-name">Place</span>
       <span class="facet-pills">
@@ -91,6 +94,7 @@ const setAsideFilter = byId(filtersContent, 'set-aside-filter', HTMLButtonElemen
 const worktreeFilter = byId(filtersContent, 'worktree-filter', HTMLButtonElement);
 const siblingFilter = byId(filtersContent, 'sibling-filter', HTMLButtonElement);
 const linkPills = byId(filtersContent, 'link-pills');
+const sessionFieldPills = byId(filtersContent, 'session-field-pills');
 const noteFilter = byId(filtersContent, 'note-filter', HTMLButtonElement);
 const goneFilter = byId(filtersContent, 'gone-filter', HTMLButtonElement);
 const datePresets = byId(filtersContent, 'date-presets');
@@ -363,22 +367,33 @@ function drawPill(pill: FilterPill): void {
   pill.button.addEventListener('click', () => setPill(term, !hasTerm(store.get().filter.query, term, vocabulary())));
 }
 
-/** A pill per kind of link that has one, in the order the kinds were given, under Links, writing its kind's `has:` term; drawn in place of the ones before. */
-function linkPillsOf(): FilterPill[] {
-  const pills = linkReadings().flatMap(({ kind, drawing }) => {
-    if (drawing.pill === undefined) return [];
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.id = `${cssName(kind)}-filter`;
-    button.className = 'pill';
-    button.dataset.tooltip = drawing.pill.tooltip;
-    button.setAttribute('aria-pressed', 'false');
-    return [{ button, icon: drawing.icon, words: drawing.pill.words, term: `has:${kind}` }];
-  });
+/** A pill a plugin gives, named by the full name it writes a term of, its button made here. */
+function pluginPill(name: string, icon: string, pill: { words: string; tooltip: string }, term: string): FilterPill {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = `${cssName(name)}-filter`;
+  button.className = 'pill';
+  button.dataset.tooltip = pill.tooltip;
+  button.setAttribute('aria-pressed', 'false');
+  return { button, icon, words: pill.words, term };
+}
+
+/** Drawn in `place` in place of the ones before. */
+function placedPills(pills: FilterPill[], place: HTMLElement): FilterPill[] {
   pills.forEach(drawPill);
-  linkPills.replaceChildren(...pills.map((pill) => pill.button));
+  place.replaceChildren(...pills.map((pill) => pill.button));
   return pills;
 }
+
+/** A pill per kind of link that has one, in the order the kinds were given, under Links, writing its kind's `has:` term. */
+const linkPillsOf = (): FilterPill[] => placedPills(linkReadings().flatMap(({ kind, drawing }) => (drawing.pill === undefined ? [] : [pluginPill(kind, drawing.icon, drawing.pill, `has:${kind}`)])), linkPills);
+
+/** A pill per session field that has one, under Marks after the app's own, by full name, writing its `is:` or `has:` term. */
+const sessionPillsOf = (): FilterPill[] =>
+  placedPills(
+    [...sessionFields()].sort((a, b) => a.name.localeCompare(b.name)).flatMap((field) => (field.pill === null ? [] : [pluginPill(field.name, pluginIcon(field.icon), field.pill, `${field.kind}:${field.name}`)])),
+    sessionFieldPills,
+  );
 
 /** The app's own pills, around the links' place. */
 const BEFORE_LINKS: FilterPill[] = [pillOf(openFilter, OPEN_ICON, 'Working', 'open'), pillOf(liveFilter, LIVE_ICON, 'Running', 'live'), pillOf(setAsideFilter, SET_ASIDE_ICON, 'Set aside', 'setAside')];
@@ -393,10 +408,13 @@ const AFTER_LINKS: FilterPill[] = [
 
 /** The kinds' pills, and the readings they were made from: made again as soon as anything asks for them after a plugin's kinds changed, since whatever draws first on hearing of it, the list or `linkPillsFollow`, reads the pills against the new kinds' query fields. */
 let linkPillList = { readings: linkReadings(), pills: linkPillsOf() };
+/** The session fields' pills, and the fields they were made from, made again as the kinds' are. */
+let sessionPillList = { fields: sessionFields(), pills: sessionPillsOf() };
 
 function filterPills(): FilterPill[] {
   if (linkPillList.readings !== linkReadings()) linkPillList = { readings: linkReadings(), pills: linkPillsOf() };
-  return [...BEFORE_LINKS, ...linkPillList.pills, ...AFTER_LINKS];
+  if (sessionPillList.fields !== sessionFields()) sessionPillList = { fields: sessionFields(), pills: sessionPillsOf() };
+  return [...BEFORE_LINKS, ...linkPillList.pills, ...AFTER_LINKS, ...sessionPillList.pills];
 }
 
 /** Show each pill on whose term `query` holds. */

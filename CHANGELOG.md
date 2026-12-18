@@ -59,6 +59,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   An item you do not name stays where it was, so a plugin's new action still shows, and Settings names a name that matches no item.
 - A plugin's window code can keep data of its own beside each session through `app.sessionData`, which the app keeps for it and hands it at once: window API 1.4.
   A session's part goes when the app deletes the session, also while the plugin is switched off, and otherwise at the plugin's next write once the session is gone.
+- A plugin can declare `is:` and `has:` values of its own over that data, named by its full name, which free words can search and a pill under Marks can write, in its manifest's `sessionFields`.
 
 ### Changed
 

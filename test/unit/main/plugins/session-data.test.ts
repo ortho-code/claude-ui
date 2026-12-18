@@ -22,6 +22,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 import { forgetPluginSessions, keepPart, readParts, registerPluginSessionData } from '../../../../src/main/plugins/session-data';
 import { pluginSessionsDir } from '../../../../src/main/paths';
 import { knowWhichSessionsExist } from '../../../../src/main/sessions/gone';
+import type { SessionField } from '../../../../src/shared/plugins/session-fields';
 
 const file = (plugin: string): string => path.join(pluginSessionsDir, `${plugin}.json`);
 
@@ -29,6 +30,8 @@ const file = (plugin: string): string => path.join(pluginSessionsDir, `${plugin}
 let alive: ((ids: string[]) => Promise<Set<string>>) | null = null;
 /** The plugins in force, as main says them. */
 let inForce: string[] = [];
+/** The one session field of the plugins in force here, `acme/notes`'s. */
+const NOTE_FIELD: SessionField = { name: 'acme/notes/note', plugin: 'acme/notes', kind: 'has', words: 'a note', from: '/text', search: true, pill: null, icon: 'list' };
 
 beforeEach(async () => {
   await fs.rm(pluginSessionsDir, { recursive: true, force: true });
@@ -38,7 +41,7 @@ beforeEach(async () => {
   knowWhichSessionsExist((ids) => (alive ? alive(ids) : Promise.resolve(new Set(ids))));
   registerPluginSessionData(
     () => null,
-    () => inForce,
+    () => inForce.map((name) => ({ name, fields: name === 'acme/notes' ? [NOTE_FIELD] : [] })),
   );
 });
 afterAll(() => rmSync(dataDir, { recursive: true, force: true }));
@@ -85,10 +88,10 @@ describe("what the app keeps beside each session for a plugin", () => {
     expect(await fs.readdir(path.dirname(file('acme/notes')))).toEqual([expect.stringMatching(/^notes\.json\.corrupt-\d+\.json$/)]);
   });
 
-  it('hands the window the parts of the plugins in force alone, and keeps what their code says, refusing a plugin not in force and a part JSON cannot write', async () => {
+  it('hands the window the parts of the plugins in force alone, with their session fields, and keeps what their code says, refusing a plugin not in force and a part JSON cannot write', async () => {
     await keepPart('acme/notes', 's1', 'a');
     await keepPart('acme/pins', 's1', true);
-    expect(await handlers.get('pluginSessions:all')!()).toEqual({ 'acme/notes': { s1: 'a' } });
+    expect(await handlers.get('pluginSessions:all')!()).toEqual({ parts: { 'acme/notes': { s1: 'a' } }, fields: [NOTE_FIELD] });
     await handlers.get('pluginSessions:keep')!({}, 'acme/notes', 's2', 'b');
     expect(await readParts('acme/notes')).toEqual({ s1: 'a', s2: 'b' });
     await expect(handlers.get('pluginSessions:keep')!({}, 'acme/pins', 's2', true)).rejects.toThrow('acme/pins is not in force, so nothing is kept for it.');

@@ -1,7 +1,7 @@
 # Plugins of your own
 
 A folder under `plugins/<vendor>/` in the config folder is a plugin, named by its vendor's folder and its own, such as `acme/todo`.
-What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)); views of the session list ([Views](#views)); and code of its own, in the window and on the app's Node, which opens files and pages, draws panels, holds things in the drawer, adds items to a session's menu and keeps data beside each session ([Window code](#window-code), [Main code](#main-code)).
+What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)); views of the session list ([Views](#views)); and code of its own, in the window and on the app's Node, which opens files and pages, draws panels, holds things in the drawer, adds items to a session's menu and keeps data beside each session ([Window code](#window-code), [Main code](#main-code)), which `is:` and `has:` values of its own read ([A session field](#a-session-field)).
 A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
 A plugin is shared by copying its folder, and it runs as you, its scripts and main code on the app's Node and its window code in the window, so read it before you drop it in.
 
@@ -46,6 +46,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `window` | Its window code, a module the window loads (below); without it, none. |
 | `opens` | What its window code opens when it is pressed anywhere (below); it needs `window`; without it, nothing. |
 | `main` | Its main-side code, which its window code calls (below); it needs `window`; without it, none. |
+| `sessionFields` | Its fields of the query over what its window code keeps beside each session, each a session field ([A session field](#a-session-field)); it needs `window`; without it, none. |
 | `tokens` | Its own tokens, which its stylesheets draw with beside [the app's](#the-apps-tokens), by their names, lowercase letters and digits in words joined by single dashes, each a CSS value whose `var(…)` names the app's tokens or its own but not itself, such as `{ "note": "var(--accent)" }`; set on the window's root as `--<vendor>--<plugin>--<name>`, `--acme--notepad--note`, while its window code is loaded, and set afresh when they change; it needs `window`; without it, none. |
 
 ### `links`
@@ -84,6 +85,27 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | Field | Meaning |
 |---|---|
 | `entry` | Required: the module the app runs on its own Node, in a worker thread of the plugin's own, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(host)`. |
+
+### A session field
+
+A value of the query's `is:` or `has:` that a plugin declares over its part beside each session ([Data per session](#data-per-session)), read by a pointer into the part, so it holds from the window's first draw, before the plugin's code has loaded and while its code is left out ([decided 2026-12-18](decisions/0378-a-plugin-declares-session-fields-over-its-data.md)).
+The manifest declares it by its own `id`, and a query names it by the plugin's full name and that id, `has:acme/jotter/jot`; a bare `has:jot` is a problem saying the full name.
+
+| Field | Meaning |
+|---|---|
+| `id` | Required: its own id, lowercase letters, digits, hyphens and underscores, one no other session field of the plugin has. |
+| `kind` | Required: `has` for a value of `has:`, or `is` for a value of `is:`. |
+| `words` | Required: what it asks, in the query's help. |
+| `from` | Where in the part it reads, a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) such as `/text`; without it, `""`, the whole part. It holds where what it names is there and is not `null`, `false` or `""`. |
+| `search` | `true` for free words to search the text there, or each text of a list there; `false` without it. |
+| `pill` | A pill under Marks that writes its term, after the app's own, the plugins' by full name (a pill as [A pill](#a-pill) gives it); without it, none. |
+| `icon` | Its pill's icon, by name from the app's set; `list` without one or in place of one this version does not have, which is noted. |
+
+```json
+{ "sessionFields": [{ "id": "jot", "kind": "has", "words": "a jot", "from": "/text", "search": true }] }
+```
+
+A session whose part is `{ "text": "waiting on review" }` holds `has:acme/jotter/jot`, and the free word `review` finds it; while its plugin is not in force, its part is not read.
 
 ### The app’s tokens
 
@@ -493,7 +515,7 @@ What each minor of the window API added, so a plugin names the one it needs:
 | `1.1` | `minor`; `main.onRestart`; in `look`, `Keyed`, `kebabButton`, `wordButton`, `listCard`, `setFolded`, `unavailable`, `drawCollapseAll`, `runModal`, `listen`, and `icons.layersIcon` and `icons.WORKTREE_ICON`. |
 | `1.2` | `checkouts`. |
 | `1.3` | `actions`; `window.start` in the manifest; in `look`, `copyText`. |
-| `1.4` | `sessionData`. |
+| `1.4` | `sessionData`; `sessionFields` in the manifest. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.

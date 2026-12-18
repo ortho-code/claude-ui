@@ -24,7 +24,7 @@ Capitals do not matter anywhere else: not in a field's name, its values, a day o
 
 ## Words
 
-Each word must be in one of a session's texts: its title, its first prompt, its folder, its note, its group's name, or a link it has, of a kind whose plugin lets words search its links, by its label or a name its plugin gives it.
+Each word must be in one of a session's texts: its title, its first prompt, its folder, its note, its group's name, or a link it has, of a kind whose plugin lets words search its links, by its label or a name its plugin gives it, or a text a plugin keeps beside it where the plugin lets words search it.
 A word is matched as part of a text, so `log` finds "login"; quote a phrase to find it whole.
 A session's id is matched from its start or its end only, so a pasted id, or a short form of one cut from either end, finds the session, while a short number does not match every id it happens to be in.
 
@@ -66,7 +66,8 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | | `parent` | is a parent, the session a piece of work hangs from |
 | | `child` | is under a parent, in its piece of work |
 | | `ready-to-finish` | has a link of a kind that settles, and every such link it has is settled, as each kind says |
-| `has:` | a kind of link, by its full name, such as `claude-ui/pull-requests/pr`, or `note` | has a link of that kind, or has a note; each kind that gives one, as its plugin says it |
+| | a plugin's session field, by its full name | as its plugin says it |
+| `has:` | a kind of link, by its full name, such as `claude-ui/pull-requests/pr`, or `note`, or a plugin's session field, by its full name | has a link of that kind, or has a note; each kind and field that gives one, as its plugin says it |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |
 | `needs:` | `any` | needs you for any reason, read ones included, or whose claude waits for you, or is ready and not marked read |
 | | a category: `your-turn`, `back-to-work`, `look-again`, `reminders`, `finish-up`, or a plugin's by its full name, such as `claude-ui/pull-requests/ready-to-merge` | needs you for a reason in that category |

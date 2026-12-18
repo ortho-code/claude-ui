@@ -1,0 +1,2 @@
+// The sessions with a jot, read by the plugin's own session field.
+{ "id": "jotted", "name": "Jotted", "query": "has:acme/jotter/jot", "groupBy": "none", "sort": "activity" }

@@ -2,8 +2,8 @@ import { fileOfLink, type Link } from '../../shared/links/link';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { cssName } from '../../shared/plugins/full-names';
 import { NOTHING_KNOWN, type KnownOfKind } from '../../shared/plugins/known';
-import { kindIcon } from '../../shared/plugins/manifest';
-import { ICONS } from '../../shared/helpers/icons';
+import { FALLBACK_ICON } from '../../shared/plugins/manifest-fields';
+import { ICONS, isIconName } from '../../shared/helpers/icons';
 import type { SessionSummary } from '../../shared/types';
 import { momentInLanguage } from '../ui/locale';
 import { strokeIcon } from '../ui/svg';
@@ -12,6 +12,9 @@ import { detailLines, inkClasses, markOf, standingOf, type Verdict } from './sta
 
 /** The marks' icon size, as the app's own link marks draw theirs. */
 const MARK_ICON_SIZE = 11;
+
+/** An icon of the app's set, by name, as a plugin's mark and pill draw it; `FALLBACK_ICON` for a name this build does not have. */
+export const pluginIcon = (name: string): string => strokeIcon(MARK_ICON_SIZE, ICONS[isIconName(name) ? name : FALLBACK_ICON]);
 
 /** A link quieter where the file it opens, or shows its page from, was gone when the list was last read, as the plugin's own `muted` makes it. */
 function withGone(link: Link, gone: readonly string[]): Link {
@@ -65,7 +68,7 @@ export function pluginReading(kind: KindManifest): LinkReading {
     facts: (view) => view.pluginLinks.known.get(kind.id) ?? NOTHING_KNOWN,
     drawing: {
       className: `${cssName(kind.id)}-badge`,
-      icon: strokeIcon(MARK_ICON_SIZE, ICONS[kindIcon(kind)]),
+      icon: pluginIcon(kind.icon),
       one: kind.one,
       many: kind.many,
       how: kind.how,

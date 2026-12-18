@@ -17,6 +17,7 @@ import { bundledFiles } from '../../../../test/renderer/support/bundled';
 import { defaultFixture, type BridgeFixture } from '../../../../test/renderer/support/fixture';
 import { servePluginFolder, test as appTest, type App } from '../../../../test/renderer/support/harness';
 import { pluginToken } from '../../../../src/shared/plugins/manifest-window';
+import { sessionFieldOf } from '../../../../src/shared/plugins/session-fields';
 import type { PluginWindow } from '../../../../src/shared/plugins/window';
 import { PLUGIN_VERSION } from '@claude-ui/plugin-kit';
 import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugins/delivery';
@@ -107,6 +108,7 @@ export const test = appTest.extend<{ app: PluginApp }>({
           pluginsInForce: plugins.map(inSettings),
           pluginViews: { ...pluginViews, ...fixture.pluginViews },
           pluginWindows: [...windows.map(({ window }) => window), ...(fixture.pluginWindows ?? [])],
+          sessionFields: [...plugins.flatMap((plugin) => (plugin.manifest?.sessionFields ?? []).map((field) => sessionFieldOf(plugin.name, field))), ...(fixture.sessionFields ?? [])],
           pluginMains: { ...Object.fromEntries(windows.flatMap(({ window, main }) => (main === null ? [] : [[window.name, main]]))), ...fixture.pluginMains },
         });
       },

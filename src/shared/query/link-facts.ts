@@ -25,6 +25,7 @@ export function linkOnlyFacts(links: QueryFacts['links'], kindFacts: QueryFacts[
     setAside: () => undefined,
     kept: () => undefined,
     note: () => undefined,
+    sessionData: () => undefined,
     groupName: () => undefined,
     parent: () => false,
     child: () => false,

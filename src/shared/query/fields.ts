@@ -1,6 +1,7 @@
 import type { LinkKind } from '../links/link';
 import { formerlyOf } from '../plugins/full-names';
 import { linkKinds } from '../links/registry';
+import { atPointer, isThere, sessionFields, type SessionField } from '../plugins/session-fields';
 import { categoryOf, type NeedsYouRegistry } from '../status/needs-you';
 import type { SessionSummary } from '../types';
 import { containsIgnoringCase } from './contains';
@@ -21,7 +22,11 @@ function readyToFinish(kinds: readonly LinkKind[]): WordValue {
   };
 }
 
-const isField = (kinds: readonly LinkKind[]): Field =>
+/** The values `kind`, `is` or `has`, the plugins' session fields add, by their full names, each holding where what it reads in the session's part is there. */
+const sessionValues = (fields: readonly SessionField[], kind: SessionField['kind']): Record<string, WordValue> =>
+  Object.fromEntries(fields.filter((field) => field.kind === kind).map((field): [string, WordValue] => [field.name, { words: field.words, holds: (s, f) => isThere(atPointer(f.sessionData(field.plugin, s), field.from)) }]));
+
+const isField = (kinds: readonly LinkKind[], fields: readonly SessionField[]): Field =>
   wordField('is', 'where a session stands', {
     working: { words: 'has a tab', holds: (s, f) => f.tabbed(s) },
     running: { words: 'claude runs in its tab', holds: (s, f) => f.running(s) },
@@ -35,13 +40,15 @@ const isField = (kinds: readonly LinkKind[]): Field =>
     parent: { words: 'a parent, the session a piece of work hangs from', holds: (s, f) => f.parent(s) },
     child: { words: 'under a parent, in its piece of work', holds: (s, f) => f.child(s) },
     'ready-to-finish': readyToFinish(kinds),
+    ...sessionValues(fields, 'is'),
   });
 
-/** `has:`, the kinds of link `has:` names, in the order they were given, then the app's own note. */
-const hasField = (kinds: readonly LinkKind[]): Field =>
+/** `has:`, the kinds of link `has:` names, in the order they were given, then the app's own note, then the plugins' session fields. */
+const hasField = (kinds: readonly LinkKind[], fields: readonly SessionField[]): Field =>
   wordField('has', 'what a session carries', {
     ...Object.fromEntries(kinds.flatMap(({ id, has }): [string, WordValue][] => (has === null ? [] : [[id, { words: has.words, holds: (s, f) => f.links(s).some((link) => link.kind === id) }]]))),
     note: { words: 'a note', holds: (s, f) => f.note(s) !== undefined },
+    ...sessionValues(fields, 'has'),
   });
 
 const status = wordField('status', "what its claude is doing, while it runs", {
@@ -118,8 +125,15 @@ const WORDS: readonly WordSource[] = [
   { id: 'group', texts: (s, f) => [f.groupName(s) ?? ''] },
 ];
 
-/** The app's texts, then each kind's that searches any. */
-const wordsOf = (kinds: readonly LinkKind[]): WordSource[] => [...WORDS, ...kinds.flatMap((kind) => (kind.words === undefined ? [] : [{ id: kind.id, texts: (session: SessionSummary, facts: QueryFacts) => kind.words?.(session, facts) ?? [] }]))];
+/** The app's texts, then each kind's that searches any, then each session field's that searches its text. */
+const wordsOf = (kinds: readonly LinkKind[], fields: readonly SessionField[]): WordSource[] => [
+  ...WORDS,
+  ...kinds.flatMap((kind) => (kind.words === undefined ? [] : [{ id: kind.id, texts: (session: SessionSummary, facts: QueryFacts) => kind.words?.(session, facts) ?? [] }])),
+  ...fields.filter((field) => field.search).map((field) => ({ id: field.name, texts: (session: SessionSummary, facts: QueryFacts) => textsAt(atPointer(facts.sessionData(field.plugin, session), field.from)) })),
+];
+
+/** What free words search in a value a session field reads: a text, or a list's texts. */
+const textsAt = (value: unknown): string[] => (typeof value === 'string' ? [value] : Array.isArray(value) ? value.filter((each): each is string => typeof each === 'string') : []);
 
 /** The value of `project:` that names the project on show where the query is asked, rather than text in a project's name. */
 const CURRENT = 'current';
@@ -134,12 +148,13 @@ function projectField(): Field {
   };
 }
 
-/** Every field the app has, the needs-you categories and types as they stand among `needs:`'s values, then each registered kind of link's own. */
+/** Every field the app has, the needs-you categories and types as they stand among `needs:`'s values, then each registered kind of link's own, with the registered session fields among `is:` and `has:` and the free words. */
 export function coreFields(needsYou: NeedsYouRegistry): FieldRegistry {
   const kinds = linkKinds();
+  const session = sessionFields();
   const fields: Field[] = [
-    isField(kinds),
-    hasField(kinds),
+    isField(kinds, session),
+    hasField(kinds, session),
     status,
     needsField(needsYou),
     projectField(),
@@ -151,5 +166,5 @@ export function coreFields(needsYou: NeedsYouRegistry): FieldRegistry {
     ...kinds.flatMap((kind) => kind.fields),
   ];
   const named = [...fields.map((field) => field.name), ...fields.flatMap((field) => (field.kind === 'word' ? (field.values ?? []).map((value) => value.value) : []))];
-  return { fields: new Map(fields.map((field) => [field.name, field])), words: wordsOf(kinds), formerly: formerlyOf(named) };
+  return { fields: new Map(fields.map((field) => [field.name, field])), words: wordsOf(kinds, session), formerly: formerlyOf(named) };
 }

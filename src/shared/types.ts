@@ -440,7 +440,7 @@ import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { MatchSeen } from './query/match-changes';
 import type { ViewChange, ViewDef } from './views/view';
 import type { PluginLinks } from './plugins/stored-link';
-import type { PluginSessionParts } from './plugins/session-data';
+import type { PluginSessions } from './plugins/session-data';
 import type { Openers, PluginChanges } from './plugins/settings';
 import type { SessionActionsSetting } from './config/session-actions';
 import type { PluginWindow } from './plugins/window';
@@ -503,12 +503,12 @@ export interface ClaudeUiApi {
   getPluginLinks(): Promise<PluginLinks[]>;
   /** Hear of them whole again whenever a plugin's links or kinds change. */
   onPluginLinks(callback: (links: PluginLinks[]) => void): void;
-  /** What the app keeps beside each session for each plugin in force, by plugin. */
-  getPluginSessions(): Promise<Record<string, PluginSessionParts>>;
+  /** What the app keeps beside each session for each plugin in force, by plugin, and the session fields that read it. */
+  getPluginSessions(): Promise<PluginSessions>;
   /** Keep `data` as plugin `plugin`'s part for session `session`, null forgetting it; rejects for a plugin not in force and for data JSON cannot write. */
   keepPluginSession(plugin: string, session: string, data: unknown): Promise<void>;
   /** Hear them whole again after a delete forgot a part, and when which plugins are in force changed. */
-  onPluginSessions(callback: (parts: Record<string, PluginSessionParts>) => void): void;
+  onPluginSessions(callback: (told: PluginSessions) => void): void;
   /** The plugins in force with window code, in the order the plugins were given. */
   getPluginWindows(): Promise<PluginWindow[]>;
   /** Hear of them whole again whenever which plugins are in force, or one of their window code, changes. */

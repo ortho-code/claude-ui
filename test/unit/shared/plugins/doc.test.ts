@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { readJsonc } from '../../../../src/main/config/jsonc';
 import { CONTROL_NAMES } from '../../../../src/shared/helpers/control-file';
-import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, FIELD_FIELDS, RULE_FIELDS, FILTER_FIELDS, KIND_FIELDS, KNOWN_FIELDS, LINK_FIELDS, LINKS_FIELDS, MAIN_FIELDS, MANIFEST_FIELDS, MANIFEST_OPENS_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PILL_FIELDS, ROLE_FIELDS, TOKENS_FIELDS, VALUE_FIELDS, WINDOW_API, WINDOW_API_MINOR, WINDOW_FIELDS } from '../../../../src/shared/plugins/contract';
+import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, FIELD_FIELDS, RULE_FIELDS, FILTER_FIELDS, KIND_FIELDS, KNOWN_FIELDS, LINK_FIELDS, LINKS_FIELDS, MAIN_FIELDS, MANIFEST_FIELDS, MANIFEST_OPENS_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PILL_FIELDS, ROLE_FIELDS, SESSION_FIELD_FIELDS, TOKENS_FIELDS, VALUE_FIELDS, WINDOW_API, WINDOW_API_MINOR, WINDOW_FIELDS } from '../../../../src/shared/plugins/contract';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
 import { FIELDS } from '../../../../src/shared/status/needs-you';
 
@@ -52,6 +52,7 @@ describe('docs/plugins.md', () => {
     expect(sorted(tableFields('### A field'))).toEqual(sorted(FIELD_FIELDS));
     expect(sorted(tableFields('### A value'))).toEqual(sorted(VALUE_FIELDS));
     expect(sorted(tableFields('### A rule'))).toEqual(sorted(RULE_FIELDS));
+    expect(sorted(tableFields('### A session field'))).toEqual(sorted(SESSION_FIELD_FIELDS));
   });
 
   it('names every field of what a script prints, at every level, and no other', () => {

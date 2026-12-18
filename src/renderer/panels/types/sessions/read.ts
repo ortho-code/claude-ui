@@ -1,6 +1,6 @@
 import { fromMarkup } from '../../../ui/dom';
 import { store, type StoredView } from '../../../state/app';
-import { pluginSessionsOf } from '../../../state/plugin-sessions';
+import { pluginSessionsState } from '../../../state/plugin-sessions';
 import type { SessionSummary } from '../../../../shared/types';
 import './read.css';
 
@@ -75,7 +75,7 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
           pinned: new Set(pinnedList),
           finished: new Map(Object.entries(finishedList)),
           notes: new Map(Object.entries(noteMap)),
-          pluginSessionData: pluginSessionsOf(pluginParts, store.get().pluginSessionData),
+          ...pluginSessionsState(pluginParts),
           needsYou: new Map(Object.entries(needsYouMap)),
           setAside: new Map(Object.entries(setAsideMap)),
           kept: new Map(Object.entries(keptMap)),

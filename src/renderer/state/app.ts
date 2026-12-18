@@ -3,6 +3,7 @@ import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/n
 import type { PanelData } from '../../shared/panels';
 import type { SettingsView } from '../../shared/config/settings';
 import type { KindManifest } from '../../shared/plugins/contract';
+import type { SessionField } from '../../shared/plugins/session-fields';
 import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
 import type { GroupState, HistoryUi, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
@@ -50,6 +51,8 @@ export interface AppState {
   notes: ReadonlyMap<string, string>;
   /** What the app keeps beside each session for each plugin in force: plugin name -> session id -> its part, which the plugin's code alone reads (`app.sessionData`). */
   pluginSessionData: ReadonlyMap<string, ReadonlyMap<string, unknown>>;
+  /** The fields of the query the plugins with window code declare over those parts, by their full names, as registered for the query (`sessionFields`). */
+  pluginSessionFields: readonly SessionField[];
   /**
    * Entity key -> every reason it needs you for, each with since when: what main keeps in `meta.json`, kept here by the same rules (`markedNeedsYou`, `clearedNeedsYou`), each change sent to main as it is made.
    * Drawn in the session's dot where claude says nothing more pressing (`dotStatus`).
@@ -350,6 +353,7 @@ export const store = createStore<AppState>(
     listedViews: null,
     notes: new Map(),
     pluginSessionData: new Map(),
+    pluginSessionFields: [],
     pendingDeletes: new Set(),
     groupState: { groups: [], groupOf: {}, parents: [], parentOf: {} },
     projectNames: new Map(),
@@ -386,6 +390,7 @@ export const store = createStore<AppState>(
     notes: sameEntries,
     // A plugin's parts as main handed them unchanged keep their map (`pluginSessionsOf`).
     pluginSessionData: sameEntries,
+    pluginSessionFields: sameData,
     pendingDeletes: sameMembers,
     groupState: sameData,
     projectNames: sameEntries,

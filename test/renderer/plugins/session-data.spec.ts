@@ -1,13 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PluginWindow } from '../../../src/shared/plugins/window';
 import { session } from '../support/fixture';
-import { expect, fixturePluginBase, test } from '../support/harness';
+import { expect, test } from '../support/harness';
 import { row } from '../support/window';
+import { JOTTER } from './jotter';
 
 // What the app keeps beside each session for a plugin, which its window code reads at once and keeps through main (docs/plugins.md § Data per session).
-
-/** The jotter fixture plugin as main tells the window of it: window code alone, loaded as the window starts. */
-const JOTTER: PluginWindow = { name: 'acme/jotter', title: 'Jotter', requires: [], revision: 'r1', base: fixturePluginBase('acme/jotter'), window: { entry: 'window.js', styles: [], api: 1, start: true }, opens: null, bundled: false, panelTypes: [], main: false, tokens: {} };
 
 const fixing = session({ title: 'Fix the importer' });
 const other = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Other work' });
@@ -52,10 +49,10 @@ test("its watch hears its own keeps and main's word, such as a deleted session's
   await (await jotItem(page, other.title)).click();
   await expect.poll(() => heard(page)).toBe(1);
   // As main says them after `fixing` was deleted: `other`'s part, which the plugin kept, and no other.
-  await app.emit('onPluginSessions', { 'acme/jotter': { [other.id]: { text: 'jotted' } } });
+  await app.emit('onPluginSessions', { parts: { 'acme/jotter': { [other.id]: { text: 'jotted' } } }, fields: [] });
   await expect.poll(() => heard(page)).toBe(2);
   await expect(await jotItem(page, fixing.title)).toHaveText('Jot');
-  await app.emit('onPluginSessions', { 'acme/jotter': { [other.id]: { text: 'jotted' } }, 'acme/else': { [fixing.id]: 1 } });
+  await app.emit('onPluginSessions', { parts: { 'acme/jotter': { [other.id]: { text: 'jotted' } }, 'acme/else': { [fixing.id]: 1 } }, fields: [] });
   await expect(await jotItem(page, other.title)).toHaveText('Unjot jotted');
   expect(await heard(page)).toBe(2);
 });

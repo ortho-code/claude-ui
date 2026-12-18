@@ -20,7 +20,8 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens'] as const;
+export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens', 'sessionFields'] as const;
+export const SESSION_FIELD_FIELDS = ['id', 'kind', 'words', 'from', 'search', 'pill', 'icon'] as const;
 export const WINDOW_FIELDS = ['entry', 'styles', 'api', 'start'] as const;
 export const MANIFEST_OPENS_FIELDS = ['file', 'page'] as const;
 export const MAIN_FIELDS = ['entry'] as const;
@@ -71,6 +72,8 @@ export interface PluginManifest {
   main: MainPart | null;
   /** The tokens its window code's stylesheets draw with beside the app's, by their short names, each a CSS value; set on the window's root as `--<vendor>--<plugin>--<name>` while its code is loaded. */
   tokens: Record<string, string>;
+  /** Its fields of the query over its part beside each session; none where left out. */
+  sessionFields: SessionFieldManifest[];
 }
 
 /** A plugin's main-side code: a module inside its folder, run on the app's own Node in a worker thread of its own, exporting `activate(host)`. */
@@ -108,6 +111,25 @@ export interface LinksPart {
   interval: number | null;
   /** How long after its last good run an app window gaining focus runs it again, in ms; null for never on focus. */
   focus: number | null;
+}
+
+/** What a session field asks of the session's part: `is` and `has` add a value of the app's field of that name. */
+export const SESSION_FIELD_KINDS = ['is', 'has'] as const;
+
+/** A field of the query a plugin declares over its part beside each session, as its manifest gives it. */
+export interface SessionFieldManifest {
+  /** Its own id in the plugin; its full name, `<vendor>/<name>/<id>`, is what a query names. */
+  id: string;
+  kind: (typeof SESSION_FIELD_KINDS)[number];
+  /** What it asks, in the query's help. */
+  words: string;
+  /** Where in the part it reads, a JSON Pointer, `""` for the whole part. */
+  from: string;
+  /** Whether free words search the text there. */
+  search: boolean;
+  pill: { words: string; tooltip: string } | null;
+  /** Its pill's icon, by name from the app's set. */
+  icon: string;
 }
 
 /** What the window draws a kind by, and what `has:` says of it. */

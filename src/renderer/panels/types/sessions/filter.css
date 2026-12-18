@@ -94,6 +94,11 @@
   gap: 4px;
 }
 
+/* The plugins' pills among the app's of a facet, laid out as the app's are. */
+#session-field-pills {
+  display: contents;
+}
+
 /* Custom date-range filter (air-datepicker, inline), on its own line under the presets, inside the filters, which have the room for it. */
 #date-custom {
   display: block;

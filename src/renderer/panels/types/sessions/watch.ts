@@ -32,8 +32,8 @@ export const sessionsWatch = {
     watchViewCard();
     // The filters opened or shut: Clear and close follows.
     store.watch(['filterPanelOpen'], filtersFollow);
-    // A plugin's kinds of link came or went: the pills under Links follow.
-    store.watch(['pluginKinds'], linkPillsFollow, { reads: ['filter'] });
+    // A plugin's kinds of link or session fields came or went: the pills under Links and Marks follow.
+    store.watch(['pluginKinds', 'pluginSessionFields'], linkPillsFollow, { reads: ['filter'] });
     // What is ticked on show sets the filter aside, so it shuts the filters, which stand outside the sidebar that hides them meanwhile.
     store.watch(['showingTicked'], (view) => {
       if (view.showingTicked !== null) closeFilters();

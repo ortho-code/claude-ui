@@ -4,6 +4,7 @@ import { defaultUi } from '../../../src/shared/config/defaults';
 import type { FolderName } from '../../../src/shared/helpers/folders';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../../src/shared/status/needs-you';
 import type { PluginInSettings, PluginLeftOut } from '../../../src/shared/plugins/settings';
+import type { SessionField } from '../../../src/shared/plugins/session-fields';
 import type { HeldLinksById } from '../../../src/shared/links/held';
 import type { LayoutReport, LocalLayoutRead, NodeState, PanelData } from '../../../src/shared/panels';
 import type { Found } from '../../../src/shared/helpers/path-check';
@@ -35,6 +36,8 @@ export interface BridgeFixture {
   notes: Record<string, string>;
   /** What the app keeps beside each session for each plugin, by plugin and then by session id, as main hands the plugins in force theirs. */
   sessionData: Record<string, Record<string, unknown>>;
+  /** The session fields of the plugins in force, by their full names, as main tells them with the parts. */
+  sessionFields: SessionField[];
   /** Session -> why it needs you, as meta keeps it; marked and cleared by main's own rules. */
   needsYou: Record<string, NeedsYou[]>;
   /** Session -> its settled reasons, newest first, as meta keeps them; written by main's own rules as the marks are taken off. */
@@ -279,6 +282,7 @@ export function defaultFixture(): BridgeFixture {
     finishFails: null,
     notes: {},
     sessionData: {},
+    sessionFields: [],
     needsYou: {},
     needsYouHistory: {},
     bundledNeedsYou: NO_NEEDS_YOU_TYPES,

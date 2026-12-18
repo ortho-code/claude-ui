@@ -6,6 +6,7 @@ import type { LinkKind } from '../../../../src/shared/links/link';
 import { linkKinds, registerKinds } from '../../../../src/shared/links/registry';
 import { pluginKind } from '../../../../src/shared/plugins/kinds';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
+import { registerSessionFields, sessionFieldOf, sessionFields, type SessionField } from '../../../../src/shared/plugins/session-fields';
 import type { PluginTypeReport } from '../../../../src/shared/panels';
 import { pluginTypesOf } from '../../../../src/main/plugins/plugin-types';
 import { coreFields } from '../../../../src/shared/query/fields';
@@ -75,9 +76,12 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const others: NeedsYouRegistry = { ...app, types: app.types.filter((type) => type.of === null || !ownKinds.has(type.of)) };
   const own = pluginsNeedsYou(others, [{ name, files: listed.files, kinds }]);
   const placed = withPlaced(others, own.categories, []);
-  const queried = queriesChecked(own.types, placed, kinds);
-  const registry = withPlaced(placed, [], queried.types);
-  const views = await viewsChecked(name, dir, checked.manifest?.views ?? [], registry, kinds);
+  // Its types' and views' queries read its own session fields too, as they will once it is in force.
+  const { queried, registry, views } = await withSessionFields((checked.manifest?.sessionFields ?? []).map((field) => sessionFieldOf(name, field)), async () => {
+    const queried = queriesChecked(own.types, placed, kinds);
+    const registry = withPlaced(placed, [], queried.types);
+    return { queried, registry, views: await viewsChecked(name, dir, checked.manifest?.views ?? [], registry, kinds) };
+  });
   return kept(
     { name, dir, panelTypes: await pluginTypesOf(name, dir, checked.manifest?.panels ?? []), manifest: checked.manifest, categories: own.categories, types: queried.types, views: views.views, viewFiles: views.files, problems: [...checked.problems, ...listed.unread.map((unread) => `plugins/${name}/${unread}`), ...own.problems, ...queried.problems, ...views.problems], notes: checked.notes },
     registry,
@@ -103,6 +107,17 @@ async function viewsChecked(name: string, dir: string, listed: readonly string[]
   if (files.files.length === 0) return { views: [], files: read.files, problems: files.unread };
   const checked = withKinds(kinds, () => viewsOf(files.files, coreFields(registry)));
   return { views: checked.views, files: read.files, problems: [...files.unread, ...checked.problems] };
+}
+
+/** What `check` settles to while the plugin's own session fields are registered, since a query's fields come from those the process has registered; what was registered before is put back. */
+async function withSessionFields<T>(fields: readonly SessionField[], check: () => Promise<T>): Promise<T> {
+  const before = sessionFields();
+  registerSessionFields(fields);
+  try {
+    return await check();
+  } finally {
+    registerSessionFields(before);
+  }
 }
 
 /**

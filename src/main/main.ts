@@ -19,6 +19,7 @@ import { closeRuns, liveRuns } from './runs/runs';
 import { forgetSessions, keepShellFolders, registerPanelData } from './panels/panel-data';
 import { knowWhichSessionsExist, sessionsOnDisk } from './sessions/gone';
 import { forgetPluginSessions, registerPluginSessionData, tellPluginSessions } from './plugins/session-data';
+import { sessionFieldOf } from '../shared/plugins/session-fields';
 import { logsDir } from './paths';
 import { startLog, closeLog, errorText, lastClosed, log } from './logs/log';
 import { trimUsage } from './logs/usage';
@@ -211,7 +212,7 @@ void app.whenReady().then(async () => {
   });
   knowWhichSessionsExist(sessionsOnDisk);
   registerPanelData(currentWindow);
-  registerPluginSessionData(currentWindow, () => pluginsInForceNow().map((plugin) => plugin.name));
+  registerPluginSessionData(currentWindow, () => pluginsInForceNow().map((plugin) => ({ name: plugin.name, fields: plugin.manifest.sessionFields.map((field) => sessionFieldOf(plugin.name, field)) })));
   registerFolders();
   ipcMain.handle('plugins:links', () => pluginLinksNow());
   // A window not up yet when they change asks for them as it starts.

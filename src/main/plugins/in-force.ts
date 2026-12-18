@@ -4,6 +4,7 @@ import { onSettingsSaved } from '../config/settings';
 import { tempOf } from '../files/atomic';
 import { log } from '../logs/log';
 import type { KindManifest } from '../../shared/plugins/contract';
+import { registerSessionFields, sessionFieldOf } from '../../shared/plugins/session-fields';
 import { pluginsDir, settingsFile } from '../paths';
 import { addsLinks, bundledPluginsDir, loadPlugins } from './manifests';
 import { leftOutLine, switchedOff, type PluginChanges, type PluginLeftOut } from '../../shared/plugins/settings';
@@ -123,6 +124,7 @@ async function apply(): Promise<boolean> {
   inForceNow = inForce;
   const linking = inForce.filter(addsLinks);
   start.register(linking.flatMap((plugin) => plugin.manifest.links.kinds));
+  registerSessionFields(inForce.flatMap((plugin) => plugin.manifest.sessionFields.map((field) => sessionFieldOf(plugin.name, field))));
   startPlugins(linking);
   return true;
 }

@@ -1,5 +1,6 @@
 import type { Link, LinkKind } from '../../shared/links/link';
 import { linkKinds } from '../../shared/links/registry';
+import { sessionFields, type SessionField } from '../../shared/plugins/session-fields';
 import type { ClaudeAsk, QueryFacts } from '../../shared/query/facts';
 import type { FieldRegistry } from '../../shared/query/field';
 import { coreFields } from '../../shared/query/fields';
@@ -12,7 +13,7 @@ import type { View } from './app';
 import { projName, sessionAsks, sessionRank } from './views';
 
 /** What a query's facts read of the store. */
-export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'notes' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'>;
+export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'notes' | 'pluginSessionData' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'>;
 
 /** Why a section reading a kind of link's state cannot answer, as that kind's reading says it from the store (`LinkReading.cannotAnswer`). */
 export function stateNotes(view: ReadingView): StateNote {
@@ -61,6 +62,7 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
     setAside: (s) => view.setAside.get(entityKey(s)),
     kept: (s) => view.kept.get(entityKey(s)),
     note: (s) => view.notes.get(entityKey(s)),
+    sessionData: (plugin, s) => view.pluginSessionData.get(plugin)?.get(entityKey(s)),
     groupName: (s) => groups.get(entityKey(s)),
     parent: (s) => parents.has(entityKey(s)),
     child: (s) => entityKey(s) in view.groupState.parentOf,
@@ -84,11 +86,12 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
   };
 }
 
-let fields: { needsYou: NeedsYouRegistry; kinds: readonly LinkKind[]; registry: FieldRegistry } | null = null;
+let fields: { needsYou: NeedsYouRegistry; kinds: readonly LinkKind[]; session: readonly SessionField[]; registry: FieldRegistry } | null = null;
 
-/** Every field a query can name, made again only when the needs-you categories and types change, or the kinds of link, which a plugin can add. */
+/** Every field a query can name, made again only when the needs-you categories and types change, or the kinds of link or the session fields, which a plugin can add. */
 export function queryFields(view: View<'needsYouTypes'>): FieldRegistry {
   const kinds = linkKinds();
-  if (fields?.needsYou !== view.needsYouTypes || fields.kinds !== kinds) fields = { needsYou: view.needsYouTypes, kinds, registry: coreFields(view.needsYouTypes) };
+  const session = sessionFields();
+  if (fields?.needsYou !== view.needsYouTypes || fields.kinds !== kinds || fields.session !== session) fields = { needsYou: view.needsYouTypes, kinds, session, registry: coreFields(view.needsYouTypes) };
   return fields.registry;
 }

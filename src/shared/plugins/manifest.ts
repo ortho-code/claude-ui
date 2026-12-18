@@ -29,9 +29,9 @@ import { bareOf, formerlyOf, fullName } from './full-names';
 import { parseQuery } from '../query/parse';
 import { pluginKind } from './kinds';
 import { checkDeclarations, DECLARABLE, type Declarations } from '../options';
-import { checkIcon, checkInside, checkList, checkNames, checkPill, FALLBACK_ICON, isObject, optionalText, requiredText, type Said } from './manifest-fields';
+import { checkIcon, checkInside, checkList, checkNames, checkPill, isObject, optionalText, requiredText, type Said } from './manifest-fields';
 import { checkMain, checkOpens, checkTokens, checkWindow } from './manifest-window';
-import { isIconName, type IconName } from '../helpers/icons';
+import { checkSessionFields } from './session-fields';
 
 /**
  * A plugin's `plugin.json`, checked the way a panel type's manifest is: every mistake named, and nothing dropped.
@@ -49,9 +49,6 @@ function isPluginName(name: string): boolean {
 
 /** How often a plugin may run on its own, its `interval` and a run's `next`: at least a minute, since every run of every plugin costs a process. */
 export const PLUGIN_INTERVAL: NextBounds = { atLeast: 60_000, atMost: 24 * 3_600_000 };
-
-/** The icon a kind is drawn with: its own, or `FALLBACK_ICON` for one this build does not have, as its manifest's check said. */
-export const kindIcon = (kind: KindManifest): IconName => (isIconName(kind.icon) ? kind.icon : FALLBACK_ICON);
 
 /** One plugin folder, checked: the manifest when it is sound, and what to say about the folder either way. */
 export interface CheckedPlugin {
@@ -362,11 +359,12 @@ export function checkPluginManifest(name: string, dir: string, json: unknown): C
   const opens = checkOpens(field('opens'), field('window') !== undefined, said);
   const main = checkMain(field('main'), field('window') !== undefined, said);
   const tokens = checkTokens(field('tokens'), name, field('window') !== undefined, said);
+  const sessionFields = checkSessionFields(field('sessionFields'), field('window') !== undefined, said);
   if (field('links') === undefined && panels.length === 0 && views.length === 0 && field('window') === undefined) said.problems.push('it adds nothing: give links, panels, views or window.');
   const options = checkDeclarations(field('options'), PLUGIN_OPTIONS);
   said.problems.push(...options.problems);
   said.notes.push(...options.notes);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
   const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, panels, views, options: options.declared, window, opens, main, tokens } : null, problems: named(said.problems), notes: named(said.notes) };
+  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, panels, views, options: options.declared, window, opens, main, tokens, sessionFields } : null, problems: named(said.problems), notes: named(said.notes) };
 }

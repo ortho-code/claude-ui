@@ -22,6 +22,8 @@ export interface QueryFacts {
   /** When Keep was last pressed for it, in epoch ms. */
   kept(session: SessionSummary): number | undefined;
   note(session: SessionSummary): string | undefined;
+  /** Plugin `plugin`'s part beside the session, as the app keeps it; undefined for none. */
+  sessionData(plugin: string, session: SessionSummary): unknown;
   groupName(session: SessionSummary): string | undefined;
   /** A parent, the session a piece of work hangs from. */
   parent(session: SessionSummary): boolean;
