@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { TICKET, ticketsReport, type TestTicket } from '../../../../tickets';
+import { TICKET, TICKETS, ticketsReport, type TestTicket } from '../../../../tickets';
 import { session, type BridgeFixture } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { needsYouFile, switchedOff } from '../../../support/needs-you';
@@ -9,6 +9,11 @@ import { row, rowMark, tab, tabLabels } from '../../../support/window';
 // A plugin tells what it knows of each link on each run, which main tells the window of; the first look at a kind marks only the sessions with a tab or set aside to wait.
 type Said = Omit<TestTicket, 'n'>;
 const KEY7 = 'T-7';
+
+/** The fixture's needs-you types these checks see marked or change, by their full names. */
+const FAILING = `${TICKETS}/ticket.failing`;
+const REVIEW = `${TICKETS}/ticket.review`;
+const BLOCKED = `${TICKETS}/ticket.blocked`;
 const OPEN: Said = { state: ['open'] };
 const DONE: Said = { state: ['done'] };
 
@@ -77,8 +82,8 @@ test('a ticket turning ready for review with failing checks marks a reason for e
   await expect(row(on, closed.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — has failing checks, is ready for review');
   const at = expect.any(Number);
   await expect.poll(() => reasonsOf(on, closed.id)).toEqual([
-    { type: 'ticket.failing', at, link: { kind: TICKET, key: KEY7 } },
-    { type: 'ticket.review', at, link: { kind: TICKET, key: KEY7 } },
+    { type: FAILING, at, link: { kind: TICKET, key: KEY7 } },
+    { type: REVIEW, at, link: { kind: TICKET, key: KEY7 } },
   ]);
 });
 
@@ -91,17 +96,17 @@ test("failing checks that pass again take that reason off, into the session's hi
   await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — has failing checks, is ready for review');
   await world.next(app, { 7: { state: ['review'] }, 8: OPEN });
   await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — is ready for review');
-  await expect.poll(() => reasonsOf(on, closed.id)).toEqual([{ type: 'ticket.review', at: expect.any(Number), link: { kind: TICKET, key: KEY7 } }]);
-  await expect.poll(() => on.evaluate((id) => window.__claudeUiFixture.needsYouHistory[id], closed.id)).toEqual([expect.objectContaining({ type: 'ticket.failing', by: 'resolved' })]);
+  await expect.poll(() => reasonsOf(on, closed.id)).toEqual([{ type: REVIEW, at: expect.any(Number), link: { kind: TICKET, key: KEY7 } }]);
+  await expect.poll(() => on.evaluate((id) => window.__claudeUiFixture.needsYouHistory[id], closed.id)).toEqual([expect.objectContaining({ type: FAILING, by: 'resolved' })]);
 });
 
 // A type `needsYou` switches off marks nothing; the others found in the same look still do (decided 2026-11-06).
 test('with ready for review switched off, a ticket turning ready for review with failing checks marks only the failing checks', async ({ app, page: on }) => {
   const world = runs({ 7: OPEN, 8: OPEN });
-  await app.boot({ ...world.fixture, settings: needsYouFile(switchedOff('ticket.review')) });
+  await app.boot({ ...world.fixture, settings: needsYouFile(switchedOff(REVIEW)) });
   await world.next(app, { 7: { state: ['failing', 'review'] }, 8: OPEN });
   await expect(row(on, closed.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — has failing checks');
-  await expect.poll(() => reasonsOf(on, closed.id)).toEqual([{ type: 'ticket.failing', at: expect.any(Number), link: { kind: TICKET, key: KEY7 } }]);
+  await expect.poll(() => reasonsOf(on, closed.id)).toEqual([{ type: FAILING, at: expect.any(Number), link: { kind: TICKET, key: KEY7 } }]);
 });
 
 // A whole category switched off: none of its types marks.
@@ -154,7 +159,7 @@ test('a blocked ticket marks the sessions linking a ticket you own, not those li
   await expect(row(on, closed.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — is blocked');
   await notNeeds(row(on, other.title).locator('.nudge'));
 
-  await app.settingsOnDisk(needsYouFile({ 'ticket.blocked': { roles: ['owner', 'watcher'] } }));
+  await app.settingsOnDisk(needsYouFile({ [BLOCKED]: { roles: ['owner', 'watcher'] } }));
   await world.next(app, { 7: { state: ['blocked'] }, 8: watched(['open']) });
   await world.next(app, { 7: { state: ['blocked'] }, 8: watched(['blocked']) });
   await expect(row(on, other.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — ticket T-8 — is blocked');

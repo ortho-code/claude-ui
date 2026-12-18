@@ -23,12 +23,13 @@ A PR's role, state and names are what its forge knows of it: a PR the forge says
 
 ## Its needs-you types
 
-It carries the category `ready-to-merge`, Ready to merge, placed after the app's Back to work; the others are the app's.
+It carries the category `claude-ui/pull-requests/ready-to-merge`, Ready to merge, placed after the app's Back to work; the others are the app's.
+Each type is named by the plugin's full name and the id in its file, `claude-ui/pull-requests/` before the `pr.…` below, wherever it is named: `needsYou`, `looks` and `strength` in `settings.json`, and `needs:` in a query.
 
 | Category | Types |
 |---|---|
 | `back-to-work` | `pr.checks-failed`, `pr.conflict`, `pr.changes-requested` |
-| `ready-to-merge` | `pr.approved` |
+| `claude-ui/pull-requests/ready-to-merge` | `pr.approved` |
 | `look-again` | `pr.reopened`, `pr.new-commits` (a PR you reviewed moved on from the commit you reviewed), `pr.review-requested` (your review was asked) |
 | `finish-up` | `pr.merged`, `pr.closed` |
 
@@ -37,16 +38,16 @@ A type fires only for the `roles` it lists, your role on the PR: `"own"` for you
 Failing checks, a conflict, changes requested and approved fire for `["own"]`, since on someone else's PR they are its author's to act on; new commits since your review and your review asked fire for `["reviewing"]`; reopened, merged and closed fire for all three.
 New commits since your review mark once per review: a second push before you review again marks nothing more.
 
-`needsYou` in the app's `settings.json` changes them by their id, as it changes the app's own:
+`needsYou` in the app's `settings.json` changes them by their full names, as it changes the app's own by theirs:
 
 ```jsonc
 "needsYou": {
   // A merge doesn't need me here: follow-ups come with their own PRs.
-  "pr.merged": { "enabled": false },
+  "claude-ui/pull-requests/pr.merged": { "enabled": false },
   // A conflict on a draft can wait until I mark it ready.
-  "pr.conflict": { "when": "claude-ui/pull-requests/pr.state:conflict -claude-ui/pull-requests/pr.state:draft" },
+  "claude-ui/pull-requests/pr.conflict": { "when": "claude-ui/pull-requests/pr.state:conflict -claude-ui/pull-requests/pr.state:draft" },
   // Mark me when a PR I review is ready to merge too.
-  "pr.approved": { "roles": ["own", "reviewing"] }
+  "claude-ui/pull-requests/pr.approved": { "roles": ["own", "reviewing"] }
 }
 ```
 
@@ -61,7 +62,7 @@ So an approved PR whose checks run again after a push and pass marks nothing, an
 Every session not finished is marked, running or not, since claude working or asking shows over the mark anyway and your next prompt there settles it; a finished one is done.
 Failing checks, a conflict and changes requested settle when they stop matching (`"settles": "stops-matching"`), so a forge taking them back settles them; the other types stay until you act.
 **A change marks only where its type fires for your role on the PR** (`roles` in the type's file, [decided 2026-11-06](../../../../docs/decisions/0175-a-pr-change-marks-only-for-the-roles-its-type-lists.md)): failing checks, a conflict, changes requested and approved ask the author to act, so as shipped they fire on your own PRs alone; new commits since your review and your review asked fire for a PR you review; reopened, merged and closed fire for every role.
-The roles are the type file's, changed by id like any field, so a reviewer who wants a PR they review to say it is ready to merge adds `"reviewing"` to `pr.approved` ([decided 2026-11-06](../../../../docs/decisions/0176-a-pr-types-roles-are-changed-in-its-file.md)), and its `when` is changed the same way.
+The roles are the type file's, changed by id like any field, so a reviewer who wants a PR they review to say it is ready to merge adds `"reviewing"` to `claude-ui/pull-requests/pr.approved` ([decided 2026-11-06](../../../../docs/decisions/0176-a-pr-types-roles-are-changed-in-its-file.md)), and its `when` is changed the same way.
 A PR seen for the first time marks nothing, whatever it holds, and the kind's first look marks only the sessions set aside to wait, as every kind's does ([decided 2026-10-29](../../../../docs/decisions/0145-the-first-run-marks-only-sessions-set-aside-to-wait.md)).
 
 **A PR's colour is its kind's standing** (`standing` in this plugin's manifest, [§ Links](../../../../docs/architecture/sessions.md#links)), in the tone words a list panel's rows use, never a palette of its own ([decided 2026-10-22](../../../../docs/decisions/0102-pr-colours-come-from-the-list-tone-words.md)): red (`danger`) for failing checks or a merge conflict, yellow (`attention`) for changes requested, green (`positive`) when approved, not a draft, with its checks passed or none and its forge having worked out that it does not conflict, the accent (`normal`) for any other open PR — waiting on a review or its checks, a draft, or not yet known to conflict or not — and grey (`muted`) once merged or closed; a PR with no status, or while its forge cannot tell, takes no colour of its own: its mark keeps the accent and its dot in the list is hollow.

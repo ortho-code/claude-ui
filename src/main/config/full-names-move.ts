@@ -1,7 +1,12 @@
 import type { AppFileChange } from './app-files';
 import type { Meta } from '../sessions/meta-store';
 import type { KindManifest } from '../../shared/plugins/contract';
-import { formerlyOf } from '../../shared/plugins/full-names';
+import { bareOf, formerlyOf, fullName } from '../../shared/plugins/full-names';
+import type { LoadedPlugin } from '../plugins/runs';
+import { coreFields } from '../../shared/query/fields';
+import { NEEDS_YOU, STATUSES } from '../../shared/status/looks';
+import type { NeedsYouRegistry } from '../../shared/status/needs-you';
+import { CORE_ROW_MARKS } from '../../shared/views/view';
 import { pluginKind } from '../../shared/plugins/kinds';
 import { renameQuery, type FieldSyntax, type Formerly, type Vocabulary } from '../../shared/query/parse';
 
@@ -16,13 +21,37 @@ export interface Renaming {
   vocabulary: Vocabulary;
 }
 
-/** The renaming the kinds of every plugin read make, switched off or not: each kind's fields, and `has:` listing each kind. */
-export function renamingOf(kinds: readonly KindManifest[]): Renaming {
+/**
+ * The renaming every plugin read makes, switched off or not: each kind's fields, `has:` listing each kind, and `needs:` listing each needs-you type and category, `needsYou` by their full names.
+ * A bare name the app has itself, in `appWords`, is the app's and never renamed, though a plugin's own id may now be the same.
+ */
+export function renamingOf(kinds: readonly KindManifest[], needsYou: readonly string[] = [], appWords: ReadonlySet<string> = new Set()): Renaming {
   const fields = kinds.flatMap((kind) => pluginKind(kind).fields);
   const has: FieldSyntax = { kind: 'word', values: kinds.map((kind) => ({ value: kind.id })) };
-  const vocabulary: Vocabulary = new Map<string, FieldSyntax>([['has', has], ...fields.map((field): [string, FieldSyntax] => [field.name, field])]);
-  return { formerly: formerlyOf([...vocabulary.keys(), ...kinds.map((kind) => kind.id)]), vocabulary };
+  const needs: FieldSyntax = { kind: 'word', values: needsYou.map((value) => ({ value })) };
+  const vocabulary: Vocabulary = new Map<string, FieldSyntax>([['has', has], ['needs', needs], ...fields.map((field): [string, FieldSyntax] => [field.name, field])]);
+  const formerly = formerlyOf([...vocabulary.keys(), ...kinds.map((kind) => kind.id), ...needsYou]);
+  return { formerly: new Map([...formerly].filter(([bare]) => !appWords.has(bare))), vocabulary };
 }
+
+/** The full names of what each plugin's needs-you files declare, by their own ids: what `renamingOf` renames a type or a category to. */
+const needsYouNames = (plugins: readonly LoadedPlugin[]): string[] =>
+  plugins.flatMap((plugin) => plugin.needsYou.flatMap(({ json }) => (isObject(json) && typeof json.id === 'string' && !json.id.includes('/') ? [fullName(plugin.name, json.id)] : [])));
+
+/** The names the app has itself: its own fields and their values, its needs-you types and categories in `app` among them, the row's own marks, and the statuses and `needs-you` the strength order and the looks name. */
+export function appWordsOf(app: NeedsYouRegistry): Set<string> {
+  // A plugin's field is named in full, so the fields named bare are the app's, and only their values are its words.
+  const fields = [...coreFields(app).fields.values()].filter((field) => bareOf(field.name) === null);
+  return new Set([...fields.map((field) => field.name), ...fields.flatMap((field) => (field.values ?? []).map((value) => value.value)), ...CORE_ROW_MARKS, ...STATUSES, NEEDS_YOU].filter((name) => bareOf(name) === null));
+}
+
+/** The renaming of every plugin read, switched off or not, against the app's own needs-you types and categories `app`. */
+export const renamingFor = (plugins: readonly LoadedPlugin[], app: NeedsYouRegistry): Renaming =>
+  renamingOf(
+    plugins.flatMap((plugin) => plugin.manifest.links.kinds),
+    needsYouNames(plugins),
+    appWordsOf(app),
+  );
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -74,30 +103,54 @@ function viewsEdits(value: unknown, renaming: Renaming): AppFileChange[] {
   });
 }
 
-/** The edits to `needsYou`: each type's `when` and `from` query, by its names now. */
-function needsYouEdits(value: unknown, renaming: Renaming): AppFileChange[] {
+/**
+ * The edits that rename a setting by id, such as `needsYou`: each entry a bare key names moved to its full name, unless the setting names the full one already, when the bare one only goes; and each entry's fields as `fieldsNow` names them now.
+ */
+function keyedEdits(setting: string, value: unknown, renaming: Renaming, fieldsNow: (entry: Record<string, unknown>) => Record<string, unknown>): AppFileChange[] {
   if (!isObject(value)) return [];
-  return Object.entries(value).flatMap(([id, change]) =>
-    isObject(change)
-      ? (['when', 'from'] as const).flatMap((field) => {
-          const now = queryNow(change[field], renaming);
-          return now === null ? [] : [{ path: ['needsYou', id, field], value: now }];
-        })
-      : [],
-  );
+  return Object.entries(value).flatMap(([key, entry]): AppFileChange[] => {
+    const now = isObject(entry) ? fieldsNow(entry) : entry;
+    const full = renaming.formerly.get(key);
+    if (full !== undefined) return [...(full in value ? [] : [{ path: [setting, full], value: now }]), { path: [setting, key], value: undefined }];
+    if (!isObject(entry) || !isObject(now)) return [];
+    return Object.entries(now).flatMap(([field, changed]) => (changed === entry[field] ? [] : [{ path: [setting, key, field], value: changed }]));
+  });
 }
+
+/** A needs-you entry's fields by their names now: its `when` and `from` queries and the `category` a type files under. */
+const needsYouFieldsNow = (entry: Record<string, unknown>, renaming: Renaming): Record<string, unknown> => ({
+  ...entry,
+  ...Object.fromEntries((['when', 'from'] as const).flatMap((field) => {
+    const now = queryNow(entry[field], renaming);
+    return now === null ? [] : [[field, now]];
+  })),
+  ...('category' in entry ? { category: nameNow(entry.category, renaming) } : {}),
+});
 
 /** The edits that rename what `settings.json`, as `json`, names bare: none where it names nothing so. */
 export function settingsEdits(json: Record<string, unknown>, renaming: Renaming): AppFileChange[] {
-  return [...sessionActionsEdits(json.sessionActions, renaming), ...viewsEdits(json.views, renaming), ...needsYouEdits(json.needsYou, renaming)];
+  const strength = namesNow(json.strength, renaming);
+  return [
+    ...sessionActionsEdits(json.sessionActions, renaming),
+    ...viewsEdits(json.views, renaming),
+    ...keyedEdits('needsYou', json.needsYou, renaming, (entry) => needsYouFieldsNow(entry, renaming)),
+    ...keyedEdits('looks', json.looks, renaming, (entry) => ('looksLike' in entry ? { ...entry, looksLike: nameNow(entry.looksLike, renaming) } : entry)),
+    ...(strength === null ? [] : [{ path: ['strength'], value: strength }]),
+  ];
 }
 
-/** `meta` with what it names bare renamed in place: the held links' kinds, each reason's link, what the needs-you types saw by their texts, and the filter's text; whether anything changed. */
+/** `meta` with what it names bare renamed in place: the held links' kinds, each reason's type and link, what the needs-you types saw by their ids and texts, and the filter's text; whether anything changed. */
 export function renameMeta(meta: Meta, renaming: Renaming): boolean {
   const before = JSON.stringify(meta);
-  const kindNow = (kind: string): string => renaming.formerly.get(kind) ?? kind;
-  for (const links of Object.values(meta.heldLinks)) for (const link of links) link.kind = kindNow(link.kind);
-  for (const reasons of [...Object.values(meta.needsYou), ...Object.values(meta.needsYouHistory)]) for (const reason of reasons) if ('link' in reason) reason.link = { ...reason.link, kind: kindNow(reason.link.kind) };
+  const now = (name: string): string => renaming.formerly.get(name) ?? name;
+  for (const links of Object.values(meta.heldLinks)) for (const link of links) link.kind = now(link.kind);
+  for (const reasons of [...Object.values(meta.needsYou), ...Object.values(meta.needsYouHistory)]) {
+    for (const reason of reasons) {
+      reason.type = now(reason.type);
+      if ('link' in reason) reason.link = { ...reason.link, kind: now(reason.link.kind) };
+    }
+  }
+  if (meta.needsYouSeen !== null) meta.needsYouSeen = Object.fromEntries(Object.entries(meta.needsYouSeen).map(([type, seen]) => [now(type), seen]));
   for (const seen of Object.values(meta.needsYouSeen ?? {})) seen.query = seen.query.split('\n').map((text) => renameQuery(text, renaming.vocabulary, renaming.formerly)).join('\n');
   meta.ui.query = renameQuery(meta.ui.query, renaming.vocabulary, renaming.formerly);
   return JSON.stringify(meta) !== before;

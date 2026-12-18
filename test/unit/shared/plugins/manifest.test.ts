@@ -226,10 +226,10 @@ describe('checkPluginManifest', () => {
     const RULE = { when: 'acme/pages/page.state:open -acme/pages/page.state:done', words: 'open', counted: 'open', tone: 'normal' };
 
     it('reads its rules, each with no type and nothing counted where it says none, and who a link waits on by role', () => {
-      expect(check(standing([RULE, { when: 'acme/pages/page.state:done', words: 'done', tone: 'muted', type: 'page.done' }], { waitsOn: { own: 'the reviewers' } })).manifest?.links?.kinds[0]).toMatchObject({
+      expect(check(standing([RULE, { when: 'acme/pages/page.state:done', words: 'done', tone: 'muted', type: 'acme/pages/page.done' }], { waitsOn: { own: 'the reviewers' } })).manifest?.links?.kinds[0]).toMatchObject({
         standing: [
           { ...RULE, type: null },
-          { when: 'acme/pages/page.state:done', words: 'done', counted: null, tone: 'muted', type: 'page.done' },
+          { when: 'acme/pages/page.state:done', words: 'done', counted: null, tone: 'muted', type: 'acme/pages/page.done' },
         ],
         waitsOn: { own: 'the reviewers' },
       });
@@ -240,6 +240,7 @@ describe('checkPluginManifest', () => {
       expect(problems(standing([{ ...RULE, when: 'open' }]))).toEqual([`${AT}links.kinds[0].standing[0].when names words without a field; a rule reads only acme/pages/page's own fields.`]);
       expect(problems(standing([{ ...RULE, when: 'acme/pages/page.state:gone' }]))).toEqual([`${AT}links.kinds[0].standing[0].when: gone is not a value of acme/pages/page.state:.`]);
       expect(problems(standing([{ ...RULE, when: 'page.state:open' }]))).toEqual([`${AT}links.kinds[0].standing[0].when: There is no field page.state:; it is acme/pages/page.state: now.`]);
+      expect(problems(standing([{ ...RULE, type: 'page.done' }]))).toEqual([`${AT}links.kinds[0].standing[0].type page.done is not a needs-you type's full name, <vendor>/<name>/<id>, such as acme/pages/page.done.`]);
       expect(problems(standing([{ ...RULE, tone: 'red' }]))).toEqual([`${AT}links.kinds[0].standing[0].tone "red" is not one of danger, attention, positive, again, normal, muted.`]);
     });
 

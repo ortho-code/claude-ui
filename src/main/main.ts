@@ -37,6 +37,7 @@ import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
 import { moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
+import { renamingFor } from './config/full-names-move';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
 import { registerLinkIpc } from './platform/links';
@@ -183,7 +184,7 @@ void app.whenReady().then(async () => {
   // The plugins' kinds first, so the settings' first read checks the views by them.
   await pluginsRead;
   // Before the window opens, so it never reads what the move renames by its old name.
-  await moveToFullNames(pluginsReadNow().flatMap((plugin) => plugin.manifest.links.kinds)).catch((error: unknown) => log('warn', 'settings', `what the settings and the app's data name of a plugin's was not renamed to full names, and will be tried again at the next launch: ${errorText(error)}`));
+  await moveToFullNames(renamingFor(pluginsReadNow(), await bundledNeedsYou)).catch((error: unknown) => log('warn', 'settings', `what the settings and the app's data name of a plugin's was not renamed to full names, and will be tried again at the next launch: ${errorText(error)}`));
   // The held links again, as the move may have renamed their kinds since the runs were first handed them.
   pluginsHeld(await getHeldLinks());
   // The app's types with those of the plugins in force, read again with them, so a plugin switched on or off brings or takes its types (`followPluginChanges` below tells the settings again).

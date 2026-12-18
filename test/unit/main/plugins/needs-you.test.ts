@@ -33,7 +33,7 @@ describe('withPluginTypes', () => {
     const app = appNeedsYou();
     const joined = withPluginTypes(app, [plugin([file('ticket.blocked', { roles: ['owner'] })])]);
     expect(joined.categories).toEqual(app.categories);
-    expect(joined.types.map((type) => type.id)).toEqual([...app.types.map((type) => type.id), 'ticket.blocked'].sort());
+    expect(joined.types.map((type) => type.id)).toEqual([...app.types.map((type) => type.id), 'tickets/ticket.blocked'].sort());
   });
 
   it('leaves out, and logs, a type whose query does not read, and one with a role its kind does not have', () => {
@@ -42,23 +42,23 @@ describe('withPluginTypes', () => {
     expect(joined.types.some((type) => type.of === 'ticket')).toBe(false);
     expect(logged).toEqual([
       'warn plugin plugins/tickets/needs-you/ticket.boss.jsonc: "roles" names "boss", which is not one of "owner"',
-      `warn plugin a plugin's type "ticket.odd": "when" does not read: gone is not a value of ticket.state:.`,
+      `warn plugin a plugin's type "tickets/ticket.odd": "when" does not read: gone is not a value of ticket.state:.`,
     ]);
   });
 
   it("places every plugin's categories among the app's before any type, so a type may file under a category of a plugin read after it", () => {
     const app = appNeedsYou();
-    const joined = withPluginTypes(app, [plugin([file('ticket.triaged', { category: 'triage' })], 'boards'), plugin([category('triage', 15), file('ticket.blocked', { category: 'triage' })])]);
-    expect(joined.categories.map((one) => one.id)).toEqual([...app.categories.filter((one) => one.order <= 15), { id: 'triage' }, ...app.categories.filter((one) => one.order > 15)].map((one) => one.id));
-    expect(joined.types.filter((type) => type.category === 'triage').map((type) => type.id)).toEqual(['ticket.blocked', 'ticket.triaged']);
+    const joined = withPluginTypes(app, [plugin([file('ticket.triaged', { category: 'tickets/triage' })], 'boards'), plugin([category('triage', 15), file('ticket.blocked', { category: 'tickets/triage' })])]);
+    expect(joined.categories.map((one) => one.id)).toEqual([...app.categories.filter((one) => one.order <= 15), { id: 'tickets/triage' }, ...app.categories.filter((one) => one.order > 15)].map((one) => one.id));
+    expect(joined.types.filter((type) => type.category === 'tickets/triage').map((type) => type.id)).toEqual(['boards/ticket.triaged', 'tickets/ticket.blocked']);
   });
 
-  it('leaves out, and logs, a category whose id the app has', () => {
+  it("reads a category whose own id the app's has beside the app's, by the plugin's full name, logging nothing", () => {
     logged.length = 0;
     const app = appNeedsYou();
     const joined = withPluginTypes(app, [plugin([category('back-to-work', 99)])]);
-    expect(joined.categories).toEqual(app.categories);
-    expect(logged).toEqual(['warn plugin plugins/tickets/needs-you/back-to-work.jsonc: the id "back-to-work" is taken already']);
+    expect(joined.categories.map((one) => one.id).filter((id) => id.endsWith('back-to-work'))).toEqual(['back-to-work', 'tickets/back-to-work']);
+    expect(logged).toEqual([]);
   });
 
   it('gives the app its own types, unchanged, without any plugin', () => {

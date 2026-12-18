@@ -7,7 +7,7 @@ import type { MatchSeen } from '../../../../src/shared/query/match-changes';
 import { isLinkReason, withChanges, type NeedsYouChange, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
 import { markedWithHistory, resolvedNeedsYou, type NeedsYouMarks } from '../../../../src/shared/status/session-marks';
 import type { NeedsYou, SessionSummary } from '../../../../src/shared/types';
-import { TICKET, ticketKinds, ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
+import { TICKET, TICKETS, ticketKinds, ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
 import { session } from '../fixtures';
 
 /**
@@ -38,6 +38,15 @@ interface World {
 const t7 = (state: TestTicket['state'], more: Partial<TestTicket> = {}): TestTicket => ({ n: 7, role: 'owner', state, ...more });
 const OPEN = t7(['open']);
 const DONE = t7(['done'], { settled: true });
+
+/** The fixture's needs-you types the scenarios see marked, by their full names. */
+const types = {
+  blocked: `${TICKETS}/ticket.blocked`,
+  commented: `${TICKETS}/ticket.commented`,
+  done: `${TICKETS}/ticket.done`,
+  reopened: `${TICKETS}/ticket.reopened`,
+  review: `${TICKETS}/ticket.review`,
+};
 
 /** A session linking T-7. */
 const linking7 = (id: string): SessionSummary => session({ id });
@@ -94,57 +103,57 @@ const history = (w: World): Record<string, string[]> => Object.fromEntries(Objec
 describe('what a plugin telling of its links marks', () => {
   it('marks every unfinished session that links the ticket, and no finished one', () => {
     const w = after(world({ sessions: [linking7('a'), linking7('b'), linking7('c')], finished: ['c'] }), OPEN, t7(['blocked']));
-    expect(standing(w)).toEqual({ a: ['ticket.blocked'], b: ['ticket.blocked'] });
+    expect(standing(w)).toEqual({ a: [types.blocked], b: [types.blocked] });
   });
 
   it('marks nothing for a ticket seen for the first time, whatever it holds, and marks its next change', () => {
     const start = world({ sessions: [linking7('a')] });
     expect(standing(after(start, DONE))).toEqual({});
-    expect(standing(after(start, t7(['blocked']), t7(['blocked', 'review'])))).toEqual({ a: ['ticket.review'] });
+    expect(standing(after(start, t7(['blocked']), t7(['blocked', 'review'])))).toEqual({ a: [types.review] });
   });
 
   it('marks on the first launch ever only the sessions with a tab or set aside, for what their ticket already needs you for', () => {
     const w = after(firstLaunch({ sessions: [linking7('tab'), linking7('aside'), linking7('ended')], open: ['tab'], setAside: ['aside'] }), t7(['blocked', 'review']));
-    expect(standing(w)).toEqual({ tab: ['ticket.blocked', 'ticket.review'], aside: ['ticket.blocked', 'ticket.review'] });
+    expect(standing(w)).toEqual({ tab: [types.blocked, types.review], aside: [types.blocked, types.review] });
   });
 
   it('marks each change that needs you, several at once in the order its kind’s standing names their types, and nothing for one that does not', () => {
     const start = world({ sessions: [linking7('a')] });
     expect(standing(after(start, OPEN, t7(['open', 'stale'])))).toEqual({});
-    expect(standing(after(start, OPEN, t7(['review', 'blocked'])))).toEqual({ a: ['ticket.blocked', 'ticket.review'] });
-    expect(standing(after(start, OPEN, DONE))).toEqual({ a: ['ticket.done'] });
+    expect(standing(after(start, OPEN, t7(['review', 'blocked'])))).toEqual({ a: [types.blocked, types.review] });
+    expect(standing(after(start, OPEN, DONE))).toEqual({ a: [types.done] });
   });
 
   it('marks a type only for the roles it lists, and not at all once switched off', () => {
     expect(standing(after(world({ sessions: [linking7('a')] }), t7(['open'], { role: 'watcher' }), t7(['blocked'], { role: 'watcher' })))).toEqual({});
-    expect(standing(after(world({ sessions: [linking7('a')] }), OPEN, t7(['blocked'])))).toEqual({ a: ['ticket.blocked'] });
-    expect(standing(after(world({ sessions: [linking7('a')], registry: typesWith({ 'ticket.blocked': { enabled: false } }) }), OPEN, t7(['blocked'])))).toEqual({});
+    expect(standing(after(world({ sessions: [linking7('a')] }), OPEN, t7(['blocked'])))).toEqual({ a: [types.blocked] });
+    expect(standing(after(world({ sessions: [linking7('a')], registry: typesWith({ [types.blocked]: { enabled: false } }) }), OPEN, t7(['blocked'])))).toEqual({});
     const watching = (state: TestTicket['state']): TestTicket => t7(state, { role: 'watcher' });
-    expect(standing(after(world({ sessions: [linking7('a')], registry: typesWith({ 'ticket.review': { roles: ['owner', 'watcher'] } }) }), watching(['open']), watching(['review'])))).toEqual({ a: ['ticket.review'] });
+    expect(standing(after(world({ sessions: [linking7('a')], registry: typesWith({ [types.review]: { roles: ['owner', 'watcher'] } }) }), watching(['open']), watching(['review'])))).toEqual({ a: [types.review] });
   });
 
   it('changes nothing while the plugin cannot tell, and marks the change against what was seen before once it can', () => {
     const before = after(world({ sessions: [linking7('a')] }), t7(['blocked']));
     const failed = told(told(before, DONE, 'the tracker did not answer'), OPEN, 'the tracker did not answer');
     expect(standing(failed)).toEqual({});
-    expect(standing(told(failed, t7(['blocked', 'review'])))).toEqual({ a: ['ticket.review'] });
+    expect(standing(told(failed, t7(['blocked', 'review'])))).toEqual({ a: [types.review] });
   });
 
   it('marks a done ticket open again with a type that says where it came from, with everything it holds then', () => {
-    expect(standing(after(world({ sessions: [linking7('a')] }), DONE, t7(['open', 'blocked'])))).toEqual({ a: ['ticket.blocked', 'ticket.reopened'] });
+    expect(standing(after(world({ sessions: [linking7('a')] }), DONE, t7(['open', 'blocked'])))).toEqual({ a: [types.blocked, types.reopened] });
   });
 
   it('marks again for a new token while the state holds, and not for one of two going', () => {
     const commented = (...ids: string[]): TestTicket => t7(['open', { value: 'commented', tokens: ids }], { role: 'watcher' });
     const twice = after(world({ sessions: [linking7('a')] }), t7(['open'], { role: 'watcher' }), commented('c1'), commented('c1', 'c2'));
-    expect(history(twice)).toEqual({ a: ['ticket.commented replaced'] });
-    expect(standing(twice)).toEqual({ a: ['ticket.commented'] });
+    expect(history(twice)).toEqual({ a: [`${types.commented} replaced`] });
+    expect(standing(twice)).toEqual({ a: [types.commented] });
     expect(history(told(twice, commented('c2')))).toEqual(history(twice));
   });
 
   it('marks once while the state holds, and not again for the same state told again', () => {
     const w = after(world({ sessions: [linking7('a')] }), OPEN, t7(['blocked']), t7(['blocked']));
-    expect({ standing: standing(w), history: history(w) }).toEqual({ standing: { a: ['ticket.blocked'] }, history: {} });
+    expect({ standing: standing(w), history: history(w) }).toEqual({ standing: { a: [types.blocked] }, history: {} });
   });
 
   it('settles a reason whose type settles once its state stops holding, and leaves one that stays standing', () => {
@@ -153,26 +162,26 @@ describe('what a plugin telling of its links marks', () => {
       const w = after(start, ticket, then);
       return { standing: standing(w), history: history(w) };
     };
-    expect(each(t7(['blocked']), OPEN)).toEqual({ standing: {}, history: { a: ['ticket.blocked resolved'] } });
-    expect(each(t7(['review']), OPEN)).toEqual({ standing: { a: ['ticket.review'] }, history: {} });
+    expect(each(t7(['blocked']), OPEN)).toEqual({ standing: {}, history: { a: [`${types.blocked} resolved`] } });
+    expect(each(t7(['review']), OPEN)).toEqual({ standing: { a: [types.review] }, history: {} });
   });
 
   it('replaces a standing reason with the ticket’s next change, which settles it as replaced', () => {
     const w = after(world({ sessions: [linking7('a')] }), OPEN, t7(['review']), DONE);
-    expect({ standing: standing(w), history: history(w) }).toEqual({ standing: { a: ['ticket.done'] }, history: { a: ['ticket.review replaced'] } });
+    expect({ standing: standing(w), history: history(w) }).toEqual({ standing: { a: [types.done] }, history: { a: [`${types.review} replaced`] } });
   });
 
   it('marks nothing for a value coming to be known, and marks its next change', () => {
     const watching = (state: TestTicket['state'], untold?: string[]): TestTicket => t7(state, { role: 'watcher', ...(untold === undefined ? {} : { untold }) });
     const known = after(world({ sessions: [linking7('a')] }), watching(['open'], ['commented']), watching(['open', { value: 'commented', tokens: ['c1'] }]));
     expect(standing(known)).toEqual({});
-    expect(standing(told(known, watching(['open', { value: 'commented', tokens: ['c1', 'c2'] }])))).toEqual({ a: ['ticket.commented'] });
+    expect(standing(told(known, watching(['open', { value: 'commented', tokens: ['c1', 'c2'] }])))).toEqual({ a: [types.commented] });
   });
 
   it('tells each change apart, so one there already marks nothing when another clears, and one coming beside a standing one still marks', () => {
     const start = world({ sessions: [linking7('a')] });
     expect(history(after(start, t7(['blocked', 'review']), t7(['review'])))).toEqual({});
-    expect(standing(after(start, t7(['blocked']), t7(['blocked', 'review'])))).toEqual({ a: ['ticket.review'] });
+    expect(standing(after(start, t7(['blocked']), t7(['blocked', 'review'])))).toEqual({ a: [types.review] });
   });
 
   it('names the ticket in a reason by its kind and key, as the plugin keys it', () => {
@@ -182,13 +191,13 @@ describe('what a plugin telling of its links marks', () => {
 
   it('settles every reason whose state stopped holding at once, once the ticket is done', () => {
     const all = after(world({ sessions: [linking7('a')] }), OPEN, t7(['blocked', 'open', { value: 'commented', tokens: ['c1'] }], { role: 'owner' }), DONE);
-    expect(standing(all)).toEqual({ a: ['ticket.done'] });
-    expect(history(all).a).toEqual(['ticket.blocked resolved']);
+    expect(standing(all)).toEqual({ a: [types.done] });
+    expect(history(all).a).toEqual([`${types.blocked} resolved`]);
   });
 
   it('marks a session that came to link the ticket since the last run with the others', () => {
     const before = after(world({ sessions: [linking7('a')] }), OPEN);
     const w = told({ ...before, setting: { ...before.setting, sessions: [linking7('a'), linking7('b')] } }, t7(['blocked']));
-    expect(standing(w)).toEqual({ a: ['ticket.blocked'], b: ['ticket.blocked'] });
+    expect(standing(w)).toEqual({ a: [types.blocked], b: [types.blocked] });
   });
 });

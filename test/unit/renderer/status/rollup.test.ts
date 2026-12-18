@@ -3,12 +3,17 @@ import type { NeedsYou } from '../../../../src/shared/types';
 import { asksForYou, nudgeOf, rollUp, rollUpWords, sessionPart, strongestNudge } from '../../../../src/renderer/status/rollup';
 import { isNeeds, shownState } from '../../../../src/renderer/status/shown';
 import { APP_ORDER, session, strengthOf, wasRunning } from '../fixtures';
+import { TICKET, TICKETS } from '../../../tickets';
+
+/** The tickets fixture's types the order ranks, by their full names: done under Finish up, blocked under Back to work. */
+const DONE = `${TICKETS}/ticket.done`;
+const BLOCKED = `${TICKETS}/ticket.blocked`;
 
 describe('nudgeOf', () => {
   it('counts a live status, muted once read, and nothing for a session with none', () => {
     const table: [string | undefined, unread: string | null, read: string | null][] = [
       ['waiting', 'waiting', null],
-      ['needs:ticket.done', 'needs:ticket.done', null],
+      [`needs:${DONE}`, `needs:${DONE}`, null],
       ['ready', 'ready', null],
       // Busy cannot be read (toggleAck), so the mark is never there to mute it.
       ['busy', 'busy', 'busy'],
@@ -40,9 +45,9 @@ describe('the default strength order', () => {
   const reasonSets: NeedsYou[][] = [
     [],
     [wasRunning],
-    [{ type: 'ticket.done', at: 3, link: { kind: 'ticket', key: 'T-1' } }],
+    [{ type: DONE, at: 3, link: { kind: TICKET, key: 'T-1' } }],
     [
-      { type: 'ticket.blocked', at: 2, link: { kind: 'ticket', key: 'T-1' } },
+      { type: BLOCKED, at: 2, link: { kind: TICKET, key: 'T-1' } },
       { type: 'app.reminder', at: 4 },
     ],
   ];
@@ -61,17 +66,17 @@ describe('the default strength order', () => {
 
 describe('strongestNudge', () => {
   it('ranks waiting over needs over ready over busy', () => {
-    expect(strongestNudge(['busy', 'ready', 'needs:ticket.done', 'waiting'], APP_ORDER)).toBe('waiting');
-    expect(strongestNudge(['busy', 'ready', 'needs:ticket.done'], APP_ORDER)).toBe('needs:ticket.done');
+    expect(strongestNudge(['busy', 'ready', `needs:${DONE}`, 'waiting'], APP_ORDER)).toBe('waiting');
+    expect(strongestNudge(['busy', 'ready', `needs:${DONE}`], APP_ORDER)).toBe(`needs:${DONE}`);
     expect(strongestNudge(['busy', 'ready'], APP_ORDER)).toBe('ready');
     expect(strongestNudge([null], APP_ORDER)).toBeNull();
   });
 
   it('ranks the categories in the order, and what asks for you over what works whatever the order says of them', () => {
-    expect(strongestNudge(['needs:ticket.done', 'needs:ticket.blocked'], APP_ORDER)).toBe('needs:ticket.blocked');
-    expect(strongestNudge(['needs:ticket.done', 'needs:ticket.blocked'], strengthOf(['waiting', 'finish-up', 'busy', 'background', 'needs-you', 'ready', 'closed']))).toBe('needs:ticket.done');
-    expect(strongestNudge(['busy', 'needs:ticket.done'], strengthOf(['busy', 'waiting', 'background', 'needs-you', 'ready', 'closed']))).toBe('needs:ticket.done');
-    expect(strongestNudge(['needs:ticket.done', 'ready'], strengthOf(['waiting', 'busy', 'background', 'ready', 'needs-you', 'closed']))).toBe('ready');
+    expect(strongestNudge([`needs:${DONE}`, `needs:${BLOCKED}`], APP_ORDER)).toBe(`needs:${BLOCKED}`);
+    expect(strongestNudge([`needs:${DONE}`, `needs:${BLOCKED}`], strengthOf(['waiting', 'finish-up', 'busy', 'background', 'needs-you', 'ready', 'closed']))).toBe(`needs:${DONE}`);
+    expect(strongestNudge(['busy', `needs:${DONE}`], strengthOf(['busy', 'waiting', 'background', 'needs-you', 'ready', 'closed']))).toBe(`needs:${DONE}`);
+    expect(strongestNudge([`needs:${DONE}`, 'ready'], strengthOf(['waiting', 'busy', 'background', 'ready', 'needs-you', 'closed']))).toBe('ready');
   });
 });
 

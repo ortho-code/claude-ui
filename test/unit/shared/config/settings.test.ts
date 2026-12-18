@@ -2,8 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { changedSettings, fileChanges, fileEdits, sameValue, saveRefusal, settingProblem, settingsInForce, settingsView, type SettingsFileRead } from '../../../../src/shared/config/settings';
 import { NO_PLUGINS } from '../../../../src/shared/plugins/settings';
 import { pluginViewFiles } from '../../../../src/shared/views/view';
-import { ticketsNeedsYou } from '../../../tickets';
+import { TICKETS, ticketsNeedsYou } from '../../../tickets';
 import { bundledViews as appViews } from '../../../renderer/support/views';
+
+/** The tickets fixture's needs-you types these tests change, by their full names. */
+const DONE = `${TICKETS}/ticket.done`;
+const REVIEW = `${TICKETS}/ticket.review`;
+const DROPPED = `${TICKETS}/ticket.dropped`;
+const BLOCKED = `${TICKETS}/ticket.blocked`;
 
 const missing: SettingsFileRead = { name: 'settings.json', status: 'missing', error: null, json: null };
 const holding = (json: unknown): SettingsFileRead => ({ name: 'settings.json', status: 'read', error: null, json });
@@ -229,7 +235,7 @@ describe('the strength order', () => {
 });
 
 describe('the looks', () => {
-  const mine = { 'finish-up': { colour: 'green' }, 'ticket.done': { mark: 'check' } };
+  const mine = { 'finish-up': { colour: 'green' }, [DONE]: { mark: 'check' } };
 
   it("are the file's where they read, checked against the categories and types where they are given", () => {
     expect(settingsView(holding({ looks: mine }), 0, ticketsNeedsYou()).looks).toEqual({ value: mine, problem: null });
@@ -268,35 +274,35 @@ describe('needsYou', () => {
   });
 
   it('switches off and changes what the app ships by id, the rest as it ships', () => {
-    const view = settingsView(holding({ needsYou: { 'ticket.done': { enabled: false }, 'ticket.review': { roles: ['owner', 'watcher'] } } }), 0, bundled);
+    const view = settingsView(holding({ needsYou: { [DONE]: { enabled: false }, [REVIEW]: { roles: ['owner', 'watcher'] } } }), 0, bundled);
     expect(view.needsYou.problem).toBeNull();
-    expect(typeOf(view, 'ticket.done')?.enabled).toBe(false);
-    expect(typeOf(view, 'ticket.review')?.roles).toEqual(['owner', 'watcher']);
-    expect(typeOf(view, 'ticket.dropped')).toEqual(bundled.types.find((type) => type.id === 'ticket.dropped'));
+    expect(typeOf(view, DONE)?.enabled).toBe(false);
+    expect(typeOf(view, REVIEW)?.roles).toEqual(['owner', 'watcher']);
+    expect(typeOf(view, DROPPED)).toEqual(bundled.types.find((type) => type.id === DROPPED));
   });
 
   it('leaves out each entry with a mistake, saying why, and uses the others', () => {
-    const needsYou = { 'ticket.done': { enabled: false }, 'ticket.don': { enabled: false }, 'ticket.blocked': { when: 'ticket.state:sideways' }, 'ticket.dropped': { roles: ['boss'] } };
+    const needsYou = { [DONE]: { enabled: false }, [`${TICKETS}/ticket.don`]: { enabled: false }, [BLOCKED]: { when: `${TICKETS}/ticket.state:sideways` }, [DROPPED]: { roles: ['boss'] } };
     const view = settingsView(holding({ needsYou }), 0, bundled);
     expect(view.needsYou).toEqual({ value: needsYou, problem: null });
     expect(view.idProblems.needsYou).toEqual([
-      '"ticket.don": nothing the app ships has the id "ticket.don"',
-      '"ticket.dropped": "roles" names "boss", which is not one of "owner", "watcher"',
-      expect.stringMatching(/^"ticket\.blocked": "when" does not read: /),
+      `"${TICKETS}/ticket.don": nothing the app ships has the id "${TICKETS}/ticket.don"`,
+      `"${DROPPED}": "roles" names "boss", which is not one of "owner", "watcher"`,
+      expect.stringMatching(new RegExp(`^"${BLOCKED.replaceAll('.', '\\.')}": "when" does not read: `)),
     ]);
-    expect(typeOf(view, 'ticket.done')?.enabled).toBe(false);
-    for (const id of ['ticket.blocked', 'ticket.dropped']) expect(typeOf(view, id)).toEqual(bundled.types.find((type) => type.id === id));
-    expect(view.idChanges.needsYou).toEqual({ 'ticket.done': ['enabled'] });
+    expect(typeOf(view, DONE)?.enabled).toBe(false);
+    for (const id of [BLOCKED, DROPPED]) expect(typeOf(view, id)).toEqual(bundled.types.find((type) => type.id === id));
+    expect(view.idChanges.needsYou).toEqual({ [DONE]: ['enabled'] });
   });
 
   it('has to be an object, checked so without what the app ships, as for a save, and leaves out on its own an entry that holds no object', () => {
     expect(settingProblem('needsYou', ['ticket.done'])).toBe('It has to be an object of ids, each an object of the fields it changes, such as { "<type id>": { "enabled": false } }.');
     expect(settingProblem('needsYou', { 'ticket.nothing': { enabled: false } })).toBeNull();
     expect(settingsView(holding({ needsYou: { 'ticket.nothing': { enabled: false } } })).needsYouRegistry).toBeNull();
-    const view = settingsView(holding({ needsYou: { 'ticket.done': false, 'ticket.dropped': { enabled: false } } }), 0, bundled);
+    const view = settingsView(holding({ needsYou: { [DONE]: false, [DROPPED]: { enabled: false } } }), 0, bundled);
     expect(view.needsYou.problem).toBeNull();
-    expect(view.idProblems.needsYou).toEqual(['"ticket.done": holds no object']);
-    expect(typeOf(view, 'ticket.dropped')?.enabled).toBe(false);
+    expect(view.idProblems.needsYou).toEqual([`"${DONE}": holds no object`]);
+    expect(typeOf(view, DROPPED)?.enabled).toBe(false);
   });
 
   it('is what the strength order and the looks are checked against: a category it moves or switches off is still one', () => {
@@ -337,16 +343,16 @@ describe('changedSettings', () => {
   });
 
   it('lists needsYou once per id it changes', () => {
-    expect(changedSettings(settingsView(holding({ needsYou: { 'ticket.done': { enabled: false }, 'ticket.review': { roles: ['owner', 'watcher'] } } }), 0, ticketsNeedsYou()))).toEqual([
-      { key: 'needsYou', id: 'ticket.done', value: { enabled: false }, fallback: null, problem: null },
-      { key: 'needsYou', id: 'ticket.review', value: { roles: ['owner', 'watcher'] }, fallback: null, problem: null },
+    expect(changedSettings(settingsView(holding({ needsYou: { [DONE]: { enabled: false }, [REVIEW]: { roles: ['owner', 'watcher'] } } }), 0, ticketsNeedsYou()))).toEqual([
+      { key: 'needsYou', id: DONE, value: { enabled: false }, fallback: null, problem: null },
+      { key: 'needsYou', id: REVIEW, value: { roles: ['owner', 'watcher'] }, fallback: null, problem: null },
     ]);
   });
 
   it('leaves out an id needsYou names to no effect, and an entry Reset emptied', () => {
-    const view = settingsView(holding({ needsYou: { 'ticket.done': {}, 'ticket.dropped': { enabled: true }, 'ticket.review': { roles: ['owner'], label: 'Ready' } } }), 0, ticketsNeedsYou());
-    expect(view.idChanges.needsYou).toEqual({ 'ticket.review': ['label'] });
-    expect(changedSettings(view).map((row) => row.id)).toEqual(['ticket.review']);
+    const view = settingsView(holding({ needsYou: { [DONE]: {}, [DROPPED]: { enabled: true }, [REVIEW]: { roles: ['owner'], label: 'Ready' } } }), 0, ticketsNeedsYou());
+    expect(view.idChanges.needsYou).toEqual({ [REVIEW]: ['label'] });
+    expect(changedSettings(view).map((row) => row.id)).toEqual([REVIEW]);
   });
 });
 
@@ -467,10 +473,10 @@ describe('views of yours', () => {
 
 describe('fileEdits', () => {
   it('edits an object setting entry by entry, so the entries left alone keep their text, and any other setting whole', () => {
-    const view = settingsView(holding({ needsYou: { 'ticket.done': { enabled: false }, 'ticket.dropped': { enabled: false } }, locale: 'nl-NL' }), 0, ticketsNeedsYou());
-    expect(fileEdits(view, { needsYou: { 'ticket.done': {}, 'ticket.dropped': { enabled: false } }, locale: 'en-GB' })).toEqual([
+    const view = settingsView(holding({ needsYou: { [DONE]: { enabled: false }, [DROPPED]: { enabled: false } }, locale: 'nl-NL' }), 0, ticketsNeedsYou());
+    expect(fileEdits(view, { needsYou: { [DONE]: {}, [DROPPED]: { enabled: false } }, locale: 'en-GB' })).toEqual([
       { path: ['locale'], value: 'en-GB' },
-      { path: ['needsYou', 'ticket.done'], value: {} },
+      { path: ['needsYou', DONE], value: {} },
     ]);
   });
 

@@ -4,6 +4,7 @@
 - **Partly replaced** by [0333](0333-a-plugins-manifest-names-every-file-the-app-reads-of-it.md) on 2026-12-08: a plugin's needs-you types are the files its `plugin.json` lists in `needsYou`, not every file in a `needs-you/` folder.
 - **Partly replaced** by [0344](0344-a-plugin-may-carry-needs-you-categories.md) on 2026-12-09: a plugin may carry needs-you categories of its own, which this record turned down below.
 - **Partly replaced** by [0370](0370-everything-a-plugin-adds-is-named-by-its-full-name.md) on 2026-12-17: a needs-you type is named by its plugin's full name and its own id.
+- **Partly replaced** by [0376](0376-needs-you-types-and-categories-are-named-by-their-plugins-full-name.md) on 2026-12-18: a plugin's type may have an own id another type has, the app's or another plugin's.
 - **Area:** [Status cues](../architecture/status-cues.md#status-cues)
 
 ## Decision

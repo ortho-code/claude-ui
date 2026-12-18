@@ -7,7 +7,7 @@ import { isIconName, type IconName } from '../helpers/icons';
 import type { NeedsYouRegistry } from './needs-you';
 
 /** The statuses a hook reports, each an entry of the order. */
-const STATUSES =['waiting', 'busy', 'background', 'ready', 'closed'] as const;
+export const STATUSES = ['waiting', 'busy', 'background', 'ready', 'closed'] as const;
 export type Status = (typeof STATUSES)[number];
 
 /** The entry standing for every needs-you category the order does not name, in Now's order (their `order`). */

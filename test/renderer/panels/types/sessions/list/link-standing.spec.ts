@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { SessionSummary } from '../../../../../../src/shared/types';
-import { TICKET, ticketsReport, type TestTicket } from '../../../../../tickets';
+import { TICKET, TICKETS, ticketsReport, type TestTicket } from '../../../../../tickets';
 import { session, settingsFileWith } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { lookOf, token } from '../../../../support/looks';
@@ -127,7 +127,7 @@ test("a link whose state is another's to act on keeps the accent and says who it
 });
 
 test('a link yours to act on again takes the colour of the needs-you type that says so, on its mark and its dot, and follows a look set for that type', async ({ app, page: on }) => {
-  await app.boot({ ...turns, settings: settingsFileWith('settings.json', { looks: { 'ticket.commented': { colour: '#123456' } } }) });
+  await app.boot({ ...turns, settings: settingsFileWith('settings.json', { looks: { [`${TICKETS}/ticket.commented`]: { colour: '#123456' } } }) });
   await expect(mark(on, yoursAgain.title)).toHaveAttribute('data-tooltip', '2 tickets named in this session — 1 with a comment — click to list them');
   expect((await lookOf(mark(on, yoursAgain.title))).color).toBe('rgb(18, 52, 86)');
   await mark(on, yoursAgain.title).click();
@@ -144,7 +144,7 @@ test('a ticket you watch that is ready for review turns green once its type fire
   const reviewed = marked('a', 'Theirs ready');
   await app.boot({ sessions: [reviewed], history: { [reviewed.id]: [] }, pluginLinks: [ticketsReport({ [reviewed.id]: [watched(32, 'review')] })] });
   await expect(mark(on, reviewed.title)).toHaveAttribute('data-tooltip', '1 ticket named in this session — 1 waiting on the owner — click to list them');
-  await app.settingsOnDisk(needsYouFile({ 'ticket.review': { roles: ['owner', 'watcher'] } }));
+  await app.settingsOnDisk(needsYouFile({ [`${TICKETS}/ticket.review`]: { roles: ['owner', 'watcher'] } }));
   await expect(mark(on, reviewed.title)).toHaveAttribute('data-tooltip', '1 ticket named in this session — 1 ready for review — click to list them');
   expect((await lookOf(mark(on, reviewed.title))).color).toBe(await token(on, '--ready'));
 });

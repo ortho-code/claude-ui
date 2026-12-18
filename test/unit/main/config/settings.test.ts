@@ -3,6 +3,7 @@ import { promises as fs, mkdirSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { readJsonc } from '../../../../src/main/config/jsonc';
 import { PAGE, TICKET, ticketKinds, ticketsNeedsYou } from '../../../tickets';
+import { renamingOf } from '../../../../src/main/config/full-names-move';
 import { bundledViews } from '../../../renderer/support/views';
 
 // A real folder, so settings.json, the old settings.local.json and meta.json are read from disk as main reads them.
@@ -114,10 +115,10 @@ describe('reading the settings', () => {
   });
 
   it('logs a needsYou with an entry left out, the others used', async () => {
-    writeFileSync(settingsFile, '{ "needsYou": { "app.nope": { "enabled": false }, "ticket.done": { "enabled": false } } }\n');
+    writeFileSync(settingsFile, `{ "needsYou": { "app.nope": { "enabled": false }, "${TICKET}.done": { "enabled": false } } }\n`);
     const settings = await launch();
     const view = await settings.readSettings();
-    expect(view.needsYouRegistry?.types.find((type) => type.id === 'ticket.done')?.enabled).toBe(false);
+    expect(view.needsYouRegistry?.types.find((type) => type.id === `${TICKET}.done`)?.enabled).toBe(false);
     expect(logged.filter((line) => line.startsWith('warn settings '))).toEqual(['warn settings needsYou in settings.json has entries that are not used, Settings says why']);
   });
 });
@@ -341,26 +342,35 @@ describe("the move of the views' bare ids to the views plugin's", () => {
   });
 });
 
-describe("the move of what names a plugin's kind bare to its full name", () => {
-  it('renames sessionActions, the views and the app’s data once, and a second launch changes nothing', async () => {
-    writeFileSync(settingsFile, '{ "sessionActions": { "places": [{ "id": "mine", "items": ["fork", "ticket"] }], "hidden": ["page"] }, "views": { "acme/tickets/blocked": { "query": "ticket.state:blocked  fix" } } }\n');
+describe("the move of what names a plugin's kind, needs-you type or category bare to its full name", () => {
+  const renaming = (): ReturnType<typeof renamingOf> => renamingOf(ticketKinds, ['acme/tickets/ticket.done']);
+
+  it('renames sessionActions, the views, needsYou and the app’s data once, and a second launch changes nothing', async () => {
+    writeFileSync(settingsFile, '{ "sessionActions": { "places": [{ "id": "mine", "items": ["fork", "ticket"] }], "hidden": ["page"] }, "views": { "acme/tickets/blocked": { "query": "ticket.state:blocked  fix" } }, "needsYou": { "ticket.done": { "enabled": false } } }\n');
     writeFileSync(metaFile, JSON.stringify({ version: 3, heldLinks: { s1: [{ kind: 'ticket', url: 'https://tickets.acme.test/T-1' }] }, ui: { query: 'has:ticket' } }));
     const settings = await fresh();
-    await settings.moveToFullNames(ticketKinds);
-    expect(await jsonc(settingsFile)).toEqual({ sessionActions: { places: [{ id: 'mine', items: ['fork', TICKET] }], hidden: [PAGE] }, views: { 'acme/tickets/blocked': { query: `${TICKET}.state:blocked  fix` } } });
+    await settings.moveToFullNames(renaming());
+    expect(await jsonc(settingsFile)).toEqual({ sessionActions: { places: [{ id: 'mine', items: ['fork', TICKET] }], hidden: [PAGE] }, views: { 'acme/tickets/blocked': { query: `${TICKET}.state:blocked  fix` } }, needsYou: { 'acme/tickets/ticket.done': { enabled: false } } });
     const meta = (await json(metaFile)) as { heldLinks: unknown; ui: { query: string }; moved: string[] };
     expect(meta.heldLinks).toEqual({ s1: [{ kind: TICKET, url: 'https://tickets.acme.test/T-1' }] });
     expect(meta.ui.query).toBe(`has:${TICKET}`);
-    expect(meta.moved).toContain('fullNames');
+    expect(meta.moved).toContain('pluginFullNames');
     writeFileSync(settingsFile, '{ "sessionActions": { "hidden": ["ticket"] } }\n');
-    await (await fresh()).moveToFullNames(ticketKinds);
+    await (await fresh()).moveToFullNames(renaming());
     expect(await jsonc(settingsFile)).toEqual({ sessionActions: { hidden: ['ticket'] } });
+  });
+
+  it('runs where a build that renamed the kinds alone marked its move, renaming the needs-you types', async () => {
+    writeFileSync(settingsFile, '{ "needsYou": { "ticket.done": { "enabled": false } } }\n');
+    writeFileSync(metaFile, JSON.stringify({ version: 3, moved: ['fullNames'] }));
+    await (await fresh()).moveToFullNames(renaming());
+    expect(await jsonc(settingsFile)).toEqual({ needsYou: { 'acme/tickets/ticket.done': { enabled: false } } });
   });
 
   it('leaves the move for a later launch while settings.json does not parse', async () => {
     writeFileSync(settingsFile, '{ "sessionActions": ');
-    await (await fresh()).moveToFullNames(ticketKinds);
-    expect(await moves()).not.toContain('fullNames');
+    await (await fresh()).moveToFullNames(renaming());
+    expect(await moves()).not.toContain('pluginFullNames');
   });
 });
 

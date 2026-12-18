@@ -1,6 +1,6 @@
 import { beforeAll, describe, it, expect } from 'vitest';
 import type { NeedsYou } from '../../../../src/shared/types';
-import { ticketsNeedsYou } from '../../../tickets';
+import { TICKETS, ticketsNeedsYou } from '../../../tickets';
 import { settingsView } from '../../../../src/shared/config/settings';
 import { store } from '../../../../src/renderer/state/app';
 import { needsYouLines, setAsideLabel, setAsideUntil, stateLines, statusLabel, type DotStates, type LinkWords } from '../../../../src/renderer/status/state-lines';
@@ -48,8 +48,8 @@ describe('statusLabel', () => {
 
 const registry = ticketsNeedsYou();
 
-/** Ticket T-`n`'s reasons, of `types` at `at`. */
-const ticket = (n: number, at: number, ...types: string[]): NeedsYou[] => types.map((type) => ({ type, at, link: { kind: 'ticket', key: `T-${n}` } }));
+/** Ticket T-`n`'s reasons, of the fixture's `types` by their own ids, which its full name prefixes, at `at`. */
+const ticket = (n: number, at: number, ...types: string[]): NeedsYou[] => types.map((type) => ({ type: `${TICKETS}/${type}`, at, link: { kind: 'ticket', key: `T-${n}` } }));
 
 /** What a line names links by: a kind of link as its plugin declares it, a ticket called by a word in capitals, by its key, any other link by `labels`, and each type by what it says, as the fixture's types say it. */
 const wordsWith = (labels: Record<string, string> = {}): LinkWords => ({
@@ -88,7 +88,7 @@ describe('needsYouLines', () => {
   it("names one answer's changes in the order's order too", () => {
     const reasons = ticket(7, 1, 'ticket.reopened', 'ticket.review');
     expect(texts(reasons)).toEqual(['QA ticket T-7 — is ready for review, is open again']);
-    expect(needsYouLines(reasons, APP_ORDER, wordsWith())[0]?.state).toBe('needs:ticket.review');
+    expect(needsYouLines(reasons, APP_ORDER, wordsWith())[0]?.state).toBe(`needs:${TICKETS}/ticket.review`);
   });
 
   it("names a plugin's link by what its kind calls one and its label, each type by what it says, one moment's on one line", () => {

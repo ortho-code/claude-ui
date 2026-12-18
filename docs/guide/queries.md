@@ -69,8 +69,8 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | `has:` | a kind of link, by its full name, such as `claude-ui/pull-requests/pr`, or `note` | has a link of that kind, or has a note; each kind that gives one, as its plugin says it |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |
 | `needs:` | `any` | needs you for any reason, read ones included, or whose claude waits for you, or is ready and not marked read |
-| | a category: `your-turn`, `back-to-work`, `look-again`, `reminders`, `finish-up`, or a plugin's, such as `ready-to-merge` | needs you for a reason in that category |
-| | a type: `claude.asks`, `claude.ready`, `app.was-running`, `app.reminder`, or a plugin's | needs you for that reason |
+| | a category: `your-turn`, `back-to-work`, `look-again`, `reminders`, `finish-up`, or a plugin's by its full name, such as `claude-ui/pull-requests/ready-to-merge` | needs you for a reason in that category |
+| | a type: `claude.asks`, `claude.ready`, `app.was-running`, `app.reminder`, or a plugin's by its full name, such as `claude-ui/pull-requests/pr.merged` | needs you for that reason |
 | `project:` | `current`, or text | is in the project on show, or in every project while All is on show; or is in a project whose name holds the text |
 | `group:` | text | is in a group whose name holds it |
 | `title:` | text | has a title that holds it |

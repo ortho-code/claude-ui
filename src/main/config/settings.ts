@@ -8,8 +8,7 @@ import { errorText, log } from '../logs/log';
 import { movedViewId } from '../../shared/views/moved';
 import { getMoved, getSettings as getMetaSettings, markMoved } from '../sessions/meta';
 import { update } from '../sessions/meta-store';
-import { renameMeta, renamingOf, settingsEdits } from './full-names-move';
-import type { KindManifest } from '../../shared/plugins/contract';
+import { renameMeta, settingsEdits, type Renaming } from './full-names-move';
 import { settingsFile, settingsLocalFile, viewsDir } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
@@ -260,13 +259,15 @@ async function moveViewIds(): Promise<void> {
   log('info', 'settings', edits.length === 0 ? 'no views to rename to the views plugin\'s ids' : `the views in ${file.name} renamed to the views plugin's ids`);
 }
 
+/** The move's name in `moved`; a `meta.json` may carry `fullNames` from a build that renamed the kinds alone, which must not stop the needs-you types and categories from being renamed. */
+const FULL_NAMES_MOVE = 'pluginFullNames';
+
 /**
- * What `settings.json` and the app's data name of a plugin's by the bare name it had before names were full, renamed to the full name by `renaming`, the kinds of every plugin read making it (decision 0375): once, the data first, which renames nothing twice, and the move marked only once `settings.json` is renamed too.
+ * What `settings.json` and the app's data name of a plugin's by the bare name it had before names were full, renamed to the full name by `renaming`, which every plugin read and the app's own names make (decisions 0375, 0376): once, the data first, which renames nothing twice, and the move marked only once `settings.json` is renamed too.
  * A file that does not parse leaves the move for a launch where it can be made.
  */
-export async function moveToFullNames(kinds: readonly KindManifest[]): Promise<void> {
-  if ((await getMoved()).includes('fullNames')) return;
-  const renaming = renamingOf(kinds);
+export async function moveToFullNames(renaming: Renaming): Promise<void> {
+  if ((await getMoved()).includes(FULL_NAMES_MOVE)) return;
   await update('rename to full names', (meta) => void renameMeta(meta, renaming));
   const file = await readSettingsFile(settingsFile);
   if (file.status === 'unparsable') {
@@ -275,8 +276,8 @@ export async function moveToFullNames(kinds: readonly KindManifest[]): Promise<v
   }
   const edits = settingsEdits(isObject(file.json) ? file.json : {}, renaming);
   if (edits.length > 0) await editAppFile(settingsFile, edits);
-  await markMoved('fullNames');
-  log('info', 'settings', edits.length === 0 ? `nothing in ${file.name} named a plugin's kind bare` : `what ${file.name} names of a plugin's renamed to full names`);
+  await markMoved(FULL_NAMES_MOVE);
+  log('info', 'settings', edits.length === 0 ? `nothing in ${file.name} named a plugin's kind, needs-you type or category bare` : `what ${file.name} names of a plugin's renamed to full names`);
 }
 
 /**

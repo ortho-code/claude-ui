@@ -153,7 +153,7 @@ A session holds `<id>.<name>:<value>` when one of its links of the kind is known
 | `words` | Required: what a list says of a link in this state. |
 | `counted` | How the mark's tooltip counts links in it, after their number, such as `with failing checks`; without it, they are not counted. |
 | `tone` | Required: `danger`, `attention`, `positive`, `again`, `normal` or `muted`. |
-| `type` | The needs-you type that makes the state yours to act on, by the roles it lists; without it, no one's. |
+| `type` | The needs-you type that makes the state yours to act on, by the roles it lists, named by its full name, such as `acme/tickets/ticket.blocked`; without it, no one's. |
 
 A rule holds of a link where its query does and every value it names can be told (`untold`).
 The first rule holding that is yours, by its type's roles and the session's role on the link, inks the link in its tone, and for `again` in that type's look; with none yours, the link takes the words of the first rule holding at all, in `normal`, or `muted` where that rule is, and who it waits on where that rule has a type.
@@ -362,15 +362,16 @@ A file it does not list is not read, and a listed file that is not there or does
 ```
 
 A session linking ticket T-12, which is yours, is marked when T-12 becomes blocked, and its line says "ticket T-12 — is blocked": the kind's `one`, the link's label, and `says`.
+The file declares the type by its own id, and everything else names it by the plugin's full name and that id, here `acme/tickets/ticket.blocked`: `needsYou` in `settings.json`, `needs:` in a query, a standing rule's `type`, and a session's stored reason ([decided 2026-12-18](decisions/0376-needs-you-types-and-categories-are-named-by-their-plugins-full-name.md)); a category the same, here `acme/tickets/to-review`.
 
 ### A needs-you type
 
 | Field | Meaning |
 |---|---|
 | `kind` | Required: `"type"`. |
-| `id` | Required: the type's id, which `needsYou` in `settings.json` changes it by; one a type of the app or of a plugin read before has is taken, and the type is left out. |
+| `id` | Required: the type's own id, without a `/`; `needsYou` in `settings.json` changes the type by its full name; one another of the plugin's types has is taken, and the type is left out. |
 | `label` | Required: what Settings calls the type. |
-| `category` | Required: the id of a category in force, the app's, such as `back-to-work`, or a plugin's. |
+| `category` | Required: a category in force: the app's by its id, such as `back-to-work`, or a plugin's by its full name, such as `acme/tickets/to-review`. |
 | `enabled` | `false` ships the type switched off. |
 | `of` | Required: one of the plugin's own kinds. |
 | `when` | Required: the query a link of that kind starts to match when the type marks, read of that one link alone. |
@@ -386,7 +387,7 @@ Several types starting on one link in one run lead in the order the kind's stand
 
 ### A needs-you category
 
-A category is a heading of reasons, placed by its `order` among the app's, the order in which Settings lists them and the strength order's `needs-you` ranks them; `needsYou`, `looks` and `strength` in `settings.json` name it by its `id`.
+A category is a heading of reasons, placed by its `order` among the app's, the order in which Settings lists them and the strength order's `needs-you` ranks them; `needsYou`, `looks` and `strength` in `settings.json` name it by its full name, `acme/tickets/to-review` for the one below.
 
 ```jsonc
 // plugins/acme/tickets/needs-you/to-review.jsonc
@@ -396,14 +397,14 @@ A category is a heading of reasons, placed by its `order` among the app's, the o
 | Field | Meaning |
 |---|---|
 | `kind` | Required: `"category"`. |
-| `id` | Required: what types file under and settings name it by; one the app's or a plugin's read before has is taken, and the category is left out. |
+| `id` | Required: its own id, without a `/`, which its full name, what types file under and settings name it by, ends in; one another of the plugin's categories has is taken, and the category is left out. |
 | `label` | Required: what Settings calls it. |
 | `order` | Required: its place among the categories, lower first; the app's run from 10 to 60. |
 | `enabled` | `false` ships it switched off. |
 
 Every plugin's categories are placed before any plugin's types, so a type may file under a category of another plugin in force; while that plugin is not, the type is left out, which the log says.
 A category goes with its plugin, and a look or a place in the strength order given it waits, unused, until the plugin is back.
-The type goes with its plugin; a session's reason of it is kept meanwhile, named by the type's id, and reads in full again once the plugin is back.
+The type goes with its plugin; a session's reason of it is kept meanwhile, named by the type's full name, and reads in full again once the plugin is back.
 
 ## Views
 

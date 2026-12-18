@@ -5,7 +5,7 @@ They add links, views of the session list, a panel, an opener of files and items
 
 | Plugin | What it adds |
 |---|---|
-| [`claude-ui/pull-requests`](../../bundled/plugins/claude-ui/pull-requests/README.md) | The kind of link `claude-ui/pull-requests/pr`: a PR's mark, its fields such as `claude-ui/pull-requests/pr.state:`, its needs-you types such as `pr.merged`, and the category Ready to merge. |
+| [`claude-ui/pull-requests`](../../bundled/plugins/claude-ui/pull-requests/README.md) | The kind of link `claude-ui/pull-requests/pr`: a PR's mark, its fields such as `claude-ui/pull-requests/pr.state:`, its needs-you types such as `claude-ui/pull-requests/pr.merged`, and the category Ready to merge, `claude-ui/pull-requests/ready-to-merge`. |
 | [`claude-ui/github`](../../bundled/plugins/claude-ui/github/README.md) | The pull requests on GitHub a session links, and what GitHub says of each, with its options `ask` and `approvals`. |
 | [`claude-ui/artifacts`](../../bundled/plugins/claude-ui/artifacts/README.md) | The pages claude published as artifacts, opened in the Editor. |
 | [`claude-ui/views`](../../bundled/plugins/claude-ui/views/README.md) | The views Unfinished, Recent, Finished, Review and Now, beside the app's own Everything. |

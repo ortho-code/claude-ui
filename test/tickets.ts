@@ -22,6 +22,9 @@ export const TICKETS = 'acme/tickets';
 export const TICKET = `${TICKETS}/ticket`;
 export const PAGE = `${TICKETS}/page`;
 
+/** The fixture's needs-you category, by its full name, as its types are named too: `${TICKETS}/ticket.done`. */
+export const TO_REVIEW = `${TICKETS}/to-review`;
+
 const ticketsManifest = checkedManifest(TICKETS, TICKETS_DIR);
 
 /** The fixture's kinds, `ticket` then `page`. */
@@ -81,7 +84,7 @@ export function ticketsReport(bySession: Readonly<Record<string, readonly TestTi
 }
 
 /** The fixture's needs-you type files, in the order of their names, each read with main's own reader. */
-export const ticketTypeFiles = (): { name: string; json: unknown }[] => jsoncFilesIn(path.join(TICKETS_DIR, 'needs-you'));
+const ticketTypeFiles =(): { name: string; json: unknown }[] => jsoncFilesIn(path.join(TICKETS_DIR, 'needs-you'));
 
 /** The app's own needs-you categories and types, from `bundled/needs-you/`, with the fixture's categories and types placed among them, as main places a plugin's (`pluginsNeedsYou`). */
 export function ticketsNeedsYou(): NeedsYouRegistry {

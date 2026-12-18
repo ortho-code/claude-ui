@@ -51,11 +51,11 @@
         "standing": [
           { "when": "acme/tickets/ticket.state:done", "words": "done", "counted": "done", "tone": "muted", "type": null },
           { "when": "acme/tickets/ticket.state:dropped", "words": "dropped", "counted": "dropped", "tone": "muted", "type": null },
-          { "when": "acme/tickets/ticket.state:failing", "words": "checks failing", "counted": "with failing checks", "tone": "danger", "type": "ticket.failing" },
-          { "when": "acme/tickets/ticket.state:blocked", "words": "blocked", "counted": "blocked", "tone": "danger", "type": "ticket.blocked" },
-          { "when": "acme/tickets/ticket.state:rejected", "words": "sent back", "counted": "sent back", "tone": "attention", "type": "ticket.rejected" },
-          { "when": "acme/tickets/ticket.state:review -acme/tickets/ticket.state:blocked", "words": "ready for review", "counted": "ready for review", "tone": "positive", "type": "ticket.review" },
-          { "when": "acme/tickets/ticket.state:commented", "words": "commented", "counted": "with a comment", "tone": "again", "type": "ticket.commented" },
+          { "when": "acme/tickets/ticket.state:failing", "words": "checks failing", "counted": "with failing checks", "tone": "danger", "type": "acme/tickets/ticket.failing" },
+          { "when": "acme/tickets/ticket.state:blocked", "words": "blocked", "counted": "blocked", "tone": "danger", "type": "acme/tickets/ticket.blocked" },
+          { "when": "acme/tickets/ticket.state:rejected", "words": "sent back", "counted": "sent back", "tone": "attention", "type": "acme/tickets/ticket.rejected" },
+          { "when": "acme/tickets/ticket.state:review -acme/tickets/ticket.state:blocked", "words": "ready for review", "counted": "ready for review", "tone": "positive", "type": "acme/tickets/ticket.review" },
+          { "when": "acme/tickets/ticket.state:commented", "words": "commented", "counted": "with a comment", "tone": "again", "type": "acme/tickets/ticket.commented" },
           { "when": "acme/tickets/ticket.state:stale", "words": "stale", "counted": "stale", "tone": "normal", "type": null },
           { "when": "acme/tickets/ticket.state:open", "words": "open", "counted": "open", "tone": "normal", "type": null }
         ],

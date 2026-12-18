@@ -5,7 +5,7 @@ import { coreFields } from '../../../../src/shared/query/fields';
 import { onlyLink } from '../../../../src/shared/query/link-facts';
 import { parseQuery } from '../../../../src/shared/query/parse';
 import type { SessionSummary } from '../../../../src/shared/types';
-import { PAGE, TICKET, ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
+import { PAGE, TICKET, TICKETS, ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
 import { session } from '../../renderer/fixtures';
 import { ago, facts, NOW, only } from './facts';
 
@@ -72,9 +72,9 @@ describe('has:, status: and needs:', () => {
   });
 
   it("holds needs: for any reason, a type or its category, claude's own ask counted as its type", () => {
-    const merged = { reasons: (s: SessionSummary) => (s.id === 'a' ? [{ type: 'ticket.done' as const, at: 1, link: { kind: TICKET, key: 'T-1' } }] : []) };
+    const merged = { reasons: (s: SessionSummary) => (s.id === 'a' ? [{ type: `${TICKETS}/ticket.done` as const, at: 1, link: { kind: TICKET, key: 'T-1' } }] : []) };
     expect(found('needs:any', merged)).toEqual(['a']);
-    expect(found('needs:ticket.done', merged)).toEqual(['a']);
+    expect(found(`needs:${TICKETS}/ticket.done`, merged)).toEqual(['a']);
     expect(found('needs:finish-up', merged)).toEqual(['a']);
     expect(found('needs:your-turn', merged)).toEqual([]);
     expect(found('needs:ANY', merged)).toEqual(['a']);
@@ -110,7 +110,7 @@ describe('names', () => {
 
 describe('is:asking', () => {
   it('holds for a session that asks for you now, and not for one with reasons it does not ask for', () => {
-    const reason = { type: 'ticket.done', at: 1, link: { kind: TICKET, key: 'T-1' } } as const;
+    const reason = { type: `${TICKETS}/ticket.done`, at: 1, link: { kind: TICKET, key: 'T-1' } } as const;
     expect(found('is:asking', { asking: only('a'), reasons: () => [reason] })).toEqual(['a']);
   });
 });

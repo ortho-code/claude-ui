@@ -7,8 +7,14 @@ beforeAll(async () => {
   plugin = await readPlugin(path.resolve(__dirname, '..'));
 });
 
+/** The plugin's full name, which names its kind, its needs-you types and its category. */
+const PULL_REQUESTS = 'claude-ui/pull-requests';
+
 /** The plugin's kind, by its full name. */
-const PR = 'claude-ui/pull-requests/pr';
+const PR = `${PULL_REQUESTS}/pr`;
+
+/** The plugin's category of PRs ready to merge, by its full name. */
+const READY_TO_MERGE = `${PULL_REQUESTS}/ready-to-merge`;
 
 /** What a forge prints of a PR in `states`, on GitHub. */
 const known = (...states: string[]): { role: null; facts: Record<string, string[]> } => ({ role: null, facts: { state: states, forge: ['github'] } });
@@ -21,21 +27,21 @@ describe('the pull-requests plugin', () => {
     expect(pr.id).toBe(PR);
     expect(pr.roles.map((role) => role.value)).toEqual(['own', 'reviewing', 'other']);
     expect(pr.fields.map((field) => field.name)).toEqual(['state', 'forge']);
-    expect(plugin.categories).toEqual([{ id: 'ready-to-merge', label: 'Ready to merge', order: 30, enabled: true }]);
-    expect(plugin.types.map((type) => type.id)).toEqual(['pr.approved', 'pr.changes-requested', 'pr.checks-failed', 'pr.closed', 'pr.conflict', 'pr.merged', 'pr.new-commits', 'pr.reopened', 'pr.review-requested']);
+    expect(plugin.categories).toEqual([{ id: READY_TO_MERGE, label: 'Ready to merge', order: 30, enabled: true }]);
+    expect(plugin.types.map((type) => type.id)).toEqual(['approved', 'changes-requested', 'checks-failed', 'closed', 'conflict', 'merged', 'new-commits', 'reopened', 'review-requested'].map((change) => `${PR}.${change}`));
   });
 
   it('fires the types that ask the author to act only for your own PRs, those about your review for a PR you review, and the rest for every role, each in its category', () => {
     expect(Object.fromEntries(plugin.types.map((type) => [type.id, [type.category, type.roles]]))).toEqual({
-      'pr.approved': ['ready-to-merge', ['own']],
-      'pr.changes-requested': ['back-to-work', ['own']],
-      'pr.checks-failed': ['back-to-work', ['own']],
-      'pr.closed': ['finish-up', ['own', 'reviewing', 'other']],
-      'pr.conflict': ['back-to-work', ['own']],
-      'pr.merged': ['finish-up', ['own', 'reviewing', 'other']],
-      'pr.new-commits': ['look-again', ['reviewing']],
-      'pr.reopened': ['look-again', ['own', 'reviewing', 'other']],
-      'pr.review-requested': ['look-again', ['reviewing']],
+      [`${PR}.approved`]: [READY_TO_MERGE, ['own']],
+      [`${PR}.changes-requested`]: ['back-to-work', ['own']],
+      [`${PR}.checks-failed`]: ['back-to-work', ['own']],
+      [`${PR}.closed`]: ['finish-up', ['own', 'reviewing', 'other']],
+      [`${PR}.conflict`]: ['back-to-work', ['own']],
+      [`${PR}.merged`]: ['finish-up', ['own', 'reviewing', 'other']],
+      [`${PR}.new-commits`]: ['look-again', ['reviewing']],
+      [`${PR}.reopened`]: ['look-again', ['own', 'reviewing', 'other']],
+      [`${PR}.review-requested`]: ['look-again', ['reviewing']],
     });
   });
 

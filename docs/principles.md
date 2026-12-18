@@ -91,7 +91,6 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 - Most of what is not the sessions, the agent's terminal or the handles is still the app's own rather than a plugin it ships: the session list and its views, the tabs, the history, needs-you and the dot, finishing, setting aside, pins, notes, groups and parent sessions; each moves once a plugin can do what it does.
 - A plugin cannot yet mark a row beyond its kinds' marks, or keep data per session: what the app hands its code offers neither, though it can add items to a session's menu.
-- What plugins added before names were full is still named bare in part: a needs-you type and category, such as `pr.approved`; kinds and their fields, views and panel types carry their full names.
 - The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
 - Which reasons can mark a session as needing you is the app's and its plugins': `needsYou` in your settings switches off or changes any of them, a plugin's type's query included, but a reason of your own outside a plugin cannot be added yet; and the app's own reasons, claude asking or being ready and the two reminders, are marked by the app itself, not by a plugin's link, so they stay the app's, and claude asking or being ready always shows on its dot.
 - The app keeps one view of its own, Everything, so a session list always has one to show; the others it ships are a plugin's.

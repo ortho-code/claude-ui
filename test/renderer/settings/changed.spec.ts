@@ -3,6 +3,11 @@ import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { openSettings } from '../support/settings';
+import { TICKETS } from '../../tickets';
+
+/** The tickets fixture's needs-you types these checks change, by their full names. */
+const DONE = `${TICKETS}/ticket.done`;
+const DROPPED = `${TICKETS}/ticket.dropped`;
 
 /** The tickets plugin in force, so its kind's types are the window's. */
 
@@ -13,17 +18,17 @@ const defaultOf = (dialog: Locator, key: string): Locator => dialog.locator(`#se
 const needsYouRow = (dialog: Locator, id: string): Locator => dialog.locator(`#settings-needs-you-list [data-id-of="needsYou"][data-id="${id}"]`);
 
 test('a setting that differs from the default says the default under it, and one at its default says nothing', async ({ app, page }) => {
-  await app.boot({ settings: file({ leaveButton: 'none', needsYou: { 'ticket.done': { enabled: false } } }) });
+  await app.boot({ settings: file({ leaveButton: 'none', needsYou: { [DONE]:{ enabled: false } } }) });
   const dialog = await openSettings(page, 'Sessions');
   await expect(defaultOf(dialog, 'leaveButton')).toBeVisible();
   await expect(defaultOf(dialog, 'leaveButton').locator('.settings-default-value')).toHaveText('"stop-close"');
   await expect(defaultOf(dialog, 'setAside')).toBeHidden();
   await dialog.getByRole('tab', { name: 'Needs you' }).click();
-  await expect(needsYouRow(dialog, 'ticket.done').locator('.settings-default-value')).toHaveText('as the app ships it');
-  await expect(needsYouRow(dialog, 'ticket.dropped').locator('.settings-default')).toBeHidden();
+  await expect(needsYouRow(dialog, DONE).locator('.settings-default-value')).toHaveText('as the app ships it');
+  await expect(needsYouRow(dialog, DROPPED).locator('.settings-default')).toBeHidden();
 
   await app.settingsOnDisk(file({}));
-  await expect(needsYouRow(dialog, 'ticket.done').locator('.settings-default')).toBeHidden();
+  await expect(needsYouRow(dialog, DONE).locator('.settings-default')).toBeHidden();
 });
 
 test('a value the file gives that is not used says the default in force under the reason', async ({ app, page }) => {
@@ -58,18 +63,18 @@ test('Reset on a setting without a field writes its default with Save, the other
 });
 
 test('Reset on one id of needsYou, on its row, empties that entry and keeps the others, and an emptied one is no change', async ({ app, page }) => {
-  await app.boot({ settings: file({ needsYou: { 'ticket.done': { enabled: false }, 'ticket.dropped': { enabled: false } } }) });
+  await app.boot({ settings: file({ needsYou: { [DONE]:{ enabled: false }, [DROPPED]:{ enabled: false } } }) });
   let dialog = await openSettings(page, 'Needs you');
-  await needsYouRow(dialog, 'ticket.done').getByRole('button', { name: 'Reset' }).click();
-  await expect(needsYouRow(dialog, 'ticket.done').getByRole('button')).toHaveText('Reset pending');
-  await expect(needsYouRow(dialog, 'ticket.dropped').getByRole('button')).toHaveText('Reset');
+  await needsYouRow(dialog, DONE).getByRole('button', { name: 'Reset' }).click();
+  await expect(needsYouRow(dialog, DONE).getByRole('button')).toHaveText('Reset pending');
+  await expect(needsYouRow(dialog, DROPPED).getByRole('button')).toHaveText('Reset');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
-  expect(await onDisk(page)).toEqual({ needsYou: { 'ticket.done': {}, 'ticket.dropped': { enabled: false } } });
+  expect(await onDisk(page)).toEqual({ needsYou: { [DONE]:{}, [DROPPED]:{ enabled: false } } });
 
   dialog = await openSettings(page, 'Needs you');
-  await expect(needsYouRow(dialog, 'ticket.done').locator('.settings-default')).toBeHidden();
-  await expect(needsYouRow(dialog, 'ticket.done').locator('.settings-tag')).toHaveCount(0);
+  await expect(needsYouRow(dialog, DONE).locator('.settings-default')).toBeHidden();
+  await expect(needsYouRow(dialog, DONE).locator('.settings-tag')).toHaveCount(0);
 });
 
 test('Only what differs shows the strength order’s mistake under it, though the looks are as they ship', async ({ app, page }) => {
@@ -108,7 +113,7 @@ test('Cancel after a Reset writes nothing, and the next open offers the Reset ag
 });
 
 test('Only what differs narrows each section to its settings that differ, counts them in the list, and dims a section with none', async ({ app, page }) => {
-  await app.boot({ settings: file({ locale: 'nl-NL', leaveButton: 'none', setAside: ['in 2h'], needsYou: { 'ticket.done': { enabled: false } } }) });
+  await app.boot({ settings: file({ locale: 'nl-NL', leaveButton: 'none', setAside: ['in 2h'], needsYou: { [DONE]:{ enabled: false } } }) });
   const dialog = await openSettings(page, 'General');
   const general = dialog.getByRole('tabpanel', { name: 'General' });
   await dialog.getByRole('switch', { name: 'Only what differs' }).check();
@@ -121,13 +126,13 @@ test('Only what differs narrows each section to its settings that differ, counts
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bdimmed\b/);
 
   await dialog.getByRole('tab', { name: 'Needs you' }).click();
-  await expect(needsYouRow(dialog, 'ticket.done')).toBeVisible();
+  await expect(needsYouRow(dialog, DONE)).toBeVisible();
   await expect(needsYouRow(dialog, 'finish-up')).toBeVisible();
-  await expect(needsYouRow(dialog, 'ticket.dropped')).toBeHidden();
+  await expect(needsYouRow(dialog, DROPPED)).toBeHidden();
   await expect(needsYouRow(dialog, 'back-to-work')).toBeHidden();
 
   await dialog.getByRole('switch', { name: 'Only what differs' }).uncheck();
-  await expect(needsYouRow(dialog, 'ticket.dropped')).toBeVisible();
+  await expect(needsYouRow(dialog, DROPPED)).toBeVisible();
   await expect(needsYouRow(dialog, 'back-to-work')).toBeVisible();
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).not.toHaveClass(/\bdimmed\b/);
 });

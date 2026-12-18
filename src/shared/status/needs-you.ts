@@ -5,7 +5,7 @@
  */
 
 import { overriddenById, type FieldCheck } from '../config/overrides';
-import { formerlyOf } from '../plugins/full-names';
+import { formerlyOf, fullName } from '../plugins/full-names';
 import type { NeedsYou, ReasonLink } from '../types';
 
 /** Whether a reason was marked for a link, which it names. */
@@ -158,12 +158,12 @@ function readOne(json: unknown, rolesOf: RolesOf): { problem: string } | { categ
   };
 }
 
-/** What a plugin's type files may name: its own kinds, with the roles each declares, and the categories there are, the app's and the plugins'; and the ids already taken, by the app's types or a plugin's read before. */
+/** What a plugin's type files may name: its own kinds, with the roles each declares, and the categories there are, the app's and the plugins'; and the plugin's full name, which names its types. */
 export interface PluginTypesScope {
+  plugin: string;
   kinds: readonly string[];
   rolesOf: RolesOf;
   categories: ReadonlySet<string>;
-  taken: ReadonlySet<string>;
 }
 
 /** Whether `json`, a needs-you file, says it is a category, which a plugin's types are read without (`pluginCategories`). */
@@ -172,22 +172,26 @@ const saysCategory = (json: unknown): boolean => typeof json === 'object' && jso
 /** `categories` in their order, two at the same place by id. */
 const inCategoryOrder = (categories: NeedsYouCategory[]): NeedsYouCategory[] => categories.sort((a, b) => a.order - b.order || compare(a.id, b.id));
 
+/** Why a plugin's category or type cannot have `own` as its own id, or null: a `/` would hide where its plugin's name ends in its full name. */
+const ownIdProblem = (own: string): string | null => (own.includes('/') ? `the id "${own}" holds a "/", which a plugin's own id may not` : null);
+
 /**
- * A plugin's categories, from the files its manifest lists in `needsYou`, checked as the app's are, each with an id nothing in `taken` has, the app's categories and those of the plugins read before; a category file with a mistake is left out and named, and its types are `pluginTypes`'.
+ * A plugin's categories, from the files its manifest lists in `needsYou`, checked as the app's are, each named by the plugin's full name and its own id, which no other of the plugin's categories has (decision 0376); a category file with a mistake is left out and named, and its types are `pluginTypes`'.
  * In their order, as the app's are.
  */
-export function pluginCategories(files: readonly NeedsYouFile[], taken: ReadonlySet<string>): { categories: NeedsYouCategory[]; problems: string[] } {
+export function pluginCategories(files: readonly NeedsYouFile[], plugin: string): { categories: NeedsYouCategory[]; problems: string[] } {
   const problems: string[] = [];
   const categories: NeedsYouCategory[] = [];
-  const ids = new Set(taken);
+  const ids = new Set<string>();
   for (const { name, json } of files.filter((file) => saysCategory(file.json))) {
     const one = readOne(json, APP_ROLES);
-    if (!('category' in one)) problems.push(`${name}: ${'problem' in one ? one.problem : 'not a category'}`);
-    else if (ids.has(one.category.id)) problems.push(`${name}: the id "${one.category.id}" is taken already`);
-    else {
-      ids.add(one.category.id);
-      categories.push(one.category);
+    const problem = !('category' in one) ? ('problem' in one ? one.problem : 'not a category') : (ownIdProblem(one.category.id) ?? (ids.has(one.category.id) ? `the id "${one.category.id}" is taken already` : null));
+    if (problem !== null || !('category' in one)) {
+      problems.push(`${name}: ${problem}`);
+      continue;
     }
+    ids.add(one.category.id);
+    categories.push({ ...one.category, id: fullName(plugin, one.category.id) });
   }
   return { categories: inCategoryOrder(categories), problems };
 }
@@ -202,34 +206,34 @@ export function withPlaced(registry: NeedsYouRegistry, categories: readonly Need
   };
 }
 
-/** What a problem with `of` adds where it names one of the plugin's kinds by the bare name it had before names were full: the full name to write. */
-function fullOf(of: string | null, kinds: readonly string[]): string {
-  const full = of === null ? undefined : formerlyOf(kinds).get(of);
+/** What a problem with a name adds where it names one of `names` by the bare name it had before names were full: the full name to write. */
+function fullOf(bare: string | null, names: Iterable<string>): string {
+  const full = bare === null ? undefined : formerlyOf(names).get(bare);
   return full === undefined ? '' : `; write its full name, "${full}"`;
 }
 
 /**
- * A plugin's types, from the files its manifest lists in `needsYou`, checked as the app's are and more: each of one of the plugin's own kinds, in a category there is, the app's or a plugin's, with an id nothing has taken; a file with a mistake is left out and named, and a category file is `pluginCategories`'.
+ * A plugin's types, from the files its manifest lists in `needsYou`, checked as the app's are and more: each of one of the plugin's own kinds, in a category there is, the app's or a plugin's by its full name, and named by the plugin's full name and its own id, which no other of the plugin's types has (decision 0376); a file with a mistake is left out and named, and a category file is `pluginCategories`'.
  * In the order of their ids, as the app's are.
  */
 export function pluginTypes(files: readonly NeedsYouFile[], scope: PluginTypesScope): { types: NeedsYouType[]; problems: string[] } {
   const problems: string[] = [];
   const types: NeedsYouType[] = [];
-  const ids = new Set(scope.taken);
+  const ids = new Set<string>();
   for (const { name, json } of files.filter((file) => !saysCategory(file.json))) {
     const one = readOne(json, scope.rolesOf);
-    let problem: string | null = null;
+    let problem: string | null;
     if ('problem' in one) problem = one.problem;
     else if (!('type' in one)) continue;
     else if (one.type.of === null || !scope.kinds.includes(one.type.of)) problem = `"of" is ${JSON.stringify(one.type.of)}, which is no kind of this plugin's own${fullOf(one.type.of, scope.kinds)}`;
-    else if (!scope.categories.has(one.type.category)) problem = `no category has the id "${one.type.category}"`;
-    else if (ids.has(one.type.id)) problem = `the id "${one.type.id}" is taken already`;
+    else if (!scope.categories.has(one.type.category)) problem = `no category has the id "${one.type.category}"${fullOf(one.type.category, scope.categories)}`;
+    else problem = ownIdProblem(one.type.id) ?? (ids.has(one.type.id) ? `the id "${one.type.id}" is taken already` : null);
     if (problem !== null || !('type' in one)) {
       problems.push(`${name}: ${problem}`);
       continue;
     }
     ids.add(one.type.id);
-    types.push(one.type);
+    types.push({ ...one.type, id: fullName(scope.plugin, one.type.id) });
   }
   return { types: types.sort((a, b) => compare(a.id, b.id)), problems };
 }
@@ -340,27 +344,25 @@ export interface PluginNeedsYou {
 }
 
 /**
- * The categories and types of `plugins`, placed against `app`: every plugin's categories first, each with an id nothing before it has (`pluginCategories`), then each plugin's types, checked against its own kinds and their roles, the categories of the app and of every plugin, and the ids `app` and the plugins before it took (`pluginTypes`).
+ * The categories and types of `plugins`, placed against `app`: every plugin's categories first, each named by its plugin's full name (`pluginCategories`), then each plugin's types, checked against its own kinds and their roles and the categories of the app and of every plugin, and named so too (`pluginTypes`).
  * Each problem is named by its file's path in the config folder, `plugins/<name>/…`; the types' queries are left to the caller, which knows the kinds of link in force.
  */
 export function pluginsNeedsYou(app: NeedsYouRegistry, plugins: readonly PluginNeedsYou[]): { categories: NeedsYouCategory[]; types: NeedsYouType[]; problems: string[] } {
   const problems: string[] = [];
   const categories: NeedsYouCategory[] = [];
   for (const plugin of plugins) {
-    const read = pluginCategories(plugin.files, new Set([...app.categories, ...categories].map((category) => category.id)));
+    const read = pluginCategories(plugin.files, plugin.name);
     categories.push(...read.categories);
     problems.push(...read.problems.map((problem) => `plugins/${plugin.name}/${problem}`));
   }
   const inForce = new Set([...app.categories, ...categories].map((category) => category.id));
-  const taken = new Set(app.types.map((type) => type.id));
   const types: NeedsYouType[] = [];
   for (const plugin of plugins) {
     const rolesOf: RolesOf = (of) => {
       const roles = plugin.kinds.find((kind) => kind.id === of)?.roles ?? [];
       return roles.length === 0 ? null : roles.map((role) => role.value);
     };
-    const read = pluginTypes(plugin.files, { kinds: plugin.kinds.map((kind) => kind.id), rolesOf, categories: inForce, taken });
-    for (const type of read.types) taken.add(type.id);
+    const read = pluginTypes(plugin.files, { plugin: plugin.name, kinds: plugin.kinds.map((kind) => kind.id), rolesOf, categories: inForce });
     types.push(...read.types);
     problems.push(...read.problems.map((problem) => `plugins/${plugin.name}/${problem}`));
   }

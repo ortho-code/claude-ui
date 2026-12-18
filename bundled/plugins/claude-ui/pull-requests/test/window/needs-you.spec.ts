@@ -33,8 +33,8 @@ test('your PR turning approved with failing checks marks a reason for each, the 
   await expect(dot(on, yours.title)).toHaveAttribute('data-tooltip', 'Needs you — PR #7 — checks failed, approved');
   const at = expect.any(Number);
   await expect.poll(() => reasonsOf(on, yours.id)).toEqual([
-    { type: 'pr.checks-failed', at, link: { kind: PR, key: forgeKey(7) } },
-    { type: 'pr.approved', at, link: { kind: PR, key: forgeKey(7) } },
+    { type: `${PR}.checks-failed`, at, link: { kind: PR, key: forgeKey(7) } },
+    { type: `${PR}.approved`, at, link: { kind: PR, key: forgeKey(7) } },
   ]);
 });
 

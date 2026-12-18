@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { NeedsYou } from '../../../../src/shared/types';
 import { DEFAULT_RANKING, shownState } from '../../../../src/renderer/status/shown';
 import { APP_ORDER, strengthOf, wasRunning } from '../fixtures';
+import { TICKET, TICKETS } from '../../../tickets';
 
 describe('shownState', () => {
   // The order decided 2026-10-28: claude working or asking shows over the mark, and the mark over a turn that finished or no status at all.
@@ -12,14 +13,14 @@ describe('shownState', () => {
   });
 
   it("shows the strongest category's newest reason, one look's changes in the order they were marked in", () => {
-    const merged: NeedsYou = { type: 'ticket.done', at: 9, link: { kind: 'ticket', key: 'T-1' } };
-    const conflict: NeedsYou = { type: 'ticket.blocked', at: 2, link: { kind: 'ticket', key: 'T-2' } };
-    const checks: NeedsYou = { type: 'ticket.failing', at: 5, link: { kind: 'ticket', key: 'T-3' } };
-    expect(shownState(undefined, [merged, conflict], APP_ORDER)).toBe('needs:ticket.blocked');
-    expect(shownState(undefined, [conflict, checks], APP_ORDER)).toBe('needs:ticket.failing');
-    const sameLook: NeedsYou = { ...conflict, at: 5, link: { kind: 'ticket', key: 'T-3' } };
-    expect(shownState(undefined, [checks, sameLook], APP_ORDER)).toBe('needs:ticket.failing');
-    expect(shownState(undefined, [sameLook, checks], APP_ORDER)).toBe('needs:ticket.blocked');
+    const merged: NeedsYou = { type: `${TICKETS}/ticket.done`, at: 9, link: { kind: TICKET, key: 'T-1' } };
+    const conflict: NeedsYou = { type: `${TICKETS}/ticket.blocked`, at: 2, link: { kind: TICKET, key: 'T-2' } };
+    const checks: NeedsYou = { type: `${TICKETS}/ticket.failing`, at: 5, link: { kind: TICKET, key: 'T-3' } };
+    expect(shownState(undefined, [merged, conflict], APP_ORDER)).toBe(`needs:${TICKETS}/ticket.blocked`);
+    expect(shownState(undefined, [conflict, checks], APP_ORDER)).toBe(`needs:${TICKETS}/ticket.failing`);
+    const sameLook: NeedsYou = { ...conflict, at: 5, link: { kind: TICKET, key: 'T-3' } };
+    expect(shownState(undefined, [checks, sameLook], APP_ORDER)).toBe(`needs:${TICKETS}/ticket.failing`);
+    expect(shownState(undefined, [sameLook, checks], APP_ORDER)).toBe(`needs:${TICKETS}/ticket.blocked`);
   });
 
   it('follows an order of your own: a category over busy, or ready over the categories', () => {

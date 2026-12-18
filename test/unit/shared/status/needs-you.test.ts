@@ -173,19 +173,19 @@ describe('the needs-you categories and types with needsYou applied', () => {
 });
 
 describe("a plugin's needs-you categories", () => {
-  it('reads each category in its order, leaving its types to pluginTypes', () => {
-    const { categories, problems } = pluginCategories([category('later', 50), type('ticket.x', 'later', { of: 'ticket', when: 'ticket.state:blocked' }), category('sooner', 5)], new Set(['soon']));
+  it('reads each category in its order, named by the plugin’s full name, leaving its types to pluginTypes', () => {
+    const { categories, problems } = pluginCategories([category('later', 50), type('ticket.x', 'later', { of: 'ticket', when: 'ticket.state:blocked' }), category('sooner', 5)], 'acme/tickets');
     expect(problems).toEqual([]);
     expect(categories).toEqual([
-      { id: 'sooner', label: 'sooner', order: 5, enabled: true },
-      { id: 'later', label: 'later', order: 50, enabled: true },
+      { id: 'acme/tickets/sooner', label: 'sooner', order: 5, enabled: true },
+      { id: 'acme/tickets/later', label: 'later', order: 50, enabled: true },
     ]);
   });
 
-  it('leaves out a category with an id taken, by the app or a plugin read before, or one in the plugin twice, and one with a mistake, naming each', () => {
-    const { categories, problems } = pluginCategories([category('soon', 5), category('mine', 9), category('mine', 10), { name: 'odd.jsonc', json: { kind: 'category', id: 'odd' } }], new Set(['soon']));
-    expect(categories.map((one) => one.id)).toEqual(['mine']);
-    expect(problems).toEqual(['soon.jsonc: the id "soon" is taken already', 'mine.jsonc: the id "mine" is taken already', expect.stringMatching(/^odd\.jsonc: /)]);
+  it('takes an id the app or another plugin has, and leaves out one in the plugin twice, one holding a slash, and one with a mistake, naming each', () => {
+    const { categories, problems } = pluginCategories([category('finish-up', 5), category('mine', 9), category('mine', 10), category('a/b', 11), { name: 'odd.jsonc', json: { kind: 'category', id: 'odd' } }], 'acme/tickets');
+    expect(categories.map((one) => one.id)).toEqual(['acme/tickets/finish-up', 'acme/tickets/mine']);
+    expect(problems).toEqual(['mine.jsonc: the id "mine" is taken already', 'a/b.jsonc: the id "a/b" holds a "/", which a plugin\'s own id may not', expect.stringMatching(/^odd\.jsonc: /)]);
   });
 
   it('are placed among the registry\'s own in their order, two at one place by id, and the registry is itself with nothing to place', () => {
@@ -196,32 +196,43 @@ describe("a plugin's needs-you categories", () => {
 });
 
 describe("a plugin's needs-you types", () => {
-  /** A plugin of the kind `ticket`, whose links have the roles `owner` and `watcher`, in the app's categories `soon` and `later`, with `app.reminder` taken. */
-  const scope = { kinds: ['ticket'], rolesOf: (of: string) => (of === 'ticket' ? ['owner', 'watcher'] : null), categories: new Set(['soon', 'later']), taken: new Set(['app.reminder']) };
+  /** The plugin `acme/tickets`, of the kind `ticket`, whose links have the roles `owner` and `watcher`, in the app's categories `soon` and `later`, and the plugin `acme/board`'s category `review`. */
+  const scope = { plugin: 'acme/tickets', kinds: ['ticket'], rolesOf: (of: string) => (of === 'ticket' ? ['owner', 'watcher'] : null), categories: new Set(['soon', 'later', 'acme/board/review']) };
   const ticketType = (id: string, more: object = {}) => type(id, 'soon', { of: 'ticket', when: 'ticket.state:blocked', ...more });
 
-  it('reads each type of its own kinds, with what it says changed, in the order of their ids', () => {
+  it('reads each type of its own kinds, named by the plugin’s full name, with what it says changed, in the order of their ids', () => {
     const { types, problems } = pluginTypes([ticketType('ticket.stale', { says: 'gone stale' }), ticketType('ticket.blocked', { roles: ['owner'] })], scope);
     expect(problems).toEqual([]);
     expect(types).toEqual([
-      { id: 'ticket.blocked', label: 'ticket.blocked', category: 'soon', enabled: true, of: 'ticket', when: 'ticket.state:blocked', from: null, roles: ['owner'], settles: 'stops-matching', says: null },
-      { id: 'ticket.stale', label: 'ticket.stale', category: 'soon', enabled: true, of: 'ticket', when: 'ticket.state:blocked', from: null, roles: null, settles: 'stops-matching', says: 'gone stale' },
+      { id: 'acme/tickets/ticket.blocked', label: 'ticket.blocked', category: 'soon', enabled: true, of: 'ticket', when: 'ticket.state:blocked', from: null, roles: ['owner'], settles: 'stops-matching', says: null },
+      { id: 'acme/tickets/ticket.stale', label: 'ticket.stale', category: 'soon', enabled: true, of: 'ticket', when: 'ticket.state:blocked', from: null, roles: null, settles: 'stops-matching', says: 'gone stale' },
     ]);
   });
 
-  it('leaves its categories to pluginCategories, and leaves out a type of another kind or none, one in a category there is not, a taken id, and a role its kind does not have, naming each', () => {
+  it('files a type under another plugin’s category by its full name, and takes an id the app has', () => {
+    const { types, problems } = pluginTypes([ticketType('app.reminder', { category: 'acme/board/review' })], scope);
+    expect(problems).toEqual([]);
+    expect(types.map((one) => [one.id, one.category])).toEqual([['acme/tickets/app.reminder', 'acme/board/review']]);
+  });
+
+  it('leaves its categories to pluginCategories, and leaves out a type of another kind or none, one in a category there is not, one named twice, one holding a slash, and a role its kind does not have, naming each', () => {
     const { types, problems } = pluginTypes(
-      [category('mine', 9), ticketType('ticket.of-story', { of: 'story' }), type('ticket.event', 'soon'), ticketType('ticket.nowhere', { category: 'never' }), ticketType('app.reminder'), ticketType('ticket.boss', { roles: ['boss'] })],
+      [category('mine', 9), ticketType('ticket.of-story', { of: 'story' }), type('ticket.event', 'soon'), ticketType('ticket.nowhere', { category: 'never' }), ticketType('ticket.twice'), ticketType('ticket.twice'), ticketType('a/b'), ticketType('ticket.boss', { roles: ['boss'] })],
       scope,
     );
-    expect(types).toEqual([]);
+    expect(types.map((one) => one.id)).toEqual(['acme/tickets/ticket.twice']);
     expect(problems).toEqual([
       'ticket.of-story.jsonc: "of" is "story", which is no kind of this plugin\'s own',
       'ticket.event.jsonc: "of" is null, which is no kind of this plugin\'s own',
       'ticket.nowhere.jsonc: no category has the id "never"',
-      'app.reminder.jsonc: the id "app.reminder" is taken already',
+      'ticket.twice.jsonc: the id "ticket.twice" is taken already',
+      'a/b.jsonc: the id "a/b" holds a "/", which a plugin\'s own id may not',
       'ticket.boss.jsonc: "roles" names "boss", which is not one of "owner", "watcher"',
     ]);
+  });
+
+  it('names the full name to write where "category" names another plugin’s category bare', () => {
+    expect(pluginTypes([ticketType('ticket.bare', { category: 'review' })], scope).problems).toEqual(['ticket.bare.jsonc: no category has the id "review"; write its full name, "acme/board/review"']);
   });
 
   it('names the full name to write where "of" names one of its kinds by the bare name it had before names were full', () => {

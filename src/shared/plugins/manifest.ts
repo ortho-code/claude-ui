@@ -157,6 +157,7 @@ function checkRule(raw: unknown, at: string, kind: KindManifest, said: Said): St
   const tone = field('tone');
   if (!(STANDING_TONES as readonly unknown[]).includes(tone)) said.problems.push(`${at}.tone ${JSON.stringify(tone)} is not one of ${STANDING_TONES.join(', ')}.`);
   const type = optionalText(field('type'), `${at}.type`, said);
+  if (type !== null && bareOf(type) === null) said.problems.push(`${at}.type ${type} is not a needs-you type's full name, <vendor>/<name>/<id>, such as ${fullName(kind.id.slice(0, kind.id.lastIndexOf('/')), type)}.`);
   for (const other of unknownFields(raw, RULE_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
   if (said.problems.length > before || when === null || words === null) return null;
   return { when, words, counted, tone: tone as StandingTone, type };
