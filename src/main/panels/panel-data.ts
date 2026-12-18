@@ -80,9 +80,7 @@ async function prune(file: string, data: PanelData, keep: string[]): Promise<voi
   for (const id of gone) {
     delete data.sessions[id];
     if (data.bySession) delete data.bySession[id];
-  }
-  if (gone.length > 0) log('info', 'panel-data', `${file}: forgot ${gone.length} ${gone.length === 1 ? 'session that no longer exists' : 'sessions that no longer exist'}`);
-}
+  }}
 
 /** Read a panel's data, change it, and write it back when `mutate` says it changed, forgetting on the way the sessions that are gone; `wrote` says whether it wrote. */
 function update(entryId: string, mutate: (data: PanelData) => boolean, keep: string[] = []): Promise<{ data: PanelData; wrote: boolean }> {

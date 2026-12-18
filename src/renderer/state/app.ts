@@ -48,6 +48,8 @@ export interface AppState {
   finished: ReadonlyMap<string, number>;
   /** Entity key -> its note; a session without one is absent, since a blank note deletes it. */
   notes: ReadonlyMap<string, string>;
+  /** What the app keeps beside each session for each plugin in force: plugin name -> session id -> its part, which the plugin's code alone reads (`app.sessionData`). */
+  pluginSessionData: ReadonlyMap<string, ReadonlyMap<string, unknown>>;
   /**
    * Entity key -> every reason it needs you for, each with since when: what main keeps in `meta.json`, kept here by the same rules (`markedNeedsYou`, `clearedNeedsYou`), each change sent to main as it is made.
    * Drawn in the session's dot where claude says nothing more pressing (`dotStatus`).
@@ -347,6 +349,7 @@ export const store = createStore<AppState>(
     listView: FIRST_VIEW,
     listedViews: null,
     notes: new Map(),
+    pluginSessionData: new Map(),
     pendingDeletes: new Set(),
     groupState: { groups: [], groupOf: {}, parents: [], parentOf: {} },
     projectNames: new Map(),
@@ -381,6 +384,8 @@ export const store = createStore<AppState>(
     setAside: (a, b) => sameEntries(a, b, sameData),
     kept: sameEntries,
     notes: sameEntries,
+    // A plugin's parts as main handed them unchanged keep their map (`pluginSessionsOf`).
+    pluginSessionData: sameEntries,
     pendingDeletes: sameMembers,
     groupState: sameData,
     projectNames: sameEntries,

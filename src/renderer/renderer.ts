@@ -31,6 +31,7 @@ import { store, withEntry } from './state/app';
 import { tabWith } from './state/views';
 import { startedByClaude } from '../shared/status/scheduled';
 import { clearSetAside, watchDueSetAside } from './state/set-aside';
+import { usePluginSessions } from './state/plugin-sessions';
 import { clearNeedsYou, watchSwitchedOff } from './state/needs-you';
 import type { NeedsYouRegistry } from '../shared/status/needs-you';
 import { setScheduled, setStatus } from './state/statuses';
@@ -40,6 +41,7 @@ import { routeTerminals } from './ui/terminal';
 import { askPlatform } from './ui/platform';
 import { registerOpener, open } from './panels/plugins/openers';
 import { startPluginWindows } from './panels/plugins/loader';
+import { MAIN_WINDOW } from './panels/plugins/windows';
 import { look } from './panels/plugins/look';
 import { hostOf } from './panels/types/builtin';
 
@@ -147,7 +149,9 @@ registerOpener('url', ({ url }) => window.claudeUi.openExternal(url));
 window.claudeUi.onOpenInMainWindow((thing) => open(thing));
 const drawer = { ...claudeAnswers, bringIntoView: () => hostOf('claude').bringIntoView() };
 // The plugins with window code, loaded when first needed, an open of what one opens or a panel of one of its types, or as the window starts where one asks to.
-startPluginWindows(drawer, look);
+// Asked here, ahead of the sessions' full read that asks again, since a plugin loaded as the window starts may read its parts in its `activate`.
+const partsHeld = window.claudeUi.getPluginSessions().then(usePluginSessions, (error: unknown) => window.claudeUi.log('error', 'plugin', `the plugins' parts beside each session could not be read as the window started: ${String(error)}`));
+startPluginWindows(drawer, look, MAIN_WINDOW, partsHeld);
 // Settings names what `sessionActions` gives that matches no item, the plugins' actions among them.
 tellSessionItemNames(itemNamesInForce);
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.
@@ -175,6 +179,8 @@ void (async () => {
   // The plugins' kinds and their last links, before the list's first draw, so a view's query naming a plugin's kind reads and its rows show their marks.
   usePluginLinks(await window.claudeUi.getPluginLinks());
   window.claudeUi.onPluginLinks(usePluginLinks);
+  // The parts themselves come with the sessions, in their full read; these are main's word after a delete, and the parts of plugins that came into force.
+  window.claudeUi.onPluginSessions(usePluginSessions);
   watchSwitchedOff();
   // Before the first render: restoring filters afterwards would draw the whole list and then visibly cut it down.
   const { scrollTop, view } = await restoreUiState();

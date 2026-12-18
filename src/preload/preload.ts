@@ -7,6 +7,7 @@ import type { Openable } from '../shared/opening';
 import type { PluginWindowFrom, PluginWindowInfo } from '../shared/plugins/windows';
 import type { ViewDef } from '../shared/views/view';
 import type { PluginLinks } from '../shared/plugins/stored-link';
+import type { PluginSessionParts } from '../shared/plugins/session-data';
 import type { DiffSummaryRead } from '../shared/diff/types';
 import { PLUGIN_MAIN_MESSAGE, type PluginWindow } from '../shared/plugins/window';
 
@@ -35,6 +36,9 @@ const api: ClaudeUiApi = {
   onViews: (callback) => ipcRenderer.on('views:changed', (_event, views: ViewDef[]) => callback(views)),
   getPluginLinks: () => ipcRenderer.invoke('plugins:links'),
   onPluginLinks: (callback) => ipcRenderer.on('plugins:changed', (_event, links: PluginLinks[]) => callback(links)),
+  getPluginSessions: () => ipcRenderer.invoke('pluginSessions:all'),
+  keepPluginSession: (plugin, session, data) => ipcRenderer.invoke('pluginSessions:keep', plugin, session, data),
+  onPluginSessions: (callback) => ipcRenderer.on('pluginSessions:changed', (_event, parts: Record<string, PluginSessionParts>) => callback(parts)),
   getPluginWindows: () => ipcRenderer.invoke('plugins:windows'),
   onPluginWindows: (callback) => ipcRenderer.on('plugins:windows-changed', (_event, windows: PluginWindow[]) => callback(windows)),
   openPluginMain: (name) => ipcRenderer.send('plugins:main', name),

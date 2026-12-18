@@ -1,7 +1,7 @@
 # Plugins of your own
 
 A folder under `plugins/<vendor>/` in the config folder is a plugin, named by its vendor's folder and its own, such as `acme/todo`.
-What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)); views of the session list ([Views](#views)); and code of its own, in the window and on the app's Node, which opens files and pages, draws panels, holds things in the drawer and adds items to a session's menu ([Window code](#window-code), [Main code](#main-code)).
+What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)); views of the session list ([Views](#views)); and code of its own, in the window and on the app's Node, which opens files and pages, draws panels, holds things in the drawer, adds items to a session's menu and keeps data beside each session ([Window code](#window-code), [Main code](#main-code)).
 A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
 A plugin is shared by copying its folder, and it runs as you, its scripts and main code on the app's Node and its window code in the window, so read it before you drop it in.
 
@@ -67,7 +67,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 |---|---|
 | `entry` | Required: the module the window loads, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(app)`. |
 | `styles` | Its stylesheets, each a `.css` file inside the plugin's folder, loaded with it; without it, none. |
-| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.3, so it reads major 1 with a minor up to 3 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
+| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.4, so it reads major 1 with a minor up to 4 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
 | `start` | `true` to load it as the window starts, and whenever the plugin comes into force, for code nothing else would load, such as one that only adds items to a session's menu ([Actions on a session](#actions-on-a-session)); `false` without it, when it loads as it is first needed. Since 1.3. |
 
 ### `opens`
@@ -469,13 +469,14 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `app` | What it holds |
 |---|---|
 | `version` | The major of the window API it is handed, `1`. |
-| `minor` | Its minor, `3` in this build: a plugin naming an older minor reads it, as 0 where it is missing on a build before 1.1, to use what a later one added only where the build has it. |
+| `minor` | Its minor, `4` in this build: a plugin naming an older minor reads it, as 0 where it is missing on a build before 1.1, to use what a later one added only where the build has it. |
 | `plugin` | Its `name`. |
 | `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, which gives a session's id, its title as the app shows it, its transcript's path, its folder and its repository's root, whether that folder is in a repository, and the checkouts of it the session worked in, each with whether it is gone and when the session last changed a file there, and `watch(slices, listener)`, which calls `listener` whenever the session on show or the sessions may have changed. |
 | `open` | `open(thing)` opens a file, a page or a web address by whoever opens it, a file with how a list of a checkout's changed files compares it where it came from one (`diff`: the checkout's `root`, the `question` and the commit it was read `against`, and the `files` a step goes through); `register(kind, opener)` opens the `file`s or `page`s its `opens` declares; `showing(file)` says, as the opener of files, which file it shows for the tab on show, by its `path` and the `root` of the checkout it compares it within, null for none, and `shown()` and `watchShown(fn)` tell any plugin of it. |
 | `drawer` | The drawer over the terminal area: `hold(el, entry)` keeps an element there, listed on the drawer's rail, and `show`, `hide`, `fullScreenButton()` and `bringIntoView()`. |
 | `main` | `call(method, ...args)` calls its main code and answers what it answers, rejecting when that code stops; `on(event, fn)` hears what it sends; `onRestart(fn)` is told each time it started again after it stopped and its `activate` is done, having lost what it held, such as a watch, so the plugin can ask for it again. |
 | `checkouts` | A checkout's changes, as git says them for a question (`since`, `unpushed` or `uncommitted`), read by the app once for every plugin and window following that checkout, whoever asked: `follow(root, question, heard)` hears every read of them, unless one says what the last it was told did about the same working tree, the working tree watched while anyone follows it, and answers what stops it; `read(dir, question)` reads them now, joining a read of the same under way, its checkout's followers hearing it first; `followedQuestion(root)` gives the question the first follower in this window, of any plugin, follows, such as a list showing it. A read is a `summary` of the changed files, or git's own words where it `failed`. A base kept for the project, as the Explorer's base picker keeps one, reads every followed checkout again. |
+| `sessionData` | Its own part beside each session, which the app keeps without reading it ([Data per session](#data-per-session)): `get(id)` answers session `id`'s part at once, `keep(id, data)` keeps it, null forgetting it, and `watch(listener)` hears each change of its parts, answering what stops it. |
 | `actions` | `register(action)` adds an item to every session's menu, in one of its places, and answers what takes it out again ([Actions on a session](#actions-on-a-session)); it throws in a window of its own, which has no session menus. |
 | `panels` | `register(name, type)` draws the panels of its panel type `name`, of kind `window`, with the panel contract the app's own panel types draw with (`PanelCode` in the kit's `/app`): `type.mount(slot, host)` is called once per layout entry, once its options checked against its `panel.json` have no problem, and answers the mounted panel, its body `el` and what the layout tells it: `refresh`, `contextChanged`, `setVisible`, `recheck` and `unmount`, and where it wants them `sessionsChanged`, `viewChanged` and `fullScreenChanged`; the `host` is the one the app's own panels are handed, for its header, its count and status, its problems and the folder it looks in, and what the app keeps for the entry: `data()` answers `{ entry, sessions }`, `keepData(entry)` keeps the part for the entry as a whole and `keepSessionData(session, data)` a part beside a session, null forgetting it, which the app drops once the session is gone; `optionsOf(slot.entry)` gives the entry's options. |
 | `look` | The app's own components, drawn with its tokens: its menus, kebab and word buttons, cards, tooltips, tabs, header buttons, view button, resizer, modal dialog, collapse-all and icons, the helpers they are built with, and `copyText(text, confirmation)`, which copies to the clipboard and says so as the app's own copies do, written out as `LookKit` in `@claude-ui/plugin-kit/app`. |
@@ -488,10 +489,11 @@ What each minor of the window API added, so a plugin names the one it needs:
 
 | Minor | Added |
 |---|---|
-| `1.0` | Everything above, but what 1.1, 1.2 and 1.3 added. |
+| `1.0` | Everything above, but what 1.1, 1.2, 1.3 and 1.4 added. |
 | `1.1` | `minor`; `main.onRestart`; in `look`, `Keyed`, `kebabButton`, `wordButton`, `listCard`, `setFolded`, `unavailable`, `drawCollapseAll`, `runModal`, `listen`, and `icons.layersIcon` and `icons.WORKTREE_ICON`. |
 | `1.2` | `checkouts`. |
 | `1.3` | `actions`; `window.start` in the manifest; in `look`, `copyText`. |
+| `1.4` | `sessionData`. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.
@@ -544,6 +546,24 @@ export function activate(app) {
   });
 }
 ```
+
+### Data per session
+
+A plugin's window code keeps something of its own beside a session with `app.sessionData`, which the app keeps for it in a file of the plugin's own, `plugin-sessions/<vendor>/<name>.json` beside the app's data ([decided 2026-12-18](decisions/0377-a-plugins-data-per-session-is-kept-by-the-app.md)).
+The app keeps a part without reading it, so its shape is the plugin's, anything JSON can write; the main window holds every part of the plugins in force before any plugin's `activate` runs, so `get` answers at once, there and at the first draw too.
+
+```js
+export function activate(app) {
+  const session = app.sessions.onShow();
+  if (session && app.sessionData.get(session.id) === undefined) void app.sessionData.keep(session.id, { seen: new Date().toISOString() });
+}
+```
+
+- A session's part goes when the app deletes the session, at once from every plugin's file, and otherwise at a write of the plugin's file once the session has neither a transcript on disk nor a tab.
+- A plugin switched off in the settings keeps its parts, which the app hands no window and writes nothing to, but for a delete: one of a session the plugin kept a part for writes its file without that part, and without any other session gone meanwhile; they are there again once it is back.
+- `keep` throws for a part JSON cannot write, such as a function; `watch` hears the plugin's own keeps, and a part the app dropped, but not another plugin's change.
+- In a window of the plugin's own, which holds no parts, `get` answers undefined, `watch` hears nothing, and `keep` throws.
+- A fork or a session that follows a `/clear` starts with no part, since a part goes by the session's id.
 
 ## Main code
 

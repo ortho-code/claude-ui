@@ -1,0 +1,120 @@
+import { ipcMain, type BrowserWindow } from 'electron';
+import { promises as fs } from 'node:fs';
+import * as path from 'node:path';
+import { pluginSessionsDir } from '../paths';
+import { writeFileAtomic } from '../files/atomic';
+import { inTurn } from '../files/queue';
+import { readVersioned } from '../files/versioned';
+import { goneOf } from '../sessions/gone';
+import { unkeepable, type PluginSessionParts } from '../../shared/plugins/session-data';
+
+/**
+ * WHAT THE APP KEEPS BESIDE EACH SESSION FOR A PLUGIN, a file per plugin: a part per session, which the app keeps without reading it, so its shape is the plugin's.
+ * The app's and not the plugin's own folder's, since only the app knows when a session is gone, and a plugin switched off could not clear anything: a session's part goes at the file's next write once the session is gone (`goneOf`), and at once from every plugin's file when the app deletes it, the files of plugins switched off included.
+ * Written whole through the one atomic write, one write at a time per file, and read tolerantly (`readVersioned`).
+ */
+
+const VERSION = 1;
+
+/** A plugin's name, `<vendor>/<name>`, each part as a plugin's folder is named. */
+const PLUGIN_NAME = /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*$/;
+
+const fileOf = (plugin: string): string => path.join(pluginSessionsDir, `${plugin}.json`);
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Every session's part a plugin has, by session id; none for a plugin with nothing kept yet.
+ * Exported for the tests.
+ */
+export async function readParts(plugin: string): Promise<PluginSessionParts> {
+  const json = await readVersioned(fileOf(plugin), VERSION, 'plugin');
+  return json !== null && isObject(json.sessions) ? { ...json.sessions } : {};
+}
+
+/** Read a plugin's parts, change them, and write them back when `mutate` says they changed, forgetting on the way the sessions that are gone but `keep`. */
+function update(plugin: string, mutate: (parts: PluginSessionParts) => boolean, keep: string[] = []): Promise<boolean> {
+  const file = fileOf(plugin);
+  return inTurn(file, async () => {
+    const parts = await readParts(plugin);
+    if (!mutate(parts)) return false;
+    const gone = (await goneOf(Object.keys(parts), keep, 'plugin', file)) ?? [];
+    for (const id of gone) delete parts[id];
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await writeFileAtomic(file, `${JSON.stringify({ version: VERSION, sessions: parts }, null, 2)}\n`);
+    return true;
+  });
+}
+
+/**
+ * Keep `data` as plugin `plugin`'s part for session `session`, or forget it for null.
+ * Exported for the tests.
+ */
+export async function keepPart(plugin: string, session: string, data: unknown): Promise<void> {
+  await update(
+    plugin,
+    (parts) => {
+      if (data === null) {
+        if (!Object.hasOwn(parts, session)) return false;
+        delete parts[session];
+      } else parts[session] = data;
+      return true;
+    },
+    [session],
+  );
+}
+
+/** Every plugin's name that has a file, whether or not it is in force. */
+async function pluginsWithParts(): Promise<string[]> {
+  const vendors = await fs.readdir(pluginSessionsDir).catch(() => [] as string[]);
+  const named = await Promise.all(vendors.map(async (vendor) => (await fs.readdir(path.join(pluginSessionsDir, vendor)).catch(() => [] as string[])).map((file) => `${vendor}/${file.replace(/\.json$/, '')}`)));
+  return named.flat().filter((name) => PLUGIN_NAME.test(name));
+}
+
+/**
+ * Forget sessions the app has just deleted, from every plugin's file that holds them, those of plugins switched off included; answers whether any changed.
+ * Exported for the tests.
+ */
+export async function forgetPluginSessions(ids: string[]): Promise<boolean> {
+  const changed = await Promise.all(
+    (await pluginsWithParts()).map((plugin) =>
+      update(plugin, (parts) => {
+        const held = ids.filter((id) => Object.hasOwn(parts, id));
+        for (const id of held) delete parts[id];
+        return held.length > 0;
+      }),
+    ),
+  );
+  return changed.some(Boolean);
+}
+
+/** Each of `plugins`' parts, by plugin, as the window is handed them, in turn with the writes. */
+async function partsOf(plugins: readonly string[]): Promise<Record<string, PluginSessionParts>> {
+  const read = await Promise.all(plugins.map((plugin) => inTurn(fileOf(plugin), () => readParts(plugin))));
+  return Object.fromEntries(plugins.map((plugin, at) => [plugin, read[at]!]));
+}
+
+/** Tells the window every plugin in force's parts, as they stand; set once the window is known. */
+let tellWindow: () => Promise<void> = () => Promise.resolve();
+
+/** Tell the window the parts again: after a delete forgot some, and when which plugins are in force changed. */
+export const tellPluginSessions = (): Promise<void> => tellWindow();
+
+/**
+ * Hand the window the parts of the plugins in force, `inForce` saying which those are now, and keep what their window code says.
+ * A part of a plugin not in force is not written, since nothing of it should run.
+ */
+export function registerPluginSessionData(getWindow: () => BrowserWindow | null, inForce: () => readonly string[]): void {
+  tellWindow = async () => {
+    const parts = await partsOf(inForce());
+    const win = getWindow();
+    if (win && !win.isDestroyed()) win.webContents.send('pluginSessions:changed', parts);
+  };
+  ipcMain.handle('pluginSessions:all', () => partsOf(inForce()));
+  ipcMain.handle('pluginSessions:keep', async (_event, plugin: string, session: string, data: unknown) => {
+    if (!inForce().includes(plugin)) throw new Error(`${plugin} is not in force, so nothing is kept for it.`);
+    const why = unkeepable(data);
+    if (why !== null) throw new Error(`${plugin}'s part for ${session} is not kept: ${why}.`);
+    await keepPart(plugin, session, data);
+  });
+}

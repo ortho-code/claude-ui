@@ -286,6 +286,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       Object.assign(fixture, rest);
       fixture.groupState = { ...groups(), groupOf, parents, parentOf };
       delete fixture.statuses[id];
+      // Main forgets the session's part from every plugin's file, and the full read that follows a delete hands what is left.
+      for (const parts of Object.values(fixture.sessionData)) delete parts[id];
       return answer(undefined);
     },
     getOpenSessions: () => answer(fixture.openSessions),
@@ -300,6 +302,14 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onViews: on('onViews'),
     getPluginLinks: () => answer(fixture.pluginLinks),
     onPluginLinks: on('onPluginLinks'),
+    getPluginSessions: () => answer(fixture.sessionData),
+    keepPluginSession: (plugin, session, data) => {
+      const parts = (fixture.sessionData[plugin] ??= {});
+      if (data === null) delete parts[session];
+      else parts[session] = structuredClone(data);
+      return answer(undefined);
+    },
+    onPluginSessions: on('onPluginSessions'),
     getPluginWindows: () => answer(fixture.pluginWindows),
     onPluginWindows: on('onPluginWindows'),
     // A plugin's main-side code, run in the page over the protocol main's worker runs it by, since the checks have no main process; its port reaches the window as main's does.

@@ -57,6 +57,11 @@ export const panelDataDir = path.join(configDir, 'panel-data');
  */
 export const pluginLinksDir = path.join(configDir, 'plugin-links');
 
+/**
+ * What the app keeps beside each session for a plugin, a file per plugin named after it, `<vendor>/<name>.json`: written by the app at the plugin's word alone, never by a run, and dropping a session's part once the session is gone, which only the app can tell, even while the plugin is switched off.
+ */
+export const pluginSessionsDir = path.join(configDir, 'plugin-sessions');
+
 /** A folder per plugin, named after it, `<vendor>/<name>/`, for whatever the plugin keeps between runs: the app makes it, names it to the run, and never writes into it. */
 export const pluginDataDir = path.join(configDir, 'plugin-data');
 

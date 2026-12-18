@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "title": "Jotter",
+  "window": { "entry": "window.js", "api": "1.4", "start": true }
+}

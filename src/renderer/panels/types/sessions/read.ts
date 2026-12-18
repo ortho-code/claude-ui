@@ -1,5 +1,6 @@
 import { fromMarkup } from '../../../ui/dom';
 import { store, type StoredView } from '../../../state/app';
+import { pluginSessionsOf } from '../../../state/plugin-sessions';
 import type { SessionSummary } from '../../../../shared/types';
 import './read.css';
 
@@ -48,7 +49,7 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
   if (showLoading) setLoading(true);
   try {
     const readAt = store.stamp();
-    const [sessions, pinnedList, finishedList, statusMap, namesMap, noteMap, needsYouMap, setAsideMap, keptMap, groupState, storedProject] = await Promise.all([
+    const [sessions, pinnedList, finishedList, statusMap, namesMap, noteMap, needsYouMap, setAsideMap, keptMap, groupState, pluginParts, storedProject] = await Promise.all([
       window.claudeUi.listSessions(),
       window.claudeUi.getPinned(),
       window.claudeUi.getFinished(),
@@ -59,6 +60,7 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
       window.claudeUi.getSetAside(),
       window.claudeUi.getKept(),
       window.claudeUi.getGroupState(),
+      window.claudeUi.getPluginSessions(),
       startUp ? window.claudeUi.getActiveProject() : null,
     ]);
     // Seed from the RAW list (finished included — the transcript still exists), so a project whose sessions are all finished still holds a slot.
@@ -73,6 +75,7 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
           pinned: new Set(pinnedList),
           finished: new Map(Object.entries(finishedList)),
           notes: new Map(Object.entries(noteMap)),
+          pluginSessionData: pluginSessionsOf(pluginParts, store.get().pluginSessionData),
           needsYou: new Map(Object.entries(needsYouMap)),
           setAside: new Map(Object.entries(setAsideMap)),
           kept: new Map(Object.entries(keptMap)),

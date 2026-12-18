@@ -18,6 +18,7 @@ import { registerPanelsIpc, stopAllPanels } from './panels/panels';
 import { closeRuns, liveRuns } from './runs/runs';
 import { forgetSessions, keepShellFolders, registerPanelData } from './panels/panel-data';
 import { knowWhichSessionsExist, sessionsOnDisk } from './sessions/gone';
+import { forgetPluginSessions, registerPluginSessionData, tellPluginSessions } from './plugins/session-data';
 import { logsDir } from './paths';
 import { startLog, closeLog, errorText, lastClosed, log } from './logs/log';
 import { trimUsage } from './logs/usage';
@@ -129,6 +130,7 @@ ipcMain.handle('sessions:delete', async (_event, id: string) => {
   await clearStatuses([id]);
   // A row that started it would otherwise lead back to a session that is gone.
   await forgetSessions([id]);
+  if (await forgetPluginSessions([id])) await tellPluginSessions();
 });
 // Read once, as the app starts, since they change only with the app; what you change of them is `needsYou` in settings.json, applied by the settings' read.
 const bundledNeedsYou = readBundledNeedsYou();
@@ -201,6 +203,7 @@ void app.whenReady().then(async () => {
   );
   // The layout too, since a plugin switched on or off brings or takes its panel types, and a save from Settings is no change the folder's watch sees.
   followPluginChanges(() => {
+    void tellPluginSessions();
     tellSettings();
     tellLayoutAgain();
     const win = currentWindow();
@@ -208,6 +211,7 @@ void app.whenReady().then(async () => {
   });
   knowWhichSessionsExist(sessionsOnDisk);
   registerPanelData(currentWindow);
+  registerPluginSessionData(currentWindow, () => pluginsInForceNow().map((plugin) => plugin.name));
   registerFolders();
   ipcMain.handle('plugins:links', () => pluginLinksNow());
   // A window not up yet when they change asks for them as it starts.

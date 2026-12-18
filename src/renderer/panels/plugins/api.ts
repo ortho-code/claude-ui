@@ -13,6 +13,7 @@ import type { LookKit } from './look';
 import { guarded } from './guard';
 import { open, registerPluginOpener, showing, shownNow, unsay, watchShown, type PluginOpenable } from './openers';
 import { hold } from './registry';
+import { sessionDataOf } from './session-data';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
@@ -139,6 +140,7 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
       followedQuestion,
     },
     actions: { register: (action) => registerAction(plugin, loader.place, action) },
+    sessionData: sessionDataOf(name, loader.place, call),
     look: loader.look,
     windows: windowsOf(name, loader.place, call),
     pages: { frame: (session, url) => window.claudeUi.pageFrame(session, url) },

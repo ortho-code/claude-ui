@@ -35,15 +35,17 @@ export async function sessionsOnDisk(ids: string[]): Promise<Set<string>> {
 }
 
 /**
- * Of `ids`, those gone for good, leaving out `keep`, sessions being linked now that have neither a transcript nor a tab yet.
- * Null when it cannot tell, said in the log under `area` for `file`: a session forgotten by mistake cannot be had back, so a store that cannot tell keeps everything.
+ * Of `ids`, those gone for good, leaving out `keep`, sessions being linked now that have neither a transcript nor a tab yet, which the caller forgets; how many is said in the log under `area` for `file`.
+ * Null when it cannot tell, said in the log too: a session forgotten by mistake cannot be had back, so a store that cannot tell keeps everything.
  */
 export async function goneOf(ids: readonly string[], keep: readonly string[], area: string, file: string): Promise<string[] | null> {
   const asked = [...new Set(ids)].filter((id) => !keep.includes(id));
   if (asked.length === 0) return [];
   try {
     const alive = await existing(asked);
-    return asked.filter((id) => !alive.has(id));
+    const gone = asked.filter((id) => !alive.has(id));
+    if (gone.length > 0) log('info', area, `${file}: forgot ${gone.length} ${gone.length === 1 ? 'session that no longer exists' : 'sessions that no longer exist'}`);
+    return gone;
   } catch (error) {
     log('warn', area, `${file}: could not tell which sessions still exist (${errorText(error)}), so none were forgotten`);
     return null;

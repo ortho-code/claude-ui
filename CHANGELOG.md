@@ -57,6 +57,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   Its manifest can ask for its window code to load as the window starts (`"start": true` in `window`), and `app.look.copyText` copies to the clipboard as the app's own copies do.
 - `sessionActions` in `settings.json` reshapes a session's menu on every surface: its places in your order, a place of your own, items moved, reordered and hidden.
   An item you do not name stays where it was, so a plugin's new action still shows, and Settings names a name that matches no item.
+- A plugin's window code can keep data of its own beside each session through `app.sessionData`, which the app keeps for it and hands it at once: window API 1.4.
+  A session's part goes when the app deletes the session, also while the plugin is switched off, and otherwise at the plugin's next write once the session is gone.
 
 ### Changed
 

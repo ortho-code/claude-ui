@@ -134,6 +134,19 @@ export interface SessionActionItem {
   run(): void;
 }
 
+/** What the app keeps for the plugin beside each session, which it never reads and drops once the session is gone: since 1.4. */
+export interface SessionDataApi {
+  /** The plugin's part for session `id` as last kept, undefined for none; at once, since the main window holds every part before `activate` runs, and always undefined in a window of the plugin's own, which holds none. */
+  get(id: string): unknown;
+  /**
+   * Keep `data` for session `id`, null forgetting it: the window holds it at once, and the promise settles once it is written.
+   * It throws for data JSON cannot write, and in a window of the plugin's own.
+   */
+  keep(id: string, data: unknown): Promise<void>;
+  /** Hear each change of the plugin's parts, its own keeps and a deleted session's part dropped; answers what stops it. */
+  watch(listener: () => void): () => void;
+}
+
 /** Adding to what can be done with a session: since 1.3. */
 export interface ActionsApi {
   /**
@@ -171,6 +184,8 @@ export interface AppApi {
   checkouts: CheckoutsApi;
   /** Items of its own in a session's menu: since 1.3. */
   actions: ActionsApi;
+  /** Its own part beside each session, kept by the app: since 1.4. */
+  sessionData: SessionDataApi;
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;

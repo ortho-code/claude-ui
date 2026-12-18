@@ -382,3 +382,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0374](0374-you-can-reshape-a-sessions-actions.md) | 2026-12-18 | You can reshape a session's actions | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |
 | [0375](0375-kinds-and-their-fields-are-named-by-their-plugins-full-name.md) | 2026-12-18 | Kinds and their fields are named by their plugin's full name | [Links](../architecture/sessions.md#links) |
 | [0376](0376-needs-you-types-and-categories-are-named-by-their-plugins-full-name.md) | 2026-12-18 | Needs-you types and categories are named by their plugin's full name | [Status cues](../architecture/status-cues.md#status-cues) |
+| [0377](0377-a-plugins-data-per-session-is-kept-by-the-app.md) | 2026-12-18 | A plugin's data per session is kept by the app | [Processes](../architecture/processes.md#processes) |
