@@ -255,6 +255,7 @@ test('an Editor tab dragged out of the window and let go of over an Editor windo
   await underPointer(page, 4);
   await fromList(app, 0).keep();
   await fromList(app, 1).keep();
+  await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts']);
   await windowHolds(app, 4, [refOf('x')]);
   await dragOutOfPage(page, editorTabs(page).filter({ hasText: 'a.ts' }));
   await expect.poll(() => sentToWindows(app)).toEqual([expect.objectContaining({ file: expect.objectContaining({ ref: expect.objectContaining({ file: expect.objectContaining({ path: 'src/a.ts' }) }) }), keep: true, into: 4 })]);
@@ -299,6 +300,7 @@ test("an Editor tab's menu offers each Editor window, and a move there takes the
   await bootEditor(app, { since: listed }, { files });
   await fromList(app, 0).keep();
   await fromList(app, 1).keep();
+  await expect(editorTabs(page)).toHaveText(['a.ts', 'b.ts']);
   await windowHolds(app, 5, [refOf('c')]);
   await editorTabs(page).filter({ hasText: 'a.ts' }).click({ button: 'right' });
   await menuRows(page).filter({ hasText: 'Move to the window showing c.ts' }).click();
