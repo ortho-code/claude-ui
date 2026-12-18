@@ -1,7 +1,7 @@
 import type { Link } from '../../../../shared/links/link';
 import type { SessionSummary } from '../../../../shared/types';
 import { linkReadings, type LinkReading, type ReadingView } from '../../../links/reading';
-import type { NamedItem } from '../../../rules/session-menu';
+import type { NamedItem } from '../../../rules/session-actions';
 import { store } from '../../../state/app';
 import { open } from '../../plugins/openers';
 import { openMenu, type MenuItem } from '../../../ui/menu';

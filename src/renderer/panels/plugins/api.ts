@@ -6,7 +6,7 @@ import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, DrawerEntry, SessionSurface } from '../contract';
 import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionOnShow } from './app-api';
-import { SESSION_MENU_PLACES } from '../../rules/session-menu';
+import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
 import { isRegistered, registerSessionAction } from './session-actions';
 import type { LookKit } from './look';
@@ -43,7 +43,7 @@ function registerAction(plugin: PluginWindow, place: WindowPlace, action: Sessio
   if (place.self !== 'main') throw new Error(`${name} registers a session action in a window of its own, which has no session menus.`);
   if (typeof action.id !== 'string' || !ID_PATTERN.test(action.id)) throw new Error(`${name} registers a session action ${JSON.stringify(action.id)}, which is not lowercase letters, digits, hyphens and underscores.`);
   // Checked here, since the menu files each item by its place as it is built, for every session.
-  if (!SESSION_MENU_PLACES.includes(action.place)) throw new Error(`${name} registers the session action ${action.id} in ${JSON.stringify(action.place)}, which is none of ${SESSION_MENU_PLACES.join(', ')}.`);
+  if (!SESSION_ACTION_PLACES.includes(action.place)) throw new Error(`${name} registers the session action ${action.id} in ${JSON.stringify(action.place)}, which is none of ${SESSION_ACTION_PLACES.join(', ')}.`);
   const full = `${name}/${action.id}`;
   if (isRegistered(full)) throw new Error(`${name} registers the session action ${action.id} twice.`);
   return hold(

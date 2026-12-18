@@ -4,7 +4,7 @@ import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { store } from '../../../state/app';
 import { attachToParent, carryOver, detachFromParent, makeParent, removeAsParent } from '../../../state/groups';
 import { sessionById } from '../../../state/views';
-import type { NamedItem } from '../../../rules/session-menu';
+import type { NamedItem } from '../../../rules/session-actions';
 import type { MenuItem } from '../../../ui/menu';
 import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';

@@ -4,7 +4,7 @@ import type { PageFrame } from '../../../shared/editor/pages';
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
 import type { Openable, ShownFile } from '../../../shared/opening';
 import type { DrawerEntry, SessionSurface } from '../contract';
-import type { SessionMenuPlace } from '../../rules/session-menu';
+import type { SessionActionPlace } from '../../rules/session-actions';
 import type { LookKit } from './look';
 import type { ChangesRead } from '../../../shared/checkouts/checkout-reads';
 import type { DiffQuestion } from '../../../shared/diff/types';
@@ -118,7 +118,7 @@ export interface SessionAction {
   /** Its id in the plugin, lowercase letters, digits, hyphens and underscores; its full name is the plugin's name and its id, `<vendor>/<name>/<id>`. */
   id: string;
   /** Where in the menu it goes, after the app's own items of that place, the plugins' items by their full names. */
-  place: SessionMenuPlace;
+  place: SessionActionPlace;
   /** `true` to add it to a finished session's menu too; without it, only to a session not finished. */
   finished?: boolean;
   /** The item for `session`, or null to leave it out of this session's menu; asked each time the menu is built. */
@@ -138,7 +138,7 @@ export interface SessionActionItem {
 export interface ActionsApi {
   /**
    * Add `action` to every session's menu; what it answers takes it out again, and the app takes it out as the plugin goes.
-   * It throws for an id that is not lowercase letters, digits, hyphens and underscores, for a place that is none of `SessionMenuPlace`, for an id the plugin has registered already, and in a window of the plugin's own, which has no session menus.
+   * It throws for an id that is not lowercase letters, digits, hyphens and underscores, for a place that is none of `SessionActionPlace`, for an id the plugin has registered already, and in a window of the plugin's own, which has no session menus.
    */
   register(action: SessionAction): () => void;
 }

@@ -24,7 +24,7 @@ import { hostOf } from '../builtin';
 import { sessionHeader } from './describe';
 import { renderedSections, sidebarRows } from './drawn';
 import { movedOutOfWork, newSessionFromHereItem, parentItems } from './parent-items';
-import { beforeLeave, emptyPlaces, type MenuPlaces, type NamedItem } from '../../../rules/session-menu';
+import { beforeLeave, emptyPlaces, type ActionPlaces, type NamedItem } from '../../../rules/session-actions';
 import { fullRead } from './read';
 import { revealGroup, revealSession } from './reveal';
 import '../../../ui/tone.css';
@@ -242,7 +242,7 @@ const openItem = (name: string, label: string, session: SessionSummary, act: () 
 /**
  * A finished session's menu: its siblings, its links, its worktrees, its scheduled tasks and its note, as its row's marks in the finished view reach them, Reopen and the finished view's two actions, and what plugins add to it; nothing else that starts or files it, which that view does not offer.
  */
-function finishedPlaces(session: SessionSummary): MenuPlaces {
+function finishedPlaces(session: SessionSummary): ActionPlaces {
   const key = entityKey(session);
   const places = emptyPlaces();
   places.linked = linkedItems(session);
@@ -256,7 +256,7 @@ function finishedPlaces(session: SessionSummary): MenuPlaces {
 }
 
 /** The menu of a session not finished, as surface `from` shows it. */
-function unfinishedPlaces(session: SessionSummary, from: SessionSurface): MenuPlaces {
+function unfinishedPlaces(session: SessionSummary, from: SessionSurface): ActionPlaces {
   const places = emptyPlaces();
   places.open = openPlace(session, from);
   places.linked = linkedItems(session);
