@@ -217,6 +217,7 @@ test('a file outside git sent to an Editor window carries the name of its sessio
   await windowHolds(app, 3, [refOf('x')]);
   await page.locator('.history-bar').click();
   await page.locator('.exchange-tool-file').click();
+  await expect.poll(async () => (await sentToWindows(app)).length).toBe(1);
   await fromList(app, 0).press();
   await expect.poll(() => sentToWindows(app)).toEqual([
     expect.objectContaining({ file: expect.objectContaining({ ref: expect.objectContaining({ kind: 'session', path: notes }), session: here.title }) }),
