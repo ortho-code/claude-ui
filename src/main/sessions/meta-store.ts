@@ -5,7 +5,7 @@ import type { SetAside, NeedsYou, SettledNeedsYou, HistoryPin, ScheduledTask, Se
 import { defaultSettings, defaultUi } from '../../shared/config/defaults';
 import { parseBounds, type WindowBounds } from '../window/bounds';
 import { normalizeUi } from '../window/ui-state';
-import { needsYouHistoryOf, needsYouOf, scheduledBySession, setAsideOf, setAsideWithPaused, storedNeedsYou, storedNeedsYouHistory } from '../status/stored-marks';
+import { needsYouHistoryOf, needsYouOf, scheduledBySession, setAsideOf, setAsideWithPaused } from '../status/stored-marks';
 import { matchSeenOf, type MatchSeen } from '../../shared/query/match-changes';
 import { heldLinksOf, withHeldLink, type HeldLinksById } from '../../shared/links/held';
 import { keptBasesOf } from '../../shared/diff/kept';
@@ -74,13 +74,12 @@ export interface Meta {
   /**
    * The sessions marked as needing you, by session id: every reason, each with since when.
    * Kept whether or not a tab holds the session, so a mark outlives a launch that leaves it unopened, until the window takes it off for a prompt there, Clear needs you, a close or your leaving claude, or main does for a finish or a delete.
-   * Written with each reason's older form beside its type (`storedNeedsYou`), so a build from before reasons had types still reads every mark.
    */
   needsYou: Record<string, NeedsYou[]>;
   /**
    * Each session's settled reasons, by session id, newest first: what marked it, when, and what settled it, the newest `HISTORY_KEPT` kept.
    * Written in the same write that takes a reason off `needsYou`, so the two never disagree; goes with its session's delete, and stays through a finish.
-   * A build from before it keeps it untouched through `extra`, and records nothing it settles; a PR's carries `pr` beside its link (`storedNeedsYouHistory`), which a build from before reasons named a link reads it by.
+   * A build from before it keeps it untouched through `extra`, and records nothing it settles.
    */
   needsYouHistory: Record<string, SettledNeedsYou[]>;
   /**
@@ -462,7 +461,7 @@ async function writeMetaFile(meta: Meta): Promise<void> {
   // Known keys are written second so they always win, though by construction the two sets cannot overlap.
   const { extra, ...known } = meta;
   // Atomic, so a crash mid-write leaves the live meta.json intact; the queue below is what keeps two writes from sharing the temp file.
-  await writeWithBackups(file, JSON.stringify({ ...extra, ...known, needsYou: storedNeedsYou(known.needsYou), needsYouHistory: storedNeedsYouHistory(known.needsYouHistory) }, null, 2), { at: file, isGood: isJson, outgoing, current, onVersionChange: () => stampVersionChange(outgoing, current) });
+  await writeWithBackups(file, JSON.stringify({ ...extra, ...known }, null, 2), { at: file, isGood: isJson, outgoing, current, onVersionChange: () => stampVersionChange(outgoing, current) });
 }
 
 // Serialize every meta operation, through main's one queue per file (`inTurn`), the audit log's appends among them.

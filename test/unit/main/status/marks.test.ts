@@ -104,22 +104,6 @@ describe('sessions that need you', () => {
     });
   });
 
-  it("write a plugin type's reason as it is, with no PR beside its link", async () => {
-    await markNeedsYou(['a'], [{ type: 'ticket.blocked', at: 5, link: { kind: 'ticket', key: 'T-2' } }]);
-    const stored = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as { needsYou: Record<string, object[]> };
-    expect(stored.needsYou.a).toEqual([{ type: 'ticket.blocked', at: 5, link: { kind: 'ticket', key: 'T-2' } }]);
-  });
-
-  it('write a PR reason, standing or settled, with its PR beside its link, which the build before reasons named a link reads', async () => {
-    const merged = { type: 'pr.merged' as const, at: 5, link: { kind: 'pr', key: 'github.com/acme/app#7' } };
-    await markNeedsYou(['a'], [merged]);
-    await clearNeedsYou('a', 'cleared');
-    await markNeedsYou(['a'], [{ ...merged, at: 6 }]);
-    const stored = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as { needsYou: Record<string, { pr?: string }[]>; needsYouHistory: Record<string, { pr?: string }[]> };
-    expect(stored.needsYou.a.map((reason) => reason.pr)).toEqual(['acme/app#7']);
-    expect(stored.needsYouHistory.a.map((reason) => reason.pr)).toEqual(['acme/app#7']);
-  });
-
   // A file from before a session kept every reason holds one reason per session.
   it('read a single reason, as an older file holds it, as a list of one', async () => {
     await writeMetaFile({ version: 3, needsYou: { a: { reason: 'quit', at: 5 }, b: { reason: 'nonsense', at: 5 } } });
@@ -172,42 +156,17 @@ describe('sessions that need you', () => {
     expect(written.someLaterKey).toEqual({ x: 1 });
   });
 
-  // The reader of the build before reasons had types, as it was: what a build gone back to reads of what this one wrote.
-  const olderReader = (raw: Record<string, unknown[]>): Record<string, unknown[]> =>
-    Object.fromEntries(
-      Object.entries(raw).flatMap(([id, entry]) => {
-        const reasons = entry.flatMap((item) => {
-          const { reason, at, pr, changes } = item as Record<string, unknown>;
-          if (!['quit', 'ended', 'unknown', 'reminder', 'pr'].includes(reason as string) || typeof at !== 'number') return [];
-          if (reason !== 'pr') return [{ reason, at }];
-          const known = Array.isArray(changes) && changes.length > 0 && changes.every((change) => ['checks failed', 'merge conflict', 'changes requested', 'merged', 'closed', 'approved', 'reopened'].includes(change as string));
-          return typeof pr === 'string' && known ? [{ reason, at, pr, changes }] : [];
-        });
-        return reasons.length > 0 ? [[id, reasons]] : [];
-      }),
-    );
-
-  it('are written so that a build from before reasons had types reads every one, and what it writes back reads as the same reasons', async () => {
+  it('are written as they are read, each reason and each settled one with nothing beside it', async () => {
     const reasons = [
       { type: 'app.was-running' as const, at: 1, how: 'unknown' as const },
       { type: 'app.reminder' as const, at: 2 },
       { type: 'pr.checks-failed' as const, at: 3, link: { kind: 'pr', key: 'github.com/acme/app#7' } },
-      { type: 'pr.approved' as const, at: 3, link: { kind: 'pr', key: 'github.com/acme/app#7' } },
-      { type: 'pr.reopened' as const, at: 4, link: { kind: 'pr', key: 'github.com/acme/app#8' } },
     ];
-    await markNeedsYou(['a'], reasons);
-    const older = olderReader(JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')).needsYou);
-    expect(older).toEqual({
-      a: [
-        { reason: 'unknown', at: 1 },
-        { reason: 'reminder', at: 2 },
-        { reason: 'pr', at: 3, pr: 'acme/app#7', changes: ['checks failed'] },
-        { reason: 'pr', at: 3, pr: 'acme/app#7', changes: ['approved'] },
-        { reason: 'pr', at: 4, pr: 'acme/app#8', changes: ['reopened'] },
-      ],
-    });
-    await writeMetaFile({ version: 3, needsYou: older });
-    expect(await getNeedsYou()).toEqual({ a: reasons });
+    await markNeedsYou(['a', 'b'], reasons);
+    await clearNeedsYou('b', 'cleared');
+    const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8'));
+    expect(written.needsYou).toEqual({ a: reasons });
+    expect(written.needsYouHistory.b).toEqual(reasons.map((reason) => ({ ...reason, settled: expect.any(Number), by: 'cleared' })));
   });
 });
 

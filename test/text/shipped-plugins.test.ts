@@ -9,7 +9,7 @@ import { linesBreaking, root, tracked } from './tracked';
  */
 const KEPT: Readonly<Record<string, string>> = {
   'test/unit/boundaries.test.ts': "pins the layer rule on the shipped plugins' own paths",
-  'test/unit/main/status/marks.test.ts': 'reads, and writes for, the marks a version that kept PRs in the app wrote',
+  'test/unit/main/status/marks.test.ts': 'reads the marks a version that kept PRs in the app wrote',
   'test/unit/main/sessions/meta.test.ts': 'reads the meta a version that kept PRs in the app wrote',
   'test/unit/main/window/ui-state.test.ts': 'reads the window state a version that kept PRs in the app wrote',
   'test/unit/main/config/settings.test.ts': 'reads the settings a version that kept PRs, or the views, in the app wrote',

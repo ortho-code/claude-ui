@@ -1,11 +1,10 @@
 import type { ClosedHow, NeedsYou, ReasonLink, ScheduledTask, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
 import { scheduledTasksOf } from '../../shared/status/scheduled';
 import { HISTORY_KEPT } from '../../shared/status/session-marks';
-import { isLinkReason } from '../../shared/status/needs-you';
 
 const CLOSED_HOWS: readonly ClosedHow[] = ['quit', 'ended', 'unknown'];
 
-/** The PR types, each with the words an older build kept its change in before reasons had types, and still writes beside a reason for a build before reasons named a link. */
+/** The PR types, each with the words an older build kept its change in before reasons had types. */
 const OLDER_PR_WORDS: Readonly<Record<string, string>> = {
   'pr.checks-failed': 'checks failed',
   'pr.conflict': 'merge conflict',
@@ -41,9 +40,6 @@ function linkOf(link: unknown, pr: unknown): ReasonLink | null {
   }
   return typeof pr === 'string' ? { kind: PR_KIND, key: prKeyNow(pr) } : null;
 }
-
-/** A PR's key as an older build kept it, `owner/name#n`, which it reads a reason's PR by. */
-const olderPrKey = (key: string): string => (key.startsWith(GITHUB_HOST) ? key.slice(GITHUB_HOST.length) : key);
 
 /**
  * One stored reason as the reasons it reads as, none for one this build cannot read: by its type, or in the older form from before reasons had types, where how the app closed was the reason itself and a PR's changes were one reason holding them all, one reason per change now (decided 2026-11-06).
@@ -100,22 +96,6 @@ export function needsYouHistoryOf(raw: unknown): Record<string, SettledNeedsYou[
   );
 }
 
-/**
- * The reasons as they are written: each with its older form beside its type, `reason` and for a PR's change `changes` holding its one change and `pr` the PR, which a build from before reasons had types, or named a link, reads as it always did, so going back a build loses no mark (decided 2026-11-06).
- * Never read while the type is there; nothing released knows `needsYou`, so the next release drops it.
- */
-export function storedNeedsYou(needsYou: Record<string, NeedsYou[]>): Record<string, object[]> {
-  const older = (reason: NeedsYou): object => {
-    if (isLinkReason(reason)) return reason.link.kind === PR_KIND && isPrType(reason.type) ? { reason: 'pr', changes: [OLDER_PR_WORDS[reason.type]], pr: olderPrKey(reason.link.key) } : {};
-    return 'how' in reason ? { reason: reason.how } : { reason: 'reminder' };
-  };
-  return Object.fromEntries(Object.entries(needsYou).map(([id, reasons]) => [id, reasons.map((reason) => ({ ...reason, ...older(reason) }))]));
-}
-
-/** The settled reasons as they are written: a PR's with `pr` beside its link, which a build from before reasons named a link reads its history by. */
-export function storedNeedsYouHistory(history: Record<string, SettledNeedsYou[]>): Record<string, object[]> {
-  return Object.fromEntries(Object.entries(history).map(([id, settled]) => [id, settled.map((reason) => (isLinkReason(reason) && reason.link.kind === PR_KIND ? { ...reason, pr: olderPrKey(reason.link.key) } : reason))]));
-}
 
 /** Session -> its set-aside mark, from whatever was stored, an entry with a time left out or a day that is not a number dropped. */
 export function setAsideOf(raw: unknown): Record<string, SetAside> {
