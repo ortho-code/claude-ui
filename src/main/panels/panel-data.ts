@@ -5,6 +5,7 @@ import { panelDataDir } from '../paths';
 import { writeFileAtomic } from '../files/atomic';
 import { errorText, fsFailure, log } from '../logs/log';
 import { inTurn } from '../files/queue';
+import { goneOf } from '../sessions/gone';
 import { ID_PATTERN, soundShells, withLink, type PanelData, type PanelLink, type PanelShells } from '../../shared/panels';
 
 /**
@@ -97,29 +98,13 @@ export async function readPanelData(entryId: string): Promise<PanelData> {
 }
 
 /**
- * Which of these sessions still exist, by the app's own measure: a transcript on disk, or a tab holding a session that has not written one yet.
- * Set by main, which has both; until then, every session exists, so nothing is ever dropped on a guess.
- */
-type Existing = (ids: string[]) => Promise<Set<string>>;
-let existing: Existing = (ids) => Promise.resolve(new Set(ids));
-
-/**
- * Drop the links to sessions, and an Explorer's looks beside them, that are gone for good, whatever removed them — the app's own delete, Claude Code's transcript retention (`cleanupPeriodDays`), or a hand.
- * Asked on every write rather than on a read, as agreed with the user (2026-09-30), and never by the link's age: a session started long ago may be resumed yesterday.
+ * Drop the links to sessions, and an Explorer's looks beside them, that are gone for good (`goneOf`).
+ * Asked on every write rather than on a read (decided 2026-09-30).
  * `keep` is a session being linked now, which has neither a transcript nor a tab yet.
- * A check that fails keeps everything, since a link dropped by mistake cannot be had back.
  */
 async function prune(file: string, data: PanelData, keep: string[]): Promise<void> {
-  const ids = [...new Set([...Object.keys(data.sessions), ...Object.keys(data.bySession ?? {})])].filter((id) => !keep.includes(id));
-  if (ids.length === 0) return;
-  let alive: Set<string>;
-  try {
-    alive = await existing(ids);
-  } catch (error) {
-    log('warn', 'panel-data', `${file}: could not tell which sessions still exist (${errorText(error)}), so none were forgotten`);
-    return;
-  }
-  const gone = ids.filter((id) => !alive.has(id));
+  const gone = await goneOf([...Object.keys(data.sessions), ...Object.keys(data.bySession ?? {})], keep, 'panel-data', file);
+  if (gone === null) return;
   for (const id of gone) {
     delete data.sessions[id];
     if (data.bySession) delete data.bySession[id];
@@ -278,8 +263,7 @@ export async function forgetSessions(ids: string[]): Promise<void> {
   }
 }
 
-export function registerPanelData(getWindow: () => BrowserWindow | null, sessionsThatExist: Existing): void {
-  existing = sessionsThatExist;
+export function registerPanelData(getWindow: () => BrowserWindow | null): void {
   tell = (entryId, data) => {
     const win = getWindow();
     if (win && !win.isDestroyed()) win.webContents.send('panelData:changed', entryId, data);

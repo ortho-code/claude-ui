@@ -2,7 +2,6 @@
 // See the comment there.
 import './paths';
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
-import { existsSync } from 'node:fs';
 import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
 import { onPluginLinks, pluginLinksNow, pluginsHeld, pluginsListed, windowFocused } from './plugins/runs';
 import { followPluginChanges, pluginsInForceNow, pluginsLeftOutNow, pluginsReadNow, pluginsSwitchedOffNow, startPluginsInForce } from './plugins/in-force';
@@ -18,12 +17,13 @@ import { registerFolders } from './window/folders';
 import { registerPanelsIpc, stopAllPanels } from './panels/panels';
 import { closeRuns, liveRuns } from './runs/runs';
 import { forgetSessions, keepShellFolders, registerPanelData } from './panels/panel-data';
+import { knowWhichSessionsExist, sessionsOnDisk } from './sessions/gone';
 import { logsDir } from './paths';
 import { startLog, closeLog, errorText, lastClosed, log } from './logs/log';
 import { trimUsage } from './logs/usage';
 import { headerLines, logGpuStatus, logProcessFailures, registerRendererLog } from './logs/diagnostics';
 import { localTimestamp } from './files/stamp';
-import { getHeldLinks, getOpenSessions, onHeldLinks, purgeSession, registerMetaIpc } from './sessions/meta';
+import { getHeldLinks, onHeldLinks, purgeSession, registerMetaIpc } from './sessions/meta';
 import { migrateToSessionKeys } from './sessions/meta-store';
 import { registerGroupsIpc } from './sessions/groups';
 import { declarePageScheme, registerPageFrames } from './files/page-frames';
@@ -206,18 +206,8 @@ void app.whenReady().then(async () => {
     const win = currentWindow();
     if (win && !win.isDestroyed()) win.webContents.send('plugins:windows-changed', pluginWindowsLeftOut() ? [] : pluginWindows(pluginsInForceNow()));
   });
-  // A session exists while a tab holds it (one that has sent nothing yet has no transcript), or while its transcript is on disk: looked at, not taken from the listing's cache, which can still name a file Claude Code's retention has since removed.
-  registerPanelData(currentWindow, async (ids) => {
-    const open = new Set(await getOpenSessions());
-    const found = await Promise.all(
-      ids.map(async (id) => {
-        if (open.has(id)) return true;
-        const file = await findTranscript(id);
-        return file !== null && existsSync(file);
-      }),
-    );
-    return new Set(ids.filter((_, index) => found[index]));
-  });
+  knowWhichSessionsExist(sessionsOnDisk);
+  registerPanelData(currentWindow);
   registerFolders();
   ipcMain.handle('plugins:links', () => pluginLinksNow());
   // A window not up yet when they change asks for them as it starts.

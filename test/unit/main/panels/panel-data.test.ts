@@ -22,6 +22,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 
 import { forgetSessions, keepEntryData, keepSessionData, keepShellFolders, keepShells, linkSession, readPanelData, registerPanelData } from '../../../../src/main/panels/panel-data';
 import { panelDataDir } from '../../../../src/main/paths';
+import { knowWhichSessionsExist } from '../../../../src/main/sessions/gone';
 import type { PanelData, PanelShells } from '../../../../src/shared/panels';
 
 const file = (entryId: string): string => path.join(panelDataDir, `${entryId}.json`);
@@ -34,10 +35,8 @@ beforeEach(async () => {
   await fs.rm(panelDataDir, { recursive: true, force: true });
   logged.length = 0;
   alive = null;
-  registerPanelData(
-    () => null,
-    (ids) => (alive ? alive(ids) : Promise.resolve(new Set(ids))),
-  );
+  registerPanelData(() => null);
+  knowWhichSessionsExist((ids) => (alive ? alive(ids) : Promise.resolve(new Set(ids))));
 });
 afterAll(() => rmSync(dataDir, { recursive: true, force: true }));
 
