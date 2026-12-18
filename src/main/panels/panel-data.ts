@@ -3,8 +3,9 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { panelDataDir } from '../paths';
 import { writeFileAtomic } from '../files/atomic';
-import { errorText, fsFailure, log } from '../logs/log';
+import { errorText, log } from '../logs/log';
 import { inTurn } from '../files/queue';
+import { readVersioned } from '../files/versioned';
 import { goneOf } from '../sessions/gone';
 import { ID_PATTERN, soundShells, withLink, type PanelData, type PanelLink, type PanelShells } from '../../shared/panels';
 
@@ -32,18 +33,6 @@ function soundLink(value: unknown): value is PanelLink {
   return isObject(value) && typeof value.key === 'string' && typeof value.label === 'string' && (value.href === null || typeof value.href === 'string') && typeof value.startedAt === 'string';
 }
 
-/** A file the app will not overwrite, kept beside itself under a name that says why, so nothing is lost to a bad read. */
-async function keepAside(file: string, text: string, why: string): Promise<void> {
-  const kept = `${file}.${why}-${Date.now()}.json`;
-  try {
-    await fs.writeFile(kept, text);
-    await fs.rm(file, { force: true });
-    log('warn', 'panel-data', `${file} ${why === 'corrupt' ? 'does not parse' : 'is of a version this build does not read'}, kept as ${path.basename(kept)}; starting it empty`);
-  } catch (error) {
-    log('warn', 'panel-data', `${file} could not be read and could not be kept aside (${errorText(error)}); starting it empty`);
-  }
-}
-
 /**
  * Everything the app keeps for a panel; empty for one that has nothing yet.
  * Exported for the tests.
@@ -51,25 +40,8 @@ async function keepAside(file: string, text: string, why: string): Promise<void>
 export async function readPanelData(entryId: string): Promise<PanelData> {
   const file = fileOf(entryId);
   if (!file) return empty();
-  let text: string;
-  try {
-    text = await fs.readFile(file, 'utf8');
-  } catch (error) {
-    const failure = fsFailure(error);
-    if (failure) log('warn', 'panel-data', `${file} unreadable: ${failure}`);
-    return empty();
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    await keepAside(file, text, 'corrupt');
-    return empty();
-  }
-  if (!isObject(json) || json.version !== VERSION) {
-    await keepAside(file, text, isObject(json) && json.version !== undefined ? 'unread' : 'corrupt');
-    return empty();
-  }
+  const json = await readVersioned(file, VERSION, 'panel-data');
+  if (json === null) return empty();
   const data = empty();
   let dropped = 0;
   for (const [id, link] of Object.entries(isObject(json.sessions) ? json.sessions : {})) {
