@@ -224,6 +224,11 @@ describe("a plugin's needs-you types", () => {
     ]);
   });
 
+  it('names the full name to write where "of" names one of its kinds by the bare name it had before names were full', () => {
+    const full = { ...scope, kinds: ['acme/tickets/ticket'], rolesOf: () => null };
+    expect(pluginTypes([ticketType('ticket.bare')], full).problems).toEqual(['ticket.bare.jsonc: "of" is "ticket", which is no kind of this plugin\'s own; write its full name, "acme/tickets/ticket"']);
+  });
+
   it('names a "says" that is no text, and one on a type without a kind of link', () => {
     expect(pluginTypes([ticketType('ticket.x', { says: 3 })], scope).problems).toEqual(['ticket.x.jsonc: "says" is not text']);
     expect(needsYouRegistry([category('c', 1), type('app.x', 'c', { says: 'x' })]).problems).toEqual(['app.x.jsonc: "says" belongs only to a type with "of"']);

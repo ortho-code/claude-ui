@@ -32,7 +32,7 @@ export function filterQuery(view: View<'filter' | 'needsYouTypes'>): FilterQuery
     lastGood = null;
     result = { inForce: null, problems: [] };
   } else {
-    const query = parseQuery(text, fields.fields);
+    const query = parseQuery(text, fields.fields, fields.formerly);
     if (query.problems.length === 0) lastGood = query;
     result = { inForce: query.problems.length === 0 ? query : (lastGood === undefined ? NOTHING : lastGood), problems: query.problems };
   }

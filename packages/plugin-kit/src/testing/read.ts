@@ -11,7 +11,7 @@ import { pluginTypesOf } from '../../../../src/main/plugins/plugin-types';
 import { coreFields } from '../../../../src/shared/query/fields';
 import { withQueriesChecked } from '../../../../src/shared/status/type-queries';
 import { needsYouRegistry, pluginsNeedsYou, withPlaced, type NeedsYouCategory, type NeedsYouRegistry, type NeedsYouType } from '../../../../src/shared/status/needs-you';
-import { CORE_ROW_MARKS, pluginViewFiles, viewsOf, type ViewDef } from '../../../../src/shared/views/view';
+import { pluginViewFiles, viewsOf, type ViewDef } from '../../../../src/shared/views/view';
 
 /** A plugin as the app reads it: its checked manifest, its needs-you categories and types placed among the app's, and what the app would log about either, its mistakes apart from its notes. */
 export interface PluginRead {
@@ -60,15 +60,14 @@ function kept(read: PluginRead, registry: NeedsYouRegistry): PluginRead {
 }
 
 /**
- * The plugin in `dir`, read as the app reads it: its `plugin.json` checked against the row's own marks, which no kind may take, the needs-you categories it lists placed among the app's, and the needs-you types it lists checked against its own kinds, their roles and those categories.
- * The kinds of other plugins are not known here, so a kind another plugin also declares is not refused.
+ * The plugin in `dir`, read as the app reads it: its `plugin.json` checked, the needs-you categories it lists placed among the app's, and the needs-you types it lists checked against its own kinds, their roles and those categories.
  */
 export async function readPlugin(dir: string): Promise<PluginRead> {
   const name = `${path.basename(path.dirname(dir))}/${path.basename(dir)}`;
   const app = await appNeedsYou();
   const read = readJsonc(readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
   if (!read.ok) return kept({ name, dir, panelTypes: [], manifest: null, categories: [], types: [], views: [], viewFiles: [], problems: [`plugins/${name}/plugin.json does not parse: ${read.error}`], notes: [] }, app);
-  const checked = checkPluginManifest(name, dir, read.json, new Set(CORE_ROW_MARKS));
+  const checked = checkPluginManifest(name, dir, read.json);
   const kinds = checked.manifest?.links?.kinds ?? [];
   const ownKinds = new Set(kinds.map((kind) => kind.id));
   const listed = await readJsoncFiles(dir, checked.manifest?.needsYou ?? []);

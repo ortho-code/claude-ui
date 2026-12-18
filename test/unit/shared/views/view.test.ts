@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coreFields } from '../../../../src/shared/query/fields';
 import { viewsOf, viewsWithChanges, type ViewDef } from '../../../../src/shared/views/view';
-import { ticketsNeedsYou } from '../../../tickets';
+import { PAGE, TICKET, ticketsNeedsYou } from '../../../tickets';
 import { bundledViews } from '../../../renderer/support/views';
 
 const fields = coreFields(ticketsNeedsYou());
@@ -45,8 +45,12 @@ describe('a view file', () => {
 
   it("lets a section leave out the app's own marks and each kind of link's by its id, and names every one it can where one is not", () => {
     const hiding = (hides: unknown): unknown => ({ ...sectioned, sections: [{ ...sectioned.sections[0], hides }] });
-    expect(read(hiding(['pin', 'ticket', 'page', 'superseded'])).problems).toEqual([]);
-    expect(read(hiding(['story'])).problems).toEqual(['v0.jsonc: a section "a": "hides" is not a list of "pin", "ticket", "page", "note", "set-aside", "worktree", "siblings", "clock", "superseded"']);
+    expect(read(hiding(['pin', TICKET, PAGE, 'superseded'])).problems).toEqual([]);
+    expect(read(hiding(['ticket'])).problems).toEqual([`v0.jsonc: a section "a": "hides" is not a list of "pin", "${TICKET}", "${PAGE}", "note", "set-aside", "worktree", "siblings", "clock", "superseded"`]);
+  });
+
+  it("names the full name of a plugin's field that a query names bare", () => {
+    expect(read({ ...flat, query: 'ticket.state:done' }).problems).toEqual([`v0.jsonc: "query" does not read: There is no field ticket.state:; it is ${TICKET}.state: now.`]);
   });
 });
 

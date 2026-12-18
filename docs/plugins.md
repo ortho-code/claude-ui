@@ -53,7 +53,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | Field | Meaning |
 |---|---|
 | `kinds` | The kinds it declares, each a kind (below). |
-| `adds` | The ids of kinds a plugin it requires declares, whose links its script prints too. |
+| `adds` | The kinds a plugin it requires declares, by their full names, whose links its script prints too. |
 | `records` | What the script is handed of each session's transcript (below); without it, the script is handed every session with no records, every run. |
 | `run` | The script, a path relative to the plugin's folder that does not climb out of it with `..`; a plugin with `adds`, `records` or an `interval` needs one, and one that only declares kinds, whose links other plugins print, has none. |
 | `interval` | How often it runs again on its own, as `5m` or `1h`, from `1m` to `24h`; without one, it runs only at the other moments [What the app does with it](#what-the-app-does-with-it) lists. |
@@ -97,11 +97,13 @@ The colours of code by its kind are `--syntax-token-changed`, `--syntax-token-co
 ### A kind
 
 What the window draws a kind of link by, and what `has:` says of it.
-Its `id` cannot be one a kind of the app's, or of a plugin read before it, already has, nor one of the row's own marks (`pin`, `note`, `set-aside`, `worktree`, `siblings`, `clock`, `superseded`); a plugin naming one is not read at all.
+The manifest declares it by its own `id`, and everything else names it by the plugin's full name and that id, `<vendor>/<name>/<id>`, such as `acme/tickets/ticket`: `has:`, its fields, a section's `hides`, another plugin's `adds`, a needs-you type's `of`, `sessionActions` in the settings, and what a script prints and is handed ([decided 2026-12-18](decisions/0375-kinds-and-their-fields-are-named-by-their-plugins-full-name.md)); where this document writes `<id>` for what names a kind, it means that full name.
+A plugin's kinds each have an id of their own; another plugin's kind may have the same, since its full name differs.
+A bare name, written as before names were full, is not read: a query naming one has a problem saying the full name.
 
 | Field | Meaning |
 |---|---|
-| `id` | Required: the kind's id, which `has:`, a section's `hides` and its mark's class (`<id>-badge`) name; lowercase letters, digits, hyphens and underscores, starting with a letter or digit. |
+| `id` | Required: the kind's own id; lowercase letters, digits, hyphens and underscores, starting with a letter or digit. Its mark's class is its full name with each `/` as `--`, then `-badge`, such as `acme--tickets--ticket-badge`. |
 | `icon` | Its mark's icon, by name from the app's set (see [the layout file](guide/layout.md#the-layout-file)); `list` without one or in place of one this version does not have, which is noted. |
 | `one` | Required: what one link is called in its mark's tooltip, such as `todo item`. |
 | `many` | Required: what several are called there, such as `todo items`. |
@@ -129,7 +131,7 @@ Its `id` cannot be one a kind of the app's, or of a plugin read before it, alrea
 
 | Field | Meaning |
 |---|---|
-| `name` | Required: what follows the kind's id in the query, such as `state` for `ticket.state:`; lowercase letters, digits, hyphens and underscores. |
+| `name` | Required: what follows the kind's full name in the query, such as `state` for `acme/tickets/ticket.state:`; lowercase letters, digits, hyphens and underscores. |
 | `words` | Required: what the field asks, in the query's help. |
 | `values` | Required: one value or more (below). |
 
@@ -147,7 +149,7 @@ A session holds `<id>.<name>:<value>` when one of its links of the kind is known
 
 | Field | Meaning |
 |---|---|
-| `when` | Required: a query over the kind's own fields, read of one link alone, such as `ticket.state:blocked -ticket.state:done`. |
+| `when` | Required: a query over the kind's own fields, read of one link alone, such as `acme/tickets/ticket.state:blocked -acme/tickets/ticket.state:done`. |
 | `words` | Required: what a list says of a link in this state. |
 | `counted` | How the mark's tooltip counts links in it, after their number, such as `with failing checks`; without it, they are not counted. |
 | `tone` | Required: `danger`, `attention`, `positive`, `again`, `normal` or `muted`. |
@@ -204,7 +206,7 @@ The links script runs in the plugin's data folder (below), with an empty stdin, 
 | `version` | `1`. |
 | `full` | `true` when it holds every session the app lists: on the plugin's first run, after the plugin changed, and every run of a plugin with no `records`; `false` when it holds only the sessions whose records changed since the plugin's last good run. |
 | `sessions` | Each session it holds, by its id: the records the filters asked for, in transcript order. |
-| `held` | Of the sessions it holds, those a panel's row held to a link of the plugin's kinds, its own and those it adds to, by id: each a list of `{ "kind", "url" }` ([A `session`](panel-types.md#a-session)), which the plugin prints among the session's links; a session whose held links changed is handed again, as one whose records changed. |
+| `held` | Of the sessions it holds, those a panel's row held to a link of the plugin's kinds, its own and those it adds to, by id: each a list of `{ "kind", "url" }`, its kind by its full name ([A `session`](panel-types.md#a-session)), which the plugin prints among the session's links; a session whose held links changed is handed again, as one whose records changed. |
 
 A record is `{ "kind": "record", "record": { … } }`, the transcript's record as it is, or a call:
 
@@ -233,7 +235,7 @@ One JSON object on stdout, and nothing else:
 |---|---|
 | `version` | `1`. |
 | `sessions` | Each session it names, by its id: the session's links of the plugin's kinds, in the order its list shows them. |
-| `known` | What is known of its links, by kind and then by key (below), whichever sessions link them; a key given `null` is forgotten. |
+| `known` | What is known of its links, by kind, its full name, and then by key (below), whichever sessions link them; a key given `null` is forgotten. |
 | `problem` | Why what it knows of its links cannot be told now, such as a service it could not ask; `null` or left out for nothing. |
 
 A session it names has its links replaced by what it printed, an empty list taking them all away; a session it does not name keeps its links, unless it was handed every session (`full`), when every session it does not name loses them.
@@ -277,7 +279,7 @@ A text, or an object:
 
 | Field | Meaning |
 |---|---|
-| `kind` | The kind's `id`; needed only where the plugin adds several kinds. |
+| `kind` | The kind's full name; needed only where the plugin adds several kinds. |
 | `key` | Required: what tells two links of a kind apart, in one session and across sessions; one session's links of a kind each have their own. |
 | `label` | Required: how a list names it. |
 | `details` | Texts a list shows under its label, and, for a kind with `inTooltip`, its row's tooltip after it. |
@@ -325,7 +327,7 @@ A plugin can build on another: one declares a kind and what is shared by every s
   "version": 1,
   "title": "Tracker",
   "requires": ["acme/tickets"],
-  "links": { "adds": ["ticket"], "run": "links.mjs", "interval": "5m" }
+  "links": { "adds": ["acme/tickets/ticket"], "run": "links.mjs", "interval": "5m" }
 }
 ```
 
@@ -352,8 +354,8 @@ A file it does not list is not read, and a listed file that is not there or does
   "id": "ticket.blocked",
   "label": "Your ticket is blocked",
   "category": "back-to-work",
-  "of": "ticket",
-  "when": "ticket.state:blocked",
+  "of": "acme/tickets/ticket",
+  "when": "acme/tickets/ticket.state:blocked",
   "roles": ["owner"],
   "says": "is blocked"
 }
@@ -411,7 +413,7 @@ Its query may read any field in force, its own kinds' and other plugins'.
 
 ```jsonc
 // plugins/acme/todo/views/due.jsonc
-{ "id": "due", "name": "Due", "query": "has:todo", "groupBy": "none", "sort": "activity" }
+{ "id": "due", "name": "Due", "query": "has:acme/todo/todo", "groupBy": "none", "sort": "activity" }
 ```
 
 Where the sessions panel's `views` names none of the views it offers, the session list offers a plugin's views in the order its `views` lists them, after the app's and those in the config folder's `views/`, the plugins by name, and the plugins the app ships before the app's own ([decided 2026-12-09](decisions/0346-a-plugins-views-come-in-its-manifests-order.md)); a file it lists that is not there, does not parse or has a mistake is left out, the plugin's other views kept, and Settings, the view menu and the log name it by its path, such as `plugins/acme/todo/views/due.jsonc`.
@@ -438,7 +440,7 @@ A plugin declares settings of its own in `options`, each as a [panel type's opti
 
 <!-- checked: plugin.json -->
 ```json
-{ "version": 1, "title": "Tracker", "requires": ["acme/tickets"], "options": [{ "name": "ask", "kind": "on-off", "default": true, "words": "Ask the tracker about each ticket" }, { "name": "days", "kind": "number" }], "links": { "adds": ["ticket"], "run": "links.mjs" } }
+{ "version": 1, "title": "Tracker", "requires": ["acme/tickets"], "options": [{ "name": "ask", "kind": "on-off", "default": true, "words": "Ask the tracker about each ticket" }, { "name": "days", "kind": "number" }], "links": { "adds": ["acme/tickets/ticket"], "run": "links.mjs" } }
 ```
 
 `plugins` in `settings.json` gives them by the plugin's name:
@@ -573,7 +575,7 @@ A plugin the app ships keeps its tests in its own folder's `test/`, and tests it
 ```ts
 const plugin = await readPlugin(path.resolve(__dirname, '..'));
 expect(plugin.problems).toEqual([]);
-expect(drawnAs(plugin, 'ticket', { facts: { state: ['blocked'] } }, 'owner').tone).toBe('danger');
+expect(drawnAs(plugin, 'acme/tickets/ticket', { facts: { state: ['blocked'] } }, 'owner').tone).toBe('danger');
 ```
 
 The kit is not published yet, so only the plugins the app ships can use it; such a plugin's `tsconfig.json` extends the kit's base, `packages/plugin-kit/tsconfig.plugin.json`, which resolves the kit's package name.
@@ -599,7 +601,7 @@ A plugin checks what the window makes of its runs in its folder's `test/window/`
 test('a ticket of yours that is blocked draws its mark red', async ({ app, page }) => {
   const run = runPlugin(tickets, DIR, { sessions: { [fixing.id]: [named('T-7')] }, env: tracker.env });
   await app.boot({ plugins: [tickets], runs: { [tickets.name]: run }, sessions: [fixing] });
-  await expect(rowMark(page, fixing.title, 'ticket')).toHaveClass(/\btone-danger\b/);
+  await expect(rowMark(page, fixing.title, 'acme/tickets/ticket')).toHaveClass(/\btone-danger\b/);
 });
 ```
 

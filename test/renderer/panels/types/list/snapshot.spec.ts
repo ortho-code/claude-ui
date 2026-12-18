@@ -3,7 +3,7 @@ import type { SessionsSnapshot } from '../../../../../src/renderer/panels/snapsh
 import type { PluginLinks } from '../../../../../src/shared/plugins/stored-link';
 import type { NeedsYou } from '../../../../../src/shared/types';
 import { kindManifest, pluginReport } from '../../../../plugins';
-import { ticketsReport } from '../../../../tickets';
+import { TICKET, ticketsReport } from '../../../../tickets';
 import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { needsYouFile } from '../../../support/needs-you';
@@ -15,7 +15,7 @@ import { bootList, print, type PrintedList } from './list';
 const asked = session({ id: '00000000-0000-4000-8000-0000000000b2', title: 'Review #1' });
 const quiet = session({ id: '00000000-0000-4000-8000-0000000000b1', title: '', firstMessage: 'Speed up the search' });
 const shelved = session({ id: '00000000-0000-4000-8000-0000000000b3', title: 'Archived' });
-const REASON = { type: 'ticket.done' as const, at: 1_000, link: { kind: 'ticket', key: 'T-1' } };
+const REASON = { type: 'ticket.done' as const, at: 1_000, link: { kind: TICKET, key: 'T-1' } };
 const SET_ASIDE = { due: null, at: 2_000 };
 const more = {
   sessions: [asked, quiet, shelved],
@@ -59,16 +59,16 @@ test('a run is given every session not finished, by id, with its title, project,
       // Waiting is first in the default order, over the merge's finish-up.
       { id: asked.id, title: 'Review #1', project: PROJECT, group: { id: 'g1', name: 'Reviews' }, status: 'waiting', read: false, asks: true, running: false, rank: 0, muted: false, needsYou: [{ type: 'ticket.done', at: 1_000, link: REASON.link, category: 'finish-up' }], setAside: null,
         links: [
-          { kind: 'ticket', key: 'T-1', label: 'T-1', opens: { url: 'https://tickets.acme.test/T-1' }, role: 'owner', settled: true, facts: { state: ['done'] } },
-          { kind: 'ticket', key: 'T-2', label: 'T-2 · Scheduler tick per host', opens: { url: 'https://tickets.acme.test/T-2' }, role: 'watcher', settled: false, facts: { state: ['open', 'commented', 'review'] } },
+          { kind: TICKET, key: 'T-1', label: 'T-1', opens: { url: 'https://tickets.acme.test/T-1' }, role: 'owner', settled: true, facts: { state: ['done'] } },
+          { kind: TICKET, key: 'T-2', label: 'T-2 · Scheduler tick per host', opens: { url: 'https://tickets.acme.test/T-2' }, role: 'watcher', settled: false, facts: { state: ['open', 'commented', 'review'] } },
         ],
       },
     ],
   });
 });
 
-const TICKET = { kind: 'ticket', key: 'T-12', label: 'T-12 · Fix the login', details: [], muted: false, opens: { url: 'https://tracker.example/T-12' }, role: null, settled: null };
-const toldOfTicket = (problem: string | null): PluginLinks[] => [pluginReport('acme/tickets', [kindManifest('ticket')], { [quiet.id]: [TICKET] }, { problem, known: { ticket: { 'T-12': { role: 'owner', settled: false, facts: { state: ['blocked', { value: 'waiting', tokens: ['T-9'] }] } } } } })];
+const T12 = { kind: TICKET, key: 'T-12', label: 'T-12 · Fix the login', details: [], muted: false, opens: { url: 'https://tracker.example/T-12' }, role: null, settled: null };
+const toldOfTicket = (problem: string | null): PluginLinks[] => [pluginReport('acme/tickets', [kindManifest(TICKET)], { [quiet.id]: [T12] }, { problem, known: { [TICKET]: { 'T-12': { role: 'owner', settled: false, facts: { state: ['blocked', { value: 'waiting', tokens: ['T-9'] }] } } } } })];
 const linksOfQuiet = async (app: App, page: Page): Promise<SessionsSnapshot['sessions'][number]['links'] | undefined> => {
   await page.getByRole('button', { name: 'Refresh' }).click();
   return (await snapshotOf(app, -1 + (await runs(app, 'changes')).length)).sessions.find((one) => one.id === quiet.id)?.links;
@@ -78,21 +78,21 @@ test("a session's links of the plugins' kinds are given with what their plugin l
   await bootList(app, page, LIST, { more: { ...more, pluginLinks: toldOfTicket(null) } });
   await expect
     .poll(() => linksOfQuiet(app, page))
-    .toEqual([{ kind: 'ticket', key: 'T-12', label: 'T-12 · Fix the login', opens: { url: 'https://tracker.example/T-12' }, role: 'owner', settled: false, facts: { state: ['blocked', 'waiting'] } }]);
+    .toEqual([{ kind: TICKET, key: 'T-12', label: 'T-12 · Fix the login', opens: { url: 'https://tracker.example/T-12' }, role: 'owner', settled: false, facts: { state: ['blocked', 'waiting'] } }]);
 });
 
 test('a link whose plugin cannot tell now is given with no facts, and its role and settling as the session holds them', async ({ app, page }) => {
   await bootList(app, page, LIST, { more: { ...more, pluginLinks: toldOfTicket('The tracker could not be asked') } });
   await expect
     .poll(() => linksOfQuiet(app, page))
-    .toEqual([{ kind: 'ticket', key: 'T-12', label: 'T-12 · Fix the login', opens: { url: 'https://tracker.example/T-12' }, role: null, settled: null, facts: {} }]);
+    .toEqual([{ kind: TICKET, key: 'T-12', label: 'T-12 · Fix the login', opens: { url: 'https://tracker.example/T-12' }, role: null, settled: null, facts: {} }]);
 });
 
 test('a session asks for you as its dot and the switcher count it: waiting, ready or marked, unless read or claude is at work', async ({ app, page }) => {
   const id = (n: number): string => `00000000-0000-4000-8000-0000000000e${n}`;
   const cases = { waiting: id(1), ready: id(2), marked: id(3), busyMarked: id(4), readWaiting: id(5), busy: id(6) };
   const sessions = Object.entries(cases).map(([title, each]) => session({ id: each, title }));
-  const mark = [{ type: 'ticket.done' as const, at: 1_000, link: { kind: 'ticket', key: 'T-9' } }];
+  const mark = [{ type: 'ticket.done' as const, at: 1_000, link: { kind: TICKET, key: 'T-9' } }];
   await bootList(app, page, LIST, {
     more: {
       sessions,
@@ -129,7 +129,7 @@ const [conflicted, merged, ready] = ranked(rankId, ['conflicted', 'merged', 'rea
 const rankFixture = {
   sessions: [conflicted, merged, ready],
   statuses: { [ready.id]: 'ready' },
-  needsYou: { [conflicted.id]: [{ type: 'ticket.blocked' as const, at: 1_000, link: { kind: 'ticket', key: 'T-3' } }], [merged.id]: [{ type: 'ticket.done' as const, at: 1_000, link: { kind: 'ticket', key: 'T-4' } }] },
+  needsYou: { [conflicted.id]: [{ type: 'ticket.blocked' as const, at: 1_000, link: { kind: TICKET, key: 'T-3' } }], [merged.id]: [{ type: 'ticket.done' as const, at: 1_000, link: { kind: TICKET, key: 'T-4' } }] },
   history: { [conflicted.id]: [], [merged.id]: [], [ready.id]: [] },
 };
 const ranks = (snapshot: SessionsSnapshot): Record<string, number | null> => Object.fromEntries(snapshot.sessions.map((each) => [each.title, each.rank]));
@@ -150,13 +150,13 @@ test("a category's order changed in settings changes the ranks it gives", async 
 
 test("a session's reasons come in the order the app ranks them, its strongest category first", async ({ app, page }) => {
   const both = session({ id: rankId(4), title: 'both' });
-  await bootList(app, page, LIST, { more: { sessions: [both], needsYou: { [both.id]: [{ type: 'ticket.done', at: 2_000, link: { kind: 'ticket', key: 'T-5' } }, { type: 'ticket.failing', at: 1_000, link: { kind: 'ticket', key: 'T-6' } }] }, history: { [both.id]: [] } } });
+  await bootList(app, page, LIST, { more: { sessions: [both], needsYou: { [both.id]: [{ type: 'ticket.done', at: 2_000, link: { kind: TICKET, key: 'T-5' } }, { type: 'ticket.failing', at: 1_000, link: { kind: TICKET, key: 'T-6' } }] }, history: { [both.id]: [] } } });
   expect((await refreshed(app, page)).sessions[0].needsYou.map((reason) => reason.type)).toEqual(['ticket.failing', 'ticket.done']);
 });
 
 const mutedId = (n: number): string => `00000000-0000-4000-8000-0000000000d${n}`;
 const [before, news, plain] = ranked(mutedId, ['before', 'news', 'plain']);
-const MARKED = (at: number): NeedsYou => ({ type: 'ticket.done', at, link: { kind: 'ticket', key: 'T-7' } });
+const MARKED = (at: number): NeedsYou => ({ type: 'ticket.done', at, link: { kind: TICKET, key: 'T-7' } });
 const mutedFixture = {
   sessions: [before, news, plain],
   needsYou: { [before.id]: [MARKED(1_000)], [news.id]: [MARKED(3_000)], [plain.id]: [MARKED(1_000)] },

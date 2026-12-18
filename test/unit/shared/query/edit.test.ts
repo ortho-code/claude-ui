@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import { hasTerm, withoutTerm, withoutTerms, withTerms } from '../../../../src/shared/query/edit';
 import { coreFields } from '../../../../src/shared/query/fields';
-import { ticketsNeedsYou } from '../../../tickets';
+import { TICKET, ticketsNeedsYou } from '../../../tickets';
 
 const vocabulary = coreFields(ticketsNeedsYou()).fields;
 
@@ -10,7 +10,7 @@ describe('hasTerm', () => {
   it('holds for a term in every part, without regard to capitals or the order of its values', () => {
     expect(hasTerm('fix is:pinned', 'is:pinned', vocabulary)).toBe(true);
     expect(hasTerm('a IS:Pinned OR b is:pinned', 'is:pinned', vocabulary)).toBe(true);
-    expect(hasTerm('ticket.state:dropped,done', 'ticket.state:done,dropped', vocabulary)).toBe(true);
+    expect(hasTerm(`${TICKET}.state:dropped,done`, `${TICKET}.state:done,dropped`, vocabulary)).toBe(true);
   });
 
   it('does not hold for a term in only some parts, its negation, an empty query or one that does not read', () => {
@@ -32,7 +32,7 @@ describe('withTerms', () => {
   });
 
   it('puts the terms at the end of a query that does not read', () => {
-    expect(withTerms('is:pin', ['has:ticket'], vocabulary)).toBe('is:pin has:ticket');
+    expect(withTerms('is:pin', [`has:${TICKET}`], vocabulary)).toBe(`is:pin has:${TICKET}`);
   });
 });
 

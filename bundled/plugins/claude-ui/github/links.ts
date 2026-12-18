@@ -5,7 +5,7 @@ import { FIND_FOR_MS, findKey, findPrs, NOT_A_PR, type Asked } from './find';
 import { approvalsOf, knownOf, namesOf, nextRun } from './known';
 import { keyOf, prFromUrl, type Pr } from './prs';
 import { readFound, readSeen, sessionsNow, writeFound, writeSeen } from './seen';
-import { linksOf, sessionOf, withPrs, type SessionRead } from './session-links';
+import { linksOf, PR, sessionOf, withPrs, type SessionRead } from './session-links';
 import type { Status } from './status';
 
 /** Read a variable the app sets for every run, and stop where it is not set: the script is run by the app. */
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
   const output: LinksOutput = {
     version: PLUGIN_VERSION,
     sessions: Object.fromEntries([...toPrint].map((session) => [session, linksOf(prsBySession.get(session) ?? [], statuses)])),
-    known: { pr: known },
+    known: { [PR]: known },
     problem,
   };
   process.stdout.write(JSON.stringify(output));

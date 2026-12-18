@@ -3,7 +3,7 @@
   "title": "Forge",
   "requires": ["claude-ui/pull-requests"],
   "links": {
-    "adds": ["pr"],
+    "adds": ["claude-ui/pull-requests/pr"],
     "records": [{ "record": "forge-link" }],
     "run": "links.js"
   }

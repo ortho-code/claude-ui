@@ -36,7 +36,7 @@ export interface Standing {
  * The first rule holding whose needs-you type fires for the session's role on the link is yours, and inks it, with that type's look for `again`; with none, the link takes the strongest holding rule's words in `normal`, or `muted` where that rule is muted, and where that rule has a type and the role is known, who it waits on.
  */
 export function standingOf(kind: KindManifest): Standing {
-  const fields: FieldRegistry = { fields: new Map(pluginKind(kind).fields.map((field) => [field.name.toLowerCase(), field])), words: [] };
+  const fields: FieldRegistry = { fields: new Map(pluginKind(kind).fields.map((field) => [field.name.toLowerCase(), field])), words: [], formerly: new Map() };
   const rules = kind.standing.map((rule) => ({ rule, query: parseQuery(rule.when, fields.fields) }));
   return {
     verdict(session, link, known, registry) {

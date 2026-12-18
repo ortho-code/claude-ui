@@ -5,7 +5,7 @@ import { parseQuery, type Query } from '../../../../src/shared/query/parse';
 import type { SessionSummary } from '../../../../src/shared/types';
 import { ticketsNeedsYou } from '../../../tickets';
 import { session } from '../../renderer/fixtures';
-import { ticketsReport } from '../../../tickets';
+import { TICKET, ticketsReport } from '../../../tickets';
 import { facts } from './facts';
 
 const fields = coreFields(ticketsNeedsYou());
@@ -26,7 +26,7 @@ const parsed = (text: string): Query => {
 };
 
 /** A query watched per ticket. */
-const watching = (id: string, when: string, from: string | null = null): Watched => ({ id, of: 'ticket', when: parsed(when), from: from === null ? null : parsed(from), text: [when, from].join('\n') });
+const watching = (id: string, when: string, from: string | null = null): Watched => ({ id, of: TICKET, when: parsed(when), from: from === null ? null : parsed(from), text: [when, from].join('\n') });
 
 /** What the plugin tells of each ticket, by number: its states, the comments where given, and the states it cannot tell. */
 interface Told {
@@ -74,7 +74,7 @@ function after(sessions: SessionSummary[], watched: Watched[], ...looks: Told[])
 }
 
 describe('what started matching', () => {
-  const blocked = watching('blocked', 'ticket.state:blocked');
+  const blocked = watching('blocked', 'acme/tickets/ticket.state:blocked');
 
   it('records a link seen for the first time and starts nothing, whatever it matches', () => {
     const first = look([linking('a', 7)], [blocked], { states: { 7: ['open', 'blocked'] } }, {});
@@ -95,14 +95,14 @@ describe('what started matching', () => {
   });
 
   it('starts a query with `from` only on a link that matched `from` the last time it was seen', () => {
-    const reopened = watching('reopened', 'ticket.state:open', 'ticket.state:done');
+    const reopened = watching('reopened', 'acme/tickets/ticket.state:open', 'acme/tickets/ticket.state:done');
     const sessions = [linking('a', 7)];
     expect(said(after(sessions, [reopened], { states: { 7: ['done'] } }, { states: { 7: ['open'] } }))).toEqual(['reopened a T-7']);
     expect(said(after(sessions, [reopened], { states: { 7: ['stale'] } }, { states: { 7: ['open'] } }))).toEqual([]);
   });
 
   it('starts again while it matches for a token not seen, and not for one going, or where either look does not know them', () => {
-    const commented = watching('commented', 'ticket.state:commented');
+    const commented = watching('commented', 'acme/tickets/ticket.state:commented');
     const sessions = [linking('a', 7)];
     const commenting = (...ids: string[]): Told => ({ states: { 7: ['open', 'commented'] }, comments: { 7: ids } });
     const unknown: Told = { states: { 7: ['open', 'commented'] }, comments: { 7: null } };
@@ -113,7 +113,7 @@ describe('what started matching', () => {
   });
 
   it('forgets a link while a value its query reads cannot be told, so it coming to be known starts nothing', () => {
-    const review = watching('review', 'ticket.state:review');
+    const review = watching('review', 'acme/tickets/ticket.state:review');
     const sessions = [linking('a', 7)];
     const untold: Told = { states: { 7: ['open'] }, untold: { 7: ['review'] } };
     const forgotten = after(sessions, [review], { states: { 7: ['open'] } }, untold);
@@ -138,7 +138,7 @@ describe('what started matching', () => {
   it('records a query whose text changed since it was seen anew, starting nothing', () => {
     const sessions = [linking('a', 7)];
     const before = look(sessions, [blocked], { states: { 7: ['open'] } }, {}).seen;
-    expect(said(look(sessions, [watching('blocked', 'ticket.state:blocked -ticket.state:stale')], { states: { 7: ['open', 'blocked'] } }, before))).toEqual([]);
+    expect(said(look(sessions, [watching('blocked', 'acme/tickets/ticket.state:blocked -acme/tickets/ticket.state:stale')], { states: { 7: ['open', 'blocked'] } }, before))).toEqual([]);
   });
 });
 
@@ -147,7 +147,7 @@ describe('what matches now', () => {
     const input = {
       sessions: [linking('a', 7, 9, 11)],
       sessionKey: (s: SessionSummary) => s.id,
-      watched: [watching('blocked', 'ticket.state:blocked'), watching('reopened', 'ticket.state:open', 'ticket.state:done')],
+      watched: [watching('blocked', 'acme/tickets/ticket.state:blocked'), watching('reopened', 'acme/tickets/ticket.state:open', 'acme/tickets/ticket.state:done')],
       fields,
       facts: factsOf({ states: { 7: ['open', 'blocked'], 9: ['open'], 11: ['open', 'blocked'] }, untold: { 11: ['blocked'] } }),
     };
@@ -161,9 +161,9 @@ describe('whether a query holds of one link', () => {
     const both = linking('a', 7, 9);
     const known = factsOf({ states: { 7: ['open', 'blocked'], 9: ['open'] }, untold: { 9: ['review'] } });
     const [seven, nine] = known.links(both);
-    expect(holdsOfLink(both, seven, parsed('ticket.state:blocked'), fields, known)).toBe(true);
-    expect(holdsOfLink(both, nine, parsed('ticket.state:blocked'), fields, known)).toBe(false);
-    expect(holdsOfLink(both, nine, parsed('ticket.state:review'), fields, known)).toBeNull();
+    expect(holdsOfLink(both, seven, parsed('acme/tickets/ticket.state:blocked'), fields, known)).toBe(true);
+    expect(holdsOfLink(both, nine, parsed('acme/tickets/ticket.state:blocked'), fields, known)).toBe(false);
+    expect(holdsOfLink(both, nine, parsed('acme/tickets/ticket.state:review'), fields, known)).toBeNull();
   });
 });
 
@@ -173,9 +173,9 @@ describe('what was seen, read back', () => {
     expect(matchSeenOf([])).toBeNull();
     expect(
       matchSeenOf({
-        conflict: { query: 'ticket.state:blocked\n', pairs: { 'a\nT-7': { m: true, t: ['c1'] }, 'b\nT-7': { m: 'yes' }, 'c\nT-7': { m: false, f: 1 } } },
+        conflict: { query: 'acme/tickets/ticket.state:blocked\n', pairs: { 'a\nT-7': { m: true, t: ['c1'] }, 'b\nT-7': { m: 'yes' }, 'c\nT-7': { m: false, f: 1 } } },
         broken: { pairs: {} },
       }),
-    ).toEqual({ conflict: { query: 'ticket.state:blocked\n', pairs: { 'a\nT-7': { m: true, t: ['c1'] } } } });
+    ).toEqual({ conflict: { query: 'acme/tickets/ticket.state:blocked\n', pairs: { 'a\nT-7': { m: true, t: ['c1'] } } } });
   });
 });

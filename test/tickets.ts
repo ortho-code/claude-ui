@@ -18,6 +18,10 @@ export const TICKETS_DIR = path.resolve(__dirname, 'fixtures/plugins/acme/ticket
 
 export const TICKETS = 'acme/tickets';
 
+/** The fixture's two kinds, by their full names. */
+export const TICKET = `${TICKETS}/ticket`;
+export const PAGE = `${TICKETS}/page`;
+
 const ticketsManifest = checkedManifest(TICKETS, TICKETS_DIR);
 
 /** The fixture's kinds, `ticket` then `page`. */
@@ -44,7 +48,7 @@ const ticketKeyOf = (n: number): string => `T-${n}`;
 /** The link the plugin prints of `ticket` for a session, labelled by its key and title. */
 function storedTicket(ticket: TestTicket): StoredLink {
   const key = ticketKeyOf(ticket.n);
-  return { kind: 'ticket', key, label: ticket.title === undefined ? key : `${key} · ${ticket.title}`, details: [], muted: false, opens: { url: `https://tickets.acme.test/${key}` }, role: null, settled: null };
+  return { kind: TICKET, key, label: ticket.title === undefined ? key : `${key} · ${ticket.title}`, details: [], muted: false, opens: { url: `https://tickets.acme.test/${key}` }, role: null, settled: null };
 }
 
 /** What the plugin tells of `ticket`: the names it is found by, its facts, and only what the test gives beside them. */
@@ -60,10 +64,10 @@ function knownTicket(ticket: TestTicket): KnownLink {
 }
 
 /** A page a session wrote, by its title, which the plugin prints as a link of the kind `page` that opens its address in the browser. */
-const storedPage = (title: string): StoredLink => ({ kind: 'page', key: `page:${title}`, label: title, details: [], muted: false, opens: { url: `https://pages.acme.test/${encodeURIComponent(title)}` }, role: null, settled: null });
+const storedPage = (title: string): StoredLink => ({ kind: PAGE, key: `page:${title}`, label: title, details: [], muted: false, opens: { url: `https://pages.acme.test/${encodeURIComponent(title)}` }, role: null, settled: null });
 
 /** A page at `url`, shown from the file `source`, its link given at `at`, called `title` at version `seq` where it has one, as the plugin prints it. */
-export const linkPage = (url: string, source: string, at: string, title = 'Page', seq: number | null = 1): StoredLink => ({ kind: 'page', key: url, label: seq === null ? title : `${title} · v${seq}`, details: [], muted: false, opens: { url, page: { source, at, title, seq } }, role: null, settled: null });
+export const linkPage = (url: string, source: string, at: string, title = 'Page', seq: number | null = 1): StoredLink => ({ kind: PAGE, key: url, label: seq === null ? title : `${title} · v${seq}`, details: [], muted: false, opens: { url, page: { source, at, title, seq } }, role: null, settled: null });
 
 /** What main tells of the fixture plugin when its links are `bySession`, as given, with nothing known of them. */
 export const ticketsLinks = (bySession: Readonly<Record<string, readonly StoredLink[]>>): PluginLinks => pluginReport(TICKETS, ticketKinds, bySession);
@@ -73,7 +77,7 @@ export function ticketsReport(bySession: Readonly<Record<string, readonly TestTi
   const all = Object.values(bySession).flat();
   const ids = [...new Set([...Object.keys(bySession), ...Object.keys(pages)])];
   const sessions = Object.fromEntries(ids.map((id) => [id, [...(bySession[id] ?? []).map(storedTicket), ...(pages[id] ?? []).map((page) => (typeof page === 'string' ? storedPage(page) : page))]]));
-  return pluginReport(TICKETS, ticketKinds, sessions, { problem, known: { ticket: Object.fromEntries(all.map((ticket) => [ticketKeyOf(ticket.n), knownTicket(ticket)])) } });
+  return pluginReport(TICKETS, ticketKinds, sessions, { problem, known: { [TICKET]: Object.fromEntries(all.map((ticket) => [ticketKeyOf(ticket.n), knownTicket(ticket)])) } });
 }
 
 /** The fixture's needs-you type files, in the order of their names, each read with main's own reader. */

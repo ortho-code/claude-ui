@@ -21,12 +21,15 @@ export interface ForgePr {
   state: FactValue[];
 }
 
+/** This plugin's kind, by its full name. */
+export const PR = 'claude-ui/pull-requests/pr';
+
 /** The key the forge gives PR `n`. */
 export const forgeKey = (n: number): string => `forge.acme.test/acme/app#${n}`;
 
 /** A run of the forge in which each session links the PRs it names, by number, and it says `prs` of each, by number, labelling each `#n`. */
 export function forgeSaid(bySession: Readonly<Record<string, readonly number[]>>, prs: Readonly<Record<number, ForgePr>>): RunResult {
-  const links = Object.fromEntries(Object.entries(bySession).map(([id, numbers]) => [id, numbers.map((n) => ({ kind: 'pr', key: forgeKey(n), label: `#${n}`, details: [], muted: false, opens: { url: `https://forge.acme.test/acme/app/pull/${n}` }, role: null, settled: null }))]));
+  const links = Object.fromEntries(Object.entries(bySession).map(([id, numbers]) => [id, numbers.map((n) => ({ kind: PR, key: forgeKey(n), label: `#${n}`, details: [], muted: false, opens: { url: `https://forge.acme.test/acme/app/pull/${n}` }, role: null, settled: null }))]));
   const known = Object.fromEntries(Object.entries(prs).map(([n, pr]) => [forgeKey(Number(n)), { role: pr.role, names: [n], facts: { state: pr.state } }]));
-  return { links, known: { pr: known }, problem: null, next: null };
+  return { links, known: { [PR]: known }, problem: null, next: null };
 }

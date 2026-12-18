@@ -1,9 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { ticketsReport, type TestTicket } from '../../../../tickets';
+import { TICKET, ticketsReport, type TestTicket } from '../../../../tickets';
 import { session, type BridgeFixture } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { needsYouFile, switchedOff } from '../../../support/needs-you';
-import { row, tab, tabLabels } from '../../../support/window';
+import { row, rowMark, tab, tabLabels } from '../../../support/window';
 
 // A linked link changing in a way that needs you marks every session that links it as needing you, with that change as its reason, running or not, finished ones left out (decided 2026-10-29).
 // A plugin tells what it knows of each link on each run, which main tells the window of; the first look at a kind marks only the sessions with a tab or set aside to wait.
@@ -77,8 +77,8 @@ test('a ticket turning ready for review with failing checks marks a reason for e
   await expect(row(on, closed.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — has failing checks, is ready for review');
   const at = expect.any(Number);
   await expect.poll(() => reasonsOf(on, closed.id)).toEqual([
-    { type: 'ticket.failing', at, link: { kind: 'ticket', key: KEY7 } },
-    { type: 'ticket.review', at, link: { kind: 'ticket', key: KEY7 } },
+    { type: 'ticket.failing', at, link: { kind: TICKET, key: KEY7 } },
+    { type: 'ticket.review', at, link: { kind: TICKET, key: KEY7 } },
   ]);
 });
 
@@ -91,7 +91,7 @@ test("failing checks that pass again take that reason off, into the session's hi
   await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — has failing checks, is ready for review');
   await world.next(app, { 7: { state: ['review'] }, 8: OPEN });
   await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — is ready for review');
-  await expect.poll(() => reasonsOf(on, closed.id)).toEqual([{ type: 'ticket.review', at: expect.any(Number), link: { kind: 'ticket', key: KEY7 } }]);
+  await expect.poll(() => reasonsOf(on, closed.id)).toEqual([{ type: 'ticket.review', at: expect.any(Number), link: { kind: TICKET, key: KEY7 } }]);
   await expect.poll(() => on.evaluate((id) => window.__claudeUiFixture.needsYouHistory[id], closed.id)).toEqual([expect.objectContaining({ type: 'ticket.failing', by: 'resolved' })]);
 });
 
@@ -101,7 +101,7 @@ test('with ready for review switched off, a ticket turning ready for review with
   await app.boot({ ...world.fixture, settings: needsYouFile(switchedOff('ticket.review')) });
   await world.next(app, { 7: { state: ['failing', 'review'] }, 8: OPEN });
   await expect(row(on, closed.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — has failing checks');
-  await expect.poll(() => reasonsOf(on, closed.id)).toEqual([{ type: 'ticket.failing', at: expect.any(Number), link: { kind: 'ticket', key: KEY7 } }]);
+  await expect.poll(() => reasonsOf(on, closed.id)).toEqual([{ type: 'ticket.failing', at: expect.any(Number), link: { kind: TICKET, key: KEY7 } }]);
 });
 
 // A whole category switched off: none of its types marks.
@@ -109,7 +109,7 @@ test('with Finish up switched off, a ticket done marks nothing', async ({ app, p
   const world = runs({ 7: OPEN, 8: OPEN });
   await app.boot({ ...world.fixture, settings: needsYouFile(switchedOff('finish-up')) });
   await world.next(app, { 7: DONE, 8: OPEN });
-  await expect(row(on, closed.title).locator('.ticket-badge')).toHaveAttribute('data-tooltip', /1 done/);
+  await expect(rowMark(on, closed.title, TICKET)).toHaveAttribute('data-tooltip', /1 done/);
   await notNeeds(row(on, closed.title).locator('.nudge'));
   expect(await app.calls('markNeedsYou')).toEqual([]);
 });
@@ -141,7 +141,7 @@ test('the first look marks the sessions with a tab or a later mark whose tickets
   await notNeeds(row(on, closed.title).locator('.nudge'));
   await notNeeds(row(on, other.title).locator('.nudge'));
   await world.next(app, { 7: DONE, 8: OPEN });
-  await expect(row(on, other.title).locator('.ticket-badge')).toHaveAttribute('data-tooltip', /1 open/);
+  await expect(rowMark(on, other.title, TICKET)).toHaveAttribute('data-tooltip', /1 open/);
   expect((await app.calls('markNeedsYou')).length).toBe(1);
 });
 

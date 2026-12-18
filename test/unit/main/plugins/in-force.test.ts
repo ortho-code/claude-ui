@@ -54,15 +54,15 @@ describe('the plugins in force', () => {
     const registered: string[][] = [];
     const register = (kinds: readonly KindManifest[]): void => void registered.push(kinds.map((kind) => kind.id));
     // The app's own plugins are read from beside main in src/ here, where there are none, so only yours are in force.
-    expect(await startPluginsInForce({ taken: new Set(['story']), settings: () => Promise.resolve(settings), register })).toBe(true);
-    expect(registered.at(-1)).toEqual(['notes', 'todo']);
+    expect(await startPluginsInForce({ settings: () => Promise.resolve(settings), register })).toBe(true);
+    expect(registered.at(-1)).toEqual(['acme/notes/notes', 'acme/todo/todo']);
     expect(started.at(-1)).toEqual(['acme/notes', 'acme/todo']);
 
     expect(await readPluginsAgain()).toBe(false);
 
     settings = { 'acme/notes': { enabled: false } };
     expect(await readPluginsAgain()).toBe(true);
-    expect(registered.at(-1)).toEqual(['todo']);
+    expect(registered.at(-1)).toEqual(['acme/todo/todo']);
     expect(started.at(-1)).toEqual(['acme/todo']);
 
     plugin('todo', 'console.log("changed")');
@@ -73,7 +73,7 @@ describe('the plugins in force', () => {
 
   it('leaves out a name the settings give that no plugin has, to switch it off or give it options, and nothing for a name a plugin has', async () => {
     plugin('todo');
-    await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve({ 'claude-ui/artifact': { enabled: false }, 'acme/todo': { enabled: false }, 'acme/trackr': { options: { days: 7 } } }), register: () => undefined });
+    await startPluginsInForce({ settings: () => Promise.resolve({ 'claude-ui/artifact': { enabled: false }, 'acme/todo': { enabled: false }, 'acme/trackr': { options: { days: 7 } } }), register: () => undefined });
     expect(pluginsLeftOutNow()).toEqual([
       { name: 'acme/trackr', why: 'plugins in settings.json names it, and no plugin has that name' },
       { name: 'claude-ui/artifact', why: 'plugins in settings.json names it, and no plugin has that name' },
@@ -86,7 +86,7 @@ describe('the plugins in force', () => {
     mkdirSync(path.dirname(manifest), { recursive: true });
     writeFileSync(manifest, '{ "version": 1,');
     logged.length = 0;
-    await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve({}), register: () => undefined });
+    await startPluginsInForce({ settings: () => Promise.resolve({}), register: () => undefined });
     expect(pluginsLeftOutNow().map((left) => left.name)).toEqual(['acme/broken']);
     expect(pluginsLeftOutNow()[0].why).toMatch(/^plugins\/acme\/broken\/plugin\.json does not parse: /);
     expect(await readPluginsAgain()).toBe(false);
@@ -104,10 +104,10 @@ describe('the plugins in force', () => {
     writeFileSync(path.join(board, 'plugin.json'), JSON.stringify({ version: 1, title: 'board', panels: ['.'] }));
     plugin('todo');
     const registered: string[][] = [];
-    await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve({ 'acme/todo': { enabled: false } }), register: (kinds) => void registered.push(kinds.map((kind) => kind.id)) });
+    await startPluginsInForce({ settings: () => Promise.resolve({ 'acme/todo': { enabled: false } }), register: (kinds) => void registered.push(kinds.map((kind) => kind.id)) });
     expect(pluginsInForceNow().map((each) => each.name)).toContain('acme/board');
     expect(started.at(-1)).not.toContain('acme/board');
-    expect(registered.at(-1)).not.toContain('board');
+    expect(registered.at(-1)?.filter((kind) => kind.startsWith('acme/board/'))).toEqual([]);
     expect(pluginsSwitchedOffNow()).toEqual(['acme/todo']);
     rmSync(board, { recursive: true });
   });
@@ -116,7 +116,7 @@ describe('the plugins in force', () => {
     const manifest = path.join(pluginsDir, 'acme', 'off', 'plugin.json');
     mkdirSync(path.dirname(manifest), { recursive: true });
     writeFileSync(manifest, '{ "version": 1,');
-    await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve({ 'acme/off': { enabled: false } }), register: () => undefined });
+    await startPluginsInForce({ settings: () => Promise.resolve({ 'acme/off': { enabled: false } }), register: () => undefined });
     expect(pluginsLeftOutNow().map((left) => left.name)).not.toContain('acme/off');
     rmSync(path.dirname(manifest), { recursive: true });
   });
@@ -128,7 +128,7 @@ describe('the plugins in force', () => {
     ]);
     logged.length = 0;
     let settings: PluginChanges = { 'acme/todo': { options: { ask: false, days: 'seven' } } };
-    await startPluginsInForce({ taken: new Set(), settings: () => Promise.resolve(settings), register: () => undefined });
+    await startPluginsInForce({ settings: () => Promise.resolve(settings), register: () => undefined });
     expect(handed.at(-1)?.['acme/todo']).toEqual({ ask: 'false' });
     expect(logged.filter((line) => line.includes('options'))).toEqual(['warn plugin plugins.acme/todo.options in settings.json: days is not a number.']);
 

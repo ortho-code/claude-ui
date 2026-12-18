@@ -25,7 +25,7 @@
             ]
           }
         ],
-        "standing": [{ "when": "task.state:done", "words": "done", "counted": "done", "tone": "muted", "type": null }]
+        "standing": [{ "when": "acme/tasks/task.state:done", "words": "done", "counted": "done", "tone": "muted", "type": null }]
       }
     ],
     "records": [{ "record": "acme-task" }],

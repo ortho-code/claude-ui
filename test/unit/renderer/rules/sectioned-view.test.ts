@@ -3,7 +3,7 @@ import { coreFields } from '../../../../src/shared/query/fields';
 import type { SessionSummary } from '../../../../src/shared/types';
 import { offeredBy, sectionsOf, type SectionedView, type StateNote } from '../../../../src/renderer/rules/sectioned-view';
 import { CANNOT_TELL, notesOf } from './notes';
-import { ticketsNeedsYou, ticketsReport } from '../../../tickets';
+import { TICKET, ticketsNeedsYou, ticketsReport } from '../../../tickets';
 import { ago, facts, only } from '../../shared/query/facts';
 import { session as fixture } from '../fixtures';
 
@@ -54,15 +54,15 @@ describe("a section's note on what a plugin cannot tell", () => {
   const note = (query: string, sessions: SessionSummary[] = [linked], notes: StateNote | null = off): string | null => sectionsOf(view(query), sessions, fields, given, notes)[0].note;
 
   it('says why it cannot answer on a section whose query reads what the plugin tells of a link, and nothing on one that does not', () => {
-    const reading = ['ticket.state:done', 'is:ready-to-finish', 'ticket:owner', '-ticket.state:open is:pinned'];
+    const reading = [`${TICKET}.state:done`, 'is:ready-to-finish', `${TICKET}:owner`, `-${TICKET}.state:open is:pinned`];
     expect(reading.map((query) => note(query))).toEqual(reading.map(() => CANNOT_TELL));
-    expect(['is:pinned', 'ticket:1', 'ticket:t-1', 'has:ticket'].map((query) => note(query))).toEqual([null, null, null, null]);
+    expect(['is:pinned', `${TICKET}:1`, `${TICKET}:t-1`, `has:${TICKET}`].map((query) => note(query))).toEqual([null, null, null, null]);
   });
 
   it('says nothing while no session the view looks at links one, while the plugin can tell, or where the caller asks for no note', () => {
-    expect(note('ticket.state:done', [session('plain', 1)])).toBeNull();
-    expect(note('ticket.state:done', [linked], notesOf([ticketsReport({ linked: [{ n: 1, state: ['done'], settled: true }] })]))).toBeNull();
-    expect(note('ticket.state:done', [linked], null)).toBeNull();
+    expect(note(`${TICKET}.state:done`, [session('plain', 1)])).toBeNull();
+    expect(note(`${TICKET}.state:done`, [linked], notesOf([ticketsReport({ linked: [{ n: 1, state: ['done'], settled: true }] })]))).toBeNull();
+    expect(note(`${TICKET}.state:done`, [linked], null)).toBeNull();
   });
 });
 

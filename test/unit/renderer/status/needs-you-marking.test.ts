@@ -7,7 +7,7 @@ import type { MatchSeen } from '../../../../src/shared/query/match-changes';
 import { isLinkReason, withChanges, type NeedsYouChange, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
 import { markedWithHistory, resolvedNeedsYou, type NeedsYouMarks } from '../../../../src/shared/status/session-marks';
 import type { NeedsYou, SessionSummary } from '../../../../src/shared/types';
-import { ticketKinds, ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
+import { TICKET, ticketKinds, ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
 import { session } from '../fixtures';
 
 /**
@@ -177,7 +177,7 @@ describe('what a plugin telling of its links marks', () => {
 
   it('names the ticket in a reason by its kind and key, as the plugin keys it', () => {
     const w = after(world({ sessions: [linking7('a')] }), OPEN, t7(['blocked']));
-    expect(w.marks.needsYou.a.map((reason) => (isLinkReason(reason) ? reason.link : null))).toEqual([{ kind: 'ticket', key: 'T-7' }]);
+    expect(w.marks.needsYou.a.map((reason) => (isLinkReason(reason) ? reason.link : null))).toEqual([{ kind: TICKET, key: 'T-7' }]);
   });
 
   it('settles every reason whose state stopped holding at once, once the ticket is done', () => {

@@ -1,8 +1,11 @@
 import { diffLines, editor, editorTabs } from './editor';
-import { type PluginApp, expect, fileDiff, HOME, linkPage, row, session, sessionFile, test, ticketsLinks } from '@claude-ui/plugin-kit/window';
+import { type PluginApp, expect, fileDiff, HOME, linkPage, rowMark, session, sessionFile, test, ticketsLinks } from '@claude-ui/plugin-kit/window';
 import type { Locator, Page } from '@playwright/test';
 
 // A link's page opens in the Editor as a tab of its own: its page in a sandboxed frame, from the file it is shown from, which main serves; or that file, as any file the session changed.
+
+/** The kind of link of the kit's tickets plugin whose links are pages, by its full name. */
+const PAGE = 'acme/tickets/page';
 
 const SOURCE = `${HOME}/pad/mockup.html`;
 const mockup = linkPage('https://pages.acme.test/mockup', SOURCE, '2026-12-01T10:00:00.000Z', 'Panel Mockup', 2);
@@ -12,7 +15,7 @@ const published = session({ id: '00000000-0000-4000-8000-0000000000f1', title: '
 /** Boot with the session's tab on show, and open its page from its row's mark. */
 async function openPage(app: PluginApp, page: Page, fixture: object = {}): Promise<void> {
   await app.boot({ sessions: [published], history: { [published.id]: [] }, openSessions: [published.id], activeSession: published.id, diskFiles: [SOURCE], plugins: [], pluginLinks: [ticketsLinks({ [published.id]: [mockup] })], ...fixture });
-  await row(page, published.title).locator('.page-badge').click();
+  await rowMark(page, published.title, PAGE).click();
   await page.locator('.kebab-menu button', { hasText: 'Panel Mockup' }).click();
 }
 
@@ -65,7 +68,7 @@ test('the frame is kept while its file is unchanged, drawn again once it changes
   const mark = async (): Promise<void> => frame(page).evaluate((el) => void ((el as HTMLIFrameElement & { kept?: boolean }).kept = true));
   await mark();
   // A store change the Editor draws again for, which asks for the page again.
-  await row(page, published.title).locator('.page-badge').click();
+  await rowMark(page, published.title, PAGE).click();
   await page.locator('.kebab-menu button', { hasText: 'Panel Mockup' }).click();
   await expect.poll(marked).toBe(true);
 

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { HandedRecord } from '@claude-ui/plugin-kit';
 import { drawnAs, readPlugin, runPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
+import { PR } from '../session-links';
 import { fakeGhProgram } from './fake-gh';
 import { CONFLICTED, linked, MERGED } from './prs';
 
@@ -27,22 +28,22 @@ describe('the github plugin asking GitHub', () => {
   it('names each PR by its title, and says what is known of it: your role, its state and forge, the lines under it, and when to run again', () => {
     const { result } = run({ 'acme/app#7': CONFLICTED, 'acme/app#8': MERGED });
     expect(result.links.s1.map((link) => link.label)).toEqual(['#7 · Fix the login', '#8 · Old fix']);
-    const seven = result.known.pr['github.com/acme/app#7']!;
+    const seven = result.known[PR]['github.com/acme/app#7']!;
     expect(seven).toMatchObject({ role: 'own', settled: false, names: ['7', 'acme/app#7'], untold: { state: [] } });
     expect(seven.facts).toEqual({ state: ['open', 'approved', 'conflict'], forge: ['github'] });
     expect(seven.details).toEqual(['acme/app', { standing: true }, '2 approvals', { text: 'open since', at: '2026-12-01T09:00:00Z' }]);
-    expect(result.known.pr['github.com/acme/app#8']).toMatchObject({ settled: true, facts: { state: ['merged'], forge: ['github'] }, details: ['acme/app', { standing: true, at: '2026-11-30T10:00:00Z' }] });
+    expect(result.known[PR]['github.com/acme/app#8']).toMatchObject({ settled: true, facts: { state: ['merged'], forge: ['github'] }, details: ['acme/app', { standing: true, at: '2026-11-30T10:00:00Z' }] });
     expect(result.next).toBe(5 * 60_000);
   });
 
   it('is drawn by the pull-requests plugin’s rules from what it says: your conflicted PR in red', () => {
     const { result } = run({ 'acme/app#7': CONFLICTED });
-    expect(drawnAs(pullRequests, 'pr', result.known.pr['github.com/acme/app#7']!, 'own').tone).toBe('danger');
+    expect(drawnAs(pullRequests, PR,result.known[PR]['github.com/acme/app#7']!, 'own').tone).toBe('danger');
   });
 
   it('counts approved only where the repository’s number of approvals is met', () => {
     const { result } = run({ 'acme/app#7': CONFLICTED }, { approvals: [{ repository: 'Acme/App', count: 3 }] });
-    const facts = result.known.pr['github.com/acme/app#7']!.facts!;
+    const facts = result.known[PR]['github.com/acme/app#7']!.facts!;
     expect(facts.state).toEqual(['open', 'review-required', 'conflict']);
   });
 
@@ -96,7 +97,7 @@ describe('the github plugin asking GitHub', () => {
   it('asks nothing and knows only the names of its PRs when asking is switched off, says so, and runs again only when its records change', () => {
     const { result, asks } = run({ 'acme/app#7': CONFLICTED }, { ask: false });
     expect(asks()).toEqual([]);
-    expect(result.known).toEqual({ pr: { 'github.com/acme/app#7': { names: ['7', 'acme/app#7'] }, 'github.com/acme/app#8': { names: ['8', 'acme/app#8'] } } });
+    expect(result.known).toEqual({ [PR]: { 'github.com/acme/app#7': { names: ['7', 'acme/app#7'] }, 'github.com/acme/app#8': { names: ['8', 'acme/app#8'] } } });
     expect(result.problem).toBe('Asking GitHub is switched off in Settings › Plugins');
     expect(result.next).toBe('off');
   });

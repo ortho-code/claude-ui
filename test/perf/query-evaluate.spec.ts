@@ -4,7 +4,7 @@ import { parseQuery } from '../../src/shared/query/parse';
 import type { SessionSummary } from '../../src/shared/types';
 import { session } from '../unit/renderer/fixtures';
 import { facts, only } from '../unit/shared/query/facts';
-import { registerMainKinds, ticketsNeedsYou, ticketsReport } from '../tickets';
+import { registerMainKinds, TICKET, ticketsNeedsYou, ticketsReport } from '../tickets';
 import { expect, test } from './support/fixture';
 import { loadNote, quantile, report } from './support/measure';
 
@@ -17,10 +17,10 @@ const DAY = 86_400_000;
 
 /** Every field, each OR part a different mix, and free words: the most a query asks per session. */
 const QUERY = [
-  '-is:working -is:finished -is:pinned has:ticket status:busy',
+  `-is:working -is:finished -is:pinned has:${TICKET} status:busy`,
   'needs:any project:app group:shelf title:fix',
   'active:<today-30d kept:>=today-30d due:tomorrow',
-  'ticket:owner ticket.state:done,dropped is:worktree -is:gone',
+  `${TICKET}:owner ${TICKET}.state:done,dropped is:worktree -is:gone`,
   'fix login',
 ].join(' OR ');
 

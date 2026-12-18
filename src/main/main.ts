@@ -5,8 +5,7 @@ import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import { existsSync } from 'node:fs';
 import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
 import { onPluginLinks, pluginLinksNow, pluginsHeld, pluginsListed, windowFocused } from './plugins/runs';
-import { takenKindIds } from './plugins/manifests';
-import { followPluginChanges, pluginsInForceNow, pluginsLeftOutNow, pluginsSwitchedOffNow, startPluginsInForce } from './plugins/in-force';
+import { followPluginChanges, pluginsInForceNow, pluginsLeftOutNow, pluginsReadNow, pluginsSwitchedOffNow, startPluginsInForce } from './plugins/in-force';
 import { pluginListedFolders, pluginPanelRun, pluginTypes, pluginsOut } from './plugins/panels';
 import { withPluginTypes } from './plugins/needs-you';
 import { readHistory } from './sessions/transcript';
@@ -20,7 +19,7 @@ import { registerPanelsIpc, stopAllPanels } from './panels/panels';
 import { closeRuns, liveRuns } from './runs/runs';
 import { forgetSessions, keepShellFolders, registerPanelData } from './panels/panel-data';
 import { logsDir } from './paths';
-import { startLog, closeLog, lastClosed } from './logs/log';
+import { startLog, closeLog, errorText, lastClosed, log } from './logs/log';
 import { trimUsage } from './logs/usage';
 import { headerLines, logGpuStatus, logProcessFailures, registerRendererLog } from './logs/diagnostics';
 import { localTimestamp } from './files/stamp';
@@ -37,7 +36,7 @@ import { registerCheckoutsIpc } from './checkouts/checkouts';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
-import { pluginSettings, registerSettings, tellSettings } from './config/settings';
+import { moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
 import { registerLinkIpc } from './platform/links';
@@ -54,8 +53,6 @@ import { registerAppKinds } from '../kinds';
 
 // Before anything reads a query's fields; the plugins' kinds join them once the log is up to hear of a plugin that is wrong, and the views and settings wait for those.
 registerAppKinds();
-// The ids a plugin's kind cannot take, as the app's own kinds and the row's marks leave them.
-const appTaken = takenKindIds();
 let pluginsRead: Promise<unknown> = Promise.resolve();
 
 // `--no-sandbox` cannot be set from inside the app.
@@ -75,7 +72,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   const launched = localTimestamp();
   startLog({ dir: logsDir, header: () => headerLines(launched) });
-  pluginsRead = startPluginsInForce({ taken: appTaken, settings: pluginSettings, register: registerAppKinds });
+  pluginsRead = startPluginsInForce({ settings: pluginSettings, register: registerAppKinds });
   // The links sessions are held to, as meta keeps them, handed with each plugin's runs, and again whenever one is added.
   void getHeldLinks().then(pluginsHeld);
   onHeldLinks(pluginsHeld);
@@ -185,6 +182,10 @@ void app.whenReady().then(async () => {
   registerLayoutState();
   // The plugins' kinds first, so the settings' first read checks the views by them.
   await pluginsRead;
+  // Before the window opens, so it never reads what the move renames by its old name.
+  await moveToFullNames(pluginsReadNow().flatMap((plugin) => plugin.manifest.links.kinds)).catch((error: unknown) => log('warn', 'settings', `what the settings and the app's data name of a plugin's was not renamed to full names, and will be tried again at the next launch: ${errorText(error)}`));
+  // The held links again, as the move may have renamed their kinds since the runs were first handed them.
+  pluginsHeld(await getHeldLinks());
   // The app's types with those of the plugins in force, read again with them, so a plugin switched on or off brings or takes its types (`followPluginChanges` below tells the settings again).
   registerSettings(
     currentWindow,

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { promises as fs, mkdirSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { readJsonc } from '../../../../src/main/config/jsonc';
-import { ticketsNeedsYou } from '../../../tickets';
+import { PAGE, TICKET, ticketKinds, ticketsNeedsYou } from '../../../tickets';
 import { bundledViews } from '../../../renderer/support/views';
 
 // A real folder, so settings.json, the old settings.local.json and meta.json are read from disk as main reads them.
@@ -338,6 +338,29 @@ describe("the move of the views' bare ids to the views plugin's", () => {
     const settings = await launch();
     await settings.readSettings();
     expect(await jsonc(settingsFile)).toEqual({ views: { 'claude-ui/views/now': { name: 'New' } } });
+  });
+});
+
+describe("the move of what names a plugin's kind bare to its full name", () => {
+  it('renames sessionActions, the views and the app’s data once, and a second launch changes nothing', async () => {
+    writeFileSync(settingsFile, '{ "sessionActions": { "places": [{ "id": "mine", "items": ["fork", "ticket"] }], "hidden": ["page"] }, "views": { "acme/tickets/blocked": { "query": "ticket.state:blocked  fix" } } }\n');
+    writeFileSync(metaFile, JSON.stringify({ version: 3, heldLinks: { s1: [{ kind: 'ticket', url: 'https://tickets.acme.test/T-1' }] }, ui: { query: 'has:ticket' } }));
+    const settings = await fresh();
+    await settings.moveToFullNames(ticketKinds);
+    expect(await jsonc(settingsFile)).toEqual({ sessionActions: { places: [{ id: 'mine', items: ['fork', TICKET] }], hidden: [PAGE] }, views: { 'acme/tickets/blocked': { query: `${TICKET}.state:blocked  fix` } } });
+    const meta = (await json(metaFile)) as { heldLinks: unknown; ui: { query: string }; moved: string[] };
+    expect(meta.heldLinks).toEqual({ s1: [{ kind: TICKET, url: 'https://tickets.acme.test/T-1' }] });
+    expect(meta.ui.query).toBe(`has:${TICKET}`);
+    expect(meta.moved).toContain('fullNames');
+    writeFileSync(settingsFile, '{ "sessionActions": { "hidden": ["ticket"] } }\n');
+    await (await fresh()).moveToFullNames(ticketKinds);
+    expect(await jsonc(settingsFile)).toEqual({ sessionActions: { hidden: ['ticket'] } });
+  });
+
+  it('leaves the move for a later launch while settings.json does not parse', async () => {
+    writeFileSync(settingsFile, '{ "sessionActions": ');
+    await (await fresh()).moveToFullNames(ticketKinds);
+    expect(await moves()).not.toContain('fullNames');
   });
 });
 

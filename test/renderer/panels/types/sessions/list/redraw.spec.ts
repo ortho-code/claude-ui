@@ -1,7 +1,7 @@
-import { ticketsReport } from '../../../../../tickets';
+import { TICKET, ticketsReport } from '../../../../../tickets';
 import { session, startingOn } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
-import { pickView, row } from '../../../../support/window';
+import { pickView, row, rowMark } from '../../../../support/window';
 
 // A draw leaves a row that shows nothing new as it is, so each of these is something a row shows that can change while the row stays: after the change, the row says it.
 const MINUTE = 60_000;
@@ -69,12 +69,12 @@ const far = many[50];
 test('a row that changed out of sight says so once it is scrolled into sight', async ({ app, page }) => {
   await app.boot({ sessions: many });
   await expect(row(page, far.title)).not.toBeInViewport();
-  await expect(row(page, far.title).locator('.ticket-badge')).toBeHidden();
+  await expect(rowMark(page, far.title, TICKET)).toBeHidden();
 
   // A PR linked while it is out of sight: its mark is no part of the row's time, which the row redraws on its own.
   await app.emit('onPluginLinks', [ticketsReport({ [far.id]: [{ n: 7 }] })]);
   await row(page, far.title).evaluate((each) => each.scrollIntoView());
-  await expect(row(page, far.title).locator('.ticket-badge')).toBeVisible();
+  await expect(rowMark(page, far.title, TICKET)).toBeVisible();
 });
 
 test("a row out of sight while the minute's clock ticks says the time as it is now once it is scrolled into sight", async ({ app, page }) => {
@@ -97,7 +97,7 @@ test('a row owed an update while out of sight, drawn flat in Recent since, keeps
 
   await pickView(page, 'Flat');
   await row(page, far.title).evaluate((each) => each.scrollIntoView());
-  await expect(row(page, far.title).locator('.ticket-badge')).toBeVisible();
+  await expect(rowMark(page, far.title, TICKET)).toBeVisible();
   await expect(row(page, far.title).locator('.meta-text')).toHaveText(/^demo · /);
 });
 

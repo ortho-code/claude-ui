@@ -2,7 +2,7 @@ import path from 'node:path';
 import { readPlugin, type PluginRead, type RunResult } from '@claude-ui/plugin-kit/testing';
 import { approvalsOf, knownOf, nextRun } from '../known';
 import { keyOf, prFromUrl, type Pr } from '../prs';
-import { linksOf } from '../session-links';
+import { linksOf, PR } from '../session-links';
 import type { Status } from '../status';
 
 /** The plugin's folder, and the pull-requests plugin's beside it, which it requires. */
@@ -26,7 +26,7 @@ const prOf = (url: string): Pr => {
 export function said(bySession: Readonly<Record<string, readonly string[]>>, statuses: Readonly<Record<string, Status>>, more: { problem?: string | null; approvals?: Record<string, number> } = {}): RunResult {
   const approvals = approvalsOf(JSON.stringify(Object.entries(more.approvals ?? {}).map(([repository, count]) => ({ repository, count }))));
   const byKey = new Map(Object.entries(statuses).map(([url, status]) => [keyOf(prOf(url)), status]));
-  const links = Object.fromEntries(Object.entries(bySession).map(([id, urls]) => [id, linksOf(urls.map(prOf), byKey).map((link) => ({ ...link, kind: 'pr', details: link.details ?? [], muted: false, role: null, settled: null }))]));
+  const links = Object.fromEntries(Object.entries(bySession).map(([id, urls]) => [id, linksOf(urls.map(prOf), byKey).map((link) => ({ ...link, kind: PR, details: link.details ?? [], muted: false, role: null, settled: null }))]));
   const prs = Object.values(bySession).flat().map(prOf);
   const known = Object.fromEntries(
     prs.flatMap((pr) => {
@@ -35,5 +35,5 @@ export function said(bySession: Readonly<Record<string, readonly string[]>>, sta
     }),
   );
   const problem = more.problem ?? null;
-  return { links, known: { pr: known }, problem, next: nextRun(prs.map(keyOf), byKey, problem) };
+  return { links, known: { [PR]: known }, problem, next: nextRun(prs.map(keyOf), byKey, problem) };
 }

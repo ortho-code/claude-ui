@@ -43,7 +43,8 @@ interface Token {
   to: number;
 }
 
-const FIELD_NAME = /^[a-z][a-z.-]*$/i;
+/** The app's own field names, and a plugin's, named `<vendor>/<name>/<id>` with its field's name after a dot where it has one (decision 0375). */
+const FIELD_NAME = /^(?:[a-z][a-z.-]*|[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*(?:\.[a-z0-9][a-z0-9_-]*)?)$/i;
 const COMPARISONS: readonly Comparison[] = ['<=', '>=', '<', '>'];
 
 /** The text cut at white space outside quotes, an unclosed quote reported and running to the end. */
@@ -91,20 +92,34 @@ function valuesOf(text: string): string[] {
 
 const problemAt = (token: Token, message: string): Problem => ({ from: token.from, to: token.to, message });
 
+/** A plugin's names by the bare name each had before names were full, `ticket` for `acme/tickets/ticket` (decision 0375). */
+export type Formerly = ReadonlyMap<string, string>;
+
+const NOTHING_FORMERLY: Formerly = new Map();
+
+/** Whether a word field lists `value`, without regard to capitals. */
+const lists = (syntax: FieldSyntax, value: string): boolean => syntax.values?.some((listed) => listed.value === value.toLowerCase()) === true;
+
+/** What a problem with a bare name adds: the full name it has now, where `formerly` has one that `known` holds, written with `after` as the bare name was. */
+function nowNamed(bare: string, formerly: Formerly, known: (full: string) => boolean, after = ''): string {
+  const full = formerly.get(bare.toLowerCase());
+  return full !== undefined && known(full) ? `; it is ${full}${after} now` : '';
+}
+
 /** Why a value does not read for a field, or null when it does. */
-function valueProblem(name: string, syntax: FieldSyntax, comparison: Comparison, values: readonly string[]): string | null {
+function valueProblem(name: string, syntax: FieldSyntax, comparison: Comparison, values: readonly string[], formerly: Formerly): string | null {
   if (values.some((value) => value === '')) return `${name}: needs a value.`;
   if (comparison !== ':' && syntax.kind !== 'moment') return `${name}: takes no ${comparison}.`;
   if (comparison !== ':' && values.length > 1) return `A ${comparison} takes one value.`;
   for (const value of values) {
     if (syntax.kind === 'moment' && readMoment(value) === null) return `${value} is not a date or a day such as today-7d.`;
-    if (syntax.kind === 'word' && !syntax.values?.some((listed) => listed.value === value.toLowerCase()) && !syntax.accepts?.(value)) return `${value} is not a value of ${name}:.`;
+    if (syntax.kind === 'word' && !lists(syntax, value) && !syntax.accepts?.(value)) return `${value} is not a value of ${name}:${nowNamed(value, formerly, (full) => lists(syntax, full))}.`;
   }
   return null;
 }
 
 /** A token as a term, or the problem that keeps it from being one. */
-function termOf(token: Token, vocabulary: Vocabulary): Term | Problem {
+function termOf(token: Token, vocabulary: Vocabulary, formerly: Formerly): Term | Problem {
   if (token.text === '-') return problemAt(token, 'A - needs a term after it.');
   const negated = token.text.startsWith('-');
   const body = negated ? token.text.slice(1) : token.text;
@@ -118,19 +133,20 @@ function termOf(token: Token, vocabulary: Vocabulary): Term | Problem {
   }
   const field = name.toLowerCase();
   const syntax = vocabulary.get(field);
-  if (!syntax) return problemAt(token, `There is no field ${name}:.`);
+  if (!syntax) return problemAt(token, `There is no field ${name}:${nowNamed(field, formerly, (full) => vocabulary.has(full), ':')}.`);
   const rest = body.slice(colon + 1);
   const comparison = COMPARISONS.find((each) => rest.startsWith(each)) ?? ':';
   const values = valuesOf(comparison === ':' ? rest : rest.slice(comparison.length));
-  const problem = valueProblem(name, syntax, comparison, values);
+  const problem = valueProblem(name, syntax, comparison, values, formerly);
   return problem === null ? { field, comparison, values, ...place } : problemAt(token, problem);
 }
 
 /**
  * The query a text says, in GitHub's search syntax without parentheses: terms side by side must all hold, `AND` says the same, `OR` between terms for either, binding looser than AND, `-` before a term for not, a comma for any of a field's values, quotes around spaces.
  * A word that is no field's name before its colon, such as `12:30`, is a free word.
+ * A bare name `formerly` has is a problem that names its full name.
  */
-export function parseQuery(text: string, vocabulary: Vocabulary): Query {
+export function parseQuery(text: string, vocabulary: Vocabulary, formerly: Formerly = NOTHING_FORMERLY): Query {
   const problems: Problem[] = [];
   const parts: Term[][] = [[]];
   let partStarted = false;
@@ -145,10 +161,34 @@ export function parseQuery(text: string, vocabulary: Vocabulary): Query {
       continue;
     }
     partStarted = true;
-    const read = termOf(token, vocabulary);
+    const read = termOf(token, vocabulary, formerly);
     if ('message' in read) problems.push(read);
     else parts[parts.length - 1]?.push(read);
   }
   if (lastOr !== null && !partStarted) problems.push(problemAt(lastOr, 'OR needs a term on each side.'));
   return { parts: parts.filter((part, at) => part.length > 0 || at === 0), problems };
+}
+
+/** One term's text with its field's name, and each value the field lists by its full name, as `formerly` names them now. */
+function renamedTerm(text: string, vocabulary: Vocabulary, formerly: Formerly): string {
+  const sign = text.startsWith('-') ? '-' : '';
+  const body = text.slice(sign.length);
+  const colon = indexOutsideQuotes(body, ':');
+  const name = body.slice(0, Math.max(colon, 0)).toLowerCase();
+  if (!FIELD_NAME.test(name)) return text;
+  const full = vocabulary.has(name) ? name : formerly.get(name);
+  const syntax = full === undefined ? undefined : vocabulary.get(full);
+  if (full === undefined || syntax === undefined) return text;
+  const values = body.slice(colon + 1).split(',').map((value) => {
+    const now = formerly.get(value.toLowerCase());
+    return syntax.kind === 'word' && !lists(syntax, value) && now !== undefined && lists(syntax, now) ? now : value;
+  });
+  return `${sign}${full}:${values.join(',')}`;
+}
+
+/** `text` with each bare field name and listed word value `formerly` has written as its full name, every other character as written: for a query kept from before names were full. */
+export function renameQuery(text: string, vocabulary: Vocabulary, formerly: Formerly): string {
+  let renamed = text;
+  for (const token of tokensOf(text, []).reverse()) renamed = `${renamed.slice(0, token.from)}${renamedTerm(token.text, vocabulary, formerly)}${renamed.slice(token.to)}`;
+  return renamed;
 }

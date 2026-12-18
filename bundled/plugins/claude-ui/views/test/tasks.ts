@@ -25,12 +25,15 @@ export interface TestTask {
   details?: DetailLine[];
 }
 
+/** The stand-in's kind, by its full name. */
+export const TASK = 'acme/tasks/task';
+
 /** A task's key, as the plugin keys it. */
 const keyOf = (n: number): string => `T-${n}`;
 
 /** A run of the plugin of tasks in which each session links the tasks given for it, labelled by key and title, and it tells what each says of itself; `problem` where it cannot tell. */
 export function tasksSaid(bySession: Readonly<Record<string, readonly TestTask[]>>, problem: string | null = null): RunResult {
-  const links = Object.fromEntries(Object.entries(bySession).map(([id, tasks]) => [id, tasks.map((task) => ({ kind: 'task', key: keyOf(task.n), label: task.title === undefined ? keyOf(task.n) : `${keyOf(task.n)} · ${task.title}`, details: [], muted: false, opens: { url: `https://tasks.acme.test/${keyOf(task.n)}` }, role: null, settled: null }))]));
+  const links = Object.fromEntries(Object.entries(bySession).map(([id, tasks]) => [id, tasks.map((task) => ({ kind: TASK, key: keyOf(task.n), label: task.title === undefined ? keyOf(task.n) : `${keyOf(task.n)} · ${task.title}`, details: [], muted: false, opens: { url: `https://tasks.acme.test/${keyOf(task.n)}` }, role: null, settled: null }))]));
   const all = Object.values(bySession).flat();
   const known = Object.fromEntries(
     all.map((task) => [
@@ -44,5 +47,5 @@ export function tasksSaid(bySession: Readonly<Record<string, readonly TestTask[]
       },
     ]),
   );
-  return { links, known: { task: known }, problem, next: null };
+  return { links, known: { [TASK]: known }, problem, next: null };
 }

@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PanelLink } from '../../../../../src/shared/panels';
 import type { TerminalLaunch } from '../../../../../src/shared/types';
+import { TICKET } from '../../../../tickets';
 import { type BridgeFixture, CONFIG_ROOT, PROJECT, session } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { hoveredAndOpen } from '../../../support/looks';
@@ -119,7 +120,7 @@ test("a row's action naming a PR holds a new session to it as a link of kind pr 
   await page.locator('#session-ok').click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
   const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
-  expect(await app.calls('holdSessionLink')).toEqual([[launch.sessionId, 'pr', 'https://github.com/org/repo/pull/3']]);
+  expect(await app.calls('holdSessionLink')).toEqual([[launch.sessionId, 'claude-ui/pull-requests/pr', 'https://github.com/org/repo/pull/3']]);
 
   // Row 1 has a session already, so the dialog offers to continue it, which it is linked to as it was.
   await page.locator('.list-row', { hasText: 'Fix the login redirect' }).locator('.list-action', { hasText: 'Review' }).click();
@@ -132,14 +133,14 @@ test("a row's action naming a PR holds a new session to it as a link of kind pr 
 test("a row's action naming a link of a plugin's kind holds a new session to it from the start", async ({ app, page }) => {
   const withTickets = {
     ...LIST,
-    sections: [{ items: LIST.sections[0].items.map((item, at) => ({ ...item, actions: [{ label: 'Work', session: { prompt: `/work T-${at + 1}`, link: { kind: 'ticket', url: `https://tracker.example/T-${at + 1}` } } }] })) }],
+    sections: [{ items: LIST.sections[0].items.map((item, at) => ({ ...item, actions: [{ label: 'Work', session: { prompt: `/work T-${at + 1}`, link: { kind: TICKET, url: `https://tracker.example/T-${at + 1}` } } }] })) }],
   };
   await bootQueue(app, page, undefined, {}, withTickets);
   await page.locator('.list-row', { hasText: 'Speed up the search' }).locator('.list-action', { hasText: 'Work' }).click();
   await page.locator('#session-ok').click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
   const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
-  expect(await app.calls('holdSessionLink')).toEqual([[launch.sessionId, 'ticket', 'https://tracker.example/T-3']]);
+  expect(await app.calls('holdSessionLink')).toEqual([[launch.sessionId, TICKET, 'https://tracker.example/T-3']]);
 });
 
 test("a row's session mark calls a session claude has not named what the session list calls it", async ({ app, page }) => {

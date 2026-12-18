@@ -34,7 +34,9 @@ beforeEach(async () => {
 afterEach(() => runs.startPlugins([]));
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
-const KIND = kindManifest('page', { icon: 'file', menu: 'Pages' });
+/** The plugins' kind, by its full name. */
+const PAGE = 'acme/pages/page';
+const KIND = kindManifest(PAGE, { icon: 'file', menu: 'Pages' });
 
 /** A plugin whose `links.mjs` is `script`, reading records where `records` is set. */
 function plugin(name: string, script: string, records = false): RunnablePlugin {
@@ -100,7 +102,7 @@ describe('a plugin’s runs', () => {
     runs.pluginsListed(new Map([['s1', {}], ['s2', {}]]));
     await vi.waitFor(() => expect(existsSync(linksFile('todo'))).toBe(true), { timeout: 2_000 });
     expect(handed('todo')).toEqual([{ handed: { version: 1, full: true, sessions: { s1: [], s2: [] }, held: {} }, cwd: path.join(base, 'plugin-data', 'todo') }]);
-    expect(stored('todo').sessions.s1).toEqual([{ kind: 'page', key: 'k-s1', label: 'L', details: [], muted: false, opens: { url: 'https://x/s1' }, role: null, settled: null }]);
+    expect(stored('todo').sessions.s1).toEqual([{ kind: PAGE, key: 'k-s1', label: 'L', details: [], muted: false, opens: { url: 'https://x/s1' }, role: null, settled: null }]);
   });
 
   it('runs a plugin that reads no records only once for a listing, not again on the next', async () => {
@@ -136,9 +138,9 @@ describe('a plugin’s runs', () => {
     runs.pluginsHeld({ s1: [{ kind: 'other', url: 'https://x/1' }] });
     await settle();
     expect(handed('pages-held')).toHaveLength(1);
-    runs.pluginsHeld({ s1: [{ kind: 'other', url: 'https://x/1' }], s2: [{ kind: 'page', url: 'https://x/2' }] });
+    runs.pluginsHeld({ s1: [{ kind: 'other', url: 'https://x/1' }], s2: [{ kind: PAGE, url: 'https://x/2' }] });
     await vi.waitFor(() => expect(handed('pages-held')).toHaveLength(2), { timeout: 2_000 });
-    expect(handed('pages-held')[1].handed).toEqual({ version: 1, full: false, sessions: { s2: [] }, held: { s2: [{ kind: 'page', url: 'https://x/2' }] } });
+    expect(handed('pages-held')[1].handed).toEqual({ version: 1, full: false, sessions: { s2: [] }, held: { s2: [{ kind: PAGE, url: 'https://x/2' }] } });
   });
 
   it('runs a plugin that reads records only once a listing is in, handed the sessions whose records changed', async () => {
@@ -250,7 +252,7 @@ console.log(JSON.stringify({ version: 1, sessions: {} }));
 });
 
 describe('telling of a plugin’s links', () => {
-  const linkOf = (id: string) => ({ kind: 'page', key: `k-${id}`, label: 'L', details: [], muted: false, opens: { url: `https://x/${id}` }, role: null, settled: null });
+  const linkOf = (id: string) => ({ kind: PAGE, key: `k-${id}`, label: 'L', details: [], muted: false, opens: { url: `https://x/${id}` }, role: null, settled: null });
 
   it('tells its kinds and the links it kept at its last launch as it starts, before any run', async () => {
     runs.startPlugins([plugin('kept', ECHO)]);
@@ -296,8 +298,8 @@ describe('telling of a plugin’s links', () => {
 });
 
 describe('two plugins telling of one kind', () => {
-  /** A script printing a link of `page` keyed `k` for `s1`, and that it knows it by `label`. */
-  const knows = (label: string): string => `console.log(JSON.stringify({ version: 1, sessions: { s1: [{ kind: 'page', key: 'k', label: 'L', opens: { url: 'https://x/k' } }] }, known: { page: { k: { label: '${label}' } } } }));`;
+  /** A script printing a link of the kind `PAGE` keyed `k` for `s1`, and that it knows it by `label`. */
+  const knows = (label: string): string => `console.log(JSON.stringify({ version: 1, sessions: { s1: [{ kind: '${PAGE}', key: 'k', label: 'L', opens: { url: 'https://x/k' } }] }, known: { '${PAGE}': { k: { label: '${label}' } } } }));`;
 
   it('keeps what the first plugin to know a key says of it, and leaves out the second’s, saying so in the log', async () => {
     const first = plugin('first', knows('First'));
@@ -305,12 +307,12 @@ describe('two plugins telling of one kind', () => {
     runs.pluginsListed(new Map([['s1', {}]]));
     await vi.waitFor(() => expect(existsSync(linksFile('first'))).toBe(true), { timeout: 2_000 });
     const loaded = plugin('second', knows('Second'));
-    const second: RunnablePlugin = { ...loaded, added: [KIND], manifest: { ...loaded.manifest, requires: ['first'], links: { ...loaded.manifest.links, kinds: [], adds: ['page'] } } };
+    const second: RunnablePlugin = { ...loaded, added: [KIND], manifest: { ...loaded.manifest, requires: ['first'], links: { ...loaded.manifest.links, kinds: [], adds: [PAGE] } } };
     runs.startPlugins([first, second]);
     runs.pluginsListed(new Map([['s1', {}]]));
     await vi.waitFor(() => expect(existsSync(linksFile('second'))).toBe(true), { timeout: 2_000 });
     expect((JSON.parse(readFileSync(linksFile('second'), 'utf8')) as { known: unknown }).known).toEqual({});
-    expect(logged).toContain('warn plugin second printed what is known of links another plugin tells of already, which is left out: page k');
+    expect(logged).toContain(`warn plugin second printed what is known of links another plugin tells of already, which is left out: ${PAGE} k`);
   });
 });
 

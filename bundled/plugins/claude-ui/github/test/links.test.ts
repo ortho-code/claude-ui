@@ -2,6 +2,7 @@ import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { HandedRecord } from '@claude-ui/plugin-kit';
 import { readPlugin, runPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
+import { PR } from '../session-links';
 
 const DIR = path.resolve(__dirname, '..');
 let github: PluginRead;
@@ -24,7 +25,7 @@ describe('the github plugin', () => {
     expect(github.problems).toEqual([]);
     expect(github.notes).toEqual([]);
     expect(github.manifest!.requires).toEqual(['claude-ui/pull-requests']);
-    expect(github.manifest!.links!.adds).toEqual(['pr']);
+    expect(github.manifest!.links!.adds).toEqual([PR]);
   });
 
   it('links a session to each PR its records name, once, keyed by its host, named by its number, opening its page', () => {
@@ -43,7 +44,7 @@ describe('the github plugin', () => {
   });
 
   it('puts first the PR a panel’s row held a session to, and leaves a held link of another kind to its own plugins', () => {
-    const result = run({ s1: [linked('acme/app', 7)] }, { s1: [{ kind: 'ticket', url: 'https://tracker.example/T-1' }, { kind: 'pr', url: 'https://github.com/acme/app/pull/3' }] });
+    const result = run({ s1: [linked('acme/app', 7)] }, { s1: [{ kind: 'ticket', url: 'https://tracker.example/T-1' }, { kind: PR, url: 'https://github.com/acme/app/pull/3' }] });
     if ('refused' in result) throw new Error(result.refused);
     expect(result.links.s1.map((link) => link.key)).toEqual(['github.com/acme/app#3', 'github.com/acme/app#7']);
   });

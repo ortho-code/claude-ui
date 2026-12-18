@@ -5,7 +5,7 @@ import { linksChangeMarks, type MarkingView } from '../../../../src/renderer/sta
 import type { MatchSeen } from '../../../../src/shared/query/match-changes';
 import { markedWithHistory, resolvedNeedsYou, type NeedsYouMarks } from '../../../../src/shared/status/session-marks';
 import type { NeedsYou, SessionSummary } from '../../../../src/shared/types';
-import { ticketKinds, ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
+import { TICKET, ticketKinds, ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
 import { session } from '../fixtures';
 
 /**
@@ -53,7 +53,7 @@ const standing = (w: World): Record<string, NeedsYou[]> => w.marks.needsYou;
 
 describe("what a plugin's links mark", () => {
   it('marks on its first look only the sessions with a tab, for what their link already needs them for, by its link', () => {
-    expect(standing(said(start(), ['blocked']))).toEqual({ a: [{ type: 'ticket.blocked', at: 2000, link: { kind: 'ticket', key: 'T-1' } }] });
+    expect(standing(said(start(), ['blocked']))).toEqual({ a: [{ type: 'ticket.blocked', at: 2000, link: { kind: TICKET, key: 'T-1' } }] });
   });
 
   it('marks every unfinished session linking it once its link starts to match, and settles the reason once it stops', () => {
@@ -65,7 +65,7 @@ describe("what a plugin's links mark", () => {
   it('looks for the first time only once the plugin can tell, so a first look waits out a problem', () => {
     const waited = said(start(), ['blocked'], 'the tracker did not answer');
     expect(standing(waited)).toEqual({});
-    expect(standing(said(waited, ['blocked']))).toEqual({ a: [{ type: 'ticket.blocked', at: 3000, link: { kind: 'ticket', key: 'T-1' } }] });
+    expect(standing(said(waited, ['blocked']))).toEqual({ a: [{ type: 'ticket.blocked', at: 3000, link: { kind: TICKET, key: 'T-1' } }] });
   });
 
   it('keeps what the types of a kind not looked at now saw as they were, as of a plugin switched off', () => {

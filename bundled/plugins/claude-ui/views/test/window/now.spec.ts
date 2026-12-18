@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
 import { expect, OTHER, PROJECT, railItem, session, settingsFileWith, test, withLayout, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
-import { readWithTasks, tasksSaid } from '../tasks';
+import { readWithTasks, TASK, tasksSaid } from '../tasks';
 
 // Now (docs/architecture/session-list.md § Now): the sessions that call you and what is in hand, in sections drawn as the session list's rows, in a panel of its own whose header switches between All projects and This project.
 
@@ -100,7 +100,7 @@ test("a row shows its PR, note and menu, and not the pin, the set-aside mark or 
   await boot(app, { sessions: [asking, marked, askingThere, quiet], notes: { [asideHere.id]: 'A note' }, runs: { [tasks.name]: tasksSaid({ [asideHere.id]: [{ n: 7 }] }) } });
   const row = section(page, 'Not now').locator('.session');
   const sidebarRow = page.locator('#sessions .session', { hasText: asideHere.title });
-  for (const mark of ['.task-badge', '.note-badge', '.session-kebab']) await expect(row.locator(mark).first()).toBeVisible();
+  for (const mark of ['.acme--tasks--task-badge', '.note-badge', '.session-kebab']) await expect(row.locator(mark).first()).toBeVisible();
   for (const mark of ['.pin', '.set-aside-badge', '.sibling-badge']) {
     await expect(sidebarRow.locator(mark).first()).toBeVisible();
     await expect(row.locator(mark).first()).toBeHidden();
@@ -188,7 +188,7 @@ test('a section changed to ask what a plugin tells of a link says on its heading
   const linked = session({ id: '00000000-0000-4000-8000-0000000000a5', title: 'Names a task' });
   await boot(app, {
     sessions: [asking, asideHere, askingThere, quiet, linked],
-    settings: settingsFileWith('settings.json', { views: { 'claude-ui/views/now': { sections: { running: { query: 'project:current task.state:done' } } } } }),
+    settings: settingsFileWith('settings.json', { views: { 'claude-ui/views/now': { sections: { running: { query: `project:current ${TASK}.state:done` } } } } }),
     runs: { [tasks.name]: tasksSaid({ [linked.id]: [{ n: 1 }] }, 'The tracker did not answer') },
   });
   await expect(section(page, 'Running').locator('.flat-note')).toHaveText('The tracker did not answer');

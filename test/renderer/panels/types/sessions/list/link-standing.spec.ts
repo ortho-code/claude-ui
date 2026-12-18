@@ -1,11 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import type { SessionSummary } from '../../../../../../src/shared/types';
-import { ticketsReport, type TestTicket } from '../../../../../tickets';
+import { TICKET, ticketsReport, type TestTicket } from '../../../../../tickets';
 import { session, settingsFileWith } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { lookOf, token } from '../../../../support/looks';
 import { needsYouFile } from '../../../../support/needs-you';
-import { row, tab } from '../../../../support/window';
+import { row, rowMark, tab } from '../../../../support/window';
 
 // A session's mark for a kind of link takes the colour its links roll up to by the kind's standing, and its tooltip says what set it, from what the plugin tells of each link.
 // Each ticket's line under it in a list is its queue, then what the kind's standing says of it, as the plugin tells it.
@@ -23,7 +23,7 @@ const none = marked('c', 'Linked none');
 const linked: Record<string, TestTicket[]> = { [failing.id]: [owned(12, 'failing'), owned(7, 'done')], [rejected.id]: [owned(3, 'rejected')], [ready.id]: [owned(4, 'review')], [waiting.id]: [owned(5, 'open')], [done.id]: [owned(6, 'done'), owned(8, 'dropped')] };
 const sessions = [failing, rejected, ready, waiting, done];
 const states = { sessions, history: Object.fromEntries(sessions.map((s) => [s.id, []])), pluginLinks: [ticketsReport(linked)] };
-const mark = (on: Page, title: string): Locator => row(on, title).locator('.ticket-badge');
+const mark = (on: Page, title: string): Locator => rowMark(on, title, TICKET);
 
 test("a session's mark takes the colour its links roll up to, outline and count alike, and its tooltip says what set it", async ({ app, page: on }) => {
   await app.boot(states);

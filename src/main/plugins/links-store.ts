@@ -4,6 +4,7 @@ import { pluginLinksDir } from '../paths';
 import { writeFileAtomic } from '../files/atomic';
 import { inTurn } from '../files/queue';
 import { fsFailure, log } from '../logs/log';
+import { bareOf } from '../../shared/plugins/full-names';
 import { emptyLinks, LINKS_VERSION, type LinksFile } from './delivery';
 
 /**
@@ -29,13 +30,22 @@ export async function readLinks(plugin: string): Promise<LinksFile> {
   try {
     const json: unknown = JSON.parse(text);
     // A file kept before links carried what is known of them has neither field: it reads as knowing nothing, which the next run fills in.
-    if (isObject(json) && json.version === LINKS_VERSION && typeof json.revision === 'string' && isObject(json.delivered) && isObject(json.sessions)) return { known: {}, problem: null, ...(json as unknown as Partial<LinksFile>) } as LinksFile;
+    if (isObject(json) && json.version === LINKS_VERSION && typeof json.revision === 'string' && isObject(json.delivered) && isObject(json.sessions)) {
+      const links = { known: {}, problem: null, ...(json as unknown as Partial<LinksFile>) } as LinksFile;
+      if (!namesKindsBare(links)) return links;
+      log('info', 'plugin', `${file} names its kinds as they were named before their names were full; ${plugin}'s next run makes it again`);
+      return emptyLinks();
+    }
   } catch {
     // Said below, as a file of another shape is.
   }
   log('warn', 'plugin', `${file} is not a links file this build reads; ${plugin}'s next run makes it again`);
   return emptyLinks();
 }
+
+/** Whether a links file kept by a build before kinds were named in full names one bare, `pr` for `claude-ui/pull-requests/pr` (decision 0375). */
+const namesKindsBare = (links: LinksFile): boolean =>
+  [...Object.values(links.sessions).flatMap((stored) => stored.map((link) => link.kind)), ...Object.keys(links.known)].some((kind) => bareOf(kind) === null);
 
 /** Write a plugin's links whole, one write at a time per file. */
 export function writeLinks(plugin: string, links: LinksFile): Promise<void> {

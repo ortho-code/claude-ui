@@ -66,7 +66,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | | `parent` | is a parent, the session a piece of work hangs from |
 | | `child` | is under a parent, in its piece of work |
 | | `ready-to-finish` | has a link of a kind that settles, and every such link it has is settled, as each kind says |
-| `has:` | a kind of link, `note` | has a link of that kind, or has a note; each kind that gives one, as its plugin says it |
+| `has:` | a kind of link, by its full name, such as `claude-ui/pull-requests/pr`, or `note` | has a link of that kind, or has a note; each kind that gives one, as its plugin says it |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |
 | `needs:` | `any` | needs you for any reason, read ones included, or whose claude waits for you, or is ready and not marked read |
 | | a category: `your-turn`, `back-to-work`, `look-again`, `reminders`, `finish-up`, or a plugin's, such as `ready-to-merge` | needs you for a reason in that category |
@@ -77,12 +77,13 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | `active:` | a day | was last active then |
 | `kept:` | a day | was last kept out of the review then |
 | `due:` | a day | comes back from being set aside then |
-| `<kind>:` | a role of the kind, or a link's key or name | has a link of that kind you have that role on, or one with that key or a name its plugin gives it; a field per kind of link that has roles |
-| `<kind>.<field>:` | the field's values | has a link of that kind holding that value, as its plugin says it |
+| `<kind>:` | a role of the kind, or a link's key or name | has a link of that kind you have that role on, or one with that key or a name its plugin gives it; a field per kind of link that has roles, named by the kind's full name, such as `claude-ui/pull-requests/pr:own` |
+| `<kind>.<field>:` | the field's values | has a link of that kind holding that value, as its plugin says it, such as `claude-ui/pull-requests/pr.state:merged` |
 
 `needs:` lists the categories and types the app ships, as `needsYou` in [Settings](settings.md) changes them ([Status and what needs you](status.md)); the card beside the field lists the ones in force when it opens.
 A role, a field's value and `is:ready-to-finish` are what a link's plugin knows of it: a link its plugin says nothing of matches `<kind>:` only by its key, and words only by its label.
 The fields of the kinds the app ships plugins for are with each plugin ([Plugins the app ships](shipped-plugins.md)).
+A kind and its fields are named by the plugin's full name and the kind's own id, so two plugins never share a name; one written bare, as `pr.state:` was before, is a problem that says the full name.
 
 ## The pills and the date presets
 

@@ -1,7 +1,9 @@
 import type { PanelView } from '../contract';
 import { fieldsOf } from '../../../shared/helpers/fields';
 import { ICON_NAMES, isIconName } from '../../../shared/helpers/icons';
+import { PULL_REQUEST_KIND } from '../../../shared/links/pull-request';
 import type { HeldLink } from '../../../shared/plugins/contract';
+import { bareOf } from '../../../shared/plugins/full-names';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
 import { TONES } from '../../ui/tone';
 import { CUTS, DEFAULT_BUTTONS, LIST_FIELDS, LIVE_FIELDS, type DetailPart, type ListAction, type ListDocument, type ListItem, type ListSection, type LiveValue, type RowText, type Verb } from './list-shape';
@@ -169,11 +171,11 @@ class Reader {
     return href;
   }
 
-  /** A `session`'s PR, held as a link of kind `pr`, which the plugins printing PRs are handed: null when absent, undefined, and a problem, when it is no http or https link. */
+  /** A `session`'s PR, held as a link of the pull-requests plugin's kind, which the plugins printing PRs are handed: null when absent, undefined, and a problem, when it is no http or https link. */
   pullRequest(raw: unknown, at: string): HeldLink | null | undefined {
     if (raw === undefined) return null;
     const url = this.link(raw, at);
-    return url === null ? undefined : { kind: 'pr', url };
+    return url === null ? undefined : { kind: PULL_REQUEST_KIND, url };
   }
 
   /** A `session`'s link to hold it to: null when absent, undefined, and a problem, when it is no object of a kind and an http or https link. */
@@ -186,6 +188,10 @@ class Reader {
     const linkField = fieldsOf(raw, LIST_FIELDS.link);
     const kind = this.text(linkField('kind'), `${at}.kind`, true);
     const url = this.link(linkField('url'), `${at}.url`);
+    if (kind !== null && bareOf(kind) === null) {
+      this.problems.push(`${at}.kind "${kind}" is not a kind's full name, <vendor>/<name>/<id>, its plugin's name before its own id.`);
+      return undefined;
+    }
     if (kind === null || url === null) return undefined;
     return { kind, url };
   }

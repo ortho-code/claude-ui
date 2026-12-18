@@ -1,12 +1,12 @@
 # claude-ui/pull-requests
 
-A plugin the app ships that declares the kind of link `pr` and prints no links: a forge plugin, such as `claude-ui/github`, requires it and adds the pull requests it knows to it.
+A plugin the app ships that declares the kind of link `claude-ui/pull-requests/pr` and prints no links: a forge plugin, such as `claude-ui/github`, requires it and adds the pull requests it knows to it.
 
 It takes no options; `plugins` in the app's `settings.json` switches it off by its name, `claude-ui/pull-requests`, and every plugin requiring it with it.
 
 ## What it shows
 
-- The PRs a session links show as a mark on its row that counts them and lists them on a press, and as PRs in the session's options, each opening its page in the browser; the PR pill and `has:pr` find the sessions with one.
+- The PRs a session links show as a mark on its row that counts them and lists them on a press, and as PRs in the session's options, each opening its page in the browser; the PR pill and `has:claude-ui/pull-requests/pr` find the sessions with one.
 - The mark takes the colour of what the forge says of them where it is your turn: changes requested, failing checks or a merge conflict, ready to merge, new commits since your review or your review asked, all merged or closed; each PR the forge told of says its state on the line under it.
 - Whose turn follows the roles of its needs-you types (below): as shipped, a conflict, failing checks, changes requested and approved colour only your own PRs, and someone else's PR keeps the accent, with a line under it saying who it waits on, "waiting on the author"; a PR you review with new commits or your review asked takes the colour of that type's needs-you mark.
 - `is:ready-to-finish` holds for a session that links a PR when every PR it links is merged or closed, as its forge says.
@@ -15,9 +15,9 @@ It takes no options; `plugins` in the app's `settings.json` switches it off by i
 
 | Field | Values | Holds for a session that |
 |---|---|---|
-| `pr:` | `own`, `reviewing`, `other`, or a PR's key or a name its forge gives it | links a PR you wrote, review or are asked to, or neither; or that PR |
-| `pr.state:` | `open`, `draft`, `merged`, `closed`, `changes-requested`, `approved`, `checks-failed`, `checks-running`, `conflict`, `new-commits`, `review-asked`, `review-required` | links a PR in that state, as its forge says it: `approved` by as many as its repository needs, `review-required` one that awaits the reviews its repository needs, `new-commits` one you reviewed that has commits since, `review-asked` one whose request for your review stands |
-| `pr.forge:` | `github`, `bitbucket` | links a PR on that forge |
+| `claude-ui/pull-requests/pr:` | `own`, `reviewing`, `other`, or a PR's key or a name its forge gives it | links a PR you wrote, review or are asked to, or neither; or that PR |
+| `claude-ui/pull-requests/pr.state:` | `open`, `draft`, `merged`, `closed`, `changes-requested`, `approved`, `checks-failed`, `checks-running`, `conflict`, `new-commits`, `review-asked`, `review-required` | links a PR in that state, as its forge says it: `approved` by as many as its repository needs, `review-required` one that awaits the reviews its repository needs, `new-commits` one you reviewed that has commits since, `review-asked` one whose request for your review stands |
+| `claude-ui/pull-requests/pr.forge:` | `github`, `bitbucket` | links a PR on that forge |
 
 A PR's role, state and names are what its forge knows of it: a PR the forge says nothing of matches `pr:` only by its key.
 
@@ -44,18 +44,18 @@ New commits since your review mark once per review: a second push before you rev
   // A merge doesn't need me here: follow-ups come with their own PRs.
   "pr.merged": { "enabled": false },
   // A conflict on a draft can wait until I mark it ready.
-  "pr.conflict": { "when": "pr.state:conflict -pr.state:draft" },
+  "pr.conflict": { "when": "claude-ui/pull-requests/pr.state:conflict -claude-ui/pull-requests/pr.state:draft" },
   // Mark me when a PR I review is ready to merge too.
   "pr.approved": { "roles": ["own", "reviewing"] }
 }
 ```
 
-`pr.reopened` is `"when": "pr.state:open"` with `"from": "pr.state:closed"`: the PR must have been closed first.
+`pr.reopened` is `"when": "claude-ui/pull-requests/pr.state:open"` with `"from": "claude-ui/pull-requests/pr.state:closed"`: the PR must have been closed first.
 A change to a type marks nothing by itself: only a PR that comes into the state afterwards does.
 
 ## How it works
 
-**A PR changing in a way that needs you marks every session that links it** ([decided 2026-10-29](../../../../docs/decisions/0135-a-changing-pr-marks-every-session-that-links-it.md)), as needing you with its changes as its reason, by the one marking every plugin's kind has ([§ Status cues](../../../../docs/architecture/status-cues.md#status-cues)): each PR type is a file in this plugin's `needs-you/`, listed in its `plugin.json`, a query over the PR, `pr.state:checks-failed` and the like, and a PR starting to match one marks it ([decided 2026-12-05](../../../../docs/decisions/0314-needs-you-types-are-queries.md)) — checks failing, a merge conflict, changes requested, an approved review, commits since your review, your review asked, merged or closed — every one of them where several come in one run, in the order the kind's standing names their types, so an approval that comes with failing checks is not lost once they pass; and a closed PR open again, as `reopened` (`from: "pr.state:closed"`), with everything it holds then, since a closed PR matched none of it.
+**A PR changing in a way that needs you marks every session that links it** ([decided 2026-10-29](../../../../docs/decisions/0135-a-changing-pr-marks-every-session-that-links-it.md)), as needing you with its changes as its reason, by the one marking every plugin's kind has ([§ Status cues](../../../../docs/architecture/status-cues.md#status-cues)): each PR type is a file in this plugin's `needs-you/`, listed in its `plugin.json`, a query over the PR, `claude-ui/pull-requests/pr.state:checks-failed` and the like, and a PR starting to match one marks it ([decided 2026-12-05](../../../../docs/decisions/0314-needs-you-types-are-queries.md)) — checks failing, a merge conflict, changes requested, an approved review, commits since your review, your review asked, merged or closed — every one of them where several come in one run, in the order the kind's standing names their types, so an approval that comes with failing checks is not lost once they pass; and a closed PR open again, as `reopened` (`from: "claude-ui/pull-requests/pr.state:closed"`), with everything it holds then, since a closed PR matched none of it.
 Each state is a query of its own rather than the PR's words, which name only the strongest.
 So an approved PR whose checks run again after a push and pass marks nothing, and being a draft, checks running or a review required never mark by themselves, being noise for a session parked to wait; a draft whose checks fail marks as any PR does.
 Every session not finished is marked, running or not, since claude working or asking shows over the mark anyway and your next prompt there settles it; a finished one is done.

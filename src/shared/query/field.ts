@@ -1,7 +1,7 @@
 import type { SessionSummary } from '../types';
 import type { QueryFacts } from './facts';
 import type { Comparison } from './moment';
-import type { FieldSyntax } from './parse';
+import type { FieldSyntax, Formerly } from './parse';
 
 /** One value a word field lists, with what it means in the help card's words. */
 export interface FieldValue {
@@ -36,6 +36,8 @@ export interface WordSource {
 export interface FieldRegistry {
   fields: ReadonlyMap<string, Field>;
   words: readonly WordSource[];
+  /** The plugins' fields and word values by the bare names they had before names were full, which a problem with a bare one names (`parseQuery`). */
+  formerly: Formerly;
 }
 
 /** One value of a word field: what it means, and whether a session holds it. */

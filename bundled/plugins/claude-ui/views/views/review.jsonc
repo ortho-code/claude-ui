@@ -1,6 +1,6 @@
 // What the list has been carrying, to decide on: sessions with no tab, not finished, not set aside and not kept within the last 30 days, oldest activity first.
 // A session in both sections shows once, in the first.
-// Both 30s are counted in whole days from today's midnight; "views" in settings.json changes them, a section by its id, such as { "review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:<today-14d" } } } }.
+// Both 30s are counted in whole days from today's midnight; "views" in settings.json changes them, a section by its id, such as { "claude-ui/views/review": { "sections": { "untouched": { "name": "Untouched 14+ days", "query": "active:<today-14d" } } } }.
 {
   "id": "review",
   "name": "Review",

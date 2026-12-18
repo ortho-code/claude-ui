@@ -147,7 +147,7 @@ describe('readListDocument', () => {
         { label: 'PR', 'open-url': 'https://example.com/pr/1' },
         { label: 'Review', session: { prompt: '/review 1' } },
         { label: 'Review here', session: { prompt: '/review 1', pr: 'https://github.com/acme/app/pull/1/files' } },
-        { label: 'Work on it', session: { prompt: '/work T-1', link: { kind: 'ticket', url: 'https://tracker.example/T-1' } } },
+        { label: 'Work on it', session: { prompt: '/work T-1', link: { kind: 'acme/tickets/ticket', url: 'https://tracker.example/T-1' } } },
       ],
     });
     expect(read?.press).toEqual({ verb: 'open-session', id: 'b03e5cdc' });
@@ -161,14 +161,15 @@ describe('readListDocument', () => {
       { verb: 'open-session', id: 'b03e5cdc' },
       { verb: 'open-url', url: 'https://example.com/pr/1' },
       { verb: 'session', prompt: '/review 1', name: null, pr: null, link: null },
-      { verb: 'session', prompt: '/review 1', name: null, pr: { kind: 'pr', url: 'https://github.com/acme/app/pull/1/files' }, link: null },
-      { verb: 'session', prompt: '/work T-1', name: null, pr: null, link: { kind: 'ticket', url: 'https://tracker.example/T-1' } },
+      { verb: 'session', prompt: '/review 1', name: null, pr: { kind: 'claude-ui/pull-requests/pr', url: 'https://github.com/acme/app/pull/1/files' }, link: null },
+      { verb: 'session', prompt: '/work T-1', name: null, pr: null, link: { kind: 'acme/tickets/ticket', url: 'https://tracker.example/T-1' } },
     ]);
   });
 
   it.each([
-    [{ kind: 'ticket' }, 'sections[0].items[0].press.session.link.url is missing.'],
-    [{ kind: 'ticket', url: 'tracker:T-1' }, 'sections[0].items[0].press.session.link.url "tracker:T-1" is not an http or https link.'],
+    [{ kind: 'acme/tickets/ticket' }, 'sections[0].items[0].press.session.link.url is missing.'],
+    [{ kind: 'acme/tickets/ticket', url: 'tracker:T-1' }, 'sections[0].items[0].press.session.link.url "tracker:T-1" is not an http or https link.'],
+    [{ kind: 'ticket', url: 'https://tracker.example/T-1' }, 'sections[0].items[0].press.session.link.kind "ticket" is not a kind\'s full name, <vendor>/<name>/<id>, its plugin\'s name before its own id.'],
     ['https://tracker.example/T-1', 'sections[0].items[0].press.session.link is not an object of a kind and a url.'],
   ])("names a session's link %j that is no link to hold it to: %s", (link, problem) => {
     expect(problems(doc({ sections: [{ items: [{ ...item, press: { session: { prompt: '/work', link } } }] }] }))).toContain(problem);

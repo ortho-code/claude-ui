@@ -3,8 +3,8 @@ import { keyOf, nameOf, prFromUrl, type Pr } from './prs';
 import type { Status } from './status';
 import { SessionPrs, type ToFind } from './transcript';
 
-/** The kind every forge's PRs share, which the pull-requests plugin declares. */
-const PR = 'pr';
+/** The kind every forge's PRs share, which the pull-requests plugin declares, by its full name. */
+export const PR = 'claude-ui/pull-requests/pr';
 
 /** What a run knows of a session: its PRs, oldest first, and what only GitHub can name. */
 export interface SessionRead {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { parseQuery, type FieldSyntax, type Term, type Vocabulary } from '../../../../src/shared/query/parse';
+import { parseQuery, renameQuery, type FieldSyntax, type Term, type Vocabulary } from '../../../../src/shared/query/parse';
 
 const words = (...values: string[]): FieldSyntax => ({ kind: 'word', values: values.map((value) => ({ value })) });
 
@@ -109,5 +109,41 @@ describe('parseQuery', () => {
   it('refuses an unclosed quote, a lone - and an empty phrase', () => {
     expect(messages('"fix login')).toEqual(['A quote is not closed.']);
     expect(messages('- ""')).toEqual(['A - needs a term after it.', 'An empty phrase finds nothing.']);
+  });
+});
+
+describe("a plugin's full names", () => {
+  const full: Vocabulary = new Map<string, FieldSyntax>([
+    ['has', words('note', 'acme/tickets/ticket', 'acme/jira2/issue_2')],
+    ['acme/tickets/ticket', words('owner', 'other')],
+    ['acme/tickets/ticket.state', words('done', 'open')],
+    ['acme/jira2/issue_2', words('owner')],
+  ]);
+  const formerly = new Map([
+    ['ticket', 'acme/tickets/ticket'],
+    ['ticket.state', 'acme/tickets/ticket.state'],
+  ]);
+  const problems = (text: string): string[] => parseQuery(text, full, formerly).problems.map((problem) => problem.message);
+
+  it('reads a field and a value named in full, a part with digits and underscores among them', () => {
+    const query = parseQuery('acme/tickets/ticket.state:done has:acme/tickets/ticket acme/jira2/issue_2:owner', full, formerly);
+    expect(query.problems).toEqual([]);
+    expect(query.parts[0].map((term) => `${term.field}:${term.values.join(',')}`)).toEqual(['acme/tickets/ticket.state:done', 'has:acme/tickets/ticket', 'acme/jira2/issue_2:owner']);
+  });
+
+  it('names the full name of a bare field or value, and of nothing else', () => {
+    expect(problems('ticket.state:done')).toEqual(['There is no field ticket.state:; it is acme/tickets/ticket.state: now.']);
+    expect(problems('has:ticket')).toEqual(['ticket is not a value of has:; it is acme/tickets/ticket now.']);
+    expect(problems('acme/nope/ticket:owner')).toEqual(['There is no field acme/nope/ticket:.']);
+  });
+
+  it('reads a word whose slashes do not make a full name as a free word', () => {
+    const query = parseQuery('src/app.ts:42', full, formerly);
+    expect(query.problems).toEqual([]);
+    expect(query.parts[0][0].field).toBeNull();
+  });
+
+  it('renames each bare field and listed value to its full name, keeping the rest of the text as written', () => {
+    expect(renameQuery('fix  -ticket.state:done,open OR has:ticket has:note "ticket.state:x" acme/tickets/ticket:ticket', full, formerly)).toBe('fix  -acme/tickets/ticket.state:done,open OR has:acme/tickets/ticket has:note "ticket.state:x" acme/tickets/ticket:ticket');
   });
 });

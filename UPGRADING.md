@@ -7,6 +7,21 @@ For what actually changed in each release, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Unreleased
 
+A plugin's kinds of link and their fields are now named by the plugin's full name: `has:pr` is `has:claude-ui/pull-requests/pr`, `pr:own` is `claude-ui/pull-requests/pr:own`, `pr.state:merged` is `claude-ui/pull-requests/pr.state:merged`, and `has:artifact` is `has:claude-ui/artifacts/artifact`.
+What the app keeps itself moves on its own at the first launch: `sessionActions`, `views` and the queries in `needsYou` in `settings.json`, the marks it holds, and the filter you left typed.
+
+Only if a view file of yours in `views/`, or a plugin's view, names a plugin's kind or one of its fields in its `query`, or a kind's mark in a section's `hides`: write the full name there.
+Until you do, the view menu and Settings name the view's problem: a query's names the full name, and a `hides`' lists the marks there are, by their full names.
+
+Only if you have a plugin of your own: in its `plugin.json`, write the full name wherever it names a kind, in `adds` and in a standing rule's `when`, and in its needs-you files in `of`, `when` and `from`; leave each `id` as it is, since a file names what it declares by its own id.
+Until you do, the plugin is left out, and Settings › Plugins and the log name each bare name in its `plugin.json` with the full one to write; a needs-you file naming one is left out on its own, and the log names it the same way.
+
+Only if a plugin of yours has a links script: it is handed each held link's `kind` as its full name, such as `acme/tickets/ticket`, so compare it with that; and write the full name in a printed link's `kind` and in `known`, or the app refuses the run's output and the log says why.
+
+Only if a list panel of yours reads the sessions file, or its rows hold a session to a link: each link's `kind` there is a full name now; write a row's `link.kind` in full too, or the panel names the row's mistake.
+
+Only if a stylesheet or a check of yours finds a kind's mark by its class: it is `<vendor>--<name>--<id>-badge` now, such as `claude-ui--pull-requests--pr-badge`.
+
 Only if your layout file gives the session list a `view`: write `"view": "unfinished"` where it says `"view": "grouped"`.
 The list now shows views, and Grouped is the Unfinished view; it shows Unfinished for `grouped` meanwhile, with a note on the panel asking for the change.
 A pick you made on the list itself carries over on its own.

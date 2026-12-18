@@ -6,22 +6,13 @@ import { readJsonc, readJsoncFiles } from '../config/jsonc';
 import type { NeedsYouFile } from '../../shared/status/needs-you';
 import { log } from '../logs/log';
 import type { PluginLeftOut } from '../../shared/plugins/settings';
-import { linkKinds } from '../../shared/links/registry';
 import { APP_VENDOR, checkPluginManifest } from '../../shared/plugins/manifest';
 import type { LinksPart } from '../../shared/plugins/contract';
-import { CORE_ROW_MARKS, pluginViewFiles, type ViewFilesRead } from '../../shared/views/view';
+import { pluginViewFiles, type ViewFilesRead } from '../../shared/views/view';
 import type { LoadedPlugin } from './runs';
 
 /** The plugins the app ships, one folder each, built beside main's own folder: this file is `main/plugins/`, so two levels up. */
 export const bundledPluginsDir = path.join(__dirname, '..', '..', 'plugins');
-
-/**
- * The ids a plugin's kind cannot take: the kinds of link registered now and the row's own marks, whose ids a section's `hides` shares with the kinds and whose classes a kind's mark would take on.
- * Read before any plugin's kinds are registered.
- */
-export function takenKindIds(): Set<string> {
-  return new Set([...linkKinds().map((kind) => kind.id), ...CORE_ROW_MARKS]);
-}
 
 /** The links of a plugin that adds none, only panels: no kinds, nothing added to, no script. */
 const NO_LINKS: LinksPart = { kinds: [], adds: [], records: [], run: null, interval: null, focus: null };
@@ -37,11 +28,10 @@ const holdsManifest = (dir: string): Promise<boolean> => fs.stat(path.join(dir, 
 
 /**
  * The plugins that add links or carry panels, the app's from `appDir` first and then the person's from `ownDir`, each in `<vendor>/<name>/`, vendors and then names in name order.
- * A plugin whose manifest is wrong, that adds nothing, or that names a kind of link another has taken, is left out whole, with why; each one read takes its kinds' ids from those the next may use, so a plugin of a person's own never takes one of a plugin the app ships that reads, switched off or not.
+ * A plugin whose manifest is wrong, or that adds nothing, is left out whole, with why; its kinds are named by its full name, so no plugin takes another's (decision 0375).
  * The person's own plugins cannot be of the app's vendor, so none is named as one the app ships; and a plugin folder straight in `plugins/`, without a vendor's folder around it, is not read, with where it goes.
  */
-export async function loadPlugins(appDir: string, ownDir: string, taken: ReadonlySet<string>): Promise<{ loaded: LoadedPlugin[]; leftOut: PluginLeftOut[] }> {
-  const ids = new Set(taken);
+export async function loadPlugins(appDir: string, ownDir: string): Promise<{ loaded: LoadedPlugin[]; leftOut: PluginLeftOut[] }> {
   const loaded: LoadedPlugin[] = [];
   const leftOut: PluginLeftOut[] = [];
   for (const { root, own } of [
@@ -59,13 +49,9 @@ export async function loadPlugins(appDir: string, ownDir: string, taken: Readonl
       }
       for (const folder of await configFolders(vendor.dir)) {
         const name = `${vendor.name}/${folder.name}`;
-        const plugin = await loadPlugin(name, folder.dir, ids);
-        if (typeof plugin === 'string') {
-          leftOut.push({ name, why: plugin });
-          continue;
-        }
-        for (const kind of plugin.manifest.links.kinds) ids.add(kind.id);
-        loaded.push(plugin);
+        const plugin = await loadPlugin(name, folder.dir);
+        if (typeof plugin === 'string') leftOut.push({ name, why: plugin });
+        else loaded.push(plugin);
       }
     }
   }
@@ -73,7 +59,7 @@ export async function loadPlugins(appDir: string, ownDir: string, taken: Readonl
 }
 
 /** The plugin in `dir`, or why it is left out. */
-async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>): Promise<LoadedPlugin | string> {
+async function loadPlugin(name: string, dir: string): Promise<LoadedPlugin | string> {
   let text: string;
   try {
     text = await fs.readFile(path.join(dir, 'plugin.json'), 'utf8');
@@ -85,7 +71,7 @@ async function loadPlugin(name: string, dir: string, taken: ReadonlySet<string>)
   if (!parsed.ok) {
     return `plugins/${name}/plugin.json does not parse: ${parsed.error}`;
   }
-  const checked = checkPluginManifest(name, dir, parsed.json, taken);
+  const checked = checkPluginManifest(name, dir, parsed.json);
   for (const note of checked.notes) log('info', 'plugin', note);
   const manifest = checked.manifest;
   if (manifest === null) return checked.problems.join(' ');

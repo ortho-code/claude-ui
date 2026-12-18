@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, session, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
-import { forgeKey, forgeSaid, readWithForge, type ForgePr } from '../forge';
+import { expect, row, rowMark, session, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { forgeKey, forgeSaid, PR, readWithForge, type ForgePr } from '../forge';
 
 // Each of this plugin's needs-you types marks the sessions linking a PR whose state a forge says changed to what the type asks, for the roles the type lists.
 let pullRequests: PluginRead;
@@ -33,8 +33,8 @@ test('your PR turning approved with failing checks marks a reason for each, the 
   await expect(dot(on, yours.title)).toHaveAttribute('data-tooltip', 'Needs you — PR #7 — checks failed, approved');
   const at = expect.any(Number);
   await expect.poll(() => reasonsOf(on, yours.id)).toEqual([
-    { type: 'pr.checks-failed', at, link: { kind: 'pr', key: forgeKey(7) } },
-    { type: 'pr.approved', at, link: { kind: 'pr', key: forgeKey(7) } },
+    { type: 'pr.checks-failed', at, link: { kind: PR, key: forgeKey(7) } },
+    { type: 'pr.approved', at, link: { kind: PR, key: forgeKey(7) } },
   ]);
 });
 
@@ -51,9 +51,9 @@ test('approved marks when your PR turns approved, and not again when it shows ag
   await app.run(forge, forgeSaid(linked, { 7: mine('open', 'approved'), 8: reviewed('open') }));
   await expect(dot(on, yours.title)).toHaveAttribute('data-tooltip', 'Needs you — PR #7 — approved');
   await app.run(forge, forgeSaid(linked, { 7: mine('open', 'approved', 'checks-running'), 8: reviewed('open') }));
-  await expect(row(on, yours.title).locator('.pr-badge')).toHaveAttribute('data-tooltip', /checks running/);
+  await expect(rowMark(on, yours.title, PR)).toHaveAttribute('data-tooltip', /checks running/);
   await app.run(forge, forgeSaid(linked, { 7: mine('open', 'approved'), 8: reviewed('open') }));
-  await expect(row(on, yours.title).locator('.pr-badge')).toHaveAttribute('data-tooltip', /1 approved/);
+  await expect(rowMark(on, yours.title, PR)).toHaveAttribute('data-tooltip', /1 approved/);
   expect((await app.calls('markNeedsYou')).length).toBe(1);
 });
 

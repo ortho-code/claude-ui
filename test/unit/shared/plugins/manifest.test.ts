@@ -10,8 +10,8 @@ const sound = (links: Record<string, unknown> = {}, rest: Record<string, unknown
   links: { kinds: [KIND], records: [{ tool: 'Artifact', results: true }], run: 'links.js', ...links },
   ...rest,
 });
-const check = (json: unknown, taken: string[] = ['story', 'shipped']): ReturnType<typeof checkPluginManifest> => checkPluginManifest('acme/pages', '/plugins/acme/pages', json, new Set(taken));
-const problems = (json: unknown, taken?: string[]): string[] => check(json, taken).problems;
+const check = (json: unknown): ReturnType<typeof checkPluginManifest> => checkPluginManifest('acme/pages', '/plugins/acme/pages', json);
+const problems = (json: unknown): string[] => check(json).problems;
 
 describe('checkPluginManifest', () => {
   it('reads a sound manifest, each left-out field at its default', () => {
@@ -23,7 +23,7 @@ describe('checkPluginManifest', () => {
         title: 'Pages',
         requires: [],
         links: {
-          kinds: [{ ...KIND, has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], standing: [], waitsOn: {}, page: { scripts: [], styles: [], fonts: [] } }],
+          kinds: [{ ...KIND, id: 'acme/pages/page', has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], standing: [], waitsOn: {}, page: { scripts: [], styles: [], fonts: [] } }],
           adds: [],
           records: [{ tool: 'Artifact', results: true }],
           run: 'links.js',
@@ -75,7 +75,7 @@ describe('checkPluginManifest', () => {
   });
 
   it('refuses a folder whose name could not be a plugin’s', () => {
-    const refused = (name: string) => checkPluginManifest(name, '/x', sound(), new Set()).problems;
+    const refused = (name: string) => checkPluginManifest(name, '/x', sound()).problems;
     expect(refused('acme/Pages!')).toEqual(['plugins/acme/Pages! is not read: a plugin is named after its two folders, plugins/<vendor>/<name>/, and each has to be lowercase letters, digits, dashes and underscores.']);
     expect(refused('pages')).toHaveLength(1);
     expect(refused('acme/pages/more')).toHaveLength(1);
@@ -103,10 +103,10 @@ describe('checkPluginManifest', () => {
     expect(problems(sound({ kinds: [] }))).toEqual([neither]);
   });
 
-  it('names a kind id that could not be a query value, and one there is already, in the app, another plugin or this one', () => {
+  it('names a kind id that could not be a query value, and one this plugin has already, and takes one of the row’s marks', () => {
     expect(problems(sound({ kinds: [{ ...KIND, id: 'Page' }] }))).toEqual([`${AT}links.kinds[0].id Page is not lowercase letters, digits, dashes and underscores, starting with a letter or digit.`]);
-    expect(problems(sound({ kinds: [{ ...KIND, id: 'shipped' }] }))).toEqual([`${AT}links.kinds[0].id shipped is a kind of link there is already; call it something else.`]);
-    expect(problems(sound({ kinds: [KIND, KIND] }))).toEqual([`${AT}links.kinds[1].id page is a kind of link there is already; call it something else.`]);
+    expect(problems(sound({ kinds: [KIND, KIND] }))).toEqual([`${AT}links.kinds[1].id page is a kind of this plugin's already; call it something else.`]);
+    expect(check(sound({ kinds: [{ ...KIND, id: 'pin' }] })).manifest?.links?.kinds[0]?.id).toBe('acme/pages/pin');
   });
 
   it('names each word a kind is drawn by that is missing', () => {
@@ -125,7 +125,7 @@ describe('checkPluginManifest', () => {
   });
 
   it('names a pill on a kind without has, since the pill writes has: for it', () => {
-    expect(problems(sound({ kinds: [{ ...KIND, pill: { words: 'Page', tooltip: 'Only pages' } }] }))).toEqual([`${AT}links.kinds[0].pill needs has, since the pill writes has:page.`]);
+    expect(problems(sound({ kinds: [{ ...KIND, pill: { words: 'Page', tooltip: 'Only pages' } }] }))).toEqual([`${AT}links.kinds[0].pill needs has, since the pill writes has:acme/pages/page.`]);
   });
 
   it('names an inTooltip that is not true or false', () => {
@@ -199,32 +199,37 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that only declares kinds, with no script, whose links other plugins print', () => {
-    expect(check(sound({ run: undefined, records: undefined })).manifest?.links).toMatchObject({ kinds: [{ id: 'page' }], adds: [], records: [], run: null, interval: null, focus: null });
+    expect(check(sound({ run: undefined, records: undefined })).manifest?.links).toMatchObject({ kinds: [{ id: 'acme/pages/page' }], adds: [], records: [], run: null, interval: null, focus: null });
   });
 
   it('reads the plugins a plugin requires and the kinds of theirs it adds links to', () => {
-    expect(check(sound({ kinds: undefined, adds: ['story'] }, { requires: ['acme/tracker'] })).manifest).toMatchObject({ requires: ['acme/tracker'], links: { kinds: [], adds: ['story'], run: 'links.js' } });
+    expect(check(sound({ kinds: undefined, adds: ['acme/tracker/story'] }, { requires: ['acme/tracker'] })).manifest).toMatchObject({ requires: ['acme/tracker'], links: { kinds: [], adds: ['acme/tracker/story'], run: 'links.js' } });
   });
 
   it('names adds without requires, adds without a script, a requirement named twice, and a plugin requiring itself', () => {
-    expect(problems(sound({ kinds: undefined, adds: ['story'] }))).toEqual([`${AT}links.adds names kinds of other plugins, so requires has to name the plugins they are of.`]);
-    expect(problems(sound({ kinds: undefined, adds: ['story'], run: undefined, records: undefined }, { requires: ['acme/tracker'] }))).toEqual([`${AT}links.run is missing: a plugin that adds links to other kinds prints them with its script.`]);
+    expect(problems(sound({ kinds: undefined, adds: ['acme/tracker/story'] }))).toEqual([`${AT}links.adds names kinds of other plugins, so requires has to name the plugins they are of.`]);
+    expect(problems(sound({ kinds: undefined, adds: ['acme/tracker/story'], run: undefined, records: undefined }, { requires: ['acme/tracker'] }))).toEqual([`${AT}links.run is missing: a plugin that adds links to other kinds prints them with its script.`]);
     expect(problems(sound({}, { requires: ['acme/base', 'acme/base'] }))).toEqual([`${AT}requires names acme/base twice.`]);
     expect(problems(sound({}, { requires: ['acme/pages'] }))).toEqual([`${AT}requires names acme/pages, the plugin itself.`]);
     expect(problems(sound({}, { requires: ['base'] }))).toEqual([`${AT}requires[0] base is not a plugin's name, its vendor and its own joined by a slash, such as acme/tracker.`]);
+  });
+
+  it('names a kind in adds written bare, with the full name it takes, and one of a plugin requires does not name', () => {
+    expect(problems(sound({ kinds: undefined, adds: ['story'] }, { requires: ['acme/tracker'] }))).toEqual([`${AT}links.adds[0] story is not a kind's full name, <vendor>/<name>/<id>, such as acme/tracker/story.`]);
+    expect(problems(sound({ kinds: undefined, adds: ['acme/other/story'] }, { requires: ['acme/tracker'] }))).toEqual([`${AT}links.adds acme/other/story is a kind of acme/other, which requires does not name.`]);
   });
 
   describe('a kind’s standing', () => {
     const roles = [{ value: 'own', words: 'yours' }];
     const fields = [{ name: 'state', words: 'its state', values: [{ value: 'open', words: 'open' }, { value: 'done', words: 'done' }] }];
     const standing = (rules: unknown[], more: Record<string, unknown> = {}) => sound({ kinds: [{ ...KIND, roles, fields, standing: rules, ...more }] });
-    const RULE = { when: 'page.state:open -page.state:done', words: 'open', counted: 'open', tone: 'normal' };
+    const RULE = { when: 'acme/pages/page.state:open -acme/pages/page.state:done', words: 'open', counted: 'open', tone: 'normal' };
 
     it('reads its rules, each with no type and nothing counted where it says none, and who a link waits on by role', () => {
-      expect(check(standing([RULE, { when: 'page.state:done', words: 'done', tone: 'muted', type: 'page.done' }], { waitsOn: { own: 'the reviewers' } })).manifest?.links?.kinds[0]).toMatchObject({
+      expect(check(standing([RULE, { when: 'acme/pages/page.state:done', words: 'done', tone: 'muted', type: 'page.done' }], { waitsOn: { own: 'the reviewers' } })).manifest?.links?.kinds[0]).toMatchObject({
         standing: [
           { ...RULE, type: null },
-          { when: 'page.state:done', words: 'done', counted: null, tone: 'muted', type: 'page.done' },
+          { when: 'acme/pages/page.state:done', words: 'done', counted: null, tone: 'muted', type: 'page.done' },
         ],
         waitsOn: { own: 'the reviewers' },
       });
@@ -232,8 +237,9 @@ describe('checkPluginManifest', () => {
 
     it('names a rule reading another field than its kind’s own, words without a field, a value its field does not take, and a tone there is not', () => {
       expect(problems(standing([{ ...RULE, when: 'is:pinned' }]))).toEqual([`${AT}links.kinds[0].standing[0].when: There is no field is:.`]);
-      expect(problems(standing([{ ...RULE, when: 'open' }]))).toEqual([`${AT}links.kinds[0].standing[0].when names words without a field; a rule reads only page's own fields.`]);
-      expect(problems(standing([{ ...RULE, when: 'page.state:gone' }]))).toEqual([`${AT}links.kinds[0].standing[0].when: gone is not a value of page.state:.`]);
+      expect(problems(standing([{ ...RULE, when: 'open' }]))).toEqual([`${AT}links.kinds[0].standing[0].when names words without a field; a rule reads only acme/pages/page's own fields.`]);
+      expect(problems(standing([{ ...RULE, when: 'acme/pages/page.state:gone' }]))).toEqual([`${AT}links.kinds[0].standing[0].when: gone is not a value of acme/pages/page.state:.`]);
+      expect(problems(standing([{ ...RULE, when: 'page.state:open' }]))).toEqual([`${AT}links.kinds[0].standing[0].when: There is no field page.state:; it is acme/pages/page.state: now.`]);
       expect(problems(standing([{ ...RULE, tone: 'red' }]))).toEqual([`${AT}links.kinds[0].standing[0].tone "red" is not one of danger, attention, positive, again, normal, muted.`]);
     });
 

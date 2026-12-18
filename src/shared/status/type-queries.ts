@@ -13,7 +13,7 @@ function queriesProblem(type: NeedsYouType, fields: FieldRegistry, kinds: readon
     ['from', type.from],
   ] as const) {
     if (text === null) continue;
-    const [problem] = parseQuery(text, fields.fields).problems;
+    const [problem] = parseQuery(text, fields.fields, fields.formerly).problems;
     if (problem !== undefined) return `"${field}" does not read: ${problem.message}`;
   }
   return null;

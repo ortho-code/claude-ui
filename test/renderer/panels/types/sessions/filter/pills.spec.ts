@@ -31,7 +31,7 @@ async function pressAndBack(page: Page, pill: string, shows: string[]): Promise<
 for (const [pill, name, shows] of [
   ['worktree-filter', 'worktree', sorted(worktree, leftWorktree)],
   ['sibling-filter', 'siblings', sorted(sibling, itsSibling)],
-  ['ticket-filter', 'ticket', sorted(withTicket)],
+  ['acme--tickets--ticket-filter', 'ticket', sorted(withTicket)],
   ['note-filter', 'note', sorted(noted)],
   ['gone-filter', 'gone', sorted(gone)],
   ['open-filter', 'open', sorted(tabbed)],

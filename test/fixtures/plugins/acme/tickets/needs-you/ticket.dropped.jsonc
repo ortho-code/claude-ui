@@ -1,2 +1,2 @@
 // A ticket the session links was dropped without being done, for every role.
-{ "kind": "type", "id": "ticket.dropped", "label": "Ticket dropped", "says": "was dropped", "category": "finish-up", "of": "ticket", "when": "ticket.state:dropped", "roles": ["owner", "watcher"], "settles": "stays" }
+{ "kind": "type", "id": "ticket.dropped", "label": "Ticket dropped", "says": "was dropped", "category": "finish-up", "of": "acme/tickets/ticket", "when": "acme/tickets/ticket.state:dropped", "roles": ["owner", "watcher"], "settles": "stays" }

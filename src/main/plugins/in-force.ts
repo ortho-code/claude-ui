@@ -32,6 +32,11 @@ let offNow: readonly string[] = [];
 
 export const pluginsSwitchedOffNow = (): readonly string[] => offNow;
 
+/** Every plugin read as last read, switched off or not, but not those left out for a mistake. */
+let readNow: readonly LoadedPlugin[] = [];
+
+export const pluginsReadNow = (): readonly LoadedPlugin[] => readNow;
+
 /** What tells two sets of plugins in force apart: each one's name and revision, its options among it (options.ts), in order, its window code's revision, the kinds each adds to, which a required plugin's change can change, and its needs-you types' and views' files. */
 const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${plugin.windowRevision ?? ''}:${JSON.stringify(plugin.added)}:${JSON.stringify(plugin.needsYou)}:${JSON.stringify(plugin.views)}`).join('\n');
 
@@ -43,8 +48,6 @@ export const pluginsInForceNow = (): readonly LoadedPlugin[] => inForceNow;
 
 /** What the plugins in force are put to work with, given by main's start-up, which alone may give a process its kinds of link. */
 interface Start {
-  /** The ids a plugin's kind cannot take: the app's own kinds and the row's marks, read before any plugin's kinds are registered. */
-  taken: ReadonlySet<string>;
   settings: Settings;
   /** Give the process the app's kinds of link, then these plugins' kinds. */
   register: (kinds: readonly KindManifest[]) => void;
@@ -104,7 +107,8 @@ function noteLeftOut(leftOut: PluginLeftOut[]): boolean {
 
 async function apply(): Promise<boolean> {
   if (start === null) return false;
-  const [read, settings] = await Promise.all([loadPlugins(bundledPluginsDir, pluginsDir, start.taken), start.settings()]);
+  const [read, settings] = await Promise.all([loadPlugins(bundledPluginsDir, pluginsDir), start.settings()]);
+  readNow = read.loaded;
   const off = switchedOff(settings);
   const required = byRequirements(read.loaded, off);
   const known = new Set([...read.loaded, ...read.leftOut].map((plugin) => plugin.name));

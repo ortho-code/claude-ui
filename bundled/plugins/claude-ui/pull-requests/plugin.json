@@ -61,19 +61,19 @@
           }
         ],
         "standing": [
-          { "when": "pr.state:merged", "words": "merged", "counted": "merged", "tone": "muted", "type": null },
-          { "when": "pr.state:closed", "words": "closed", "counted": "closed", "tone": "muted", "type": null },
-          { "when": "pr.state:checks-failed", "words": "checks failed", "counted": "with failing checks", "tone": "danger", "type": "pr.checks-failed" },
-          { "when": "pr.state:conflict", "words": "merge conflict", "counted": "with a merge conflict", "tone": "danger", "type": "pr.conflict" },
-          { "when": "pr.state:changes-requested", "words": "changes requested", "counted": "with changes requested", "tone": "attention", "type": "pr.changes-requested" },
-          { "when": "pr.state:draft", "words": "draft", "counted": "in draft", "tone": "normal", "type": null },
-          { "when": "pr.state:checks-running", "words": "checks running", "counted": "with checks running", "tone": "normal", "type": null },
-          { "when": "pr.state:review-required", "words": "review required", "counted": "awaiting review", "tone": "normal", "type": null },
-          { "when": "pr.state:approved -pr.state:conflict -pr.state:draft -pr.state:checks-running -pr.state:checks-failed", "words": "approved", "counted": "approved", "tone": "positive", "type": "pr.approved" },
-          { "when": "pr.state:approved", "words": "approved", "counted": "approved", "tone": "normal", "type": null },
-          { "when": "pr.state:new-commits", "words": "new commits since your review", "counted": "with new commits since your review", "tone": "again", "type": "pr.new-commits" },
-          { "when": "pr.state:review-asked", "words": "your review asked", "counted": "with your review asked", "tone": "again", "type": "pr.review-requested" },
-          { "when": "pr.state:open", "words": "open", "counted": "open", "tone": "normal", "type": null }
+          { "when": "claude-ui/pull-requests/pr.state:merged", "words": "merged", "counted": "merged", "tone": "muted", "type": null },
+          { "when": "claude-ui/pull-requests/pr.state:closed", "words": "closed", "counted": "closed", "tone": "muted", "type": null },
+          { "when": "claude-ui/pull-requests/pr.state:checks-failed", "words": "checks failed", "counted": "with failing checks", "tone": "danger", "type": "pr.checks-failed" },
+          { "when": "claude-ui/pull-requests/pr.state:conflict", "words": "merge conflict", "counted": "with a merge conflict", "tone": "danger", "type": "pr.conflict" },
+          { "when": "claude-ui/pull-requests/pr.state:changes-requested", "words": "changes requested", "counted": "with changes requested", "tone": "attention", "type": "pr.changes-requested" },
+          { "when": "claude-ui/pull-requests/pr.state:draft", "words": "draft", "counted": "in draft", "tone": "normal", "type": null },
+          { "when": "claude-ui/pull-requests/pr.state:checks-running", "words": "checks running", "counted": "with checks running", "tone": "normal", "type": null },
+          { "when": "claude-ui/pull-requests/pr.state:review-required", "words": "review required", "counted": "awaiting review", "tone": "normal", "type": null },
+          { "when": "claude-ui/pull-requests/pr.state:approved -claude-ui/pull-requests/pr.state:conflict -claude-ui/pull-requests/pr.state:draft -claude-ui/pull-requests/pr.state:checks-running -claude-ui/pull-requests/pr.state:checks-failed", "words": "approved", "counted": "approved", "tone": "positive", "type": "pr.approved" },
+          { "when": "claude-ui/pull-requests/pr.state:approved", "words": "approved", "counted": "approved", "tone": "normal", "type": null },
+          { "when": "claude-ui/pull-requests/pr.state:new-commits", "words": "new commits since your review", "counted": "with new commits since your review", "tone": "again", "type": "pr.new-commits" },
+          { "when": "claude-ui/pull-requests/pr.state:review-asked", "words": "your review asked", "counted": "with your review asked", "tone": "again", "type": "pr.review-requested" },
+          { "when": "claude-ui/pull-requests/pr.state:open", "words": "open", "counted": "open", "tone": "normal", "type": null }
         ],
         "waitsOn": { "own": "the reviewers", "reviewing": "the author", "other": "the author" }
       }

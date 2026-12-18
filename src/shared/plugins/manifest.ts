@@ -27,6 +27,7 @@ import {
 } from './contract';
 import type { Field } from '../query/field';
 import { checkKindPage } from './kind-page';
+import { bareOf, formerlyOf, fullName } from './full-names';
 import { parseQuery } from '../query/parse';
 import { pluginKind } from './kinds';
 import { checkDeclarations, DECLARABLE, type Declarations } from '../options';
@@ -80,17 +81,18 @@ function checkPill(value: unknown, at: string, said: Said): KindManifest['pill']
   return words !== null && tooltip !== null ? { words, tooltip } : null;
 }
 
-/** One kind, its id checked against the ids already taken, by the app or by a plugin read before it, and by the kinds before it in this one. */
-function checkKind(raw: unknown, at: string, taken: ReadonlySet<string>, said: Said): KindManifest | null {
+/** One kind of plugin `plugin`, its own id checked against those of the kinds before it in the plugin, named by its full name. */
+function checkKind(raw: unknown, at: string, plugin: string, before: ReadonlySet<string>, said: Said): KindManifest | null {
   if (!isObject(raw)) {
     said.problems.push(`${at} is not an object.`);
     return null;
   }
-  const before = said.problems.length;
+  const problemsBefore = said.problems.length;
   const field = fieldsOf(raw, KIND_FIELDS);
-  const id = requiredText(field('id'), `${at}.id`, said);
-  if (id !== null && !ID_PATTERN.test(id)) said.problems.push(`${at}.id ${id} is not lowercase letters, digits, dashes and underscores, starting with a letter or digit.`);
-  else if (id !== null && taken.has(id)) said.problems.push(`${at}.id ${id} is a kind of link there is already; call it something else.`);
+  const own = requiredText(field('id'), `${at}.id`, said);
+  if (own !== null && !ID_PATTERN.test(own)) said.problems.push(`${at}.id ${own} is not lowercase letters, digits, dashes and underscores, starting with a letter or digit.`);
+  else if (own !== null && before.has(own)) said.problems.push(`${at}.id ${own} is a kind of this plugin's already; call it something else.`);
+  const id = own === null ? null : fullName(plugin, own);
   const rawIcon = field('icon');
   let icon = FALLBACK_ICON;
   if (isIconName(rawIcon)) icon = rawIcon;
@@ -112,16 +114,27 @@ function checkKind(raw: unknown, at: string, taken: ReadonlySet<string>, said: S
   const page = checkKindPage(field('page'), at);
   said.notes.push(...page.notes);
   for (const other of unknownFields(raw, KIND_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
-  if (said.problems.length > before || id === null || one === null || many === null || how === null || menu === null) return null;
+  if (said.problems.length > problemsBefore || id === null || one === null || many === null || how === null || menu === null) return null;
   const kind: KindManifest = { id, icon, one, many, how, menu, has, pill, inTooltip: inTooltip === true, settles, words: words === true, roles, fields, standing: [], waitsOn: {}, page: page.page };
   const standing = field('standing') === undefined ? [] : checkList(field('standing'), `${at}.standing`, said, (entry, place) => checkRule(entry, place, kind, said));
   const waitsOn = checkWaitsOn(field('waitsOn'), `${at}.waitsOn`, roles, said);
-  return said.problems.length > before ? null : { ...kind, standing, waitsOn };
+  return said.problems.length > problemsBefore ? null : { ...kind, standing, waitsOn };
 }
 
 /** The vocabulary a kind's standing is written in: the kind's own fields, read of one link. */
 function standingVocabulary(kind: KindManifest): ReadonlyMap<string, Field> {
   return new Map(pluginKind(kind).fields.map((each) => [each.name.toLowerCase(), each]));
+}
+
+/** A name of a kind of another plugin's, `<vendor>/<name>/<id>`, which `adds` gives; one written bare is named with the full name it takes where `requires` names one plugin. */
+function checkKindName(value: unknown, at: string, requires: readonly string[], said: Said): string | null {
+  const name = requiredText(value, at, said);
+  if (name === null) return null;
+  const parts = name.split('/');
+  if (parts.length === 3 && parts.every((part) => ID_PATTERN.test(part))) return name;
+  const like = parts.length === 1 && requires.length === 1 ? `, such as ${fullName(requires[0]!, name)}` : '';
+  said.problems.push(`${at} ${name} is not a kind's full name, <vendor>/<name>/<id>${like}.`);
+  return null;
 }
 
 /** One rule of a kind's standing: its query parsed with the kind's own fields alone, since it is read of one link of the kind and nothing else. */
@@ -134,7 +147,8 @@ function checkRule(raw: unknown, at: string, kind: KindManifest, said: Said): St
   const field = fieldsOf(raw, RULE_FIELDS);
   const when = requiredText(field('when'), `${at}.when`, said);
   if (when !== null) {
-    const query = parseQuery(when, standingVocabulary(kind));
+    const vocabulary = standingVocabulary(kind);
+    const query = parseQuery(when, vocabulary, formerlyOf(vocabulary.keys()));
     for (const problem of query.problems) said.problems.push(`${at}.when: ${problem.message}`);
     if (query.parts.some((part) => part.some((term) => term.field === null))) said.problems.push(`${at}.when names words without a field; a rule reads only ${kind.id}'s own fields.`);
   }
@@ -299,28 +313,33 @@ function checkInterval(raw: unknown, name: string, said: Said): number | null {
 }
 
 /**
- * The links part: its own kinds, each id checked against those taken; the kinds of required plugins it adds to, which only putting the plugins in force can check; and the script, which a plugin printing links needs and one that only declares kinds may leave out.
+ * The links part of plugin `plugin`: its own kinds, each named by its full name; the kinds of required plugins it adds to, by theirs, each of a plugin `requires` names, whose kinds only putting the plugins in force can check; and the script, which a plugin printing links needs and one that only declares kinds may leave out.
  */
-function checkLinks(raw: unknown, taken: ReadonlySet<string>, requires: readonly string[], said: Said): LinksPart | null {
+function checkLinks(raw: unknown, plugin: string, requires: readonly string[], said: Said): LinksPart | null {
   if (raw === undefined) return null;
   if (!isObject(raw)) {
     said.problems.push('links is not an object.');
     return null;
   }
   const field = fieldsOf(raw, LINKS_FIELDS);
-  const ids = new Set(taken);
+  const owns = new Set<string>();
   const kinds =
     field('kinds') === undefined
       ? []
       : checkList(field('kinds'), 'links.kinds', said, (entry, at) => {
-          const kind = checkKind(entry, at, ids, said);
-          if (kind) ids.add(kind.id);
+          const kind = checkKind(entry, at, plugin, owns, said);
+          if (kind) owns.add(bareOf(kind.id)!);
           return kind;
         });
-  const adds = checkNames(field('adds'), 'links.adds', said, (entry, place) => checkName(entry, place, said));
+  const adds = checkNames(field('adds'), 'links.adds', said, (entry, place) => checkKindName(entry, place, requires, said));
   if (adds.length > 0 && requires.length === 0) said.problems.push('links.adds names kinds of other plugins, so requires has to name the plugins they are of.');
+  for (const name of adds) {
+    const of = name.slice(0, name.lastIndexOf('/'));
+    if (requires.length > 0 && !requires.includes(of)) said.problems.push(`links.adds ${name} is a kind of ${of}, which requires does not name.`);
+  }
   const declares = Array.isArray(field('kinds')) && (field('kinds') as unknown[]).length > 0;
-  if (!declares && adds.length === 0) said.problems.push('links has neither kinds nor adds: a plugin with links declares a kind, or adds to one a plugin it requires declares.');
+  const addsAny = Array.isArray(field('adds')) && (field('adds') as unknown[]).length > 0;
+  if (!declares && !addsAny) said.problems.push('links has neither kinds nor adds: a plugin with links declares a kind, or adds to one a plugin it requires declares.');
   const records = field('records') === undefined ? [] : checkList(field('records'), 'links.records', said, (entry, at) => checkFilter(entry, at, said));
   const run = checkRun(field('run'), said);
   if (field('run') === undefined) {
@@ -338,10 +357,10 @@ function checkLinks(raw: unknown, taken: ReadonlySet<string>, requires: readonly
 const PLUGIN_OPTIONS: Declarations = { list: 'options', one: 'option', kinds: DECLARABLE, kindsFor: 'a manifest can declare', taken: () => null };
 
 /**
- * One plugin folder's manifest, checked; `taken` holds the ids of the kinds of link there are already, the app's and those of the plugins read before this one.
+ * One plugin folder's manifest, checked.
  * Pure, and tested per rule.
  */
-export function checkPluginManifest(name: string, dir: string, json: unknown, taken: ReadonlySet<string>): CheckedPlugin {
+export function checkPluginManifest(name: string, dir: string, json: unknown): CheckedPlugin {
   const at = `plugins/${name}/plugin.json`;
   const said: Said = { problems: [], notes: [] };
   const named = (lines: string[]): string[] => lines.map((line) => `${at}: ${line}`);
@@ -354,7 +373,7 @@ export function checkPluginManifest(name: string, dir: string, json: unknown, ta
   const title = requiredText(field('title'), 'title', said);
   const requires = checkNames(field('requires'), 'requires', said, (entry, place) => checkPluginName(entry, place, said));
   if (requires.includes(name)) said.problems.push(`requires names ${name}, the plugin itself.`);
-  const links = checkLinks(field('links'), taken, requires, said);
+  const links = checkLinks(field('links'), name, requires, said);
   const needsYou = checkNames(field('needsYou'), 'needsYou', said, (entry, place) => checkInside(entry, place, said));
   const panels = checkPanels(field('panels'), name, said);
   const views = checkNames(field('views'), 'views', said, (entry, place) => checkInside(entry, place, said));

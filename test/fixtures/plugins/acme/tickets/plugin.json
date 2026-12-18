@@ -49,15 +49,15 @@
           }
         ],
         "standing": [
-          { "when": "ticket.state:done", "words": "done", "counted": "done", "tone": "muted", "type": null },
-          { "when": "ticket.state:dropped", "words": "dropped", "counted": "dropped", "tone": "muted", "type": null },
-          { "when": "ticket.state:failing", "words": "checks failing", "counted": "with failing checks", "tone": "danger", "type": "ticket.failing" },
-          { "when": "ticket.state:blocked", "words": "blocked", "counted": "blocked", "tone": "danger", "type": "ticket.blocked" },
-          { "when": "ticket.state:rejected", "words": "sent back", "counted": "sent back", "tone": "attention", "type": "ticket.rejected" },
-          { "when": "ticket.state:review -ticket.state:blocked", "words": "ready for review", "counted": "ready for review", "tone": "positive", "type": "ticket.review" },
-          { "when": "ticket.state:commented", "words": "commented", "counted": "with a comment", "tone": "again", "type": "ticket.commented" },
-          { "when": "ticket.state:stale", "words": "stale", "counted": "stale", "tone": "normal", "type": null },
-          { "when": "ticket.state:open", "words": "open", "counted": "open", "tone": "normal", "type": null }
+          { "when": "acme/tickets/ticket.state:done", "words": "done", "counted": "done", "tone": "muted", "type": null },
+          { "when": "acme/tickets/ticket.state:dropped", "words": "dropped", "counted": "dropped", "tone": "muted", "type": null },
+          { "when": "acme/tickets/ticket.state:failing", "words": "checks failing", "counted": "with failing checks", "tone": "danger", "type": "ticket.failing" },
+          { "when": "acme/tickets/ticket.state:blocked", "words": "blocked", "counted": "blocked", "tone": "danger", "type": "ticket.blocked" },
+          { "when": "acme/tickets/ticket.state:rejected", "words": "sent back", "counted": "sent back", "tone": "attention", "type": "ticket.rejected" },
+          { "when": "acme/tickets/ticket.state:review -acme/tickets/ticket.state:blocked", "words": "ready for review", "counted": "ready for review", "tone": "positive", "type": "ticket.review" },
+          { "when": "acme/tickets/ticket.state:commented", "words": "commented", "counted": "with a comment", "tone": "again", "type": "ticket.commented" },
+          { "when": "acme/tickets/ticket.state:stale", "words": "stale", "counted": "stale", "tone": "normal", "type": null },
+          { "when": "acme/tickets/ticket.state:open", "words": "open", "counted": "open", "tone": "normal", "type": null }
         ],
         "waitsOn": { "owner": "the reviewers", "watcher": "the owner" }
       },

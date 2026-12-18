@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { store, type TabState } from '../../../../src/renderer/state/app';
 import { queryFacts, queryFields, type QueryView } from '../../../../src/renderer/state/query-facts';
 import { indexPluginLinks } from '../../../../src/renderer/links/plugin-index';
-import { ticketsNeedsYou, ticketsReport } from '../../../tickets';
+import { PAGE, TICKET, ticketsNeedsYou, ticketsReport } from '../../../tickets';
 import { session, wasRunning } from '../fixtures';
 
 const a = session({ id: 'a', repoRoot: '/work/claude-ui' });
@@ -82,8 +82,8 @@ describe('queryFacts', () => {
     const index = indexPluginLinks([ticketsReport({ linked: [{ n: 1, title: 'Tick per host', role: 'watcher', settled: true, state: ['done'] }] }, null, { linked: ['X'] })]);
     const facts = queryFacts(view({ pluginLinks: index }));
     expect(facts.links(linked).map(({ kind, key, label, role, state }) => ({ kind, key, label, role, state }))).toEqual([
-      { kind: 'ticket', key: 'T-1', label: 'T-1 · Tick per host', role: 'watcher', state: { settled: true } },
-      { kind: 'page', key: 'page:X', label: 'X', role: null, state: null },
+      { kind: TICKET, key: 'T-1', label: 'T-1 · Tick per host', role: 'watcher', state: { settled: true } },
+      { kind: PAGE, key: 'page:X', label: 'X', role: null, state: null },
     ]);
   });
 });

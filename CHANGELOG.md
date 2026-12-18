@@ -113,6 +113,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's panel type takes `cwd`, the folder its panel looks in, its value checked as a `list` type's is, and its `panel.json` can declare an option of kind `choice`, with its `values`.
 - The window API a plugin's window code is written against is version 1: `window.api` in its `plugin.json` says `1`, and a change that would break it will come as another version.
 - Copy session id comes with a plugin the app ships, `claude-ui/copy-session-id`, which `plugins` in `settings.json` can switch off; it sits where it did in a session's menu once the plugin has loaded, as the window starts ([its changelog](bundled/plugins/claude-ui/copy-session-id/CHANGELOG.md)).
+- A plugin's kinds of link and their fields are named by the plugin's full name: `has:pr` is `has:claude-ui/pull-requests/pr`, `pr.state:merged` is `claude-ui/pull-requests/pr.state:merged`, and two plugins with a kind of the same name are both read.
+  What the app keeps itself, such as `sessionActions` and `views` in `settings.json`, moves at the first launch; a bare name elsewhere is a problem that says the full one, and [UPGRADING.md](UPGRADING.md) says what to change.
 
 ### Fixed
 

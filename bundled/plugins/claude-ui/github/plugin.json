@@ -7,7 +7,7 @@
     { "name": "approvals", "kind": "list", "fields": [{ "name": "repository", "kind": "text" }, { "name": "count", "kind": "number" }] }
   ],
   "links": {
-    "adds": ["pr"],
+    "adds": ["claude-ui/pull-requests/pr"],
     "records": [{ "record": "pr-link" }, { "tool": "Bash", "contains": "gh " }, { "tool": "PowerShell", "contains": "gh " }],
     "run": "links.js",
     "focus": "1m"

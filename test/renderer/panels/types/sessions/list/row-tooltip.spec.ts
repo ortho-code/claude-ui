@@ -1,7 +1,7 @@
-import { ticketsReport } from '../../../../../tickets';
+import { TICKET, ticketsReport } from '../../../../../tickets';
 import { session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
-import { row } from '../../../../support/window';
+import { row, rowMark } from '../../../../support/window';
 
 // A session row's tooltip says everything the row shows, wherever on the row you hover, and a button or mark with a tooltip of its own keeps it (decided 2026-11-12).
 const MINUTE = 60_000;
@@ -28,7 +28,7 @@ test("a row's tooltip says its state, the links of a kind that says so with thei
     'data-tooltip',
     [linked.title, '5 min ago · Opus 5.5', 'At its prompt', 'Last active: wo 30 sep, 10:00', 'T-7 · Ship it — acme/tickets · done di 29 sep, 14:02', 'Note: Waiting for the release\nthen finish'].join('\n'),
   );
-  await expect(row(page, linked.title).locator('.ticket-badge')).toHaveAttribute('data-tooltip', /^1 ticket named in this session/);
+  await expect(rowMark(page, linked.title, TICKET)).toHaveAttribute('data-tooltip', /^1 ticket named in this session/);
   await expect(row(page, linked.title).locator('.pin')).toHaveAttribute('data-tooltip', 'Pin');
 });
 

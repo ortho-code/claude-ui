@@ -5,6 +5,7 @@
  */
 
 import { overriddenById, type FieldCheck } from '../config/overrides';
+import { formerlyOf } from '../plugins/full-names';
 import type { NeedsYou, ReasonLink } from '../types';
 
 /** Whether a reason was marked for a link, which it names. */
@@ -201,6 +202,12 @@ export function withPlaced(registry: NeedsYouRegistry, categories: readonly Need
   };
 }
 
+/** What a problem with `of` adds where it names one of the plugin's kinds by the bare name it had before names were full: the full name to write. */
+function fullOf(of: string | null, kinds: readonly string[]): string {
+  const full = of === null ? undefined : formerlyOf(kinds).get(of);
+  return full === undefined ? '' : `; write its full name, "${full}"`;
+}
+
 /**
  * A plugin's types, from the files its manifest lists in `needsYou`, checked as the app's are and more: each of one of the plugin's own kinds, in a category there is, the app's or a plugin's, with an id nothing has taken; a file with a mistake is left out and named, and a category file is `pluginCategories`'.
  * In the order of their ids, as the app's are.
@@ -214,7 +221,7 @@ export function pluginTypes(files: readonly NeedsYouFile[], scope: PluginTypesSc
     let problem: string | null = null;
     if ('problem' in one) problem = one.problem;
     else if (!('type' in one)) continue;
-    else if (one.type.of === null || !scope.kinds.includes(one.type.of)) problem = `"of" is ${JSON.stringify(one.type.of)}, which is no kind of this plugin's own`;
+    else if (one.type.of === null || !scope.kinds.includes(one.type.of)) problem = `"of" is ${JSON.stringify(one.type.of)}, which is no kind of this plugin's own${fullOf(one.type.of, scope.kinds)}`;
     else if (!scope.categories.has(one.type.category)) problem = `no category has the id "${one.type.category}"`;
     else if (ids.has(one.type.id)) problem = `the id "${one.type.id}" is taken already`;
     if (problem !== null || !('type' in one)) {

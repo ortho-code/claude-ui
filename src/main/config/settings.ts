@@ -7,6 +7,9 @@ import { readJsoncFileWithDuplicates, readJsoncFolder } from './jsonc';
 import { errorText, log } from '../logs/log';
 import { movedViewId } from '../../shared/views/moved';
 import { getMoved, getSettings as getMetaSettings, markMoved } from '../sessions/meta';
+import { update } from '../sessions/meta-store';
+import { renameMeta, renamingOf, settingsEdits } from './full-names-move';
+import type { KindManifest } from '../../shared/plugins/contract';
 import { settingsFile, settingsLocalFile, viewsDir } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
@@ -255,6 +258,25 @@ async function moveViewIds(): Promise<void> {
   if (edits.length > 0) await editAppFile(settingsFile, edits);
   await markMoved('viewIds');
   log('info', 'settings', edits.length === 0 ? 'no views to rename to the views plugin\'s ids' : `the views in ${file.name} renamed to the views plugin's ids`);
+}
+
+/**
+ * What `settings.json` and the app's data name of a plugin's by the bare name it had before names were full, renamed to the full name by `renaming`, the kinds of every plugin read making it (decision 0375): once, the data first, which renames nothing twice, and the move marked only once `settings.json` is renamed too.
+ * A file that does not parse leaves the move for a launch where it can be made.
+ */
+export async function moveToFullNames(kinds: readonly KindManifest[]): Promise<void> {
+  if ((await getMoved()).includes('fullNames')) return;
+  const renaming = renamingOf(kinds);
+  await update('rename to full names', (meta) => void renameMeta(meta, renaming));
+  const file = await readSettingsFile(settingsFile);
+  if (file.status === 'unparsable') {
+    log('warn', 'settings', `what ${file.name} names of a plugin's was not renamed to full names, since the file does not parse; the move is tried again at the next launch`);
+    return;
+  }
+  const edits = settingsEdits(isObject(file.json) ? file.json : {}, renaming);
+  if (edits.length > 0) await editAppFile(settingsFile, edits);
+  await markMoved('fullNames');
+  log('info', 'settings', edits.length === 0 ? `nothing in ${file.name} named a plugin's kind bare` : `what ${file.name} names of a plugin's renamed to full names`);
 }
 
 /**

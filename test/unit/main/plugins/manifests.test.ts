@@ -42,7 +42,7 @@ function folder(name: string): string {
   return dir;
 }
 
-const names = async (app: string, yours: string, taken: string[] = []) => (await loadPlugins(app, yours, new Set(taken))).loaded.map((loaded) => loaded.name);
+const names = async (app: string, yours: string) => (await loadPlugins(app, yours)).loaded.map((loaded) => loaded.name);
 
 describe('bundledPluginsDir', () => {
   it('is the folder the plugin build writes, beside main’s as the build lays out src/ in dist/', () => {
@@ -68,25 +68,21 @@ describe('loadPlugins', () => {
     expect(await names(app, yours)).toEqual(['claude-ui/shipped', 'acme/alpha', 'acme/linked', 'acme/zeta', 'zed/alpha']);
   });
 
-  it('leaves out whole a plugin naming a kind the app or a plugin before it has, and says why', async () => {
+  it('reads two plugins with a kind of one id, each kind by its plugin’s full name, and a kind named as one of the row’s marks', async () => {
     const app = folder('app-clash');
     const yours = folder('yours-clash');
-    plugin(app, 'claude-ui/shipped', ['shipped']);
-    plugin(yours, 'acme/pages', ['shipped', 'page']);
-    plugin(yours, 'acme/stories', ['story']);
-    plugin(yours, 'acme/todo', ['todo']);
-    const read = await loadPlugins(app, yours, new Set(['story']));
-    expect(read.loaded.map((loaded) => loaded.name)).toEqual(['claude-ui/shipped', 'acme/todo']);
-    expect(read.leftOut.map((left) => left.name)).toEqual(['acme/pages', 'acme/stories']);
-    expect(read.leftOut[0].why).toContain('plugins/acme/pages/plugin.json: links.kinds[0].id shipped is a kind of link there is already');
-    expect(read.leftOut[1].why).toContain('plugins/acme/stories/plugin.json: links.kinds[0].id story is a kind of link there is already');
+    plugin(app, 'claude-ui/shipped', ['page']);
+    plugin(yours, 'acme/pages', ['page', 'pin']);
+    const read = await loadPlugins(app, yours);
+    expect(read.leftOut).toEqual([]);
+    expect(read.loaded.map((loaded) => loaded.manifest.links.kinds.map((kind) => kind.id))).toEqual([['claude-ui/shipped/page'], ['acme/pages/page', 'acme/pages/pin']]);
   });
 
   it('leaves out a plugin whose manifest does not parse, or whose script is not there, and says why', async () => {
     const yours = folder('yours-broken');
     writeFileSync(path.join(plugin(yours, 'acme/broken', ['broken']), 'plugin.json'), '{ "version": 1,');
     rmSync(path.join(plugin(yours, 'acme/scriptless', ['scriptless']), 'links.mjs'));
-    const read = await loadPlugins(folder('app-broken'), yours, new Set());
+    const read = await loadPlugins(folder('app-broken'), yours);
     expect(read.loaded).toEqual([]);
     expect(read.leftOut.map((left) => left.name)).toEqual(['acme/broken', 'acme/scriptless']);
     expect(read.leftOut[0].why).toMatch(/^plugins\/acme\/broken\/plugin\.json does not parse: /);
@@ -98,7 +94,7 @@ describe('loadPlugins', () => {
     const yours = folder('yours-vendor');
     plugin(app, 'claude-ui/shipped', ['shipped']);
     plugin(yours, 'claude-ui/notes', ['notes']);
-    const read = await loadPlugins(app, yours, new Set());
+    const read = await loadPlugins(app, yours);
     expect(read.loaded.map((loaded) => loaded.name)).toEqual(['claude-ui/shipped']);
     expect(read.leftOut).toEqual([{ name: 'plugins/claude-ui/', why: 'claude-ui is the vendor of the plugins the app ships; put yours in a folder of a vendor of your own, such as plugins/acme/' }]);
   });
@@ -107,7 +103,7 @@ describe('loadPlugins', () => {
     const yours = folder('yours-flat');
     plugin(yours, 'todo', ['todo']);
     plugin(yours, 'acme/notes', ['notes']);
-    const read = await loadPlugins(folder('app-flat'), yours, new Set());
+    const read = await loadPlugins(folder('app-flat'), yours);
     expect(read.loaded.map((loaded) => loaded.name)).toEqual(['acme/notes']);
     expect(read.leftOut).toEqual([{ name: 'plugins/todo/', why: 'a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/' }]);
   });
@@ -128,7 +124,7 @@ describe('loadPlugins', () => {
     mkdirSync(path.join(dir, 'needs-you'), { recursive: true });
     writeFileSync(path.join(dir, 'types', 'notes.stale.jsonc'), '{ "id": "notes.stale" }');
     writeFileSync(path.join(dir, 'needs-you', 'notes.unlisted.jsonc'), '{ "id": "notes.unlisted" }');
-    const { loaded } = await loadPlugins(folder('app-types'), yours, new Set());
+    const { loaded } = await loadPlugins(folder('app-types'), yours);
     expect(loaded.map((each) => each.needsYou)).toEqual([[{ name: 'types/notes.stale.jsonc', json: { id: 'notes.stale' } }]]);
     expect(logged).toEqual(['warn plugin plugins/acme/notes/types/notes.gone.jsonc: it is not there']);
   });
@@ -141,7 +137,7 @@ describe('loadPlugins', () => {
     mkdirSync(path.join(dir, 'lists'), { recursive: true });
     writeFileSync(path.join(dir, 'lists', 'pinned.jsonc'), '{ "id": "pinned" }');
     writeFileSync(path.join(dir, 'lists', 'unlisted.jsonc'), '{ "id": "unlisted" }');
-    const { loaded } = await loadPlugins(folder('app-views'), yours, new Set());
+    const { loaded } = await loadPlugins(folder('app-views'), yours);
     expect(loaded.map((each) => each.views)).toEqual([
       { files: [{ name: 'plugins/acme/notes/lists/pinned.jsonc', json: { id: 'acme/notes/pinned' }, plugin: 'acme/notes' }], unread: ['plugins/acme/notes/lists/gone.jsonc: it is not there'] },
     ]);
@@ -152,7 +148,7 @@ describe('loadPlugins', () => {
     const yours = folder('yours-panels');
     mkdirSync(path.join(yours, 'acme/board'), { recursive: true });
     writeFileSync(path.join(yours, 'acme/board/plugin.json'), JSON.stringify({ version: 1, title: 'Board', panels: ['board'] }));
-    const read = await loadPlugins(folder('app-panels'), yours, new Set());
+    const read = await loadPlugins(folder('app-panels'), yours);
     expect(read.loaded.map((loaded) => [loaded.name, addsLinks(loaded), loaded.manifest.links.run, loaded.manifest.panels])).toEqual([['acme/board', false, null, ['board']]]);
   });
 
@@ -164,7 +160,7 @@ describe('loadPlugins', () => {
     writeFileSync(path.join(dir, 'window.js'), 'export function activate() {}');
     writeFileSync(path.join(dir, 'window.css'), '.notes {}');
     plugin(yours, 'acme/plain', ['plain']);
-    const revisions = async (): Promise<(string | null)[]> => (await loadPlugins(folder('app-window'), yours, new Set())).loaded.map((loaded) => loaded.windowRevision);
+    const revisions = async (): Promise<(string | null)[]> => (await loadPlugins(folder('app-window'), yours)).loaded.map((loaded) => loaded.windowRevision);
     const [first, none] = await revisions();
     expect(first).toMatch(/^[0-9a-f]{64}$/);
     expect(none).toBeNull();
@@ -176,7 +172,7 @@ describe('loadPlugins', () => {
     const yours = folder('yours-window-gone');
     mkdirSync(path.join(yours, 'acme/notepad'), { recursive: true });
     writeFileSync(path.join(yours, 'acme/notepad/plugin.json'), JSON.stringify({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 1 } }));
-    const read = await loadPlugins(folder('app-window-gone'), yours, new Set());
+    const read = await loadPlugins(folder('app-window-gone'), yours);
     expect(read.loaded).toEqual([]);
     expect(read.leftOut).toEqual([{ name: 'acme/notepad', why: expect.stringMatching(/^plugins\/acme\/notepad\/plugin\.json: window names window\.js, which could not be read: ENOENT/) }]);
   });

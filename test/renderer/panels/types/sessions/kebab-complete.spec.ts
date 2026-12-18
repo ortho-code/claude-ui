@@ -31,7 +31,7 @@ const ROW: Shortcuts = [
   DOT,
   NOTE,
   ['sibling-badge', /^Siblings \(\d+\)$/],
-  ['ticket-badge', /^Tickets \(\d+\)$/],
+  ['acme--tickets--ticket-badge', /^Tickets \(\d+\)$/],
   ['worktree-badge', /^Worktrees \(\d+\)$/],
 ];
 const FINISHED_ROW: Shortcuts = [
@@ -39,7 +39,7 @@ const FINISHED_ROW: Shortcuts = [
   ['delete-btn', /^Delete session…$/],
   NOTE,
   ['sibling-badge', /^Siblings \(\d+\)$/],
-  ['ticket-badge', /^Tickets \(\d+\)$/],
+  ['acme--tickets--ticket-badge', /^Tickets \(\d+\)$/],
   ['worktree-badge', /^Worktrees \(\d+\)$/],
 ];
 const TAB: Shortcuts = [['tab-close', TAB_BUTTON], DOT];

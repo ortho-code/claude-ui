@@ -1,10 +1,12 @@
 import path from 'node:path';
 import type { HandedRecord } from '@claude-ui/plugin-kit';
 import { readPlugin, runPlugin, type PluginRead, type RunResult } from '@claude-ui/plugin-kit/testing';
-import { expect, HOME, row, session, tab, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, HOME, row, rowMark, session, tab, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
 
 // A session's artifacts are the pages it published: its row carries a mark counting them, the mark and the session's options list them, and picking one opens it in the Editor, or its button in the browser.
 const DIR = path.resolve(__dirname, '../..');
+/** The plugin's kind of link, by its full name. */
+const ARTIFACT = 'claude-ui/artifacts/artifact';
 let artifacts: PluginRead;
 test.beforeAll(async () => {
   artifacts = await readPlugin(DIR);
@@ -38,16 +40,16 @@ const menuLabels = '.kebab-menu:not(.submenu) .menu-item-label';
 
 test("a session's artifacts show as a mark on its row, counted, with the count in its tooltip, and a session without one has none", async ({ app, page }) => {
   await app.boot(boot());
-  const mark = row(page, two.title).locator('.artifact-badge');
+  const mark = rowMark(page, two.title, ARTIFACT);
   await expect(mark).toHaveText('2');
   await expect(mark).toHaveAttribute('data-tooltip', '2 artifacts published in this session — click to list them');
-  await expect(row(page, one.title).locator('.artifact-badge')).toHaveAttribute('data-tooltip', '1 artifact published in this session — click to list them');
-  await expect(row(page, none.title).locator('.artifact-badge')).toBeHidden();
+  await expect(rowMark(page, one.title, ARTIFACT)).toHaveAttribute('data-tooltip', '1 artifact published in this session — click to list them');
+  await expect(rowMark(page, none.title, ARTIFACT)).toBeHidden();
 });
 
 test('the mark lists the artifacts by title and version, the one published last first, one whose source is gone quieter', async ({ app, page }) => {
   await app.boot(boot());
-  await row(page, two.title).locator('.artifact-badge').click();
+  await rowMark(page, two.title, ARTIFACT).click();
   await expect(page.locator(menuLabels)).toHaveText(['Panel Mockup · v2', 'Early Page']);
   await expect(page.locator(menuLabels).nth(0)).not.toHaveClass(/muted/);
   await expect(page.locator(menuLabels).nth(1)).toHaveClass(/muted/);
@@ -55,7 +57,7 @@ test('the mark lists the artifacts by title and version, the one published last 
 
 test("an artifact's button at the end of its item opens its page in the browser, without opening the session or the Editor", async ({ app, page }) => {
   await app.boot(boot());
-  await row(page, two.title).locator('.artifact-badge').click();
+  await rowMark(page, two.title, ARTIFACT).click();
   await page.locator('.menu-row-pair', { hasText: 'Panel Mockup' }).locator('.menu-trail').click();
   expect(await app.calls('openExternal')).toEqual([[url(mockup.name)]]);
   await expect(page.locator('.kebab-menu')).toHaveCount(0);
@@ -65,7 +67,7 @@ test("an artifact's button at the end of its item opens its page in the browser,
 
 test('an artifact picked opens in the Editor as a kept tab named by its title and version, for the session tab on show', async ({ app, page }) => {
   await app.boot({ ...boot(), openSessions: [one.id], activeSession: one.id });
-  await row(page, two.title).locator('.artifact-badge').click();
+  await rowMark(page, two.title, ARTIFACT).click();
   await page.locator('.kebab-menu button', { hasText: 'Panel Mockup' }).click();
   const tabs = page.locator('.editor-view .panel-tabs .tab');
   await expect(tabs).toHaveText(['Panel Mockup · v2']);
@@ -89,17 +91,17 @@ test("a session's options list its artifacts, from its row and from its tab", as
 
 test('an artifact the session publishes while the app runs shows on the row', async ({ app, page }) => {
   await app.boot(boot());
-  const mark = row(page, none.title).locator('.artifact-badge');
+  const mark = rowMark(page, none.title, ARTIFACT);
   await expect(mark).toBeHidden();
   await app.run(artifacts, ran({ ...published, [none.id]: [{ name: 'late', title: 'Late Page', seq: 1 }] }));
   await expect(mark).toHaveText('1');
 });
 
-test('has:artifact keeps the sessions that published one, and the Artifact pill writes it', async ({ app, page }) => {
+test(`has:${ARTIFACT} keeps the sessions that published one, and the Artifact pill writes it`, async ({ app, page }) => {
   await app.boot(boot());
   await page.locator('#filter-toggle').click();
   await page.locator('.facet-pills').getByRole('button', { name: 'Artifact' }).click();
-  await expect(page.locator('#search')).toHaveValue('has:artifact');
+  await expect(page.locator('#search')).toHaveValue(`has:${ARTIFACT}`);
   await expect(row(page, two.title)).toBeVisible();
   await expect(row(page, one.title)).toBeVisible();
   await expect(row(page, none.title)).toHaveCount(0);

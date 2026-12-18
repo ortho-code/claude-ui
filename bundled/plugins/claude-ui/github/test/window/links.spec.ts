@@ -1,5 +1,6 @@
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, session, tab, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, row, rowMark, session, tab, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { PR } from '../../session-links';
 import { readPrPlugins, said } from '../said';
 
 // A session's PRs are the links the plugin prints of it: its row carries a mark counting them, the mark lists them, and picking one opens its page.
@@ -18,16 +19,16 @@ const boot = (): PluginBoot => ({ plugins: [pullRequests, github], runs: { [gith
 
 test("a session's PRs show as a mark on its row, counted, with the count in its tooltip, and a session without one has none", async ({ app, page }) => {
   await app.boot(boot());
-  const mark = row(page, two.title).locator('.pr-badge');
+  const mark = rowMark(page, two.title, PR);
   await expect(mark).toHaveText('2');
   await expect(mark).toHaveAttribute('data-tooltip', '2 PRs linked to this session — click to list them');
-  await expect(row(page, one.title).locator('.pr-badge')).toHaveAttribute('data-tooltip', '1 PR linked to this session — click to list them');
-  await expect(row(page, none.title).locator('.pr-badge')).toBeHidden();
+  await expect(rowMark(page, one.title, PR)).toHaveAttribute('data-tooltip', '1 PR linked to this session — click to list them');
+  await expect(rowMark(page, none.title, PR)).toBeHidden();
 });
 
 test('the mark lists the PRs by their number, oldest first, and opens the one picked, without opening the session', async ({ app, page }) => {
   await app.boot(boot());
-  await row(page, two.title).locator('.pr-badge').click();
+  await rowMark(page, two.title, PR).click();
   await expect(page.locator('.kebab-menu button .menu-item-label')).toHaveText(['#12', '#7']);
   await page.locator('.kebab-menu button', { hasText: '#7' }).click();
   expect(await app.calls('openExternal')).toEqual([[pr(7)]]);
@@ -36,7 +37,7 @@ test('the mark lists the PRs by their number, oldest first, and opens the one pi
 
 test('a PR whose page could not be opened says so, and why', async ({ app, page }) => {
   await app.boot(boot());
-  await row(page, two.title).locator('.pr-badge').click();
+  await rowMark(page, two.title, PR).click();
   await page.locator('.kebab-menu button', { hasText: '#7' }).click();
   expect(await app.calls('openExternal')).toEqual([[pr(7)]]);
   expect(await app.emit('onOpenFailed', pr(7), 'spawn rundll32.exe ENOENT')).toBe(1);
@@ -66,17 +67,17 @@ test('the options of a session without a PR have no PRs item', async ({ app, pag
 
 test("a PR the plugin's next run links shows on the row", async ({ app, page }) => {
   await app.boot(boot());
-  const mark = row(page, none.title).locator('.pr-badge');
+  const mark = rowMark(page, none.title, PR);
   await expect(mark).toBeHidden();
   await app.run(github, said({ ...linked, [none.id]: [pr(20)] }, {}));
   await expect(mark).toHaveText('1');
 });
 
-test('has:pr keeps the sessions that link one, and the PR pill writes it', async ({ app, page }) => {
+test(`has:${PR} keeps the sessions that link one, and the PR pill writes it`, async ({ app, page }) => {
   await app.boot(boot());
   await page.locator('#filter-toggle').click();
   await page.locator('.facet-pills').getByRole('button', { name: 'PR' }).click();
-  await expect(page.locator('#search')).toHaveValue('has:pr');
+  await expect(page.locator('#search')).toHaveValue(`has:${PR}`);
   await expect(row(page, two.title)).toBeVisible();
   await expect(row(page, one.title)).toBeVisible();
   await expect(row(page, none.title)).toHaveCount(0);

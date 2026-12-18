@@ -6,6 +6,7 @@
 - **Partly replaced** by [0326](0326-settings-lists-the-plugins-that-are-not-in-force.md) on 2026-12-07: a mistake that keeps a plugin out is listed in Settings › Plugins as well as the log.
 - **Partly replaced** by [0334](0334-every-script-a-plugin-runs-is-javascript-on-the-apps-own-node.md) on 2026-12-08: every script a plugin runs is a `.js` or `.mjs` file on the app's own Node; none runs through the login shell.
 - **Partly replaced** by [0370](0370-everything-a-plugin-adds-is-named-by-its-full-name.md) on 2026-12-17: a kind is named by its plugin's full name and its own id.
+- **Partly replaced** by [0375](0375-kinds-and-their-fields-are-named-by-their-plugins-full-name.md) on 2026-12-18: a plugin with a kind whose id another plugin's kind has is no longer left out.
 
 ## Decision
 

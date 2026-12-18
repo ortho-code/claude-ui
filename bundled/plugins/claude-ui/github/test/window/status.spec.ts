@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, session, tab, test, token, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, rowMark, session, tab, test, token, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { PR } from '../../session-links';
 import type { OpenStatus, Status } from '../../status';
 import { readPrPlugins, said } from '../said';
 
@@ -20,7 +21,7 @@ const linked = { [failing.id]: [page(12), page(7)], [ready.id]: [page(4)] };
 const statuses: Record<string, Status> = { [page(12)]: open({ checks: 'failed' }), [page(7)]: { state: 'merged', role: 'own' }, [page(4)]: open({ review: 'approved', approvals: 1 }) };
 const sessions = [failing, ready];
 const boot = (run = said(linked, statuses)): PluginBoot => ({ plugins: [pullRequests, github], runs: { [github.name]: run }, sessions, history: Object.fromEntries(sessions.map((s) => [s.id, []])) });
-const mark = (on: Page, title: string): Locator => row(on, title).locator('.pr-badge');
+const mark = (on: Page, title: string): Locator => rowMark(on, title, PR);
 
 const items = (on: Page, menu = '.kebab-menu'): Locator => on.locator(`${menu} button`);
 const dotColours = (list: Locator): Promise<string[]> => list.locator('.nudge').evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot).backgroundColor));

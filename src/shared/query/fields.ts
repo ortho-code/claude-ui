@@ -1,4 +1,5 @@
 import type { LinkKind } from '../links/link';
+import { formerlyOf } from '../plugins/full-names';
 import { linkKinds } from '../links/registry';
 import { categoryOf, type NeedsYouRegistry } from '../status/needs-you';
 import type { SessionSummary } from '../types';
@@ -149,5 +150,6 @@ export function coreFields(needsYou: NeedsYouRegistry): FieldRegistry {
     momentField('due', 'when it comes back from being set aside', (s, f) => f.setAside(s)?.due),
     ...kinds.flatMap((kind) => kind.fields),
   ];
-  return { fields: new Map(fields.map((field) => [field.name, field])), words: wordsOf(kinds) };
+  const named = [...fields.map((field) => field.name), ...fields.flatMap((field) => (field.kind === 'word' ? (field.values ?? []).map((value) => value.value) : []))];
+  return { fields: new Map(fields.map((field) => [field.name, field])), words: wordsOf(kinds), formerly: formerlyOf(named) };
 }

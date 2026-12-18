@@ -1,4 +1,5 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
+import { cssName } from './full-names';
 import { MAIN_FIELDS, MANIFEST_OPENS_FIELDS, WINDOW_API, WINDOW_API_MINOR, WINDOW_FIELDS, type MainPart, type OpensPart, type WindowPart } from './contract';
 import { checkInside, checkNames, isObject, requiredText, type Said } from './manifest-fields';
 import { APP_TOKENS } from './tokens';
@@ -92,7 +93,7 @@ export function checkMain(raw: unknown, hasWindow: boolean, said: Said): MainPar
 }
 
 /** The full name a token `name` of plugin `plugin` is set on the window's root by: a double dash between its vendor, its plugin and its name, which no app token and no token's name holds, so no two meet. */
-export const pluginToken = (plugin: string, name: string): string => `--${plugin.replace('/', '--')}--${name}`;
+export const pluginToken = (plugin: string, name: string): string => `--${cssName(plugin)}--${name}`;
 
 /** A token's short name: lowercase letters and digits, in words joined by single dashes. */
 const TOKEN_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;

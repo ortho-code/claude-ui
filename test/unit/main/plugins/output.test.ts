@@ -46,6 +46,10 @@ describe('checkLinksOutput', () => {
     expect(problem(out({ s1: [{ ...LINK, kind: 'story' }] }))).toBe('sessions.s1[0].kind "story" is not a kind this plugin adds (it adds: page).');
   });
 
+  it("refuses a kind printed by the bare name it had before names were full, naming the full one it adds", () => {
+    expect(problem(out({ s1: [{ ...LINK, kind: 'page' }] }), kinds('acme/pages/page', 'acme/pages/draft'))).toBe('sessions.s1[0].kind "page" is not a kind this plugin adds (it adds: acme/pages/page, acme/pages/draft).');
+  });
+
   it('refuses a link without a key, a label or somewhere to go', () => {
     expect(problem(out({ s1: [{ ...LINK, key: '' }] }))).toBe('sessions.s1[0].key is not a text.');
     expect(problem(out({ s1: [{ ...LINK, label: 3 }] }))).toBe('sessions.s1[0].label is not a text.');

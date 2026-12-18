@@ -5,7 +5,7 @@ import { coreFields } from '../../../../src/shared/query/fields';
 import { onlyLink } from '../../../../src/shared/query/link-facts';
 import { parseQuery } from '../../../../src/shared/query/parse';
 import type { SessionSummary } from '../../../../src/shared/types';
-import { ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
+import { PAGE, TICKET, ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
 import { session } from '../../renderer/fixtures';
 import { ago, facts, NOW, only } from './facts';
 
@@ -58,13 +58,13 @@ describe('is:', () => {
 
 describe('has:, status: and needs:', () => {
   it('holds has: for a link of each kind and a note kept', () => {
-    expect(found('has:ticket', tickets({ a: [{ n: 1 }] }))).toEqual(['a']);
-    expect(found('has:page', paged('b'))).toEqual(['b']);
+    expect(found(`has:${TICKET}`, tickets({ a: [{ n: 1 }] }))).toEqual(['a']);
+    expect(found(`has:${PAGE}`, paged('b'))).toEqual(['b']);
     expect(found('has:note', { note: (s) => (s.id === 'a' ? 'why' : undefined) })).toEqual(['a']);
   });
 
   it("lists has:'s values as the kinds of link were given, then the note", () => {
-    expect(fields.fields.get('has')?.values?.map((value) => value.value)).toEqual(['ticket', 'page', 'note']);
+    expect(fields.fields.get('has')?.values?.map((value) => value.value)).toEqual([TICKET, PAGE, 'note']);
   });
 
   it("holds status: for what the session's claude is doing", () => {
@@ -72,7 +72,7 @@ describe('has:, status: and needs:', () => {
   });
 
   it("holds needs: for any reason, a type or its category, claude's own ask counted as its type", () => {
-    const merged = { reasons: (s: SessionSummary) => (s.id === 'a' ? [{ type: 'ticket.done' as const, at: 1, link: { kind: 'ticket', key: 'T-1' } }] : []) };
+    const merged = { reasons: (s: SessionSummary) => (s.id === 'a' ? [{ type: 'ticket.done' as const, at: 1, link: { kind: TICKET, key: 'T-1' } }] : []) };
     expect(found('needs:any', merged)).toEqual(['a']);
     expect(found('needs:ticket.done', merged)).toEqual(['a']);
     expect(found('needs:finish-up', merged)).toEqual(['a']);
@@ -110,7 +110,7 @@ describe('names', () => {
 
 describe('is:asking', () => {
   it('holds for a session that asks for you now, and not for one with reasons it does not ask for', () => {
-    const reason = { type: 'ticket.done', at: 1, link: { kind: 'ticket', key: 'T-1' } } as const;
+    const reason = { type: 'ticket.done', at: 1, link: { kind: TICKET, key: 'T-1' } } as const;
     expect(found('is:asking', { asking: only('a'), reasons: () => [reason] })).toEqual(['a']);
   });
 });
@@ -136,25 +136,32 @@ describe('moments', () => {
   });
 });
 
-describe('a kind\'s own fields: ticket: and ticket.state:', () => {
+describe("a kind's own fields, by the kind's full name: acme/tickets/ticket: and acme/tickets/ticket.state:", () => {
   const mine = session({ id: 'a' });
   const theirs = session({ id: 'b' });
   const known = tickets({ a: [{ n: 12, role: 'owner', state: ['open', 'review'] }], b: [{ n: 34, role: 'watcher', state: ['open', 'failing'] }] });
 
-  it('holds ticket: by your role, by number, and by key without regard to capitals', () => {
-    expect(found('ticket:owner', known, [mine, theirs])).toEqual(['a']);
-    expect(found('ticket:34', known, [mine, theirs])).toEqual(['b']);
-    expect(found('ticket:t-12', known, [mine, theirs])).toEqual(['a']);
+  it('holds the role field by your role, by number, and by key without regard to capitals', () => {
+    expect(found(`${TICKET}:owner`, known, [mine, theirs])).toEqual(['a']);
+    expect(found(`${TICKET}:34`, known, [mine, theirs])).toEqual(['b']);
+    expect(found(`${TICKET}:t-12`, known, [mine, theirs])).toEqual(['a']);
   });
 
-  it('holds ticket.state: for a ticket in any of the states named', () => {
-    expect(found('ticket.state:review', known, [mine, theirs])).toEqual(['a']);
-    expect(found('ticket.state:done,failing', known, [mine, theirs])).toEqual(['b']);
+  it('holds the state field for a ticket in any of the states named', () => {
+    expect(found(`${TICKET}.state:review`, known, [mine, theirs])).toEqual(['a']);
+    expect(found(`${TICKET}.state:done,failing`, known, [mine, theirs])).toEqual(['b']);
+  });
+
+  it('does not read the bare name the kind had before names were full', () => {
+    expect(parseQuery('ticket.state:review has:ticket', fields.fields, fields.formerly).problems.map((problem) => problem.message)).toEqual([
+      `There is no field ticket.state:; it is ${TICKET}.state: now.`,
+      `ticket is not a value of has:; it is ${TICKET} now.`,
+    ]);
   });
 
   it('gives the tokens a value carries as its tokens, and none known where the plugin did not say them for one', () => {
     const both = session({ id: 'both' });
-    const state = fields.fields.get('ticket.state')!;
+    const state = fields.fields.get(`${TICKET}.state`)!;
     const commented = (byNumber: Record<number, string[] | null>) => tickets({ both: [12, 34].map((n) => ({ n, state: [{ value: 'commented', tokens: byNumber[n] ?? null }] })) });
     expect(state.tokensOf?.(both, 'commented', facts(commented({ 12: ['c1'], 34: ['c2'] })))).toEqual(['c1', 'c2']);
     expect(state.tokensOf?.(both, 'commented', facts(commented({ 12: ['c1'], 34: null })))).toBeNull();
@@ -164,7 +171,7 @@ describe('a kind\'s own fields: ticket: and ticket.state:', () => {
   it('holds role and state on one ticket together only once the query reads that one ticket (`onlyLink`)', () => {
     const two = session({ id: 'two' });
     const split = facts(tickets({ two: [{ n: 12, role: 'owner', state: ['open'] }, { n: 34, role: 'watcher', state: ['rejected'] }] }));
-    const query = parseQuery('ticket:owner ticket.state:rejected', fields.fields);
+    const query = parseQuery(`${TICKET}:owner ${TICKET}.state:rejected`, fields.fields);
     expect(matches(two, query, fields, split)).toBe(true);
     const [first, second] = split.links(two);
     expect([matches(two, query, fields, onlyLink(split, first)), matches(two, query, fields, onlyLink(split, second))]).toEqual([false, false]);
@@ -175,7 +182,7 @@ describe('a kind\'s own fields: ticket: and ticket.state:', () => {
   it('leaves links of another kind as they are when it narrows to one ticket', () => {
     const both = session({ id: 'b' });
     const known = facts({ plugins: [ticketsReport({ b: [{ n: 12 }, { n: 34 }] }, null, { b: ['Mockup'] })] });
-    expect(onlyLink(known, known.links(both)[0]).links(both).map((link) => link.kind)).toEqual(['ticket', 'page']);
+    expect(onlyLink(known, known.links(both)[0]).links(both).map((link) => link.kind)).toEqual([TICKET, PAGE]);
   });
 });
 

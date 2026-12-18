@@ -1,2 +1,2 @@
 // Someone commented on a ticket you watch; each new comment marks again.
-{ "kind": "type", "id": "ticket.commented", "label": "Ticket commented", "says": "has a new comment", "category": "look-again", "of": "ticket", "when": "ticket.state:commented", "roles": ["watcher"] }
+{ "kind": "type", "id": "ticket.commented", "label": "Ticket commented", "says": "has a new comment", "category": "look-again", "of": "acme/tickets/ticket", "when": "acme/tickets/ticket.state:commented", "roles": ["watcher"] }

@@ -1,4 +1,5 @@
 import type { UiState } from '../../../../shared/types';
+import { cssName } from '../../../../shared/plugins/full-names';
 import { hasTerm, withoutTerms, withoutTerm, withTerms } from '../../../../shared/query/edit';
 import { parseQuery, type Term, type Vocabulary } from '../../../../shared/query/parse';
 import { dateTerm, PILL_TERMS, PRESET_TERMS, type PillKey } from '../../../../shared/query/stored-filter';
@@ -368,7 +369,7 @@ function linkPillsOf(): FilterPill[] {
     if (drawing.pill === undefined) return [];
     const button = document.createElement('button');
     button.type = 'button';
-    button.id = `${kind}-filter`;
+    button.id = `${cssName(kind)}-filter`;
     button.className = 'pill';
     button.dataset.tooltip = drawing.pill.tooltip;
     button.setAttribute('aria-pressed', 'false');
