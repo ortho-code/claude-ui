@@ -68,9 +68,9 @@ The rest of the row, and a mark that only shows something, such as the scheduled
 
 ## A session's menu
 
-- A session's kebab holds everything about it, one menu on its row, its tab and a panel's row that names it: what the session is, at its top — title, project, group, each state it is in with its dot, such as ready and needing you at once, where its dot shows only the strongest, when it was last active and on what model, when it was finished, worktree, the start of its note — and the actions its row and tab offer, such as open, show in list, pin, mark read, stop, close, besides fork, new session from here, siblings, links, worktrees, what is scheduled, set aside, note, group, parent, copy id and finished.
+- A session's kebab holds everything about it, one menu on its row, its tab and a panel's row that names it: what the session is, at its top — title, project, group, each state it is in with its dot, such as ready and needing you at once, where its dot shows only the strongest, when it was last active and on what model, when it was finished, worktree, the start of its note — and the actions its row and tab offer, such as open, show in list, pin, mark read, stop, close, besides fork, new session from here, siblings, links, worktrees, what is scheduled, set aside, note, group, parent and finished, and what plugins add, such as Copy session id from the plugin the app ships for it ([Plugins the app ships](shipped-plugins.md)).
 - Its kebab stops a running session, and closes it or marks it finished, each in one press, also while claude is on its way out, where one pressed changes what its going does; not while it starts.
-- A finished session's row has one too, with what it is, its siblings, links, worktrees, what is scheduled and its note, its id, Reopen, unfinished, delete and select.
+- A finished session's row has one too, with what it is, its siblings, links, worktrees, what is scheduled and its note, its id from that plugin, Reopen, unfinished, delete and select.
 - A project's and a group's kebab start a session there, plain or in a worktree, and a project's starts one in any of its groups, a group a filter hides included, and jumps to one of its groups or to its ungrouped sessions.
 
 ## Pieces of work

@@ -32,7 +32,6 @@ const items = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Move to group',
   'Make parent',
   'Attach to a parent',
-  'Copy session id (00000000)',
   ...(surface === 'row' ? ['Select…'] : []),
   'Stop session',
   'Close tab',

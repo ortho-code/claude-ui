@@ -375,13 +375,13 @@ for (const [state, setAsideMarks] of [['cold', {}], ['cold and set aside', setAs
   });
 }
 
-// The finished view's rows carry the kebab too, holding what the row's marks reach but its dot, its id, and the view's two buttons.
+// The finished view's rows carry the kebab too, holding what the row's marks reach but its dot, and the view's two buttons.
 const finishedView = { sessions: [full], finished: { [full.id]: Date.parse('2026-10-01T08:00:00.000Z') }, ...startingOn('done') };
 
-test("a finished session's menu holds its note, its id, Reopen, Unfinished and Delete, Select… on its row, and nothing else that starts or files it", async ({ app, page }) => {
+test("a finished session's menu holds its note, Reopen, Unfinished and Delete, Select… on its row, and nothing else that starts or files it", async ({ app, page }) => {
   await app.boot(finishedView);
   await row(page, full.title).locator('.session-kebab').click();
-  await expect(page.locator('.kebab-menu button.menu-row')).toHaveText(['Add note…', 'Copy session id (00000000)', 'Reopen', 'Unfinished', 'Delete session…', 'Select…']);
+  await expect(page.locator('.kebab-menu button.menu-row')).toHaveText(['Add note…', 'Reopen', 'Unfinished', 'Delete session…', 'Select…']);
   // When it was finished, in full as the row's tooltip gives it, where the row says how long ago, below when it was last active.
   const finished = (await row(page, full.title).getAttribute('data-tooltip'))!.split('\n').find((line) => line.startsWith('Finished: '));
   expect(finished).toBeDefined();

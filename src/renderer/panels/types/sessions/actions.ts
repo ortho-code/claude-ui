@@ -17,7 +17,7 @@ import { clearNeedsYou, restoreNeedsYou } from '../../../state/needs-you';
 import { canMarkRead, toggleAck } from '../../../state/statuses';
 import { setAsideDialog } from '../../../dialogs/set-aside-dialog';
 import { isFiltering, leaveTab, projName, projectGroups, sessionById, sessionStarting, tabWith } from '../../../state/views';
-import { copyText, showToast } from '../../../ui/toast';
+import { showToast } from '../../../ui/toast';
 import type { SessionSurface } from '../../contract';
 import { withPluginActions } from '../../plugins/session-actions';
 import { hostOf } from '../builtin';
@@ -240,14 +240,13 @@ const openItem = (name: string, label: string, session: SessionSummary, act: () 
 };
 
 /**
- * A finished session's menu: its siblings, its links, its worktrees, its scheduled tasks and its note, as its row's marks in the finished view reach them, its id, Reopen and the finished view's two actions; nothing else that starts or files it, which that view does not offer.
+ * A finished session's menu: its siblings, its links, its worktrees, its scheduled tasks and its note, as its row's marks in the finished view reach them, Reopen and the finished view's two actions, and what plugins add to it; nothing else that starts or files it, which that view does not offer.
  */
 function finishedPlaces(session: SessionSummary): MenuPlaces {
   const key = entityKey(session);
   const places = emptyPlaces();
   places.linked = linkedItems(session);
   places.organise = [noteItem(session)];
-  places.copy = [copyIdItem(session)];
   places.leave = [
     openItem('reopen', 'Reopen', session, () => hostOf('sessions').openSession(session.id)),
     { name: 'unfinish', item: { label: 'Unfinished', onSelect: () => void unfinishFor(key) } },
@@ -262,7 +261,6 @@ function unfinishedPlaces(session: SessionSummary, from: SessionSurface): MenuPl
   places.open = openPlace(session, from);
   places.linked = linkedItems(session);
   places.organise = organisePlace(session);
-  places.copy = [copyIdItem(session)];
   places.leave = leavePlace(session);
   return places;
 }
@@ -409,11 +407,6 @@ export async function setAsideFromList(keys: readonly string[]): Promise<boolean
 
 function noteItem(session: SessionSummary): NamedItem {
   return { name: 'note', item: { label: store.get().notes.has(entityKey(session)) ? 'Edit note…' : 'Add note…', onSelect: () => void editNote(session) } };
-}
-
-// The short id shows here rather than on the row: this is where you come looking for it, and the item both displays it and copies the full one.
-function copyIdItem(session: SessionSummary): NamedItem {
-  return { name: 'copy-id', item: { label: `Copy session id (${session.id.slice(0, 8)})`, onSelect: () => void copyText(session.id, 'Session id copied.') } };
 }
 
 // Bring the list into view and a session's row in it, widening the list to All first when it shows another project.

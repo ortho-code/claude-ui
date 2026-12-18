@@ -68,13 +68,22 @@ function needsYouWith(plugins: readonly PluginRead[]): NeedsYouRegistry {
 /** Where the plugins the app ships sit, which main marks as the app's own. */
 const SHIPPED = path.resolve(__dirname, '../../../../bundled/plugins');
 
-/** What main tells the window of a plugin with window code, its files served from the checks' origin; and where its main code is, which the stand-in runs in the page. */
+/** Where the build writes the plugins the app ships, their TypeScript bundled into the modules their manifests name. */
+const BUILT = path.resolve(__dirname, '../../../../dist/plugins');
+
+/**
+ * What main tells the window of a plugin with window code, its files served from the checks' origin; and where its main code is, which the stand-in runs in the page.
+ * A plugin the app ships is served from its built folder, since its manifest names the modules the build makes of its TypeScript.
+ */
 function windowOf(plugin: PluginRead): { window: PluginWindow; main: string | null }[] {
   const manifest = plugin.manifest;
   if (!manifest?.window) return [];
-  const base = servePluginFolder(plugin.name, plugin.dir);
+  const inShipped = path.relative(SHIPPED, plugin.dir);
+  // A plugin's own folder is `<vendor>/<name>` there; a fixture in a shipped plugin's tests sits deeper and is served as it is.
+  const shipped = !inShipped.startsWith('..') && inShipped.split(path.sep).length === 2;
+  const base = servePluginFolder(plugin.name, shipped ? path.join(BUILT, inShipped) : plugin.dir);
   const tokens = Object.fromEntries(Object.entries(manifest.tokens).map(([name, value]) => [pluginToken(plugin.name, name), value]));
-  const window: PluginWindow = { name: plugin.name, title: manifest.title, requires: manifest.requires, revision: 'checked', base, window: manifest.window, opens: manifest.opens, bundled: !path.relative(SHIPPED, plugin.dir).startsWith('..'), panelTypes: plugin.panelTypes.map((type) => type.name), main: manifest.main !== null, tokens };
+  const window: PluginWindow = { name: plugin.name, title: manifest.title, requires: manifest.requires, revision: 'checked', base, window: manifest.window, opens: manifest.opens, bundled: !inShipped.startsWith('..'), panelTypes: plugin.panelTypes.map((type) => type.name), main: manifest.main !== null, tokens };
   return [{ window, main: manifest.main ? `${base}${manifest.main.entry}` : null }];
 }
 

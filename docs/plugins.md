@@ -516,7 +516,7 @@ An item goes in one of the menu's places, after the app's own items there, the p
 | `open` | Open, Show in list, Fork this session, New session from here |
 | `linked` | Siblings, each kind's links, Worktrees, Scheduled |
 | `organise` | Pin in list, Mark as read, Clear needs you, Set aside…, Clear set aside, the note, Move to group, the parent items |
-| `copy` | Copy session id |
+| `copy` | None: Copy session id is the shipped plugin `claude-ui/copy-session-id`'s |
 | `leave` | Stop session, Close tab, Finished; on a finished session, Reopen, Unfinished, Delete session… |
 
 | An action | Meaning |

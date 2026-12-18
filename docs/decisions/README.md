@@ -378,3 +378,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0370](0370-everything-a-plugin-adds-is-named-by-its-full-name.md) | 2026-12-17 | Everything a plugin adds is named by its full name | [Principles](../principles.md#everything-is-named-by-its-full-name) |
 | [0371](0371-a-plugin-adds-actions-to-a-sessions-menu-in-named-places.md) | 2026-12-17 | A plugin adds actions to a session's menu, in named places | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |
 | [0372](0372-a-plugins-window-code-may-load-as-the-window-starts.md) | 2026-12-17 | A plugin's window code may load as the window starts | [Processes](../architecture/processes.md#processes) |
+| [0373](0373-plugins-ship-one-per-feature.md) | 2026-12-18 | Plugins ship one per feature | [Plugins the app ships](../guide/shipped-plugins.md) |
