@@ -1,4 +1,17 @@
 import { escapes, isFixedPath } from '../helpers/path-check';
+import { fieldsOf, unknownFields } from '../helpers/fields';
+import { PILL_FIELDS, type KindManifest } from './contract';
+import { ICON_NAMES, isIconName, type IconName } from '../helpers/icons';
+
+/** The icon a mark whose `icon` this build does not have is drawn with. */
+export const FALLBACK_ICON: IconName = 'list';
+
+/** The `icon` under `at`, by name from the app's set: it, or `FALLBACK_ICON` with a note for one this build does not have. */
+export function checkIcon(raw: unknown, at: string, said: Said): IconName {
+  if (isIconName(raw)) return raw;
+  said.notes.push(`${at}.icon ${JSON.stringify(raw)} is not an icon this build has (it has: ${ICON_NAMES.join(', ')}); the ${FALLBACK_ICON} icon is used.`);
+  return FALLBACK_ICON;
+}
 
 /** The checks every part of a plugin's manifest is read with: a text, a list, a list of names, a path inside the plugin's folder; each says what is wrong into `Said` rather than throwing. */
 
@@ -55,4 +68,18 @@ export function checkInside(raw: unknown, at: string, said: Said): string | null
     return null;
   }
   return given;
+}
+
+/** A pill under `at`, which writes a term into the filter: its words and tooltip, or null for none or with the problem said. */
+export function checkPill(value: unknown, at: string, said: Said): KindManifest['pill'] {
+  if (value === undefined || value === null) return null;
+  if (!isObject(value)) {
+    said.problems.push(`${at}.pill is not an object.`);
+    return null;
+  }
+  const field = fieldsOf(value, PILL_FIELDS);
+  const words = requiredText(field('words'), `${at}.pill.words`, said);
+  const tooltip = requiredText(field('tooltip'), `${at}.pill.tooltip`, said);
+  for (const other of unknownFields(value, PILL_FIELDS)) said.notes.push(`${at}.pill: ${other} is not a field this build reads; it is ignored.`);
+  return words !== null && tooltip !== null ? { words, tooltip } : null;
 }

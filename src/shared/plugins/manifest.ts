@@ -1,7 +1,6 @@
 import { durationLabel, parseDuration } from '../helpers/durations';
 import type { NextBounds } from '../helpers/control-file';
 import { fieldsOf, unknownFields } from '../helpers/fields';
-import { ICON_NAMES, isIconName, type IconName } from '../helpers/icons';
 import { ID_PATTERN } from '../panels';
 import {
   FIELD_FIELDS,
@@ -9,7 +8,6 @@ import {
   KIND_FIELDS,
   LINKS_FIELDS,
   MANIFEST_FIELDS,
-  PILL_FIELDS,
   PLUGIN_VERSION,
   ROLE_FIELDS,
   RULE_FIELDS,
@@ -31,8 +29,9 @@ import { bareOf, formerlyOf, fullName } from './full-names';
 import { parseQuery } from '../query/parse';
 import { pluginKind } from './kinds';
 import { checkDeclarations, DECLARABLE, type Declarations } from '../options';
-import { checkInside, checkList, checkNames, isObject, optionalText, requiredText, type Said } from './manifest-fields';
+import { checkIcon, checkInside, checkList, checkNames, checkPill, FALLBACK_ICON, isObject, optionalText, requiredText, type Said } from './manifest-fields';
 import { checkMain, checkOpens, checkTokens, checkWindow } from './manifest-window';
+import { isIconName, type IconName } from '../helpers/icons';
 
 /**
  * A plugin's `plugin.json`, checked the way a panel type's manifest is: every mistake named, and nothing dropped.
@@ -51,9 +50,6 @@ function isPluginName(name: string): boolean {
 /** How often a plugin may run on its own, its `interval` and a run's `next`: at least a minute, since every run of every plugin costs a process. */
 export const PLUGIN_INTERVAL: NextBounds = { atLeast: 60_000, atMost: 24 * 3_600_000 };
 
-/** The icon a kind whose `icon` this build does not have is drawn with. */
-const FALLBACK_ICON: IconName = 'list';
-
 /** The icon a kind is drawn with: its own, or `FALLBACK_ICON` for one this build does not have, as its manifest's check said. */
 export const kindIcon = (kind: KindManifest): IconName => (isIconName(kind.icon) ? kind.icon : FALLBACK_ICON);
 
@@ -68,19 +64,6 @@ export interface CheckedPlugin {
   notes: string[];
 }
 
-function checkPill(value: unknown, at: string, said: Said): KindManifest['pill'] {
-  if (value === undefined || value === null) return null;
-  if (!isObject(value)) {
-    said.problems.push(`${at}.pill is not an object.`);
-    return null;
-  }
-  const field = fieldsOf(value, PILL_FIELDS);
-  const words = requiredText(field('words'), `${at}.pill.words`, said);
-  const tooltip = requiredText(field('tooltip'), `${at}.pill.tooltip`, said);
-  for (const other of unknownFields(value, PILL_FIELDS)) said.notes.push(`${at}.pill: ${other} is not a field this build reads; it is ignored.`);
-  return words !== null && tooltip !== null ? { words, tooltip } : null;
-}
-
 /** One kind of plugin `plugin`, its own id checked against those of the kinds before it in the plugin, named by its full name. */
 function checkKind(raw: unknown, at: string, plugin: string, before: ReadonlySet<string>, said: Said): KindManifest | null {
   if (!isObject(raw)) {
@@ -93,10 +76,7 @@ function checkKind(raw: unknown, at: string, plugin: string, before: ReadonlySet
   if (own !== null && !ID_PATTERN.test(own)) said.problems.push(`${at}.id ${own} is not lowercase letters, digits, dashes and underscores, starting with a letter or digit.`);
   else if (own !== null && before.has(own)) said.problems.push(`${at}.id ${own} is a kind of this plugin's already; call it something else.`);
   const id = own === null ? null : fullName(plugin, own);
-  const rawIcon = field('icon');
-  let icon = FALLBACK_ICON;
-  if (isIconName(rawIcon)) icon = rawIcon;
-  else said.notes.push(`${at}.icon ${JSON.stringify(rawIcon)} is not an icon this build has (it has: ${ICON_NAMES.join(', ')}); the ${FALLBACK_ICON} icon is used.`);
+  const icon = checkIcon(field('icon'), at, said);
   const one = requiredText(field('one'), `${at}.one`, said);
   const many = requiredText(field('many'), `${at}.many`, said);
   const how = requiredText(field('how'), `${at}.how`, said);
