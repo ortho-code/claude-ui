@@ -24,7 +24,8 @@ import { hostOf } from '../builtin';
 import { sessionHeader } from './describe';
 import { renderedSections, sidebarRows } from './drawn';
 import { movedOutOfWork, newSessionFromHereItem, parentItems } from './parent-items';
-import { beforeLeave, emptyPlaces, type ActionPlaces, type NamedItem } from '../../../rules/session-actions';
+import { arrangedPlaces, emptyPlaces, type ActionPlaces, type AppItem, type NamedItem } from '../../../rules/session-actions';
+import { defaultSettings } from '../../../../shared/config/defaults';
 import { fullRead } from './read';
 import { revealGroup, revealSession } from './reveal';
 import '../../../ui/tone.css';
@@ -212,20 +213,22 @@ export async function confirmAndDelete(keys: readonly string[], confirmed: () =>
 export function sessionMenuItems(session: SessionSummary, from: SessionSurface, own: readonly MenuItem[] = []): MenuItem[] {
   const finished = store.get().finished.has(entityKey(session));
   const places = withPluginActions(finished ? finishedPlaces(session) : unfinishedPlaces(session, from), session, from, finished);
+  const arranged = arrangedPlaces(places, store.get().settings?.sessionActions.value ?? defaultSettings().sessionActions);
   // Selecting several starts in the list, so only its row offers it, with that row ticked (docs/architecture/session-list.md § Selecting several).
   const select: MenuItem[] = from === 'row' ? [{ label: 'Select…', onSelect: () => startBulk([entityKey(session)]) }] : [];
-  return [
-    // What the session is, before what can be done to it, so the kebabs on surfaces that show little of it say what their own surface has no room for.
-    sessionHeader(session, store.get()),
-    RULE,
-    ...(own.length > 0 ? [...own, RULE] : []),
-    ...beforeLeave(places),
-    ...(finished ? [] : select),
-    // Leaving the session sits below a rule, away from the items that reach, mark and copy it.
-    RULE,
-    ...places.leave.map(({ item }) => item),
-    ...(finished ? select : []),
-  ];
+  // What the session is, before what can be done to it, so the kebabs on surfaces that show little of it say what their own surface has no room for.
+  const head: MenuItem[] = [sessionHeader(session, store.get()), RULE, ...(own.length > 0 ? [...own, RULE] : [])];
+  const items: MenuItem[] = [];
+  for (const place of arranged) {
+    // Select… is the row's own, not a place's: before the rule above `leave` for a session not finished, after `leave` for a finished one, as it always sat, wherever `leave` goes, and where it would be while it is empty.
+    if (place.id === 'leave' && (!finished || place.items.length === 0)) items.push(...select.splice(0));
+    if (place.items.length === 0) continue;
+    // Leaving the session sits below a rule, away from the items that reach, mark and copy it, unless `sessionActions` says otherwise.
+    if (place.rule && items.length > 0) items.push(RULE);
+    items.push(...place.items.map(({ item }) => item));
+    if (place.id === 'leave' && finished) items.push(...select.splice(0));
+  }
+  return [...head, ...items, ...select];
 }
 
 const RULE: MenuItem = { label: '', separator: true };
@@ -234,7 +237,7 @@ const RULE: MenuItem = { label: '', separator: true };
  * An item that can start claude in the session's folder, as Open, Fork and Reopen can, so needs that folder to be there: without it the item is unavailable, carrying the reason, which the menu shows or leaves out as `unavailableItems` says.
  * The other items are bookkeeping about a session rather than a way to start one, so they stay available: cleaning up after a folder that has gone is exactly when you need them.
  */
-const openItem = (name: string, label: string, session: SessionSummary, act: () => void): NamedItem => {
+const openItem = (name: AppItem['name'], label: string, session: SessionSummary, act: () => void): AppItem => {
   const cannotRun = unstartableReason(session);
   return { name, item: cannotRun ? { label, disabled: cannotRun } : { label, onSelect: act } };
 };
@@ -247,11 +250,12 @@ function finishedPlaces(session: SessionSummary): ActionPlaces {
   const places = emptyPlaces();
   places.linked = linkedItems(session);
   places.organise = [noteItem(session)];
-  places.leave = [
+  const leave: AppItem[] = [
     openItem('reopen', 'Reopen', session, () => hostOf('sessions').openSession(session.id)),
     { name: 'unfinish', item: { label: 'Unfinished', onSelect: () => void unfinishFor(key) } },
     { name: 'delete', item: { label: 'Delete session…', onSelect: () => void confirmAndDelete([key]) } },
   ];
+  places.leave = leave;
   return places;
 }
 
@@ -266,8 +270,8 @@ function unfinishedPlaces(session: SessionSummary, from: SessionSurface): Action
 }
 
 /** Opening, showing, forking and starting from a session. */
-function openPlace(session: SessionSummary, from: SessionSurface): NamedItem[] {
-  const items: NamedItem[] = [];
+function openPlace(session: SessionSummary, from: SessionSurface): AppItem[] {
+  const items: AppItem[] = [];
   // What a press on the row or a panel's row does.
   // On the tab only while nothing runs behind it and nothing is starting, cold, where selecting it is what starts it; a running tab is already the session, a press away.
   const tab = tabWith(session.id);
@@ -280,19 +284,19 @@ function openPlace(session: SessionSummary, from: SessionSurface): NamedItem[] {
 }
 
 /** The marks you set on a session and where you file it. */
-function organisePlace(session: SessionSummary): NamedItem[] {
+function organisePlace(session: SessionSummary): AppItem[] {
   const key = entityKey(session);
   const state = store.get();
   // "in list" on every surface, the row's too: a pin says where a session sits in the list, which the tab bar does not honour.
-  const pin: NamedItem = { name: 'pin', item: { label: state.pinned.has(key) ? 'Unpin' : 'Pin in list', onSelect: () => void togglePinFor(key) } };
+  const pin: AppItem = { name: 'pin', item: { label: state.pinned.has(key) ? 'Unpin' : 'Pin in list', onSelect: () => void togglePinFor(key) } };
   // What a click on its dot does, by the same rule (`canMarkRead`), and unavailable where the click would do nothing.
   const markLabel = state.acked.has(session.id) ? 'Mark as unread' : 'Mark as read';
-  const markRead: NamedItem = {
+  const markRead: AppItem = {
     name: 'mark-read',
     item: canMarkRead(session.id) ? { label: markLabel, onSelect: () => toggleAck(session.id) } : { label: markLabel, disabled: 'Only a session that is ready, waiting for you or marked as needing you can be marked read or unread' },
   };
   // Settling the needs-you mark without acting on the session, which a prompt there, a close and a finish also do; reading it only dims it (decided 2026-10-28).
-  const clearNeeds: NamedItem = {
+  const clearNeeds: AppItem = {
     name: 'clear-needs-you',
     item: state.needsYou.has(key) ? { label: 'Clear needs you', onSelect: () => clearNeedsYou(key, 'cleared') } : { label: 'Clear needs you', disabled: 'Not marked as needing you' },
   };
@@ -304,7 +308,7 @@ function organisePlace(session: SessionSummary): NamedItem[] {
  * Stop session, Close tab and Finished, each one press of its own meaning, whatever the tab is doing (decided 2026-10-28), by the rule the tab's button is a shortcut to (`leaveAction`).
  * Finished is the session's rather than a tab's (`finishSessions`): a session with no tab finishes at once, and one with a tab starting is unavailable, whichever tab it is, since there is no claude yet to ask to leave (`leaveAction`, as the tab's button says it).
  */
-function leavePlace(session: SessionSummary): NamedItem[] {
+function leavePlace(session: SessionSummary): AppItem[] {
   const tab = tabWith(session.id);
   const key = entityKey(session);
   const finish: MenuItem = tab
@@ -330,25 +334,23 @@ function leaveItem(session: SessionSummary, tab: TabState | undefined, action: L
 // A session's siblings, its links of each kind, the checkouts it worked in and what its clock says, each a submenu where it has any; the session's menu has them in both views.
 // Here as well as on the row's marks: this list is every kebab's, the tab's and a panel row's too, where the row's marks are not.
 function linkedItems(session: SessionSummary): NamedItem[] {
-  const items: NamedItem[] = [];
   const siblings = siblingsOf(session);
-  if (siblings.length > 0) items.push({ name: 'siblings', item: { label: `Siblings (${siblings.length})`, submenu: siblingMenuItems(siblings) } });
-  items.push(...linkMenuItems(session));
-  if (session.checkouts.length > 0) items.push({ name: 'worktrees', item: { label: `Worktrees (${session.checkouts.length})`, submenu: worktreeItems(session) } });
+  const before: AppItem[] = siblings.length > 0 ? [{ name: 'siblings', item: { label: `Siblings (${siblings.length})`, submenu: siblingMenuItems(siblings) } }] : [];
+  const after: AppItem[] = session.checkouts.length > 0 ? [{ name: 'worktrees', item: { label: `Worktrees (${session.checkouts.length})`, submenu: worktreeItems(session) } }] : [];
   // The clock opens nothing, so its tasks are lines to read in its own words (`header`), not items to press.
   const clock = clockLines(clockOf(store.get().scheduledTasks.get(session.id), tabWith(session.id)));
   if (clock) {
     const [heading, ...tasks] = clock;
-    items.push({ name: 'scheduled', item: { label: `Scheduled (${tasks.length})`, submenu: [{ label: heading!, header: tasks }] } });
+    after.push({ name: 'scheduled', item: { label: `Scheduled (${tasks.length})`, submenu: [{ label: heading!, header: tasks }] } });
   }
-  return items;
+  return [...before, ...linkMenuItems(session), ...after];
 }
 
 /**
  * Set aside…, which asks when it comes back as needing you and where it stands, and Clear set aside: a mark on the session, and what `setAsideRunning` says for a claude running in its tab (decided 2026-11-11).
  * A finished session's menu has neither, since a finish clears the mark.
  */
-function setAsideItems(session: SessionSummary): NamedItem[] {
+function setAsideItems(session: SessionSummary): AppItem[] {
   const key = entityKey(session);
   return [
     { name: 'set-aside', item: { label: 'Set aside…', onSelect: () => void setAsideFromList([key]) } },
@@ -405,7 +407,7 @@ export async function setAsideFromList(keys: readonly string[]): Promise<boolean
   return Boolean(done);
 }
 
-function noteItem(session: SessionSummary): NamedItem {
+function noteItem(session: SessionSummary): AppItem {
   return { name: 'note', item: { label: store.get().notes.has(entityKey(session)) ? 'Edit note…' : 'Add note…', onSelect: () => void editNote(session) } };
 }
 

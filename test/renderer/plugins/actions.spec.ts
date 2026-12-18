@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import { allowClipboard, clipboardText } from '../support/clipboard';
-import { DIMMED, PROJECT, session, startingOn } from '../support/fixture';
+import { DIMMED, PROJECT, session, settingsFileWith, startingOn } from '../support/fixture';
 import { EDITOR_WINDOW, expect, fixturePluginBase, test } from '../support/harness';
 import { row, tab } from '../support/window';
 import { bootList, row as listRow } from '../panels/types/list/list';
@@ -121,6 +121,16 @@ test('a plugin switched off takes its items out of the next menu', async ({ app,
   await expect(page.locator('.kebab-menu').first()).toContainText(other.title);
   await expect(menuItems(page).filter({ hasText: 'Fork this session' })).toHaveCount(1);
   await expect(menuItems(page).filter({ hasText: /^Acme / })).toHaveCount(0);
+});
+
+test("sessionActions moves a plugin's action it names, hides one, and an action it does not name stays in the place it declares", async ({ app, page }) => {
+  await app.boot({ ...setup, settings: settingsFileWith('settings.json', { sessionActions: { places: [{ id: 'mine', items: ['acme/actions/copy-x'] }, { id: 'open', items: ['fork'] }], hidden: ['acme/actions/copy-a'] } }) });
+  await rowMenu(page, fixing.title);
+  const labels = await menuItems(page).allTextContents();
+  expect(labels.slice(0, 3)).toEqual(['Acme copy x', 'Fork this session', 'Open']);
+  expect(labels).toContain('Acme on row');
+  expect(labels.indexOf('Acme on row')).toBeGreaterThan(labels.indexOf('Open'));
+  expect(labels).not.toContain('Acme copy a');
 });
 
 test('register refuses an action without an id, with an id not written as one, in a place there is not, and one the plugin registered already', async ({ app, page }) => {

@@ -10,7 +10,8 @@ import './ui/menu';
 import { hideToast, showToast } from './ui/toast';
 import './window/notifications';
 import './dialogs/dialogs';
-import { watchSettings } from './dialogs/settings/settings';
+import { tellSessionItemNames, watchSettings } from './dialogs/settings/settings';
+import { itemNamesInForce } from './panels/plugins/session-actions';
 import './status/project-gone';
 import { startChrome } from './window/chrome';
 import './ui/flash';
@@ -145,8 +146,10 @@ registerOpener('url', ({ url }) => window.claudeUi.openExternal(url));
 // What a press in a plugin's window of its own opens, opened here, as a press here would.
 window.claudeUi.onOpenInMainWindow((thing) => open(thing));
 const drawer = { ...claudeAnswers, bringIntoView: () => hostOf('claude').bringIntoView() };
-// The plugins with window code, loaded when first needed: an open of what one opens, or a panel of one of its types.
+// The plugins with window code, loaded when first needed, an open of what one opens or a panel of one of its types, or as the window starts where one asks to.
 startPluginWindows(drawer, look);
+// Settings names what `sessionActions` gives that matches no item, the plugins' actions among them.
+tellSessionItemNames(itemNamesInForce);
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.
 initTree({
   where: () => whereOf(store.get()),

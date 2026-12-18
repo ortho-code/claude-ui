@@ -64,6 +64,7 @@ const SETTING_LABELS: Record<SettingKey, string> = {
   plugins: 'Plugins switched off',
   openers: 'Which plugin opens what',
   unavailableItems: 'Menu items that cannot be done now',
+  sessionActions: "A session's actions",
 };
 
 /** One of Settings' sections: its place in the list, and the settings whose mistakes mark it there. */
@@ -182,7 +183,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'appearance',
     label: 'Appearance',
-    keys: ['unavailableItems', 'strength', 'looks'],
+    keys: ['unavailableItems', 'sessionActions', 'strength', 'looks'],
     body: `
       <div class="dialog-group">
         <label class="dialog-label" for="settings-unavailable-items">${SETTING_LABELS.unavailableItems}</label>
@@ -190,6 +191,12 @@ export const SECTIONS: Section[] = [
         <select id="settings-unavailable-items" class="dialog-field">
           ${UNAVAILABLE_ITEMS.map((choice) => `<option value="${choice}">${UNAVAILABLE_ITEMS_LABELS[choice]}</option>`).join('')}
         </select>
+      </div>
+      <div class="dialog-group" data-setting="sessionActions">
+        <span class="dialog-label">${SETTING_LABELS.sessionActions}</span>
+        <p class="dialog-detail">What a session's menu holds is reshaped with <code>sessionActions</code> in settings.json, set there by hand: its places in your order, a place of your own among them, the items each names moved into it, and items hidden, each by its name, such as <code>"sessionActions": { "places": [{ "id": "mine", "items": ["fork", "claude-ui/copy-session-id/copy"] }], "hidden": ["scheduled"] }</code>. The places are <code>open</code>, <code>linked</code>, <code>organise</code>, <code>copy</code> and <code>leave</code>; an item no place names stays in its own, and a place you leave out comes after yours, so only <code>hidden</code> takes an item out.</p>
+        <div id="settings-session-actions-problems"></div>
+        <div id="settings-sessionActions-default" class="settings-default" hidden></div>
       </div>
       <div class="dialog-group" data-setting="looks">
         <span class="dialog-label">Status dots</span>

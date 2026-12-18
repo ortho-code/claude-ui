@@ -509,7 +509,7 @@ A web address is the app's own to open, in the browser.
 ### Actions on a session
 
 A plugin's window code adds items to a session's menu with `app.actions.register`, which the menu holds on the session's row, its tab and a panel's row naming it alike ([decided 2026-12-17](decisions/0371-a-plugin-adds-actions-to-a-sessions-menu-in-named-places.md)).
-An item goes in one of the menu's places, after the app's own items there, the plugins' items in a place by their full names:
+An item goes in one of the menu's places, after the app's own items there, the plugins' items in a place by their full names, unless `sessionActions` in the user's settings moves or hides it by its full name ([Settings](guide/settings.md)):
 
 | Place | The app's own items there |
 |---|---|

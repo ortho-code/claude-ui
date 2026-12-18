@@ -14,6 +14,7 @@ import { renderNeedsYouList, renderStrengthList, renderViewsList } from './lists
 import { renderFolderRows } from './folders';
 import { pluginOptionListeners, pluginsChange, renderPluginOptions, resetPluginOptions } from './plugin-options';
 import { leftOutLine } from '../../../shared/plugins/settings';
+import { namesMatchingNothing } from '../../rules/session-actions';
 import './settings.css';
 
 const settingsOverlay = document.getElementById('settings-overlay')!;
@@ -45,6 +46,21 @@ const settingsOpenersProblems = document.getElementById('settings-openers-proble
 const settingsNeedsYouProblems = document.getElementById('settings-needs-you-problems')!;
 const settingsViewsProblems = document.getElementById('settings-views-problems')!;
 const settingsStrengthProblems = document.getElementById('settings-strength-problems')!;
+const settingsSessionActionsProblems = document.getElementById('settings-session-actions-problems')!;
+
+/** The names of a session's items in force, the app's, the kinds' and the plugins' actions', which the start-up gives, since the plugins' actions are the panels'; null until it does. */
+let itemNamesInForce: () => ReadonlySet<string> | null = () => null;
+
+/** Hear from the start-up which names of a session's items there are now, for what `sessionActions` names that matches none of them. */
+export function tellSessionItemNames(names: () => ReadonlySet<string>): void {
+  itemNamesInForce = names;
+}
+
+/** What `sessionActions` names that matches no item in force, each costing only itself. */
+const sessionActionsUnmatched = (view: SettingsView): string[] => {
+  const known = itemNamesInForce();
+  return known === null ? [] : namesMatchingNothing(view.sessionActions.value, known);
+};
 
 const flagsField = new SettingField(
   'launchFlags',
@@ -304,7 +320,8 @@ function renderDefaults(view: SettingsView, change: SettingsChange): void {
 function render(view: SettingsView): void {
   for (const field of fields) field.render(view);
   renderPluginOptions(view, resets.plugins);
-  const hasMistake = (key: SettingKey): boolean => view[key].problem !== null || (isEntryKey(key) && view.idProblems[key].length > 0) || (key === 'plugins' && view.pluginsLeftOut.length > 0);
+  const unmatched = sessionActionsUnmatched(view);
+  const hasMistake = (key: SettingKey): boolean => view[key].problem !== null || (isEntryKey(key) && view.idProblems[key].length > 0) || (key === 'plugins' && view.pluginsLeftOut.length > 0) || (key === 'sessionActions' && unmatched.length > 0);
   for (const { id, keys } of SECTIONS) tabOf(id).classList.toggle('has-mistake', keys.some(hasMistake));
   // Each under its own group, so Only what differs, which shows a group by its setting, never hides one setting's mistake behind the other's.
   lines(settingsDotsProblems, 'dialog-error', [
@@ -320,6 +337,10 @@ function render(view: SettingsView): void {
     ...view.pluginsLeftOut.map(leftOutLine),
   ]);
   lines(settingsOpenersProblems, 'dialog-error', view.openers.problem === null ? [] : [`What openers in ${view.file.name} names is not used, so it names no plugin: ${view.openers.problem}`]);
+  lines(settingsSessionActionsProblems, 'dialog-error', [
+    ...(view.sessionActions.problem === null ? [] : [`What sessionActions in ${view.file.name} changes is not used, so a session's menu is as the app ships it: ${view.sessionActions.problem}`]),
+    ...unmatched.map((name) => `Not used, in sessionActions in ${view.file.name}: "${name}" names no item there is now, such as an action of a plugin switched off, or of one whose code has not loaded yet.`),
+  ]);
   lines(settingsNeedsYouProblems, 'dialog-error', [
     ...(view.needsYou.problem === null ? [] : [`What needsYou in ${view.file.name} changes is not used, so every category and type is as the app ships it: ${view.needsYou.problem}`]),
     ...view.idProblems.needsYou.map((problem) => `Not used, in needsYou in ${view.file.name}: ${problem}`),

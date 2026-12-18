@@ -382,6 +382,8 @@ export interface Settings {
   openers: Openers;
   /** What a menu does with an item that cannot be taken now: leaves it out, or shows it dimmed with why on its hover. */
   unavailableItems: UnavailableItems;
+  /** How a session's actions are reshaped, as its menu shows them: their places in your order, places of your own, items moved into them, and items hidden, by their names (shared/config/session-actions.ts). */
+  sessionActions: SessionActionsSetting;
 }
 
 /** What the window keeps of the history beside the terminal. */
@@ -439,6 +441,7 @@ import type { MatchSeen } from './query/match-changes';
 import type { ViewChange, ViewDef } from './views/view';
 import type { PluginLinks } from './plugins/stored-link';
 import type { Openers, PluginChanges } from './plugins/settings';
+import type { SessionActionsSetting } from './config/session-actions';
 import type { PluginWindow } from './plugins/window';
 import type { LogLevel } from './helpers/log';
 import type { Look } from './status/looks';

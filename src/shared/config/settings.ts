@@ -8,6 +8,7 @@ import { withChangesChecked } from '../status/type-queries';
 import { changedViewFields, viewsWithChanges, withYourViews, type ViewChange, type ViewDef, type ViewFile } from '../views/view';
 import { NO_PLUGINS, openersProblem, pluginsProblem, type Openers, type PluginChanges, type PluginInSettings, type PluginLeftOut, type PluginsForSettings } from '../plugins/settings';
 import { presetsProblem } from '../status/set-aside';
+import { sessionActionsProblem, type SessionActionsSetting } from './session-actions';
 import { timeOfDay } from '../helpers/time';
 import type { ReadStatus } from '../panels';
 import type { Settings } from '../types';
@@ -31,7 +32,7 @@ export const ENTRY_KEYS = [...BY_ID_KEYS, 'looks', 'strength'] as const satisfie
 export type EntryKey = (typeof ENTRY_KEYS)[number];
 export const isEntryKey = (key: SettingKey): key is EntryKey => (ENTRY_KEYS as readonly SettingKey[]).includes(key);
 
-export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'needsYou', 'views', 'plugins', 'openers'];
+export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'sessionActions', 'needsYou', 'views', 'plugins', 'openers'];
 
 /**
  * The choices for the sessions that were running when the app closed (`Settings.runningSessionsAtLaunch`), in the order Settings offers them: start them again, or bring their tabs back cold.
@@ -181,6 +182,11 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
     const why = pluginsProblem(value);
     return why === null ? { ok: true, value: structuredClone(value as PluginChanges) } : { ok: false, why };
   },
+  // Only its shape: which items there are is the window's to say, where a plugin's code adds them, so a name that matches nothing is named in Settings there and costs only itself.
+  sessionActions: (value) => {
+    const why = sessionActionsProblem(value);
+    return why === null ? { ok: true, value: structuredClone(value as SessionActionsSetting) } : { ok: false, why };
+  },
   // Only its shape: a plugin not in force that it names opens nothing, and the app's own opener opens the kind meanwhile.
   openers: (value) => {
     const why = openersProblem(value);
@@ -301,6 +307,7 @@ export function settingsView(
     plugins: viewOf('plugins'),
     openers: viewOf('openers'),
     unavailableItems: viewOf('unavailableItems'),
+    sessionActions: viewOf('sessionActions'),
     read,
     notes,
     file: { name: file.name, status: file.status, error: file.error, duplicates: file.duplicates ?? [] },
@@ -335,7 +342,7 @@ function changedFields(changes: Readonly<Record<string, object>>, shipped: (id: 
 
 /** The settings in force, as a session is started with them. */
 export function settingsInForce(view: SettingsView): Settings {
-  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, setAsideRunning: view.setAsideRunning.value, setAsideNews: view.setAsideNews.value, setAside: view.setAside.value, setAsideTime: view.setAsideTime.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, plugins: view.plugins.value, openers: view.openers.value, unavailableItems: view.unavailableItems.value };
+  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, setAsideRunning: view.setAsideRunning.value, setAsideNews: view.setAsideNews.value, setAside: view.setAside.value, setAsideTime: view.setAsideTime.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, plugins: view.plugins.value, openers: view.openers.value, unavailableItems: view.unavailableItems.value, sessionActions: view.sessionActions.value };
 }
 
 /**

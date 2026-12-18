@@ -166,6 +166,7 @@ const STARTER_NOTES: Record<SettingKey, string> = {
   openers: 'Which plugin opens what is pressed, over the app\'s own, by the kind, "file" or "page", such as "file": "acme/notepad"; a kind not named opens with the app\'s own',
   plugins: 'What you change of the plugins, the app\'s and those in plugins/<vendor>/ in this folder, by the plugin\'s name, its vendor\'s and its own, such as "<vendor>/<name>": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
   unavailableItems: 'What a menu does with an item that cannot be done now: "hide" leaves it out, "dim" shows it dimmed with why in its tooltip',
+  sessionActions: 'How a session\'s actions are reshaped, as its menu shows them: "places" in your order, each { "id", "items", "rule" }, a place of your own by an id of yours, the items it names moved into it in that order and "*" for its own other items; "hidden" the items taken out, such as "hidden": ["scheduled"]; an item named nowhere stays in its place',
 };
 
 /** A new `settings.json`: every setting at its default, under a line saying what it is. */

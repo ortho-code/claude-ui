@@ -4,7 +4,7 @@ import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { store } from '../../../state/app';
 import { attachToParent, carryOver, detachFromParent, makeParent, removeAsParent } from '../../../state/groups';
 import { sessionById } from '../../../state/views';
-import type { NamedItem } from '../../../rules/session-actions';
+import type { AppItem } from '../../../rules/session-actions';
 import type { MenuItem } from '../../../ui/menu';
 import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';
@@ -13,7 +13,7 @@ import { hostOf } from '../builtin';
  * A session's items for its piece of work: making it the parent the work hangs from, or attaching it to one, and the way back out of either.
  * A parent's children sit in its group, which Attach to a parent moves them into.
  */
-export function parentItems(session: SessionSummary): NamedItem[] {
+export function parentItems(session: SessionSummary): AppItem[] {
   const key = entityKey(session);
   const { groupState } = store.get();
   if (groupState.parents.includes(key)) return [{ name: 'remove-parent', item: { label: 'Remove as parent', onSelect: () => void removeAsParentFor(session) } }];

@@ -1,5 +1,6 @@
 import type { SessionSummary } from '../../../shared/types';
-import type { ActionPlaces, NamedItem, SessionActionPlace } from '../../rules/session-actions';
+import { APP_ITEM_NAMES, type ActionPlaces, type NamedItem, type SessionActionPlace } from '../../rules/session-actions';
+import { linkReadings } from '../../links/reading';
 import type { MenuItem } from '../../ui/menu';
 import type { SessionSurface } from '../contract';
 
@@ -27,6 +28,9 @@ export function registerSessionAction(action: RegisteredAction): () => void {
     if (registered.get(action.name) === action) registered.delete(action.name);
   };
 }
+
+/** Every name a session's item can have now, what `sessionActions` names it by: the app's own items', each kind's, and the full names of the actions plugins have registered. */
+export const itemNamesInForce = (): ReadonlySet<string> => new Set([...APP_ITEM_NAMES, ...linkReadings().map((reading) => reading.kind), ...registered.keys()]);
 
 /** The items plugins add to `session`'s menu on `surface`, appended to `places` after the app's own items of each place, each place's by full name. */
 export function withPluginActions(places: ActionPlaces, session: SessionSummary, surface: SessionSurface, finished: boolean): ActionPlaces {
