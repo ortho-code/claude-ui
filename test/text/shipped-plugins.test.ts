@@ -28,6 +28,25 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
 };
 
+/**
+ * The app's own code knows none of the plugins it ships either, since each is written against what any plugin is handed and can be switched off or replaced (docs/principles.md).
+ * A file under `src/` names one, as a test would, only where it is listed below, with why: each reads what an older build wrote, or stands in for a plugin until a feature it serves becomes one.
+ */
+const KEPT_IN_APP: Readonly<Record<string, string>> = {
+  'src/main/config/settings.ts': "moves the github plugin's settings out of where an older build kept them, once",
+  'src/main/plugins/editor-move.ts': "moves the Editor's picks out of meta.json, once",
+  'src/main/sessions/meta-store.ts': 'reads the PRs an older build linked each session to',
+  'src/main/status/stored-marks.ts': 'reads the needs-you reasons an older build wrote by the PR types',
+  'src/renderer/dialogs/settings/sections.ts': "Settings' help gives a shipped view and a PR type as what the reader has to name",
+  'src/renderer/panels/gone-types.ts': "reads a layout entry of the Explorer's old type as its new one",
+  'src/renderer/panels/contract.ts': "a list panel's row names its PR in a field of the list contract",
+  'src/renderer/panels/types/list-doc.ts': "a list panel's row names its PR in a field of the list contract",
+  'src/renderer/panels/types/list-shape.ts': "a list panel's row names its PR in a field of the list contract",
+  'src/shared/links/pull-request.ts': "the PR kind, for what an older build wrote and the list contract's PR field",
+  'src/shared/query/stored-filter.ts': "reads an older stored filter's pills",
+  'src/shared/views/moved.ts': "reads the views by the bare ids they had before the views plugin carried them",
+};
+
 /** What gives a shipped plugin away: its name as `<vendor>/<name>`, also within its folder's path, and as a string a needs-you category or type of its, each named by its file, or a kind of link it declares, which a query names in `has:` and in a field. */
 function shippedPatterns(): RegExp[] {
   const bundled = join(root, 'bundled/plugins');
@@ -65,6 +84,17 @@ describe('the shipped plugins', () => {
     const listed = tracked(/^test\/.*\.ts$/).filter(({ file }) => file in KEPT);
     expect(listed.filter(({ file, text }) => naming(patterns, file, text).length === 0).map(({ file }) => file)).toEqual([]);
     expect(listed.map(({ file }) => file).sort()).toEqual(Object.keys(KEPT).sort());
+  });
+
+  it("are named by none of the app's own code, but where listed", () => {
+    const files = tracked(/^src\/.*\.(ts|mjs|js|json|jsonc|css|html)$/).filter(({ file }) => !(file in KEPT_IN_APP));
+    expect(files.flatMap(({ file, text }) => naming(patterns, file, text))).toEqual([]);
+  });
+
+  it("where listed in the app's own code, are still named, so a listed file that no longer needs it leaves the list", () => {
+    const listed = tracked(/^src\//).filter(({ file }) => file in KEPT_IN_APP);
+    expect(listed.filter(({ file, text }) => naming(patterns, file, text).length === 0).map(({ file }) => file)).toEqual([]);
+    expect(listed.map(({ file }) => file).sort()).toEqual(Object.keys(KEPT_IN_APP).sort());
   });
 
   it('what counts as naming one, and what does not', () => {

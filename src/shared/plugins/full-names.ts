@@ -13,7 +13,7 @@ export function bareOf(name: string): string | null {
   return parts.length === 3 ? parts[2]! : null;
 }
 
-/** A plugin's name or a full name as CSS writes it, each `/` as `--`: `claude-ui/pull-requests/pr` as `claude-ui--pull-requests--pr`. */
+/** A plugin's name or a full name as CSS writes it, each `/` as `--`: `acme/tickets/ticket` as `acme--tickets--ticket`. */
 export const cssName = (name: string): string => name.replaceAll('/', '--');
 
 /** Each bare name that exactly one of `names` has, by its full name: what a problem with a bare name names in its place. */

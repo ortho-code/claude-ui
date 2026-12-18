@@ -43,7 +43,7 @@ export async function readLinks(plugin: string): Promise<LinksFile> {
   return emptyLinks();
 }
 
-/** Whether a links file kept by a build before kinds were named in full names one bare, `pr` for `claude-ui/pull-requests/pr` (decision 0375). */
+/** Whether a links file kept by a build before kinds were named in full names one bare, `ticket` for `acme/tickets/ticket` (decision 0375). */
 const namesKindsBare = (links: LinksFile): boolean =>
   [...Object.values(links.sessions).flatMap((stored) => stored.map((link) => link.kind)), ...Object.keys(links.known)].some((kind) => bareOf(kind) === null);
 
