@@ -1,6 +1,6 @@
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
-import { apiFor, type Drawer } from './api';
+import { apiFor, type TerminalArea } from './api';
 import type { PluginWindowModule } from './app-api';
 import type { LookKit } from './look';
 import { guarded, tellGuard, threw } from './guard';
@@ -26,8 +26,8 @@ interface Active {
 }
 
 let windows: readonly PluginWindow[] = [];
-/** The drawer over the terminal area, which the API hands a plugin; given as the window starts. */
-let drawer: Drawer | null = null;
+/** The terminal area, which the API hands a plugin; given as the window starts. */
+let area: TerminalArea | null = null;
 /** The kit of the app's look, given as the window starts, since its modules build markup as they load. */
 let kit: LookKit | null = null;
 /** The window this code runs in, which each plugin's API is told. */
@@ -79,8 +79,8 @@ function sayProblem(plugin: string, text: string): void {
  * Hear of the plugins with window code from main, and answer the openers' questions by their manifests; nothing is loaded yet.
  * `partsHeld` settles once the window holds the plugins' parts beside each session, which every `activate` waits for, so a plugin reads its parts there already.
  */
-export function startPluginWindows(given: Drawer, look: LookKit, where: WindowPlace = MAIN_WINDOW, partsHeld: Promise<void> = Promise.resolve()): void {
-  drawer = given;
+export function startPluginWindows(given: TerminalArea, look: LookKit, where: WindowPlace = MAIN_WINDOW, partsHeld: Promise<void> = Promise.resolve()): void {
+  area = given;
   kit = look;
   place = where;
   sessionPartsHeld = partsHeld;
@@ -128,15 +128,15 @@ export function startPluginWindows(given: Drawer, look: LookKit, where: WindowPl
 export async function loaded(name: string): Promise<boolean> {
   await firstList;
   const plugin = windows.find((each) => each.name === name);
-  if (!plugin || offForRun.has(name) || drawer === null || kit === null) return false;
+  if (!plugin || offForRun.has(name) || area === null || kit === null) return false;
   if (active.get(name)?.revision === plugin.revision) return true;
   const key = `${name}@${plugin.revision}`;
-  const going = loading.get(key) ?? load(plugin, drawer, kit).finally(() => loading.delete(key));
+  const going = loading.get(key) ?? load(plugin, area, kit).finally(() => loading.delete(key));
   loading.set(key, going);
   return going;
 }
 
-async function load(plugin: PluginWindow, drawer: Drawer, look: LookKit): Promise<boolean> {
+async function load(plugin: PluginWindow, area: TerminalArea, look: LookKit): Promise<boolean> {
   for (const required of plugin.requires) {
     if (!(await loaded(required))) {
       sayProblem(plugin.name, `${plugin.name} is not loaded: it requires ${required}, whose window code is not loaded.`);
@@ -159,7 +159,7 @@ async function load(plugin: PluginWindow, drawer: Drawer, look: LookKit): Promis
     threw(plugin.name, 'loading its module', error);
     return false;
   }
-  const api = apiFor(plugin, drawer, { problem: sayProblem, required: (other) => active.get(other)?.answer, look, place });
+  const api = apiFor(plugin, area, { problem: sayProblem, required: (other) => active.get(other)?.answer, look, place });
   try {
     for (const [token, value] of Object.entries(plugin.tokens)) document.documentElement.style.setProperty(token, value);
     await sessionPartsHeld;

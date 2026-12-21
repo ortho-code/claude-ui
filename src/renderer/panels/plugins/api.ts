@@ -20,8 +20,8 @@ import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
-/** The drawer over the terminal area as a plugin or the Editor uses it: its asks, and bringing the terminal area it stands in into view. */
-export type Drawer = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> & { bringIntoView(): void };
+/** The terminal area as a plugin uses it: its drawer's asks, and bringing the terminal area into view. */
+export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> & { bringIntoView(): void };
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
@@ -107,7 +107,7 @@ const declares = (plugin: PluginWindow, kind: PluginOpenable): boolean => (kind 
 /**
  * The window API, the version this build has (`WINDOW_API`), for plugin `plugin`: every callback it is handed runs guarded, and every registration is held for the plugin, so the app takes it back when the plugin goes.
  */
-export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): AppApi {
+export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader): AppApi {
   const { name } = plugin;
   /** Whether the plugin has said a file on show, so taking it back is registered once. */
   let saidShown = false;
@@ -153,13 +153,13 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
           open: call('its drawer entry', () => entry.open()),
           close: call('its drawer entry', (taken: boolean) => entry.close(taken)),
         };
-        drawer.holdInDrawer(el, guardedEntry);
-        return hold(name, () => drawer.releaseFromDrawer(el));
+        area.holdInDrawer(el, guardedEntry);
+        return hold(name, () => area.releaseFromDrawer(el));
       },
-      show: (el) => drawer.showInDrawer(el),
-      hide: (el) => drawer.hideFromDrawer(el),
-      fullScreenButton: () => drawer.drawerFullScreenButton(),
-      bringIntoView: () => drawer.bringIntoView(),
+      show: (el) => area.showInDrawer(el),
+      hide: (el) => area.hideFromDrawer(el),
+      fullScreenButton: () => area.drawerFullScreenButton(),
+      bringIntoView: () => area.bringIntoView(),
     },
     main: mainOf(plugin, call),
     checkouts: {

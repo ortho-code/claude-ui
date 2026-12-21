@@ -11,7 +11,7 @@ import './ui/menu';
 import { element } from './ui/dom';
 import { installTooltips } from './ui/tooltip';
 import { askPlatform } from './ui/platform';
-import type { Drawer } from './panels/plugins/api';
+import type { TerminalArea } from './panels/plugins/api';
 import { loaded, onPluginProblems, pluginProblemsNow, startPluginWindows } from './panels/plugins/loader';
 import { look } from './panels/plugins/look';
 import { listenForWindows } from './panels/plugins/windows';
@@ -20,11 +20,11 @@ installTooltips();
 // Whether a path's menu offers its Windows form (copy-path.ts).
 void askPlatform();
 
-/** A window of a plugin's own has no drawer: a plugin's code asking for one there is told so. */
+/** A window of a plugin's own has no terminal area: a plugin's code asking for its drawer there is told so. */
 const noDrawer = (): never => {
   throw new Error("a plugin's window of its own has no drawer");
 };
-const NO_DRAWER: Drawer = { holdInDrawer: noDrawer, showInDrawer: noDrawer, hideFromDrawer: noDrawer, releaseFromDrawer: noDrawer, drawerFullScreenButton: noDrawer, bringIntoView: noDrawer };
+const NO_TERMINAL_AREA: TerminalArea = { holdInDrawer: noDrawer, showInDrawer: noDrawer, hideFromDrawer: noDrawer, releaseFromDrawer: noDrawer, drawerFullScreenButton: noDrawer, bringIntoView: noDrawer };
 
 /** The line at the window's foot that says what went wrong with the plugin's code here, as the main window says it under its panels. */
 const notes = element('div', 'plugin-window-notes');
@@ -46,7 +46,7 @@ void (async () => {
     return;
   }
   onPluginProblems(drawNotes);
-  startPluginWindows(NO_DRAWER, look, { self: self.id, data: self.data });
+  startPluginWindows(NO_TERMINAL_AREA, look, { self: self.id, data: self.data });
   if (!(await loaded(self.plugin))) {
     drawNotes();
     if (pluginProblemsNow().length === 0) notes.append(note(`${self.plugin} has no window code in force.`));

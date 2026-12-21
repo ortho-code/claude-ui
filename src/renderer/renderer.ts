@@ -147,11 +147,11 @@ installTooltips();
 registerOpener('url', ({ url }) => window.claudeUi.openExternal(url));
 // What a press in a plugin's window of its own opens, opened here, as a press here would.
 window.claudeUi.onOpenInMainWindow((thing) => open(thing));
-const drawer = { ...claudeAnswers, bringIntoView: () => hostOf('claude').bringIntoView() };
+const terminalArea = { ...claudeAnswers, bringIntoView: () => hostOf('claude').bringIntoView() };
 // The plugins with window code, loaded when first needed, an open of what one opens or a panel of one of its types, or as the window starts where one asks to.
 // Asked here, ahead of the sessions' full read that asks again, since a plugin loaded as the window starts may read its parts in its `activate`.
 const partsHeld = window.claudeUi.getPluginSessions().then(usePluginSessions, (error: unknown) => window.claudeUi.log('error', 'plugin', `the plugins' parts beside each session could not be read as the window started: ${String(error)}`));
-startPluginWindows(drawer, look, MAIN_WINDOW, partsHeld);
+startPluginWindows(terminalArea, look, MAIN_WINDOW, partsHeld);
 // Settings names what `sessionActions` gives that matches no item, the plugins' actions among them.
 tellSessionItemNames(itemNamesInForce);
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.
