@@ -38,6 +38,8 @@ export interface SessionInfo {
   checkouts: readonly { root: string; gone: boolean; at: string }[];
   /** The older copies of its transcript Claude Code kept when another replaced them, each by its stamp, when it was replaced (ms since the epoch) and how many of its requests the transcript lacks: since 1.6. */
   supersededCopies: readonly { stamp: string; at: number; missing: number }[];
+  /** Whether it is finished, which a press on its row does nothing for: since 1.7. */
+  finished: boolean;
 }
 
 /** What a plugin reads of the sessions: read only, each slice told of by a subscription. */
@@ -57,6 +59,11 @@ export interface SessionsApi {
 export interface OpenApi {
   open(thing: Openable): void;
   register<K extends 'file' | 'page'>(kind: K, opener: (thing: Extract<Openable, { kind: K }>) => void): () => void;
+  /**
+   * Open `link`, pressed in what the plugin draws, as a link claude prints in its terminal opens: one naming a file, a relative path read from `folder`, opens it, saying so where no file is there, and any other goes to the browser: since 1.7.
+   * It throws in a window of the plugin's own.
+   */
+  link(link: string, folder: string): void;
   /** Say, as the opener of files, which file it shows for the tab on show, null for none; the file is unsaid again as the plugin goes, where it said the file on show last. */
   showing(file: ShownFile | null): void;
   /** The file the opener of files shows for the tab on show, whoever opens files; `watchShown` is told each change. */

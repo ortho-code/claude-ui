@@ -48,6 +48,8 @@ export const ICONS = {
   star: `<path d="${STAR_PATH}" />`,
   /** The star filled: one of the outline's two states, such as a session pinned. */
   'star-filled': `<path d="${STAR_PATH}" fill="currentColor" />`,
+  /** One page behind another: a copy, such as an older copy of a session's transcript. */
+  copy: '<rect x="6" y="6" width="6" height="6" rx="0.8" /><path d="M4 10V4.8Q4 4 4.8 4H10" />',
   /** Not for a type: the mark of an entry that cannot run, so a broken panel stands out on a rail too. */
   alert: '<path d="M8 2.4L14.2 13H1.8z" /><path d="M8 6.6v3M8 11.4h.01" />',
 } as const;

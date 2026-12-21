@@ -66,6 +66,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's mark can be a button at the end of a session's row, before its menu, with `at: "end"`, and what it says of a session can name its own icon, such as `star-filled` where the mark's own is `star`, two icons new to the app's set: window API 1.5.
 - A plugin's window code can read a session's older copies, hear when the transcript of the session on show may have grown, and show a session's tab without starting claude: window API 1.6.
   It also adds `app.sessionView`, a view of the session on show in the terminal area, which refuses a plugin's view while the app's own history holds the place, which in this build is always.
+- A plugin's window code can open a link it draws as a link claude prints in its terminal opens, and read whether a session is finished, and a panel or a mark can wear the `copy` icon: window API 1.7.
 
 ### Changed
 

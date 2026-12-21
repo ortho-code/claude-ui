@@ -1,5 +1,5 @@
 import { WINDOW_API, WINDOW_API_MINOR } from '../../../shared/plugins/contract';
-import { sessionLabel } from '../../rules/sessions';
+import { entityKey, sessionLabel } from '../../rules/sessions';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { sessionById } from '../../state/views';
@@ -20,8 +20,8 @@ import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
-/** The terminal area as a plugin uses it: its drawer's asks, its session view and its tabs, and bringing the terminal area into view. */
-export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerSessionView' | 'showSessionTab'> & { bringIntoView(): void };
+/** The terminal area as a plugin uses it: its drawer's asks, its session view and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
+export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerSessionView' | 'showSessionTab'> & { bringIntoView(): void; openLink(link: string, folder: string): void };
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
@@ -34,7 +34,7 @@ interface Loader {
 
 const sessionInfo = (id: string): SessionInfo | null => {
   const session = sessionById(id);
-  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })), supersededCopies: session.supersededCopies.map(({ stamp, at, missing }) => ({ stamp, at, missing })) } : null;
+  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })), supersededCopies: session.supersededCopies.map(({ stamp, at, missing }) => ({ stamp, at, missing })), finished: store.get().finished.has(entityKey(session)) } : null;
 };
 
 /**
@@ -168,6 +168,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     open: {
       // A press in a plugin's window of its own opens what the main window opens, as a press there would.
       open: loader.place.self === 'main' ? open : (thing) => window.claudeUi.openInMainWindow(thing),
+      link: (link, folder) => area.openLink(link, folder),
       register: (kind, opener) => {
         if (!declares(plugin, kind)) throw new Error(`${name} registers an opener of a ${kind}, which its manifest's opens does not name.`);
         return hold(name, registerPluginOpener(name, kind, opener));

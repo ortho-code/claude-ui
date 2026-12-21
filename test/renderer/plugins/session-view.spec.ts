@@ -50,3 +50,21 @@ test("a plugin shows a session's tab without starting claude in it", async ({ ap
   await expect(tab(page, resting.title)).toHaveClass(/\bactive\b/);
   await expect(page.locator('#term-placeholder')).toContainText(`“${resting.title}” isn’t running.`);
 });
+
+test('a plugin reads whether a session is finished with the session', async ({ app, page }) => {
+  await app.boot({ sessions: [split, resting], finished: { [resting.id]: 1 }, pluginWindows: [VIEWER] });
+  await expect.poll(() => told(page)).not.toBeUndefined();
+  const finished = (id: string): Promise<unknown> => page.evaluate((each) => (window as unknown as { acmeFinished: (id: string) => unknown }).acmeFinished(each), id);
+  expect(await finished(resting.id)).toBe(true);
+  expect(await finished(split.id)).toBe(false);
+});
+
+test("a plugin opens a link as claude's terminal does: a web address in the browser, a file that is not there said so", async ({ app, page }) => {
+  await app.boot({ sessions: [split], pluginWindows: [VIEWER] });
+  await expect.poll(() => told(page)).not.toBeUndefined();
+  const link = (url: string): Promise<void> => page.evaluate((each) => (window as unknown as { acmeLink: (link: string, folder: string) => void }).acmeLink(each, '/work/shop'), url);
+  await link('https://example.com/page');
+  await expect.poll(() => app.calls('openExternal')).toEqual([['https://example.com/page']]);
+  await link('notes/missing.md');
+  await expect(page.getByText("Couldn't open notes/missing.md: no file there")).toBeVisible();
+});
