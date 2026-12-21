@@ -21,7 +21,7 @@ import type { BaseCandidate as appBaseCandidate, BaseLayers as appBaseLayers, Ba
 import type { ChangesRead as appChangesRead } from '../../../../src/shared/checkouts/checkout-reads';
 import type { OptionDecl as appOptionDecl } from '../../../../src/shared/plugins/contract';
 import type { OptionsDecl as appOptionsDecl } from '../../../../src/shared/options';
-import type { SessionSummary as appSessionSummary } from '../../../../src/shared/types';
+import type { Exchange as appExchange, HistorySlice as appHistorySlice, ReplyPart as appReplyPart, SessionSummary as appSessionSummary } from '../../../../src/shared/types';
 import type { Tone as appTone } from '../../../../src/renderer/ui/tone';
 
 // The window API.
@@ -78,6 +78,10 @@ export type Spot = appSpot;
 export type StepFile = appStepFile;
 export type FileComparison = appFileComparison;
 export type ShownFile = appShownFile;
+// A session's requests and claude's replies, as the kit's `readHistory` gives them to main code.
+export type Exchange = appExchange;
+export type ReplyPart = appReplyPart;
+export type HistorySlice = appHistorySlice;
 // What a list of a checkout's files reads: a checkout's changes, its bases, a folder's listing and a session's files.
 export type SessionSummary = appSessionSummary;
 export type ChangesRead = appChangesRead;
