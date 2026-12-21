@@ -1,0 +1,4 @@
+/* The plugins' marks sit among a surface's own marks, laid out by that surface as its own are. */
+.plugin-marks {
+  display: contents;
+}

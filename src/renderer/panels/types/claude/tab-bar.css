@@ -101,13 +101,14 @@
   gap: 2px;
 }
 
-/* Sibling / worktree / scheduled / set-aside / parent / child markers on a tab, matching the sidebar badges. */
+/* Sibling / worktree / scheduled / set-aside / parent / child markers and the plugins' marks on a tab, matching the sidebar badges. */
 .tab-sibling,
 .tab-worktree,
 .tab-scheduled,
 .tab-set-aside,
 .tab-parent,
-.tab-child {
+.tab-child,
+.tab-plugin-marks .plugin-mark {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -120,7 +121,8 @@
 .tab-scheduled svg,
 .tab-set-aside svg,
 .tab-parent svg,
-.tab-child svg {
+.tab-child svg,
+.tab-plugin-marks .plugin-mark svg {
   display: block;
   width: 11px;
   height: 11px;

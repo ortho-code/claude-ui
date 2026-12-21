@@ -53,6 +53,8 @@ export interface AppState {
   pluginSessionData: ReadonlyMap<string, ReadonlyMap<string, unknown>>;
   /** The fields of the query the plugins with window code declare over those parts, by their full names, as registered for the query (`sessionFields`). */
   pluginSessionFields: readonly SessionField[];
+  /** The marks plugins draw on a session, by full name, as their window code registered them; told so every surface drawing them draws again as one comes or goes. */
+  sessionMarks: readonly string[];
   /**
    * Entity key -> every reason it needs you for, each with since when: what main keeps in `meta.json`, kept here by the same rules (`markedNeedsYou`, `clearedNeedsYou`), each change sent to main as it is made.
    * Drawn in the session's dot where claude says nothing more pressing (`dotStatus`).
@@ -354,6 +356,7 @@ export const store = createStore<AppState>(
     notes: new Map(),
     pluginSessionData: new Map(),
     pluginSessionFields: [],
+    sessionMarks: [],
     pendingDeletes: new Set(),
     groupState: { groups: [], groupOf: {}, parents: [], parentOf: {} },
     projectNames: new Map(),
@@ -391,6 +394,7 @@ export const store = createStore<AppState>(
     // A plugin's parts as main handed them unchanged keep their map (`pluginSessionsOf`).
     pluginSessionData: sameEntries,
     pluginSessionFields: sameData,
+    sessionMarks: sameOrder,
     pendingDeletes: sameMembers,
     groupState: sameData,
     projectNames: sameEntries,

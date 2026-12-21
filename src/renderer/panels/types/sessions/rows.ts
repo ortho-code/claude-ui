@@ -19,6 +19,7 @@ import { tabOnShow } from '../../../state/on-show';
 import { ackOnClick, applyStatus, rowStateLines } from '../../../status/status-dot';
 import { isCoreRowMark, type CoreRowMark, type RowLines, type RowMark } from '../../../../shared/views/view';
 import { noteMark, showNote } from '../../../status/note-mark';
+import { marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
 import { PIN_ICON, PINNED_ICON, SIBLING_ICON, strokeIcon, WORKTREE_ICON } from '../../../ui/svg';
 import { showToast } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
@@ -89,6 +90,8 @@ interface RowEls {
   linkMarks: readonly LinkMark[];
   noteBadge: HTMLElement;
   noteSep: HTMLElement;
+  /** The plugins' marks (`showMarks`). */
+  pluginMarks: MarksSlot;
   meta: HTMLElement;
   metaText: HTMLElement;
   /** A line per state the session is in, drawn only where its section says `state`. */
@@ -192,7 +195,9 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   noteSep.hidden = true;
   // A stop claude has not left, as its tab says it (not-left.ts), in place of the time and model while it does.
   const notLeft = notLeftMark('meta-not-left');
-  meta.append(notLeft, metaText, noteSep, noteBadge);
+  // The plugins' marks ride the same line after the note's, behind the same separator.
+  const pluginMarks = marksSlot('row-plugin-marks');
+  meta.append(notLeft, metaText, noteSep, noteBadge, pluginMarks.el);
 
   const subline = document.createElement('div');
   subline.className = 'session-subline';
@@ -232,7 +237,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   item.prepend(box, dot);
   item.append(pin, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, noteBadge, noteSep, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
+  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, noteBadge, noteSep, pluginMarks, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
   // Only the title and the lines under it open the session; the dot, the pin and the buttons beside them keep their own presses, and the room around them does nothing.
   pressPart(content, title, (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the marks that act keep their own presses, which stop here.
@@ -273,7 +278,7 @@ function newest(session: SessionSummary): SessionSummary {
 }
 
 /** What a row draws from the store besides the session it shows. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginKinds'] as const;
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
 /** What a row draws from besides `ROW_SLICES`: the plugins' links, which each row compares for its own session alone (`updateRow`), so a change to one session's redraws only its row. */
 export type RowView = View<(typeof ROW_SLICES)[number] | 'pluginLinks'>;
 
@@ -449,7 +454,9 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   };
   const shownNow = moment(session, view);
   // A separator before the note mark only after words, so a line of marks alone does not start with one.
-  els.noteSep.hidden ||= shownNow.text === '';
+  // One separator before the marks riding the line, the note's and the plugins', only after words.
+  const marked = showMarks(els.pluginMarks, session.id, 'row', flat?.hides ?? []);
+  els.noteSep.hidden = (els.noteSep.hidden && !marked) || shownNow.text === '';
   showMoment(els.metaText, shownNow, () => moment(newest(session), store.get()), row, () => outOfSight.has(row));
 
   // A finished session is put away: no pinning, and Delete takes the pin's place.

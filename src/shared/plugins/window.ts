@@ -29,4 +29,6 @@ export interface PluginWindow {
   main: boolean;
   /** Its own tokens by their full names, `--<vendor>--<plugin>--<name>`, each with its value, set on the window's root while its code is loaded. */
   tokens: Record<string, string>;
+  /** The ids of the marks its manifest lists, which its window code may register. */
+  marks: string[];
 }

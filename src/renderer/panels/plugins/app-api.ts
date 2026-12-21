@@ -147,6 +147,35 @@ export interface SessionDataApi {
   watch(listener: () => void): () => void;
 }
 
+/** What a mark says of one session on one surface, when it is asked. */
+export interface SessionMarkSaid {
+  /** The mark itself, with its tooltip and what a press does, none for a mark that only informs; null for no mark on this surface, its lines still said. */
+  mark: { tooltip: string; press?: () => void } | null;
+  /** A line of the session row's tooltip, after the app's own; asked on `row` alone. */
+  tooltipLine?: string;
+  /** A line of the session menu's header, after the app's own and before why the session cannot run, on every surface the menu opens on. */
+  headerLine?: string;
+}
+
+/** A mark a plugin draws on a session wherever a list or a tab bar draws the session, and the lines it adds to the session row's tooltip and its menu's header. */
+export interface SessionMark {
+  /** Its id in the plugin, one its manifest's `marks` lists; its full name `<vendor>/<name>/<id>`, which a section's `hides` names and its class is made from. */
+  id: string;
+  /** Its icon, by name from the app's set, as a kind's mark's. */
+  icon: string;
+  /** What it says of `session` on `surface`, asked each time that surface draws the session, the plugin's parts beside each session changing among them; null for nothing there. */
+  of(session: SessionInfo, context: { surface: SessionSurface }): SessionMarkSaid | null;
+}
+
+/** Marking sessions: since 1.4. */
+export interface MarksApi {
+  /**
+   * Draw `mark`; what it answers takes it off, and the app takes it off as the plugin goes.
+   * It throws for an id the manifest's `marks` does not list or the plugin registered already, and in a window of the plugin's own, which draws no sessions.
+   */
+  register(mark: SessionMark): () => void;
+}
+
 /** Adding to what can be done with a session: since 1.3. */
 export interface ActionsApi {
   /**
@@ -186,6 +215,8 @@ export interface AppApi {
   actions: ActionsApi;
   /** Its own part beside each session, kept by the app: since 1.4. */
   sessionData: SessionDataApi;
+  /** Marks of its own on a session, and lines in its tooltip and menu's header: since 1.4. */
+  marks: MarksApi;
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;

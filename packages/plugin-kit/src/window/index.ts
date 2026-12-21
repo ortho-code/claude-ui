@@ -84,7 +84,7 @@ function windowOf(plugin: PluginRead): { window: PluginWindow; main: string | nu
   const shipped = !inShipped.startsWith('..') && inShipped.split(path.sep).length === 2;
   const base = servePluginFolder(plugin.name, shipped ? path.join(BUILT, inShipped) : plugin.dir);
   const tokens = Object.fromEntries(Object.entries(manifest.tokens).map(([name, value]) => [pluginToken(plugin.name, name), value]));
-  const window: PluginWindow = { name: plugin.name, title: manifest.title, requires: manifest.requires, revision: 'checked', base, window: manifest.window, opens: manifest.opens, bundled: !inShipped.startsWith('..'), panelTypes: plugin.panelTypes.map((type) => type.name), main: manifest.main !== null, tokens };
+  const window: PluginWindow = { name: plugin.name, title: manifest.title, requires: manifest.requires, revision: 'checked', base, window: manifest.window, opens: manifest.opens, bundled: !inShipped.startsWith('..'), panelTypes: plugin.panelTypes.map((type) => type.name), main: manifest.main !== null, tokens, marks: manifest.marks };
   return [{ window, main: manifest.main ? `${base}${manifest.main.entry}` : null }];
 }
 

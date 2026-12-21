@@ -5,7 +5,8 @@ import { store } from '../../state/app';
 import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, DrawerEntry, SessionSurface } from '../contract';
-import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionOnShow } from './app-api';
+import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow } from './app-api';
+import { isMarkRegistered, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
 import { isRegistered, registerSessionAction } from './session-actions';
@@ -58,6 +59,31 @@ function registerAction(plugin: PluginWindow, place: WindowPlace, action: Sessio
         const given = info === null ? null : guarded(name, `its session action ${action.id}`, () => itemOf(action, info, surface));
         if (!given) return null;
         return given.unavailable === undefined ? { label: given.label, onSelect: () => guarded(name, `its session action ${action.id}`, () => given.run()) } : { label: given.label, disabled: given.unavailable };
+      },
+    }),
+  );
+}
+
+/**
+ * Draw plugin `plugin`'s `mark` on every session, held for the plugin: what it says asked for guarded, a throw leaving it out of that draw, and its press guarded too.
+ */
+function registerMark(plugin: PluginWindow, place: WindowPlace, mark: SessionMark): () => void {
+  const { name } = plugin;
+  if (place.self !== 'main') throw new Error(`${name} registers a mark in a window of its own, which draws no sessions.`);
+  if (typeof mark.id !== 'string' || !plugin.marks.includes(mark.id)) throw new Error(`${name} registers a mark ${JSON.stringify(mark.id)}, which its manifest's marks does not list.`);
+  const full = `${name}/${mark.id}`;
+  if (isMarkRegistered(full)) throw new Error(`${name} registers the mark ${mark.id} twice.`);
+  const where = `its mark ${mark.id}`;
+  return hold(
+    name,
+    registerSessionMark({
+      name: full,
+      icon: mark.icon,
+      said: (id, surface) => {
+        const info = sessionInfo(id);
+        const said = info === null ? null : (guarded(name, where, () => mark.of(info, { surface })) ?? null);
+        const press = said?.mark?.press;
+        return said?.mark == null || press === undefined ? said : { ...said, mark: { ...said.mark, press: () => guarded(name, where, press) } };
       },
     }),
   );
@@ -141,6 +167,7 @@ export function apiFor(plugin: PluginWindow, drawer: Drawer, loader: Loader): Ap
     },
     actions: { register: (action) => registerAction(plugin, loader.place, action) },
     sessionData: sessionDataOf(name, loader.place, call),
+    marks: { register: (mark) => registerMark(plugin, loader.place, mark) },
     look: loader.look,
     windows: windowsOf(name, loader.place, call),
     pages: { frame: (session, url) => window.claudeUi.pageFrame(session, url) },

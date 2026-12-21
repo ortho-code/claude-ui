@@ -218,7 +218,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0210](0210-a-muted-needs-you-mark-gives-way-to-claudes-status.md) | 2026-11-11 | A muted needs-you mark gives way to claude's status | [Status cues](../architecture/status-cues.md#status-cues) |
 | [0211](0211-undo-starts-claude-again-where-it-was-running.md) | 2026-11-11 | Undo starts claude again where it was running | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |
 | [0212](0212-setting-a-running-session-aside-stops-it.md) | 2026-11-11 | Setting a running session aside stops its claude | [Status cues](../architecture/status-cues.md#status-cues) |
-| [0213](0213-a-panel-row-shows-its-sessions-note-mark.md) | 2026-11-11 | A panel's row that names a session shows its note mark | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
+| [0213](0213-a-panel-row-shows-its-sessions-note-mark.md) | 2026-11-11 | A panel's row that names a session shows its note mark — **Partly replaced** by [0380](0380-a-plugin-marks-a-session.md): the row draws every plugin's marks of the session beside it | [Types from the config folder](../architecture/panels.md#types-from-the-config-folder) |
 | [0214](0214-a-new-needs-you-reason-is-unread.md) | 2026-11-11 | A new needs-you reason is unread | [Status cues](../architecture/status-cues.md#status-cues) |
 | [0215](0215-news-while-set-aside-can-wait-for-its-day.md) | 2026-11-12 | News while set aside can wait for its day | [Status cues](../architecture/status-cues.md#status-cues) |
 | [0216](0216-every-moment-in-one-format-from-the-language.md) | 2026-11-12 | Every moment in one format, from the language | [The language](../architecture/window.md#the-language) |
@@ -385,3 +385,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0377](0377-a-plugins-data-per-session-is-kept-by-the-app.md) | 2026-12-18 | A plugin's data per session is kept by the app | [Processes](../architecture/processes.md#processes) |
 | [0378](0378-a-plugin-declares-session-fields-over-its-data.md) | 2026-12-18 | A plugin declares session fields over its data | [Links](../architecture/sessions.md#links) |
 | [0379](0379-a-name-of-a-plugin-not-in-force-holds-of-nothing.md) | 2026-12-21 | A name of a plugin not in force holds of nothing | [Links](../architecture/sessions.md#links) |
+| [0380](0380-a-plugin-marks-a-session.md) | 2026-12-21 | A plugin marks a session | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |

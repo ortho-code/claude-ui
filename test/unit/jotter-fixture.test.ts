@@ -7,7 +7,7 @@ const JOTTER_DIR = fileURLToPath(new URL('../fixtures/plugins/acme/jotter', impo
 
 // The fixture plugin the window's checks drive a plugin's part beside each session through reads as the app reads a plugin.
 describe('the jotter fixture', () => {
-  it("reads with nothing left out or noted, its view reading its own session field, which is registered for that check alone", async () => {
+  it("reads with nothing left out or noted, its view reading its own session field and hiding its own mark, which are registered for that check alone", async () => {
     const plugin = await readPlugin(JOTTER_DIR);
     expect({ problems: plugin.problems, notes: plugin.notes }).toEqual({ problems: [], notes: [] });
     expect(plugin.views.map((view) => view.id)).toEqual(['acme/jotter/jotted']);

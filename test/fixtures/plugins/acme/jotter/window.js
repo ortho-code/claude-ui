@@ -1,5 +1,5 @@
 /* global window -- a plugin's window code runs in the window, where it is given */
-// A plugin with window code only, loaded as the window starts, that keeps a jot beside a session in what the app keeps for it, and shows it in an item of the session's menu.
+// A plugin with window code only, loaded as the window starts, that keeps a jot beside a session in what the app keeps for it, and shows it in an item of the session's menu and in a mark.
 // Each change its watch hears adds one to `window.acmeHeard`; what `keep` refuses is kept in `window.acmeRefused`; the part of the session `window.acmeAskAtStart` names, as `activate` read it, is `window.acmeAtStart`.
 
 export function activate(app) {
@@ -27,5 +27,26 @@ export function activate(app) {
       },
     }),
   });
+  // A mark on every session with a jot, on every surface, saying the jot; a press counts in `window.acmeMarkPressed`, and `window.acmeMarkThrows` makes it throw as it is asked.
+  app.marks.register({
+    id: 'jot',
+    icon: 'book',
+    of: (session, { surface }) => {
+      if (window.acmeMarkThrows) throw new Error('acme mark broke');
+      const jot = app.sessionData.get(session.id);
+      if (jot === undefined) return null;
+      return { mark: { tooltip: `Jotted on ${surface}: ${jot.text}`, press: () => (window.acmeMarkPressed = (window.acmeMarkPressed ?? 0) + 1) }, tooltipLine: `Jot: ${jot.text}`, headerLine: `Jotted: ${jot.text}` };
+    },
+  });
+  // A mark that shows nowhere and only says lines, for a session with a jot.
+  app.marks.register({ id: 'quiet', icon: 'eye', of: (session) => (app.sessionData.get(session.id) === undefined ? null : { mark: null, headerLine: 'A quiet line' }) });
+  // What `register` refuses of a mark, each message kept in `window.acmeMarkRefused`.
+  for (const refused of [{ id: 'unlisted', icon: 'book', of: () => null }, { id: 'jot', icon: 'book', of: () => null }]) {
+    try {
+      app.marks.register(refused);
+    } catch (error) {
+      window.acmeMarkRefused = [...(window.acmeMarkRefused ?? []), error.message];
+    }
+  }
   return null;
 }

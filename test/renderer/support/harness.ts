@@ -71,6 +71,7 @@ export const EDITOR_WINDOW: PluginWindow = {
   panelTypes: [],
   main: true,
   tokens: {},
+  marks: [],
 };
 
 /** Where the built Explorer is, which the checks serve as main serves a plugin the app ships. */
@@ -89,6 +90,7 @@ const EXPLORER_WINDOW: PluginWindow = {
   panelTypes: [`${EXPLORER_PLUGIN}/explorer`],
   main: true,
   tokens: {},
+  marks: [],
 };
 
 /** The Explorer's panel type, as main reads it from the plugin's `panel.json`. */

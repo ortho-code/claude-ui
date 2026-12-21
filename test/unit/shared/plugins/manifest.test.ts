@@ -38,7 +38,7 @@ describe('checkPluginManifest', () => {
         opens: null,
         main: null,
         tokens: {},
-        sessionFields: [],
+        sessionFields: [], marks: [],
       },
       problems: [],
       notes: [],
@@ -56,8 +56,8 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that carries only panels, or only views, as one with no links, and names one that adds none of them', () => {
-    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [] });
-    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [] });
+    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], marks: [] });
+    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], marks: [] });
     expect(problems({ version: 1, title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels, views or window.`]);
   });
 

@@ -245,7 +245,8 @@ button:where(:not(.icon-btn, :disabled)):is(:hover, .menu-open),
 }
 
 .icon-btn:where(.composite, .framed):not(:disabled):not(.unavailable):is(:hover, .menu-open),
-.note-badge:hover {
+.note-badge:hover,
+.plugin-mark.pressable:hover {
   background: var(--active);
   border-color: var(--accent);
   color: var(--text);

@@ -3,6 +3,7 @@ import { cssName } from './full-names';
 import { MAIN_FIELDS, MANIFEST_OPENS_FIELDS, WINDOW_API, WINDOW_API_MINOR, WINDOW_FIELDS, type MainPart, type OpensPart, type WindowPart } from './contract';
 import { checkInside, checkNames, isObject, requiredText, type Said } from './manifest-fields';
 import { APP_TOKENS } from './tokens';
+import { ID_PATTERN } from '../panels';
 
 /** The parts of a plugin's manifest about its window code: `window`, its module and stylesheets, `opens`, what it opens, and `main`, its main-side code, which its window code calls. */
 
@@ -125,4 +126,15 @@ export function checkTokens(raw: unknown, plugin: string, hasWindow: boolean, sa
     }
   }
   return tokens;
+}
+
+/** The ids of the marks its window code draws on a session, each lowercase letters, digits, hyphens and underscores, none twice; marks are drawn by window code, so they need it. */
+export function checkMarks(raw: unknown, hasWindow: boolean, said: Said): string[] {
+  if (raw === undefined) return [];
+  if (!hasWindow) said.problems.push('marks is for window code, which draws them, and window is missing.');
+  return checkNames(raw, 'marks', said, (entry, at) => {
+    const id = requiredText(entry, at, said);
+    if (id !== null && !ID_PATTERN.test(id)) said.problems.push(`${at} ${JSON.stringify(id)} is not lowercase letters, digits, hyphens and underscores.`);
+    return id !== null && ID_PATTERN.test(id) ? id : null;
+  });
 }

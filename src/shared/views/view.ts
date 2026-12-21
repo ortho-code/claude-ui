@@ -1,5 +1,6 @@
 import { overriddenById, type FieldCheck } from '../config/overrides';
 import { linkKinds } from '../links/registry';
+import { markNames } from '../plugins/marks';
 import type { FieldRegistry } from '../query/field';
 import { parseQuery } from '../query/parse';
 import { SORTS, type SortName } from '../query/sorts';
@@ -27,8 +28,8 @@ export type RowMark = CoreRowMark | (string & {});
 
 export const isCoreRowMark = (mark: string): mark is CoreRowMark => (CORE_ROW_MARKS as readonly string[]).includes(mark);
 
-/** Every mark a row can show as the kinds of link stand, the pin first and each kind's after it, as a section's `hides` names them. */
-const rowMarks = (): string[] => ['pin', ...linkKinds().map((kind) => kind.id), ...CORE_ROW_MARKS.filter((mark) => mark !== 'pin')];
+/** Every mark a row can show as the kinds of link and the plugins' marks stand, the pin first and each kind's and plugin mark's after it, as a section's `hides` names them. */
+const rowMarks = (): string[] => ['pin', ...linkKinds().map((kind) => kind.id), ...markNames(), ...CORE_ROW_MARKS.filter((mark) => mark !== 'pin')];
 
 /** How a view lays its rows out where it has no sections: by project and group, or flat. */
 export type GroupBy = 'project' | 'none';

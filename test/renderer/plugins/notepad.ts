@@ -18,6 +18,7 @@ export const NOTEPAD: PluginWindow = {
   panelTypes: ['acme/notepad/notes'],
   main: true,
   tokens: { '--acme--notepad--note': 'var(--accent)' },
+  marks: [],
 };
 
 /** Its panel type `notes`, as main reads it. */

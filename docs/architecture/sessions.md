@@ -91,6 +91,10 @@ Their pills sit under Marks after the app's own, the plugins' by full name, made
 **A name of a plugin not in force holds of nothing** ([decided 2026-12-21](../decisions/0379-a-name-of-a-plugin-not-in-force-holds-of-nothing.md)): the field registry carries the plugins not in force (`FieldRegistry.out`, main's `pluginsOut` through the settings), and the parser reads a field or a word field's value named after one of them as a term that holds of no session (`Term.idle`, which `matches` answers false before it asks the field), with a line in `Query.idle`.
 The filter shows those lines under the field in a quieter style, a view's section as its note (`sectionsOf`), and the view menu, for a view without sections, on the session list's note line.
 
+**A plugin's marks are drawn by whatever draws the session** ([decided 2026-12-21](../decisions/0380-a-plugin-marks-a-session.md)): its window code registers each with `app.marks` (`src/renderer/panels/plugins/session-marks.ts`, guarded in `api.ts`), the manifest listing their ids, which main registers beside the kinds (`registerMarkNames`, `src/shared/plugins/marks.ts`) so a section's `hides` names them.
+One module draws them on every surface (`showMarks`, `marks-drawn.ts`), asked for the session's row (`rows.ts`), its tab (`tab-bar.ts`) and a panel's row naming it (`list-view.ts`), each draw asking every mark again; the row's tooltip and the menu's header take their lines (`tooltipLines`, `headerLines`, in `describe.ts`).
+The store's `sessionMarks`, the marks registered, and `pluginSessionData`, the parts they read, are among what draws each of those surfaces again.
+
 ### Superseded copies
 
 **A session whose transcript replaced an older copy of it says so on its row** ([decided 2026-11-24](../decisions/0253-a-superseded-copy-is-marked-on-its-row.md)).

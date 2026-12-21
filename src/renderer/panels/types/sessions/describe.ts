@@ -11,6 +11,8 @@ import type { View } from '../../../state/app';
 import { groupNameOf, projName, tabWith } from '../../../state/views';
 import { notLeftSentence } from '../../../rules/claude';
 import { statusLines, type LinesView } from '../../../status/status-dot';
+import type { SessionSurface } from '../../contract';
+import { headerLines, tooltipLines } from '../../plugins/marks-drawn';
 
 /**
  * WHAT IS SAID ABOUT A SESSION, in words: its menu's header, and its row's title and its meta line, which draw from here, so the row and the header cannot come to say those differently.
@@ -63,6 +65,7 @@ export function rowTooltip(session: SessionSummary, view: RowTooltipView, line: 
     moment.label !== LAST_ACTIVE && momentLine(LAST_ACTIVE, session.lastActivity),
     ...linkTooltipLines(session, view),
     note && `Note: ${note}`,
+    ...tooltipLines(session.id),
   ];
   return lines.filter((part): part is string => typeof part === 'string' && part !== '').join('\n');
 }
@@ -76,13 +79,14 @@ function exactMoment({ label, at }: Moment): string {
 }
 
 /**
- * What a session's menu opens with: its title, then where it is filed, each state it is in on a line of its own with its dot, a stop claude has not left, its set-aside mark, when it was active and on what model, when it was finished, its worktree, its note's first line, and why it cannot run.
+ * What a session's menu opens with: its title, then where it is filed, each state it is in on a line of its own with its dot, a stop claude has not left, its set-aside mark, when it was active and on what model, when it was finished, its worktree, its note's first line, what the plugins' marks add on `surface`, and why it cannot run.
  * Every state, where its one dot shows the strongest: a session ready and needing you says both (decided 2026-10-28).
  * Its moments are given in full, where its row says how long ago (decided 2026-11-16).
  */
 export function sessionHeader(
   session: SessionSummary,
   view: View<'projectNames' | 'groupState' | 'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'tabs' | 'switchedModel' | 'notes' | 'finished' | 'settings' | 'needsYouTypes' | 'pluginLinks'>,
+  surface: SessionSurface = 'row',
 ): MenuItem {
   const where = [projName(session.repoRoot, view), groupNameOf(session, view)].filter(Boolean).join(' · ');
   const note = view.notes.get(entityKey(session))?.split('\n')[0];
@@ -97,6 +101,7 @@ export function sessionHeader(
     finished && exactMoment(finished),
     worktreeMarkState(session)?.tooltip,
     note,
+    ...headerLines(session.id, surface),
     unstartableReason(session),
   ];
   const lines: HeaderLine[] = [...(where ? [where] : []), ...statusLines(session.id, view), ...after.filter((line): line is string => Boolean(line))];

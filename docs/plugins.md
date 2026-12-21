@@ -1,7 +1,7 @@
 # Plugins of your own
 
 A folder under `plugins/<vendor>/` in the config folder is a plugin, named by its vendor's folder and its own, such as `acme/todo`.
-What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)); views of the session list ([Views](#views)); and code of its own, in the window and on the app's Node, which opens files and pages, draws panels, holds things in the drawer, adds items to a session's menu and keeps data beside each session ([Window code](#window-code), [Main code](#main-code)), which `is:` and `has:` values of its own read ([A session field](#a-session-field)).
+What a plugin can add today is kinds of link: a mark on the rows of the sessions it links, the list that mark opens, an item in a session's options, a pill under Links, a `has:` value, and fields of its own that the query reads from what the plugin knows of each link, drawn the way the app draws the links of the plugins it ships; types of reasons a session needs you for, by its links of those kinds; panel types, which the layout places as it does any ([Panel types of your own](panel-types.md)); views of the session list ([Views](#views)); and code of its own, in the window and on the app's Node, which opens files and pages, draws panels, holds things in the drawer, adds items to a session's menu, marks a session and keeps data beside each session ([Window code](#window-code), [Main code](#main-code)), which `is:` and `has:` values of its own read ([A session field](#a-session-field)).
 A script of the plugin's own says which sessions link to what; the app runs it, hands it the records of the transcripts it asks for, keeps what it prints, and draws it.
 A plugin is shared by copying its folder, and it runs as you, its scripts and main code on the app's Node and its window code in the window, so read it before you drop it in.
 
@@ -47,6 +47,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `opens` | What its window code opens when it is pressed anywhere (below); it needs `window`; without it, nothing. |
 | `main` | Its main-side code, which its window code calls (below); it needs `window`; without it, none. |
 | `sessionFields` | Its fields of the query over what its window code keeps beside each session, each a session field ([A session field](#a-session-field)); it needs `window`; without it, none. |
+| `marks` | The ids of the marks its window code draws on a session ([Marks on a session](#marks-on-a-session)), each lowercase letters, digits, hyphens and underscores, named `<vendor>/<name>/<id>` in a section's `hides`; it needs `window`; without it, none. |
 | `tokens` | Its own tokens, which its stylesheets draw with beside [the app's](#the-apps-tokens), by their names, lowercase letters and digits in words joined by single dashes, each a CSS value whose `var(…)` names the app's tokens or its own but not itself, such as `{ "note": "var(--accent)" }`; set on the window's root as `--<vendor>--<plugin>--<name>`, `--acme--notepad--note`, while its window code is loaded, and set afresh when they change; it needs `window`; without it, none. |
 
 ### `links`
@@ -500,6 +501,7 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `main` | `call(method, ...args)` calls its main code and answers what it answers, rejecting when that code stops; `on(event, fn)` hears what it sends; `onRestart(fn)` is told each time it started again after it stopped and its `activate` is done, having lost what it held, such as a watch, so the plugin can ask for it again. |
 | `checkouts` | A checkout's changes, as git says them for a question (`since`, `unpushed` or `uncommitted`), read by the app once for every plugin and window following that checkout, whoever asked: `follow(root, question, heard)` hears every read of them, unless one says what the last it was told did about the same working tree, the working tree watched while anyone follows it, and answers what stops it; `read(dir, question)` reads them now, joining a read of the same under way, its checkout's followers hearing it first; `followedQuestion(root)` gives the question the first follower in this window, of any plugin, follows, such as a list showing it. A read is a `summary` of the changed files, or git's own words where it `failed`. A base kept for the project, as the Explorer's base picker keeps one, reads every followed checkout again. |
 | `sessionData` | Its own part beside each session, which the app keeps without reading it ([Data per session](#data-per-session)): `get(id)` answers session `id`'s part at once, `keep(id, data)` keeps it, null forgetting it, and `watch(listener)` hears each change of its parts, answering what stops it. |
+| `marks` | `register(mark)` draws a mark of its own on every session it says something of, on the session's row, its tab and a panel's row naming it, with lines in its row's tooltip and its menu's header, and answers what takes it off ([Marks on a session](#marks-on-a-session)); it throws in a window of its own. |
 | `actions` | `register(action)` adds an item to every session's menu, in one of its places, and answers what takes it out again ([Actions on a session](#actions-on-a-session)); it throws in a window of its own, which has no session menus. |
 | `panels` | `register(name, type)` draws the panels of its panel type `name`, of kind `window`, with the panel contract the app's own panel types draw with (`PanelCode` in the kit's `/app`): `type.mount(slot, host)` is called once per layout entry, once its options checked against its `panel.json` have no problem, and answers the mounted panel, its body `el` and what the layout tells it: `refresh`, `contextChanged`, `setVisible`, `recheck` and `unmount`, and where it wants them `sessionsChanged`, `viewChanged` and `fullScreenChanged`; the `host` is the one the app's own panels are handed, for its header, its count and status, its problems and the folder it looks in, and what the app keeps for the entry: `data()` answers `{ entry, sessions }`, `keepData(entry)` keeps the part for the entry as a whole and `keepSessionData(session, data)` a part beside a session, null forgetting it, which the app drops once the session is gone; `optionsOf(slot.entry)` gives the entry's options. |
 | `look` | The app's own components, drawn with its tokens: its menus, kebab and word buttons, cards, tooltips, tabs, header buttons, view button, resizer, modal dialog, collapse-all and icons, the helpers they are built with, and `copyText(text, confirmation)`, which copies to the clipboard and says so as the app's own copies do, written out as `LookKit` in `@claude-ui/plugin-kit/app`. |
@@ -516,7 +518,7 @@ What each minor of the window API added, so a plugin names the one it needs:
 | `1.1` | `minor`; `main.onRestart`; in `look`, `Keyed`, `kebabButton`, `wordButton`, `listCard`, `setFolded`, `unavailable`, `drawCollapseAll`, `runModal`, `listen`, and `icons.layersIcon` and `icons.WORKTREE_ICON`. |
 | `1.2` | `checkouts`. |
 | `1.3` | `actions`; `window.start` in the manifest; in `look`, `copyText`. |
-| `1.4` | `sessionData`; `sessionFields` in the manifest. |
+| `1.4` | `sessionData`, `marks`; `sessionFields` and `marks` in the manifest. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.
@@ -587,6 +589,35 @@ export function activate(app) {
 - `keep` throws for a part JSON cannot write, such as a function; `watch` hears the plugin's own keeps, and a part the app dropped, but not another plugin's change.
 - In a window of the plugin's own, which holds no parts, `get` answers undefined, `watch` hears nothing, and `keep` throws.
 - A fork or a session that follows a `/clear` starts with no part, since a part goes by the session's id.
+
+### Marks on a session
+
+A plugin's window code marks a session with `app.marks.register`, and whatever draws the session draws the mark: the session list's row, at the end of the line under its title, its tab, among the tab's own marks, and a panel's row naming it, beside its dot ([decided 2026-12-21](decisions/0380-a-plugin-marks-a-session.md)).
+Each mark is an icon with its words on hover, pressable where the plugin gives a press, classed by its full name as a kind's mark is, `acme--jotter--jot-badge`; several plugins' marks go by full name.
+A mark adds a line to the session row's tooltip and to its menu's header too, where it says one, whether or not it shows a mark on that surface.
+A section's `hides` takes a mark off its rows by its full name, which the manifest's `marks` lists so a view is checked before any code loads.
+
+| A mark | Meaning |
+|---|---|
+| `id` | Required: one of the ids its manifest's `marks` lists; its full name is `<vendor>/<name>/<id>`. |
+| `icon` | Its icon, by name from the app's set; `list` in place of one this version does not have. |
+| `of(session, { surface })` | Asked each time a surface draws the session, `row`, `tab` or `panel`, the plugin's parts beside each session changing among them: answers `{ mark, tooltipLine, headerLine }`, or null for nothing there. `mark` is `{ tooltip, press }`, `press` left out for a mark that only informs, or null for no mark on this surface; `tooltipLine` is a line of the row's tooltip, after the app's own, and `headerLine` a line of the menu's header, after the app's own and before why the session cannot run. |
+
+`register` throws for an id the manifest does not list, one the plugin registered already, and in a window of its own, which draws no sessions.
+A throw from `of` leaves the mark out of that draw, and is named with the plugin as any throw through `app` is, as is one from a press.
+
+```js
+export function activate(app) {
+  app.marks.register({
+    id: 'jot',
+    icon: 'book',
+    of: (session) => {
+      const jot = app.sessionData.get(session.id);
+      return jot === undefined ? null : { mark: { tooltip: jot.text }, tooltipLine: `Jot: ${jot.text}` };
+    },
+  });
+}
+```
 
 ## Main code
 

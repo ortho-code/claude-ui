@@ -32,7 +32,7 @@ const VIEWS: PanelView[] = [
 ];
 
 /** What a draw reads of the store: what its queries ask, what its rows draw, and the sessions and the scope. */
-const DRAWN_FROM = [...new Set([...ROW_SLICES, 'sessions', 'tabs', 'pinned', 'finished', 'pendingDeletes', 'statuses', 'acked', 'setAside', 'kept', 'notes', 'groupState', 'projectNames', 'needsYou', 'needsYouTypes', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'settings', 'activeProject', 'activeTab', 'views'] as const)];
+const DRAWN_FROM = [...new Set([...ROW_SLICES, 'sessions', 'tabs', 'pinned', 'finished', 'pendingDeletes', 'statuses', 'acked', 'setAside', 'kept', 'notes', 'groupState', 'projectNames', 'needsYou', 'needsYouTypes', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'sessionMarks', 'settings', 'activeProject', 'activeTab', 'views'] as const)];
 
 /** What a section says in place of rows while This project is picked with no project on show. */
 const NO_PROJECT = 'No project selected.';

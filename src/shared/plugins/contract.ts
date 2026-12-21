@@ -20,7 +20,7 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens', 'sessionFields'] as const;
+export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens', 'sessionFields', 'marks'] as const;
 export const SESSION_FIELD_FIELDS = ['id', 'kind', 'words', 'from', 'search', 'pill', 'icon'] as const;
 export const WINDOW_FIELDS = ['entry', 'styles', 'api', 'start'] as const;
 export const MANIFEST_OPENS_FIELDS = ['file', 'page'] as const;
@@ -74,6 +74,8 @@ export interface PluginManifest {
   tokens: Record<string, string>;
   /** Its fields of the query over its part beside each session; none where left out. */
   sessionFields: SessionFieldManifest[];
+  /** The ids of the marks its window code draws on a session, which a section's `hides` names by full name; none where left out. */
+  marks: string[];
 }
 
 /** A plugin's main-side code: a module inside its folder, run on the app's own Node in a worker thread of its own, exporting `activate(host)`. */

@@ -3,5 +3,6 @@
   "title": "Jotter",
   "window": { "entry": "window.js", "api": "1.4", "start": true },
   "views": ["views/jotted.jsonc"],
+  "marks": ["jot", "quiet"],
   "sessionFields": [{ "id": "jot", "kind": "has", "words": "a jot", "from": "/text", "search": true, "icon": "book", "pill": { "words": "Jotted", "tooltip": "Show only sessions with a jot" } }]
 }

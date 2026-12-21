@@ -14,6 +14,7 @@ import { store, type TabState, type View } from '../../../state/app';
 import { projName, projectGone, sessionById, projectGroups, sessionNudge, statusChanges, strengthNow, tabButtonOf, visibleTabs, type StatusView } from '../../../state/views';
 import { childMark, labelFrom, parentMark, showChild, showParent } from '../../../status/parent-mark';
 import { setAsideMark, showSetAside } from '../../../status/set-aside-mark';
+import { marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
 import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
 import { ackOnClick, applyStatus, badgeClass } from '../../../status/status-dot';
 import { layersIcon, SIBLING_ICON, WORKTREE_ICON } from '../../../ui/svg';
@@ -184,6 +185,8 @@ interface SessionTabEls {
   parent: HTMLElement;
   child: HTMLElement;
   notLeft: HTMLElement;
+  /** The plugins' marks, among the tab's own (`showMarks`). */
+  pluginMarks: MarksSlot;
 }
 
 /**
@@ -288,12 +291,12 @@ function buildSessionTab(token: string): SessionTabEls {
   siblingMark.innerHTML = SIBLING_ICON;
   const worktreeMark = document.createElement('span');
   worktreeMark.innerHTML = WORKTREE_ICON;
-  return { tab, dot, markGroup, siblingMark, worktreeMark, clock: scheduledMark('tab-scheduled'), setAside: setAsideMark('tab-set-aside'), parent: parentMark('tab-parent'), child: childMark('tab-child'), notLeft: notLeftMark('tab-not-left') };
+  return { tab, dot, markGroup, siblingMark, worktreeMark, clock: scheduledMark('tab-scheduled'), setAside: setAsideMark('tab-set-aside'), parent: parentMark('tab-parent'), child: childMark('tab-child'), notLeft: notLeftMark('tab-not-left'), pluginMarks: marksSlot('tab-plugin-marks') };
 }
 
 /** Draw a session's tab as it is now: its state, its dot, its marks, its name, and its button's step. */
 function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'setAside' | 'finished' | 'projectNames' | 'tabs' | 'activeTab' | 'settings' | 'needsYouTypes' | 'pluginLinks' | 'groupState' | 'sessions'>): HTMLElement {
-  const { tab: els, dot, markGroup, siblingMark, worktreeMark, clock, setAside: setAside, parent, child, notLeft } = tabEls.draw(tab.token, buildSessionTab);
+  const { tab: els, dot, markGroup, siblingMark, worktreeMark, clock, setAside: setAside, parent, child, notLeft, pluginMarks } = tabEls.draw(tab.token, buildSessionTab);
   // 'unstartable' is the broken one — its folder is gone — and it is dimmed the way its row is, with the row's reason as its tooltip.
   const unstartable = unstartableReason(tab.session);
 
@@ -320,7 +323,9 @@ function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks'
 
   const text = sessionLabel(tab.session);
   const active = tab.token === view.activeTab;
-  const marks = [...(tab.session.isSibling ? [siblingMark] : []), ...(worktree ? [worktreeMark] : []), ...(scheduled ? [clock] : []), ...(setAsideShown ? [setAside] : []), ...(parentShown ? [parent] : []), ...(childShown ? [child] : [])];
+  // The plugins' marks, as its row shows them, after the tab's own (marks-drawn.ts).
+  const pluginShown = showMarks(pluginMarks, tab.session.id, 'tab');
+  const marks = [...(tab.session.isSibling ? [siblingMark] : []), ...(worktree ? [worktreeMark] : []), ...(scheduled ? [clock] : []), ...(setAsideShown ? [setAside] : []), ...(parentShown ? [parent] : []), ...(childShown ? [child] : []), ...(pluginShown ? [pluginMarks.el] : [])];
   placeChildren(markGroup, marks);
   drawTab(els, {
     active,

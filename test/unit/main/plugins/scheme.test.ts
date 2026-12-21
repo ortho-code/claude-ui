@@ -19,7 +19,7 @@ const WINDOW = { entry: 'window.js', styles: [], api: 1 as const, start: false }
 
 /** Plugin `name` read from its folder under `root`, with window code or without. */
 function loaded(name: string, window: boolean): LoadedPlugin {
-  const manifest = { name, title: name, requires: [], needsYou: [], panels: [], views: [], options: [], window: window ? WINDOW : null, opens: window ? { file: ['*.txt'], page: false } : null, main: null, tokens: window ? ({ note: 'var(--accent)' } as Record<string, string>) : {}, sessionFields: [], links: { kinds: [], adds: [], records: [], run: null, interval: null, focus: null } };
+  const manifest = { name, title: name, requires: [], needsYou: [], panels: [], views: [], options: [], window: window ? WINDOW : null, opens: window ? { file: ['*.txt'], page: false } : null, main: null, tokens: window ? ({ note: 'var(--accent)' } as Record<string, string>) : {}, sessionFields: [], marks: [], links: { kinds: [], adds: [], records: [], run: null, interval: null, focus: null } };
   return { name, dir: path.join(root, name), manifest, revision: 'r1', windowRevision: window ? 'w1' : null, added: [], needsYou: [], views: { files: [], unread: [] }, options: {} };
 }
 
@@ -55,7 +55,7 @@ describe('servePluginFile', () => {
 
 describe('pluginWindows', () => {
   it('tells of the plugins with window code alone, each with where its files are served', () => {
-    expect(pluginWindows([notepad, plain])).toEqual([{ name: 'acme/notepad', title: 'acme/notepad', requires: [], revision: 'w1', base: 'claude-ui-plugin://acme/notepad/', window: WINDOW, opens: { file: ['*.txt'], page: false }, bundled: false, panelTypes: [], main: false, tokens: { '--acme--notepad--note': 'var(--accent)' } }]);
+    expect(pluginWindows([notepad, plain])).toEqual([{ name: 'acme/notepad', title: 'acme/notepad', requires: [], revision: 'w1', base: 'claude-ui-plugin://acme/notepad/', window: WINDOW, opens: { file: ['*.txt'], page: false }, bundled: false, panelTypes: [], main: false, tokens: { '--acme--notepad--note': 'var(--accent)' }, marks: [] }]);
   });
 
   it('marks a plugin in the folder of those the app ships as one it ships', () => {

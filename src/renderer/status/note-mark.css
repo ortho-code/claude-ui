@@ -1,8 +1,11 @@
 /* INLINE tier of the icon control: the note mark rides inside a 12px meta line, so it can't take the standard 24x20 box without pushing every noted row taller.
    It keeps its own smaller box but the same hover language as its neighbours (see the shared hover rule in base.css), so it reads as clickable rather than as decoration.
    Muted, not accent: the worktree/sibling pills use accent for what the SESSION is, while a note is something you attached.
+   A plugin's mark on a row or a panel's row rides the same line, so it takes the same tier.
    No vertical nudge — it is a flex child of the line it sits in, so centring is the layout's job, not a magic number's. */
-.note-badge {
+.note-badge,
+.row-plugin-marks .plugin-mark,
+.list-plugin-marks .plugin-mark {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -12,4 +15,9 @@
   background: none;
   color: var(--muted);
   cursor: pointer;
+}
+
+/* A plugin's mark with no press only informs. */
+.plugin-mark.informs {
+  cursor: default;
 }

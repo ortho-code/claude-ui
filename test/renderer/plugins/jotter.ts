@@ -15,6 +15,7 @@ export const JOTTER: PluginWindow = {
   panelTypes: [],
   main: false,
   tokens: {},
+  marks: ['jot', 'quiet'],
 };
 
 /** Its session field `acme/jotter/jot` over the `text` of its part, as main tells it with the parts. */

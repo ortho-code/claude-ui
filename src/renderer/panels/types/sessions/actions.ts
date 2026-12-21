@@ -217,7 +217,7 @@ export function sessionMenuItems(session: SessionSummary, from: SessionSurface, 
   // Selecting several starts in the list, so only its row offers it, with that row ticked (docs/architecture/session-list.md § Selecting several).
   const select: MenuItem[] = from === 'row' ? [{ label: 'Select…', onSelect: () => startBulk([entityKey(session)]) }] : [];
   // What the session is, before what can be done to it, so the kebabs on surfaces that show little of it say what their own surface has no room for.
-  const head: MenuItem[] = [sessionHeader(session, store.get()), RULE, ...(own.length > 0 ? [...own, RULE] : [])];
+  const head: MenuItem[] = [sessionHeader(session, store.get(), from), RULE, ...(own.length > 0 ? [...own, RULE] : [])];
   const items: MenuItem[] = [];
   for (const place of arranged) {
     // Select… is the row's own, not a place's: before the rule above `leave` for a session not finished, after `leave` for a finished one, as it always sat, wherever `leave` goes, and where it would be while it is empty.

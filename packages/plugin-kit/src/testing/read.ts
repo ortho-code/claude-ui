@@ -7,6 +7,8 @@ import { linkKinds, registerKinds } from '../../../../src/shared/links/registry'
 import { pluginKind } from '../../../../src/shared/plugins/kinds';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
 import { registerSessionFields, sessionFieldOf, sessionFields, type SessionField } from '../../../../src/shared/plugins/session-fields';
+import { markNames, registerMarkNames } from '../../../../src/shared/plugins/marks';
+import { fullName } from '../../../../src/shared/plugins/full-names';
 import type { PluginTypeReport } from '../../../../src/shared/panels';
 import { pluginTypesOf } from '../../../../src/main/plugins/plugin-types';
 import { coreFields } from '../../../../src/shared/query/fields';
@@ -77,7 +79,8 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const own = pluginsNeedsYou(others, [{ name, files: listed.files, kinds }]);
   const placed = withPlaced(others, own.categories, []);
   // Its types' and views' queries read its own session fields too, as they will once it is in force.
-  const { queried, registry, views } = await withSessionFields((checked.manifest?.sessionFields ?? []).map((field) => sessionFieldOf(name, field)), async () => {
+  const names = { fields: (checked.manifest?.sessionFields ?? []).map((field) => sessionFieldOf(name, field)), marks: (checked.manifest?.marks ?? []).map((id) => fullName(name, id)) };
+  const { queried, registry, views } = await withOwn(names, async () => {
     const queried = queriesChecked(own.types, placed, kinds);
     const registry = withPlaced(placed, [], queried.types);
     return { queried, registry, views: await viewsChecked(name, dir, checked.manifest?.views ?? [], registry, kinds) };
@@ -109,14 +112,16 @@ async function viewsChecked(name: string, dir: string, listed: readonly string[]
   return { views: checked.views, files: read.files, problems: [...files.unread, ...checked.problems] };
 }
 
-/** What `check` settles to while the plugin's own session fields are registered, since a query's fields come from those the process has registered; what was registered before is put back. */
-async function withSessionFields<T>(fields: readonly SessionField[], check: () => Promise<T>): Promise<T> {
-  const before = sessionFields();
-  registerSessionFields(fields);
+/** What `check` settles to while the plugin's own session fields and marks are registered, since a query's fields and a section's `hides` come from those the process has registered; what was registered before is put back. */
+async function withOwn<T>(own: { fields: readonly SessionField[]; marks: readonly string[] }, check: () => Promise<T>): Promise<T> {
+  const before = { fields: sessionFields(), marks: markNames() };
+  registerSessionFields(own.fields);
+  registerMarkNames(own.marks);
   try {
     return await check();
   } finally {
-    registerSessionFields(before);
+    registerSessionFields(before.fields);
+    registerMarkNames(before.marks);
   }
 }
 

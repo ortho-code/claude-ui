@@ -81,8 +81,8 @@ store.watch(['filter', 'folds', 'queryHelpOpen', 'tabBarExpanded', 'historyUi'],
 // Told of the slices `whereOf` reads, the tabs among them: a `/clear` or a move into another folder changes the session under the same tab.
 store.watch(WHERE_SLICES, treeContextChanged);
 
-// A panel's rows mark the sessions they started or name — each one's title, status dot and the work behind it, mark read, whether it runs, and its note — so the panels hear of every change to those, to the strength order and the categories that decide what a dot shows, and to which sessions a panel's rows started (its data, panels/links.ts).
-store.watch(['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'setAside', 'notes', 'tabs', 'panelData', 'settings', 'needsYouTypes'], treeSessionsChanged, { frame: true });
+// A panel's rows mark the sessions they started or name — each one's title, status dot and the work behind it, mark read, whether it runs, its note and the plugins' marks with the parts they read — so the panels hear of every change to those, to the strength order and the categories that decide what a dot shows, and to which sessions a panel's rows started (its data, panels/links.ts).
+store.watch(['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'setAside', 'notes', 'tabs', 'panelData', 'settings', 'needsYouTypes', 'sessionMarks', 'pluginSessionData'], treeSessionsChanged, { frame: true });
 
 startLooks((slices, fn) => store.watch(slices, fn), store.get());
 
