@@ -6,6 +6,9 @@ Claude's fullscreen renderer (`"tui": "fullscreen"`) draws on the terminal's alt
 So nothing here can follow claude's own scrolling, and marking lines in the terminal's buffer — xterm markers placed as each request is sent, the first design — has no line to hold on to.
 The app draws a history of its own instead, from the session's transcript, which holds every request and reply, outlives every restart, and keeps what a compaction took out of claude's own view.
 The code is in `src/main/sessions/transcript.ts` (reading) and `src/renderer/panels/types/claude/history/` (the view, the bar and the loupe), and what hands the pane to it and back — the ways in, the keys, and the sentence it stands under for a cold tab — is the pane's, `src/renderer/panels/types/claude/pane.ts`.
+The pane reaches the history only as the session view registered with it (`src/renderer/panels/types/claude/session-view.ts`), one at a time, placed in the drawer or over a cold tab's pane, with its bar beside the terminals and the two keys; the pane imports `history/index.ts` only for it to register itself.
+The one other way in is a press on an older copy's mark, which opens through the pane and then shows that copy (`showOlderCopy` in `history/index.ts`).
+With no view registered, which the app does not reach while the pane imports the history, the pane has no bar, a cold tab offers only its start, and the keys go on to claude.
 The drawer it opens in is the terminal area's own (`src/renderer/panels/types/claude/drawer.ts`): its place over the pane, its slide, the scrim that dims claude and closes the drawer on a press, and its standing over the whole pane for a cold tab are the drawer's, and the history only says which of those it wants.
 The Editor opens in the same drawer ([§ The Editor](panels.md#the-editor)): the two take turns, each closing when the other takes the drawer, the history then closing whether it stood for a cold tab or was open over a live one, and leaving the keys to the Editor, and the history stays laid out in it, out of sight, while the Editor is on show, so the bar can go on measuring it.
 Closed by the Editor taking the drawer, the history keeps its place, and its next opening on that tab comes back there rather than at the end; a switch of tabs forgets it.
@@ -14,7 +17,7 @@ Its head holds the drawer's Full screen button, as the Editor's does ([§ Full s
 
 ### Opening it, and getting out
 
-**The history opens only on purpose**: from the bar beside the terminal (a press, or the loupe), the arrow at the bar's foot, or Ctrl+Shift+↑ for your last request — every way in goes through one function, `openHistory` ([decided 2026-09-29](../decisions/0036-history-opens-only-on-purpose.md)).
+**The history opens only on purpose**: from the bar beside the terminal (a press, or the loupe), the arrow at the bar's foot, or Ctrl+Shift+↑ for your last request — every way in goes through one function, `openView` in `pane.ts` ([decided 2026-09-29](../decisions/0036-history-opens-only-on-purpose.md)).
 The wheel over a running claude stays claude's, and scrolls claude's own view.
 Inside, Ctrl+Shift+↑ and Ctrl+Shift+↓ step to the previous and next request, and ↓ past the last one goes back to live; previous and next measure from the request line, which is where a jump puts the view.
 Both are caught on the window in the capture phase, before xterm, which would otherwise send them to claude; app shortcuts take Ctrl+Shift because a bare Ctrl+letter belongs to the terminal.

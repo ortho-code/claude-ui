@@ -5,12 +5,13 @@ import { strongestNudge, type NudgeStatus } from '../../../status/rollup';
 import { builtinType, hostOf, tellRail } from '../builtin';
 import './index.css';
 import { tabbar, tabbarEdge } from './tab-bar';
-import { areaFullScreen, drawer, paneEl, stepHistory } from './pane';
+import { areaFullScreen, drawer, paneEl, stepView } from './pane';
+import { sessionView } from './session-view';
 
 /**
- * THE TERMINAL AREA as a panel type: the tab bar over the terminals, on a line that folds it, with the history's bar beside them.
+ * THE TERMINAL AREA as a panel type: the tab bar over the terminals, on a line that folds it, with the session view's bar beside them.
  * One pane for the run: built once, parked until the layout places it, and put back by every mount (`builtinType`), so a layout change that remounts its entry — a new id, an option — keeps a running session and its terminal as they were.
- * Each part builds its own markup as it loads — the tab bar and its line (tab-bar.ts), the pane with the terminals and the history's bar (pane.ts, tab-state.ts) — and this module puts them together.
+ * Each part builds its own markup as it loads — the tab bar and its line (tab-bar.ts), the pane with the terminals and the session view's bar (pane.ts, tab-state.ts) — and this module puts them together.
  */
 const terminalPane = element('section');
 terminalPane.id = 'terminal-pane';
@@ -24,7 +25,7 @@ drawer.coverWhenFull(terminalPane);
 
 export const claudeType = builtinType('claude', terminalPane, 'Claude', 'claude', { fullScreenSlot: tabbarEnd, buttonSize: 'compact', fullScreenChanged: areaFullScreen }, () => railStatus(store.get()));
 
-// Ctrl+Shift+↑ / ↓ step through the history (`stepHistory`) while anything in the terminal area has focus, the tab bar included.
+// Ctrl+Shift+↑ / ↓ step through the session view (`stepView`) while anything in the terminal area has focus, the tab bar included; with none registered they go on to claude.
 // Caught on the window, before xterm, which would otherwise send them to claude as keys.
 // App shortcuts take Ctrl+Shift, since a bare Ctrl+letter belongs to the terminal.
 window.addEventListener(
@@ -32,10 +33,11 @@ window.addEventListener(
   (event) => {
     const up = event.key === 'ArrowUp';
     if ((!up && event.key !== 'ArrowDown') || !event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return;
-    if (store.get().activeTab === null || !terminalPane.contains(document.activeElement)) return;
+    const view = sessionView();
+    if (!view || store.get().activeTab === null || !terminalPane.contains(document.activeElement)) return;
     event.preventDefault();
     event.stopPropagation();
-    stepHistory(up);
+    stepView(view, up);
   },
   true,
 );

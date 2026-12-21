@@ -6,7 +6,8 @@ import { showToast } from '../../../ui/toast';
 import { jumpToSession } from './asks';
 import { toastAttention, toastNotLeft } from './attention';
 import { railStatusFollowsTabs } from './index';
-import { history, paneFollows } from './pane';
+import { paneFollows } from './pane';
+import { sessionView } from './session-view';
 import { renderTabBar, tabBarFollowsStatuses } from './tab-bar';
 import { leaveCalledOff, leftAtExit } from './closing';
 import { promptSubmitted, whenCalledOff } from './leave';
@@ -74,12 +75,12 @@ export const claudeWatch = {
     // Any busy would not do, since a tool call's report still on its way when the stop was pressed would call off a stop that is going ahead.
     // A prompt's own report can be on its way the same way, from one submitted just before the stop; that narrower case closes the tab at the exit instead of cooling it.
     if (tabToken && event === 'UserPromptSubmit') promptSubmitted(tabToken);
-    // What claude just did is in the transcript, and the history of the session on show reads it.
-    if (tabOnShow(store.get())?.session.id === id) void history.refresh();
+    // What claude just did is in the transcript, and the session view of the session on show reads it.
+    if (tabOnShow(store.get())?.session.id === id) sessionView()?.transcriptGrew();
   },
 
-  /** A transcript created or changed on disk: the history on show reads only what was added. */
+  /** A transcript created or changed on disk: the session view reads only what was added. */
   sessionsChanged(): void {
-    void history.refresh();
+    sessionView()?.transcriptGrew();
   },
 };

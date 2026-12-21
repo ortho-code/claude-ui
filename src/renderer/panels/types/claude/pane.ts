@@ -4,21 +4,19 @@ import { projectGone, visibleTabs } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { element, fromMarkup } from '../../../ui/dom';
-import type { DrawerEntry } from '../../contract';
 import { Drawer } from './drawer';
-import { HistoryBar } from './history/bar';
-import { HistoryView } from './history/view';
+// The app's own session view, its history, which registers itself (history/index.ts).
+import './history';
+import { offerPlace, sessionView, type SessionView } from './session-view';
 import { hostOf } from '../builtin';
-import { openLink } from '../../plugins/open-link';
-import { open } from '../../plugins/openers';
 import { activateTab, startTab } from './terminals';
 import { isOnShow, terminalOf, terminalsEl } from './tab-state';
-// Its Resume, in its own actions and in the history's note.
+// Its Resume, in its own actions and in the session view's note.
 import '../../../ui/decisive-button.css';
 import './pane.css';
 
 /**
- * The terminal area's pane: the tab on show's live terminal, its history over it or standing in for it, or the sentence that says why there is neither, with the next move it names.
+ * The terminal area's pane: the tab on show's live terminal, the session view over it or standing in for it (session-view.ts), or the sentence that says why there is neither, with the next move it names.
  * The pane follows the store (`paneFollows`): the tabs and the tab on show, and the listing and the project on show, since its sentence depends on whether there are sessions at all and whether the project's folder is still there.
  */
 
@@ -28,7 +26,7 @@ terminalsEl.prepend(placeholder);
 let areaFull = false;
 /** Whether it already filled the window when the drawer went over the whole window, so the drawer coming back leaves it so. */
 let areaFullBefore = false;
-/** The one drawer over the terminal area (drawer.ts), which the history and the Editor are shown in; over the whole window, it puts the terminal area full screen. */
+/** The one drawer over the terminal area (drawer.ts), which the session view and the Editor are shown in; over the whole window, it puts the terminal area full screen. */
 export const drawer = new Drawer((on) => {
   if (on) areaFullBefore = areaFull;
   if (on || !areaFullBefore) hostOf('claude').setFullScreen(on);
@@ -39,73 +37,57 @@ export function areaFullScreen(on: boolean): void {
   areaFull = on;
   if (!on) drawer.endFull();
 }
-// The active tab's history, in that drawer (history/view.ts): one view, pointed at whichever session the pane shows.
-export const history = new HistoryView({
-  getHistory: (id, known, generation, copy) => window.claudeUi.getHistory(id, known, generation, copy),
-  toggleHistoryPin: (id, pin) => window.claudeUi.toggleHistoryPin(id, pin),
-  openExternal: (url) => window.claudeUi.openExternal(url),
-  // A link to a file reads a relative path from the folder of the tab on show, whose history this is, as its terminal's links do.
-  openLink: (link) => {
-    const tab = tabOnShow(store.get());
-    if (tab) openLink(link, tab.session.cwd, (url) => open({ kind: 'url', url }));
-  },
-  leave: () => showHistory(false),
-  open: () => openHistory(),
-  place: (state) => drawer.set(history.el, state),
-  fullScreenButton: drawer.fullScreenButton(),
-});
-// A press on the scrim or its rail icon gives the pane back to the live terminal, with the keys, or, standing for a cold tab, back to the pane's sentence; the Editor taking the drawer only closes the history, standing or not, keeping its place and the keys for itself.
-// Listed on the drawer's rail while the tab on show has requests to show.
-const historyEntry: DrawerEntry = {
-  icon: 'clock',
-  label: 'History',
-  count: () => null,
-  listed: () => history.size > 0,
-  open: openHistory,
-  close: (taken) => (taken ? history.close() : history.standing ? history.setStandalone(null) : showHistory(false)),
-};
-drawer.hold(history.el, historyEntry);
 // The terminals, with the drawer over them.
 const stageEl = element('div', 'terminal-stage');
 stageEl.append(terminalsEl, drawer.scrim, drawer.frame);
 
-// Its bar, beside the terminal area: picking an entry on it opens the history there, from live or not.
-const historyBar = new HistoryBar(
-  history,
-  (entry) => {
-    openHistory();
-    history.goTo(entry.k, entry.part);
-  },
-  openHistory,
-);
-history.onLayout = () => {
-  historyBar.refresh();
-  drawer.relist();
-};
-history.onScroll = () => historyBar.moveBand();
-
-/** The pane, built here and placed by the terminal area (index.ts) under the tab bar: the terminals, with the history over them, and the history's bar beside them. */
+/** The pane, built here and placed by the terminal area (index.ts) under the tab bar: the terminals, with the session view over them, and its bar beside them. */
 export const paneEl = element('div');
 paneEl.id = 'terminal-body';
-paneEl.append(stageEl, historyBar.el);
+paneEl.append(stageEl);
 
 /**
- * Ctrl+Shift+↑ / ↓, which the terminal area catches (index.ts): the previous / next request.
- * From live, ↑ opens the history at your last request and ↓ does nothing; in the history they step, and ↓ past the last request goes back to live.
+ * Hold the session view `view` in the drawer, listed on its rail, with its bar beside the terminals, or let go of `gone`.
+ * A press on the scrim or its rail icon gives the pane back to the live terminal, with the keys, or, standing for a cold tab, back to the pane's sentence; the Editor taking the drawer only closes it, standing or not, keeping its place and the keys for itself.
  */
-export function stepHistory(up: boolean): void {
-  if (!history.shown) {
-    if (up) historyBar.pickLast();
-  } else if (!history.step(up ? -1 : 1) && !up && !history.standing) showHistory(false);
+function placeView(view: SessionView | null, gone: SessionView | null): void {
+  if (gone) {
+    drawer.release(gone.el);
+    gone.bar?.remove();
+  }
+  if (view) {
+    drawer.hold(view.el, {
+      icon: view.entry.icon,
+      label: view.entry.label,
+      count: () => null,
+      listed: () => view.entry.listed(),
+      open: openView,
+      close: (taken) => (taken ? view.close() : view.standing ? view.setStandalone(null) : showView(false)),
+    });
+    if (view.bar) paneEl.append(view.bar);
+  }
+  // The pane draws again, so a cold tab offers what came, or no longer what went.
+  drawnTab = null;
+  updatePlaceholder(store.get());
 }
 
 /**
- * Hand the pane to the history, or back to the live terminal.
+ * Ctrl+Shift+↑ / ↓, which the terminal area catches (index.ts) while a session view is registered: the previous / next place in it.
+ * From live, ↑ opens it at the last and ↓ does nothing; in it they step, and ↓ past the last goes back to live.
+ */
+export function stepView(view: SessionView, up: boolean): void {
+  if (!view.shown) {
+    if (up) view.openLast();
+  } else if (!view.step(up ? -1 : 1) && !up && !view.standing) showView(false);
+}
+
+/**
+ * Hand the pane to the session view, or back to the live terminal.
  * Only ever on purpose — the bar, its foot arrow, Ctrl+Shift+↑ — and never from the wheel, which scrolls claude's own view: the point is to work in the session, and a scroll that turned into another mode was a surprise.
  */
-function showHistory(shown: boolean): void {
+function showView(shown: boolean): void {
   const tab = tabOnShow(store.get());
-  if (history.setShown(shown) && !shown && tab) terminalOf(tab.token).term.focus();
+  if (sessionView()?.setShown(shown) && !shown && tab) terminalOf(tab.token).term.focus();
 }
 
 /** What the pane draws from the store. */
@@ -119,7 +101,7 @@ function shownTab(view: PaneView): { activeTab: TabState | null; cold: boolean; 
 
 /**
  * A tab whose pane stands in for its terminal: cold, not on its way, and not a failed start, whose terminal holds what claude said before it went.
- * Such a tab offers Resume and its history under the pane's sentence; any other tab's history opens over its terminal.
+ * Such a tab offers Resume and its session view under the pane's sentence; any other tab's session view opens over its terminal.
  */
 function standsAlone(tab: TabState): boolean {
   return tab.terminalId === null && !tab.booting && !tab.startFailed;
@@ -131,37 +113,41 @@ let drawnSentence: string | null = null;
 
 function updatePlaceholder(view: PaneView): void {
   const { activeTab, cold, booting } = shownTab(view);
-  // The history follows the tab from here, since every change to what the pane shows passes through this function; a tab switch shows the new tab as you left it, live or in its history.
-  history.follow(activeTab?.session.id ?? null);
+  const sessionViewNow = sessionView();
+  // The session view follows the tab from here, since every change to what the pane shows passes through this function; a tab switch shows the new tab as you left it, live or in its view.
+  sessionViewNow?.follow(activeTab?.session.id ?? null);
   // Shown for a COLD selected tab as well as for no tab at all: its terminal exists but is empty, so without this a restored session would look like a session that had nothing in it.
   // A booting tab HAS a terminal, but it is still empty: keep the pane covered rather than showing the black rectangle that the wait would otherwise be.
-  // A failed start is cold and still uncovered: its terminal holds what claude said before it went, which is the explanation, and its history opens over it as a live one's does.
+  // A failed start is cold and still uncovered: its terminal holds what claude said before it went, which is the explanation, and its session view opens over it as a live one's does.
   const terminalShown = activeTab !== null && ((!cold && !booting) || activeTab.startFailed);
   placeholder.style.display = terminalShown ? 'none' : 'flex';
-  historyBar.setLive(terminalShown);
+  sessionViewNow?.setLive(terminalShown);
   const sentence = paneSentence(view);
   drawnTab = activeTab;
   drawnSentence = sentence;
-  // A tab on show with no claude behind it — restored, or refused a start — says so, and offers the two things to do about it: resume it, or read what it said.
+  // A tab on show with no claude behind it — restored, or refused a start — says so, and offers the two things to do about it: resume it, or read what it said, where a session view is registered.
   const standing = activeTab && standsAlone(activeTab) ? activeTab : null;
   if (standing) {
     const actions = document.createElement('div');
     actions.className = 'pane-actions';
-    const show = document.createElement('button');
-    show.type = 'button';
-    show.textContent = 'Show history';
-    show.addEventListener('click', openHistory);
-    actions.append(...startButtons(standing), show);
+    actions.append(...startButtons(standing));
+    if (sessionViewNow) {
+      const show = document.createElement('button');
+      show.type = 'button';
+      show.textContent = `Show ${sessionViewNow.entry.label.toLowerCase()}`;
+      show.addEventListener('click', openView);
+      actions.append(show);
+    }
     const line = document.createElement('div');
     line.textContent = sentence;
     placeholder.replaceChildren(line, actions);
   } else placeholder.textContent = sentence;
-  // The history, once asked for on such a tab, stands under the same sentence; a tab that is no longer cold takes the pane back.
-  if (!standing) history.setStandalone(null);
-  else if (history.standing) history.setStandalone(sentence, startButtons(standing)[0]);
+  // The session view, once asked for on such a tab, stands under the same sentence; a tab that is no longer cold takes the pane back.
+  if (!standing) sessionViewNow?.setStandalone(null);
+  else if (sessionViewNow?.standing) sessionViewNow.setStandalone(sentence, startButtons(standing)[0]);
 }
 
-/** How the drawer stands for what a panel shows in it: over the whole pane while the tab on show stands alone, as its history does there, since no claude runs beside it; else beside the tab's claude. */
+/** How the drawer stands for what a panel shows in it: over the whole pane while the tab on show stands alone, as the session view does there, since no claude runs beside it; else beside the tab's claude. */
 export function drawerStanding(): 'over' | 'whole' {
   const tab = tabOnShow(store.get());
   return tab && standsAlone(tab) ? 'whole' : 'over';
@@ -193,23 +179,21 @@ function paneButton(label: string, tooltip: string): HTMLButtonElement {
   return button;
 }
 
-/** The session each open tab held when the pane last looked, by token, so it knows whose history to forget when a tab closes. */
+/** The session each open tab held when the pane last looked, by token, so it knows which the session view is to forget when a tab closes. */
 let paneSessions: ReadonlyMap<string, string> = new Map();
 
 /**
  * The tab on show changed, or changed state, or what the pane says without one changed: the pane follows.
  * Another tab starting, printing or stopping leaves it alone: a change to one tab is a new entry for that tab only.
- * A tab that closed has its history forgotten, so opening its session again starts with it closed — after the follow, which is what remembers how the tab on show was left.
+ * A tab that closed is forgotten by the session view, so opening its session again starts with it closed — after the follow, which is what remembers how the tab on show was left.
  * A watcher the terminal area registers (watch.ts), and start-up's first draw, before anything is told.
  */
 export function paneFollows(view: PaneView): void {
   const before = paneSessions;
   paneSessions = new Map(view.tabs.map((t) => [t.token, t.session.id]));
   if (tabOnShow(view) !== drawnTab || paneSentence(view) !== drawnSentence) updatePlaceholder(view);
-  // After the follow, so a session the history has just moved to brings its own copies.
-  const shown = tabOnShow(view);
-  history.setCopies((shown ? view.sessions.find((s) => s.id === shown.session.id)?.supersededCopies : undefined) ?? []);
-  for (const [token, id] of before) if (!paneSessions.has(token)) history.forget(id);
+  const sessionViewNow = sessionView();
+  for (const [token, id] of before) if (!paneSessions.has(token)) sessionViewNow?.forget(id);
 }
 
 /** Resume the tab on show, as a click on it does; unavailable, with the reason, when its folder has gone. */
@@ -228,21 +212,27 @@ function resumeButton(tab: TabState): HTMLButtonElement {
 }
 
 /**
- * Open the history of the tab on show: over its live terminal, or, for a tab with no claude behind it, standing under the sentence the pane says, since there is no live view to go back to.
- * Every way in comes here — the bar, its foot arrow, Ctrl+Shift+↑, a cold tab's "Show history", a tab reopening its history where it was left — so they cannot disagree about which.
+ * Open the session view on the tab on show: over its live terminal, or, for a tab with no claude behind it, standing under the sentence the pane says, since there is no live view to go back to.
+ * Every way in comes here — the bar, its foot arrow, Ctrl+Shift+↑, a cold tab's "Show history", the drawer's rail, an older copy's mark, a tab reopening it where it was left — so they cannot disagree about which.
  */
-function openHistory(): void {
+function openView(): void {
   const activeTab = tabOnShow(store.get());
-  if (!activeTab) return;
-  if (standsAlone(activeTab)) history.setStandalone(paneSentence(store.get()), resumeButton(activeTab));
-  else showHistory(true);
+  const view = sessionView();
+  if (!activeTab || !view) return;
+  if (standsAlone(activeTab)) view.setStandalone(paneSentence(store.get()), resumeButton(activeTab));
+  else showView(true);
 }
 
-/** Open the history of the tab on show, as every way in does, on its session's older copy `stamp`. */
-export function showOlderCopy(stamp: string): void {
-  openHistory();
-  history.showCopy(stamp);
-}
+offerPlace(
+  {
+    open: openView,
+    leave: () => showView(false),
+    place: (el, state) => drawer.set(el, state),
+    relist: () => drawer.relist(),
+    fullScreenButton: drawer.fullScreenButton(),
+  },
+  placeView,
+);
 
 /** What the pane says when there is no live claude to show: one sentence, and the next move it names. */
 function paneSentence(view: PaneView): string {

@@ -17,7 +17,7 @@ import { startChrome } from './window/chrome';
 import './ui/flash';
 import { initTree, loadLayout, startPanels, treeContextChanged, treeSessionsChanged } from './panels/tree';
 import { WHERE_SLICES, whereOf } from './panels/run';
-import { history, paneFollows } from './panels/types/claude/pane';
+import { paneFollows } from './panels/types/claude/pane';
 import { switchWorkspaceTerminal } from './panels/types/claude/terminals';
 import { restoreOpenTabs } from './panels/types/claude/restore';
 import { claudeWatch } from './panels/types/claude/watch';
@@ -169,7 +169,6 @@ function useNeedsYouTypes(registry: NeedsYouRegistry): void {
 
 // Restore the last-active project and open tabs, then scope the tab bar + terminal to that project.
 void (async () => {
-  void window.claudeUi.getHistoryPins().then((pins) => history.setPins(pins));
   // Before the marks are read and the tabs restored, so a type you switched off marks nothing at launch and its marks from before are settled as they arrive.
   useNeedsYouTypes(await window.claudeUi.getNeedsYouTypes());
   window.claudeUi.onNeedsYouTypes(useNeedsYouTypes);
