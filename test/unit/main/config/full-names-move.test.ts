@@ -27,6 +27,11 @@ describe('appWordsOf', () => {
     for (const word of ['is', 'has', 'note', 'app.reminder', 'back-to-work', 'pin', 'closed', 'needs-you']) expect(words).toContain(word);
     for (const word of ['blocked', 'owner', 'ticket']) expect(words).not.toContain(word);
   });
+
+  it("leaves note the app's, so a plugin's kind of that own id is not renamed into, whether the app has the word now or has given it to a plugin it ships", () => {
+    const kind = { ...ticketKinds[0], id: 'acme/jots/note' };
+    expect(renamingOf([kind], [], appWordsOf(appNeedsYou())).formerly.has('note')).toBe(false);
+  });
 });
 
 describe('settingsEdits', () => {

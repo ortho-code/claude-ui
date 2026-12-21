@@ -38,11 +38,17 @@ export function renamingOf(kinds: readonly KindManifest[], needsYou: readonly st
 const needsYouNames = (plugins: readonly LoadedPlugin[]): string[] =>
   plugins.flatMap((plugin) => plugin.needsYou.flatMap(({ json }) => (isObject(json) && typeof json.id === 'string' && !json.id.includes('/') ? [fullName(plugin.name, json.id)] : [])));
 
-/** The names the app has itself: its own fields and their values, its needs-you types and categories in `app` among them, the row's own marks, and the statuses and `needs-you` the strength order and the looks name. */
+/**
+ * The words the app had when this move was written, in 0.5.0, that it has since given to a plugin it ships, such as `note`, which `claude-ui/notes` names in full now.
+ * Still the app's to this move, so a user upgrading from 0.5.0 with a plugin of an own id of that name does not have it renamed into that plugin's; a step that takes a word out of the app adds it here.
+ */
+const WORDS_SINCE_GIVEN: readonly string[] = ['note'];
+
+/** The names the app has itself: its own fields and their values, its needs-you types and categories in `app` among them, the row's own marks, the statuses and `needs-you` the strength order and the looks name, and those it has given to a plugin since (`WORDS_SINCE_GIVEN`). */
 export function appWordsOf(app: NeedsYouRegistry): Set<string> {
   // A plugin's field is named in full, so the fields named bare are the app's, and only their values are its words.
   const fields = [...coreFields(app).fields.values()].filter((field) => bareOf(field.name) === null);
-  return new Set([...fields.map((field) => field.name), ...fields.flatMap((field) => (field.values ?? []).map((value) => value.value)), ...CORE_ROW_MARKS, ...STATUSES, NEEDS_YOU].filter((name) => bareOf(name) === null));
+  return new Set([...fields.map((field) => field.name), ...fields.flatMap((field) => (field.values ?? []).map((value) => value.value)), ...CORE_ROW_MARKS, ...STATUSES, NEEDS_YOU, ...WORDS_SINCE_GIVEN].filter((name) => bareOf(name) === null));
 }
 
 /** The renaming of every plugin read, switched off or not, against the app's own needs-you types and categories `app`. */
