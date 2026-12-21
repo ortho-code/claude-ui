@@ -5,7 +5,7 @@ import { store } from '../../state/app';
 import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, DrawerEntry, MakeSessionView, SessionSurface, SessionView } from '../contract';
-import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow } from './app-api';
+import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow, SessionsApi } from './app-api';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
@@ -132,6 +132,19 @@ function itemOf(action: SessionAction, session: SessionInfo, surface: SessionSur
 /** The slices of the app's store each slice of `sessions.watch` is told by. */
 const SLICES = { onShow: ['tabs', 'activeTab'], sessions: ['sessions'], transcripts: ['transcriptsGrew'] } as const;
 
+/** What plugin `name` reads of the sessions, `app.sessions`: each watch held for the plugin, its listener guarded. */
+function sessionsOf(name: string, area: TerminalArea): SessionsApi {
+  return {
+    onShow: (): SessionOnShow | null => {
+      const tab = tabOnShow(store.get());
+      return tab ? { id: tab.session.id, cwd: tab.session.cwd, repoRoot: tab.session.repoRoot } : null;
+    },
+    byId: sessionInfo,
+    watch: (slices, listener) => hold(name, store.watch([...new Set(slices.flatMap((slice) => SLICES[slice]))], () => guarded(name, 'a sessions watch', listener))),
+    showTab: (id) => area.showSessionTab(id),
+  };
+}
+
 /** Whether plugin `plugin`'s manifest says it opens things of `kind`. */
 const declares = (plugin: PluginWindow, kind: PluginOpenable): boolean => (kind === 'page' ? plugin.opens?.page === true : (plugin.opens?.file.length ?? 0) > 0);
 
@@ -150,15 +163,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     version: WINDOW_API,
     minor: WINDOW_API_MINOR,
     plugin: { name },
-    sessions: {
-      onShow: (): SessionOnShow | null => {
-        const tab = tabOnShow(store.get());
-        return tab ? { id: tab.session.id, cwd: tab.session.cwd, repoRoot: tab.session.repoRoot } : null;
-      },
-      byId: sessionInfo,
-      watch: (slices, listener) => hold(name, store.watch([...new Set(slices.flatMap((slice) => SLICES[slice]))], call('a sessions watch', listener))),
-      showTab: (id) => area.showSessionTab(id),
-    },
+    sessions: sessionsOf(name, area),
     sessionView: { register: (make) => registerView(plugin, loader.place, area, make) },
     open: {
       // A press in a plugin's window of its own opens what the main window opens, as a press there would.
