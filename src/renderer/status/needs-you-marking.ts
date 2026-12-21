@@ -59,7 +59,7 @@ export interface Marking {
 /** A type's query, parsed; null for a type without `of`, of a kind not marking here, or whose query does not read (named where the types are read). */
 function queryOf(text: string | null, fields: FieldRegistry): ReturnType<typeof parseQuery> | null {
   if (text === null) return null;
-  const query = parseQuery(text, fields.fields);
+  const query = parseQuery(text, fields.fields, fields.formerly, fields.out);
   return query.problems.length === 0 ? query : null;
 }
 

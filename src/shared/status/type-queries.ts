@@ -1,7 +1,7 @@
 import { linkKinds } from '../links/registry';
 import type { FieldRegistry } from '../query/field';
 import { coreFields } from '../query/fields';
-import { parseQuery } from '../query/parse';
+import { parseQuery, type OutOfForce } from '../query/parse';
 import { needsYouRegistry, withChanges, type NeedsYouFile, type NeedsYouRegistry, type NeedsYouType, type RolesOf } from './needs-you';
 
 /** What is wrong with one type's queries, or null: its `of` a kind of link there is, and its `when` and `from` queries that read by `fields`. */
@@ -13,7 +13,7 @@ function queriesProblem(type: NeedsYouType, fields: FieldRegistry, kinds: readon
     ['from', type.from],
   ] as const) {
     if (text === null) continue;
-    const [problem] = parseQuery(text, fields.fields, fields.formerly).problems;
+    const [problem] = parseQuery(text, fields.fields, fields.formerly, fields.out).problems;
     if (problem !== undefined) return `"${field}" does not read: ${problem.message}`;
   }
   return null;
@@ -34,8 +34,8 @@ export function withQueriesChecked(registry: NeedsYouRegistry, fields: FieldRegi
 }
 
 /** `read` with its types' queries checked by the kinds of link registered now and the fields they give (`withQueriesChecked`), its problems first. */
-function queriesCheckedNow(read: { registry: NeedsYouRegistry; problems: string[] }): { registry: NeedsYouRegistry; problems: string[] } {
-  const checked = withQueriesChecked(read.registry, coreFields(read.registry), linkKinds().map((kind) => kind.id));
+function queriesCheckedNow(read: { registry: NeedsYouRegistry; problems: string[] }, out: OutOfForce = []): { registry: NeedsYouRegistry; problems: string[] } {
+  const checked = withQueriesChecked(read.registry, coreFields(read.registry, out), linkKinds().map((kind) => kind.id));
   return { registry: checked.registry, problems: [...read.problems, ...checked.problems] };
 }
 
@@ -54,19 +54,19 @@ export function needsYouFromFiles(files: readonly NeedsYouFile[]): { registry: N
  * The bundled categories and types with `needsYou` in settings.json applied (`withChanges`), the ids of the entries used, and then checked by their queries, so a `when` changed to one that does not read, or a role its kind does not name, is a mistake of that entry's.
  * An entry that makes its type's query not read is left out, and its type stays as the app ships it, as an entry with any other mistake does.
  */
-export function withChangesChecked(bundled: NeedsYouRegistry, changes: Readonly<Record<string, unknown>>): { registry: NeedsYouRegistry; used: string[]; problems: string[] } {
+export function withChangesChecked(bundled: NeedsYouRegistry, changes: Readonly<Record<string, unknown>>, out: OutOfForce = []): { registry: NeedsYouRegistry; used: string[]; problems: string[] } {
   const kinds = linkKinds().map((kind) => kind.id);
   const entries = { ...changes };
   const leftOut: string[] = [];
   for (;;) {
     const applied = withChanges(bundled, entries, rolesNow);
-    const fields = coreFields(applied.registry);
+    const fields = coreFields(applied.registry, out);
     const unread = applied.registry.types.flatMap((type) => {
       const problem = applied.used.includes(type.id) ? queriesProblem(type, fields, kinds) : null;
       return problem === null ? [] : [{ id: type.id, problem }];
     });
     if (unread.length === 0) {
-      const checked = queriesCheckedNow(applied);
+      const checked = queriesCheckedNow(applied, out);
       return { registry: checked.registry, used: applied.used, problems: [...checked.problems, ...leftOut] };
     }
     for (const { id, problem } of unread) {

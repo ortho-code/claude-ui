@@ -46,6 +46,13 @@ describe("the needs-you types' queries, checked", () => {
     expect(problems[0]?.startsWith(`"${BLOCKED}": "when" does not read: `)).toBe(true);
   });
 
+  it('uses a needsYou entry whose query names a field of a plugin not in force, which holds of nothing meanwhile, and names one of a plugin nobody has', () => {
+    const bundled = ticketsNeedsYou();
+    const changes = { [BLOCKED]: { when: `${TICKET}.state:blocked -acme/notes/note.state:open` } };
+    expect(withChangesChecked(bundled, changes, [{ name: 'acme/notes', why: 'it is switched off in the settings' }]).problems).toEqual([]);
+    expect(withChangesChecked(bundled, changes).problems).toHaveLength(1);
+  });
+
   it("names a needsYou entry that gives a plugin's type a role its kind does not name", () => {
     const bundled = ticketsNeedsYou();
     expect(withChangesChecked(bundled, { [BLOCKED]: { roles: ['owner'] } }).problems).toEqual([]);

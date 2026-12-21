@@ -12,6 +12,8 @@ import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings
 import { goingNote, movedViewNote } from '../../deprecated';
 import { movedViewId } from '../../../../shared/views/moved';
 import { hostOf } from '../builtin';
+import { parseQuery } from '../../../../shared/query/parse';
+import { queryFields } from '../../../state/query-facts';
 import './view-menu.css';
 
 /**
@@ -87,13 +89,25 @@ function viewsFolderNote(view: View<'settings'>): string[] {
 }
 
 /**
+ * What the view on show's own query names of a plugin not in force, which holds of no session (decision 0379), for a view without sections, whose sections would say it each under its heading.
+ */
+function idleLines(view: View<'views' | 'listedViews' | 'settings' | 'listView' | 'needsYouTypes'>): string[] {
+  const shown = listViewOf(view);
+  if (shown === null || shown.sections !== undefined) return [];
+  const fields = queryFields(view);
+  return parseQuery(shown.query, fields.fields, fields.formerly, fields.out).idle.map((idle) => `The ${shown.name} view: ${idle.message}`);
+}
+
+/** The panel's notes of its views: those the option or its ids give, the views read from `views/`, and what the view on show names of a plugin not in force; the option's own check is among the notes the built-in says already. */
+const panelNotes = (view: View<'views' | 'listedViews' | 'settings' | 'listView' | 'needsYouTypes'>): string[] => [...movedLines, ...unknownIds(view).map(({ why }) => why), ...viewsFolderNote(view), ...idleLines(view)];
+
+/**
  * Tell `mounted` which views the list offers, so an entry naming another is said, with a note for each id `views` names by the id an older build gave it, each it lists that no view in force has and one for the views read from `views/`, and set the store's `listView` from its pick, which the panel's host reads as the id it has now (`viewNow`), or the first offered without one.
  * Read so, never written back: the pick may be the layout entry's, a file of yours the app does not write, and a pick kept in its place would win over a later edit of it.
  */
-function offer({ host: mounted, note }: { host: PanelHost; note: (lines: string[]) => void }, view: View<'views' | 'listedViews' | 'settings'>): void {
+function offer({ host: mounted, note }: { host: PanelHost; note: (lines: string[]) => void }, view: View<'views' | 'listedViews' | 'settings' | 'listView' | 'needsYouTypes'>): void {
   const offered = offeredViews(view);
-  // The option's own check is among the notes the built-in says already.
-  note([...movedLines, ...unknownIds(view).map(({ why }) => why), ...viewsFolderNote(view)]);
+  note(panelNotes(view));
   mounted.setViews(offered.map((one) => ({ id: one.id, label: one.name, icon: 'list' })));
   const picked = mounted.view();
   store.set({ listView: picked ?? offered[0]?.id ?? FIRST_VIEW });
@@ -144,8 +158,14 @@ function showViewMenu(view: View<'views' | 'listView' | 'listedViews' | 'filter'
 export function watchViewMenu(): void {
   store.watch(['listView', 'views', 'listedViews', 'filter', 'showingTicked'], showViewMenu);
   // The settings too, whose plugins not in force say why a view one of them owns is missing.
-  store.watch(['views', 'listedViews', 'settings'], (view) => {
-    if (host) offer(host, view);
-  });
+  store.watch(
+    ['views', 'listedViews', 'settings'],
+    (view) => {
+      if (host) offer(host, view);
+    },
+    { reads: ['listView', 'needsYouTypes'] },
+  );
+  // The view on show, and the fields its query reads, for what it names of a plugin not in force.
+  store.watch(['listView', 'needsYouTypes', 'pluginKinds', 'pluginSessionFields'], (view) => host?.note(panelNotes(view)), { reads: ['views', 'listedViews', 'settings'] });
   showViewMenu(store.get());
 }

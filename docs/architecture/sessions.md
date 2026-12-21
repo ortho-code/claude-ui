@@ -88,6 +88,9 @@ Ready to finish asks every link of a kind that settles: a link of a kind that do
 They are registered beside the kinds, in their own registry (`registerSessionFields`): main as it reads the plugins in force, the window from what main tells it with the parts, as it starts and on each change, whether or not a plugin's window code loads (`pluginSessionsState`, `src/renderer/state/plugin-sessions.ts`), and the kit for a plugin's own needs-you types and views as it reads the plugin, so `coreFields` reads them wherever a query is checked or answered.
 Their pills sit under Marks after the app's own, the plugins' by full name, made again as the kinds' pills are.
 
+**A name of a plugin not in force holds of nothing** ([decided 2026-12-21](../decisions/0379-a-name-of-a-plugin-not-in-force-holds-of-nothing.md)): the field registry carries the plugins not in force (`FieldRegistry.out`, main's `pluginsOut` through the settings), and the parser reads a field or a word field's value named after one of them as a term that holds of no session (`Term.idle`, which `matches` answers false before it asks the field), with a line in `Query.idle`.
+The filter shows those lines under the field in a quieter style, a view's section as its note (`sectionsOf`), and the view menu, for a view without sections, on the session list's note line.
+
 ### Superseded copies
 
 **A session whose transcript replaced an older copy of it says so on its row** ([decided 2026-11-24](../decisions/0253-a-superseded-copy-is-marked-on-its-row.md)).

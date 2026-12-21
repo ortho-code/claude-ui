@@ -6,6 +6,8 @@ import type { Query, Term } from './parse';
 
 /** Whether a term holds before its `-`: a free word in one text of one word source, a field's term for any of its values. */
 function holds(session: SessionSummary, term: Term, registry: FieldRegistry, facts: QueryFacts): boolean {
+  // A plugin not in force keeps what it marked, such as a session's reasons of its types, which its names must not find meanwhile.
+  if (term.idle) return false;
   if (term.field === null) {
     const word = term.values[0] ?? '';
     return registry.words.some((source) => source.texts(session, facts).some((text) => (source.matches ?? containsIgnoringCase)(text, word)));

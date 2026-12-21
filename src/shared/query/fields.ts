@@ -6,6 +6,7 @@ import { categoryOf, type NeedsYouRegistry } from '../status/needs-you';
 import type { SessionSummary } from '../types';
 import { containsIgnoringCase } from './contains';
 import type { QueryFacts } from './facts';
+import type { OutOfForce } from './parse';
 import { wordField, type Field, type FieldRegistry, type FieldValue, type WordSource, type WordValue } from './field';
 import { atDay, dayOf, readMoment, type Day } from './moment';
 
@@ -149,7 +150,7 @@ function projectField(): Field {
 }
 
 /** Every field the app has, the needs-you categories and types as they stand among `needs:`'s values, then each registered kind of link's own, with the registered session fields among `is:` and `has:` and the free words. */
-export function coreFields(needsYou: NeedsYouRegistry): FieldRegistry {
+export function coreFields(needsYou: NeedsYouRegistry, out: OutOfForce = []): FieldRegistry {
   const kinds = linkKinds();
   const session = sessionFields();
   const fields: Field[] = [
@@ -166,5 +167,5 @@ export function coreFields(needsYou: NeedsYouRegistry): FieldRegistry {
     ...kinds.flatMap((kind) => kind.fields),
   ];
   const named = [...fields.map((field) => field.name), ...fields.flatMap((field) => (field.kind === 'word' ? (field.values ?? []).map((value) => value.value) : []))];
-  return { fields: new Map(fields.map((field) => [field.name, field])), words: wordsOf(kinds, session), formerly: formerlyOf(named) };
+  return { fields: new Map(fields.map((field) => [field.name, field])), words: wordsOf(kinds, session), formerly: formerlyOf(named), out };
 }

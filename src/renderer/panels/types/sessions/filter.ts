@@ -274,7 +274,8 @@ export function updateFilterStatus(matches: number, total: number, view: View<'f
   const { query } = view.filter;
   filterStatus.hidden = !filtering;
   searchInput.classList.toggle('active', query.trim() !== '');
-  showQueryProblems(searchInput, filterQuery(store.get()).problems);
+  const read = filterQuery(store.get());
+  showQueryProblems(searchInput, read.problems, read.idle);
   markPills(query);
   const preset = presetOf(query);
   if (preset !== undefined) drawDatePreset(preset);

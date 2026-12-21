@@ -259,7 +259,7 @@ export function settingsView(
   const notes: string[] = [];
   const problems = new Map<SettingKey, string>();
   const values = valuesOf(file, notes, problems);
-  const changed = bundled === null || values.needsYou === undefined ? null : withChangesChecked(bundled, values.needsYou);
+  const changed = bundled === null || values.needsYou === undefined ? null : withChangesChecked(bundled, values.needsYou, plugins.out);
   const registry = changed?.registry ?? bundled;
   const yourTurnLook = values.looks === undefined ? null : looksProblem(values.looks, registry);
   if (yourTurnLook !== null) {
@@ -267,7 +267,8 @@ export function settingsView(
     problems.set('looks', yourTurnLook);
   }
   // Built only where a view is read, since the fields need the kinds of link registered.
-  const fields = (): FieldRegistry => coreFields(registry ?? NO_NEEDS_YOU_TYPES);
+  // A view naming what a plugin not in force adds is used still, those names holding of no session.
+  const fields = (): FieldRegistry => coreFields(registry ?? NO_NEEDS_YOU_TYPES, plugins.out);
   // Yours and the plugins' are read by the same fields and placed among the app's; without the app's none can be told apart from them, so none is used.
   const withYours = bundledViews === null || yours === null ? null : withYourViews(bundledViews, [...yours.files, ...plugins.views.files], [...yours.unread, ...plugins.views.unread], fields());
   // `views` changes the app's and the plugins' by id, never a file of yours in `views/`, which you edit instead.

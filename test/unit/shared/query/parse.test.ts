@@ -24,7 +24,7 @@ const messages = (text: string): string[] => parseQuery(text, vocabulary).proble
 
 describe('parseQuery', () => {
   it('reads an empty query as one part without terms', () => {
-    expect(parseQuery('   ', vocabulary)).toEqual({ parts: [[]], problems: [] });
+    expect(parseQuery('   ', vocabulary)).toEqual({ parts: [[]], problems: [], idle: [] });
   });
 
   it('reads an OR across kinds of filter as one part per side', () => {

@@ -98,3 +98,5 @@ There is no Finished pill: the finished sessions are the Finished view, picked f
 A term the field cannot read, such as `is:pin` on the way to `is:pinned`, is underlined, with why under the field, and the list is dimmed while it keeps showing what the last query that read showed.
 With the panel shut, the query's chip turns red and says why on hover.
 A query left that does not read shows nothing at the next launch until it does.
+
+A term naming something of a plugin that is switched off, or otherwise not in force, is no mistake: it holds of no session, so `has:acme/tickets/ticket` finds none and its `-` every one, and a quieter line under the field says which plugin is not in force and why; a view's section naming one says so under its heading.

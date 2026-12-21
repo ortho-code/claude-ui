@@ -31,7 +31,7 @@ function statesRead(query: Query, fields: FieldRegistry): string[] {
 
 /** One of a view's own queries, read; every view is checked as it is read (`viewsOf`, `viewsWithChanges`), so one that does not read here is a mistake in the app, and it throws rather than showing nothing. */
 function viewQuery(view: ViewDef, text: string, fields: FieldRegistry): Query {
-  const query = parseQuery(text, fields.fields);
+  const query = parseQuery(text, fields.fields, fields.formerly, fields.out);
   if (query.problems.length > 0) throw new Error(`The ${view.name} view's query "${text}" does not read: ${query.problems.map((problem) => problem.message).join(' ')}`);
   return query;
 }
@@ -44,16 +44,20 @@ export function offeredBy(view: ViewDef, sessions: readonly SessionSummary[], fi
 
 /**
  * Each section's rows out of `sessions`, a session in the first section whose query holds, each section in its own order; a section with none is still there.
- * With `notes`, a section whose query reads a kind of link's state carries why it cannot answer, the first kind's that cannot, read over every session the view looks at, in a section or not; without, no section does.
+ * A section whose query or the view's names what a plugin not in force adds carries that it holds of no session (decision 0379), with or without `notes`.
+ * With `notes`, any other section whose query reads a kind of link's state carries why it cannot answer, the first kind's that cannot, read over every session the view looks at, in a section or not; without, no section does.
  */
 export function sectionsOf(view: SectionedView, sessions: readonly SessionSummary[], fields: FieldRegistry, facts: QueryFacts, notes: StateNote | null = null): ShownSection[] {
   const offered = offeredBy(view, sessions, fields, facts);
   const shown = new Set<string>();
+  const viewIdle = viewQuery(view, view.query, fields).idle;
   return view.sections.map((section) => {
     const query = viewQuery(view, section.query, fields);
     const rows = offered.filter((session) => !shown.has(entityKey(session)) && matches(session, query, fields, facts)).sort((a, b) => SORTS[section.sort](a, b, facts));
     for (const session of rows) shown.add(entityKey(session));
-    const note = notes === null ? null : statesRead(query, fields).reduce<string | null>((said, kind) => said ?? notes(kind, offered), null);
+    // What its query, or the view's, names of a plugin not in force comes first, since it is why the section may be missing rows at all.
+    const idle = [...viewIdle, ...query.idle][0]?.message ?? null;
+    const note = idle ?? (notes === null ? null : statesRead(query, fields).reduce<string | null>((said, kind) => said ?? notes(kind, offered), null));
     return { id: section.id, name: section.name, lines: section.lines, empty: section.empty, inProject: section.inProject, folds: section.folds, hides: section.hides, rows, note };
   });
 }

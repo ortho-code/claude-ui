@@ -453,7 +453,8 @@ A view goes with its plugin: while the plugin is not in force, a panel naming on
 
 Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
 A plugin requiring it goes with it ([A plugin that requires another](#a-plugin-that-requires-another)).
-A view whose query names one of its kinds shows a problem until it is switched on again, which brings its links back as it last kept them; its own views go with it ([Views](#views)).
+A query naming anything it adds, a kind, a field, a session field, a needs-you type or category, still reads, but that term holds of no session, so `has:acme/tickets/ticket` finds none and `-has:acme/tickets/ticket` finds every one, and the query says why: under the filter, under a view's section's heading, or for a view without sections on the session list's note line ([decided 2026-12-21](decisions/0379-a-name-of-a-plugin-not-in-force-holds-of-nothing.md)); so does a plugin left out, for one it requires that is not in force, say.
+Switching it on again brings its links back as it last kept them, and the terms hold as written; its own views go with it ([Views](#views)).
 Its needs-you types go too, so an entry in `needsYou` for one of them names a type there is not, which is a mistake like any other there: that entry is left out and Settings names it, until you remove it or switch the plugin on again.
 A name no plugin has, to switch off or to give options to, is listed in Settings › Plugins and noted in the log.
 

@@ -1,4 +1,5 @@
 import { readMoment, type Comparison } from './moment';
+import { notInForceWords, outOfForce, type PluginLeftOut } from '../plugins/settings';
 
 /** One condition of a query: a field's value, or a free word or phrase when `field` is null. */
 export interface Term {
@@ -10,6 +11,8 @@ export interface Term {
   /** Where the term stands in the query's text, its `-` included, end exclusive. */
   from: number;
   to: number;
+  /** It names only what a plugin not in force adds, so it holds of no session, and its negation of every one. */
+  idle?: true;
 }
 
 /** Part of the text that does not read, and why, in words for the person who typed it. */
@@ -23,6 +26,8 @@ export interface Problem {
 export interface Query {
   parts: Term[][];
   problems: Problem[];
+  /** What it names of a plugin not in force, which holds of no session, each with why: no problem, since switching a plugin off leaves the query as it was written. */
+  idle: Problem[];
 }
 
 /** What the parser needs of a field: which values and comparisons read. */
@@ -118,8 +123,28 @@ function valueProblem(name: string, syntax: FieldSyntax, comparison: Comparison,
   return null;
 }
 
+/** The plugins not in force, each by its name with why, whose names a query may hold without a problem (decision 0379). */
+export type OutOfForce = readonly PluginLeftOut[];
+
+/** Why what `name` names holds of no session: it is of a plugin among `out`; null for a name of none of them. */
+function idleWhy(name: string, out: OutOfForce): string | null {
+  const plugin = outOfForce(name, out);
+  return plugin === null ? null : `it belongs to ${notInForceWords(plugin)}`;
+}
+
+/** `term` with the values of `values` that name what a plugin not in force adds left out, holding of no session where every one was, and a line for each left out. */
+function withoutIdle(term: Term, out: OutOfForce, idle: Problem[], shown: (value: string) => string): Term {
+  const kept: string[] = [];
+  for (const value of term.values) {
+    const why = idleWhy(value.toLowerCase(), out);
+    if (why === null) kept.push(value);
+    else idle.push({ from: term.from, to: term.to, message: `${shown(value)} holds of no session: ${why}.` });
+  }
+  return kept.length === term.values.length ? term : kept.length === 0 ? { ...term, idle: true } : { ...term, values: kept };
+}
+
 /** A token as a term, or the problem that keeps it from being one. */
-function termOf(token: Token, vocabulary: Vocabulary, formerly: Formerly): Term | Problem {
+function termOf(token: Token, vocabulary: Vocabulary, formerly: Formerly, out: OutOfForce, idle: Problem[]): Term | Problem {
   if (token.text === '-') return problemAt(token, 'A - needs a term after it.');
   const negated = token.text.startsWith('-');
   const body = negated ? token.text.slice(1) : token.text;
@@ -133,21 +158,30 @@ function termOf(token: Token, vocabulary: Vocabulary, formerly: Formerly): Term 
   }
   const field = name.toLowerCase();
   const syntax = vocabulary.get(field);
-  if (!syntax) return problemAt(token, `There is no field ${name}:${nowNamed(field, formerly, (full) => vocabulary.has(full), ':')}.`);
   const rest = body.slice(colon + 1);
   const comparison = COMPARISONS.find((each) => rest.startsWith(each)) ?? ':';
   const values = valuesOf(comparison === ':' ? rest : rest.slice(comparison.length));
-  const problem = valueProblem(name, syntax, comparison, values, formerly);
-  return problem === null ? { field, comparison, values, ...place } : problemAt(token, problem);
+  if (!syntax) {
+    const why = idleWhy(field, out);
+    if (why === null) return problemAt(token, `There is no field ${name}:${nowNamed(field, formerly, (full) => vocabulary.has(full), ':')}.`);
+    idle.push({ from: token.from, to: token.to, message: `${name}: holds of no session: ${why}.` });
+    return { field, comparison, values, ...place, idle: true };
+  }
+  // A word field's values of a plugin not in force, such as has: of its kind, are left out before the others are checked.
+  const read = syntax.kind === 'word' ? withoutIdle({ field, comparison, values, ...place }, out, idle, (value) => `${name}:${value}`) : { field, comparison, values, ...place };
+  if (read.idle) return read;
+  const problem = valueProblem(name, syntax, comparison, read.values, formerly);
+  return problem === null ? read : problemAt(token, problem);
 }
 
 /**
  * The query a text says, in GitHub's search syntax without parentheses: terms side by side must all hold, `AND` says the same, `OR` between terms for either, binding looser than AND, `-` before a term for not, a comma for any of a field's values, quotes around spaces.
  * A word that is no field's name before its colon, such as `12:30`, is a free word.
- * A bare name `formerly` has is a problem that names its full name.
+ * A bare name `formerly` has is a problem that names its full name; a field or a word field's value of a plugin among `out` is no problem but holds of no session, said in `idle`.
  */
-export function parseQuery(text: string, vocabulary: Vocabulary, formerly: Formerly = NOTHING_FORMERLY): Query {
+export function parseQuery(text: string, vocabulary: Vocabulary, formerly: Formerly = NOTHING_FORMERLY, out: OutOfForce = []): Query {
   const problems: Problem[] = [];
+  const idle: Problem[] = [];
   const parts: Term[][] = [[]];
   let partStarted = false;
   let lastOr: Token | null = null;
@@ -161,12 +195,12 @@ export function parseQuery(text: string, vocabulary: Vocabulary, formerly: Forme
       continue;
     }
     partStarted = true;
-    const read = termOf(token, vocabulary, formerly);
+    const read = termOf(token, vocabulary, formerly, out, idle);
     if ('message' in read) problems.push(read);
     else parts[parts.length - 1]?.push(read);
   }
   if (lastOr !== null && !partStarted) problems.push(problemAt(lastOr, 'OR needs a term on each side.'));
-  return { parts: parts.filter((part, at) => part.length > 0 || at === 0), problems };
+  return { parts: parts.filter((part, at) => part.length > 0 || at === 0), problems, idle };
 }
 
 /** One term's text with its field's name, and each value the field lists by its full name, as `formerly` names them now. */

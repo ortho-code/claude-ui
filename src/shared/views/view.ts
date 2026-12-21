@@ -106,7 +106,7 @@ const queryCheck =
   (fields: FieldRegistry): FieldCheck =>
   (value) => {
     if (typeof value !== 'string') return 'is not text';
-    const { problems } = parseQuery(value, fields.fields, fields.formerly);
+    const { problems } = parseQuery(value, fields.fields, fields.formerly, fields.out);
     return problems.length === 0 ? null : `does not read: ${problems.map((problem) => problem.message).join(' ')}`;
   };
 

@@ -36,6 +36,11 @@
   font-size: var(--text-small);
 }
 
+/* A term naming a plugin not in force reads, and holds of no session: told, not a mistake. */
+#query-problems .query-idle {
+  color: var(--muted);
+}
+
 /* The list still shows the last query that read, not what the field says. */
 #sessions.stale {
   opacity: 0.55;

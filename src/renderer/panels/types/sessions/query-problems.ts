@@ -36,14 +36,17 @@ export function followFieldScroll(field: HTMLInputElement): void {
 }
 
 /** Show what the field says of its text: its problems underlined and named, the field and the list marked, or nothing of it while the text reads. */
-export function showQueryProblems(field: HTMLInputElement, problems: readonly Problem[]): void {
+export function showQueryProblems(field: HTMLInputElement, problems: readonly Problem[], idle: readonly Problem[] = []): void {
   drawMirror(field.value, problems);
   followFieldScroll(field);
-  queryProblemList.hidden = problems.length === 0;
+  queryProblemList.hidden = problems.length === 0 && idle.length === 0;
+  // What names a plugin not in force reads, and holds of no session: said in a quieter line than a problem, the list not dimmed for it.
+  const lines = [...problems.map((problem) => ({ problem, idle: false })), ...idle.map((problem) => ({ problem, idle: true }))];
   queryProblemList.replaceChildren(
-    ...problems.map((problem) => {
+    ...lines.map(({ problem, idle: quiet }) => {
       const line = document.createElement('li');
       line.textContent = problem.message;
+      line.classList.toggle('query-idle', quiet);
       return line;
     }),
   );

@@ -3,6 +3,7 @@ import { linkKinds } from '../../shared/links/registry';
 import { sessionFields, type SessionField } from '../../shared/plugins/session-fields';
 import type { ClaudeAsk, QueryFacts } from '../../shared/query/facts';
 import type { FieldRegistry } from '../../shared/query/field';
+import type { OutOfForce } from '../../shared/query/parse';
 import { coreFields } from '../../shared/query/fields';
 import type { NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { SessionSummary } from '../../shared/types';
@@ -86,12 +87,16 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
   };
 }
 
-let fields: { needsYou: NeedsYouRegistry; kinds: readonly LinkKind[]; session: readonly SessionField[]; registry: FieldRegistry } | null = null;
+let fields: { needsYou: NeedsYouRegistry; kinds: readonly LinkKind[]; session: readonly SessionField[]; out: OutOfForce; registry: FieldRegistry } | null = null;
 
-/** Every field a query can name, made again only when the needs-you categories and types change, or the kinds of link or the session fields, which a plugin can add. */
-export function queryFields(view: View<'needsYouTypes'>): FieldRegistry {
+/** No plugin out of force, before the settings say which are. */
+const NONE_OUT: OutOfForce = [];
+
+/** Every field a query can name, made again only when the needs-you categories and types change, or the kinds of link or the session fields, which a plugin can add, or which plugins are not in force. */
+export function queryFields(view: View<'needsYouTypes' | 'settings'>): FieldRegistry {
   const kinds = linkKinds();
   const session = sessionFields();
-  if (fields?.needsYou !== view.needsYouTypes || fields.kinds !== kinds || fields.session !== session) fields = { needsYou: view.needsYouTypes, kinds, session, registry: coreFields(view.needsYouTypes) };
+  const out = view.settings?.pluginsOut ?? NONE_OUT;
+  if (fields?.needsYou !== view.needsYouTypes || fields.kinds !== kinds || fields.session !== session || fields.out !== out) fields = { needsYou: view.needsYouTypes, kinds, session, out, registry: coreFields(view.needsYouTypes, out) };
   return fields.registry;
 }

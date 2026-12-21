@@ -91,9 +91,9 @@ describe('queryFacts', () => {
 describe('queryFields', () => {
   it('makes the fields again only when the needs-you categories and types change', () => {
     const registry = ticketsNeedsYou();
-    const first = queryFields({ needsYouTypes: registry });
-    expect(queryFields({ needsYouTypes: registry })).toBe(first);
-    expect(queryFields({ needsYouTypes: { ...registry } })).not.toBe(first);
+    const first = queryFields({ needsYouTypes: registry, settings: null });
+    expect(queryFields({ needsYouTypes: registry, settings: null })).toBe(first);
+    expect(queryFields({ needsYouTypes: { ...registry }, settings: null })).not.toBe(first);
     expect(first.fields.get('needs')?.values?.some((value) => value.value === 'finish-up')).toBe(true);
   });
 });

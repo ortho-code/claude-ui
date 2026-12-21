@@ -11,11 +11,11 @@ const views: ViewDef[] = [
   { id: 'idle', name: 'Idle', query: '-is:working -is:finished', groupBy: 'none', sort: 'activity' },
   { id: 'split', name: 'Split', query: '', sections: [{ id: 'running', name: 'Running', query: 'is:running -is:asking', sort: 'project', lines: 'state' }, { id: 'asking', name: 'Asking', query: 'is:asking', sort: 'strength', lines: 'state' }] },
 ];
-const read = (query: string): ReturnType<typeof filterQuery> => filterQuery({ needsYouTypes, filter: { ...store.get().filter, query } });
+const read = (query: string): ReturnType<typeof filterQuery> => filterQuery({ needsYouTypes, settings: null, filter: { ...store.get().filter, query } });
 
 describe('filterQuery', () => {
   it('is no query for an empty field', () => {
-    expect(read('  ')).toEqual({ inForce: null, problems: [] });
+    expect(read('  ')).toEqual({ inForce: null, problems: [], idle: [] });
   });
 
   it('keeps the last query that read in force while the field does not read, with why', () => {
@@ -32,7 +32,7 @@ describe('filterQuery', () => {
 });
 
 describe('queryReads', () => {
-  const reads = (query: string, listView = 'open'): ReturnType<typeof queryReads> => queryReads({ needsYouTypes, filter: { ...store.get().filter, query }, views, listView, listedViews: null });
+  const reads = (query: string, listView = 'open'): ReturnType<typeof queryReads> => queryReads({ needsYouTypes, settings: null, filter: { ...store.get().filter, query }, views, listView, listedViews: null });
 
   it('reads the view on show too, its sections included', () => {
     expect(reads('', 'open')).toEqual({ tabs: false, running: false, statuses: false });

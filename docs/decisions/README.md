@@ -384,3 +384,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0376](0376-needs-you-types-and-categories-are-named-by-their-plugins-full-name.md) | 2026-12-18 | Needs-you types and categories are named by their plugin's full name | [Status cues](../architecture/status-cues.md#status-cues) |
 | [0377](0377-a-plugins-data-per-session-is-kept-by-the-app.md) | 2026-12-18 | A plugin's data per session is kept by the app | [Processes](../architecture/processes.md#processes) |
 | [0378](0378-a-plugin-declares-session-fields-over-its-data.md) | 2026-12-18 | A plugin declares session fields over its data | [Links](../architecture/sessions.md#links) |
+| [0379](0379-a-name-of-a-plugin-not-in-force-holds-of-nothing.md) | 2026-12-21 | A name of a plugin not in force holds of nothing | [Links](../architecture/sessions.md#links) |

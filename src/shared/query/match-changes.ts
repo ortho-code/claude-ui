@@ -103,7 +103,7 @@ function looked(input: MatchInput, watched: Watched): Looked[] {
 function tokensOf(session: SessionSummary, query: Query, fields: FieldRegistry, facts: QueryFacts): string[] | null {
   const tokens = new Set<string>();
   for (const part of query.parts) {
-    if (!matches(session, { parts: [part], problems: [] }, fields, facts)) continue;
+    if (!matches(session, { parts: [part], problems: [], idle: [] }, fields, facts)) continue;
     for (const term of part) {
       if (term.field === null || term.negated) continue;
       const field = fields.fields.get(term.field);
