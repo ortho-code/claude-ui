@@ -61,3 +61,10 @@ test('once the other claude has ended, the tab resumes the session as any cold t
   expect(launch.despiteElsewhere).toBeUndefined();
   await expect(pane(page)).toHaveText(`Starting “${one.title}”…`);
 });
+
+test("its history, opened over the cold tab, offers the same start as the tab's pane: a copy, not a resume", async ({ app, page }) => {
+  await app.boot(fixture);
+  await row(page, one.title).click();
+  await button(page, 'Show history').click();
+  await expect(page.locator('.history-note button')).toHaveText(['Start a copy', 'Close']);
+});

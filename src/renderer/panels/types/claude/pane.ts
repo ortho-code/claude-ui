@@ -237,7 +237,7 @@ function openView(): void {
   const activeTab = tabOnShow(store.get());
   const view = sessionView();
   if (!activeTab || !view) return;
-  if (standsAlone(activeTab)) placeViewAt('whole', { sentence: paneSentence(store.get()), start: resumeButton(activeTab) });
+  if (standsAlone(activeTab)) placeViewAt('whole', { sentence: paneSentence(store.get()), start: startButtons(activeTab)[0]! });
   else if (viewAt !== 'drawer') placeViewAt('drawer');
 }
 

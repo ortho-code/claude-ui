@@ -149,6 +149,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A press on a session's row in a panel such as Now, and its Reopen, for a session of another project than the one on show, goes to that project and the session's tab, where it showed the session in the terminal while the list and the tab bar stayed on the other project.
 - A project folder under `~/.claude/projects` that cannot be read leaves out only its own sessions, with a line in the log naming it, where it kept every session from being listed.
 - A look or a place in the dots' order naming a needs-you type or category that is not in force, such as one of a plugin you switched off, no longer stops every other look or the whole order from being used: only that entry is left out, and Settings names it.
+- The history of a session another claude runs, opened over its tab, offers Start a copy, as the tab itself does, where it offered Resume until the tab was drawn again.
 
 ## 0.5.0 — 2026-11-30
 
