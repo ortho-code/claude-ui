@@ -2,7 +2,6 @@ import { ipcMain } from 'electron';
 import type { HistoryPin, ScheduledTask, UiState } from '../../shared/types';
 import { finishedFrom, clearedSetAside, purgedSession, settledNeedsYou, togglePinned, clearedFinished } from '../../shared/status/session-marks';
 import { withHeldLink, type HeldLinksById } from '../../shared/links/held';
-import { withText } from '../../shared/helpers/text';
 import type { WindowBounds } from '../window/bounds';
 import { normalizeUi } from '../window/ui-state';
 import { scheduledBySession } from '../status/stored-marks';
@@ -189,19 +188,12 @@ export function setActiveProject(repoRoot: string | null): Promise<void> {
   });
 }
 
-export function getNotes(): Promise<Record<string, string>> {
-  return serialize(async () => (await readMeta()).notes);
-}
-
-/**
- * Write a session's note, or clear it.
- * Blank (or whitespace-only) DELETES the entry rather than storing an empty string, so "has a note" stays a simple presence check and the row's mark can't linger over nothing.
- * Finishing keeps a note (it's still the same session); a fork inherits none, since it gets a new id and notes are keyed by id.
- */
-export function setNote(id: string, note: string): Promise<Record<string, string>> {
-  return update('setNote', (meta) => {
-    meta.notes = withText(meta.notes, id, note);
-    return meta.notes;
+/** The notes a build from before notes were a plugin kept, session id -> text, as `meta.json` still carries them in `extra`; a value that is not text is left out. */
+export function getFormerNotes(): Promise<Record<string, string>> {
+  return serialize(async () => {
+    const held = (await readMeta()).extra.notes;
+    const entries = typeof held === 'object' && held !== null && !Array.isArray(held) ? Object.entries(held) : [];
+    return Object.fromEntries(entries.filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].trim() !== ''));
   });
 }
 
@@ -285,8 +277,6 @@ export function registerMetaIpc(): void {
   ipcMain.on('meta:setActiveProject', (_event, folder: string | null) => {
     void setActiveProject(folder);
   });
-  ipcMain.handle('meta:getNotes', () => getNotes());
-  ipcMain.handle('meta:setNote', (_event, id: string, note: string) => setNote(id, note));
   ipcMain.handle('meta:getUiState', () => getUiState());
   ipcMain.on('meta:setUiState', (_event, state: UiState) => {
     void setUiState(state);

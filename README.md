@@ -17,7 +17,7 @@ What it holds to, and what a change to it is checked against, is in [docs/princi
 
 ## What it does
 
-- **A session list read from `~/.claude`**, grouped by project and into groups of your own, with a query field that searches and filters ([Queries](docs/guide/queries.md)), notes and pins, and views picked from a menu, such as Recent, Finished and Review, or written yourself ([Sessions](docs/guide/sessions.md)).
+- **A session list read from `~/.claude`**, grouped by project and into groups of your own, with a query field that searches and filters ([Queries](docs/guide/queries.md)), pins, notes from a plugin the app ships, and views picked from a menu, such as Recent, Finished and Review, or written yourself ([Sessions](docs/guide/sessions.md)).
 - **Now**, a panel of what asks for you and what runs, in every project or the one on show ([Now](docs/guide/sessions.md#now)).
 - **Tabs with the real `claude` CLI** in an embedded terminal, several sessions running at once, restored at the next launch ([Claude tabs](docs/guide/sessions.md#claude-tabs)).
 - **A status dot per session**: working, at its prompt, waiting for you or working in the background, and a mark when a session needs you, such as a reminder you set or a change on a link from a plugin ([Status and what needs you](docs/guide/status.md)).

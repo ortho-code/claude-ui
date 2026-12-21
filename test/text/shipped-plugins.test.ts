@@ -9,6 +9,7 @@ import { linesBreaking, root, tracked } from './tracked';
  */
 const KEPT: Readonly<Record<string, string>> = {
   'test/unit/boundaries.test.ts': "pins the layer rule on the shipped plugins' own paths",
+  'test/renderer/panels/types/sessions/set-aside-note.spec.ts': "Set aside…'s line of where a session stands is the notes plugin's note until set aside is a plugin",
   'test/unit/main/status/marks.test.ts': 'reads the marks a version that kept PRs in the app wrote',
   'test/unit/main/sessions/meta.test.ts': 'reads the meta a version that kept PRs in the app wrote',
   'test/unit/main/window/ui-state.test.ts': 'reads the window state a version that kept PRs in the app wrote',
@@ -33,8 +34,10 @@ const KEPT: Readonly<Record<string, string>> = {
  * A file under `src/` names one, as a test would, only where it is listed below, with why: each reads what an older build wrote, or stands in for a plugin until a feature it serves becomes one.
  */
 const KEPT_IN_APP: Readonly<Record<string, string>> = {
-  'src/main/config/settings.ts': "moves the github plugin's settings out of where an older build kept them, once",
+  'src/main/config/settings.ts': "moves the github plugin's settings and the names of the note out of where an older build kept them, once",
   'src/main/plugins/editor-move.ts': "moves the Editor's picks out of meta.json, once",
+  'src/main/plugins/notes-move.ts': 'moves the notes out of meta.json, once',
+  'src/shared/plugins/notes.ts': "the notes plugin's name, for the moves of what an older build kept and for the stand-ins until set aside is a plugin and window API 1 goes",
   'src/main/sessions/meta-store.ts': 'reads the PRs an older build linked each session to',
   'src/main/status/stored-marks.ts': 'reads the needs-you reasons an older build wrote by the PR types',
   'src/renderer/dialogs/settings/sections.ts': "Settings' help gives a shipped view and a PR type as what the reader has to name",

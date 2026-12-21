@@ -29,8 +29,7 @@ import {
   setScheduledWhenStopped,
   getActiveProject,
   setActiveProject,
-  getNotes,
-  setNote,
+  getFormerNotes,
   getWindowBounds,
   setWindowBounds,
   getUiState,
@@ -193,7 +192,7 @@ describe('what an older build kept of PRs', () => {
 
   it('writes neither the linked PRs nor what was seen of them again', async () => {
     await writeMetaFile({ version: 3, prLinks: { a: [{ url: page(1) }] }, prSeen: { 'acme/app#1': { state: 'merged', role: 'own' } } });
-    await setNote('a', 'why');
+    await togglePin('a');
     const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as Record<string, unknown>;
     expect([written.prLinks, written.prSeen]).toEqual([undefined, undefined]);
     expect(written.heldLinks).toEqual({ a: [{ kind: 'pr', url: page(1) }] });
@@ -372,36 +371,18 @@ describe('what has moved into the config folder', () => {
   });
 });
 
-describe('notes', () => {
-  it('stores a note per session and trims it', async () => {
-    expect(await getNotes()).toEqual({});
-    expect(await setNote('s1', '  waiting on review  ')).toEqual({ s1: 'waiting on review' });
-    expect(await getNotes()).toEqual({ s1: 'waiting on review' });
+describe('the notes an older build kept', () => {
+  it('reads each session\'s note that is text and not blank', async () => {
+    await writeMetaFile({ notes: { s1: 'fine', s2: { nope: true }, s3: 42, s4: '  ' }, version: 3 });
+    expect(await getFormerNotes()).toEqual({ s1: 'fine' });
   });
 
-  it('clears the entry on a blank note rather than storing an empty string', async () => {
-    await setNote('s1', 'something');
-    expect(await setNote('s1', '   ')).toEqual({});
-    // Presence is the "has a note" check, so an empty string left behind would show a mark over nothing.
-    expect('s1' in (await getNotes())).toBe(false);
-  });
-
-  it('keeps other sessions\' notes when one is cleared', async () => {
-    await setNote('s1', 'one');
-    await setNote('s2', 'two');
-    expect(await setNote('s1', '')).toEqual({ s2: 'two' });
-  });
-
-  it('drops a note when its session is deleted, like its pin and group', async () => {
-    await setNote('s1', 'gone soon');
+  it('keeps them as they were through a write and a delete, for a build from before to find', async () => {
+    await writeMetaFile({ notes: { s1: 'why' }, version: 3 });
     await togglePin('s1');
     await purgeSession('s1');
-    expect(await getNotes()).toEqual({});
+    const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as Record<string, unknown>;
+    expect(written.notes).toEqual({ s1: 'why' });
     expect(await getPinned()).toEqual([]);
-  });
-
-  it('ignores non-string notes in a hand-edited file', async () => {
-    await writeMetaFile({ notes: { s1: 'fine', s2: { nope: true }, s3: 42 }, version: 3 });
-    expect(await getNotes()).toEqual({ s1: 'fine' });
   });
 });

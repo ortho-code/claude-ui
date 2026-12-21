@@ -1,6 +1,7 @@
 import { linkMenuItems } from './link-marks';
 import type { OrderMove, SessionSummary } from '../../../../shared/types';
 import { confirmDanger, confirmDelete, promptText } from '../../../dialogs/dialogs';
+import { noteOf, notesInForce, writeNote } from '../../plugins/notes-api';
 import { leaveAction, leaveLabel, type LeaveAction } from '../../../rules/claude';
 import { entityKey, folderName, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { clockLines, clockOf } from '../../../status/clock';
@@ -243,13 +244,12 @@ const openItem = (name: AppItem['name'], label: string, session: SessionSummary,
 };
 
 /**
- * A finished session's menu: its siblings, its links, its worktrees, its scheduled tasks and its note, as its row's marks in the finished view reach them, Reopen and the finished view's two actions, and what plugins add to it; nothing else that starts or files it, which that view does not offer.
+ * A finished session's menu: its siblings, its links, its worktrees and its scheduled tasks, as its row's marks in the finished view reach them, Reopen and the finished view's two actions, and what plugins add to it; nothing else that starts or files it, which that view does not offer.
  */
 function finishedPlaces(session: SessionSummary): ActionPlaces {
   const key = entityKey(session);
   const places = emptyPlaces();
   places.linked = linkedItems(session);
-  places.organise = [noteItem(session)];
   const leave: AppItem[] = [
     openItem('reopen', 'Reopen', session, () => hostOf('sessions').openSession(session.id)),
     { name: 'unfinish', item: { label: 'Unfinished', onSelect: () => void unfinishFor(key) } },
@@ -301,7 +301,7 @@ function organisePlace(session: SessionSummary): AppItem[] {
     item: state.needsYou.has(key) ? { label: 'Clear needs you', onSelect: () => clearNeedsYou(key, 'cleared') } : { label: 'Clear needs you', disabled: 'Not marked as needing you' },
   };
   // Setting it aside is a mark on the session, with a tab or without, running or not, and leaves the tab as it is (decided 2026-10-29).
-  return [pin, markRead, clearNeeds, ...setAsideItems(session), noteItem(session), { name: 'move-to-group', item: { label: 'Move to group', submenu: moveToGroupItems([session]) } }, ...parentItems(session)];
+  return [pin, markRead, clearNeeds, ...setAsideItems(session), { name: 'move-to-group', item: { label: 'Move to group', submenu: moveToGroupItems([session]) } }, ...parentItems(session)];
 }
 
 /**
@@ -364,11 +364,12 @@ function setAsideItems(session: SessionSummary): AppItem[] {
  * Resolves, once written, to the moment chosen and an Undo that puts back each mark, the reminder it settled and the note as they were, or to null when the dialog was cancelled.
  */
 async function askSetAside(keys: readonly string[], what: string): Promise<{ due: number | null; undo: () => void } | null> {
-  const { setAside, notes } = store.get();
+  const { setAside } = store.get();
   const [only] = keys;
   const one = keys.length === 1 ? only : undefined;
-  const note = one === undefined ? null : (notes.get(one) ?? '');
-  const answer = await setAsideDialog({ what, mark: one === undefined ? undefined : setAside.get(one), note });
+  // The note is notes' (decision 0381): the line is there only while notes is in force.
+  const note = one === undefined || !notesInForce() ? null : (noteOf(one) ?? '');
+  const answer = await setAsideDialog({ what, mark: one === undefined ? undefined : setAside.get(one), note, notesStay: one === undefined && notesInForce() });
   if (!answer) return null;
   const before = new Map(keys.map((key) => [key, store.get().setAside.get(key)]));
   const reminders = setAsideAnew(keys, answer.due);
@@ -407,10 +408,6 @@ export async function setAsideFromList(keys: readonly string[]): Promise<boolean
   return Boolean(done);
 }
 
-function noteItem(session: SessionSummary): AppItem {
-  return { name: 'note', item: { label: store.get().notes.has(entityKey(session)) ? 'Edit note…' : 'Add note…', onSelect: () => void editNote(session) } };
-}
-
 // Bring the list into view and a session's row in it, widening the list to All first when it shows another project.
 // All rather than the session's project: choosing a project moves the tab bar and the tab on show with it, which would take you out of the tab you are in, while All holds every tab, so the one on show stays.
 // The list can still leave the session out, and the toast says why where the store says it, rather than the press seeming to do nothing: under a filter, or not, such as one being deleted.
@@ -424,21 +421,6 @@ export function showInList(session: SessionSummary): void {
   const title = sessionLabel(session);
   if (isFiltering(store.get())) showToast(`"${title}" is left out by the filter. Clear it to see its row.`);
   else showToast(`"${title}" is not in the list.`);
-}
-
-// Open the note editor for a session.
-// Saving a blank note clears it (meta drops the entry), so the same dialog both writes and removes one — there is no separate delete.
-export async function editNote(session: SessionSummary): Promise<void> {
-  const key = entityKey(session);
-  // The session in the title, as Set aside… has it, and the line under it says where the note shows and how it goes (decided 2026-10-29).
-  const text = await promptText(`Note: ${sessionLabel(session)}`, 'Shown when you hover the note mark on its row; save it empty to remove it.', store.get().notes.get(key) ?? '', 'Save', undefined, true);
-  if (text === null) return; // cancelled: leave whatever was there
-  await writeNote(key, text);
-}
-
-/** Write a session's note, a blank one removing it, and set what main hands back. */
-async function writeNote(key: string, text: string): Promise<void> {
-  store.set({ notes: new Map(Object.entries(await window.claudeUi.setNote(key, text))) });
 }
 
 // List a session's siblings in the shared popover; click one to jump to it.

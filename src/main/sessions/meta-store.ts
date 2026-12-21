@@ -67,11 +67,6 @@ export interface Meta {
    */
   projectOrder: string[];
   /**
-   * Free-text note per session id.
-   * An empty note is deleted, so presence here means there IS one.
-   */
-  notes: Record<string, string>;
-  /**
    * The sessions marked as needing you, by session id: every reason, each with since when.
    * Kept whether or not a tab holds the session, so a mark outlives a launch that leaves it unopened, until the window takes it off for a prompt there, Clear needs you, a close or your leaving claude, or main does for a finish or a delete.
    */
@@ -150,7 +145,7 @@ export interface Meta {
 
 /**
  * Every key `normalize` handles.
- * Anything else is preserved through `extra` rather than dropped.
+ * Anything else is preserved through `extra` rather than dropped, `notes` among them since notes became the plugin `claude-ui/notes`: copied once into its parts beside each session (`notes-move.ts`) and never written again, so a build from before finds it as it was at the move.
  */
 const KNOWN_KEYS = new Set([
   'pinned',
@@ -173,7 +168,6 @@ const KNOWN_KEYS = new Set([
   'ui',
   'settings',
   'moved',
-  'notes',
   'needsYou',
   'needsYouHistory',
   'setAside',
@@ -224,7 +218,7 @@ function metaPath(): string {
 }
 
 function defaults(): Meta {
-  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], notes: {}, needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, heldLinks: {}, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, heldLinks: {}, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -329,13 +323,6 @@ function normalize(parsed: Record<string, unknown>): Meta {
     settings: normalizeSettings(parsed.settings),
     // Same reasoning as projectOrder: no version bump for a new defaulted field; absent means nothing has moved yet.
     moved: Array.isArray(parsed.moved) ? (parsed.moved as unknown[]).filter((name): name is string => typeof name === 'string') : [],
-    // Same reasoning as projectOrder: no version bump for a new defaulted field.
-    // Non-string values are dropped so a hand-edited file can't put an object where a note should be.
-    notes: Object.fromEntries(
-      Object.entries((parsed.notes ?? {}) as Record<string, unknown>).filter(
-        (entry): entry is [string, string] => typeof entry[1] === 'string',
-      ),
-    ),
     // Same reasoning as projectOrder: no version bump for a new defaulted field; absent means nothing is marked.
     // An entry this build cannot read is dropped, so a hand edit can't leave a mark with no reason to show.
     needsYou: needsYouOf(parsed.needsYou),

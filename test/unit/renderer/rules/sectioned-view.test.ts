@@ -11,26 +11,26 @@ const fields = coreFields(ticketsNeedsYou());
 
 const session = (id: string, days: number): SessionSummary => fixture({ id, title: id, lastActivity: ago(days) });
 
-/** Pinned sessions first, newest first, then noted ones, oldest first, among those not set aside. */
+/** Pinned sessions first, newest first, then those with a tab, oldest first, among those not set aside. */
 const VIEW: SectionedView = {
   id: 'test',
   name: 'Test',
   query: '-is:set-aside',
   sections: [
     { id: 'pinned', name: 'Pinned', query: 'is:pinned', sort: 'activity', lines: 'time' },
-    { id: 'noted', name: 'Noted', query: 'has:note', sort: 'activity-oldest', lines: 'state' },
+    { id: 'tabbed', name: 'Tabbed', query: 'is:working', sort: 'activity-oldest', lines: 'state' },
   ],
 };
 
-const given = facts({ pinned: only('pin-old', 'pin-new', 'both'), note: (s) => (['note-old', 'note-new', 'both', 'aside'].includes(s.id) ? 'a note' : undefined), setAside: (s) => (s.id === 'aside' ? { at: 0, due: null } : undefined) });
-const sessions = [session('note-new', 1), session('pin-old', 9), session('both', 5), session('note-old', 8), session('aside', 3), session('pin-new', 2), session('neither', 4)];
+const given = facts({ pinned: only('pin-old', 'pin-new', 'both'), tabbed: only('tab-old', 'tab-new', 'both', 'aside'), setAside: (s) => (s.id === 'aside' ? { at: 0, due: null } : undefined) });
+const sessions = [session('tab-new', 1), session('pin-old', 9), session('both', 5), session('tab-old', 8), session('aside', 3), session('pin-new', 2), session('neither', 4)];
 
 describe('sectionsOf', () => {
   it('puts a session in the first section whose query holds, each section in its own order', () => {
     const shown = sectionsOf(VIEW, sessions, fields, given);
     expect(shown.map((section) => [section.id, section.rows.map((row) => row.id)])).toEqual([
       ['pinned', ['pin-new', 'both', 'pin-old']],
-      ['noted', ['note-old', 'note-new']],
+      ['tabbed', ['tab-old', 'tab-new']],
     ]);
   });
 
@@ -38,7 +38,7 @@ describe('sectionsOf', () => {
     const shown = sectionsOf(VIEW, [session('neither', 1)], fields, given);
     expect(shown.map((section) => [section.id, section.rows.length])).toEqual([
       ['pinned', 0],
-      ['noted', 0],
+      ['tabbed', 0],
     ]);
   });
 
@@ -68,6 +68,6 @@ describe("a section's note on what a plugin cannot tell", () => {
 
 describe('offeredBy', () => {
   it('holds every session that meets the shared query, those no section takes included', () => {
-    expect(offeredBy(VIEW, sessions, fields, given).map((s) => s.id)).toEqual(['note-new', 'pin-old', 'both', 'note-old', 'pin-new', 'neither']);
+    expect(offeredBy(VIEW, sessions, fields, given).map((s) => s.id)).toEqual(['tab-new', 'pin-old', 'both', 'tab-old', 'pin-new', 'neither']);
   });
 });

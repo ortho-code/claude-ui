@@ -58,7 +58,7 @@ It is set by hand, and the Plugins section names a mistake in its shape.
 - `hidden` takes items out, the only way one leaves the menu.
 - `rule` draws a line above a place that has items and comes after another; `leave` has one unless its `rule` is `false`.
 - Select… on a session's row keeps its spot beside `leave`, wherever `leave` goes.
-- Such as `{ "places": [{ "id": "mine", "items": ["note", "fork"] }], "hidden": ["scheduled"] }`, which puts Add note… and Fork this session first and takes Scheduled out.
+- Such as `{ "places": [{ "id": "mine", "items": ["claude-ui/notes/note", "fork"] }], "hidden": ["scheduled"] }`, which puts Add note… and Fork this session first and takes Scheduled out.
 A save writes the settings you changed, and puts a value Settings can use in place of one in the file it cannot, as edits of the file's text, so your comments stay; it is refused while the file does not parse or does not hold an object.
 Under every setting the file gives other than the default, and every value in it that is not used, Settings says the default, with a Reset that writes it back when you save; each id of `needsYou` or `views` that changes something has its own, on its row under Needs you or Views, whose Reset empties that id's entry to `{}`, the other entries and the comments around them left as they are.
 Only what differs, at the foot of the list of sections, narrows every section to those settings.

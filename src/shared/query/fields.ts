@@ -44,11 +44,10 @@ const isField = (kinds: readonly LinkKind[], fields: readonly SessionField[]): F
     ...sessionValues(fields, 'is'),
   });
 
-/** `has:`, the kinds of link `has:` names, in the order they were given, then the app's own note, then the plugins' session fields. */
+/** `has:`, the kinds of link `has:` names, in the order they were given, then the plugins' session fields. */
 const hasField = (kinds: readonly LinkKind[], fields: readonly SessionField[]): Field =>
   wordField('has', 'what a session carries', {
     ...Object.fromEntries(kinds.flatMap(({ id, has }): [string, WordValue][] => (has === null ? [] : [[id, { words: has.words, holds: (s, f) => f.links(s).some((link) => link.kind === id) }]]))),
-    note: { words: 'a note', holds: (s, f) => f.note(s) !== undefined },
     ...sessionValues(fields, 'has'),
   });
 
@@ -122,7 +121,6 @@ const WORDS: readonly WordSource[] = [
   { id: 'folder', texts: (s) => [s.cwd] },
   // From its start or its end only, where a short form of it is cut from: anywhere, a short word such as `12` would be in many ids.
   { id: 'id', texts: (s) => [s.id], matches: (text, word) => text.toLowerCase().startsWith(word.toLowerCase()) || text.toLowerCase().endsWith(word.toLowerCase()) },
-  { id: 'note', texts: (s, f) => [f.note(s) ?? ''] },
   { id: 'group', texts: (s, f) => [f.groupName(s) ?? ''] },
 ];
 

@@ -8,7 +8,7 @@ import { bootList, row as listRow } from '../list/list';
 
 const fixing = session({ title: 'Fix the importer' });
 const reshaped = settingsFileWith('settings.json', {
-  sessionActions: { places: [{ id: 'mine', items: ['note', 'fork'] }, { id: 'leave' }, { id: 'organise', rule: true }], hidden: ['pin', 'new-from-here'] },
+  sessionActions: { places: [{ id: 'mine', items: ['move-to-group', 'fork'] }, { id: 'leave' }, { id: 'organise', rule: true }], hidden: ['pin', 'new-from-here'] },
 });
 const setup = { sessions: [fixing], openSessions: [fixing.id], history: { [fixing.id]: [] }, groupState: { groups: [{ id: 'g-bugs', name: 'Bugs', repoRoot: PROJECT }], groupOf: {} }, settings: reshaped };
 
@@ -21,7 +21,7 @@ const drawn = (page: Page): Promise<string[]> =>
 
 /** The menu as reshaped on `surface`, its tab cold and unavailable items hidden as by default: mine, leave, then organise below a rule, and open, linked and copy after them, which the setting leaves out. */
 const expected = (surface: 'row' | 'tab' | 'panel'): string[] => [
-  'Add note…',
+  'Move to group',
   'Fork this session',
   ...(surface === 'row' ? ['Select…'] : []),
   '—',
@@ -29,7 +29,6 @@ const expected = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Finished',
   '—',
   'Set aside…',
-  'Move to group',
   'Make parent',
   'Open',
   ...(surface === 'row' ? [] : ['Show in list']),

@@ -3,13 +3,12 @@ import { DIMMED, HOME, PROJECT, session, startingOn } from '../../../support/fix
 import { type App, expect, test } from '../../../support/harness';
 import { row, tab, tabLabel } from '../../../support/window';
 
-// A session's menu opens with what the session is, on every surface that has its kebab, so a tab, which says less than its row, still shows its title, place, status, activity, worktree and note.
+// A session's menu opens with what the session is, on every surface that has its kebab, so a tab, which says less than its row, still shows its title, place, status, activity and worktree.
 const full = session({ title: 'Fix the tab drag', worktree: 'feat-drag' });
 const fixture = {
   sessions: [full],
   openSessions: [full.id],
   history: { [full.id]: [] },
-  notes: { [full.id]: 'Check it on a mac\nand on linux' },
   groupState: { groups: [{ id: 'g-bugs', name: 'Bugs', repoRoot: PROJECT }], groupOf: { [full.id]: 'g-bugs' } },
 };
 
@@ -20,7 +19,7 @@ for (const [surface, kebab] of [
   ['row', (page: Page) => row(page, full.title).locator('.session-kebab')],
   ['tab', (page: Page) => tab(page, full.title).locator('.tab-kebab')],
 ] as const) {
-  test(`a session's menu on its ${surface} opens with its title, where it is filed, its status, its activity, its worktree and its note`, async ({ app, page }) => {
+  test(`a session's menu on its ${surface} opens with its title, where it is filed, its status, its activity and its worktree`, async ({ app, page }) => {
     await app.boot(fixture);
     // Started, and then waiting for you.
     await tabLabel(page, full.title).click();
@@ -30,7 +29,7 @@ for (const [surface, kebab] of [
     const lastActive = (await row(page, full.title).getAttribute('data-tooltip'))!.split('\n').find((line) => line.startsWith('Last active: '));
     expect(lastActive).toBeDefined();
     await kebab(page).click();
-    await expect(lines(page)).toHaveText([full.title, 'demo · Bugs', 'Waiting for you', `${lastActive!} · Opus 5.5`, 'Linked git worktree: feat-drag', 'Check it on a mac']);
+    await expect(lines(page)).toHaveText([full.title, 'demo · Bugs', 'Waiting for you', `${lastActive!} · Opus 5.5`, 'Linked git worktree: feat-drag']);
   });
 }
 
@@ -378,10 +377,10 @@ for (const [state, setAsideMarks] of [['cold', {}], ['cold and set aside', setAs
 // The finished view's rows carry the kebab too, holding what the row's marks reach but its dot, and the view's two buttons.
 const finishedView = { sessions: [full], finished: { [full.id]: Date.parse('2026-10-01T08:00:00.000Z') }, ...startingOn('done') };
 
-test("a finished session's menu holds its note, Reopen, Unfinished and Delete, Select… on its row, and nothing else that starts or files it", async ({ app, page }) => {
+test("a finished session's menu holds Reopen, Unfinished and Delete, Select… on its row, and nothing else that starts or files it", async ({ app, page }) => {
   await app.boot(finishedView);
   await row(page, full.title).locator('.session-kebab').click();
-  await expect(page.locator('.kebab-menu button.menu-row')).toHaveText(['Add note…', 'Reopen', 'Unfinished', 'Delete session…', 'Select…']);
+  await expect(page.locator('.kebab-menu button.menu-row')).toHaveText(['Reopen', 'Unfinished', 'Delete session…', 'Select…']);
   // When it was finished, in full as the row's tooltip gives it, where the row says how long ago, below when it was last active.
   const finished = (await row(page, full.title).getAttribute('data-tooltip'))!.split('\n').find((line) => line.startsWith('Finished: '));
   expect(finished).toBeDefined();

@@ -21,7 +21,7 @@ import { sessionFieldOf } from '../../../../src/shared/plugins/session-fields';
 import type { PluginWindow } from '../../../../src/shared/plugins/window';
 import { PLUGIN_VERSION } from '@claude-ui/plugin-kit';
 import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugins/delivery';
-import type { PluginRead, RunResult } from '../testing';
+import { readPlugin, type PluginRead, type RunResult } from '../testing';
 
 export { expect } from '@playwright/test';
 export { HOME, PROJECT, session, settingsFileWith } from '../../../../test/renderer/support/fixture';
@@ -48,6 +48,12 @@ export interface PluginApp extends App {
   /** Tell the window of `plugin`'s next run, as main tells it, with every other plugin's last report beside it. */
   run(plugin: PluginRead, result: RunResult): Promise<void>;
 }
+
+/**
+ * A plugin that marks each session it keeps a part `{ "text": … }` beside, for a plugin's checks to see a mark among a row's own without booting another plugin: `acme/marker`, its mark `acme/marker/mark`, drawn on a row and a panel's row with the text as its tooltip, and `Mark: <text>` as a line of the row's tooltip.
+ * Boot it among `plugins`, with its parts in `sessionData` under `acme/marker`.
+ */
+export const markerPlugin = (): Promise<PluginRead> => readPlugin(path.resolve(__dirname, 'stand-ins/acme/marker'));
 
 /** What main tells the window of a plugin after `result`, a run handed every session: what main keeps of it (`afterRun`), with the plugin's kinds; nothing but its kinds of a plugin that has not run. */
 export function reportOf(plugin: PluginRead, result?: RunResult): PluginLinks {

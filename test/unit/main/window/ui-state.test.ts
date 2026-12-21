@@ -201,7 +201,7 @@ describe('a filter stored before the query field', () => {
 
   it('reads its search and each pill on as the query, the search first', async () => {
     expect(await query({ search: ' fix login ', filters: { pinned: true, open: true, live: true, setAside: true, worktree: true, gone: true, siblings: true, prs: true, noted: true } })).toBe(
-      'fix login is:pinned is:working is:running is:set-aside is:worktree is:gone is:sibling has:pr has:note',
+      'fix login is:pinned is:working is:running is:set-aside is:worktree is:gone is:sibling has:pr has:claude-ui/notes/note',
     );
   });
 

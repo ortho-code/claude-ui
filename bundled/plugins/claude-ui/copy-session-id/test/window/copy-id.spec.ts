@@ -35,11 +35,11 @@ test("a session's menu on its tab has Copy session id too", async ({ app, page }
   await expect(copyItem(page)).toHaveCount(1);
 });
 
-test("a finished session's menu has Copy session id after its note", async ({ app, page }) => {
+test("a finished session's menu has Copy session id before Reopen", async ({ app, page }) => {
   // Listed in Everything, the app's own view, which holds finished sessions too.
   await app.boot({ ...setup(), openSessions: [], finished: { [fixing.id]: Date.parse('2026-10-01T08:00:00.000Z') } });
   await row(page, fixing.title).locator('.session-kebab').click();
-  await expect(menuItems(page)).toHaveText(['Add note…', LABEL, 'Reopen', 'Unfinished', 'Delete session…', 'Select…']);
+  await expect(menuItems(page)).toHaveText([LABEL, 'Reopen', 'Unfinished', 'Delete session…', 'Select…']);
 });
 
 test('switched off, the plugin adds nothing to the menu', async ({ app, page }) => {

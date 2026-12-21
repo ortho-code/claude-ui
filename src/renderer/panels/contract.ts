@@ -103,7 +103,10 @@ export interface LinkedSession {
   running: boolean;
   /** A press on its dot marks it read or unread, by the rule every session dot follows (`canMarkRead`). */
   canMarkRead: boolean;
-  /** The note you attached to it; null for none. */
+  /**
+   * Its note, as the notes plugin the app ships keeps it while that is in force; null for none.
+   * Kept for window API 1, the app reading it no more: a plugin draws a session's marks through `app.marks`.
+   */
   note: string | null;
 }
 
@@ -189,7 +192,10 @@ export interface Asks {
   sessionMenu(id: string, from: SessionSurface, own?: readonly MenuItem[]): MenuItem[] | null;
   /** A session's list of where the panels look, as its Worktrees submenu lists it, to pick a checkout from: null for a session the app no longer has. */
   checkoutMenu(id: string): MenuItem[] | null;
-  /** Open a session's note to edit, as a press on its note mark in the list does; nothing for an id the app has no session for. */
+  /**
+   * Open a session's note to edit, as a press on its note mark does, while the notes plugin the app ships is in force; nothing otherwise, or for an id the app has no session for.
+   * Kept for window API 1.
+   */
   editNote(id: string): void;
   /** Set sessions aside through Set aside…'s dialog, as the bar of selecting several does: once written, what a toast says of it and an Undo that puts each mark and the one's note back; null when the dialog was cancelled. */
   setAside(ids: readonly string[]): Promise<{ said: string; undo: () => void } | null>;

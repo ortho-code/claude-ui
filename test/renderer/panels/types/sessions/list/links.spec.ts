@@ -160,7 +160,7 @@ test("the query's help lists has:'s values and a kind's fields among the fields,
   const pills = await on.locator('.facet-pills button').allTextContents();
   expect({ fields, has, pills }).toEqual({
     fields: ['is:', 'has:', 'status:', 'needs:', 'project:', 'group:', 'title:', 'active:', 'kept:', 'due:', `${TICKET}:`, `${TICKET}.state:`],
-    has: [TICKET, PAGE, 'note'],
-    pills: ['Working', 'Running', 'Set aside', 'Ticket', 'Page', 'Siblings', 'Pinned', 'Noted', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
+    has: [TICKET, PAGE],
+    pills: ['Working', 'Running', 'Set aside', 'Ticket', 'Page', 'Siblings', 'Pinned', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
   });
 });

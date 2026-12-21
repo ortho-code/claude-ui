@@ -1,5 +1,5 @@
 import type { PanelData } from '../../shared/panels';
-import { entityKey, projectFor, sessionLabel } from '../rules/sessions';
+import { projectFor, sessionLabel } from '../rules/sessions';
 import { openMenu } from '../ui/menu';
 import { askForSession } from '../dialogs/session-dialog';
 import { showToast } from '../ui/toast';
@@ -8,6 +8,7 @@ import { canMarkRead } from '../state/statuses';
 import { statusText } from '../status/status-dot';
 import { dotStatus, projName, projectGroups, sessionRunning, shownRead, switcherModel, tabWith } from '../state/views';
 import type { Asks, LinkedSession, SessionRequest } from './contract';
+import { noteOf } from './plugins/notes-api';
 
 /**
  * THE PANELS' SESSION LINKS: the sessions each panel's rows started, which a row marks and goes back to, and the dialog a row's action starts one through.
@@ -67,7 +68,7 @@ export function sessionNamed(id: string): LinkedSession | null {
     acked: shownRead(id, dotStatus(id, view), view),
     running: sessionRunning(id, view),
     canMarkRead: canMarkRead(id, view),
-    note: view.notes.get(entityKey(session)) ?? null,
+    note: noteOf(id) ?? null,
   };
 }
 

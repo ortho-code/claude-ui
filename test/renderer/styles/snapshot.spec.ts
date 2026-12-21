@@ -50,7 +50,10 @@ const busy = {
   projectOrder: [PROJECT, OTHER, GONE],
   activeProject: null,
   pinned: [marked.id],
-  notes: { [marked.id]: 'A note\non two lines' },
+  // A plugin's mark on its row, in the inline tier.
+  pluginWindows: [JOTTER],
+  sessionFields: JOTTER_FIELDS,
+  sessionData: { 'acme/jotter': { [marked.id]: { text: 'A note\non two lines' } } },
   openSessions: [cold.id, live.id, booting.id, there.id, dead.id],
   groupState: groups,
   statuses: { [cold.id]: 'waiting', [live.id]: 'busy', [there.id]: 'ready' },

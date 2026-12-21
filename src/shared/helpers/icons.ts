@@ -37,6 +37,8 @@ export const ICONS = {
    */
   pr: '<path d="M4.5 4V12" /><path d="M11.5 12V8Q11.5 5.5 8.75 5.5" /><path d="M10.25 4L8.75 5.5L10.25 7" />',
   bell: '<path d="M4 11V7.2a4 4 0 0 1 8 0V11l1.2 1.4H2.8zM6.6 14.2h2.8" />',
+  /** A page with two lines on it: a note you attached. */
+  note: '<path d="M4 2.5h8v11H4z" /><path d="M6.25 6h3.5M6.25 8.75h3.5" />',
   /** Not for a type: the mark of an entry that cannot run, so a broken panel stands out on a rail too. */
   alert: '<path d="M8 2.4L14.2 13H1.8z" /><path d="M8 6.6v3M8 11.4h.01" />',
 } as const;

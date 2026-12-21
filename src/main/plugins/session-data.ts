@@ -65,6 +65,21 @@ export async function keepPart(plugin: string, session: string, data: unknown): 
   );
 }
 
+/**
+ * Keep `seeded` as plugin `plugin`'s parts, for a move into them of what the app kept itself before: only while it has none, since parts it has are its newer word, which a move never overwrites; answers whether it kept them.
+ * Exported for the tests.
+ */
+export async function seedParts(plugin: string, seeded: PluginSessionParts): Promise<boolean> {
+  let had = false;
+  await update(plugin, (parts) => {
+    had = Object.keys(parts).length > 0;
+    if (had || Object.keys(seeded).length === 0) return false;
+    Object.assign(parts, seeded);
+    return true;
+  });
+  return !had;
+}
+
 /** Every plugin's name that has a file, whether or not it is in force. */
 async function pluginsWithParts(): Promise<string[]> {
   const vendors = await fs.readdir(pluginSessionsDir).catch(() => [] as string[]);

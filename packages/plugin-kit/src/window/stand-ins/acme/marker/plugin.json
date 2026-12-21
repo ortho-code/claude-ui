@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "title": "Marker",
+  "window": { "entry": "window.js", "api": "1.4", "start": true },
+  "marks": ["mark"]
+}

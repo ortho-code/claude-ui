@@ -3,6 +3,7 @@
 - **Date:** 2026-11-11
 - **Area:** [Types from the config folder](../architecture/panels.md#types-from-the-config-folder)
 - **Partly replaced** by [0380](0380-a-plugin-marks-a-session.md) on 2026-12-21: the row draws every plugin's marks of the session beside the note mark.
+- **Partly replaced** by [0381](0381-notes-are-the-plugin-claude-ui-notes.md) on 2026-12-21: the note's mark is one of those plugins' marks, the notes plugin's.
 
 ## Decision
 

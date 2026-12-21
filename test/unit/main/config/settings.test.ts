@@ -374,6 +374,45 @@ describe("the move of what names a plugin's kind, needs-you type or category bar
   });
 });
 
+describe("the move of the note's names to the notes plugin's", () => {
+  const NOTE = 'claude-ui/notes/note';
+
+  it('renames has:note, a section hiding note and the Add note… item once, never a free word note or is:note, and a second launch changes nothing', async () => {
+    writeFileSync(settingsFile, '{ "sessionActions": { "places": [{ "id": "organise", "items": ["note", "pin"] }], "hidden": ["note"] }, "views": { "mine": { "query": "has:note note is:note", "sections": { "a": { "hides": ["note", "pin"] } } } }, "needsYou": { "acme/x.y": { "when": "-has:note" } } }\n');
+    writeFileSync(metaFile, JSON.stringify({ version: 3, ui: { query: 'has:note,pr fix' }, needsYouSeen: { 'acme/x.y': { query: 'has:note\n-has:note', pairs: {} } } }));
+    const settings = await fresh();
+    await settings.moveNoteNames();
+    expect(await jsonc(settingsFile)).toEqual({
+      sessionActions: { places: [{ id: 'organise', items: [NOTE, 'pin'] }], hidden: [NOTE] },
+      views: { mine: { query: `has:${NOTE} note is:note`, sections: { a: { hides: [NOTE, 'pin'] } } } },
+      needsYou: { 'acme/x.y': { when: `-has:${NOTE}` } },
+    });
+    const meta = (await json(metaFile)) as { ui: { query: string }; needsYouSeen: unknown; moved: string[] };
+    expect(meta.ui.query).toBe(`has:${NOTE},pr fix`);
+    expect(meta.needsYouSeen).toEqual({ 'acme/x.y': { query: `has:${NOTE}\n-has:${NOTE}`, pairs: {} } });
+    expect(meta.moved).toContain('noteNames');
+    writeFileSync(settingsFile, '{ "sessionActions": { "hidden": ["note"] } }\n');
+    await (await fresh()).moveNoteNames();
+    expect(await jsonc(settingsFile)).toEqual({ sessionActions: { hidden: ['note'] } });
+  });
+
+  it("leaves an id a plugin's own kind or needs-you type has as note, which the full-names move left bare, as it is", async () => {
+    writeFileSync(settingsFile, '{ "needsYou": { "note": { "enabled": false }, "acme/x.y": { "category": "note" } }, "looks": { "note": { "looksLike": "note" } }, "strength": ["note"] }\n');
+    writeFileSync(metaFile, JSON.stringify({ version: 3, heldLinks: { s1: [{ kind: 'note', url: 'https://acme.test/1' }] }, needsYouSeen: { note: { query: 'is:running', pairs: {} } } }));
+    await (await fresh()).moveNoteNames();
+    expect(await jsonc(settingsFile)).toEqual({ needsYou: { note: { enabled: false }, 'acme/x.y': { category: 'note' } }, looks: { note: { looksLike: 'note' } }, strength: ['note'] });
+    const meta = (await json(metaFile)) as { heldLinks: unknown; needsYouSeen: unknown };
+    expect(meta.heldLinks).toEqual({ s1: [{ kind: 'note', url: 'https://acme.test/1' }] });
+    expect(meta.needsYouSeen).toEqual({ note: { query: 'is:running', pairs: {} } });
+  });
+
+  it('leaves the move for a later launch while settings.json does not parse', async () => {
+    writeFileSync(settingsFile, '{ "views": ');
+    await (await fresh()).moveNoteNames();
+    expect(await moves()).not.toContain('noteNames');
+  });
+});
+
 describe("the move of GitHub's settings into the github plugin's options", () => {
   it("writes prStatus off as ask and approvals as a list into the plugin's options, once, and takes both out of the file", async () => {
     writeFileSync(settingsFile, '{ "prStatus": false, "approvals": { "acme/app": 2 } }\n');

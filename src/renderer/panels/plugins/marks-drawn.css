@@ -2,3 +2,25 @@
 .plugin-marks {
   display: contents;
 }
+
+/* INLINE tier of the icon control on a row and a panel's row: a mark rides inside a 12px meta line, so it can't take the standard 24x20 box without pushing every marked row taller.
+   It keeps its own smaller box but the same hover language as its neighbours (see the shared hover rule in base.css), so a pressable one reads as clickable rather than as decoration.
+   Muted, not accent: the worktree/sibling pills use accent for what the SESSION is, while a plugin's mark, such as a note's, is something attached to it.
+   No vertical nudge — it is a flex child of the line it sits in, so centring is the layout's job, not a magic number's. */
+.row-plugin-marks .plugin-mark,
+.list-plugin-marks .plugin-mark {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 1px 3px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* A plugin's mark with no press only informs. */
+.plugin-mark.informs {
+  cursor: default;
+}

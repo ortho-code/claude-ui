@@ -583,13 +583,6 @@ export interface ClaudeUiApi {
   setActiveSession(id: string | null, repoRoot?: string): void;
   getActiveProject(): Promise<string | null>;
   setActiveProject(folder: string | null): void;
-  /**
-   * Session id -> note text.
-   * Only sessions WITH a note appear.
-   */
-  getNotes(): Promise<Record<string, string>>;
-  /** Write or clear a session's note (blank clears); resolves to the updated map. */
-  setNote(id: string, note: string): Promise<Record<string, string>>;
   /** The sidebar's view state — search, filters, folds, width, scroll — as it was last left. */
   getUiState(): Promise<UiState>;
   setUiState(state: UiState): void;

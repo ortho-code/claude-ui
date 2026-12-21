@@ -28,7 +28,6 @@ const items = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Clear needs you',
   'Set aside…',
   'Clear set aside',
-  'Add note…',
   'Move to group',
   'Make parent',
   'Attach to a parent',

@@ -49,15 +49,14 @@ test('Finished finishes every ticked session in one write, with one toast whose 
 
 const dialog = (page: Page): Locator => page.locator('#set-aside-overlay');
 
-test('Set aside… with several ticked asks without a line, leaves each note, marks them in one write, and Undo puts back the mark one had before and none on the other', async ({ app, page }) => {
-  await app.boot({ ...fixture, setAside: { [a.id]: { due: null, at: 5 } }, notes: { [a.id]: 'one note', [b.id]: 'another' } });
+test('Set aside… with several ticked asks without a line, marks them in one write, and Undo puts back the mark one had before and none on the other', async ({ app, page }) => {
+  await app.boot({ ...fixture, setAside: { [a.id]: { due: null, at: 5 } } });
   await selectGroup(page, 'Work');
   await expect(act(page, 'set-aside')).toHaveText('Set aside…');
   await act(page, 'set-aside').click();
   await expect(dialog(page)).toBeVisible();
   await expect(page.locator('#set-aside-title')).toHaveText('Set aside: 2 sessions');
   await expect(page.locator('#set-aside-note')).toBeHidden();
-  await expect(page.locator('#set-aside-notes-stay')).toHaveText('Their notes stay as they are.');
   // Neither "now set aside" line: it is one session's.
   await expect(page.locator('#set-aside-now')).toBeHidden();
   await page.locator('#set-aside-choices button', { hasText: /^Tomorrow/ }).click();
@@ -65,7 +64,6 @@ test('Set aside… with several ticked asks without a line, leaves each note, ma
   const [[ids, due]] = (await app.calls('setAsideAnew')) as [string[], number][];
   expect(ids).toEqual([a.id, b.id]);
   expect(due).toBeGreaterThan(0);
-  expect(await app.calls('setNote')).toEqual([]);
   await expect(toast(page)).toHaveText(/^Set 2 sessions aside until /);
 
   await undo(page).click();
@@ -74,21 +72,17 @@ test('Set aside… with several ticked asks without a line, leaves each note, ma
   expect(await app.calls('clearSetAside')).toEqual([[[b.id]]]);
 });
 
-test("Set aside… with one ticked is the session's own dialog, its line included, and Undo puts the note back too", async ({ app, page }) => {
-  await app.boot({ ...fixture, notes: { [c.id]: 'as it was' } });
+test("Set aside… with one ticked is the session's own dialog, and Undo takes its mark off", async ({ app, page }) => {
+  await app.boot(fixture);
   await row(page, c.title).locator('.session-kebab').click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Select…$/ }).click();
   await act(page, 'set-aside').click();
   await expect(page.locator('#set-aside-title')).toHaveText(`Set aside: ${c.title}`);
-  await expect(page.locator('#set-aside-note')).toHaveValue('as it was');
-  await page.locator('#set-aside-note').fill('changed here');
   await page.locator('#set-aside-choices button', { hasText: /^Whenever$/ }).click();
   await page.locator('#set-aside-ok').click();
   await expect(toast(page)).toHaveText(`Set "${c.title}" aside, whenever`);
-  await expect.poll(() => app.calls('setNote')).toEqual([[c.id, 'changed here']]);
 
   await undo(page).click();
-  await expect.poll(() => app.calls('setNote')).toEqual([[c.id, 'changed here'], [c.id, 'as it was']]);
   await expect(row(page, c.title).locator('.set-aside-mark')).toBeHidden();
 });
 

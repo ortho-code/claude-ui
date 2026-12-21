@@ -9,13 +9,12 @@ const plain = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'A pl
 const worktree = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'In a worktree', worktree: 'feature-x' });
 const sibling = session({ id: '00000000-0000-4000-8000-0000000000c3', title: 'A sibling', isSibling: true, siblingIds: ['00000000-0000-4000-8000-0000000000c4'] });
 const itsSibling = session({ id: '00000000-0000-4000-8000-0000000000c4', title: 'Its sibling', isSibling: true, siblingIds: ['00000000-0000-4000-8000-0000000000c3'] });
-const noted = session({ id: '00000000-0000-4000-8000-0000000000c5', title: 'With a note' });
 const gone = session({ id: '00000000-0000-4000-8000-0000000000c6', title: 'Its folder is gone', cwdExists: false });
 const tabbed = session({ id: '00000000-0000-4000-8000-0000000000c7', title: 'With a tab' });
 const leftWorktree = session({ id: '00000000-0000-4000-8000-0000000000c8', title: 'Left a worktree', leftWorktree: 'feature-y' });
 const withTicket = session({ id: '00000000-0000-4000-8000-0000000000c9', title: 'Named a ticket' });
-const everyone = [plain, worktree, sibling, itsSibling, noted, gone, tabbed, leftWorktree, withTicket];
-const fixture = { sessions: everyone, notes: { [noted.id]: 'Remember this' }, openSessions: [tabbed.id], history: { [tabbed.id]: [] }, pluginLinks: [ticketsReport({ [withTicket.id]: [{ n: 1 }] })] };
+const everyone = [plain, worktree, sibling, itsSibling, gone, tabbed, leftWorktree, withTicket];
+const fixture = { sessions: everyone, openSessions: [tabbed.id], history: { [tabbed.id]: [] }, pluginLinks: [ticketsReport({ [withTicket.id]: [{ n: 1 }] })] };
 
 /** Press a pill, see the list it leaves, and press it again for the whole list back. */
 async function pressAndBack(page: Page, pill: string, shows: string[]): Promise<void> {
@@ -32,7 +31,6 @@ for (const [pill, name, shows] of [
   ['worktree-filter', 'worktree', sorted(worktree, leftWorktree)],
   ['sibling-filter', 'siblings', sorted(sibling, itsSibling)],
   ['acme--tickets--ticket-filter', 'ticket', sorted(withTicket)],
-  ['note-filter', 'note', sorted(noted)],
   ['gone-filter', 'gone', sorted(gone)],
   ['open-filter', 'open', sorted(tabbed)],
 ] as const) {

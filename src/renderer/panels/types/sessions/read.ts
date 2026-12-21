@@ -6,7 +6,7 @@ import './read.css';
 
 /**
  * THE FULL READ of what the session list draws from main, set in one change, with the loading bar the sidebar shows meanwhile.
- * Start-up asks for it, and so does a row's delete, since main's delete also forgets the session's pins, notes and group.
+ * Start-up asks for it, and so does a row's delete, since main's delete also forgets the session's pins, group and the plugins' parts beside it.
  */
 
 /** The loading bar, built here and placed by the sidebar (index.ts) above the list. */
@@ -49,13 +49,12 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
   if (showLoading) setLoading(true);
   try {
     const readAt = store.stamp();
-    const [sessions, pinnedList, finishedList, statusMap, namesMap, noteMap, needsYouMap, setAsideMap, keptMap, groupState, pluginParts, storedProject] = await Promise.all([
+    const [sessions, pinnedList, finishedList, statusMap, namesMap, needsYouMap, setAsideMap, keptMap, groupState, pluginParts, storedProject] = await Promise.all([
       window.claudeUi.listSessions(),
       window.claudeUi.getPinned(),
       window.claudeUi.getFinished(),
       window.claudeUi.getAllStatuses(),
       window.claudeUi.getProjectNames(),
-      window.claudeUi.getNotes(),
       window.claudeUi.getNeedsYou(),
       window.claudeUi.getSetAside(),
       window.claudeUi.getKept(),
@@ -74,7 +73,6 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
           statuses: new Map(Object.entries(statusMap)),
           pinned: new Set(pinnedList),
           finished: new Map(Object.entries(finishedList)),
-          notes: new Map(Object.entries(noteMap)),
           ...pluginSessionsState(pluginParts),
           needsYou: new Map(Object.entries(needsYouMap)),
           setAside: new Map(Object.entries(setAsideMap)),

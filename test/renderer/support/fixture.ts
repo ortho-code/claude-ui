@@ -33,7 +33,6 @@ export interface BridgeFixture {
   finishedWith: Record<string, string>;
   /** Why main's write of a finished mark fails, as its error would say, such as `meta.json` that cannot be written; null for one that succeeds. */
   finishFails: string | null;
-  notes: Record<string, string>;
   /** What the app keeps beside each session for each plugin, by plugin and then by session id, as main hands the plugins in force theirs. */
   sessionData: Record<string, Record<string, unknown>>;
   /** The session fields of the plugins in force, by their full names, as main tells them with the parts. */
@@ -280,7 +279,6 @@ export function defaultFixture(): BridgeFixture {
     finished: {},
     finishedWith: {},
     finishFails: null,
-    notes: {},
     sessionData: {},
     sessionFields: [],
     needsYou: {},

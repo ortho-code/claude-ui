@@ -49,6 +49,7 @@ const pick = document.getElementById('set-aside-pick')!;
 const time = document.getElementById('set-aside-time') as HTMLInputElement;
 const note = document.getElementById('set-aside-note') as HTMLTextAreaElement;
 const notesStay = document.getElementById('set-aside-notes-stay')!;
+const where = document.getElementById('set-aside-where')!;
 const ok = document.getElementById('set-aside-ok') as HTMLButtonElement;
 const cancel = document.getElementById('set-aside-cancel') as HTMLButtonElement;
 
@@ -69,11 +70,12 @@ function fillOk(): void {
   ok.disabled = chosen === null || (chosen === 'pick' && (pickedDay === null || timeOfDay(time.value) === null));
 }
 
-/** What the dialog sets aside: what its title names, the one session's mark as it stands, and its note; null for several, whose notes it leaves alone (decided 2026-11-05). */
+/** What the dialog sets aside: what its title names, the one session's mark as it stands, and its note, null for several, whose notes it leaves alone (decided 2026-11-05), and while notes is not in force; `notesStay` says so for several while notes is. */
 export interface SetAsideTarget {
   what: string;
   mark: SetAside | undefined;
   note: string | null;
+  notesStay: boolean;
 }
 
 /** What Set aside answered: the moment it comes back, null for whenever, and the line as it was left, null where the dialog had none. */
@@ -115,7 +117,8 @@ export function setAsideDialog(target: SetAsideTarget): Promise<SetAsideAnswer |
   choices.replaceChildren(...buttons.map(([button]) => button));
   const withNote = target.note !== null;
   note.hidden = !withNote;
-  notesStay.hidden = withNote;
+  notesStay.hidden = !target.notesStay;
+  where.hidden = !withNote && !target.notesStay;
   note.value = target.note ?? '';
   fillOk();
   overlay.hidden = false;

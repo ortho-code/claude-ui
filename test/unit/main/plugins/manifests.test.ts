@@ -93,7 +93,7 @@ describe('loadPlugins', () => {
     const app = folder('app-vendor');
     const yours = folder('yours-vendor');
     plugin(app, 'claude-ui/shipped', ['shipped']);
-    plugin(yours, 'claude-ui/notes', ['notes']);
+    plugin(yours, 'claude-ui/jotter', ['jotter']);
     const read = await loadPlugins(app, yours);
     expect(read.loaded.map((loaded) => loaded.name)).toEqual(['claude-ui/shipped']);
     expect(read.leftOut).toEqual([{ name: 'plugins/claude-ui/', why: 'claude-ui is the vendor of the plugins the app ships; put yours in a folder of a vendor of your own, such as plugins/acme/' }]);

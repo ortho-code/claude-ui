@@ -299,11 +299,10 @@ describe('keep stamps', () => {
 const ticket = { kind: 'ticket', url: 'https://tracker.example/T-1' };
 
 describe('withoutSession', () => {
-  it('forgets the session\'s pin, finished entry, note, needs-you mark and its history, set-aside mark, keep stamp and held links, and keeps everyone else\'s', () => {
+  it('forgets the session\'s pin, finished entry, needs-you mark and its history, set-aside mark, keep stamp and held links, and keeps everyone else\'s', () => {
     const marks: SessionMarks = {
       pinned: ['a', 'b'],
       finished: { a: 1, b: 2 },
-      notes: { a: 'x', b: 'y' },
       needsYou: { a: [{ type: 'app.was-running', at: 1, how: 'quit' }], b: [{ type: 'app.was-running', at: 2, how: 'ended' }] },
       needsYouHistory: { a: [{ type: 'app.reminder', at: 0, settled: 1, by: 'prompt' }], b: [{ type: 'app.reminder', at: 0, settled: 1, by: 'cleared' }] },
       setAside: { a: { due: null, at: 1 }, b: { due: 9, at: 2 } },
@@ -313,7 +312,6 @@ describe('withoutSession', () => {
     expect(withoutSession(marks, 'a')).toEqual({
       pinned: ['b'],
       finished: { b: 2 },
-      notes: { b: 'y' },
       needsYou: { b: [{ type: 'app.was-running', at: 2, how: 'ended' }] },
       needsYouHistory: { b: [{ type: 'app.reminder', at: 0, settled: 1, by: 'cleared' }] },
       setAside: { b: { due: 9, at: 2 } },
@@ -330,7 +328,6 @@ describe('purgedSession', () => {
     const meta = {
       pinned: ['a', 'b'],
       finished: { a: 1 },
-      notes: { a: 'x' },
       needsYou: { a: [{ type: 'app.was-running' as const, at: 1, how: 'quit' as const }] },
       needsYouHistory: { a: [{ type: 'app.reminder' as const, at: 0, settled: 1, by: 'prompt' as const }] },
       setAside: { a: { due: null, at: 1 } },
@@ -349,7 +346,6 @@ describe('purgedSession', () => {
     expect(purgedSession(meta, 'a')).toEqual({
       pinned: ['b'],
       finished: {},
-      notes: {},
       needsYou: {},
       needsYouHistory: {},
       setAside: {},

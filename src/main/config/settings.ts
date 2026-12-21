@@ -8,7 +8,9 @@ import { errorText, log } from '../logs/log';
 import { movedViewId } from '../../shared/views/moved';
 import { getMoved, getSettings as getMetaSettings, markMoved } from '../sessions/meta';
 import { update } from '../sessions/meta-store';
-import { renameMeta, settingsEdits, type Renaming } from './full-names-move';
+import { namingEdits, renameMeta, renameMetaQueries, settingsEdits, type Renaming } from './full-names-move';
+import type { Meta } from '../sessions/meta-store';
+import { NOTES_NOTE } from '../../shared/plugins/notes';
 import { settingsFile, settingsLocalFile, viewsDir } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
@@ -262,22 +264,40 @@ async function moveViewIds(): Promise<void> {
 /** The move's name in `moved`; a `meta.json` may carry `fullNames` from a build that renamed the kinds alone, which must not stop the needs-you types and categories from being renamed. */
 const FULL_NAMES_MOVE = 'pluginFullNames';
 
+/** What `settings.json` and the app's data name of a plugin's by the bare name it had before names were full, renamed to the full name by `renaming`, which every plugin read and the app's own names make (decisions 0375, 0376), once. */
+export const moveToFullNames = (renaming: Renaming): Promise<void> => renamedOnce(FULL_NAMES_MOVE, renaming, "a plugin's kind, needs-you type or category", { settingsNow: settingsEdits, metaNow: renameMeta });
+
 /**
- * What `settings.json` and the app's data name of a plugin's by the bare name it had before names were full, renamed to the full name by `renaming`, which every plugin read and the app's own names make (decisions 0375, 0376): once, the data first, which renames nothing twice, and the move marked only once `settings.json` is renamed too.
+ * The move of the names notes had while they were the app's, `has:note`, `note` in a section's `hides` and in `sessionActions`, to the plugin `claude-ui/notes`'s, `claude-ui/notes/note` (decision 0381).
+ * Only where a query, `hides` or `sessionActions` names it: a plugin's own kind or needs-you type with the id `note`, which the full-names move left bare, keeps it.
+ */
+export const moveNoteNames = (): Promise<void> => renamedOnce('noteNames', NOTE_NAMES, 'the note', { settingsNow: namingEdits, metaNow: renameMetaQueries });
+
+/** `note` as a value of `has:`, never a free word or another field's value, and as a name in `hides` and `sessionActions`. */
+const NOTE_NAMES: Renaming = { formerly: new Map([['note', NOTES_NOTE]]), vocabulary: new Map([['has', { kind: 'word', values: [{ value: NOTES_NOTE }] }]]) };
+
+/** Where a move renames: the edits to `settings.json`, and `meta.json` renamed in place. */
+interface Renamed {
+  settingsNow: (json: Record<string, unknown>, renaming: Renaming) => AppFileChange[];
+  metaNow: (meta: Meta, renaming: Renaming) => unknown;
+}
+
+/**
+ * What `settings.json` and the app's data name by `renaming`'s bare names where `where` renames, renamed to their full names: once, marked `move`, the data first, which renames nothing twice, and the move marked only once `settings.json` is renamed too; `what` says what was renamed, in the log.
  * A file that does not parse leaves the move for a launch where it can be made.
  */
-export async function moveToFullNames(renaming: Renaming): Promise<void> {
-  if ((await getMoved()).includes(FULL_NAMES_MOVE)) return;
-  await update('rename to full names', (meta) => void renameMeta(meta, renaming));
+async function renamedOnce(move: string, renaming: Renaming, what: string, where: Renamed): Promise<void> {
+  if ((await getMoved()).includes(move)) return;
+  await update(`rename ${move}`, (meta) => void where.metaNow(meta, renaming));
   const file = await readSettingsFile(settingsFile);
   if (file.status === 'unparsable') {
-    log('warn', 'settings', `what ${file.name} names of a plugin's was not renamed to full names, since the file does not parse; the move is tried again at the next launch`);
+    log('warn', 'settings', `what ${file.name} names of ${what} was not renamed, since the file does not parse; the move is tried again at the next launch`);
     return;
   }
-  const edits = settingsEdits(isObject(file.json) ? file.json : {}, renaming);
+  const edits = where.settingsNow(isObject(file.json) ? file.json : {}, renaming);
   if (edits.length > 0) await editAppFile(settingsFile, edits);
-  await markMoved(FULL_NAMES_MOVE);
-  log('info', 'settings', edits.length === 0 ? `nothing in ${file.name} named a plugin's kind, needs-you type or category bare` : `what ${file.name} names of a plugin's renamed to full names`);
+  await markMoved(move);
+  log('info', 'settings', edits.length === 0 ? `nothing in ${file.name} named ${what} bare` : `what ${file.name} names of ${what} renamed to full names`);
 }
 
 /**

@@ -1,3 +1,5 @@
+import { NOTES_NOTE } from '../plugins/notes';
+
 /** A filter pill, by the key the stored filter kept it under. */
 export type PillKey = 'pinned' | 'open' | 'live' | 'setAside' | 'worktree' | 'gone' | 'siblings' | 'prs' | 'artifacts' | 'noted';
 
@@ -12,7 +14,8 @@ export const PILL_TERMS: Readonly<Record<PillKey, string>> = {
   siblings: 'is:sibling',
   prs: 'has:pr',
   artifacts: 'has:artifact',
-  noted: 'has:note',
+  // The notes plugin's note, which a pill of the app's was before notes were a plugin.
+  noted: `has:${NOTES_NOTE}`,
 };
 
 /** The term each rolling date preset writes. */

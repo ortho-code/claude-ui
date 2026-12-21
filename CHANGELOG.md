@@ -123,6 +123,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's needs-you types and categories are named by the plugin's full name too: `pr.merged` is `claude-ui/pull-requests/pr.merged` and the category `ready-to-merge` is `claude-ui/pull-requests/ready-to-merge`, and a plugin's type may share its own id with one of the app's or another plugin's.
   `needsYou`, `looks` and `strength` in `settings.json`, and the reasons the app keeps, move at the first launch.
 - A query naming something of a plugin that is switched off or not in force reads, finds no session for that term, and says why in a quieter line, where it was a problem that kept a view from being used.
+- Notes come with a plugin the app ships, `claude-ui/notes`, which `plugins` in `settings.json` can switch off; your notes move into it at the first launch ([its changelog](bundled/plugins/claude-ui/notes/CHANGELOG.md)).
+  Add note… sits after the parent items in a session's menu, and `has:note` is `has:claude-ui/notes/note`, see [UPGRADING.md](UPGRADING.md).
 
 ### Fixed
 

@@ -63,7 +63,7 @@ Clicking the icon of the panel on show folds a group that can fold, and clicking
 
 Every id, of a node or a panel, is unique in the file and uses lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
 A panel needs an `id` and a `type`; `title`, `icon`, `view` and `hidden` are optional, and whatever the type itself takes goes under `options`.
-`icon` picks its icon by name: `git`, `diff`, `file`, `list`, `tree`, `check`, `eye`, `bug`, `book`, `clock`, `server`, `play`, `search`, `bell`, `artifact`, `pr`, `terminal`, `command`, `sessions`, `claude` or `alert`.
+`icon` picks its icon by name: `git`, `diff`, `file`, `list`, `tree`, `check`, `eye`, `bug`, `book`, `clock`, `server`, `play`, `search`, `bell`, `note`, `artifact`, `pr`, `terminal`, `command`, `sessions`, `claude` or `alert`.
 `view` picks, by id, the view a panel shows until another is picked in its header, for a type that offers several, such as an `explorer` panel's `flat` and `tree` or a `session-view` panel's `all` and `project`; an edit of it shows from the panel's next run, and a pick in the header is kept on this machine instead.
 The session list offers its views by their ids, such as `everything`, `claude-ui/views/recent` or one of your own, picked from its view menu under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
 A panel that cannot run wears `alert` whatever it names, so a broken one stands out on a strip of icons too.
@@ -300,7 +300,7 @@ An open file is read again within a minute of a file in its checkout changing.
 A folder under `panel-types/` in the config folder is a panel type, named after the folder, so a type is shared by copying its folder.
 It holds a `panel.json` saying what the type is, and a script that prints either a list or, for a type of kind `command`, text, which shows as a `command` panel's output does; a list draws rows with links, sections that fold, a count on the panel's icon kept current on an interval, and buttons that start a Claude session with a prompt you see, and can change, before it starts.
 A row that started a session then shows that session's status and leads back to it.
-A row that names a session shows its note mark too while it has a note, as the session list does, so a note on why it waits is a hover away.
+A row that names a session shows the plugins' marks of it too, as the session list does, such as its note's, so a note on why it waits is a hover away.
 
 [Panel types of your own](../panel-types.md) is the whole of it: what goes in the folder, what the script is given and prints, what the app does with it, and an example type to copy.
 

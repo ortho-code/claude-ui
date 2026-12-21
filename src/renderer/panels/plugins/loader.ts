@@ -55,6 +55,9 @@ export function followPlugin(name: string, heard: (loaded: boolean) => void): ()
   return () => set.delete(heard);
 }
 
+/** What plugin `name`'s `activate` answered while its code is loaded, undefined while it is not: for the app's own stand-ins for a plugin that would require it (notes-api.ts). */
+export const offeredBy = (name: string): unknown => active.get(name)?.answer;
+
 const tell = (name: string, loaded: boolean): void => {
   for (const heard of followers.get(name) ?? []) heard(loaded);
 };

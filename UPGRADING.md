@@ -8,7 +8,7 @@ For what actually changed in each release, see [CHANGELOG.md](CHANGELOG.md).
 ## Unreleased
 
 Everything a plugin adds is now named by the plugin's full name: `has:pr` is `has:claude-ui/pull-requests/pr`, `pr:own` is `claude-ui/pull-requests/pr:own`, `pr.state:merged` is `claude-ui/pull-requests/pr.state:merged`, `has:artifact` is `has:claude-ui/artifacts/artifact`, the needs-you type `pr.approved` is `claude-ui/pull-requests/pr.approved` and the category `ready-to-merge` is `claude-ui/pull-requests/ready-to-merge`.
-The app's own words stay as they were, such as `is:running`, `has:note` and `needs:back-to-work`.
+The app's own words stay as they were, such as `is:running` and `needs:back-to-work`.
 What the app keeps itself moves on its own at the first launch: `sessionActions`, `views`, `needsYou`, `looks` and `strength` in `settings.json`, the marks it holds, and the filter you left typed.
 
 Only if a view file of yours in `views/`, or a plugin's view, names a plugin's kind, one of its fields, a needs-you type or category in its `query`, or a kind's mark in a section's `hides`: write the full name there.
@@ -22,6 +22,14 @@ Only if a plugin of yours has a links script: it is handed each held link's `kin
 Only if a list panel of yours reads the sessions file, or its rows hold a session to a link: each link's `kind`, and a plugin's reason's `type`, `category` and `link.kind` there, are full names now; write a row's `link.kind` in full too, or the panel names the row's mistake.
 
 Only if a stylesheet or a check of yours finds a kind's mark by its class: it is `<vendor>--<name>--<id>-badge` now, such as `claude-ui--pull-requests--pr-badge`.
+
+Notes are now the plugin `claude-ui/notes`, which the app ships: `has:note` is `has:claude-ui/notes/note`, and the note's mark is `claude-ui/notes/note` in a section's `hides`, and so is Add note… in `sessionActions`.
+What the app keeps itself moves on its own at the first launch: your notes, `views`, `needsYou` and `sessionActions` in `settings.json`, and the filter you left typed.
+
+Only if a view file of yours in `views/`, or a plugin's view, names `has:note` in its `query` or `note` in a section's `hides`: write `has:claude-ui/notes/note` and `claude-ui/notes/note` there.
+Until you do, the view menu and Settings name the view's problem: a query's names the full name while the notes plugin is in force, and a `hides`' lists the marks there are, by their full names.
+
+Only if a stylesheet or a check of yours finds the note's mark by its class: it is `claude-ui--notes--note-badge` now.
 
 Only if your layout file gives the session list a `view`: write `"view": "unfinished"` where it says `"view": "grouped"`.
 The list now shows views, and Grouped is the Unfinished view; it shows Unfinished for `grouped` meanwhile, with a note on the panel asking for the change.

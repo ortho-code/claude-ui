@@ -1,0 +1,10 @@
+{
+  "name": "@claude-ui/notes",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Notes on a session: a mark with the note on hover, Add note… and Edit note… in its menu, and has:claude-ui/notes/note.",
+  "license": "MIT",
+  "dependencies": {
+    "@claude-ui/plugin-kit": "0.1.0"
+  }
+}

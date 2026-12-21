@@ -32,7 +32,6 @@ const withActions = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Clear needs you',
   'Set aside…',
   'Clear set aside',
-  'Add note…',
   'Move to group',
   'Make parent',
   'Attach to a parent',
@@ -99,7 +98,7 @@ test('a press on an item runs it', async ({ app, page }) => {
 test("a finished session's menu holds only the items that say finished, in their places", async ({ app, page }) => {
   await app.boot({ ...setup, finished: { [fixing.id]: Date.parse('2026-10-01T08:00:00.000Z') }, ...startingOn('done') });
   await rowMenu(page, fixing.title);
-  await expect(menuItems(page)).toHaveText(['Add note…', 'Acme copy x', 'Reopen', 'Unfinished', 'Delete session…', 'Select…']);
+  await expect(menuItems(page)).toHaveText(['Acme copy x', 'Reopen', 'Unfinished', 'Delete session…', 'Select…']);
 });
 
 test('copyText puts the text on the clipboard and says so', async ({ app, page }) => {

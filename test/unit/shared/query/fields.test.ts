@@ -57,14 +57,13 @@ describe('is:', () => {
 });
 
 describe('has:, status: and needs:', () => {
-  it('holds has: for a link of each kind and a note kept', () => {
+  it('holds has: for a link of each kind', () => {
     expect(found(`has:${TICKET}`, tickets({ a: [{ n: 1 }] }))).toEqual(['a']);
     expect(found(`has:${PAGE}`, paged('b'))).toEqual(['b']);
-    expect(found('has:note', { note: (s) => (s.id === 'a' ? 'why' : undefined) })).toEqual(['a']);
   });
 
-  it("lists has:'s values as the kinds of link were given, then the note", () => {
-    expect(fields.fields.get('has')?.values?.map((value) => value.value)).toEqual([TICKET, PAGE, 'note']);
+  it("lists has:'s values as the kinds of link were given", () => {
+    expect(fields.fields.get('has')?.values?.map((value) => value.value)).toEqual([TICKET, PAGE]);
   });
 
   it("holds status: for what the session's claude is doing", () => {
@@ -213,8 +212,7 @@ describe('free words', () => {
     expect(found('"Fix the"', titled)).toEqual(['a']);
   });
 
-  it("holds a word in the note, the group's name, the folder and a link's name or title", () => {
-    expect(found('why', { note: (s) => (s.id === 'a' ? 'why so' : undefined) })).toEqual(['a']);
+  it("holds a word in the group's name, the folder and a link's name or title", () => {
     expect(found('shelf', { groupName: (s) => (s.id === 'b' ? 'Shelf' : undefined) })).toEqual(['b']);
     expect(found('work/app', {}, [titled, joined])).toEqual(['a']);
     expect(found('36773', tickets({ a: [{ n: 36773 }] }))).toEqual(['a']);

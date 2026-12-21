@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "title": "Notes",
+  "window": { "entry": "window.js", "api": "1.4", "start": true },
+  "sessionFields": [{ "id": "note", "kind": "has", "words": "a note", "from": "/text", "search": true, "icon": "note", "pill": { "words": "Noted", "tooltip": "Show only sessions with a note" } }],
+  "marks": ["note"]
+}

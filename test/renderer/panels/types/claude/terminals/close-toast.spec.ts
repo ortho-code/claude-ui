@@ -60,12 +60,11 @@ test("Finished from the close's toast finishes the session, and its Undo makes i
   expect(await app.calls('startTerminal')).toEqual([]);
 });
 
-test("Set aside… from the close's toast opens the dialog with the session's note; Set aside marks it, and the toast's Undo clears the mark and puts the tab back", async ({ app, page }) => {
-  await app.boot({ ...fixture, notes: { [one.id]: 'waiting on review' } });
+test("Set aside… from the close's toast opens the dialog; Set aside marks it, and the toast's Undo clears the mark and puts the tab back", async ({ app, page }) => {
+  await app.boot(fixture);
   await closeFromMenu(page, one.title);
   await toastButton(page, 'Set aside…').click();
   await expect(dialog(page)).toBeVisible();
-  await expect(page.locator('#set-aside-note')).toHaveValue('waiting on review');
   await choice(page, /^Whenever$/).click();
   await page.locator('#set-aside-ok').click();
   await expect(dialog(page)).toBeHidden();

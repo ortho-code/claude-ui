@@ -1,7 +1,7 @@
 {
   "minimumVersion": "3.42.0",
-  // Run by hand when the icon changes, from no script in package.json; and each plugin's script, which the app runs by its manifest, a plugin not shipped yet included.
-  "supportEntry": ["scripts/make-icon.mjs", "bundled/plugins/*/*/links.ts", "bundled/plugins/*/*/window.ts", "bundled/plugins/*/*/main.ts"],
+  // Run by hand when the icon changes, from no script in package.json; and each plugin's script, which the app runs by its manifest, a plugin not shipped yet included, and the plugin kit's stand-in plugins', which a plugin's window checks boot the same way.
+  "supportEntry": ["scripts/make-icon.mjs", "bundled/plugins/*/*/links.ts", "bundled/plugins/*/*/window.ts", "bundled/plugins/*/*/main.ts", "packages/plugin-kit/src/window/stand-ins/*/*/window.js"],
   // The window's checks bundle it at run time from a path in test/renderer/support/harness.ts, and the bridge's stand-in comes in through it.
   "dynamicallyLoaded": ["test/renderer/support/install.ts"],
   // The stylesheets the build writes beside each bundle; they are not there before a build.
@@ -15,7 +15,7 @@
     "require-suppression-reason": "error"
   },
   // Follows calls through a type, such as the settings dialog's fields, which the plain analysis took for unused.
-  "typeAware": { "enabled": true, "projects": ["tsconfig.main.json", "tsconfig.renderer.json", "bundled/plugins/claude-ui/artifacts/tsconfig.json", "bundled/plugins/claude-ui/github/tsconfig.json", "bundled/plugins/claude-ui/editor/tsconfig.json", "bundled/plugins/claude-ui/explorer/tsconfig.json", "bundled/plugins/claude-ui/copy-session-id/tsconfig.json", "tsconfig.test.json"] },
+  "typeAware": { "enabled": true, "projects": ["tsconfig.main.json", "tsconfig.renderer.json", "bundled/plugins/claude-ui/artifacts/tsconfig.json", "bundled/plugins/claude-ui/github/tsconfig.json", "bundled/plugins/claude-ui/editor/tsconfig.json", "bundled/plugins/claude-ui/explorer/tsconfig.json", "bundled/plugins/claude-ui/copy-session-id/tsconfig.json", "bundled/plugins/claude-ui/notes/tsconfig.json", "tsconfig.test.json"] },
   // The layers: which folder of src/ may import which, `import type` included (docs/architecture/processes.md § Processes).
   // A file takes the first zone that matches it, so the zones run from the narrowest to the widest.
   // test/unit/boundaries.test.ts crosses each line on purpose.

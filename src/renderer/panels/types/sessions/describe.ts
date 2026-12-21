@@ -47,12 +47,11 @@ export function whereOf(session: SessionSummary, view: View<'activeProject' | 'p
 }
 
 /**
- * What a session row's tooltip says, everything the row shows: its name, why it cannot start, its line in full, each state it is in as its dot says them, its set-aside mark and its worktree, its moment and when it was last active where that is another, each link of a kind that names its links there with what the list says of it, and its whole note.
+ * What a session row's tooltip says, everything the row shows: its name, why it cannot start, its line in full, each state it is in as its dot says them, its set-aside mark and its worktree, its moment and when it was last active where that is another, each link of a kind that names its links there with what the list says of it, and the lines the plugins' marks add, such as its whole note.
  * `line` is the row's line as drawn, `moment` the one it gives (`Moment`).
  */
 export function rowTooltip(session: SessionSummary, view: RowTooltipView, line: string, moment: Moment): string {
   const setAside = view.setAside.get(entityKey(session));
-  const note = view.notes.get(entityKey(session));
   const lines = [
     sessionLabel(session),
     unstartableReason(session),
@@ -64,14 +63,13 @@ export function rowTooltip(session: SessionSummary, view: RowTooltipView, line: 
     moment.at && momentLine(moment.label, moment.at),
     moment.label !== LAST_ACTIVE && momentLine(LAST_ACTIVE, session.lastActivity),
     ...linkTooltipLines(session, view),
-    note && `Note: ${note}`,
     ...tooltipLines(session.id),
   ];
   return lines.filter((part): part is string => typeof part === 'string' && part !== '').join('\n');
 }
 
 /** What a row's tooltip reads from the store. */
-export type RowTooltipView = LinesView & ReadingView & View<'notes'>;
+export type RowTooltipView = LinesView & ReadingView;
 
 /** A moment as a header line says it, in full where it is known ("Finished: Tue 3 Nov, 09:00"), else its label alone. */
 function exactMoment({ label, at }: Moment): string {
@@ -79,17 +77,16 @@ function exactMoment({ label, at }: Moment): string {
 }
 
 /**
- * What a session's menu opens with: its title, then where it is filed, each state it is in on a line of its own with its dot, a stop claude has not left, its set-aside mark, when it was active and on what model, when it was finished, its worktree, its note's first line, what the plugins' marks add on `surface`, and why it cannot run.
+ * What a session's menu opens with: its title, then where it is filed, each state it is in on a line of its own with its dot, a stop claude has not left, its set-aside mark, when it was active and on what model, when it was finished, its worktree, what the plugins' marks add on `surface`, such as its note's first line, and why it cannot run.
  * Every state, where its one dot shows the strongest: a session ready and needing you says both (decided 2026-10-28).
  * Its moments are given in full, where its row says how long ago (decided 2026-11-16).
  */
 export function sessionHeader(
   session: SessionSummary,
-  view: View<'projectNames' | 'groupState' | 'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'tabs' | 'switchedModel' | 'notes' | 'finished' | 'settings' | 'needsYouTypes' | 'pluginLinks'>,
+  view: View<'projectNames' | 'groupState' | 'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'tabs' | 'switchedModel' | 'finished' | 'settings' | 'needsYouTypes' | 'pluginLinks'>,
   surface: SessionSurface = 'row',
 ): MenuItem {
   const where = [projName(session.repoRoot, view), groupNameOf(session, view)].filter(Boolean).join(' · ');
-  const note = view.notes.get(entityKey(session))?.split('\n')[0];
   const setAside = view.setAside.get(entityKey(session));
   const tab = tabWith(session.id, view);
   const model = modelLabel(modelOf(session, view));
@@ -100,7 +97,6 @@ export function sessionHeader(
     [exactMoment(activityMoment(session, view)), model].filter(Boolean).join(' · '),
     finished && exactMoment(finished),
     worktreeMarkState(session)?.tooltip,
-    note,
     ...headerLines(session.id, surface),
     unstartableReason(session),
   ];

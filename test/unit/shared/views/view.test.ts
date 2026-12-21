@@ -46,7 +46,7 @@ describe('a view file', () => {
   it("lets a section leave out the app's own marks and each kind of link's by its id, and names every one it can where one is not", () => {
     const hiding = (hides: unknown): unknown => ({ ...sectioned, sections: [{ ...sectioned.sections[0], hides }] });
     expect(read(hiding(['pin', TICKET, PAGE, 'superseded'])).problems).toEqual([]);
-    expect(read(hiding(['ticket'])).problems).toEqual([`v0.jsonc: a section "a": "hides" is not a list of "pin", "${TICKET}", "${PAGE}", "note", "set-aside", "worktree", "siblings", "clock", "superseded"`]);
+    expect(read(hiding(['ticket'])).problems).toEqual([`v0.jsonc: a section "a": "hides" is not a list of "pin", "${TICKET}", "${PAGE}", "set-aside", "worktree", "siblings", "clock", "superseded"`]);
   });
 
   it("names the full name of a plugin's field that a query names bare", () => {

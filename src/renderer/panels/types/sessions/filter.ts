@@ -12,7 +12,7 @@ import { followFieldScroll, queryMirror, showQueryProblems } from './query-probl
 import { queryHelpSection } from './query-help';
 import { sidePopover } from '../../../ui/side-popover';
 import { isFiltering } from '../../../state/views';
-import { closeIcon, folderGoneIcon, SET_ASIDE_ICON, NOTE_ICON, PINNED_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
+import { closeIcon, folderGoneIcon, SET_ASIDE_ICON, PINNED_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
 import { linkReadings } from '../../../links/reading';
 import { pluginIcon } from '../../../links/plugin-reading';
 import { sessionFields } from '../../../../shared/plugins/session-fields';
@@ -53,7 +53,6 @@ const filtersContent = fromMarkup(`
       <span class="facet-name">Marks</span>
       <span class="facet-pills">
         <button id="pinned-filter" type="button" class="pill" data-tooltip="Show only pinned sessions" aria-pressed="false"></button>
-        <button id="note-filter" type="button" class="pill" data-tooltip="Show only sessions with a note" aria-pressed="false"></button>
         <span id="session-field-pills"></span>
       </span>
       <span class="facet-name">Place</span>
@@ -95,7 +94,6 @@ const worktreeFilter = byId(filtersContent, 'worktree-filter', HTMLButtonElement
 const siblingFilter = byId(filtersContent, 'sibling-filter', HTMLButtonElement);
 const linkPills = byId(filtersContent, 'link-pills');
 const sessionFieldPills = byId(filtersContent, 'session-field-pills');
-const noteFilter = byId(filtersContent, 'note-filter', HTMLButtonElement);
 const goneFilter = byId(filtersContent, 'gone-filter', HTMLButtonElement);
 const datePresets = byId(filtersContent, 'date-presets');
 const dateCustom = byId(filtersContent, 'date-custom');
@@ -401,7 +399,6 @@ const BEFORE_LINKS: FilterPill[] = [pillOf(openFilter, OPEN_ICON, 'Working', 'op
 const AFTER_LINKS: FilterPill[] = [
   pillOf(siblingFilter, SIBLING_ICON, 'Siblings', 'siblings'),
   pillOf(pinnedFilter, PINNED_ICON, 'Pinned', 'pinned'),
-  pillOf(noteFilter, NOTE_ICON, 'Noted', 'noted'),
   pillOf(worktreeFilter, WORKTREE_ICON, 'Worktree', 'worktree'),
   pillOf(goneFilter, folderGoneIcon(13), 'Folder gone', 'gone'),
 ];

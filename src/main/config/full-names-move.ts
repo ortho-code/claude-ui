@@ -39,7 +39,7 @@ const needsYouNames = (plugins: readonly LoadedPlugin[]): string[] =>
   plugins.flatMap((plugin) => plugin.needsYou.flatMap(({ json }) => (isObject(json) && typeof json.id === 'string' && !json.id.includes('/') ? [fullName(plugin.name, json.id)] : [])));
 
 /**
- * The words the app had when this move was written, in 0.5.0, that it has since given to a plugin it ships, such as `note`, which `claude-ui/notes` names in full now.
+ * The words the app had when this move was written, in 0.5.0, that it has since given to a plugin it ships, such as `note`, which the notes plugin names in full now.
  * Still the app's to this move, so a user upgrading from 0.5.0 with a plugin of an own id of that name does not have it renamed into that plugin's; a step that takes a word out of the app adds it here.
  */
 const WORDS_SINCE_GIVEN: readonly string[] = ['note'];
@@ -145,6 +145,32 @@ export function settingsEdits(json: Record<string, unknown>, renaming: Renaming)
   ];
 }
 
+/**
+ * The edits that rename what `settings.json`, as `json`, names bare where it names a thing rather than keys by it: each query, of a view, a section and a needs-you entry, a section's `hides` and `sessionActions`; every id a setting is keyed by stays as it is.
+ * For a word the app gave a plugin it ships, whose bare name a plugin's own kind or needs-you type may have as its id still.
+ */
+export function namingEdits(json: Record<string, unknown>, renaming: Renaming): AppFileChange[] {
+  const needsYou = isObject(json.needsYou) ? Object.entries(json.needsYou) : [];
+  return [
+    ...sessionActionsEdits(json.sessionActions, renaming),
+    ...viewsEdits(json.views, renaming),
+    ...needsYou.flatMap(([key, entry]) =>
+      isObject(entry)
+        ? (['when', 'from'] as const).flatMap((field) => {
+            const now = queryNow(entry[field], renaming);
+            return now === null ? [] : [{ path: ['needsYou', key, field], value: now }];
+          })
+        : [],
+    ),
+  ];
+}
+
+/** `meta`'s queries with what they name bare renamed in place: what the needs-you types saw by their texts, and the filter's text. */
+export function renameMetaQueries(meta: Meta, renaming: Renaming): void {
+  for (const seen of Object.values(meta.needsYouSeen ?? {})) seen.query = seen.query.split('\n').map((text) => renameQuery(text, renaming.vocabulary, renaming.formerly)).join('\n');
+  meta.ui.query = renameQuery(meta.ui.query, renaming.vocabulary, renaming.formerly);
+}
+
 /** `meta` with what it names bare renamed in place: the held links' kinds, each reason's type and link, what the needs-you types saw by their ids and texts, and the filter's text; whether anything changed. */
 export function renameMeta(meta: Meta, renaming: Renaming): boolean {
   const before = JSON.stringify(meta);
@@ -157,7 +183,6 @@ export function renameMeta(meta: Meta, renaming: Renaming): boolean {
     }
   }
   if (meta.needsYouSeen !== null) meta.needsYouSeen = Object.fromEntries(Object.entries(meta.needsYouSeen).map(([type, seen]) => [now(type), seen]));
-  for (const seen of Object.values(meta.needsYouSeen ?? {})) seen.query = seen.query.split('\n').map((text) => renameQuery(text, renaming.vocabulary, renaming.formerly)).join('\n');
-  meta.ui.query = renameQuery(meta.ui.query, renaming.vocabulary, renaming.formerly);
+  renameMetaQueries(meta, renaming);
   return JSON.stringify(meta) !== before;
 }

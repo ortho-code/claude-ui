@@ -8,7 +8,7 @@ import { row, switcherRollUp, tab, tabLabels, toastButton } from '../../../suppo
 
 // A session set aside carries a bookmark on its row and its tab by one rule, until a prompt there, Clear set aside, a finish or its day coming takes it off (decided 2026-10-29).
 // Its day coming makes it need you; a needs-you mark it came after is muted until then, and one that comes after it is not.
-// Set aside… asks when to come back and where it stands, which is the session's note, in one dialog (decided 2026-11-05).
+// Set aside… asks when to come back and, while the notes plugin is in force, where it stands, which is the session's note, in one dialog (decided 2026-11-05); the line is checked with the plugin in set-aside-note.spec.ts.
 const one = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Set aside' });
 const two = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Other session' });
 const fixture = { sessions: [one, two], openSessions: [one.id, two.id], history: { [one.id]: [], [two.id]: [] } };
@@ -22,7 +22,6 @@ const dialog = (page: Page): Locator => page.locator('#set-aside-overlay');
 const choices = (page: Page): Locator => page.locator('#set-aside-choices button');
 const choice = (page: Page, name: RegExp): Locator => page.locator('#set-aside-choices button', { hasText: name });
 const ok = (page: Page): Locator => page.locator('#set-aside-ok');
-const note = (page: Page): Locator => page.locator('#set-aside-note');
 
 /** Open a session's menu from its row's kebab, and answer one of its items. */
 async function menuItem(page: Page, title: string, item: string): Promise<Locator> {
@@ -146,58 +145,20 @@ test('Set aside waits for a choice, and Pick a date… opens a day no earlier th
   await expect(row(page, one.title).locator('.set-aside-mark')).toHaveAttribute('data-tooltip', 'Set aside until za 31 okt, 14:15');
 });
 
-test("the dialog holds the session's note as where it stands, the caret at its end, and Set aside leaves an unchanged note unwritten", async ({ app, page }) => {
-  await app.boot({ ...fixture, notes: { [one.id]: 'waiting on review' } });
+test('without the notes plugin in force the dialog holds no line of where it stands, and Cancel and Esc set nothing aside', async ({ app, page }) => {
+  await app.boot(fixture);
   await openSetAside(page, one.title);
-  await expect(page.locator('#set-aside-where')).toHaveText('Where it stands');
-  await expect(note(page)).toHaveValue('waiting on review');
-  await expect(note(page)).toBeFocused();
-  expect(await note(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([17, 17]);
+  await expect(page.locator('#set-aside-note')).toBeHidden();
+  await expect(page.locator('#set-aside-where')).toBeHidden();
   await expect(page.locator('#set-aside-notes-stay')).toBeHidden();
-  await choice(page, /^Whenever$/).click();
-  await ok(page).click();
-  await expect(dialog(page)).toBeHidden();
-  expect(await app.calls('setNote')).toEqual([]);
-  await expect(row(page, one.title).locator('.set-aside-mark')).toBeVisible();
-});
-
-test('a changed line is written as the note, and the note mark shows it', async ({ app, page }) => {
-  await app.boot(fixture);
-  await openSetAside(page, one.title);
-  await note(page).fill('waiting for Anna');
-  await choice(page, /^Tomorrow/).click();
-  await ok(page).click();
-  await expect.poll(() => app.calls('setNote')).toEqual([[one.id, 'waiting for Anna']]);
-  await expect(row(page, one.title).locator('.note-badge')).toBeVisible();
-  expect(await app.calls('setAsideAnew')).toHaveLength(1);
-});
-
-test('Cancel and Esc change nothing, the line typed included', async ({ app, page }) => {
-  await app.boot(fixture);
-  await openSetAside(page, one.title);
-  await note(page).fill('never kept');
   await choice(page, /^Whenever$/).click();
   await page.locator('#set-aside-cancel').click();
   await expect(dialog(page)).toBeHidden();
   await openSetAside(page, one.title);
-  await expect(note(page)).toHaveValue('');
   await choice(page, /^Whenever$/).click();
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
   expect(await app.calls('setAsideAnew')).toEqual([]);
-  expect(await app.calls('setNote')).toEqual([]);
-});
-
-test('Ctrl+Enter sets aside from the line, once a choice is made', async ({ app, page }) => {
-  await app.boot(fixture);
-  await openSetAside(page, one.title);
-  await page.keyboard.press('Control+Enter');
-  await expect(dialog(page)).toBeVisible();
-  await choice(page, /^Whenever$/).click();
-  await note(page).focus();
-  await page.keyboard.press('Control+Enter');
-  await expect(dialog(page)).toBeHidden();
-  expect((await app.calls('setAsideAnew')).map(([ids, due]) => [ids, due])).toEqual([[[one.id], null]]);
 });
 
 test('one already set aside says until when under the title, chooses nothing, and Set aside replaces its mark', async ({ app, page }) => {
@@ -250,20 +211,13 @@ test("Undo of setting aside again gives the earlier mark's reminder back, and ta
   await expect(row(page, one.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — reminder for wo 28 okt, 09:00');
 });
 
-test("Set aside…'s title and the Note dialog's, naming the session, break a long word to fit", async ({ app, page }) => {
+test("Set aside…'s title, naming the session, breaks a long word to fit", async ({ app, page }) => {
   const long = session({ id: '00000000-0000-4000-8000-0000000000f3', title: 'x'.repeat(200) });
   await app.boot({ sessions: [long], openSessions: [], history: { [long.id]: [] } });
   await openSetAside(page, long.title);
   const title = page.locator('#set-aside-title');
   await expect(title).toHaveText(`Set aside: ${long.title}`);
   expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await page.locator('#set-aside-cancel').click();
-
-  await (await menuItem(page, long.title, 'Add note…')).click();
-  const noteTitle = page.locator('#rename-title');
-  await expect(noteTitle).toHaveText(`Note: ${long.title}`);
-  await expect(page.locator('#rename-path')).toHaveText('Shown when you hover the note mark on its row; save it empty to remove it.');
-  expect(await noteTitle.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
 // The filter's calendar and this one are one (calendar.ts): it was drawn in the library's own light look, its weeks from Sunday, the time field against it.

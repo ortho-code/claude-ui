@@ -400,8 +400,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     setActiveSession: sent,
     getActiveProject: () => answer(fixture.activeProject),
     setActiveProject: sent,
-    getNotes: () => answer(fixture.notes),
-    setNote: (id, note) => answer((fixture.notes = withText(fixture.notes, id, note))),
     getUiState: () => answer(fixture.uiState),
     setUiState: sent,
     // Main's rules (src/shared/config/settings.ts) over the fixture's settings.json in place of main's read of it, numbered as main numbers its reads.

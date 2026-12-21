@@ -7,14 +7,14 @@ import { bootList, row as listRow } from '../list/list';
 
 // THE KEBAB IS COMPLETE; A BUTTON IS A SHORTCUT: every button, dot that is a control and mark that opens something on a session's row, its tab and a panel's row naming it, its dot included, has an item in that surface's menu, and so does a press on the row, on a panel's row and on a stopped tab.
 // Outside the rule, by decision: a running tab's own press, which only brings it on show; its drag to reorder, which places it rather than acting on the session; its right-click, which is its menu; and its middle-click, which is its button's press.
-// Each visible button, dot that is a control, `.menu-badge` and `.note-badge` on a surface is found in the page rather than listed, in the state the fixture sets up, and must be in the table below, so one added without its item fails here, naming it; a click handler on any other element, or one on the surface itself, is not found.
+// Each visible button, dot that is a control and `.menu-badge` on a surface is found in the page rather than listed, in the state the fixture sets up, and must be in the table below, so one added without its item fails here, naming it; a click handler on any other element, or one on the surface itself, is not found.
+// A plugin's mark is the plugin's own, as the item its press stands for is.
 // The kebab itself is the menu, so it is in no table.
 
 /** A control, known by a class it carries, and the label of the item it is the shortcut to, or how to read that label off the control. */
 type Shortcuts = [className: string, item: RegExp | ((control: Locator) => Promise<RegExp>)][];
 
 const DOT: [string, RegExp] = ['nudge', /^Mark as (read|unread)$/];
-const NOTE: [string, RegExp] = ['note-badge', /^(Add|Edit) note…$/];
 // The tab's button is a shortcut to one of the menu's leave items, which its mark says (`tabButton`): Stop session, Close tab, Finished or a force.
 const BUTTON_ITEMS: Record<string, string> = {
   stop: 'Stop session',
@@ -29,7 +29,6 @@ const TAB_BUTTON = async (control: Locator): Promise<RegExp> => new RegExp(`^${B
 const ROW: Shortcuts = [
   ['pin', /^(Pin in list|Unpin)$/],
   DOT,
-  NOTE,
   ['sibling-badge', /^Siblings \(\d+\)$/],
   ['acme--tickets--ticket-badge', /^Tickets \(\d+\)$/],
   ['worktree-badge', /^Worktrees \(\d+\)$/],
@@ -37,7 +36,6 @@ const ROW: Shortcuts = [
 const FINISHED_ROW: Shortcuts = [
   ['reopen-btn', /^Reopen$/],
   ['delete-btn', /^Delete session…$/],
-  NOTE,
   ['sibling-badge', /^Siblings \(\d+\)$/],
   ['acme--tickets--ticket-badge', /^Tickets \(\d+\)$/],
   ['worktree-badge', /^Worktrees \(\d+\)$/],
@@ -48,7 +46,7 @@ const PROJECT_HEADING: Shortcuts = [['project-groups', /^Jump to group$/], ['pro
 const GROUP_HEADING: Shortcuts = [['group-add', /^New session$/], ['group-add-caret', /^New worktree session…$/]];
 
 /** What on a surface takes a press of its own: its buttons, its dot while that is a control, and the marks that open something. */
-const CONTROLS = 'button:visible, .nudge.clickable:visible, .menu-badge:visible, .note-badge:visible';
+const CONTROLS = 'button:visible, .nudge.clickable:visible, .menu-badge:visible';
 
 const sibling = session({ id: '00000000-0000-4000-8000-0000000000a2', title: 'Its sibling', isSibling: true, siblingIds: ['00000000-0000-4000-8000-0000000000a1'] });
 const full = session({
@@ -59,7 +57,7 @@ const full = session({
   // A worktree it changed files in, so its worktree badge lists and is a control.
   checkouts: [{ root: `${PROJECT}/.claude/worktrees/fix`, at: '2026-10-26T10:00:00.000Z', gone: false, own: false }],
 });
-const fixture = { sessions: [full, sibling], openSessions: [full.id], notes: { [full.id]: 'a note' }, history: { [full.id]: [] }, pluginLinks: [ticketsReport({ [full.id]: [{ n: 1 }] })] };
+const fixture = { sessions: [full, sibling], openSessions: [full.id], history: { [full.id]: [] }, pluginLinks: [ticketsReport({ [full.id]: [{ n: 1 }] })] };
 
 /**
  * Every control on `surface` is one the table knows, and the item it names is in the menu `kebab` opens, available where the control is; and so is the item for a press on the surface itself, `press`, where it has one.
@@ -116,19 +114,19 @@ test("a press on a cold tab, which starts it, is in its menu as Open", async ({ 
   await expect(open).not.toHaveClass(/\bunavailable\b/);
 });
 
-// A panel's row naming a session: its press, going to the session, its dot while that is a control, and its note mark are what the menu must hold; the row's own action buttons are the type's, not the session's, and its actions beyond them are in the menu by the list's own rule.
+// A panel's row naming a session: its press, going to the session, and its dot while that is a control are what the menu must hold; the row's own action buttons are the type's, not the session's, and its actions beyond them are in the menu by the list's own rule.
 const PANEL_ROW = { version: 1, sections: [{ items: [{ key: 'r', text: 'The row', session: full.id, press: { 'open-session': full.id } }] }] };
 
 test("a press on a panel's row naming a session, going to it, is in the session's menu as Open", async ({ app, page }) => {
   await bootList(app, page, PANEL_ROW, { more: fixture });
   const surface = listRow(page, 'The row');
-  await eachControlHasItsItem(page, surface, surface.locator('.list-kebab'), [NOTE], /^Open$/);
+  await eachControlHasItsItem(page, surface, surface.locator('.list-kebab'), [], /^Open$/);
 });
 
 test("the dot on a panel's row naming a session waiting for you is in the session's menu as Mark as read", async ({ app, page }) => {
   await bootList(app, page, PANEL_ROW, { more: { ...fixture, statuses: { [full.id]: 'waiting' } } });
   const surface = listRow(page, 'The row');
-  await eachControlHasItsItem(page, surface, surface.locator('.list-kebab'), [DOT, NOTE], /^Open$/);
+  await eachControlHasItsItem(page, surface, surface.locator('.list-kebab'), [DOT], /^Open$/);
 });
 
 test("every control on a finished session's row is a shortcut to an item in its menu", async ({ app, page }) => {

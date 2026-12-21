@@ -18,13 +18,12 @@ import { tabWith } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
 import { ackOnClick, applyStatus, rowStateLines } from '../../../status/status-dot';
 import { isCoreRowMark, type CoreRowMark, type RowLines, type RowMark } from '../../../../shared/views/view';
-import { noteMark, showNote } from '../../../status/note-mark';
 import { marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
 import { PIN_ICON, PINNED_ICON, SIBLING_ICON, strokeIcon, WORKTREE_ICON } from '../../../ui/svg';
 import { showToast } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
 import { hostOf } from '../builtin';
-import { confirmAndDelete, editNote, openSiblingsMenu, openWorktreesMenu, sessionMenuItems, togglePinFor } from './actions';
+import { confirmAndDelete, openSiblingsMenu, openWorktreesMenu, sessionMenuItems, togglePinFor } from './actions';
 import { linkMarks, marksForKinds, showLinkMark, type LinkMark } from './link-marks';
 import { pressRowInBulk, tickBox } from './bulk';
 import { activityMoment, finishedMoment, rowTooltip } from './describe';
@@ -88,8 +87,7 @@ interface RowEls {
   siblingCount: HTMLElement;
   /** A mark per kind of link, in the order the kinds were given; made again when they change (`marksForKinds`). */
   linkMarks: readonly LinkMark[];
-  noteBadge: HTMLElement;
-  noteSep: HTMLElement;
+  marksSep: HTMLElement;
   /** The plugins' marks (`showMarks`). */
   pluginMarks: MarksSlot;
   meta: HTMLElement;
@@ -175,29 +173,22 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   });
   // What the session touches, a mark per kind of link counting them, which opens a list of them; shown only where it has one (set in updateRow).
   const linkMarkEls = linkMarks(() => drawn.current.get(key) ?? null);
-  // The card's meta line holds the time and model, plus the note mark riding along at the end of that text.
-  // The mark lives HERE rather than beside the title because a sibling box next to a text block has to have its alignment guessed; inside the text row it just centres.
-  // The meta is short and single-line, so nothing can clip the mark off the way a two-line title clamp would.
+  // The card's meta line holds the time and model, plus the plugins' marks, such as a note's, riding along at the end of that text.
+  // The marks live HERE rather than beside the title because a sibling box next to a text block has to have its alignment guessed; inside the text row it just centres.
+  // The meta is short and single-line, so nothing can clip a mark off the way a two-line title clamp would.
   const metaText = document.createElement('span');
   metaText.className = 'meta-text';
   // The badges used to take a line of their own between title and meta.
   // They ride the meta's line now: the meta takes the remaining width (and still stacks by itself if it must), the marks keep their intrinsic size at the right.
-  const noteBadge = noteMark(() => {
-    const session = drawn.current.get(key);
-    if (session) void editNote(session);
-  });
-
-  // A separator before the mark, matching the " · " already between time and model.
-  // Hidden with the mark, so a row without a note doesn't end in a dangling dot.
-  const noteSep = document.createElement('span');
-  noteSep.className = 'meta-sep';
-  noteSep.textContent = '·';
-  noteSep.hidden = true;
+  // A separator before the marks, matching the " · " already between time and model, hidden with them, so a row without one doesn't end in a dangling dot.
+  const marksSep = document.createElement('span');
+  marksSep.className = 'meta-sep';
+  marksSep.textContent = '·';
+  marksSep.hidden = true;
   // A stop claude has not left, as its tab says it (not-left.ts), in place of the time and model while it does.
   const notLeft = notLeftMark('meta-not-left');
-  // The plugins' marks ride the same line after the note's, behind the same separator.
   const pluginMarks = marksSlot('row-plugin-marks');
-  meta.append(notLeft, metaText, noteSep, noteBadge, pluginMarks.el);
+  meta.append(notLeft, metaText, marksSep, pluginMarks.el);
 
   const subline = document.createElement('div');
   subline.className = 'session-subline';
@@ -237,7 +228,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   item.prepend(box, dot);
   item.append(pin, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, noteBadge, noteSep, pluginMarks, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
+  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
   // Only the title and the lines under it open the session; the dot, the pin and the buttons beside them keep their own presses, and the room around them does nothing.
   pressPart(content, title, (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the marks that act keep their own presses, which stop here.
@@ -278,7 +269,7 @@ function newest(session: SessionSummary): SessionSummary {
 }
 
 /** What a row draws from the store besides the session it shows. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'notes', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
 /** What a row draws from besides `ROW_SLICES`: the plugins' links, which each row compares for its own session alone (`updateRow`), so a change to one session's redraws only its row. */
 export type RowView = View<(typeof ROW_SLICES)[number] | 'pluginLinks'>;
 
@@ -419,7 +410,6 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   showChild(els.child, entityKey(session), view.groupState, labelFrom((id) => drawn.current.get(id) ?? null));
   showSuperseded(els.superseded, session.supersededCopies, !finished);
 
-  els.noteSep.hidden = !showNote(els.noteBadge, view.notes.get(entityKey(session)));
 
   els.siblingsBadge.hidden = !session.isSibling;
   if (session.isSibling) {
@@ -453,10 +443,8 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
     return { ...own, text, tooltip: rowTooltip(shown, as, (tab && notLeftWords(tab)) ?? full, own) };
   };
   const shownNow = moment(session, view);
-  // A separator before the note mark only after words, so a line of marks alone does not start with one.
-  // One separator before the marks riding the line, the note's and the plugins', only after words.
-  const marked = showMarks(els.pluginMarks, session.id, 'row', flat?.hides ?? []);
-  els.noteSep.hidden = (els.noteSep.hidden && !marked) || shownNow.text === '';
+  // A separator before the marks only after words, so a line of marks alone does not start with one.
+  els.marksSep.hidden = !showMarks(els.pluginMarks, session.id, 'row', flat?.hides ?? []) || shownNow.text === '';
   showMoment(els.metaText, shownNow, () => moment(newest(session), store.get()), row, () => outOfSight.has(row));
 
   // A finished session is put away: no pinning, and Delete takes the pin's place.
@@ -472,10 +460,9 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   hideMarks(els, flat?.hides ?? []);
 }
 
-/** Each of the app's own marks' element on a row, the note's with the separator before it; a kind of link's mark goes by the kind's id. */
+/** Each of the app's own marks' element on a row; a kind of link's mark goes by the kind's id, and a plugin's mark is left out as it is drawn (`showMarks`). */
 const MARK_ELS: Record<CoreRowMark, (els: RowEls) => HTMLElement[]> = {
   pin: (els) => [els.pin],
-  note: (els) => [els.noteBadge, els.noteSep],
   'set-aside': (els) => [els.setAside],
   worktree: (els) => [els.badge],
   siblings: (els) => [els.siblingsBadge],

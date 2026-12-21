@@ -49,9 +49,8 @@ describe('queryFacts', () => {
     expect(facts.gone(session({ id: 'g' }))).toBe(false);
   });
 
-  it('reads a note and a pin only on the session they belong to', () => {
-    const facts = queryFacts(view({ notes: new Map([['a', 'waiting on kars']]), pinned: new Set(['a']) }));
-    expect([facts.note(a), facts.note(b)]).toEqual(['waiting on kars', undefined]);
+  it('reads a pin only on the session it belongs to', () => {
+    const facts = queryFacts(view({ pinned: new Set(['a']) }));
     expect([facts.pinned(a), facts.pinned(b)]).toEqual([true, false]);
   });
 

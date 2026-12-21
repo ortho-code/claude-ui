@@ -8,7 +8,7 @@ import { row, tab, titles, pickView } from '../../../../support/window';
 const kept = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Kept session' });
 const gone = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Deleted session' });
 const finishedView = startingOn('done');
-const fixture = { sessions: [kept, gone], finished: { [kept.id]: 1, [gone.id]: 2 }, pinned: [gone.id], notes: { [gone.id]: 'a note' }, ...finishedView };
+const fixture = { sessions: [kept, gone], finished: { [kept.id]: 1, [gone.id]: 2 }, pinned: [gone.id], ...finishedView };
 
 /** Count every time a row for `key` is put into the page from now on. */
 const watchAdded = (page: Page, key: string): Promise<void> =>

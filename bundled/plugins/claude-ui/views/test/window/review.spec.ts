@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, HOME, pickView, PROJECT, row, session, settingsFileWith, test, toastButton, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, HOME, markerPlugin, pickView, PROJECT, row, session, settingsFileWith, test, toastButton, type PluginBoot } from '@claude-ui/plugin-kit/window';
 import { readWithTasks, tasksSaid, type TestTask } from '../tasks';
 
 // The Review view (docs/architecture/session-list.md § The review), picked from the view menu: two sections, Ready to finish (every link it has settled, as a done task is) and Untouched 30+ days, of the sessions without a tab, not finished, not set aside and not kept, each section's heading saying why its rows are there.
@@ -68,13 +68,13 @@ test('views in settings.json changes its sections by their id, the other section
 });
 
 test('its sections show each row as it reads anywhere in the list, and what is typed narrows them, as in any view', async ({ app, page }) => {
-  await app.boot({ ...fixture(), notes: { [old.id]: 'blocked on design' } });
+  await app.boot({ ...fixture(), plugins: [views, tasks, await markerPlugin()], sessionData: { 'acme/marker': { [old.id]: { text: 'blocked on design' } } } });
   await pickView(page, 'Review');
   await expect(setNames(page)).toHaveText(['Ready to finish', 'Untouched 30+ days']);
   await expect(line(page, ready.title)).toHaveText('3 d ago · Opus 5.5');
   await expect(row(page, ready.title)).toHaveAttribute('data-tooltip', [ready.title, '3 d ago · Opus 5.5', 'Last active: zo 1 nov, 12:00', 'T-1 · Ship the scheduler — acme/tasks · done di 3 nov, 12:00'].join('\n'));
   await expect(line(page, old.title)).toHaveText('41 d ago · Opus 5.5');
-  await expect(row(page, old.title)).toHaveAttribute('data-tooltip', [old.title, '41 d ago · Opus 5.5', 'Last active: do 24 sep, 13:00', 'Note: blocked on design'].join('\n'));
+  await expect(row(page, old.title)).toHaveAttribute('data-tooltip', [old.title, '41 d ago · Opus 5.5', 'Last active: do 24 sep, 13:00', 'Mark: blocked on design'].join('\n'));
   await expect(page.locator('#query-row')).toBeVisible();
   await expect(page.locator('#bulk-line')).toBeHidden();
 

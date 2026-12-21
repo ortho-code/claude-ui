@@ -25,7 +25,6 @@ export const APP_ITEM_NAMES = [
   'clear-needs-you',
   'set-aside',
   'clear-set-aside',
-  'note',
   'move-to-group',
   'make-parent',
   'attach-to-parent',

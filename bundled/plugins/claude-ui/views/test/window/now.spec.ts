@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, OTHER, PROJECT, railItem, session, settingsFileWith, test, withLayout, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, markerPlugin, OTHER, PROJECT, railItem, session, settingsFileWith, test, withLayout, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
 import { readWithTasks, TASK, tasksSaid } from '../tasks';
 
 // Now (docs/architecture/session-list.md § Now): the sessions that call you and what is in hand, in sections drawn as the session list's rows, in a panel of its own whose header switches between All projects and This project.
@@ -31,9 +31,14 @@ const view = (page: Page, label: string): Locator => header(page).locator(`.pane
 
 let views: PluginRead;
 let tasks: PluginRead;
+let marker: PluginRead;
 test.beforeAll(async () => {
   ({ views, tasks } = await readWithTasks());
+  marker = await markerPlugin();
 });
+
+/** Booted with the kit's stand-in marker too, marking `id` with `text`. */
+const markedBy = (id: string, text: string): Partial<PluginBoot> => ({ plugins: [views, tasks, marker], sessionData: { 'acme/marker': { [id]: { text } } } });
 
 async function boot(app: PluginApp, more: Partial<PluginBoot> = {}): Promise<void> {
   await app.boot({
@@ -63,7 +68,7 @@ test('opens on All projects: what asks for you under Needs you, counted in its h
 });
 
 test("a row's first state sits on the line under its title, beside its marks, as a row's time does elsewhere, with the rest under it", async ({ app, page }) => {
-  await boot(app, { notes: { [asking.id]: 'Waiting on review' }, setAside: { [asideHere.id]: { due: null, at: 1 } } });
+  await boot(app, { ...markedBy(asking.id, 'Waiting on review'), setAside: { [asideHere.id]: { due: null, at: 1 } } });
   const row = section(page, 'Needs you').locator('.session', { hasText: asking.title });
   // In All, led by its project.
   await expect(row.locator('.meta-text')).toHaveText('demo · Waiting for you');
@@ -95,12 +100,12 @@ test("a section's heading has no menu, as the sidebar's has for selecting", asyn
   await expect(page.locator('.section-kebab')).toHaveCount(0);
 });
 
-test("a row shows its PR, note and menu, and not the pin, the set-aside mark or the siblings mark, which the sidebar's row shows", async ({ app, page }) => {
+test("a row shows its PR, a plugin's mark and its menu, and not the pin, the set-aside mark or the siblings mark, which the sidebar's row shows", async ({ app, page }) => {
   const marked = session({ id: asideHere.id, title: asideHere.title, isSibling: true, siblingIds: ['00000000-0000-4000-8000-0000000000b9'] });
-  await boot(app, { sessions: [asking, marked, askingThere, quiet], notes: { [asideHere.id]: 'A note' }, runs: { [tasks.name]: tasksSaid({ [asideHere.id]: [{ n: 7 }] }) } });
+  await boot(app, { sessions: [asking, marked, askingThere, quiet], ...markedBy(asideHere.id, 'A note'), runs: { [tasks.name]: tasksSaid({ [asideHere.id]: [{ n: 7 }] }) } });
   const row = section(page, 'Not now').locator('.session');
   const sidebarRow = page.locator('#sessions .session', { hasText: asideHere.title });
-  for (const mark of ['.acme--tasks--task-badge', '.note-badge', '.session-kebab']) await expect(row.locator(mark).first()).toBeVisible();
+  for (const mark of ['.acme--tasks--task-badge', '.acme--marker--mark-badge', '.session-kebab']) await expect(row.locator(mark).first()).toBeVisible();
   for (const mark of ['.pin', '.set-aside-badge', '.sibling-badge']) {
     await expect(sidebarRow.locator(mark).first()).toBeVisible();
     await expect(row.locator(mark).first()).toBeHidden();

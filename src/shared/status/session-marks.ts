@@ -11,7 +11,6 @@ import type { SetAsideNews } from '../config/settings';
 export interface SessionMarks {
   pinned: string[];
   finished: Record<string, number>;
-  notes: Record<string, string>;
   needsYou: Record<string, NeedsYou[]>;
   /** Each session's settled reasons, newest first, the newest `HISTORY_KEPT` kept. */
   needsYouHistory: Record<string, SettledNeedsYou[]>;
@@ -215,16 +214,14 @@ export function clearedFinished(finished: Readonly<Record<string, number>>, id: 
   return next;
 }
 
-/** A deleted session's marks forgotten: its pin, its finished entry, its note, its needs-you mark and its history, its set-aside mark, its keep stamp and its held links (`purgedSession` forgets the rest of what meta holds about it). */
+/** A deleted session's marks forgotten: its pin, its finished entry, its needs-you mark and its history, its set-aside mark, its keep stamp and its held links (`purgedSession` forgets the rest of what meta holds about it). */
 export function withoutSession(marks: Readonly<SessionMarks>, id: string): SessionMarks {
   const finished = clearedFinished(marks.finished, id);
-  const notes = { ...marks.notes };
-  delete notes[id];
   const needsYouHistory = copied(marks.needsYouHistory);
   delete needsYouHistory[id];
   const heldLinks = { ...marks.heldLinks };
   delete heldLinks[id];
-  return { pinned: marks.pinned.filter((key) => key !== id), finished, notes, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, setAside: clearedSetAside(marks.setAside, id), kept: unkept(marks.kept, [id]), heldLinks };
+  return { pinned: marks.pinned.filter((key) => key !== id), finished, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, setAside: clearedSetAside(marks.setAside, id), kept: unkept(marks.kept, [id]), heldLinks };
 }
 
 /** What else meta holds about a session, as `meta.json` holds it: the tabs open and which of them run, the one on show overall and per project, who is in which group, and who is whose parent. */

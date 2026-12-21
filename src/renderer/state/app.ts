@@ -47,8 +47,6 @@ export interface AppState {
   pinned: ReadonlySet<string>;
   /** Finished sessions, by entity key -> when they were finished (epoch ms); `is:finished` asks about them. */
   finished: ReadonlyMap<string, number>;
-  /** Entity key -> its note; a session without one is absent, since a blank note deletes it. */
-  notes: ReadonlyMap<string, string>;
   /** What the app keeps beside each session for each plugin in force: plugin name -> session id -> its part, which the plugin's code alone reads (`app.sessionData`). */
   pluginSessionData: ReadonlyMap<string, ReadonlyMap<string, unknown>>;
   /** The fields of the query the plugins with window code declare over those parts, by their full names, as registered for the query (`sessionFields`). */
@@ -353,7 +351,6 @@ export const store = createStore<AppState>(
     kept: new Map(),
     listView: FIRST_VIEW,
     listedViews: null,
-    notes: new Map(),
     pluginSessionData: new Map(),
     pluginSessionFields: [],
     sessionMarks: [],
@@ -390,7 +387,6 @@ export const store = createStore<AppState>(
     needsYou: (a, b) => sameEntries(a, b, sameData),
     setAside: (a, b) => sameEntries(a, b, sameData),
     kept: sameEntries,
-    notes: sameEntries,
     // A plugin's parts as main handed them unchanged keep their map (`pluginSessionsOf`).
     pluginSessionData: sameEntries,
     pluginSessionFields: sameData,

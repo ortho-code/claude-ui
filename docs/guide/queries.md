@@ -24,7 +24,7 @@ Capitals do not matter anywhere else: not in a field's name, its values, a day o
 
 ## Words
 
-Each word must be in one of a session's texts: its title, its first prompt, its folder, its note, its group's name, or a link it has, of a kind whose plugin lets words search its links, by its label or a name its plugin gives it, or a text a plugin keeps beside it where the plugin lets words search it.
+Each word must be in one of a session's texts: its title, its first prompt, its folder, its group's name, or a link it has, of a kind whose plugin lets words search its links, by its label or a name its plugin gives it, or a text a plugin keeps beside it where the plugin lets words search it.
 A word is matched as part of a text, so `log` finds "login"; quote a phrase to find it whole.
 A session's id is matched from its start or its end only, so a pasted id, or a short form of one cut from either end, finds the session, while a short number does not match every id it happens to be in.
 
@@ -67,7 +67,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | | `child` | is under a parent, in its piece of work |
 | | `ready-to-finish` | has a link of a kind that settles, and every such link it has is settled, as each kind says |
 | | a plugin's session field, by its full name | as its plugin says it |
-| `has:` | a kind of link, by its full name, such as `claude-ui/pull-requests/pr`, or `note`, or a plugin's session field, by its full name | has a link of that kind, or has a note; each kind and field that gives one, as its plugin says it |
+| `has:` | a kind of link, by its full name, such as `claude-ui/pull-requests/pr`, or a plugin's session field, by its full name, such as `claude-ui/notes/note` | has a link of that kind, or what the field says, such as a note; each kind and field that gives one, as its plugin says it |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |
 | `needs:` | `any` | needs you for any reason, read ones included, or whose claude waits for you, or is ready and not marked read |
 | | a category: `your-turn`, `back-to-work`, `look-again`, `reminders`, `finish-up`, or a plugin's by its full name, such as `claude-ui/pull-requests/ready-to-merge` | needs you for a reason in that category |
@@ -88,7 +88,7 @@ A kind and its fields are named by the plugin's full name and the kind's own id,
 
 ## The pills and the date presets
 
-Each pill writes its term into the field: pinned `is:pinned`, open `is:working`, live `is:running`, set aside `is:set-aside`, worktree `is:worktree`, siblings `is:sibling`, noted `has:note`, folder gone `is:gone`, and a pill per kind of link that gives one, writing its `has:` value.
+Each pill writes its term into the field: pinned `is:pinned`, open `is:working`, live `is:running`, set aside `is:set-aside`, worktree `is:worktree`, siblings `is:sibling`, folder gone `is:gone`, and a pill per kind of link and per plugin's session field that gives one, writing its `has:` value, such as noted `has:claude-ui/notes/note`.
 A pill shows on while its term is in every part of the query, and pressing it adds its term to every part, or takes it out of every part, so on `is:running OR is:set-aside` the pinned pill gives `is:running is:pinned OR is:set-aside is:pinned`.
 The date presets write `active:today`, `active:>=today-7d` and `active:>=today-30d`, and Custom writes the days you pick on the calendar.
 There is no Finished pill: the finished sessions are the Finished view, picked from the view menu.
