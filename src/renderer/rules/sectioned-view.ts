@@ -42,6 +42,13 @@ export function offeredBy(view: ViewDef, sessions: readonly SessionSummary[], fi
   return sessions.filter((session) => matches(session, query, fields, facts));
 }
 
+/** Whether a session is one the view floats to the top of its group (`ViewDef.floats`); none is, for a view without it. */
+export function floatsOf(view: ViewDef, fields: FieldRegistry, facts: QueryFacts): (session: SessionSummary) => boolean {
+  if (view.floats === undefined) return () => false;
+  const query = viewQuery(view, view.floats, fields);
+  return (session) => matches(session, query, fields, facts);
+}
+
 /**
  * Each section's rows out of `sessions`, a session in the first section whose query holds, each section in its own order; a section with none is still there.
  * A section whose query or the view's names what a plugin not in force adds carries that it holds of no session (decision 0379), with or without `notes`.

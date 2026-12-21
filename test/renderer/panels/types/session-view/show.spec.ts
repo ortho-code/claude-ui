@@ -43,6 +43,12 @@ test('a panel shows a view of yours by its id, one without sections as its rows 
   await expect(page.locator('.panel-header .panel-title', { hasText: /^Pinned$/ })).toHaveCount(1);
 });
 
+test('a panel floats what a view without sections floats first, as the session list does', async ({ app, page }) => {
+  const floating = { id: 'quiet-first', name: 'Quiet first', query: '', groupBy: 'project', sort: 'activity', floats: 'is:pinned' };
+  await boot(app, { ...showing('quiet-first'), sessions: [asking, quiet], pinned: [quiet.id], yourViews: [{ name: 'quiet-first.jsonc', json: floating }] });
+  await expect.poll(() => titles(panel(page))).toEqual([quiet.title, asking.title]);
+});
+
 test('a panel showing an id no view has is titled by the id', async ({ app, page }) => {
   await boot(app, showing('nothing-here'));
   await expect(page.locator('.panel-header .panel-title', { hasText: /^nothing-here$/ })).toHaveCount(1);

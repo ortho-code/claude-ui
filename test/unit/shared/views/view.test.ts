@@ -11,11 +11,16 @@ const sectioned = { id: 'split', name: 'Split', query: '', sections: [{ id: 'a',
 
 describe('the views the app ships', () => {
   it('are Everything alone, read without a mistake: every session, by project, none left out', () => {
-    expect(bundledViews()).toEqual([{ id: 'everything', name: 'Everything', query: '', groupBy: 'project', sort: 'activity', nestUnderParents: true }]);
+    expect(bundledViews()).toEqual([{ id: 'everything', name: 'Everything', query: '', groupBy: 'project', sort: 'activity', nestUnderParents: true, floats: 'is:pinned' }]);
   });
 });
 
 describe('a view file', () => {
+  it('reads a view that floats rows by a query', () => {
+    const floating = { ...flat, floats: 'is:running' };
+    expect(read(floating)).toEqual({ views: [floating], problems: [] });
+  });
+
   it('reads a flat view and one with sections, in the order of their files', () => {
     const { views, problems } = read(sectioned, flat);
     expect(problems).toEqual([]);
@@ -29,7 +34,9 @@ describe('a view file', () => {
     expect(read({ ...flat, order: 5 }).problems).toEqual(['v0.jsonc: a view has no "order"']);
     expect(read({ ...flat, enabled: false }).problems).toEqual(['v0.jsonc: a view has no "enabled"']);
     expect(read({ ...flat, groupBy: undefined }).problems).toEqual(['v0.jsonc: "groupBy" is missing']);
-    expect(read({ ...sectioned, sort: 'activity' }).problems).toEqual(['v0.jsonc: a view with "sections" has no "groupBy" or "sort": each section has its own order']);
+    expect(read({ ...sectioned, sort: 'activity' }).problems).toEqual(['v0.jsonc: a view with "sections" has no "groupBy", "sort" or "floats": each section has its own order']);
+    expect(read({ ...sectioned, floats: 'is:pinned' }).problems).toEqual(['v0.jsonc: a view with "sections" has no "groupBy", "sort" or "floats": each section has its own order']);
+    expect(read({ ...flat, floats: 'is:pin' }).problems[0]).toMatch(/^v0\.jsonc: "floats" does not read: /);
     expect(read({ ...sectioned, sections: [{ id: 'a', name: 'A', query: '', sort: 'activity', lines: 'wide' }] }).problems).toEqual(['v0.jsonc: a section "a": "lines" is "wide", not one of "time", "state", "compact"']);
     expect(read({ ...sectioned, sections: [...sectioned.sections, ...sectioned.sections] }).problems).toEqual(['v0.jsonc: two sections have the id "a"']);
     expect(read(flat, { ...flat }).problems).toEqual(['v0.jsonc, v1.jsonc: all have the id "mine", so none is used']);
@@ -85,7 +92,9 @@ describe('views in settings.json', () => {
     expect(applied({ mine: { query: 'is:pin' } }).problems[0]).toMatch(/^"mine": "query" does not read: /);
     expect(applied({ split: { sections: { later: { name: 'x' } } } }).problems).toEqual(['"split": section "later": nothing the app ships has the id "later"']);
     expect(applied({ mine: { sections: { a: {} } } }).problems).toEqual(['"mine": has no sections to change']);
-    expect(applied({ split: { sort: 'activity' } }).problems).toEqual(['"split": a view with sections has no "groupBy" or "sort" to change']);
+    expect(applied({ split: { sort: 'activity' } }).problems).toEqual(['"split": a view with sections has no "groupBy", "sort" or "floats" to change']);
+    expect(applied({ split: { floats: 'is:pinned' } }).problems).toEqual(['"split": a view with sections has no "groupBy", "sort" or "floats" to change']);
+    expect(applied({ mine: { floats: 'is:pin' } }).problems[0]).toMatch(/^"mine": "floats" does not read: /);
     expect(applied({ mine: { enabled: false } }).problems).toEqual(['"mine": a view has no "enabled" to change']);
   });
 });

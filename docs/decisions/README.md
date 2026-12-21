@@ -387,3 +387,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0379](0379-a-name-of-a-plugin-not-in-force-holds-of-nothing.md) | 2026-12-21 | A name of a plugin not in force holds of nothing | [Links](../architecture/sessions.md#links) |
 | [0380](0380-a-plugin-marks-a-session.md) | 2026-12-21 | A plugin marks a session | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |
 | [0381](0381-notes-are-the-plugin-claude-ui-notes.md) | 2026-12-21 | Notes are the plugin `claude-ui/notes` | [Plugins the app ships](../guide/shipped-plugins.md) |
+| [0382](0382-a-view-floats-rows-by-a-query.md) | 2026-12-21 | A view floats rows by a query | [Views with sections](../architecture/session-list.md#views-with-sections) |

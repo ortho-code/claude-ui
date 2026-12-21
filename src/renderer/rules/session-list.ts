@@ -89,18 +89,14 @@ export interface ProjectTree {
   finished: number;
 }
 
-// Pinned sessions rise to the front, everything else keeps the order it came in (callers pass a recency-sorted list).
-// A stable partition, so this floats a pin inside whichever section it lands in rather than lifting it out of its group.
-function pinnedFirst(sessions: SessionSummary[], pinned: ReadonlySet<string>): SessionSummary[] {
-  return [
-    ...sessions.filter((s) => pinned.has(entityKey(s))),
-    ...sessions.filter((s) => !pinned.has(entityKey(s))),
-  ];
+/** The sessions `floats` holds of first, the rest after them, each in the order they came: a stable partition, so a floated session rises inside whichever section it lands in rather than out of its group. */
+export function floatedFirst(sessions: readonly SessionSummary[], floats: (session: SessionSummary) => boolean): SessionSummary[] {
+  return [...sessions.filter(floats), ...sessions.filter((s) => !floats(s))];
 }
 
 /**
  * Arrange the visible sessions into project sections.
- * Projects follow the order you set (`projectOrder`, `orderProjects`), a project with no place in it yet going last; inside a project the groups come first in registry order, then the ungrouped remainder, each with its pinned sessions first and the rest in the order they came in (recency, since the caller sorts that way); with `nestUnderParents`, each parent comes before them with its children under it (`underParents`), so a pinned child stays under its parent.
+ * Projects follow the order you set (`projectOrder`, `orderProjects`), a project with no place in it yet going last; inside a project the groups come first in registry order, then the ungrouped remainder, each with the sessions `floats` holds of first and the rest in the order they came in (recency, since the caller sorts that way); with `nestUnderParents`, each parent comes before them with its children under it (`underParents`), so a floated child stays under its parent.
  *
  * `hideEmptyGroups` is for filtering: a group whose sessions were all filtered out is noise in a search, but an empty group must stay visible normally — that is how a freshly created one is seen.
  * A root in `finishedOnly` is a project with no rows, its `finished` saying how many sessions it has finished (`finishedOnlyProjects`).
@@ -109,7 +105,7 @@ function pinnedFirst(sessions: SessionSummary[], pinned: ReadonlySet<string>): S
 export function buildProjectTree(
   sessions: SessionSummary[],
   state: GroupState,
-  pinned: ReadonlySet<string>,
+  floats: (session: SessionSummary) => boolean,
   hideEmptyGroups = false,
   projectOrder: readonly string[] = [],
   finishedOnly: ReadonlyMap<string, SessionSummary[]> = new Map(),
@@ -126,7 +122,7 @@ export function buildProjectTree(
   }
 
   return projectEntries(sessions, finishedOnly, projectOrder).map(([repoRoot, entry]) => {
-    const ordered = pinnedFirst(entry.shown, pinned);
+    const ordered = floatedFirst(entry.shown, floats);
     const projectGroups = groupsByProject.get(repoRoot) ?? [];
     const ids = new Set(projectGroups.map((g) => g.id));
     const children = new Map<string, string[]>();

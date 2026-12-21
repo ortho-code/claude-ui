@@ -1,6 +1,7 @@
 import type { ViewDef } from '../../../../shared/views/view';
 import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings';
-import { sectionsOf, type SectionedView } from '../../../rules/sectioned-view';
+import { floatsOf, sectionsOf, type SectionedView } from '../../../rules/sectioned-view';
+import { floatedFirst } from '../../../rules/session-list';
 import { store } from '../../../state/app';
 import { queryFacts, queryFields, stateNotes } from '../../../state/query-facts';
 import { projName, viewableSessions } from '../../../state/views';
@@ -106,10 +107,10 @@ export class SessionViewPanel implements MountedPanel {
   private said = '';
 
   /**
-   * The view `show` names, while it is in force: one without sections as a single section of its rows under no heading.
+   * The view `show` names, while it is in force: one without sections as a single section of its rows under no heading, kept as `found` for what it floats first.
    * None, and its problem said on the panel, while no view in force has that id, naming the plugin not in force whose view it is; none and nothing said before main has told the views.
    */
-  private shown(views: readonly ViewDef[], id: string): { view: SectionedView; flat: boolean } | null {
+  private shown(views: readonly ViewDef[], id: string): { view: SectionedView; found: ViewDef; flat: boolean } | null {
     const found = views.find((one) => one.id === id);
     const plugin = outOfForce(id, store.get().settings?.pluginsOut ?? []);
     const missing = plugin ? `"${id}" is a view of ${notInForceWords(plugin)}.` : `No view has the id "${id}": Settings → Sessions lists the views.`;
@@ -117,16 +118,19 @@ export class SessionViewPanel implements MountedPanel {
     if (problem !== this.said) this.host.setProblems(problem === '' ? [] : [problem]);
     this.said = problem;
     if (found === undefined) return null;
-    if (found.sections !== undefined) return { view: found, flat: false };
+    if (found.sections !== undefined) return { view: found, found, flat: false };
     const { id: viewId, name, query, sort } = found;
-    return { view: { id: viewId, name, query, sections: [{ id: viewId, name, query: '', sort, lines: 'time' }] }, flat: true };
+    return { view: { id: viewId, name, query, sections: [{ id: viewId, name, query: '', sort, lines: 'time' }] }, found, flat: true };
   }
 
-  /** The view's sections as drawn, in the scope `current` names; a view without sections its one section of rows under no heading. */
-  private sectionsOf({ view: shown, flat }: { view: SectionedView; flat: boolean }, current: string | null): FlatSection[] {
+  /** The view's sections as drawn, in the scope `current` names; a view without sections its one section of rows under no heading, what the view floats first in it, as the session list floats a flat view's rows. */
+  private sectionsOf({ view: shown, found, flat }: { view: SectionedView; found: ViewDef; flat: boolean }, current: string | null): FlatSection[] {
     const view = store.get();
-    const shownSections = sectionsOf(shown, viewableSessions(view), queryFields(view), queryFacts(view, Date.now(), current), stateNotes(view)).filter((section) => !section.inProject || current !== null);
-    const drawn = sectionsDrawn(shownSections, this.folded, (id) => this.toggle(id));
+    const facts = queryFacts(view, Date.now(), current);
+    const shownSections = sectionsOf(shown, viewableSessions(view), queryFields(view), facts, stateNotes(view)).filter((section) => !section.inProject || current !== null);
+    const floats = floatsOf(found, queryFields(view), facts);
+    const ordered = flat ? shownSections.map((section) => ({ ...section, rows: floatedFirst(section.rows, floats) })) : shownSections;
+    const drawn = sectionsDrawn(ordered, this.folded, (id) => this.toggle(id));
     return flat ? drawn.map((section) => ({ ...section, heading: null })) : drawn;
   }
 

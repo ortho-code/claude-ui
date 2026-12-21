@@ -43,7 +43,7 @@ export interface AppState {
    * In memory only: it can never be staler than what is on disk (every switch in this app's sessions lands here), and after a restart the transcript's own last answer is the right source again.
    */
   switchedModel: ReadonlyMap<string, string>;
-  /** Pinned sessions, by entity key: floated to the top of their section in the list. */
+  /** Pinned sessions, by entity key, which `is:pinned` reads. */
   pinned: ReadonlySet<string>;
   /** Finished sessions, by entity key -> when they were finished (epoch ms); `is:finished` asks about them. */
   finished: ReadonlyMap<string, number>;

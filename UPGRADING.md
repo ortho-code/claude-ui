@@ -29,6 +29,9 @@ What the app keeps itself moves on its own at the first launch: your notes, `vie
 Only if a view file of yours in `views/`, or a plugin's view, names `has:note` in its `query` or `note` in a section's `hides`: write `has:claude-ui/notes/note` and `claude-ui/notes/note` there.
 Until you do, the view menu and Settings name the view's problem: a query's names the full name while the notes plugin is in force, and a `hides`' lists the marks there are, by their full names.
 
+Only if a view file of yours in `views/`, or a plugin's view, is by project and should keep pinned sessions first: add `"floats": "is:pinned"` to it, since the list no longer floats pins in every view by project.
+Without it, its pinned sessions sit where they sort.
+
 Only if a stylesheet or a check of yours finds the note's mark by its class: it is `claude-ui--notes--note-badge` now.
 
 Only if your layout file gives the session list a `view`: write `"view": "unfinished"` where it says `"view": "grouped"`.

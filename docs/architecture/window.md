@@ -80,7 +80,7 @@ A group is made in one of two places, through one function (`promptNewGroup`): a
 Either way the list then jumps to it, because a new group lands at the top of its project, which can be far from the row or heading it was made from.
 An empty group keeps its heading, which is how a new one is seen, except under a filter, which drops groups with nothing matching; a group made empty then is announced in a toast instead, since there is nothing on screen to jump to.
 
-The nested shape (projects, their groups in order, then the sessions in no group, with pins floated inside whichever section they land in) is computed by a pure function in the renderer's `rules/session-list.ts` (`buildProjectTree`), so the ordering rules are unit-tested without a DOM.
+The nested shape (projects, their groups in order, then the sessions in no group, with what the view floats first inside whichever section it lands in) is computed by a pure function in the renderer's `rules/session-list.ts` (`buildProjectTree`), so the ordering rules are unit-tested without a DOM.
 A session started from a group's "+" is filed by the ordinary membership write, before its tab is built, so its row's first paint is already inside the group — there is no second, provisional membership anywhere, because the session has its real id from the start.
 
 ## The language

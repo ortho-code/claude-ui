@@ -21,6 +21,7 @@ test('the card says the view on show, its query as written, how it lays out, and
   await expect(lineOf(page, 'Query').locator('.view-card-query')).toHaveText('none');
   await expect(lineOf(page, 'Group by')).toContainText('By project and group');
   await expect(lineOf(page, 'Sort')).toContainText('Last worked on first');
+  await expect(lineOf(page, 'First').locator('.view-card-query')).toHaveText('is:pinned');
   await expect(lineOf(page, 'Your filter')).toHaveCount(0);
 });
 

@@ -238,7 +238,7 @@ export const LISTS = 'acme/lists';
 /** The views of `LISTS`: the sessions not finished, by project with each parent's children under it; the finished ones, by project; the ones not finished, flat; each last worked on first; and every session in two sections, those asking for you, which a panel showing it counts, and the rest. */
 export const listsViews = (): BridgeFixture['pluginViews'] => ({
   [LISTS]: [
-    { name: 'views/open.jsonc', json: { id: 'open', name: 'Open', query: '-is:finished', groupBy: 'project', sort: 'activity', nestUnderParents: true } },
+    { name: 'views/open.jsonc', json: { id: 'open', name: 'Open', query: '-is:finished', groupBy: 'project', sort: 'activity', nestUnderParents: true, floats: 'is:pinned' } },
     { name: 'views/done.jsonc', json: { id: 'done', name: 'Done', query: 'is:finished', groupBy: 'project', sort: 'activity' } },
     { name: 'views/flat.jsonc', json: { id: 'flat', name: 'Flat', query: '-is:finished', groupBy: 'none', sort: 'activity' } },
     {

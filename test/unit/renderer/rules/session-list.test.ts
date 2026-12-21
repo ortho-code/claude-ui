@@ -15,7 +15,7 @@ describe('buildProjectTree', () => {
   // Sessions arrive recency-sorted (newest first), as listSessions returns them.
   const s = (id: string, repoRoot = '/repo') => session({ id, conversationId: id, repoRoot });
   const group = (id: string, name: string, repoRoot: string | null = '/repo') => ({ id, name, repoRoot });
-  const none = new Set<string>();
+  const none = (): boolean => false;
 
   it('puts groups first in registry order, then the sessions in no group', () => {
     const tree = buildProjectTree(
@@ -44,10 +44,10 @@ describe('buildProjectTree', () => {
     expect(tree[0].groups.map((g) => g.group.name)).toEqual(['Has one']);
   });
 
-  it('floats a pin to the top of its own section, never out of its group', () => {
+  it('floats what the view floats to the top of its own section, never out of its group', () => {
     const state = { parents: [], parentOf: {}, groups: [group('g1', 'G')], groupOf: { a: 'g1', b: 'g1' } };
-    const tree = buildProjectTree([s('a'), s('b'), s('c'), s('d')], state, new Set(['b', 'd']));
-    expect(tree[0].groups[0].sessions.map((x) => x.id)).toEqual(['b', 'a']); // pinned b rises inside G
+    const tree = buildProjectTree([s('a'), s('b'), s('c'), s('d')], state, (x) => ['b', 'd'].includes(x.id));
+    expect(tree[0].groups[0].sessions.map((x) => x.id)).toEqual(['b', 'a']); // floated b rises inside G
     expect(tree[0].loose.map((x) => x.id)).toEqual(['d', 'c']);
   });
 
@@ -118,7 +118,7 @@ describe('groupJumpTargets', () => {
   const group = (id: string, name: string) => ({ id, name, repoRoot: '/repo' });
   const none = new Set<string>();
   const tree = (groupOf: Record<string, string>, groups = [group('g1', 'First'), group('g2', 'Second')]) =>
-    buildProjectTree([s('a'), s('b'), s('c')], { groups, groupOf, parents: [], parentOf: {} }, none)[0];
+    buildProjectTree([s('a'), s('b'), s('c')], { groups, groupOf, parents: [], parentOf: {} }, () => false)[0];
 
   it('lists the groups in list order, then the ungrouped remainder', () => {
     const out = groupJumpTargets(tree({ a: 'g2', b: 'g1' }), new Map(), none, new Map());
@@ -186,12 +186,13 @@ describe('underParents', () => {
 describe('buildProjectTree nesting under parents', () => {
   const s = (id: string) => session({ id, conversationId: id, repoRoot: '/repo' });
   const state = { groups: [{ id: 'g', name: 'Work', repoRoot: '/repo' }], groupOf: { p: 'g', c: 'g', x: 'g' }, parents: ['p'], parentOf: { c: 'p' } };
+  const none = (): boolean => false;
 
   it("nests a group's children under their parent only where the view asks for it", () => {
-    const nested = buildProjectTree([s('x'), s('c'), s('p')], state, new Set(), false, [], new Map(), undefined, true)[0];
+    const nested = buildProjectTree([s('x'), s('c'), s('p')], state, none, false, [], new Map(), undefined, true)[0];
     expect(nested.groups[0].sessions.map((x) => x.id)).toEqual(['p', 'c', 'x']);
     expect([...nested.children]).toEqual([['p', ['c']]]);
-    const flat = buildProjectTree([s('x'), s('c'), s('p')], state, new Set())[0];
+    const flat = buildProjectTree([s('x'), s('c'), s('p')], state, none)[0];
     expect(flat.groups[0].sessions.map((x) => x.id)).toEqual(['x', 'c', 'p']);
     expect(flat.children.size).toBe(0);
   });

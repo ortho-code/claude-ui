@@ -91,6 +91,7 @@ function drawCard(state: View<'views' | 'listView' | 'listedViews' | 'filter' | 
   if (view.sections === undefined) {
     parts.push(line('Group by', GROUP_WORDS[view.groupBy]), line('Sort', SORT_WORDS[view.sort]));
     if (view.groupBy === 'project') parts.push(line('Nesting', view.nestUnderParents === true ? "Each parent's children under it" : 'None'));
+    if (view.floats !== undefined) parts.push(line('First', view.floats, true));
   } else {
     parts.push(...view.sections.map(sectionBlock));
   }

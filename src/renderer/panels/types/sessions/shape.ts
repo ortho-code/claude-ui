@@ -1,7 +1,7 @@
 import { SORTS } from '../../../../shared/query/sorts';
 import type { SessionSummary } from '../../../../shared/types';
-import { offeredBy, sectionsOf, type ShownSection } from '../../../rules/sectioned-view';
-import { buildProjectTree, withFinishedChildren, type ProjectTree } from '../../../rules/session-list';
+import { floatsOf, offeredBy, sectionsOf, type ShownSection } from '../../../rules/sectioned-view';
+import { buildProjectTree, floatedFirst, withFinishedChildren, type ProjectTree } from '../../../rules/session-list';
 import { entityKey } from '../../../rules/sessions';
 import type { View } from '../../../state/app';
 import { passesQuery } from '../../../state/filter-query';
@@ -14,10 +14,10 @@ import { finishedOnlyProjects, isFiltering, viewableSessions, visibleSessions } 
  */
 
 /** What the shape reads of the store. */
-export type ShapeView = QueryView & Parameters<typeof passesQuery>[0] & View<'sessions' | 'activeProject' | 'needsYouTypes' | 'showingTicked' | 'listView' | 'listedViews' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'pinned' | 'projectOrder' | 'views'>;
+export type ShapeView = QueryView & Parameters<typeof passesQuery>[0] & View<'sessions' | 'activeProject' | 'needsYouTypes' | 'showingTicked' | 'listView' | 'listedViews' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'projectOrder' | 'views'>;
 
 /**
- * What is ticked while it is on show, else the sessions in scope that the view shown holds (`listViewOf`) and that meet what is typed, with what the filter's count says, by project and group, flat in the view's order, pins not floated there, since a pin says where a session belongs among its project's sections (decided 2026-11-04), or under the view's sections, by the view's id for their folds.
+ * What is ticked while it is on show, else the sessions in scope that the view shown holds (`listViewOf`) and that meet what is typed, with what the filter's count says, by project and group or flat in the view's order, what the view floats first in each (`floatsOf`), or under the view's sections, by the view's id for their folds.
  * Flat, `finished` says why there are no rows when every session in scope is finished and no filter is on, which a view by project says under each such project's heading.
  */
 export type ListShape =
@@ -55,13 +55,14 @@ export function listShape(view: ShapeView): ListShape {
     const finished = scoped.length === 0 && finishedOnly.size > 0 ? [...finishedOnly.values()].reduce((count, sessions) => count + sessions.length, 0) : null;
     const facts = queryFacts(view);
     const order = SORTS[shown?.sort ?? 'activity'];
-    return { recent: scoped.sort((a, b) => order(a, b, facts)), finished: finished === null ? null : allFinishedLine(finished), all, matches: scoped.length, total };
+    const sorted = scoped.sort((a, b) => order(a, b, facts));
+    return { recent: shown === null ? sorted : floatedFirst(sorted, floatsOf(shown, queryFields(view), facts)), finished: finished === null ? null : allFinishedLine(finished), all, matches: scoped.length, total };
   }
   if (scoped.length === 0 && finishedOnly.size === 0) return { tree: [], all, matches: 0, total };
   // One section per repo, each holding its groups and then the sessions in no group.
-  // Every ordering rule (groups first, pins floated inside their own section) lives in the pure builder.
+  // Every ordering rule (groups first, what the view floats first inside its own section) lives in the pure builder.
   // While filtering, groups whose sessions all fell out are dropped rather than left as empty headings.
-  const tree = buildProjectTree(scoped, view.groupState, view.pinned, isFiltering(view), view.projectOrder, finishedOnly, all, shown.nestUnderParents === true);
+  const tree = buildProjectTree(scoped, view.groupState, floatsOf(shown, queryFields(view), queryFacts(view)), isFiltering(view), view.projectOrder, finishedOnly, all, shown.nestUnderParents === true);
   if (shown.nestUnderParents !== true) return { tree, all, matches: scoped.length, total };
   // A parent's finished children the view's own query leaves out, for the line under it that says how many and shows them (decided 2026-12-02); a view that holds them leaves them to its rows and the filter, as any of its sessions.
   const inView = new Set(held.map(entityKey));

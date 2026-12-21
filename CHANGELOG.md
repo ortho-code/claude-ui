@@ -62,6 +62,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin can declare `is:` and `has:` values of its own over that data, named by its full name, which free words can search and a pill under Marks can write, in its manifest's `sessionFields`.
 - A plugin's window code can ask for a text in the app's own prompt, `app.look.promptText`, of one line or several.
 - A plugin's window code can mark a session through `app.marks`, on its row, its tab and a panel's row naming it, with a line in its row's tooltip and its menu's header, and a section's `hides` takes the mark off by its full name.
+- A view without sections can name `floats`, a query whose rows come first in each group of the session list, or in the whole list where it is flat, as in a panel showing the view; Everything floats `is:pinned`, which is how pinned sessions came first before.
 
 ### Changed
 
@@ -125,6 +126,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A query naming something of a plugin that is switched off or not in force reads, finds no session for that term, and says why in a quieter line, where it was a problem that kept a view from being used.
 - Notes come with a plugin the app ships, `claude-ui/notes`, which `plugins` in `settings.json` can switch off; your notes move into it at the first launch ([its changelog](bundled/plugins/claude-ui/notes/CHANGELOG.md)).
   Add note… sits after the parent items in a session's menu, and `has:note` is `has:claude-ui/notes/note`, see [UPGRADING.md](UPGRADING.md).
+- A view by project, of yours or of a plugin, puts pinned sessions first only where it names `"floats": "is:pinned"`, see [UPGRADING.md](UPGRADING.md).
 
 ### Fixed
 
