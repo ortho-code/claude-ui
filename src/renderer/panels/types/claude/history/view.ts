@@ -5,7 +5,7 @@ import { flash } from '../../../../ui/flash';
 import { setTooltip } from '../../../../ui/tooltip';
 import { drawPins, type ExchangeDrawing } from './exchange';
 import { HistoryHead } from './head';
-import type { DrawerState } from '../drawer';
+import type { SessionViewHow, SessionViewWhere } from '../session-view';
 import './view.css';
 import type { BarSource } from './bar';
 import { HistoryList } from './list';
@@ -19,12 +19,10 @@ export interface HistoryHost {
   openExternal(url: string): void;
   /** Open a link in a reply that is no web address, such as one to a file. */
   openLink(link: string): void;
-  /** Hand the pane back to the live terminal. */
+  /** Hand the pane back to the live terminal, or, standing for a cold tab, to the pane's sentence. */
   leave(): void;
   /** Open the history on the tab on show, the way every other way in does. */
   open(): void;
-  /** Put the history where it now stands: closed, over a live claude, or over the whole pane. */
-  place(state: DrawerState): void;
   /** The drawer's full-screen button, for the head. */
   readonly fullScreenButton: HTMLButtonElement;
 }
@@ -139,7 +137,6 @@ export class HistoryView implements BarSource {
       // Left again before its history came back: it was never closed, so it keeps where it was.
       else if (this.reopen === undefined) this.left.delete(this.session);
     }
-    this.setStandalone(null);
     if (this.shown) this.host.leave();
     this.keptPlace = false;
     this.reopen = id ? this.left.get(id) : undefined;
@@ -208,63 +205,43 @@ export class HistoryView implements BarSource {
   }
 
   /**
-   * Stand in for a tab with no claude behind it, under `note` — the sentence the pane says for it — with `resume` to start it and a Close back to that sentence; null gives the pane back.
-   * Only ever on request (the pane's "Show history", or the bar): a tab opened at launch shows the sentence, since the point is to work in a session, not to read it.
-   * There is no live view to return to meanwhile, so "Back to live" is off.
+   * Where the terminal area now has it: closed, over the tab's terminal in the drawer, or over the whole pane of a tab with no claude behind it, under `how`'s sentence with its start button and a Close back to that sentence.
+   * Opening starts at the end, where the live view was, or where it was when something else took the drawer from it (`how.taken`), with the keys here.
+   * It stands for a cold tab only on request (the pane's "Show history", or the bar): a tab opened at launch shows the sentence, since the point is to work in a session, not to read it.
    */
-  setStandalone(note: string | null, resume?: HTMLElement): void {
-    const was = this.standalone !== null;
-    this.standalone = note;
-    const text = document.createElement('span');
-    text.className = 'history-note-text';
-    text.textContent = note ?? '';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.textContent = 'Close';
-    setTooltip(close, 'Close the history (Esc)');
-    close.addEventListener('click', () => this.setStandalone(null));
-    this.note.replaceChildren(text, ...(resume ? [resume] : []), close);
-    this.note.hidden = note === null;
-    if (note === null && was) this.setShown(false);
-    this.el.classList.toggle('standalone', note !== null);
-    if (note !== null) this.setShown(true);
-    this.placeAgain();
-  }
-
-  /** Ask the host to put it where it now stands: over the whole pane while it stands in for a cold tab, over the tab's terminal while it is open, else closed. */
-  placeAgain(): void {
-    this.host.place(!this.shown ? 'closed' : this.standalone !== null ? 'whole' : 'over');
-  }
-
-  /** Close it, standing for a cold tab or open over a live one, without handing the keys anywhere, and keeping its place for its next opening: for something else taking the drawer it is drawn in. */
-  close(): void {
-    if (this.standalone !== null) this.setStandalone(null);
-    else this.setShown(false);
-    this.keptPlace = true;
+  placed(where: SessionViewWhere, how?: SessionViewHow): void {
+    const standing = where === 'whole' && how && 'sentence' in how ? how : null;
+    this.standalone = standing?.sentence ?? null;
+    if (standing) {
+      const text = document.createElement('span');
+      text.className = 'history-note-text';
+      text.textContent = standing.sentence;
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = 'Close';
+      setTooltip(close, 'Close the history (Esc)');
+      close.addEventListener('click', () => this.host.leave());
+      this.note.replaceChildren(text, standing.start, close);
+    }
+    this.note.hidden = standing === null;
+    this.el.classList.toggle('standalone', standing !== null);
+    const shown = where !== 'closed';
+    if (shown !== this.shown) {
+      // Opened or closed by hand before its history came back: that says where it should be now, not where it was left.
+      this.reopen = undefined;
+      this.el.classList.toggle('shown', shown);
+      if (shown) {
+        if (!this.keptPlace) this.scrollToEnd();
+        this.scroller.focus({ preventScroll: true });
+      }
+      this.keptPlace = false;
+      this.onScroll?.();
+    }
+    if (!shown && how && 'taken' in how) this.keptPlace = true;
   }
 
   private leave(): void {
-    if (this.standalone === null) this.host.leave();
-    else this.setStandalone(null);
-  }
-
-  /**
-   * Take the pane from the live terminal, or give it back; says whether anything changed.
-   * Taking it starts at the end, where the live view was, or where it was when something else took the drawer from it (`close`), with the keys here.
-   */
-  setShown(shown: boolean): boolean {
-    if (shown === this.shown) return false;
-    // Opened or closed by hand before its history came back: that says where it should be now, not where it was left.
-    this.reopen = undefined;
-    this.el.classList.toggle('shown', shown);
-    this.placeAgain();
-    if (shown) {
-      if (!this.keptPlace) this.scrollToEnd();
-      this.scroller.focus({ preventScroll: true });
-    }
-    this.keptPlace = false;
-    this.onScroll?.();
-    return true;
+    this.host.leave();
   }
 
   /**

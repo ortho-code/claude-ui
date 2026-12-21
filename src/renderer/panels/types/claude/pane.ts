@@ -7,7 +7,7 @@ import { element, fromMarkup } from '../../../ui/dom';
 import { Drawer } from './drawer';
 // The app's own session view, its history, which registers itself (history/index.ts).
 import './history';
-import { offerPlace, sessionView, type SessionView } from './session-view';
+import { offerPlace, sessionView, type SessionView, type SessionViewHow, type SessionViewWhere } from './session-view';
 import { hostOf } from '../builtin';
 import { activateTab, startTab } from './terminals';
 import { isOnShow, terminalOf, terminalsEl } from './tab-state';
@@ -51,6 +51,7 @@ paneEl.append(stageEl);
  * A press on the scrim or its rail icon gives the pane back to the live terminal, with the keys, or, standing for a cold tab, back to the pane's sentence; the Editor taking the drawer only closes it, standing or not, keeping its place and the keys for itself.
  */
 function placeView(view: SessionView | null, gone: SessionView | null): void {
+  viewAt = 'closed';
   if (gone) {
     drawer.release(gone.el);
     gone.bar?.remove();
@@ -62,7 +63,7 @@ function placeView(view: SessionView | null, gone: SessionView | null): void {
       count: () => null,
       listed: () => view.entry.listed(),
       open: openView,
-      close: (taken) => (taken ? view.close() : view.standing ? view.setStandalone(null) : showView(false)),
+      close: (taken) => (taken ? placeViewAt('closed', { taken: true }) : leaveView()),
     });
     if (view.bar) paneEl.append(view.bar);
   }
@@ -76,18 +77,33 @@ function placeView(view: SessionView | null, gone: SessionView | null): void {
  * From live, ↑ opens it at the last and ↓ does nothing; in it they step, and ↓ past the last goes back to live.
  */
 export function stepView(view: SessionView, up: boolean): void {
-  if (!view.shown) {
+  if (viewAt === 'closed') {
     if (up) view.openLast();
-  } else if (!view.step(up ? -1 : 1) && !up && !view.standing) showView(false);
+  } else if (!view.step(up ? -1 : 1) && !up && viewAt === 'drawer') leaveView();
 }
 
+/** Where the session view stands, for the tab on show. */
+let viewAt: SessionViewWhere = 'closed';
+
 /**
- * Hand the pane to the session view, or back to the live terminal.
+ * Put the session view where it stands, in the drawer or out of it, and tell it.
  * Only ever on purpose — the bar, its foot arrow, Ctrl+Shift+↑ — and never from the wheel, which scrolls claude's own view: the point is to work in the session, and a scroll that turned into another mode was a surprise.
  */
-function showView(shown: boolean): void {
+function placeViewAt(where: SessionViewWhere, how?: SessionViewHow): void {
+  const view = sessionView();
+  if (!view) return;
+  viewAt = where;
+  drawer.set(view.el, where === 'drawer' ? 'over' : where);
+  view.placed(where, how);
+}
+
+/** Close the session view: over a live tab the keys go back to its terminal, over a cold tab's pane its sentence comes back. */
+function leaveView(): void {
+  const was = viewAt;
+  if (was === 'closed') return;
+  placeViewAt('closed');
   const tab = tabOnShow(store.get());
-  if (sessionView()?.setShown(shown) && !shown && tab) terminalOf(tab.token).term.focus();
+  if (was === 'drawer' && tab) terminalOf(tab.token).term.focus();
 }
 
 /** What the pane draws from the store. */
@@ -143,8 +159,9 @@ function updatePlaceholder(view: PaneView): void {
     placeholder.replaceChildren(line, actions);
   } else placeholder.textContent = sentence;
   // The session view, once asked for on such a tab, stands under the same sentence; a tab that is no longer cold takes the pane back.
-  if (!standing) sessionViewNow?.setStandalone(null);
-  else if (sessionViewNow?.standing) sessionViewNow.setStandalone(sentence, startButtons(standing)[0]);
+  if (!standing) {
+    if (viewAt === 'whole') placeViewAt('closed');
+  } else if (viewAt === 'whole') placeViewAt('whole', { sentence, start: startButtons(standing)[0]! });
 }
 
 /** How the drawer stands for what a panel shows in it: over the whole pane while the tab on show stands alone, as the session view does there, since no claude runs beside it; else beside the tab's claude. */
@@ -219,15 +236,14 @@ function openView(): void {
   const activeTab = tabOnShow(store.get());
   const view = sessionView();
   if (!activeTab || !view) return;
-  if (standsAlone(activeTab)) view.setStandalone(paneSentence(store.get()), resumeButton(activeTab));
-  else showView(true);
+  if (standsAlone(activeTab)) placeViewAt('whole', { sentence: paneSentence(store.get()), start: resumeButton(activeTab) });
+  else if (viewAt !== 'drawer') placeViewAt('drawer');
 }
 
 offerPlace(
   {
     open: openView,
-    leave: () => showView(false),
-    place: (el, state) => drawer.set(el, state),
+    leave: leaveView,
     relist: () => drawer.relist(),
     fullScreenButton: drawer.fullScreenButton(),
   },

@@ -1,9 +1,14 @@
 import type { DrawerEntry } from '../../contract';
-import type { DrawerState } from './drawer';
+
+/** Where a session view stands: closed, in the drawer over the tab's terminal, or over the whole pane of a tab with no claude behind it. */
+export type SessionViewWhere = 'closed' | 'drawer' | 'whole';
+
+/** What comes with where it stands: over a cold tab's pane, the sentence the pane says and the button that starts the tab; closed, `taken` when something else took the drawer, so its next opening comes back where it was. */
+export type SessionViewHow = { sentence: string; start: HTMLElement } | { taken: true };
 
 /**
  * A view of the session on show that the terminal area places: in its drawer over the tab's terminal, or standing over the pane of a tab with no claude, with a bar beside the terminals and Ctrl+Shift+↑ and ↓ to step through it.
- * One is registered at a time; the pane (pane.ts) drives it through these calls and offers it the place it stands in (`SessionViewPlace`).
+ * One is registered at a time; the pane (pane.ts) decides where it stands, tells it (`placed`), and hands the keys back to the terminal when it leaves, so a view keeps none of that itself; it asks to be opened or to leave through the place it is offered (`SessionViewPlace`).
  */
 export interface SessionView {
   readonly el: HTMLElement;
@@ -11,20 +16,12 @@ export interface SessionView {
   readonly bar: HTMLElement | null;
   /** How the drawer's rail lists it, and whether it does now; also what a cold tab's button to open it is labelled by. */
   readonly entry: { icon: DrawerEntry['icon']; label: string; listed(): boolean };
-  /** Whether it has the pane, rather than the live terminal or the pane's sentence. */
-  readonly shown: boolean;
-  /** Whether it stands in for a tab with no claude behind it. */
-  readonly standing: boolean;
-  /** The session on show changed, null for none. */
+  /** The session on show changed, null for none; a view open on the session it leaves asks to leave first (`SessionViewPlace.leave`). */
   follow(session: string | null): void;
   /** Session `session`'s tab has gone. */
   forget(session: string): void;
-  /** Take the pane from the live terminal, or give it back; says whether anything changed. */
-  setShown(shown: boolean): boolean;
-  /** Stand in for a tab with no claude behind it, under `sentence`, with `start` to start it; null gives the pane back. */
-  setStandalone(sentence: string | null, start?: HTMLElement): void;
-  /** Something else took the drawer: close, keeping where it was for its next opening. */
-  close(): void;
+  /** Where it now stands, the pane having put its element there. */
+  placed(where: SessionViewWhere, how?: SessionViewHow): void;
   /** Ctrl+Shift+↑ (-1) or ↓ (1) while it is shown; says whether there was anywhere to go. */
   step(by: -1 | 1): boolean;
   /** Ctrl+Shift+↑ from live: open it at the last place worth going to. */
@@ -39,10 +36,8 @@ export interface SessionView {
 export interface SessionViewPlace {
   /** Open the view on the tab on show, over its terminal or standing for it: every way in. */
   open(): void;
-  /** Hand the pane back to the live terminal, with the keys. */
+  /** Close it: over a live tab the keys go back to the terminal, over a cold tab's pane the pane's sentence comes back. */
   leave(): void;
-  /** Put `el` where the view now stands. */
-  place(el: HTMLElement, state: DrawerState): void;
   /** What the drawer's rail lists may have changed. */
   relist(): void;
   /** The drawer's Full screen button, for the view's head. */

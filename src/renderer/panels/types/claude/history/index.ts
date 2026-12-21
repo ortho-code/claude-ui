@@ -31,7 +31,6 @@ function makeHistory(place: SessionViewPlace): SessionView {
     },
     leave: () => place.leave(),
     open: () => place.open(),
-    place: (state) => place.place(history.el, state),
     fullScreenButton: place.fullScreenButton,
   });
   // Its bar, beside the terminal area: picking an entry on it opens the history there, from live or not.
@@ -59,12 +58,6 @@ function makeHistory(place: SessionViewPlace): SessionView {
     bar: bar.el,
     // Listed on the drawer's rail while the tab on show has requests to show.
     entry: { icon: 'clock', label: 'History', listed: () => history.size > 0 },
-    get shown() {
-      return history.shown;
-    },
-    get standing() {
-      return history.standing;
-    },
     follow: (session) => {
       following = session;
       history.follow(session);
@@ -72,9 +65,7 @@ function makeHistory(place: SessionViewPlace): SessionView {
       history.setCopies(copiesOf(session));
     },
     forget: (session) => history.forget(session),
-    setShown: (shown) => history.setShown(shown),
-    setStandalone: (sentence, start) => history.setStandalone(sentence, start),
-    close: () => history.close(),
+    placed: (where, how) => history.placed(where, how),
     step: (by) => history.step(by),
     openLast: () => bar.pickLast(),
     setLive: (live) => bar.setLive(live),
