@@ -7,6 +7,7 @@ import { type App, expect, test } from '../support/harness';
 import { row, rows, tabLabel } from '../support/window';
 import { snapshot } from './capture';
 import { file, summary } from '../support/diffs';
+import { JOTTER, JOTTER_FIELDS } from '../plugins/jotter';
 
 // NOT A CHECK: a tool, for moving CSS without changing what anything looks like (docs/architecture/build-and-checks.md § The window's checks).
 // Skipped unless STYLE_SNAPSHOT names a folder; then each test below puts the window in one state and writes its computed styles there, one file per state.
@@ -167,6 +168,15 @@ test('the text prompt open, renaming a project', async ({ app, page }) => {
   await page.locator('.kebab-menu button', { hasText: 'Rename…' }).click();
   await expect(page.locator('#rename-overlay')).toBeVisible();
   await snapshot(page, DIR!, 'prompt');
+});
+
+test('the text prompt open with several lines, as a plugin asks it', async ({ app, page }) => {
+  const one = session();
+  await app.boot({ sessions: [one], pluginWindows: [JOTTER], sessionFields: JOTTER_FIELDS, sessionData: { 'acme/jotter': { [one.id]: { text: 'A thought\non two lines' } } } });
+  await row(page, one.title).locator('.session-kebab').click();
+  await page.locator('.kebab-menu:not(.submenu) button.menu-row:visible', { hasText: 'Write a jot…' }).click();
+  await expect(page.locator('#rename-textarea')).toBeVisible();
+  await snapshot(page, DIR!, 'prompt-lines');
 });
 
 test('the confirm dialog open, deleting a finished session', async ({ app, page }) => {
