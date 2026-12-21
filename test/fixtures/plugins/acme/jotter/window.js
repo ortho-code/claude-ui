@@ -13,6 +13,18 @@ export function activate(app) {
       return jot === undefined ? { label: 'Jot', run: () => void app.sessionData.keep(session.id, { text: 'jotted' }) } : { label: `Unjot ${jot.text}`, run: () => void app.sessionData.keep(session.id, null) };
     },
   });
+  // Asks for the jot in the app's prompt, a field of several lines starting at the jot it has, and keeps what is answered.
+  app.actions.register({
+    id: 'write',
+    place: 'organise',
+    item: (session) => ({
+      label: 'Write a jot…',
+      run: async () => {
+        const text = await app.look.promptText({ title: `Jot: ${session.title}`, line: 'What to remember', value: app.sessionData.get(session.id)?.text ?? '', ok: 'Keep', multiline: true });
+        if (text !== null) void app.sessionData.keep(session.id, { text });
+      },
+    }),
+  });
   app.actions.register({
     id: 'jot-badly',
     place: 'organise',

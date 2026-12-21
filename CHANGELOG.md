@@ -60,6 +60,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's window code can keep data of its own beside each session through `app.sessionData`, which the app keeps for it and hands it at once: window API 1.4.
   A session's part goes when the app deletes the session, also while the plugin is switched off, and otherwise at the plugin's next write once the session is gone.
 - A plugin can declare `is:` and `has:` values of its own over that data, named by its full name, which free words can search and a pill under Marks can write, in its manifest's `sessionFields`.
+- A plugin's window code can ask for a text in the app's own prompt, `app.look.promptText`, of one line or several.
 - A plugin's window code can mark a session through `app.marks`, on its row, its tab and a panel's row naming it, with a line in its row's tooltip and its menu's header, and a section's `hides` takes the mark off by its full name.
 
 ### Changed

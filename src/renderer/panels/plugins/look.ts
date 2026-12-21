@@ -11,6 +11,7 @@ import { mutedText } from '../../ui/muted';
 import { installSplitResizer, type SplitResizerOptions } from '../../ui/resizer';
 import { chevronIcon, closeIcon, layersIcon, outsideIcon, RETURN_ICON, WORKTREE_ICON, type Direction } from '../../ui/svg';
 import { copyText } from '../../ui/toast';
+import { promptText } from '../../dialogs/dialogs';
 import { setTooltip } from '../../ui/tooltip';
 import { unavailable } from '../../ui/unavailable';
 import { wordButton } from '../../ui/word-button';
@@ -41,6 +42,15 @@ export interface LookHeaderTabs {
  * THE KIT OF THE APP'S LOOK, handed to a plugin's window code as `app.look`: the app's own components, drawn from its tokens and reading its settings, so a plugin's menus, cards, buttons, tooltips, tabs and icons are the app's and follow a look of the app's.
  * Part of the window API's version 1, written out here rather than read from the components, so a change to one that would break a plugin fails where `look` is built: each member is a property rather than a method, since TypeScript lets a method's parameter narrow unnoticed.
  */
+/** What `look.promptText` asks: its title, a line under it, the text it starts with, its button's word, and a field of several lines for `multiline`, the caret at its end. */
+export interface TextPrompt {
+  title: string;
+  line?: string;
+  value?: string;
+  ok?: string;
+  multiline?: boolean;
+}
+
 export interface LookKit {
   element: <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string) => HTMLElementTagNameMap[K];
   placeChildren: (parent: Node, children: readonly Node[]) => void;
@@ -62,6 +72,8 @@ export interface LookKit {
   copyPathItems: (path: string) => MenuItem[];
   /** Copy `text` to the clipboard and say `confirmation` in the toast, as every copy of the app's own does: since 1.3. */
   copyText: (text: string, confirmation: string) => Promise<void>;
+  /** The app's text prompt, titled `title` with `line` under it, holding `value`: OK or Enter answers the text, Ctrl+Enter in a field of several lines, Cancel or Esc null; `ok` names its button, Save without it: since 1.4. */
+  promptText: (prompt: TextPrompt) => Promise<string | null>;
   installSplitResizer: (handle: HTMLElement, options: SplitResizerOptions) => void;
   actionButton: (label: string) => HTMLButtonElement;
   tabsHeader: (tabs: LookHeaderTabs, controls: HTMLElement[]) => HTMLElement;
@@ -97,6 +109,7 @@ export const look: LookKit = {
   listen,
   copyPathItems,
   copyText,
+  promptText: ({ title, line = '', value = '', ok = 'Save', multiline = false }) => promptText(title, line, value, ok, undefined, multiline),
   installSplitResizer,
   actionButton,
   tabsHeader,

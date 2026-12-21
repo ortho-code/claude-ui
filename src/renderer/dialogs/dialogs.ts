@@ -19,7 +19,7 @@ document.body.insertAdjacentHTML(
       <p id="rename-title" class="dialog-title">Rename project</p>
       <p id="rename-path" class="dialog-detail"></p>
       <input id="rename-input" class="dialog-field" type="text" aria-label="Project name" />
-      <textarea id="rename-textarea" class="dialog-field note-field" rows="6" aria-label="Note" hidden></textarea>
+      <textarea id="rename-textarea" class="dialog-field note-field" rows="6" hidden></textarea>
       <p id="rename-error" class="dialog-error" hidden></p>
       <div id="rename-actions" class="dialog-actions">
         <button id="rename-cancel" type="button">Cancel</button>
@@ -79,7 +79,7 @@ export function promptText(
   initialValue: string,
   okLabel = 'Save',
   validate?: (value: string) => Promise<string | null> | string | null,
-  // Multiline swaps the single-line input for a textarea (session notes).
+  // Multiline swaps the single-line input for a textarea, as a session's note takes.
   // Same dialog, same skin — only the field and what Enter means differ.
   multiline = false,
 ): Promise<string | null> {
@@ -93,6 +93,8 @@ export function promptText(
   const fieldEl: HTMLElement = field;
   renameInput.hidden = multiline;
   renameTextarea.hidden = !multiline;
+  // Named by what it asks, since a plugin's prompt asks its own thing.
+  renameTextarea.setAttribute('aria-label', title);
   field.value = initialValue;
   // Shown by runModal; focus has to wait for that, since a hidden field cannot take it.
   renameOverlay.hidden = false;
