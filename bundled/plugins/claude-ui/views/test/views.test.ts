@@ -4,7 +4,8 @@ import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
 
 let plugin: PluginRead;
 beforeAll(async () => {
-  plugin = await readPlugin(path.resolve(__dirname, '..'));
+  // With the pins plugin the app ships beside it, whose pinned sessions Unfinished floats and whose star Now's sections hide.
+  plugin = await readPlugin(path.resolve(__dirname, '..'), [await readPlugin(path.resolve(__dirname, '../..', 'pins'))]);
 });
 
 describe('the views plugin', () => {

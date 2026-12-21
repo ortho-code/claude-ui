@@ -1,11 +1,14 @@
 import { PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { hoveredAndOpen, lookOf, token } from '../../../../support/looks';
+import { JOTTER, JOTTER_STAR } from '../../../../plugins/jotter';
 
 // Every control in the list that opens a menu keeps the look it shows on hover for as long as its menu is up, the pointer gone onto the menu (docs/architecture/ui-conventions.md § UI conventions).
 const grouped = session({ title: 'In a group' });
 const fixture = {
   sessions: [grouped],
+  // A plugin's button at a row's end, which a row draws beside its kebab.
+  pluginWindows: [JOTTER],
   groupState: {
     groups: [
       { id: 'g-alpha', name: 'Alpha', repoRoot: PROJECT },
@@ -50,9 +53,9 @@ test('a borderless icon button only turns accent on hover and while its menu is 
   const { hovered, open } = await hoveredAndOpen(page, kebab);
   expect(hovered).toEqual(accented);
   expect(open).toEqual(accented);
-  const pin = page.locator('.session .pin').first();
-  await pin.hover();
-  expect(await lookOf(pin)).toEqual(accented);
+  const star = page.locator(`.session ${JOTTER_STAR}`).first();
+  await star.hover();
+  expect(await lookOf(star)).toEqual(accented);
 
   // A group's + fills as framed icon buttons do; a project's + keeps its own lighter fill, since it sits on a filled bar.
   const groupAdd = page.locator('.group h3 .split-button .icon-btn').first();
@@ -81,8 +84,8 @@ test("a kebab's menu points its notch at the kebab's dots", async ({ app, page }
   expect(Math.abs(notchCentre - (kebabBox.x + kebabBox.width / 2))).toBeLessThanOrEqual(0.1);
 });
 
-// A heading's kebab stands 8px off the bordered new-session button before it, where a session row's sits 4px after its pin.
-test("a heading's kebab sits 8px after its new-session button, and a session row's 4px after its pin", async ({ app, page }) => {
+// A heading's kebab stands 8px off the bordered new-session button before it, where a session row's sits 4px after the button before it at the row's end.
+test("a heading's kebab sits 8px after its new-session button, and a session row's 4px after a plugin's button at its end", async ({ app, page }) => {
   await app.boot(fixture);
   const gap = async (before: string, after: string): Promise<number> => {
     const left = (await page.locator(before).first().boundingBox())!;
@@ -91,5 +94,5 @@ test("a heading's kebab sits 8px after its new-session button, and a session row
   };
   expect(await gap('.project h2 .split-button', '.project-kebab')).toBe(8);
   expect(await gap('.group h3 .split-button', '.group-kebab')).toBe(8);
-  expect(await gap('.session .pin', '.session-kebab')).toBe(4);
+  expect(await gap(`.session ${JOTTER_STAR}`, '.session-kebab')).toBe(4);
 });

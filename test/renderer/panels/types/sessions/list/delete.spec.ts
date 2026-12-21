@@ -2,13 +2,14 @@ import type { Page } from '@playwright/test';
 import { session, startingOn } from '../../../../support/fixture';
 import { type App, expect, test } from '../../../../support/harness';
 import { row, tab, titles, pickView } from '../../../../support/window';
+import { JOTTER, JOTTER_STAR } from '../../../../plugins/jotter';
 
 // Deleting is the finished view's, confirmed first (docs/architecture/sessions.md § App-side metadata and session groups).
 // The row goes the moment the delete is confirmed and never comes back: it stays hidden while its files are being moved to the trash, and stops being hidden in the same change as the listing that no longer has it.
 const kept = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Kept session' });
 const gone = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Deleted session' });
 const finishedView = startingOn('done');
-const fixture = { sessions: [kept, gone], finished: { [kept.id]: 1, [gone.id]: 2 }, pinned: [gone.id], ...finishedView };
+const fixture = { sessions: [kept, gone], finished: { [kept.id]: 1, [gone.id]: 2 }, ...finishedView };
 
 /** Count every time a row for `key` is put into the page from now on. */
 const watchAdded = (page: Page, key: string): Promise<void> =>
@@ -101,15 +102,15 @@ test('a status that lands while the read after a delete is out is not put back b
   await expect(dot).toHaveClass(/\bbusy\b/);
 });
 
-test('a pin made while the read after a delete is out is not taken back by it', async ({ app, page }) => {
-  await app.boot({ ...fixture, sessions: [kept, gone, worker] });
+test("what a plugin keeps beside a session while the read after a delete is out is not taken back by it", async ({ app, page }) => {
+  await app.boot({ ...fixture, sessions: [kept, gone, worker], pluginWindows: [JOTTER] });
   await deleteWithListingHeld(app, page);
 
-  // Out of the finished view, where a row has its pin.
+  // Out of the finished view, where a row has the plugin's button at its end.
   await pickView(page, 'Open');
-  const pin = row(page, worker.title).locator('.pin');
-  await pin.click();
-  await expect(pin).toHaveAttribute('data-tooltip', 'Unpin');
+  const star = row(page, worker.title).locator(JOTTER_STAR);
+  await star.click();
+  await expect(star).toHaveAttribute('data-tooltip', 'Unjot');
   await releaseListing(app);
-  await expect(pin).toHaveAttribute('data-tooltip', 'Unpin');
+  await expect(star).toHaveAttribute('data-tooltip', 'Unjot');
 });

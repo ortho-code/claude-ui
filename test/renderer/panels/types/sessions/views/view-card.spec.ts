@@ -21,7 +21,7 @@ test('the card says the view on show, its query as written, how it lays out, and
   await expect(lineOf(page, 'Query').locator('.view-card-query')).toHaveText('none');
   await expect(lineOf(page, 'Group by')).toContainText('By project and group');
   await expect(lineOf(page, 'Sort')).toContainText('Last worked on first');
-  await expect(lineOf(page, 'First').locator('.view-card-query')).toHaveText('is:pinned');
+  await expect(lineOf(page, 'First')).toHaveCount(0);
   await expect(lineOf(page, 'Your filter')).toHaveCount(0);
 });
 
@@ -49,17 +49,18 @@ test('a view with sections lists each section with its query and order', async (
   await expect(card(page).locator('.view-card-section').first()).toContainText('Last worked on first');
 });
 
-test('the card names a change made in settings.json, and a view of yours as yours', async ({ app, page }) => {
-  const pinned = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
-  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { views: { everything: { query: 'is:pinned' } } }), yourViews: [{ name: 'pinned.jsonc', json: pinned }] });
+test('the card names a change made in settings.json, and a view of yours as yours, with what it floats first', async ({ app, page }) => {
+  const worktrees = { id: 'worktrees', name: 'Worktrees', query: 'is:worktree', groupBy: 'none', sort: 'activity', floats: 'is:running' };
+  await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { views: { everything: { query: 'is:worktree' } } }), yourViews: [{ name: 'worktrees.jsonc', json: worktrees }] });
   await toggle(page).click();
   await expect(card(page).locator('.view-card-origin')).toHaveText("everything · the app's, query changed in settings.json");
-  await pickView(page, 'Pinned');
-  await expect(card(page).locator('.view-card-origin')).toHaveText('pinned · yours, in views/');
+  await pickView(page, 'Worktrees');
+  await expect(card(page).locator('.view-card-origin')).toHaveText('worktrees · yours, in views/');
+  await expect(lineOf(page, 'First').locator('.view-card-query')).toHaveText('is:running');
 });
 
 test('the card names the plugin a view comes from', async ({ app, page }) => {
-  const due = { id: 'due', name: 'Due', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
+  const due = { id: 'due', name: 'Due', query: 'is:worktree', groupBy: 'none', sort: 'activity' };
   await app.boot({ ...fixture, pluginViews: { 'acme/todo': [{ name: 'views/due.jsonc', json: due }] } });
   await pickView(page, 'Due');
   await toggle(page).click();
@@ -67,7 +68,7 @@ test('the card names the plugin a view comes from', async ({ app, page }) => {
 });
 
 test('the card names a change settings.json makes to a plugin’s view, as it does for the app’s', async ({ app, page }) => {
-  const due = { id: 'due', name: 'Due', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
+  const due = { id: 'due', name: 'Due', query: 'is:worktree', groupBy: 'none', sort: 'activity' };
   await app.boot({ ...fixture, settings: settingsFileWith('settings.json', { views: { 'acme/todo/due': { name: 'Soon' } } }), pluginViews: { 'acme/todo': [{ name: 'views/due.jsonc', json: due }] } });
   await pickView(page, 'Soon');
   await toggle(page).click();

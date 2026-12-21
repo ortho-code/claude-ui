@@ -20,12 +20,13 @@ const DONE: TestTask = { n: 1, title: 'Ship the scheduler', role: 'owner', settl
 const OPEN: TestTask = { n: 2, role: 'owner', settled: false, state: ['open'] };
 let views: PluginRead;
 let tasks: PluginRead;
+let pins: PluginRead;
 test.beforeAll(async () => {
-  ({ views, tasks } = await readWithTasks());
+  ({ views, tasks, pins } = await readWithTasks());
 });
 /** This plugin and the plugin of tasks in force, the latter telling of the ready session's done task and the open one's, or that it cannot tell (`problem`). */
 const fixture = (problem: string | null = null): PluginBoot => ({
-  plugins: [views, tasks],
+  plugins: [views, tasks, pins],
   runs: { [tasks.name]: tasksSaid({ [ready.id]: [DONE], [open.id]: [OPEN] }, problem) },
   sessions: all,
   projectOrder: [PROJECT, OTHER],
@@ -68,7 +69,7 @@ test('views in settings.json changes its sections by their id, the other section
 });
 
 test('its sections show each row as it reads anywhere in the list, and what is typed narrows them, as in any view', async ({ app, page }) => {
-  await app.boot({ ...fixture(), plugins: [views, tasks, await markerPlugin()], sessionData: { 'acme/marker': { [old.id]: { text: 'blocked on design' } } } });
+  await app.boot({ ...fixture(), plugins: [views, tasks, pins, await markerPlugin()], sessionData: { 'acme/marker': { [old.id]: { text: 'blocked on design' } } } });
   await pickView(page, 'Review');
   await expect(setNames(page)).toHaveText(['Ready to finish', 'Untouched 30+ days']);
   await expect(line(page, ready.title)).toHaveText('3 d ago · Opus 5.5');

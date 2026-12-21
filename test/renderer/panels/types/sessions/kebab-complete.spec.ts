@@ -27,7 +27,6 @@ const BUTTON_ITEMS: Record<string, string> = {
 const TAB_BUTTON = async (control: Locator): Promise<RegExp> => new RegExp(`^${BUTTON_ITEMS[(await control.getAttribute('data-mark')) ?? '']}$`);
 
 const ROW: Shortcuts = [
-  ['pin', /^(Pin in list|Unpin)$/],
   DOT,
   ['sibling-badge', /^Siblings \(\d+\)$/],
   ['acme--tickets--ticket-badge', /^Tickets \(\d+\)$/],

@@ -6,7 +6,7 @@ import { auditLines, metaDir, useMetaDir, writeMetaFile } from '../sessions/meta
 vi.mock('electron', async () => (await import('../sessions/meta-fixture')).electronStub);
 
 import { clearNeedsYou, clearSetAside, getKept, getNeedsYou, getNeedsYouHistory, getSetAside, keep, markNeedsYou, markSetAside, restoreNeedsYou, setAsideAnew, setAsideCameDue, unkeep } from '../../../../src/main/status/marks';
-import { finish, getRunningSessions, purgeSession, setOpenSessions, togglePin } from '../../../../src/main/sessions/meta';
+import { finish, getRunningSessions, purgeSession, setOpenSessions } from '../../../../src/main/sessions/meta';
 
 useMetaDir();
 
@@ -150,7 +150,7 @@ describe('sessions that need you', () => {
   it('stay in the file through a write, and so does a key the build does not know', async () => {
     const raw = { version: 3, needsYouHistory: { a: [{ type: 'app.reminder', at: 1, settled: 2, by: 'cleared' }] }, someLaterKey: { x: 1 } };
     await writeMetaFile(raw);
-    await togglePin('z');
+    await finish(['z']);
     const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8'));
     expect(written.needsYouHistory).toEqual(raw.needsYouHistory);
     expect(written.someLaterKey).toEqual({ x: 1 });

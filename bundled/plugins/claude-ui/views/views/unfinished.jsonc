@@ -1,2 +1,2 @@
-// The sessions you have not finished, by project and group, each parent first with its children under it, then the pinned, then last worked on first.
-{ "id": "unfinished", "name": "Unfinished", "query": "-is:finished", "groupBy": "project", "sort": "activity", "nestUnderParents": true, "floats": "is:pinned" }
+// The sessions you have not finished, by project and group, last worked on first, the pinned first in each group after each parent, whose children sit under it.
+{ "id": "unfinished", "name": "Unfinished", "query": "-is:finished", "groupBy": "project", "sort": "activity", "nestUnderParents": true, "floats": "is:claude-ui/pins/pinned" }

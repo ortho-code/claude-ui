@@ -14,7 +14,7 @@ import type { View } from './app';
 import { projName, sessionAsks, sessionRank } from './views';
 
 /** What a query's facts read of the store. */
-export type QueryView = View<'tabs' | 'pinned' | 'finished' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'pluginSessionData' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'>;
+export type QueryView = View<'tabs' | 'finished' | 'statuses' | 'acked' | 'setAside' | 'kept' | 'pluginSessionData' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'>;
 
 /** Why a section reading a kind of link's state cannot answer, as that kind's reading says it from the store (`LinkReading.cannotAnswer`). */
 export function stateNotes(view: ReadingView): StateNote {
@@ -55,7 +55,6 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
   return {
     now,
     current,
-    pinned: (s) => view.pinned.has(entityKey(s)),
     tabbed: (s) => tabbed.has(entityKey(s)),
     running: (s) => running.has(entityKey(s)),
     finished: (s) => view.finished.has(entityKey(s)),

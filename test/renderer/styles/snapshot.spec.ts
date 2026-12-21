@@ -32,7 +32,7 @@ const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(
 const cold = session({ id: id(1), title: 'Cold in Alpha' });
 const live = session({ id: id(2), title: 'Live and busy in Alpha' });
 const booting = session({ id: id(3), title: 'Booting' });
-const marked = session({ id: id(4), title: 'Pinned, noted, a worktree', worktree: 'feature-x', isSibling: true, siblingIds: [id(5)] });
+const marked = session({ id: id(4), title: 'Noted, a worktree', worktree: 'feature-x', isSibling: true, siblingIds: [id(5)] });
 const sibling = session({ id: id(5), title: 'A sibling', isSibling: true, siblingIds: [id(4)] });
 const there = session({ id: id(6), title: 'Over there', cwd: OTHER, repoRoot: OTHER });
 const dead = session({ id: id(7), title: 'In a folder that is gone', cwd: GONE, repoRoot: GONE, cwdExists: false, repoRootExists: false });
@@ -49,8 +49,7 @@ const busy = {
   sessions: everyone,
   projectOrder: [PROJECT, OTHER, GONE],
   activeProject: null,
-  pinned: [marked.id],
-  // A plugin's mark on its row, in the inline tier.
+  // A plugin's mark on its row, in the inline tier, and its button at the row's end.
   pluginWindows: [JOTTER],
   sessionFields: JOTTER_FIELDS,
   sessionData: { 'acme/jotter': { [marked.id]: { text: 'A note\non two lines' } } },
@@ -91,7 +90,7 @@ test('a busy window: groups, marks, tabs in every state and both toasts', async 
 });
 
 test('the filter panel open, with a search, a pill and the calendar', async ({ app, page }) => {
-  await app.boot({ ...busy, openSessions: [], ...ui({ query: 'a is:pinned active:>=2026-09-01 active:<=2026-09-30' }) });
+  await app.boot({ ...busy, openSessions: [], ...ui({ query: 'a is:worktree active:>=2026-09-01 active:<=2026-09-30' }) });
   await page.locator('#filter-toggle').click();
   await page.locator('#date-range-label').click();
   await expect(page.locator('#date-custom')).toBeVisible();
@@ -101,7 +100,7 @@ test('the filter panel open, with a search, a pill and the calendar', async ({ a
 });
 
 test('the filter panel shut over a filter, the query in its field', async ({ app, page }) => {
-  await app.boot({ ...busy, openSessions: [], ...ui({ query: 'a is:pinned active:>=today-7d' }) });
+  await app.boot({ ...busy, openSessions: [], ...ui({ query: 'a is:worktree active:>=today-7d' }) });
   await expect(page.locator('#filter-count')).toBeVisible();
   await snapshot(page, DIR!, 'filter-shut');
 });

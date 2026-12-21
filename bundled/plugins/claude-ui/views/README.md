@@ -9,10 +9,12 @@ It takes no options; `plugins` in the app's `settings.json` switches it off by i
 
 | Id | What it lists |
 |---|---|
-| `claude-ui/views/unfinished` | The sessions you have not finished, by project and group, last worked on first, each parent's children under it: where a list starts. |
+| `claude-ui/views/unfinished` | The sessions you have not finished, by project and group, last worked on first, each parent's children under it, and the pins plugin's pinned ones first in each group: where a list starts. |
 | `claude-ui/views/recent` | The same sessions, flat. |
 | `claude-ui/views/finished` | The sessions you have finished, by project and group. |
 | `claude-ui/views/review` | What the list has been carrying, to decide on: ready to finish, and untouched for 30 days. |
 | `claude-ui/views/now` | What calls you and what is in hand: running, needing you, elsewhere, and not now. |
+
+Unfinished floats `is:claude-ui/pins/pinned` and Now's sections hide `claude-ui/pins/pin`, both of `claude-ui/pins`, which the app ships beside it; with that plugin switched off, Unfinished floats nothing and Now hides nothing more.
 
 A layout or `settings.json` that names one by its bare id, such as `"show": "now"`, is read as its full id, with a note under the window, until a later release.

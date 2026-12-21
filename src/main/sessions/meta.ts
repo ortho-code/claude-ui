@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron';
 import type { HistoryPin, ScheduledTask, UiState } from '../../shared/types';
-import { finishedFrom, clearedSetAside, purgedSession, settledNeedsYou, togglePinned, clearedFinished } from '../../shared/status/session-marks';
+import { finishedFrom, clearedSetAside, purgedSession, settledNeedsYou, clearedFinished } from '../../shared/status/session-marks';
 import { withHeldLink, type HeldLinksById } from '../../shared/links/held';
 import type { WindowBounds } from '../window/bounds';
 import { normalizeUi } from '../window/ui-state';
@@ -10,14 +10,11 @@ import { decided, readMeta, recordClear, serialize, update, type MetaSettings } 
 import { finishedWithAfter, unfinishing } from '../../shared/sessions/parents';
 import { matchSeenOf, type MatchSeen } from '../../shared/query/match-changes';
 
-export function getPinned(): Promise<string[]> {
-  return serialize(async () => (await readMeta()).pinned);
-}
-
-export function togglePin(id: string): Promise<string[]> {
-  return update('togglePin', (meta) => {
-    meta.pinned = togglePinned(meta.pinned, id);
-    return meta.pinned;
+/** The pins a build from before pins were a plugin kept, session ids, as `meta.json` still carries them in `extra`; a value that is not text is left out. */
+export function getFormerPins(): Promise<string[]> {
+  return serialize(async () => {
+    const held = (await readMeta()).extra.pinned;
+    return Array.isArray(held) ? [...new Set(held.filter((id): id is string => typeof id === 'string' && id !== ''))] : [];
   });
 }
 
@@ -245,8 +242,6 @@ export function markMoved(name: string): Promise<void> {
 /** The window's reads and writes of what is kept per session, the tabs, the window's place and the sidebar's state. */
 export function registerMetaIpc(): void {
   ipcMain.handle('meta:recordClear', (_event, from: string, to: string, title: string) => recordClear(from, to, title));
-  ipcMain.handle('meta:getPinned', () => getPinned());
-  ipcMain.handle('meta:togglePin', (_event, id: string) => togglePin(id));
   ipcMain.handle('meta:getHistoryPins', () => getHistoryPins());
   ipcMain.handle('meta:toggleHistoryPin', (_event, id: string, pin: Pick<HistoryPin, 'kind' | 'session' | 'text' | 'time'>) => toggleHistoryPin(id, pin));
   ipcMain.handle('meta:getFinished', () => getFinished());

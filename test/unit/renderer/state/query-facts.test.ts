@@ -49,11 +49,6 @@ describe('queryFacts', () => {
     expect(facts.gone(session({ id: 'g' }))).toBe(false);
   });
 
-  it('reads a pin only on the session it belongs to', () => {
-    const facts = queryFacts(view({ pinned: new Set(['a']) }));
-    expect([facts.pinned(a), facts.pinned(b)]).toEqual([true, false]);
-  });
-
   it('says a session asks for you as its dot counts it: waiting and not read, or a reason its set-aside mark does not mute', () => {
     const c = session({ id: 'c' });
     const statuses = new Map([['a', 'waiting']]);

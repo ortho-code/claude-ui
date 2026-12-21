@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-21
 - **Area:** [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it)
+- **Partly replaced** by [0384](0384-pins-are-the-plugin-claude-ui-pins.md) on 2026-12-21: a finished session's row draws no plugin's button at its end, which holds Reopen and Delete.
 - **Replaces in part** [0380](0380-a-plugin-marks-a-session.md): a mark saying `at: "end"` is drawn at the row's end rather than on the line under its title.
 
 ## Decision

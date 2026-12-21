@@ -17,7 +17,7 @@ const DAY = 86_400_000;
 
 /** Every field, each OR part a different mix, and free words: the most a query asks per session. */
 const QUERY = [
-  `-is:working -is:finished -is:pinned has:${TICKET} status:busy`,
+  `-is:working -is:finished -is:running has:${TICKET} status:busy`,
   'needs:any project:app group:shelf title:fix',
   'active:<today-30d kept:>=today-30d due:tomorrow',
   `${TICKET}:owner ${TICKET}.state:done,dropped is:worktree -is:gone`,
@@ -40,7 +40,7 @@ test('a query with every field over 1,000 sessions evaluates within its budget',
   test.skip(throttle > 1, 'measured at the machine speed only');
   registerMainKinds();
   const fields = coreFields(ticketsNeedsYou());
-  const known = facts({ now: Date.now(), pinned: only('s3', 's30'), groupName: (s) => (Number(s.id.slice(1)) % 5 === 0 ? 'Shelf' : undefined), plugins: [ticketsReport(Object.fromEntries(sessions.flatMap((s, i) => (i % 4 === 0 ? [[s.id, [{ n: i, role: 'owner' as const, state: ['done'], settled: true }]]] : []))))] });
+  const known = facts({ now: Date.now(), running: only('s3', 's30'), groupName: (s) => (Number(s.id.slice(1)) % 5 === 0 ? 'Shelf' : undefined), plugins: [ticketsReport(Object.fromEntries(sessions.flatMap((s, i) => (i % 4 === 0 ? [[s.id, [{ n: i, role: 'owner' as const, state: ['done'], settled: true }]]] : []))))] });
   const times: number[] = [];
   for (let run = 0; run < WARM_UP + RUNS; run++) {
     const start = performance.now();

@@ -27,7 +27,7 @@ describe("a plugin's marks", () => {
     const view = (hides: string[]) => [{ name: 'calm.jsonc', json: { id: 'calm', name: 'Calm', query: '', sections: [{ id: 'all', name: 'All', query: '', sort: 'activity', lines: 'time', hides }] } }];
     expect(viewsOf(view(['acme/jotter/jot']), coreFields(ticketsNeedsYou())).problems).toHaveLength(1);
     registerMarkNames(['acme/jotter/jot']);
-    expect(viewsOf(view(['acme/jotter/jot', 'pin']), coreFields(ticketsNeedsYou())).problems).toEqual([]);
+    expect(viewsOf(view(['acme/jotter/jot', 'worktree']), coreFields(ticketsNeedsYou())).problems).toEqual([]);
     expect(viewsOf(view(['acme/jotter/nte']), coreFields(ticketsNeedsYou())).problems).toHaveLength(1);
   });
 });

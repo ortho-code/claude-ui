@@ -546,7 +546,7 @@ An item goes in one of the menu's places, after the app's own items there, the p
 |---|---|
 | `open` | Open, Show in list, Fork this session, New session from here |
 | `linked` | Siblings, each kind's links, Worktrees, Scheduled |
-| `organise` | Pin in list, Mark as read, Clear needs you, Set aside…, Clear set aside, Move to group, the parent items |
+| `organise` | Mark as read, Clear needs you, Set aside…, Clear set aside, Move to group, the parent items |
 | `copy` | None: Copy session id is the shipped plugin `claude-ui/copy-session-id`'s |
 | `leave` | Stop session, Close tab, Finished; on a finished session, Reopen, Unfinished, Delete session… |
 
@@ -596,13 +596,13 @@ export function activate(app) {
 A plugin's window code marks a session with `app.marks.register`, and whatever draws the session draws the mark: the session list's row, at the end of the line under its title or as a button at the row's end before its menu, its tab, among the tab's own marks, and a panel's row naming it, beside its dot ([decided 2026-12-21](decisions/0380-a-plugin-marks-a-session.md)).
 Each mark is an icon with its words on hover, pressable where the plugin gives a press, classed by its full name as a kind's mark is, `acme--jotter--jot-badge`; several plugins' marks go by full name.
 A mark adds a line to the session row's tooltip and to its menu's header too, where it says one, whether or not it shows a mark on that surface.
-A section's `hides` takes a mark off its rows by its full name, which the manifest's `marks` lists so a view is checked before any code loads.
+A section's `hides` takes a mark off its rows by its full name, which the manifest's `marks` lists so a view is checked before any code loads; a mark of a plugin not in force hides nothing there, as its names in a query hold of nothing.
 
 | A mark | Meaning |
 |---|---|
 | `id` | Required: one of the ids its manifest's `marks` lists; its full name is `<vendor>/<name>/<id>`. |
 | `icon` | Its icon, by name from the app's set; `list` in place of one this version does not have. |
-| `at` | `end` to draw it on the session list's row as a button at the row's end, before the row's menu, where a mark you toggle on any session, such as a star, has room and a full button's box; `line` or left out, at the end of the line under the title. A tab and a panel's row draw it among their marks either way. Since 1.5. |
+| `at` | `end` to draw it on the session list's row as a button at the row's end, before the row's menu, on every row but a finished session's, whose end holds Reopen and Delete, where a mark you toggle on any session, such as a star, has room and a full button's box; `line` or left out, at the end of the line under the title. A tab and a panel's row draw it among their marks either way. Since 1.5. |
 | `of(session, { surface })` | Asked each time a surface draws the session, `row`, `tab` or `panel`, the plugin's parts beside each session changing among them: answers `{ mark, tooltipLine, headerLine }`, or null for nothing there. `mark` is `{ tooltip, press, icon }`, `press` left out for a mark that only informs and `icon`, since 1.5, for one other than the mark's own `icon`, such as `star-filled` for a session starred and `star` for one not, or null for no mark on this surface; `tooltipLine` is a line of the row's tooltip, after the app's own, and `headerLine` a line of the menu's header, after the app's own and before why the session cannot run. |
 
 `register` throws for an id the manifest does not list, one the plugin registered already, an `at` that is neither `line` nor `end`, and in a window of its own, which draws no sessions.
@@ -645,7 +645,7 @@ A plugin the app ships keeps its tests in its own folder's `test/`, and tests it
 
 | Function | What it does |
 |---|---|
-| `readPlugin(dir)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, the needs-you categories its `needsYou` lists placed among the app's and the types it lists checked against its kinds and those categories, and the views its `views` lists checked as the app checks them, by the app's fields and the plugin's own kinds', in `views` by their ids; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
+| `readPlugin(dir, beside)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, the needs-you categories its `needsYou` lists placed among the app's and the types it lists checked against its kinds and those categories, and the views its `views` lists checked as the app checks them, by the app's fields, the plugin's own kinds' and the session fields and marks of the plugin and of `beside`, other plugins `readPlugin` read that are in force with it, in `views` by their ids; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
 | `drawnAs(plugin, kind, known, role)` | How the window colours a link of `kind` that the plugin knows as `known`, for a session whose role on it is `role`: its tone, its words, and whom it waits on. |
 | `runPlugin(plugin, dir, { sessions, held, options, requires, data, env })` | Runs its script once as the app does, handed `sessions` and `held` as a full run, with its `options`: what the app keeps of the run, its links, what it knows of them, its `problem` and when it runs next, checked against its kinds and those of the plugins in `requires` it adds to; or why the app refuses the whole output. `data` is its data folder, kept between runs where a test gives one, and `env` adds variables, such as a stand-in for a program it runs. |
 

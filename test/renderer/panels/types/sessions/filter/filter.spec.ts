@@ -6,10 +6,10 @@ import { titles } from '../../../../support/window';
 
 // A filter that is on is never out of sight (docs/architecture/window.md § Reopening the way you left it): the query field stands on a row of its own whether the pills are open or not, with the count and Clear under it.
 // The count compares a set with part of itself: the matches out of what the same scope holds before any filter.
-const parser = session({ id: '00000000-0000-4000-8000-0000000000b1', title: 'Fix the parser' });
+const parser = session({ id: '00000000-0000-4000-8000-0000000000b1', title: 'Fix the parser', worktree: 'parser-fix' });
 const docs = session({ id: '00000000-0000-4000-8000-0000000000b2', title: 'Write the docs' });
 const tests = session({ id: '00000000-0000-4000-8000-0000000000b3', title: 'Parser tests' });
-const fixture = { sessions: [parser, docs, tests], pinned: [parser.id] };
+const fixture = { sessions: [parser, docs, tests] };
 
 test('the query field stands on a row of its own, with the filter button, while the filters are shut', async ({ app, page }) => {
   await app.boot(fixture);
@@ -29,18 +29,18 @@ test('the filter button opens the filters beside the list, each facet named and 
   await expect(card).toBeVisible();
   await expect(page.locator('#filter-toggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(card.locator('.facet-name')).toHaveText(['Lifecycle', 'Links', 'Relations', 'Marks', 'Place', 'Last active']);
-  await expect(card.locator('.facet-pills > .pill')).toHaveText(['Working', 'Running', 'Set aside', 'Ticket', 'Page', 'Siblings', 'Pinned', 'Worktree', 'Folder gone']);
+  await expect(card.locator('.facet-pills > .pill')).toHaveText(['Working', 'Running', 'Set aside', 'Ticket', 'Page', 'Siblings', 'Worktree', 'Folder gone']);
   const list = await page.locator('#sidebar').evaluate((el) => (el.closest('.panel-group') ?? el).getBoundingClientRect().right);
   expect(await card.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(list);
   expect(await page.locator('#sessions').boundingBox()).toEqual(before);
 
-  await card.getByRole('button', { name: 'Pinned' }).click();
+  await card.getByRole('button', { name: 'Worktree' }).click();
   await expect(titles(page)).toHaveText([parser.title]);
   await expect(card).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
   await expect(page.locator('#filter-toggle')).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('#search')).toHaveValue('is:pinned');
+  await expect(page.locator('#search')).toHaveValue('is:worktree');
 });
 
 test('search and a pill narrow the list and say by how much, shutting the pills leaves the query in the field, and Clear undoes it all', async ({ app, page }) => {
@@ -53,15 +53,15 @@ test('search and a pill narrow the list and say by how much, shutting the pills 
   await expect(page.locator('#filter-toggle')).toHaveClass(/\bactive\b/);
 
   await page.locator('#filter-toggle').click();
-  await page.locator('#pinned-filter').click();
-  await expect(page.locator('#pinned-filter')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#worktree-filter').click();
+  await expect(page.locator('#worktree-filter')).toHaveAttribute('aria-pressed', 'true');
   await expect(titles(page)).toHaveText([parser.title]);
   await expect(page.locator('#filter-count')).toHaveText('Showing 1 of 3');
 
   // Shut over a filter: the pills go, the field still says what is on.
   await page.locator('#filter-toggle').click();
   await expect(page.locator('#filters-card')).toBeHidden();
-  await expect(page.locator('#search')).toHaveValue('parser is:pinned');
+  await expect(page.locator('#search')).toHaveValue('parser is:worktree');
   await expect(page.locator('#filter-count')).toHaveText('Showing 1 of 3');
 
   await page.locator('#filter-clear').click();
@@ -75,7 +75,7 @@ test('Clear and close empties the filter and shuts the pills in one press, and s
   await app.boot(fixture);
   await page.locator('#search').fill('parser');
   await page.locator('#filter-toggle').click();
-  await page.locator('#pinned-filter').click();
+  await page.locator('#worktree-filter').click();
   await expect(titles(page)).toHaveText([parser.title]);
 
   await page.locator('#filter-toggle').click();
@@ -90,7 +90,7 @@ test('Clear and close empties the filter and shuts the pills in one press, and s
   await expect(page.locator('#search')).toHaveValue('');
 
   await page.locator('#filter-toggle').click();
-  await expect(page.locator('#pinned-filter')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#worktree-filter')).toHaveAttribute('aria-pressed', 'false');
 });
 
 // With the list already at its top, so a filter's return there moves nothing that would be saved for its own sake.
@@ -99,17 +99,17 @@ test('the query is saved as it is set, and whether the pills are open is not', a
   await page.locator('#search').fill('parser');
   await expect.poll(async () => (await app.saved())?.query).toBe('parser');
   await page.locator('#filter-toggle').click();
-  await page.locator('#pinned-filter').click();
-  await expect.poll(async () => (await app.saved())?.query).toBe('parser is:pinned');
+  await page.locator('#worktree-filter').click();
+  await expect.poll(async () => (await app.saved())?.query).toBe('parser is:worktree');
   expect(Object.keys((await app.saved()) ?? {})).not.toContain('filterPanelOpen');
 });
 
 test('a filter left on comes back on at launch, in the field, with the pills shut', async ({ app, page }) => {
-  await app.boot({ ...fixture, uiState: { ...defaultUi(), query: 'parser is:pinned' } });
+  await app.boot({ ...fixture, uiState: { ...defaultUi(), query: 'parser is:worktree' } });
   await expect(titles(page)).toHaveText([parser.title]);
   await expect(page.locator('#filters-card')).toBeHidden();
   await expect(page.locator('#filter-toggle')).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('#search')).toHaveValue('parser is:pinned');
+  await expect(page.locator('#search')).toHaveValue('parser is:worktree');
   await expect(page.locator('#filter-count')).toHaveText('Showing 1 of 3');
 });
 

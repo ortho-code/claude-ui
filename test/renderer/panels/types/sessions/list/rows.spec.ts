@@ -4,6 +4,7 @@ import { expect, test } from '../../../../support/harness';
 import { overrun, token } from '../../../../support/looks';
 import { clickAcross } from '../../../../support/press';
 import { project, projectHeading, row, tabLabel, tabs } from '../../../../support/window';
+import { JOTTER, JOTTER_STAR } from '../../../../plugins/jotter';
 
 // A row says what its session's tab is doing (docs/architecture/claude.md § Tab lifecycle): `open` while it has a tab, `cold` while that tab has no claude behind it, and `active-session` for the tab on show.
 // Accent means a live session, nowhere else, so the cold bar is muted where the live one is accent.
@@ -88,24 +89,25 @@ test('a press on a row still counts, and a focused control keeps the focus, when
   const three = session({ id: '00000000-0000-4000-8000-000000000005', title: 'A third session' });
   // `one` is listed last, so it is the bottom row: a row leaving above the pressed one would slide that one out from under the pointer, which no redraw can help.
   // In All, where a project's heading folds it.
-  await app.boot({ sessions: [two, three, one], activeProject: null, history: { [two.id]: [], [three.id]: [] } });
+  await app.boot({ sessions: [two, three, one], activeProject: null, history: { [two.id]: [], [three.id]: [] }, pluginWindows: [JOTTER] });
   // Each a model `one` has not shown yet, so each draws the list again: the same one twice changes nothing.
   const redraw = (model: string, label: string) => async (): Promise<void> => {
     expect(await app.emit('onSessionModel', one.id, model)).toBe(1);
     await expect(row(page, one.title)).toContainText(label);
   };
 
-  const pin = row(page, two.title).locator('.pin');
-  await pin.focus();
+  // A plugin's button at the row's end.
+  const star = row(page, two.title).locator(JOTTER_STAR);
+  await star.focus();
   await redraw('claude-sonnet-4-5', 'Sonnet 4.5')();
-  await expect(pin).toBeFocused();
+  await expect(star).toBeFocused();
 
   await clickAcross(page, row(page, two.title).locator('.card-title'), redraw('claude-haiku-4-5', 'Haiku 4.5'));
   await expect(tabLabel(page, two.title)).toBeVisible();
 
-  // The pin's icon is its own element, over the middle of the button, where a press lands.
-  await clickAcross(page, pin, redraw('claude-fable-5', 'Fable 5'));
-  await expect.poll(() => app.calls('togglePin')).toEqual([[two.id]]);
+  // The button's icon is its own element, over the middle of the button, where a press lands.
+  await clickAcross(page, star, redraw('claude-fable-5', 'Fable 5'));
+  await expect.poll(() => app.calls('keepPluginSession')).toEqual([[JOTTER.name, two.id, { text: 'starred' }]]);
 
   // The icons the list draws again with it: the folder in front of a project's name, the caret beside it, and collapse-all's.
   const demo = project(page, 'demo');

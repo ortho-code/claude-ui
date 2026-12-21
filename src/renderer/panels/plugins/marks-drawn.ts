@@ -68,6 +68,12 @@ export function showMarks(slot: MarksSlot, session: string, surface: SessionSurf
   return els.length > 0;
 }
 
+/** Draw no mark in `slot`. */
+export function clearMarks(slot: MarksSlot): void {
+  slot.marks.clear();
+  slot.el.replaceChildren();
+}
+
 /** The lines the plugins' marks add to session `session`'s row tooltip, by full name. */
 export const tooltipLines = (session: string): string[] => marksOf(session, 'row').flatMap(({ said }) => (said.tooltipLine ? [said.tooltipLine] : []));
 

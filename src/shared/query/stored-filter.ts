@@ -1,11 +1,13 @@
 import { NOTES_NOTE } from '../plugins/notes';
+import { PINS_PINNED } from '../plugins/pins';
 
 /** A filter pill, by the key the stored filter kept it under. */
 export type PillKey = 'pinned' | 'open' | 'live' | 'setAside' | 'worktree' | 'gone' | 'siblings' | 'prs' | 'artifacts' | 'noted';
 
 /** The term each pill writes into the query, and wrote for the stored filter it replaces. */
 export const PILL_TERMS: Readonly<Record<PillKey, string>> = {
-  pinned: 'is:pinned',
+  // The pins plugin's pinned, which a pill of the app's was before pins were a plugin.
+  pinned: `is:${PINS_PINNED}`,
   open: 'is:working',
   live: 'is:running',
   setAside: 'is:set-aside',

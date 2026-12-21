@@ -18,8 +18,6 @@ const api: ClaudeUiApi = {
   onSessionsChanged: (callback) => ipcRenderer.on('sessions:changed', () => callback()),
   onQuitting: (callback) => ipcRenderer.on('app:quitting', () => callback()),
   onClaudeMissing: (callback) => ipcRenderer.on('app:claude-missing', () => callback()),
-  getPinned: () => ipcRenderer.invoke('meta:getPinned'),
-  togglePin: (id) => ipcRenderer.invoke('meta:togglePin', id),
   getHistoryPins: () => ipcRenderer.invoke('meta:getHistoryPins'),
   toggleHistoryPin: (id, pin) => ipcRenderer.invoke('meta:toggleHistoryPin', id, pin),
   getFinished: () => ipcRenderer.invoke('meta:getFinished'),

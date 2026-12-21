@@ -100,7 +100,7 @@ It is not in the layout's `.local.json`, where a group's fold is: that would be 
 
 **A row acts from one part, and says so under the pointer** ([decided 2026-12-02](../decisions/0291-a-row-acts-from-one-part.md)).
 A session row and a list panel's row do their press from their title and the lines under it, the part `pressPart` (`ui/press-part.ts`) makes of the card's content: the title underlines while the pointer is on that part outside its marks, and the pointer is a hand there only, while the row's hover fill stays as it was.
-The dot, the pin, a mark that acts and the buttons take their own presses; a mark that only informs (`informsOnly`), such as the scheduled clock or the set-aside mark, and the room around them do nothing.
+The dot, a mark that acts and the buttons take their own presses; a mark that only informs (`informsOnly`), such as the scheduled clock or the set-aside mark, and the room around them do nothing.
 A press that dragged the pointer and left text selected inside the part does nothing either, so a drag across a title selects its words, while a Shift+press, which extends a selection without moving, still acts.
 A part whose press does nothing outside bulk mode, a finished session's, or only says why, one whose folder is gone, wears `still`: no underline and no hand.
 In bulk mode a row's box ticks it as its part does.
@@ -139,14 +139,14 @@ Documented exceptions: the plugins' marks on a row's line and a panel's row (inl
 The split buttons on the project and group headings are two halves acting as one button, so they need to look like one object before you touch them; outlining them only on hover makes the pair read as two loose icons that suddenly acquire a box.
 A single icon needs no such help, and bordering each would put two more boxes on every row and heading.
 
-**A session row's trailing controls sit 4px apart** — its pin and kebab, or its Unfinished button, delete and kebab on a finished session's row — so the pins line up down the list, not just the kebabs.
+**A session row's trailing controls sit 4px apart** — a plugin's button at its end and its kebab, or its Unfinished button, delete and kebab on a finished session's row — so the buttons before the kebab line up down the list, not just the kebabs.
 Tight rather than roomy because every pixel there is width the session title loses; the controls' own padding keeps their ink well clear.
 The row's gap is 8, so one rule, `.pair-end` in `base.css`, works the offset out from the row's own `--row-gap`.
-A heading's kebab sits 8px after its new-session button instead, since that button wears a border and the kebab's narrow dots crowded it at 4px, so on a group heading the split button's right edge sits 4px left of the pins below it, where it lined up with them (`headings.css`).
+A heading's kebab sits 8px after its new-session button instead, since that button wears a border and the kebab's narrow dots crowded it at 4px, so on a group heading the split button's right edge sits 4px left of the buttons before the rows' kebabs below it, where it lined up with them (`headings.css`).
 On a tab the kebab sits right against the tab's button, the two one pair at the row's end (`.abuts`, from the row's `--row-gap` too).
 
 **Hover** is one rule for each kind of icon control.
-A borderless one — a kebab, the pin, a close or a stop, a row's Unfinished and delete, the group jump — turns its glyph `--accent` and nothing else ([decided 2026-10-08](../decisions/0063-borderless-hover-turns-glyph-accent.md)).
+A borderless one — a kebab, a plugin's button at a row's end, a close or a stop, a row's Unfinished and delete, the group jump — turns its glyph `--accent` and nothing else ([decided 2026-10-08](../decisions/0063-borderless-hover-turns-glyph-accent.md)).
 The accent here is the same "you can press this" as a framed button's accent outline, not the live-session accent of a row's bar or a tab's edge.
 A rail's icon and a panel's view in its header's switch are left out of that: the one on show among them, where one is, is marked with `--active` and a `--text` glyph, and on the rail a blue edge, so one not on show takes a live tab's hover fill, `--surface-hover`, with its glyph turning from `--muted` to `--text`, and no outline.
 The one on show keeps its look under the pointer, as the active tab does; where a press on it folds its group, the pointer says so, and where it does nothing, the cursor stays the arrow.
@@ -282,4 +282,4 @@ Sorting attention-first — sessions by urgency, projects by their most urgent s
 The tab bar orders by **tab order**, which nothing on disk can touch — it changes when you open, close, drag or regroup a tab, and a drag persists — drawing a project's ungrouped tabs first and then one row per group in registry order (`orderAsTabs`); the session list's order catches up once a minute, never under the pointer (§ UI conventions).
 
 **The tab bar and the session list put projects in the same order**, the one you set ([decided 2026-09-22](../decisions/0005-tab-bar-uses-the-project-order.md)).
-Pins are deliberately not floated in the tab bar, unlike the sidebar: a pin says where a session belongs in the LIST, the tab bar has never honoured it, and floating one would be a second thing able to move a row you were reading.
+Pins are deliberately not floated in the tab bar, unlike Unfinished in the sidebar: a pin says where a session belongs in the LIST, the tab bar has never honoured it, and floating one would be a second thing able to move a row you were reading.

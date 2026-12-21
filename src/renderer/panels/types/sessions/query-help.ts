@@ -15,9 +15,9 @@ const GUIDE_URL = 'https://github.com/ortho-code/claude-ui/blob/main/docs/guide/
 const SYNTAX: readonly [string, string][] = [
   ['fix login', 'each word, anywhere'],
   ['"fix login"', 'the words together; also for a word starting with -, or with : ( )'],
-  ['is:pinned is:running', 'both'],
-  ['is:pinned OR is:running', 'either'],
-  ['-is:pinned', 'not'],
+  ['is:running is:asking', 'both'],
+  ['is:running OR is:asking', 'either'],
+  ['-is:running', 'not'],
   ['status:busy,waiting', 'any of these values'],
 ];
 

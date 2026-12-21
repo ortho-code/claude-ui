@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-21
 - **Area:** [Views with sections](../architecture/session-list.md#views-with-sections)
+- **Partly replaced** by [0384](0384-pins-are-the-plugin-claude-ui-pins.md) on 2026-12-21: Everything floats nothing, and Unfinished floats `is:claude-ui/pins/pinned`, the pins plugin's.
 
 ## Decision
 

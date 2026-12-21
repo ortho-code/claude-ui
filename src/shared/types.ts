@@ -464,10 +464,6 @@ export interface ClaudeUiApi {
   onQuitting(callback: () => void): void;
   /** Fires once at startup when the `claude` CLI cannot be found on PATH. */
   onClaudeMissing(callback: () => void): void;
-  /** Session ids the user has pinned. */
-  getPinned(): Promise<string[]>;
-  /** Toggle a session's pin; resolves to the updated pinned list. */
-  togglePin(id: string): Promise<string[]>;
   /** Requests and messages pinned in any session's history, by their ids. */
   getHistoryPins(): Promise<Record<string, HistoryPin>>;
   /** Pin request or message `id` with what a list of pins shows of it, or unpin it; returns every history pin after the change. */

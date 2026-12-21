@@ -2,6 +2,7 @@ import { TICKET, ticketsReport } from '../../../../../tickets';
 import { session, startingOn } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { pickView, row, rowMark } from '../../../../support/window';
+import { JOTTER, JOTTER_STAR } from '../../../../plugins/jotter';
 
 // A draw leaves a row that shows nothing new as it is, so each of these is something a row shows that can change while the row stays: after the change, the row says it.
 const MINUTE = 60_000;
@@ -101,13 +102,13 @@ test('a row owed an update while out of sight, drawn flat in Recent since, keeps
   await expect(row(page, far.title).locator('.meta-text')).toHaveText(/^demo · /);
 });
 
-test('a pin shows on its row while a search keeps it', async ({ app, page }) => {
-  await app.boot({ sessions: [one] });
+test("a plugin's button at a row's end shows while a search keeps the row, and follows its press", async ({ app, page }) => {
+  await app.boot({ sessions: [one], pluginWindows: [JOTTER] });
   await page.locator('#filter-toggle').click();
   await page.locator('#search').fill(KEEPING[0]);
-  const pin = row(page, one.title).locator('.pin');
-  await expect(pin).toHaveAttribute('data-tooltip', 'Pin');
+  const star = row(page, one.title).locator(JOTTER_STAR);
+  await expect(star).toHaveAttribute('data-tooltip', 'Jot');
 
-  await pin.click();
-  await expect(pin).toHaveAttribute('data-tooltip', 'Unpin');
+  await star.click();
+  await expect(star).toHaveAttribute('data-tooltip', 'Unjot');
 });

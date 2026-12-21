@@ -2,7 +2,6 @@ import type { SessionSummary } from '../../../../shared/types';
 // Its rows are the card a list panel draws too.
 import { listCard } from '../../../ui/card';
 import { informsOnly, pressPart } from '../../../ui/press-part';
-import { setMarkup } from '../../../ui/keyed';
 import { entityKey, rowLine, sessionLabel, unstartableReason, worktreeMarkState } from '../../../rules/sessions';
 import { clockOf } from '../../../status/clock';
 import { kebabButton } from '../../../ui/menu';
@@ -18,12 +17,12 @@ import { tabWith } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
 import { ackOnClick, applyStatus, rowStateLines } from '../../../status/status-dot';
 import { isCoreRowMark, type CoreRowMark, type RowLines, type RowMark } from '../../../../shared/views/view';
-import { marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
-import { PIN_ICON, PINNED_ICON, SIBLING_ICON, strokeIcon, WORKTREE_ICON } from '../../../ui/svg';
+import { clearMarks, marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
+import { SIBLING_ICON, strokeIcon, WORKTREE_ICON } from '../../../ui/svg';
 import { showToast } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
 import { hostOf } from '../builtin';
-import { confirmAndDelete, openSiblingsMenu, openWorktreesMenu, sessionMenuItems, togglePinFor } from './actions';
+import { confirmAndDelete, openSiblingsMenu, openWorktreesMenu, sessionMenuItems } from './actions';
 import { linkMarks, marksForKinds, showLinkMark, type LinkMark } from './link-marks';
 import { pressRowInBulk, tickBox } from './bulk';
 import { activityMoment, finishedMoment, rowTooltip } from './describe';
@@ -96,7 +95,6 @@ interface RowEls {
   metaText: HTMLElement;
   /** A line per state the session is in, drawn only where its section says `state`. */
   stateLines: HTMLElement;
-  pin: HTMLButtonElement;
   reopenBtn: HTMLButtonElement;
   deleteBtn: HTMLButtonElement;
   kebab: HTMLButtonElement;
@@ -104,23 +102,9 @@ interface RowEls {
 // Each row's child elements, cached so updateRow reads them directly instead of re-querying the DOM every render (same idea as the session summary cache, applied to rendering).
 const rowEls = new WeakMap<HTMLElement, RowEls>();
 
-/** A row's buttons at its end, each acting on the session `drawn` lists under `key` when pressed: its pin, Reopen and Delete, which a finished session's row shows, and its menu. */
-function rowButtons(drawn: DrawnRows, key: string): { pin: HTMLButtonElement; reopenBtn: HTMLButtonElement; deleteBtn: HTMLButtonElement; kebab: HTMLButtonElement } {
-  const pin = document.createElement('button');
-  pin.className = 'icon-btn pin';
-  pin.addEventListener('click', (event) => {
-    event.stopPropagation();
-    if (pin.disabled) return;
-    // Disabling it is the pending cue: the icon button's disabled look dims it (base.css).
-    // (There was a 'loading' class here with no CSS behind it, so it painted nothing.)
-    pin.disabled = true;
-    void togglePinFor(key).then(() => {
-      // The row's redraw re-enables it; this is for an answer that changed nothing, which tells nobody.
-      pin.disabled = false;
-    });
-  });
-
-  // Reopen lives on the row because it is what a finished row is for; finishing a live session is a kebab item instead (shown/hidden in updateRow), so a normal row carries only pin + kebab.
+/** A row's buttons at its end, each acting on the session `drawn` lists under `key` when pressed: Reopen and Delete, which a finished session's row shows, and its menu. */
+function rowButtons(drawn: DrawnRows, key: string): { reopenBtn: HTMLButtonElement; deleteBtn: HTMLButtonElement; kebab: HTMLButtonElement } {
+  // Reopen lives on the row because it is what a finished row is for; finishing a live session is a kebab item instead (shown/hidden in updateRow), so a normal row carries only the plugins' buttons and the kebab.
   // It stays pressable when the session's folder is gone, and the open says why, as a press on a normal row does.
   const reopenBtn = document.createElement('button');
   reopenBtn.className = 'icon-btn reopen-btn';
@@ -148,7 +132,7 @@ function rowButtons(drawn: DrawnRows, key: string): { pin: HTMLButtonElement; re
     const session = drawn.current.get(key);
     return session ? sessionMenuItems(session, 'row') : null;
   });
-  return { pin, reopenBtn, deleteBtn, kebab };
+  return { reopenBtn, deleteBtn, kebab };
 }
 
 // Build a row once.
@@ -220,7 +204,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   stateLines.hidden = true;
   content.append(subline, stateLines);
 
-  const { pin, reopenBtn, deleteBtn, kebab } = rowButtons(drawn, key);
+  const { reopenBtn, deleteBtn, kebab } = rowButtons(drawn, key);
 
   // Its box in bulk mode, before the dot (bulk.ts); drawn only then, and a press on it, or on the part that opens the row, ticks it then.
   const box = tickBox();
@@ -229,10 +213,10 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   });
   item.prepend(box, dot);
   const endMarks = marksSlot('row-end-marks', 'end');
-  item.append(pin, endMarks.el, reopenBtn, deleteBtn, kebab);
+  item.append(endMarks.el, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, endMarks, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
-  // Only the title and the lines under it open the session; the dot, the pin and the buttons beside them keep their own presses, and the room around them does nothing.
+  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, endMarks, meta, metaText, stateLines, reopenBtn, deleteBtn, kebab });
+  // Only the title and the lines under it open the session; the dot and the buttons at its end keep their own presses, and the room around them does nothing.
   pressPart(content, title, (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the marks that act keep their own presses, which stop here.
     if (drawn.sidebar && store.get().bulk) {
@@ -272,7 +256,7 @@ function newest(session: SessionSummary): SessionSummary {
 }
 
 /** What a row draws from the store besides the session it shows. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'pinned', 'finished', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'switchedModel', 'finished', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
 /** What a row draws from besides `ROW_SLICES`: the plugins' links, which each row compares for its own session alone (`updateRow`), so a change to one session's redraws only its row. */
 export type RowView = View<(typeof ROW_SLICES)[number] | 'pluginLinks'>;
 
@@ -448,15 +432,11 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   const shownNow = moment(session, view);
   // A separator before the marks only after words, so a line of marks alone does not start with one.
   els.marksSep.hidden = !showMarks(els.pluginMarks, session.id, 'row', flat?.hides ?? []) || shownNow.text === '';
-  showMarks(els.endMarks, session.id, 'row', flat?.hides ?? []);
+  // A finished row's end is Reopen and Delete, the app's own buttons for a session put away, so the plugins' buttons are left off it.
+  if (finished) clearMarks(els.endMarks);
+  else showMarks(els.endMarks, session.id, 'row', flat?.hides ?? []);
   showMoment(els.metaText, shownNow, () => moment(newest(session), store.get()), row, () => outOfSight.has(row));
 
-  // A finished session is put away: no pinning, and Delete takes the pin's place.
-  const isPinned = view.pinned.has(entityKey(session));
-  setMarkup(els.pin, isPinned ? PINNED_ICON : PIN_ICON);
-  setTooltip(els.pin, isPinned ? 'Unpin' : 'Pin');
-  els.pin.disabled = false;
-  els.pin.hidden = finished;
 
   // Reopen and Delete are a finished session's two buttons, shortcuts to the items its kebab holds, and appear on no other row.
   els.reopenBtn.hidden = !finished;
@@ -466,7 +446,6 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
 
 /** Each of the app's own marks' element on a row; a kind of link's mark goes by the kind's id, and a plugin's mark is left out as it is drawn (`showMarks`). */
 const MARK_ELS: Record<CoreRowMark, (els: RowEls) => HTMLElement[]> = {
-  pin: (els) => [els.pin],
   'set-aside': (els) => [els.setAside],
   worktree: (els) => [els.badge],
   siblings: (els) => [els.siblingsBadge],

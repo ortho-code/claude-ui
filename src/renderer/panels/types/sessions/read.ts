@@ -43,15 +43,14 @@ interface FullRead {
 /**
  * A full read of what the list draws from main, set in one change.
  * Start-up's is written whole: nothing can have written those slices before the first draw but a status event from a claude a crashed launch left running, and leaving its statuses out for that one event would cost every other session's, which only this read has.
- * Any later one is written as of when it asked (`readAt`), so a status, a pin or a listing that landed while it was out is not put back to what it read.
+ * Any later one is written as of when it asked (`readAt`), so a status, a finish or a listing that landed while it was out is not put back to what it read.
  */
 export async function fullRead({ showLoading = true, revealed, startUp }: FullRead = {}): Promise<void> {
   if (showLoading) setLoading(true);
   try {
     const readAt = store.stamp();
-    const [sessions, pinnedList, finishedList, statusMap, namesMap, needsYouMap, setAsideMap, keptMap, groupState, pluginParts, storedProject] = await Promise.all([
+    const [sessions, finishedList, statusMap, namesMap, needsYouMap, setAsideMap, keptMap, groupState, pluginParts, storedProject] = await Promise.all([
       window.claudeUi.listSessions(),
-      window.claudeUi.getPinned(),
       window.claudeUi.getFinished(),
       window.claudeUi.getAllStatuses(),
       window.claudeUi.getProjectNames(),
@@ -71,7 +70,6 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
         {
           sessions,
           statuses: new Map(Object.entries(statusMap)),
-          pinned: new Set(pinnedList),
           finished: new Map(Object.entries(finishedList)),
           ...pluginSessionsState(pluginParts),
           needsYou: new Map(Object.entries(needsYouMap)),

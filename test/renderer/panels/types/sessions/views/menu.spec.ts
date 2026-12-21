@@ -7,39 +7,39 @@ import { menuItem, pickView, viewMenu } from '../../../../support/window';
 const asking = session({ id: '00000000-0000-4000-8000-0000000000b1', title: 'Asks for you' });
 const quiet = session({ id: '00000000-0000-4000-8000-0000000000b2', title: 'Quiet' });
 const fixture = { sessions: [asking, quiet], activeProject: PROJECT, statuses: { [asking.id]: 'waiting' }, history: { [asking.id]: [], [quiet.id]: [] }, pluginViews: listsViews() };
-const pinned = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
+const worktrees = { id: 'worktrees', name: 'Worktrees', query: 'is:worktree', groupBy: 'none', sort: 'activity' };
 const items = (page: import('@playwright/test').Page): import('@playwright/test').Locator => page.locator('.kebab-menu:not(.submenu) button.menu-row');
 
 /** A layout whose sessions panel has `entry` besides its id and type. */
 const sidebarWith = (entry: object): object => ({ version: 2, root: { id: 'window', columns: [{ id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions', ...entry }] }, { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] }] } });
 
 test("without its panel's views option it lists every view, the app's, then yours, then the plugins', then Open plugins folder; the button names the view on show", async ({ app, page }) => {
-  await app.boot({ ...fixture, yourViews: [{ name: 'pinned.jsonc', json: pinned }] });
+  await app.boot({ ...fixture, yourViews: [{ name: 'worktrees.jsonc', json: worktrees }] });
   await expect(viewMenu(page)).toHaveText('Everything');
   await viewMenu(page).click();
-  await expect(items(page)).toHaveText(['Everything', 'Pinned', 'Open', 'Done', 'Flat', 'Split', 'Open plugins folder']);
+  await expect(items(page)).toHaveText(['Everything', 'Worktrees', 'Open', 'Done', 'Flat', 'Split', 'Open plugins folder']);
 });
 
 test("with its panel's views option it lists those views in that order, starts on the first, and names an id no view has", async ({ app, page }) => {
-  await app.boot({ ...withLayout(sidebarWith({ options: { views: ['acme/lists/split', 'pinned', 'everything', 'newest'] } })), ...fixture, yourViews: [{ name: 'pinned.jsonc', json: pinned }] });
+  await app.boot({ ...withLayout(sidebarWith({ options: { views: ['acme/lists/split', 'worktrees', 'everything', 'newest'] } })), ...fixture, yourViews: [{ name: 'worktrees.jsonc', json: worktrees }] });
   await expect(viewMenu(page)).toHaveText('Split');
   await expect(page.getByText('sessions: views names "newest", which no view has; Settings → Sessions lists the views.')).toBeVisible();
   await viewMenu(page).click();
-  await expect(items(page)).toHaveText(['Split', 'Pinned', 'Everything', 'newest', 'Open plugins folder']);
+  await expect(items(page)).toHaveText(['Split', 'Worktrees', 'Everything', 'newest', 'Open plugins folder']);
   await expect(menuItem(page, 'newest')).toHaveAttribute('data-tooltip', 'views names "newest", which no view has; Settings → Sessions lists the views.');
 });
 
 test("a plugin's view is offered after the app's by its plugin's name, and one of a plugin switched off is named with why", async ({ app, page }) => {
   await app.boot({
-    ...withLayout(sidebarWith({ options: { views: ['acme/tools/pinned', 'acme/old/due', 'everything'] } })),
+    ...withLayout(sidebarWith({ options: { views: ['acme/tools/worktrees', 'acme/old/due', 'everything'] } })),
     ...fixture,
-    pluginViews: { 'acme/tools': [{ name: 'views/pinned.jsonc', json: pinned }] },
+    pluginViews: { 'acme/tools': [{ name: 'views/worktrees.jsonc', json: worktrees }] },
     pluginsOff: ['acme/old'],
   });
   const why = 'views names "acme/old/due", a view of acme/old, which is not in force: it is switched off in the settings.';
   await expect(page.getByText(`sessions: ${why}`)).toBeVisible();
   await viewMenu(page).click();
-  await expect(items(page)).toHaveText(['Pinned', 'Everything', 'acme/old/due', 'Open plugins folder']);
+  await expect(items(page)).toHaveText(['Worktrees', 'Everything', 'acme/old/due', 'Open plugins folder']);
   await expect(menuItem(page, 'acme/old/due')).toHaveAttribute('data-tooltip', why);
 });
 
@@ -57,8 +57,8 @@ test('a view picked with sections draws them in the list, each under its heading
 });
 
 test('a view of yours is picked like any other, and lists what its query holds', async ({ app, page }) => {
-  await app.boot({ ...fixture, pinned: [quiet.id], yourViews: [{ name: 'pinned.jsonc', json: pinned }] });
-  await pickView(page, 'Pinned');
+  await app.boot({ ...fixture, sessions: [asking, { ...quiet, worktree: 'feature-x' }], yourViews: [{ name: 'worktrees.jsonc', json: worktrees }] });
+  await pickView(page, 'Worktrees');
   await expect(page.locator('#sessions .session .card-title')).toHaveText([quiet.title]);
 });
 
@@ -70,12 +70,12 @@ test('Open plugins folder opens the config folder’s plugins/, where a view of 
 });
 
 test('the views read from views/ are named in a note saying the folder is going, and a plugin’s are not', async ({ app, page }) => {
-  await app.boot({ ...fixture, yourViews: [{ name: 'pinned.jsonc', json: pinned }, { name: 'later.jsonc', json: { ...pinned, id: 'later', name: 'Later' } }], pluginViews: { 'acme/tools': [{ name: 'due.jsonc', json: { ...pinned, id: 'due' } }] } });
-  await expect(page.getByText('sessions: views/ still works but is going: move later and pinned each into a plugin, list it in that plugin’s views, and name it <vendor>/<plugin>/<name> in the layout.')).toBeVisible();
+  await app.boot({ ...fixture, yourViews: [{ name: 'worktrees.jsonc', json: worktrees }, { name: 'later.jsonc', json: { ...worktrees, id: 'later', name: 'Later' } }], pluginViews: { 'acme/tools': [{ name: 'due.jsonc', json: { ...worktrees, id: 'due' } }] } });
+  await expect(page.getByText('sessions: views/ still works but is going: move later and worktrees each into a plugin, list it in that plugin’s views, and name it <vendor>/<plugin>/<name> in the layout.')).toBeVisible();
 });
 
 test('no note says views/ is going while nothing is read from it', async ({ app, page }) => {
-  await app.boot({ ...fixture, pluginViews: { 'acme/tools': [{ name: 'due.jsonc', json: { ...pinned, id: 'due' } }] } });
+  await app.boot({ ...fixture, pluginViews: { 'acme/tools': [{ name: 'due.jsonc', json: { ...worktrees, id: 'due' } }] } });
   await expect(viewMenu(page)).toHaveText('Everything');
   await expect(page.getByText('views/ still works')).toHaveCount(0);
 });

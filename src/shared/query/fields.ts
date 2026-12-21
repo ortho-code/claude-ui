@@ -34,7 +34,6 @@ const isField = (kinds: readonly LinkKind[], fields: readonly SessionField[]): F
     asking: { words: 'asks for you now, as its dot counts it', holds: (s, f) => f.asking(s) },
     finished: { words: 'finished', holds: (s, f) => f.finished(s) },
     'set-aside': { words: 'set aside, with a day or whenever', holds: (s, f) => f.setAside(s) !== undefined },
-    pinned: { words: 'pinned', holds: (s, f) => f.pinned(s) },
     worktree: { words: 'shows the worktree mark', holds: (s, f) => f.worktree(s) },
     gone: { words: 'cannot run, its folder is gone', holds: (s, f) => f.gone(s) },
     sibling: { words: 'shares its conversation with other sessions', holds: (s) => s.isSibling },

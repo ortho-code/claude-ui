@@ -29,7 +29,6 @@ test("a row's tooltip says its state and the links of a kind that says so with t
     [linked.title, '5 min ago · Opus 5.5', 'At its prompt', 'Last active: wo 30 sep, 10:00', 'T-7 · Ship it — acme/tickets · done di 29 sep, 14:02'].join('\n'),
   );
   await expect(rowMark(page, linked.title, TICKET)).toHaveAttribute('data-tooltip', /^1 ticket named in this session/);
-  await expect(row(page, linked.title).locator('.pin')).toHaveAttribute('data-tooltip', 'Pin');
 });
 
 test("a session that cannot start says why on its row's tooltip, under its name", async ({ app, page }) => {

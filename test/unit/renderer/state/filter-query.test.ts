@@ -19,8 +19,8 @@ describe('filterQuery', () => {
   });
 
   it('keeps the last query that read in force while the field does not read, with why', () => {
-    const pinned = read('is:pinned').inForce;
-    const halfTyped = read('is:pinned is:runn');
+    const pinned = read('is:worktree').inForce;
+    const halfTyped = read('is:worktree is:runn');
     expect(halfTyped.inForce).toBe(pinned);
     expect(halfTyped.problems.map((problem) => problem.message)).toEqual(['runn is not a value of is:.']);
   });
@@ -41,7 +41,7 @@ describe('queryReads', () => {
   });
 
   it("says which of the list's quiet slices a query reads", () => {
-    expect(reads('fix is:pinned')).toEqual({ tabs: false, running: false, statuses: false });
+    expect(reads('fix is:worktree')).toEqual({ tabs: false, running: false, statuses: false });
     expect(reads('is:working')).toEqual({ tabs: true, running: false, statuses: false });
     expect(reads('-is:working OR is:running')).toEqual({ tabs: true, running: true, statuses: false });
     expect(reads('needs:any')).toEqual({ tabs: false, running: false, statuses: true });

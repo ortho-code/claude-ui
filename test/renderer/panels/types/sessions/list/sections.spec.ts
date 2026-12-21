@@ -5,13 +5,13 @@ import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { chooseProject, group, groupHeading, groupHeadings, headings, project, projectHeading, row, titles } from '../../../../support/window';
 
-// The list is projects in the order you set, each holding its groups in registry order and then its loose rows, with pins floated inside their own section by Everything's `floats` (docs/architecture/sessions.md § App-side metadata and session groups).
+// The list is projects in the order you set, each holding its groups in registry order and then its loose rows (docs/architecture/sessions.md § App-side metadata and session groups).
 // Folds are kept, and come in two kinds (§ Reopening the way you left it): the ones you made, stored, and the ones made while a filter is on, which last until you change the filter or end it.
 const OTHER = `${HOME}/projects/other`;
 const newer = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Loose newer' });
 const inAlpha = session({ id: '00000000-0000-4000-8000-0000000000a2', title: 'In Alpha' });
 const elsewhere = session({ id: '00000000-0000-4000-8000-0000000000a3', title: 'Over there', cwd: OTHER, repoRoot: OTHER });
-const older = session({ id: '00000000-0000-4000-8000-0000000000a4', title: 'Loose older, pinned' });
+const older = session({ id: '00000000-0000-4000-8000-0000000000a4', title: 'Loose older' });
 const inBeta = session({ id: '00000000-0000-4000-8000-0000000000a5', title: 'In Beta' });
 const fixture = {
   // The listing's own order, which is recency.
@@ -19,7 +19,6 @@ const fixture = {
   // Not the order the listing meets them in.
   projectOrder: [OTHER, PROJECT],
   activeProject: null,
-  pinned: [older.id],
   groupState: {
     // Registry order, which is not alphabetical.
     groups: [
@@ -34,9 +33,9 @@ const withUi = (ui: Partial<UiState>): { uiState: UiState } => ({ uiState: { ...
 /** The list as it reads, top to bottom: headings and rows. */
 const list = (page: Page): Locator => headings(page).or(groupHeadings(page)).or(titles(page));
 
-test('projects sit in the order you set, groups in registry order before the loose rows, and a pin floats in its own section', async ({ app, page }) => {
+test('projects sit in the order you set, groups in registry order before the loose rows, each in the order the view sorts', async ({ app, page }) => {
   await app.boot(fixture);
-  await expect(list(page)).toHaveText(['other', elsewhere.title, 'demo', 'Beta', inBeta.title, 'Alpha', inAlpha.title, older.title, newer.title]);
+  await expect(list(page)).toHaveText(['other', elsewhere.title, 'demo', 'Beta', inBeta.title, 'Alpha', inAlpha.title, newer.title, older.title]);
 });
 
 test('folding a project or a group is kept', async ({ app, page }) => {

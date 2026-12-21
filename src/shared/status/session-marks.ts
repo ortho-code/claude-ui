@@ -1,5 +1,5 @@
 /**
- * Main's rules for the marks a session carries in meta — its pin, its finished entry, its note (written with `withText`, src/shared/helpers/text.ts), its needs-you and set-aside marks, and when it was kept out of the review — pure, so that the window's checks answer them the way main does, and the window keeps its own copy of the needs-you, set-aside and keep marks by them.
+ * Main's rules for the marks a session carries in meta — its finished entry, its needs-you and set-aside marks, and when it was kept out of the review — pure, so that the window's checks answer them the way main does, and the window keeps its own copy of the needs-you, set-aside and keep marks by them.
  * Main (src/main/sessions/meta.ts, src/main/status/marks.ts) applies them inside its serialised writes of `meta.json`.
  */
 import { isLinkReason } from './needs-you';
@@ -9,7 +9,6 @@ import type { SetAsideNews } from '../config/settings';
 
 /** The marks, as `meta.json` holds them. */
 export interface SessionMarks {
-  pinned: string[];
   finished: Record<string, number>;
   needsYou: Record<string, NeedsYou[]>;
   /** Each session's settled reasons, newest first, the newest `HISTORY_KEPT` kept. */
@@ -31,14 +30,6 @@ export function unkept(kept: Readonly<Record<string, number>>, ids: readonly str
   const next = { ...kept };
   for (const id of ids) delete next[id];
   return next;
-}
-
-/** A pin toggled: in if it was out, out if it was in, the order of the rest kept. */
-export function togglePinned(pinned: readonly string[], id: string): string[] {
-  const set = new Set(pinned);
-  if (set.has(id)) set.delete(id);
-  else set.add(id);
-  return [...set];
 }
 
 /** A finished entry there, from `now`, or from when it was finished before, so finishing it again is no change. */
@@ -214,14 +205,14 @@ export function clearedFinished(finished: Readonly<Record<string, number>>, id: 
   return next;
 }
 
-/** A deleted session's marks forgotten: its pin, its finished entry, its needs-you mark and its history, its set-aside mark, its keep stamp and its held links (`purgedSession` forgets the rest of what meta holds about it). */
+/** A deleted session's marks forgotten: its finished entry, its needs-you mark and its history, its set-aside mark, its keep stamp and its held links (`purgedSession` forgets the rest of what meta holds about it). */
 export function withoutSession(marks: Readonly<SessionMarks>, id: string): SessionMarks {
   const finished = clearedFinished(marks.finished, id);
   const needsYouHistory = copied(marks.needsYouHistory);
   delete needsYouHistory[id];
   const heldLinks = { ...marks.heldLinks };
   delete heldLinks[id];
-  return { pinned: marks.pinned.filter((key) => key !== id), finished, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, setAside: clearedSetAside(marks.setAside, id), kept: unkept(marks.kept, [id]), heldLinks };
+  return { finished, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, setAside: clearedSetAside(marks.setAside, id), kept: unkept(marks.kept, [id]), heldLinks };
 }
 
 /** What else meta holds about a session, as `meta.json` holds it: the tabs open and which of them run, the one on show overall and per project, who is in which group, and who is whose parent. */

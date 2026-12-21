@@ -6,6 +6,7 @@ import { parseQuery } from '../query/parse';
 import { SORTS, type SortName } from '../query/sorts';
 import { ID_PATTERN } from '../panels';
 import { APP_VENDOR } from '../plugins/manifest';
+import { outOfForce } from '../plugins/settings';
 
 /**
  * A VIEW (docs/architecture/session-list.md § Views with sections): which sessions a list holds, by a query, and how it lays them out.
@@ -20,16 +21,16 @@ export type RowLines = 'time' | 'state' | 'compact';
 const ROW_LINES: readonly RowLines[] = ['time', 'state', 'compact'];
 
 /** A mark of the app's own a session row can show, beside its dot, its title and its menu, which every row keeps. */
-export type CoreRowMark = 'pin' | 'set-aside' | 'worktree' | 'siblings' | 'clock' | 'superseded';
-export const CORE_ROW_MARKS: readonly CoreRowMark[] = ['pin', 'set-aside', 'worktree', 'siblings', 'clock', 'superseded'];
+export type CoreRowMark = 'set-aside' | 'worktree' | 'siblings' | 'clock' | 'superseded';
+export const CORE_ROW_MARKS: readonly CoreRowMark[] = ['set-aside', 'worktree', 'siblings', 'clock', 'superseded'];
 
 /** A mark a session row can show: one of the app's own, or a kind of link's, by the kind's id (`LinkKind.id`). */
 export type RowMark = CoreRowMark | (string & {});
 
 export const isCoreRowMark = (mark: string): mark is CoreRowMark => (CORE_ROW_MARKS as readonly string[]).includes(mark);
 
-/** Every mark a row can show as the kinds of link and the plugins' marks stand, the pin first and each kind's and plugin mark's after it, as a section's `hides` names them. */
-const rowMarks = (): string[] => ['pin', ...linkKinds().map((kind) => kind.id), ...markNames(), ...CORE_ROW_MARKS.filter((mark) => mark !== 'pin')];
+/** Every mark a row can show as the kinds of link and the plugins' marks stand, each kind's and plugin mark's first, then the app's own, as a section's `hides` names them. */
+const rowMarks = (): string[] => [...linkKinds().map((kind) => kind.id), ...markNames(), ...CORE_ROW_MARKS];
 
 /** How a view lays its rows out where it has no sections: by project and group, or flat. */
 export type GroupBy = 'project' | 'none';
@@ -125,9 +126,10 @@ function sectionChecks(fields: FieldRegistry): Record<string, FieldCheck> {
     inProject: flag,
     folds: flag,
     counts: flag,
+    // A mark of a plugin not in force hides nothing, as a query's name of one holds of nothing (decision 0379), so a shipped view hiding it reads whether or not that plugin is switched on.
     hides: (value) => {
       const marks = rowMarks();
-      return Array.isArray(value) && value.every((mark) => typeof mark === 'string' && marks.includes(mark)) ? null : `is not a list of ${marks.map((mark) => `"${mark}"`).join(', ')}`;
+      return Array.isArray(value) && value.every((mark) => typeof mark === 'string' && (marks.includes(mark) || outOfForce(mark, fields.out) !== null)) ? null : `is not a list of ${marks.map((mark) => `"${mark}"`).join(', ')}`;
     },
   };
 }

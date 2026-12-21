@@ -17,7 +17,6 @@ export function linkOnlyFacts(links: QueryFacts['links'], kindFacts: QueryFacts[
   return {
     now: Date.now(),
     current: null,
-    pinned: () => false,
     tabbed: () => false,
     running: () => false,
     finished: () => false,

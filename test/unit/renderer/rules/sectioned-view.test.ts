@@ -11,25 +11,25 @@ const fields = coreFields(ticketsNeedsYou());
 
 const session = (id: string, days: number): SessionSummary => fixture({ id, title: id, lastActivity: ago(days) });
 
-/** Pinned sessions first, newest first, then those with a tab, oldest first, among those not set aside. */
+/** Running sessions first, newest first, then those with a tab, oldest first, among those not set aside. */
 const VIEW: SectionedView = {
   id: 'test',
   name: 'Test',
   query: '-is:set-aside',
   sections: [
-    { id: 'pinned', name: 'Pinned', query: 'is:pinned', sort: 'activity', lines: 'time' },
+    { id: 'running', name: 'Running', query: 'is:running', sort: 'activity', lines: 'time' },
     { id: 'tabbed', name: 'Tabbed', query: 'is:working', sort: 'activity-oldest', lines: 'state' },
   ],
 };
 
-const given = facts({ pinned: only('pin-old', 'pin-new', 'both'), tabbed: only('tab-old', 'tab-new', 'both', 'aside'), setAside: (s) => (s.id === 'aside' ? { at: 0, due: null } : undefined) });
-const sessions = [session('tab-new', 1), session('pin-old', 9), session('both', 5), session('tab-old', 8), session('aside', 3), session('pin-new', 2), session('neither', 4)];
+const given = facts({ running: only('run-old', 'run-new', 'both'), tabbed: only('tab-old', 'tab-new', 'both', 'aside'), setAside: (s) => (s.id === 'aside' ? { at: 0, due: null } : undefined) });
+const sessions = [session('tab-new', 1), session('run-old', 9), session('both', 5), session('tab-old', 8), session('aside', 3), session('run-new', 2), session('neither', 4)];
 
 describe('sectionsOf', () => {
   it('puts a session in the first section whose query holds, each section in its own order', () => {
     const shown = sectionsOf(VIEW, sessions, fields, given);
     expect(shown.map((section) => [section.id, section.rows.map((row) => row.id)])).toEqual([
-      ['pinned', ['pin-new', 'both', 'pin-old']],
+      ['running', ['run-new', 'both', 'run-old']],
       ['tabbed', ['tab-old', 'tab-new']],
     ]);
   });
@@ -37,7 +37,7 @@ describe('sectionsOf', () => {
   it('keeps a section with no rows, so it can say why it is empty', () => {
     const shown = sectionsOf(VIEW, [session('neither', 1)], fields, given);
     expect(shown.map((section) => [section.id, section.rows.length])).toEqual([
-      ['pinned', 0],
+      ['running', 0],
       ['tabbed', 0],
     ]);
   });
@@ -54,9 +54,9 @@ describe("a section's note on what a plugin cannot tell", () => {
   const note = (query: string, sessions: SessionSummary[] = [linked], notes: StateNote | null = off): string | null => sectionsOf(view(query), sessions, fields, given, notes)[0].note;
 
   it('says why it cannot answer on a section whose query reads what the plugin tells of a link, and nothing on one that does not', () => {
-    const reading = [`${TICKET}.state:done`, 'is:ready-to-finish', `${TICKET}:owner`, `-${TICKET}.state:open is:pinned`];
+    const reading = [`${TICKET}.state:done`, 'is:ready-to-finish', `${TICKET}:owner`, `-${TICKET}.state:open is:running`];
     expect(reading.map((query) => note(query))).toEqual(reading.map(() => CANNOT_TELL));
-    expect(['is:pinned', `${TICKET}:1`, `${TICKET}:t-1`, `has:${TICKET}`].map((query) => note(query))).toEqual([null, null, null, null]);
+    expect(['is:running', `${TICKET}:1`, `${TICKET}:t-1`, `has:${TICKET}`].map((query) => note(query))).toEqual([null, null, null, null]);
   });
 
   it('says nothing while no session the view looks at links one, while the plugin can tell, or where the caller asks for no note', () => {
@@ -68,6 +68,6 @@ describe("a section's note on what a plugin cannot tell", () => {
 
 describe('offeredBy', () => {
   it('holds every session that meets the shared query, those no section takes included', () => {
-    expect(offeredBy(VIEW, sessions, fields, given).map((s) => s.id)).toEqual(['tab-new', 'pin-old', 'both', 'tab-old', 'pin-new', 'neither']);
+    expect(offeredBy(VIEW, sessions, fields, given).map((s) => s.id)).toEqual(['tab-new', 'run-old', 'both', 'tab-old', 'run-new', 'neither']);
   });
 });

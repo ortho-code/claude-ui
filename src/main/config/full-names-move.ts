@@ -39,10 +39,10 @@ const needsYouNames = (plugins: readonly LoadedPlugin[]): string[] =>
   plugins.flatMap((plugin) => plugin.needsYou.flatMap(({ json }) => (isObject(json) && typeof json.id === 'string' && !json.id.includes('/') ? [fullName(plugin.name, json.id)] : [])));
 
 /**
- * The words the app had when this move was written, in 0.5.0, that it has since given to a plugin it ships, such as `note`, which the notes plugin names in full now.
+ * The words the app had when this move was written, in 0.5.0, that it has since given to a plugin it ships, such as `note` and `pinned`, which the notes and pins plugins name in full now.
  * Still the app's to this move, so a user upgrading from 0.5.0 with a plugin of an own id of that name does not have it renamed into that plugin's; a step that takes a word out of the app adds it here.
  */
-const WORDS_SINCE_GIVEN: readonly string[] = ['note'];
+const WORDS_SINCE_GIVEN: readonly string[] = ['note', 'pin', 'pinned'];
 
 /** The names the app has itself: its own fields and their values, its needs-you types and categories in `app` among them, the row's own marks, the statuses and `needs-you` the strength order and the looks name, and those it has given to a plugin since (`WORDS_SINCE_GIVEN`). */
 export function appWordsOf(app: NeedsYouRegistry): Set<string> {
@@ -90,15 +90,18 @@ function sessionActionsEdits(value: unknown, renaming: Renaming): AppFileChange[
   return [...items, ...(hidden === null ? [] : [{ path: ['sessionActions', 'hidden'], value: hidden }])];
 }
 
-/** The edits to `views`: each view's query, and each section's query and the marks it hides, by their names now. */
+/** The edits to `views`: each view's query and what it floats, and each section's query and the marks it hides, by their names now. */
 function viewsEdits(value: unknown, renaming: Renaming): AppFileChange[] {
   if (!isObject(value)) return [];
   return Object.entries(value).flatMap(([id, change]) => {
     if (!isObject(change)) return [];
-    const query = queryNow(change.query, renaming);
+    const queries = (['query', 'floats'] as const).flatMap((field) => {
+      const now = queryNow(change[field], renaming);
+      return now === null ? [] : [{ path: ['views', id, field], value: now }];
+    });
     const sections = isObject(change.sections) ? Object.entries(change.sections) : [];
     return [
-      ...(query === null ? [] : [{ path: ['views', id, 'query'], value: query }]),
+      ...queries,
       ...sections.flatMap(([section, fields]) => {
         if (!isObject(fields)) return [];
         const sectionQuery = queryNow(fields.query, renaming);

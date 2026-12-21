@@ -76,7 +76,7 @@ describe('the history', () => {
 
 describe('ui state', () => {
   const view = {
-    query: 'psalm is:pinned active:>=2026-11-01',
+    query: 'psalm is:worktree active:>=2026-11-01',
     queryHelpOpen: true,
     tabBarExpanded: false,
     editor: { view: 'split' as const, ignoreWs: true, changesOnly: true },
@@ -201,7 +201,7 @@ describe('a filter stored before the query field', () => {
 
   it('reads its search and each pill on as the query, the search first', async () => {
     expect(await query({ search: ' fix login ', filters: { pinned: true, open: true, live: true, setAside: true, worktree: true, gone: true, siblings: true, prs: true, noted: true } })).toBe(
-      'fix login is:pinned is:working is:running is:set-aside is:worktree is:gone is:sibling has:pr has:claude-ui/notes/note',
+      'fix login is:claude-ui/pins/pinned is:working is:running is:set-aside is:worktree is:gone is:sibling has:pr has:claude-ui/notes/note',
     );
   });
 
@@ -219,7 +219,7 @@ describe('a filter stored before the query field', () => {
   });
 
   it('drops a pill that no longer exists', async () => {
-    expect(await query({ filters: { paused: true, pinned: true } })).toBe('is:pinned');
+    expect(await query({ filters: { paused: true, pinned: true } })).toBe('is:claude-ui/pins/pinned');
   });
 
   it('drops the finished switch, under each word it was stored as, since the Finished view says it now', async () => {
@@ -235,7 +235,7 @@ describe('a filter stored before the query field', () => {
     await writeMetaFile({ ui: { search: 'fix', filters: { pinned: true, archived: true }, datePreset: '7d', dateFrom: null, dateTo: null }, version: 3 });
     await setUiState(await getUiState());
     const raw = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8'));
-    expect(raw.ui.query).toBe('fix is:pinned active:>=today-7d');
+    expect(raw.ui.query).toBe('fix is:claude-ui/pins/pinned active:>=today-7d');
     for (const old of ['search', 'filters', 'finished', 'datePreset', 'dateFrom', 'dateTo']) expect(raw.ui[old]).toBeUndefined();
   });
 });

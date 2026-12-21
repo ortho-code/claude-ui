@@ -20,7 +20,6 @@ export const APP_ITEM_NAMES = [
   'siblings',
   'worktrees',
   'scheduled',
-  'pin',
   'mark-read',
   'clear-needs-you',
   'set-aside',

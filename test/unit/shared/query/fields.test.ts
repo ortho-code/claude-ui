@@ -31,7 +31,6 @@ describe('is:', () => {
     expect(found('is:working', { tabbed: only('a') })).toEqual(['a']);
     expect(found('is:running', { running: only('a') })).toEqual(['a']);
     expect(found('is:set-aside', { setAside: (s) => (s.id === 'a' ? { due: null, at: 1 } : undefined) })).toEqual(['a']);
-    expect(found('is:pinned', { pinned: only('a') })).toEqual(['a']);
     expect(found('is:worktree', { worktree: only('a') })).toEqual(['a']);
     expect(found('is:gone', { gone: only('a') })).toEqual(['a']);
     expect(found('is:sibling', {}, [session({ id: 'a', isSibling: true }), b])).toEqual(['a']);
@@ -227,9 +226,9 @@ describe('the query', () => {
 
   it('holds an OR across kinds of filter, a NOT, and the two combined', () => {
     const c = session({ id: 'c' });
-    const known = { pinned: only('a'), running: only('b', 'c'), setAside: (s: SessionSummary) => (s.id === 'c' ? { due: null, at: 1 } : undefined) };
-    expect(found('is:pinned OR is:running', known, [a, b, c])).toEqual(['a', 'b', 'c']);
-    expect(found('-is:pinned', known, [a, b, c])).toEqual(['b', 'c']);
-    expect(found('-is:running is:pinned OR is:set-aside', known, [a, b, c])).toEqual(['a', 'c']);
+    const known = { worktree: only('a'), running: only('b', 'c'), setAside: (s: SessionSummary) => (s.id === 'c' ? { due: null, at: 1 } : undefined) };
+    expect(found('is:worktree OR is:running', known, [a, b, c])).toEqual(['a', 'b', 'c']);
+    expect(found('-is:worktree', known, [a, b, c])).toEqual(['b', 'c']);
+    expect(found('-is:running is:worktree OR is:set-aside', known, [a, b, c])).toEqual(['a', 'c']);
   });
 });

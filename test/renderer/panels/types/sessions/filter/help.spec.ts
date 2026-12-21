@@ -33,8 +33,8 @@ test('the help starts folded at the foot of the filters, and unfolds to the synt
   await expect(page.locator(help)).not.toHaveAttribute('open');
   await page.locator(`${help} > summary`).click();
   await expect(page.locator(`${help} h3`)).toHaveText(['Syntax', 'Fields']);
-  await expect(page.locator(`${help} section`).first().locator('code')).toHaveText(['fix login', '"fix login"', 'is:pinned is:running', 'is:pinned OR is:running', '-is:pinned', 'status:busy,waiting']);
-  await expect(field(page, 'is').locator('.query-help-value')).toHaveText(['working', 'running', 'asking', 'finished', 'set-aside', 'pinned', 'worktree', 'gone', 'sibling', 'parent', 'child', 'ready-to-finish']);
+  await expect(page.locator(`${help} section`).first().locator('code')).toHaveText(['fix login', '"fix login"', 'is:running is:asking', 'is:running OR is:asking', '-is:running', 'status:busy,waiting']);
+  await expect(field(page, 'is').locator('.query-help-value')).toHaveText(['working', 'running', 'asking', 'finished', 'set-aside', 'worktree', 'gone', 'sibling', 'parent', 'child', 'ready-to-finish']);
   await expect(field(page, 'needs').locator('.query-help-value').filter({ hasText: /^finish-up$/ })).toHaveCount(1);
   await expect(field(page, 'active').locator('.query-help-value')).toHaveText(['today', '>=today-7d', '<today-30d']);
   await expect(field(page, TICKET).locator('.query-help-muted').last()).toHaveText('or a name');
@@ -67,10 +67,10 @@ test('the filters fit their width: nothing scrolls sideways and no value breaks 
 test("a value pressed in the help adds its term to the query, as a pill's term", async ({ app, page }) => {
   await app.boot();
   await openHelp(page);
-  await field(page, 'is').locator('.query-help-value', { hasText: /^pinned$/ }).click();
-  await expect(page.locator('#search')).toHaveValue('is:pinned');
+  await field(page, 'is').locator('.query-help-value', { hasText: /^worktree$/ }).click();
+  await expect(page.locator('#search')).toHaveValue('is:worktree');
   await field(page, 'has').locator('.query-help-value', { hasText: new RegExp(`^${TICKET}$`) }).click();
-  await expect(page.locator('#search')).toHaveValue(`is:pinned has:${TICKET}`);
+  await expect(page.locator('#search')).toHaveValue(`is:worktree has:${TICKET}`);
   await expect(page.locator(card)).toBeVisible();
 });
 

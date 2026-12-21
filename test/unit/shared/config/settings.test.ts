@@ -399,7 +399,7 @@ describe('views', () => {
 });
 
 describe('views of yours', () => {
-  const mine = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
+  const mine = { id: 'pinned', name: 'Pinned', query: 'is:worktree', groupBy: 'none', sort: 'activity' };
   const read = (files: { name: string; json: unknown }[], unread: string[] = []): ReturnType<typeof settingsView> => settingsView(missing, 0, ticketsNeedsYou(), appViews(), { files, unread });
 
   it('come after the views the app ships, by id, and are listed as yours', () => {
@@ -417,10 +417,10 @@ describe('views of yours', () => {
 
   it('of a plugin are changed by views in settings.json by their full id, field by field, as the app’s are, and an entry for one not in force is left out alone, saying why', () => {
     const plugin = pluginViewFiles('acme/tools', { files: [{ name: 'views/pinned.jsonc', json: mine }], unread: [] });
-    const changes = { 'acme/tools/pinned': { name: 'Pins', query: 'is:pinned -is:finished' }, 'acme/gone/old': { name: 'Old' }, everything: { name: 'All' } };
+    const changes = { 'acme/tools/pinned': { name: 'Pins', query: 'is:worktree -is:finished' }, 'acme/gone/old': { name: 'Old' }, everything: { name: 'All' } };
     const view = settingsView(holding({ views: changes }), 0, ticketsNeedsYou(), appViews(), { files: [], unread: [] }, { ...NO_PLUGINS, views: plugin });
     const byId = (id: string) => view.viewsInForce?.find((one) => one.id === id);
-    expect(byId('acme/tools/pinned')).toMatchObject({ name: 'Pins', query: 'is:pinned -is:finished', groupBy: 'none' });
+    expect(byId('acme/tools/pinned')).toMatchObject({ name: 'Pins', query: 'is:worktree -is:finished', groupBy: 'none' });
     expect(byId('everything')?.name).toBe('All');
     expect(view.viewsInForce?.map((one) => one.id).at(-1)).toBe('acme/tools/pinned');
     expect(view.idChanges.views).toEqual({ 'acme/tools/pinned': ['name', 'query'], everything: ['name'] });

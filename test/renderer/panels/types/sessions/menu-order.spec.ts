@@ -23,7 +23,6 @@ const items = (surface: 'row' | 'tab' | 'panel'): string[] => [
   ...(surface === 'row' ? [] : ['Show in list']),
   'Fork this session',
   'New session from here',
-  'Pin in list',
   'Mark as read',
   'Clear needs you',
   'Set aside…',

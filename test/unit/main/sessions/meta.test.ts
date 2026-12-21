@@ -6,8 +6,6 @@ import { auditLines, metaDir, useMetaDir, writeMetaFile } from './meta-fixture';
 vi.mock('electron', async () => (await import('./meta-fixture')).electronStub);
 
 import {
-  getPinned,
-  togglePin,
   getActiveSession,
   getActiveSessionByProject,
   setActiveSession,
@@ -30,6 +28,7 @@ import {
   getActiveProject,
   setActiveProject,
   getFormerNotes,
+  getFormerPins,
   getWindowBounds,
   setWindowBounds,
   getUiState,
@@ -42,12 +41,18 @@ import { getNeedsYou, getSetAside, markNeedsYou, markSetAside } from '../../../.
 
 useMetaDir();
 
-describe('pins', () => {
-  it('toggles a pin on and off', async () => {
-    expect(await getPinned()).toEqual([]);
-    expect(await togglePin('conv1')).toEqual(['conv1']);
-    expect(await getPinned()).toEqual(['conv1']);
-    expect(await togglePin('conv1')).toEqual([]);
+describe('the pins of a build from before pins were a plugin', () => {
+  it('reads them from where an older build kept them, each once, leaving out what is no id', async () => {
+    await writeMetaFile({ pinned: ['s1', 's2', 's1', 42, ''], version: 3 });
+    expect(await getFormerPins()).toEqual(['s1', 's2']);
+  });
+
+  it('keeps them as they were through a write and a delete, for a build from before to find', async () => {
+    await writeMetaFile({ pinned: ['s1'], version: 3 });
+    await finish(['s1']);
+    await purgeSession('s1');
+    const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as Record<string, unknown>;
+    expect(written.pinned).toEqual(['s1']);
   });
 });
 
@@ -119,7 +124,7 @@ describe('finish', () => {
   });
 
   it('reads a legacy archived id-array as a map with unknown (0) timestamps', async () => {
-    await writeMetaFile({ pinned: [], openSessions: [], archived: ['a', 'b'], version: 2 });
+    await writeMetaFile({ openSessions: [], archived: ['a', 'b'], version: 2 });
     expect(await getFinished()).toEqual({ a: 0, b: 0 });
   });
 
@@ -140,12 +145,10 @@ describe('finish', () => {
 });
 
 describe('purgeSession', () => {
-  it('drops the session from pins, open tabs, running tabs and finished', async () => {
-    await togglePin('conv1');
+  it('drops the session from open tabs, running tabs and finished', async () => {
     await finish(['conv1']);
     await setOpenSessions(['conv1', 'conv2'], ['conv1']);
     await purgeSession('conv1');
-    expect(await getPinned()).toEqual([]);
     expect(await getFinished()).toEqual({});
     expect(await getOpenSessions()).toEqual(['conv2']);
     expect(await getRunningSessions()).toEqual([]);
@@ -192,7 +195,7 @@ describe('what an older build kept of PRs', () => {
 
   it('writes neither the linked PRs nor what was seen of them again', async () => {
     await writeMetaFile({ version: 3, prLinks: { a: [{ url: page(1) }] }, prSeen: { 'acme/app#1': { state: 'merged', role: 'own' } } });
-    await togglePin('a');
+    await finish(['a']);
     const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as Record<string, unknown>;
     expect([written.prLinks, written.prSeen]).toEqual([undefined, undefined]);
     expect(written.heldLinks).toEqual({ a: [{ kind: 'pr', url: page(1) }] });
@@ -379,10 +382,9 @@ describe('the notes an older build kept', () => {
 
   it('keeps them as they were through a write and a delete, for a build from before to find', async () => {
     await writeMetaFile({ notes: { s1: 'why' }, version: 3 });
-    await togglePin('s1');
+    await finish(['s1']);
     await purgeSession('s1');
     const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as Record<string, unknown>;
     expect(written.notes).toEqual({ s1: 'why' });
-    expect(await getPinned()).toEqual([]);
   });
 });

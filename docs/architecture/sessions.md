@@ -92,7 +92,7 @@ Their pills sit under Marks after the app's own, the plugins' by full name, made
 The filter shows those lines under the field in a quieter style, a view's section as its note (`sectionsOf`), and the view menu, for a view without sections, on the session list's note line.
 
 **A plugin's marks are drawn by whatever draws the session** ([decided 2026-12-21](../decisions/0380-a-plugin-marks-a-session.md)): its window code registers each with `app.marks` (`src/renderer/panels/plugins/session-marks.ts`, guarded in `api.ts`), the manifest listing their ids, which main registers beside the kinds (`registerMarkNames`, `src/shared/plugins/marks.ts`) so a section's `hides` names them.
-One module draws them on every surface (`showMarks`, `marks-drawn.ts`), asked for the session's row (`rows.ts`), its tab (`tab-bar.ts`) and a panel's row naming it (`list-view.ts`), each draw asking every mark again; the row has two places, the line under its title and its end before its menu, where a mark saying `at: "end"` is an icon button, each place drawing the marks it takes (`MarksSlot.takes`), while the tab and a panel's row take every mark in one place, and a mark's answer may name its own icon ([decided 2026-12-21](../decisions/0383-a-plugins-mark-may-be-a-button-at-the-rows-end.md)); the row's tooltip and the menu's header take their lines (`tooltipLines`, `headerLines`, in `describe.ts`).
+One module draws them on every surface (`showMarks`, `marks-drawn.ts`), asked for the session's row (`rows.ts`), its tab (`tab-bar.ts`) and a panel's row naming it (`list-view.ts`), each draw asking every mark again; the row has two places, the line under its title and its end before its menu, where a mark saying `at: "end"` is an icon button, drawn on every row but a finished session's, whose end is the app's Reopen and Delete; each place draws the marks it takes (`MarksSlot.takes`), while the tab and a panel's row take every mark in one place, and a mark's answer may name its own icon ([decided 2026-12-21](../decisions/0383-a-plugins-mark-may-be-a-button-at-the-rows-end.md)); the row's tooltip and the menu's header take their lines (`tooltipLines`, `headerLines`, in `describe.ts`).
 The store's `sessionMarks`, the marks registered, and `pluginSessionData`, the parts they read, are among what draws each of those surfaces again.
 
 ### Superseded copies
@@ -108,7 +108,7 @@ The row's mark, two pages in the waiting ink (`superseded-mark.ts`), says when e
 
 ## App-side metadata and session groups
 
-Everything the app knows that Claude Code doesn't — pins, finished sessions, open tabs, per-project display names, custom groups, the parents of pieces of work and their children ([§ Parents](session-list.md#parents)), the window's geometry, the sidebar's view state and where the layout was left — lives in a `meta.json` under the app's own user-data directory.
+Everything the app knows that Claude Code doesn't — finished sessions, open tabs, per-project display names, custom groups, the parents of pieces of work and their children ([§ Parents](session-list.md#parents)), the window's geometry, the sidebar's view state and where the layout was left — lives in a `meta.json` under the app's own user-data directory.
 
 The finished sessions are kept in `meta.json` under `finished`, by session id with when each was finished.
 A file an older build wrote holds them as `archived`, which is read into `finished` and dropped at the next write ([decided 2026-11-05](../decisions/0169-finished-sessions-are-kept-under-finished.md)).

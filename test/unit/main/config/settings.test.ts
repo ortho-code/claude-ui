@@ -413,6 +413,41 @@ describe("the move of the note's names to the notes plugin's", () => {
   });
 });
 
+describe("the move of the pin's names to the pins plugin's", () => {
+  const PINNED = 'claude-ui/pins/pinned';
+  const PIN = 'claude-ui/pins/pin';
+
+  it('renames is:pinned, a section hiding pin and the pin item once, never a free word pinned or has:pinned, and a second launch changes nothing', async () => {
+    writeFileSync(settingsFile, '{ "sessionActions": { "places": [{ "id": "organise", "items": ["pin", "mark-read"] }], "hidden": ["pin"] }, "views": { "mine": { "query": "is:pinned pinned has:pinned", "floats": "is:pinned", "sections": { "a": { "hides": ["pin", "worktree"] } } } }, "needsYou": { "acme/x.y": { "when": "-is:pinned" } } }\n');
+    writeFileSync(metaFile, JSON.stringify({ version: 3, ui: { query: 'is:pinned,running fix' }, needsYouSeen: { 'acme/x.y': { query: 'is:pinned\n-is:pinned', pairs: {} } } }));
+    await (await fresh()).movePinNames();
+    expect(await jsonc(settingsFile)).toEqual({
+      sessionActions: { places: [{ id: 'organise', items: [PIN, 'mark-read'] }], hidden: [PIN] },
+      views: { mine: { query: `is:${PINNED} pinned has:pinned`, floats: `is:${PINNED}`, sections: { a: { hides: [PIN, 'worktree'] } } } },
+      needsYou: { 'acme/x.y': { when: `-is:${PINNED}` } },
+    });
+    const meta = (await json(metaFile)) as { ui: { query: string }; needsYouSeen: unknown; moved: string[] };
+    expect(meta.ui.query).toBe(`is:${PINNED},running fix`);
+    expect(meta.needsYouSeen).toEqual({ 'acme/x.y': { query: `is:${PINNED}\n-is:${PINNED}`, pairs: {} } });
+    expect(meta.moved).toContain('pinNames');
+    writeFileSync(settingsFile, '{ "sessionActions": { "hidden": ["pin"] } }\n');
+    await (await fresh()).movePinNames();
+    expect(await jsonc(settingsFile)).toEqual({ sessionActions: { hidden: ['pin'] } });
+  });
+
+  it("leaves an id a plugin's own kind or needs-you type has as pin or pinned, which the full-names move left bare, as it is", async () => {
+    writeFileSync(settingsFile, '{ "needsYou": { "pinned": { "enabled": false }, "acme/x.y": { "category": "pin" } }, "looks": { "pin": { "looksLike": "pin" } }, "strength": ["pinned"] }\n');
+    await (await fresh()).movePinNames();
+    expect(await jsonc(settingsFile)).toEqual({ needsYou: { pinned: { enabled: false }, 'acme/x.y': { category: 'pin' } }, looks: { pin: { looksLike: 'pin' } }, strength: ['pinned'] });
+  });
+
+  it('leaves the move for a later launch while settings.json does not parse', async () => {
+    writeFileSync(settingsFile, '{ "views": ');
+    await (await fresh()).movePinNames();
+    expect(await moves()).not.toContain('pinNames');
+  });
+});
+
 describe("the move of GitHub's settings into the github plugin's options", () => {
   it("writes prStatus off as ask and approvals as a list into the plugin's options, once, and takes both out of the file", async () => {
     writeFileSync(settingsFile, '{ "prStatus": false, "approvals": { "acme/app": 2 } }\n');
@@ -555,7 +590,7 @@ describe('telling the window', () => {
     );
     try {
       await settings.readSettings();
-      writeFileSync(path.join(configRoot, 'views', 'pinned.jsonc'), '{ "id": "pinned", "name": "Pinned", "query": "is:pinned", "groupBy": "none", "sort": "activity" }\n');
+      writeFileSync(path.join(configRoot, 'views', 'pinned.jsonc'), '{ "id": "pinned", "name": "Pinned", "query": "is:running", "groupBy": "none", "sort": "activity" }\n');
       await vi.waitFor(() => expect(sent.filter(([channel]) => channel === 'views:changed').map(([, views]) => (views as { id: string }[]).at(-1)?.id)).toEqual(['pinned']), { timeout: 3000 });
     } finally {
       stop();

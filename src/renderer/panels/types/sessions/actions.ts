@@ -175,11 +175,6 @@ async function unfinishFor(key: string): Promise<void> {
   store.set({ finished: new Map(Object.entries(await window.claudeUi.unfinish([key]))) });
 }
 
-// Pin or unpin one session, from its row.
-export async function togglePinFor(key: string): Promise<void> {
-  store.set({ pinned: new Set(await window.claudeUi.togglePin(key)) });
-}
-
 /**
  * Delete sessions to the OS trash, once confirmed, one question for all of them: from a finished row's button or menu, one, and from the bar of selecting several in the finished view, every one ticked.
  * Only these entities' files go (entity key = session id); siblings are separate entities.
@@ -287,8 +282,6 @@ function openPlace(session: SessionSummary, from: SessionSurface): AppItem[] {
 function organisePlace(session: SessionSummary): AppItem[] {
   const key = entityKey(session);
   const state = store.get();
-  // "in list" on every surface, the row's too: a pin says where a session sits in the list, which the tab bar does not honour.
-  const pin: AppItem = { name: 'pin', item: { label: state.pinned.has(key) ? 'Unpin' : 'Pin in list', onSelect: () => void togglePinFor(key) } };
   // What a click on its dot does, by the same rule (`canMarkRead`), and unavailable where the click would do nothing.
   const markLabel = state.acked.has(session.id) ? 'Mark as unread' : 'Mark as read';
   const markRead: AppItem = {
@@ -301,7 +294,7 @@ function organisePlace(session: SessionSummary): AppItem[] {
     item: state.needsYou.has(key) ? { label: 'Clear needs you', onSelect: () => clearNeedsYou(key, 'cleared') } : { label: 'Clear needs you', disabled: 'Not marked as needing you' },
   };
   // Setting it aside is a mark on the session, with a tab or without, running or not, and leaves the tab as it is (decided 2026-10-29).
-  return [pin, markRead, clearNeeds, ...setAsideItems(session), { name: 'move-to-group', item: { label: 'Move to group', submenu: moveToGroupItems([session]) } }, ...parentItems(session)];
+  return [markRead, clearNeeds, ...setAsideItems(session), { name: 'move-to-group', item: { label: 'Move to group', submenu: moveToGroupItems([session]) } }, ...parentItems(session)];
 }
 
 /**

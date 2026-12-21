@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
 import { chooseProject, expect, HOME, keptChanges, pickView, PROJECT, row, rows, session, tabBarGroup, tabBarProject, test, viewMenu, withLayout, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
-import { readWithTasks } from '../tasks';
+import { pinsOf, readWithTasks } from '../tasks';
 
 // Recent (docs/architecture/session-list.md § Recent): every session in the switcher's scope, flat, last worked on first, pins not floated, each row led by its group and in All its project; the choice is the sessions panel's view, kept on this machine.
 const OTHER = `${HOME}/projects/other`;
@@ -14,18 +14,19 @@ const grouped = session({ id: id(2), title: 'In a group', lastActivity: ago(30) 
 const loose = session({ id: id(3), title: 'Loose', lastActivity: ago(60) });
 const elsewhere = session({ id: id(4), title: 'Elsewhere', cwd: OTHER, repoRoot: OTHER, lastActivity: ago(10) });
 let views: PluginRead;
+let pins: PluginRead;
 test.beforeAll(async () => {
-  ({ views } = await readWithTasks());
+  ({ views, pins } = await readWithTasks());
 });
 const fixture = {
   sessions: [elsewhere, grouped, loose, pinnedOld],
   projectOrder: [PROJECT, OTHER],
   activeProject: PROJECT,
-  pinned: [pinnedOld.id],
+  ...pinsOf(pinnedOld.id),
   groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [grouped.id]: 'g-work' } },
 };
 /** This plugin in force, with `fixture` and `more`. */
-const withViews = (more: Partial<PluginBoot> = {}): PluginBoot => ({ plugins: [views], ...fixture, ...more });
+const withViews = (more: Partial<PluginBoot> = {}): PluginBoot => ({ plugins: [views, pins], ...fixture, ...more });
 /** The ids of the views the session list offers with this plugin in force, in its order, as a note lists them. */
 const OFFERED = 'claude-ui/views/unfinished, claude-ui/views/recent, claude-ui/views/finished, claude-ui/views/review, claude-ui/views/now, everything';
 

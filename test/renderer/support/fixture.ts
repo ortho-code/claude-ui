@@ -27,7 +27,6 @@ export interface BridgeFixture {
   /** The folders the Explorer's main code finds gone, so the picks of a checkout there are forgotten. */
   goneFolders: string[];
   sessions: SessionSummary[];
-  pinned: string[];
   finished: Record<string, number>;
   /** Each child finished with a parent, as main keeps it, so unfinishing the parent brings it back. */
   finishedWith: Record<string, string>;
@@ -238,7 +237,7 @@ export const LISTS = 'acme/lists';
 /** The views of `LISTS`: the sessions not finished, by project with each parent's children under it; the finished ones, by project; the ones not finished, flat; each last worked on first; and every session in two sections, those asking for you, which a panel showing it counts, and the rest. */
 export const listsViews = (): BridgeFixture['pluginViews'] => ({
   [LISTS]: [
-    { name: 'views/open.jsonc', json: { id: 'open', name: 'Open', query: '-is:finished', groupBy: 'project', sort: 'activity', nestUnderParents: true, floats: 'is:pinned' } },
+    { name: 'views/open.jsonc', json: { id: 'open', name: 'Open', query: '-is:finished', groupBy: 'project', sort: 'activity', nestUnderParents: true } },
     { name: 'views/done.jsonc', json: { id: 'done', name: 'Done', query: 'is:finished', groupBy: 'project', sort: 'activity' } },
     { name: 'views/flat.jsonc', json: { id: 'flat', name: 'Flat', query: '-is:finished', groupBy: 'none', sort: 'activity' } },
     {
@@ -267,7 +266,7 @@ export const DIMMED = settingsFileWith('settings.json', { unavailableItems: 'dim
 export const sorted = (...sessions: { title: string }[]): string[] => sessions.map((s) => s.title).sort();
 
 /**
- * A first run with one session and no layout file: the default layout, nothing pinned, open or filtered.
+ * A first run with one session and no layout file: the default layout, nothing open or filtered.
  * One session because without one the window drops the stored project, and every panel then says "Pick a project".
  * The `uiState` is main's own first-run state, the function both use; neither settings file is there.
  */
@@ -275,7 +274,6 @@ export function defaultFixture(): BridgeFixture {
   const one = session();
   return {
     sessions: [one],
-    pinned: [],
     finished: {},
     finishedWith: {},
     finishFails: null,

@@ -8,12 +8,19 @@ import { readPlugin, type PluginRead, type RunResult } from '@claude-ui/plugin-k
  */
 const TASKS_DIR = path.resolve(__dirname, 'fixtures/acme/tasks');
 
-/** This plugin and the stand-in plugin of tasks, as the app reads them. */
-export async function readWithTasks(): Promise<{ views: PluginRead; tasks: PluginRead }> {
+/** The pins plugin the app ships beside this one, by name: Unfinished floats its pinned sessions and Now's sections hide its star, so it is in force wherever these views are, or switched off. */
+export const PINS = 'claude-ui/pins';
+
+/** This plugin, the stand-in plugin of tasks and the pins plugin, as the app reads them. */
+export async function readWithTasks(): Promise<{ views: PluginRead; tasks: PluginRead; pins: PluginRead }> {
   const tasks = await readPlugin(TASKS_DIR);
   if (tasks.problems.length > 0 || tasks.notes.length > 0) throw new Error(`the stand-in plugin of tasks does not read: ${[...tasks.problems, ...tasks.notes].join(' ')}`);
-  return { views: await readPlugin(path.resolve(__dirname, '..')), tasks };
+  const pins = await readPlugin(path.resolve(__dirname, '../..', 'pins'));
+  return { views: await readPlugin(path.resolve(__dirname, '..'), [pins]), tasks, pins };
 }
+
+/** The pins of `ids`, as the pins plugin keeps them beside each session. */
+export const pinsOf = (...ids: string[]): { sessionData: Record<string, Record<string, unknown>> } => ({ sessionData: { [PINS]: Object.fromEntries(ids.map((id) => [id, true])) } });
 
 /** A task as a check gives it: its number, and what the plugin tells of it, each left out where it tells nothing. */
 export interface TestTask {

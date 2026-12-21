@@ -45,19 +45,19 @@ test('a Reset saved in Settings reaches the view menu at once, as main does not 
 });
 
 test('lists a view of yours after the shipped ones, marked yours, and says what is wrong with a file of yours', async ({ app, page }) => {
-  const pinned = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
-  await app.boot({ yourViews: [{ name: 'pinned.jsonc', json: pinned }, { name: 'wrong.jsonc', json: { ...pinned, id: 'wrong', sort: 'size' } }] });
+  const worktrees = { id: 'worktrees', name: 'Worktrees', query: 'is:worktree', groupBy: 'none', sort: 'activity' };
+  await app.boot({ yourViews: [{ name: 'worktrees.jsonc', json: worktrees }, { name: 'wrong.jsonc', json: { ...worktrees, id: 'wrong', sort: 'size' } }] });
   const dialog = await openSettings(page, 'Sessions');
-  await expect(dialog.locator('#settings-views-list .settings-row-name')).toHaveText(['Everything', 'Pinned']);
-  await expect(viewRow(dialog, 'pinned').locator('.settings-tag')).toHaveText(['yours']);
+  await expect(dialog.locator('#settings-views-list .settings-row-name')).toHaveText(['Everything', 'Worktrees']);
+  await expect(viewRow(dialog, 'worktrees').locator('.settings-tag')).toHaveText(['yours']);
   await expect(dialog.locator('#settings-views-problems')).toContainText('wrong.jsonc: "sort" is "size"');
 });
 
 test('the session list draws the views as views changes them', async ({ app, page }) => {
-  const pinned = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Pinned one' });
-  const other = session({ id: '00000000-0000-4000-8000-0000000000f3', title: 'Not pinned' });
-  await app.boot({ sessions: [pinned, other], history: { [pinned.id]: [], [other.id]: [] }, pinned: [pinned.id], pluginViews: listsViews(), settings: file({ views: { everything: { query: 'is:pinned' } } }) });
-  await expect(page.locator('#sessions .session .card-title')).toHaveText([pinned.title]);
+  const worktrees = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'In a worktree', worktree: 'feature-x' });
+  const other = session({ id: '00000000-0000-4000-8000-0000000000f3', title: 'Not in one' });
+  await app.boot({ sessions: [worktrees, other], history: { [worktrees.id]: [], [other.id]: [] }, pluginViews: listsViews(), settings: file({ views: { everything: { query: 'is:worktree' } } }) });
+  await expect(page.locator('#sessions .session .card-title')).toHaveText([worktrees.title]);
   // Flat, left as its plugin ships it, holds both.
   await pickView(page, 'Flat');
   await expect(page.locator('#sessions .session .card-title')).toHaveCount(2);

@@ -12,7 +12,7 @@ import { followFieldScroll, queryMirror, showQueryProblems } from './query-probl
 import { queryHelpSection } from './query-help';
 import { sidePopover } from '../../../ui/side-popover';
 import { isFiltering } from '../../../state/views';
-import { closeIcon, folderGoneIcon, SET_ASIDE_ICON, PINNED_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
+import { closeIcon, folderGoneIcon, SET_ASIDE_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
 import { linkReadings } from '../../../links/reading';
 import { pluginIcon } from '../../../links/plugin-reading';
 import { sessionFields } from '../../../../shared/plugins/session-fields';
@@ -31,7 +31,7 @@ import './filter.css';
 const filterToggle = fromMarkup(`<button id="filter-toggle" class="icon-btn large" data-tooltip="Filter sessions" aria-label="Filter sessions" aria-expanded="false"></button>`, HTMLButtonElement);
 export const queryRow = fromMarkup(`
   <div id="query-row">
-    <div id="query-field"><input id="search" type="search" placeholder="Search, or is:pinned OR is:running…" aria-label="Search or filter sessions" spellcheck="false" /></div>
+    <div id="query-field"><input id="search" type="search" placeholder="Search, or is:running OR is:asking…" aria-label="Search or filter sessions" spellcheck="false" /></div>
   </div>`);
 /** The pills by facet and the dates, built once; each opening of the filters shows them, with the help built anew under them. */
 const filtersContent = fromMarkup(`
@@ -52,7 +52,6 @@ const filtersContent = fromMarkup(`
       </span>
       <span class="facet-name">Marks</span>
       <span class="facet-pills">
-        <button id="pinned-filter" type="button" class="pill" data-tooltip="Show only pinned sessions" aria-pressed="false"></button>
         <span id="session-field-pills"></span>
       </span>
       <span class="facet-name">Place</span>
@@ -86,7 +85,6 @@ export const filterStatus = fromMarkup(`
     </span>
   </div>`);
 
-const pinnedFilter = byId(filtersContent, 'pinned-filter', HTMLButtonElement);
 const openFilter = byId(filtersContent, 'open-filter', HTMLButtonElement);
 const liveFilter = byId(filtersContent, 'live-filter', HTMLButtonElement);
 const setAsideFilter = byId(filtersContent, 'set-aside-filter', HTMLButtonElement);
@@ -398,7 +396,6 @@ const sessionPillsOf = (): FilterPill[] =>
 const BEFORE_LINKS: FilterPill[] = [pillOf(openFilter, OPEN_ICON, 'Working', 'open'), pillOf(liveFilter, LIVE_ICON, 'Running', 'live'), pillOf(setAsideFilter, SET_ASIDE_ICON, 'Set aside', 'setAside')];
 const AFTER_LINKS: FilterPill[] = [
   pillOf(siblingFilter, SIBLING_ICON, 'Siblings', 'siblings'),
-  pillOf(pinnedFilter, PINNED_ICON, 'Pinned', 'pinned'),
   pillOf(worktreeFilter, WORKTREE_ICON, 'Worktree', 'worktree'),
   pillOf(goneFilter, folderGoneIcon(13), 'Folder gone', 'gone'),
 ];

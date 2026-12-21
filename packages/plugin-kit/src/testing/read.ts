@@ -64,8 +64,9 @@ function kept(read: PluginRead, registry: NeedsYouRegistry): PluginRead {
 
 /**
  * The plugin in `dir`, read as the app reads it: its `plugin.json` checked, the needs-you categories it lists placed among the app's, and the needs-you types it lists checked against its own kinds, their roles and those categories.
+ * Its views' queries and `hides` read its own session fields and marks, and those of `beside`, other plugins read here that are in force with it, as the app reads them with every plugin in force.
  */
-export async function readPlugin(dir: string): Promise<PluginRead> {
+export async function readPlugin(dir: string, beside: readonly PluginRead[] = []): Promise<PluginRead> {
   const name = `${path.basename(path.dirname(dir))}/${path.basename(dir)}`;
   const app = await appNeedsYou();
   const read = readJsonc(readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
@@ -78,8 +79,10 @@ export async function readPlugin(dir: string): Promise<PluginRead> {
   const others: NeedsYouRegistry = { ...app, types: app.types.filter((type) => type.of === null || !ownKinds.has(type.of)) };
   const own = pluginsNeedsYou(others, [{ name, files: listed.files, kinds }]);
   const placed = withPlaced(others, own.categories, []);
-  // Its types' and views' queries read its own session fields too, as they will once it is in force.
-  const names = { fields: (checked.manifest?.sessionFields ?? []).map((field) => sessionFieldOf(name, field)), marks: (checked.manifest?.marks ?? []).map((id) => fullName(name, id)) };
+  // Its types' and views' queries read its own session fields too, and those of the plugins beside it, as they will once they are in force.
+  const namesOf = (plugin: string, manifest: typeof checked.manifest): { fields: SessionField[]; marks: string[] } => ({ fields: (manifest?.sessionFields ?? []).map((field) => sessionFieldOf(plugin, field)), marks: (manifest?.marks ?? []).map((id) => fullName(plugin, id)) });
+  const each = [namesOf(name, checked.manifest), ...beside.map((other) => namesOf(other.name, other.manifest))];
+  const names = { fields: each.flatMap((one) => one.fields), marks: each.flatMap((one) => one.marks) };
   const { queried, registry, views } = await withOwn(names, async () => {
     const queried = queriesChecked(own.types, placed, kinds);
     const registry = withPlaced(placed, [], queried.types);

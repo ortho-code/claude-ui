@@ -18,5 +18,8 @@ export const JOTTER: PluginWindow = {
   marks: ['jot', 'quiet', 'star', 'misplaced'],
 };
 
+/** Its button at a row's end on every session, its words Jot or Unjot, a press jotting `starred` or unjotting. */
+export const JOTTER_STAR = '.acme--jotter--star-badge';
+
 /** Its session field `acme/jotter/jot` over the `text` of its part, as main tells it with the parts. */
 export const JOTTER_FIELDS: SessionField[] = [{ name: 'acme/jotter/jot', plugin: 'acme/jotter', kind: 'has', words: 'a jot', from: '/text', search: true, icon: 'book', pill: { words: 'Jotted', tooltip: 'Show only sessions with a jot' } }];

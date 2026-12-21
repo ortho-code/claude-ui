@@ -21,11 +21,10 @@ export type MetaSettings = Pick<Settings, 'launchFlags'>;
 
 /**
  * UI-only metadata, kept outside ~/.claude so we never touch the session store.
- * `pinned` and `openSessions` hold session ids (the .jsonl file ids).
+ * `openSessions` holds session ids (the .jsonl file ids).
  * Session ids are immutable, unlike the conversation keys of v2, which stopped matching their session the moment it gained a sibling (the row then keys by its own id) — silently losing tabs and pins.
  */
 export interface Meta {
-  pinned: string[];
   /**
    * Requests and claude's messages pinned in a session's history, by their ids.
    * See HistoryPin.
@@ -145,10 +144,9 @@ export interface Meta {
 
 /**
  * Every key `normalize` handles.
- * Anything else is preserved through `extra` rather than dropped, `notes` among them since notes became the plugin `claude-ui/notes`: copied once into its parts beside each session (`notes-move.ts`) and never written again, so a build from before finds it as it was at the move.
+ * Anything else is preserved through `extra` rather than dropped, `notes` and `pinned` among them since notes and pins became the plugins `claude-ui/notes` and `claude-ui/pins`: each copied once into its plugin's parts beside each session (`notes-move.ts`, `pins-move.ts`) and never written again, so a build from before finds it as it was at the move.
  */
 const KNOWN_KEYS = new Set([
-  'pinned',
   'historyPins',
   'requestPins', // the pre-rename spelling of historyPins; read, never written
   'openSessions',
@@ -218,7 +216,7 @@ function metaPath(): string {
 }
 
 function defaults(): Meta {
-  return { pinned: [], historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, heldLinks: {}, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { historyPins: {}, openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, setAside: {}, kept: {}, finishedWith: {}, heldLinks: {}, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -286,7 +284,6 @@ function normalize(parsed: Record<string, unknown>): Meta {
     }
   }
   return {
-    pinned: Array.isArray(parsed.pinned) ? (parsed.pinned as string[]) : [],
     // Same reasoning as projectOrder: no version bump for a new defaulted field.
     // `requestPins` is what the pins were stored as before a reply could be pinned; read, never written.
     historyPins: normalizeHistoryPins(parsed.historyPins ?? parsed.requestPins),
@@ -458,7 +455,7 @@ export function serialize<T>(op: () => Promise<T>): Promise<T> {
   return inTurn(metaPath(), op);
 }
 
-// One line per meta write, appended to meta-audit.log, so a lost tab list or a dropped pin can be traced to the operation and the moment that wrote it.
+// One line per meta write, appended to meta-audit.log, so a lost tab list can be traced to the operation and the moment that wrote it.
 // Written as a temporary aid for one bug; kept deliberately now the app is distributed, because "my tabs disappeared" is exactly the report you cannot reproduce on someone else's machine, and this is the only record of what actually happened.
 // Best-effort throughout: logging must never break a real write.
 let auditSeq = 0;
@@ -480,7 +477,7 @@ async function appendAudit(text: string): Promise<void> {
 }
 
 async function auditWrite(op: string, meta: Meta): Promise<void> {
-  await appendAudit(`${op} open=${JSON.stringify(meta.openSessions)} running=${JSON.stringify(meta.runningSessions)} pinned=${JSON.stringify(meta.pinned)}`);
+  await appendAudit(`${op} open=${JSON.stringify(meta.openSessions)} running=${JSON.stringify(meta.runningSessions)}`);
 }
 
 // At the ~150 bytes a typical line costs, this keeps on the order of a thousand writes: enough to read back through several sessions of work.
@@ -541,7 +538,8 @@ export function migrateToSessionKeys(listing: () => Promise<Map<string, string>>
     if (meta.version >= 3) return;
     const conversationToId = await listing();
     const remapKey = (k: string): string => conversationToId.get(k) ?? k;
-    meta.pinned = [...new Set(meta.pinned.map(remapKey))];
+    // The pins are in `extra` since they moved to the plugin `claude-ui/pins`, whose move (`pins-move.ts`) copies them after this upgrade.
+    if (Array.isArray(meta.extra.pinned)) meta.extra.pinned = [...new Set((meta.extra.pinned as unknown[]).map((key) => (typeof key === 'string' ? remapKey(key) : key)))];
     meta.openSessions = [...new Set(meta.openSessions.map(remapKey))];
     if (meta.activeSession) meta.activeSession = remapKey(meta.activeSession);
     meta.activeSessionByProject = Object.fromEntries(

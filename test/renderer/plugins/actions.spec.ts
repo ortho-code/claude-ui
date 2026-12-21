@@ -27,7 +27,6 @@ const withActions = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'New session from here',
   `Acme on ${surface}`,
   'Acme only here',
-  'Pin in list',
   'Mark as read',
   'Clear needs you',
   'Set aside…',

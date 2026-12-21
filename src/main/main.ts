@@ -33,13 +33,14 @@ import { declarePluginScheme, pluginWindows, registerPluginScheme } from './plug
 import { registerPluginHost } from './plugins/host';
 import { moveEditorData } from './plugins/editor-move';
 import { moveNotesData } from './plugins/notes-move';
+import { movePinsData } from './plugins/pins-move';
 import { pluginWindowsLeftOut, registerPluginWindowsLeftOut } from './plugins/frozen';
 import { registerFilesIpc } from './files/resolve';
 import { registerCheckoutsIpc } from './checkouts/checkouts';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
-import { moveNoteNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
+import { moveNoteNames, movePinNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
 import { renamingFor } from './config/full-names-move';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
@@ -189,9 +190,11 @@ void app.whenReady().then(async () => {
   await pluginsRead;
   // Before the window opens, so it never reads what the move renames by its old name.
   await moveToFullNames(renamingFor(pluginsReadNow(), await bundledNeedsYou)).catch((error: unknown) => log('warn', 'settings', `what the settings and the app's data name of a plugin's was not renamed to full names, and will be tried again at the next launch: ${errorText(error)}`));
-  // After the full names, whose move leaves the note's names the app's; before the window, which reads the plugins' parts as it starts.
+  // After the full names, whose move leaves the note's and the pin's names the app's; before the window, which reads the plugins' parts as it starts.
   await moveNotesData();
   await moveNoteNames().catch((error: unknown) => log('warn', 'settings', `the note's names in the settings and the app's data were not renamed to the notes plugin's, and will be tried again at the next launch: ${errorText(error)}`));
+  await movePinsData();
+  await movePinNames().catch((error: unknown) => log('warn', 'settings', `the pin's names in the settings and the app's data were not renamed to the pins plugin's, and will be tried again at the next launch: ${errorText(error)}`));
   // The held links again, as the move may have renamed their kinds since the runs were first handed them.
   pluginsHeld(await getHeldLinks());
   // The app's types with those of the plugins in force, read again with them, so a plugin switched on or off brings or takes its types (`followPluginChanges` below tells the settings again).

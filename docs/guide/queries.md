@@ -1,7 +1,7 @@
 # Queries
 
 The field at the top of the session list, under the view menu, searches and filters in one, within the view on show.
-Type words to find sessions by what they say, and terms such as `is:pinned` to narrow the list by what they are.
+Type words to find sessions by what they say, and terms such as `is:running` to narrow the list by what they are.
 The funnel at the field's end opens the filters beside the session list, and "Every field and the syntax" at their foot unfolds a card of the same, where pressing a value adds its term to the field.
 
 ## Writing a query
@@ -10,11 +10,11 @@ The funnel at the field's end opens the filters beside the session list, and "Ev
 |---|---|
 | `fix login` | sessions with both words, each anywhere in the session's texts |
 | `"fix login"` | sessions with the words together, in one text |
-| `is:pinned is:running` | sessions that are pinned and whose claude runs: terms side by side must all hold |
-| `is:pinned AND is:running` | the same: `AND` is a space |
-| `is:pinned OR is:running` | sessions that are pinned, or whose claude runs: either side may hold |
-| `-is:pinned` | every session that is not pinned |
-| `-is:pinned is:running OR is:set-aside` | sessions running and not pinned, or set aside: terms side by side bind tighter than `OR` |
+| `is:worktree is:running` | sessions in a worktree whose claude runs: terms side by side must all hold |
+| `is:worktree AND is:running` | the same: `AND` is a space |
+| `is:worktree OR is:running` | sessions in a worktree, or whose claude runs: either side may hold |
+| `-is:worktree` | every session not in a worktree |
+| `-is:worktree is:running OR is:set-aside` | sessions running and not in a worktree, or set aside: terms side by side bind tighter than `OR` |
 | `status:busy,waiting` | sessions whose claude is busy or waits for you: a comma gives any of a field's values |
 | `group:"code reviews"` | a value with spaces, in quotes |
 
@@ -28,7 +28,7 @@ Each word must be in one of a session's texts: its title, its first prompt, its 
 A word is matched as part of a text, so `log` finds "login"; quote a phrase to find it whole.
 A session's id is matched from its start or its end only, so a pasted id, or a short form of one cut from either end, finds the session, while a short number does not match every id it happens to be in.
 
-A word starting with `-` means not, a word whose part before a colon is letters reads as a field, and a parenthesis keeps the query from reading, so put such a word in quotes to search for it: `"-text"`, `"TODO:"`, `"is:pinned"`, `"fix(login)"`.
+A word starting with `-` means not, a word whose part before a colon is letters reads as a field, and a parenthesis keeps the query from reading, so put such a word in quotes to search for it: `"-text"`, `"TODO:"`, `"is:worktree"`, `"fix(login)"`.
 
 ## Days
 
@@ -59,14 +59,13 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | | `asking` | asks for you now, as its dot and the switcher's count say it: not marked read, not held back by its set-aside mark |
 | | `finished` | is finished; of the views the app ships, only Everything and the views plugin's Finished hold finished sessions |
 | | `set-aside` | is set aside, with a day or whenever |
-| | `pinned` | is pinned |
 | | `worktree` | shows the worktree mark |
 | | `gone` | cannot run because its folder is gone |
 | | `sibling` | shares its conversation with other sessions |
 | | `parent` | is a parent, the session a piece of work hangs from |
 | | `child` | is under a parent, in its piece of work |
 | | `ready-to-finish` | has a link of a kind that settles, and every such link it has is settled, as each kind says |
-| | a plugin's session field, by its full name | as its plugin says it |
+| | a plugin's session field, by its full name, such as `claude-ui/pins/pinned` | as its plugin says it, such as pinned |
 | `has:` | a kind of link, by its full name, such as `claude-ui/pull-requests/pr`, or a plugin's session field, by its full name, such as `claude-ui/notes/note` | has a link of that kind, or what the field says, such as a note; each kind and field that gives one, as its plugin says it |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |
 | `needs:` | `any` | needs you for any reason, read ones included, or whose claude waits for you, or is ready and not marked read |
@@ -88,14 +87,14 @@ A kind and its fields are named by the plugin's full name and the kind's own id,
 
 ## The pills and the date presets
 
-Each pill writes its term into the field: pinned `is:pinned`, open `is:working`, live `is:running`, set aside `is:set-aside`, worktree `is:worktree`, siblings `is:sibling`, folder gone `is:gone`, and a pill per kind of link and per plugin's session field that gives one, writing its `has:` value, such as noted `has:claude-ui/notes/note`.
-A pill shows on while its term is in every part of the query, and pressing it adds its term to every part, or takes it out of every part, so on `is:running OR is:set-aside` the pinned pill gives `is:running is:pinned OR is:set-aside is:pinned`.
+Each pill writes its term into the field: open `is:working`, live `is:running`, set aside `is:set-aside`, worktree `is:worktree`, siblings `is:sibling`, folder gone `is:gone`, and a pill per kind of link and per plugin's session field that gives one, writing its `has:` or `is:` value, such as noted `has:claude-ui/notes/note` and pinned `is:claude-ui/pins/pinned`.
+A pill shows on while its term is in every part of the query, and pressing it adds its term to every part, or takes it out of every part, so on `is:running OR is:set-aside` the worktree pill gives `is:running is:worktree OR is:set-aside is:worktree`.
 The date presets write `active:today`, `active:>=today-7d` and `active:>=today-30d`, and Custom writes the days you pick on the calendar.
 There is no Finished pill: the finished sessions are the Finished view, picked from the view menu.
 
 ## When a query does not read
 
-A term the field cannot read, such as `is:pin` on the way to `is:pinned`, is underlined, with why under the field, and the list is dimmed while it keeps showing what the last query that read showed.
+A term the field cannot read, such as `is:work` on the way to `is:worktree`, is underlined, with why under the field, and the list is dimmed while it keeps showing what the last query that read showed.
 With the panel shut, the query's chip turns red and says why on hover.
 A query left that does not read shows nothing at the next launch until it does.
 

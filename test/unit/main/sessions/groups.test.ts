@@ -4,7 +4,7 @@ import { auditLines, useMetaDir, writeMetaFile } from './meta-fixture';
 vi.mock('electron', async () => (await import('./meta-fixture')).electronStub);
 
 import { attachToParent, carryOver, createGroup, deleteGroup, detachFromParent, getGroupState, getProjectNames, getProjectOrder, makeParent, moveGroup, moveProject, moveSessionsToGroup, removeAsParent, renameGroup, seedProjectOrder, setProjectName } from '../../../../src/main/sessions/groups';
-import { finish, getPinned, purgeSession, unfinish } from '../../../../src/main/sessions/meta';
+import { finish, getFinished, purgeSession, unfinish } from '../../../../src/main/sessions/meta';
 
 useMetaDir();
 
@@ -82,9 +82,9 @@ describe('session groups', () => {
   });
 
   it('defaults the fields for a meta.json written before groups existed', async () => {
-    await writeMetaFile({ pinned: ['p1'], version: 3 });
+    await writeMetaFile({ finished: { p1: 1 }, version: 3 });
     expect(await getGroupState()).toEqual({ groups: [], groupOf: {}, parents: [], parentOf: {} });
-    expect(await getPinned()).toEqual(['p1']);
+    expect(await getFinished()).toEqual({ p1: 1 });
   });
 
   it('drops malformed groups and memberships pointing at a group that is gone', async () => {

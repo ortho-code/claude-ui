@@ -43,8 +43,6 @@ export interface AppState {
    * In memory only: it can never be staler than what is on disk (every switch in this app's sessions lands here), and after a restart the transcript's own last answer is the right source again.
    */
   switchedModel: ReadonlyMap<string, string>;
-  /** Pinned sessions, by entity key, which `is:pinned` reads. */
-  pinned: ReadonlySet<string>;
   /** Finished sessions, by entity key -> when they were finished (epoch ms); `is:finished` asks about them. */
   finished: ReadonlyMap<string, number>;
   /** What the app keeps beside each session for each plugin in force: plugin name -> session id -> its part, which the plugin's code alone reads (`app.sessionData`). */
@@ -342,7 +340,6 @@ export const store = createStore<AppState>(
     scheduledTasks: new Map(),
     acked: new Set(),
     switchedModel: new Map(),
-    pinned: new Set(),
     finished: new Map(),
     needsYou: new Map(),
     needsYouTypes: NO_NEEDS_YOU_TYPES,
@@ -382,7 +379,6 @@ export const store = createStore<AppState>(
     // Every Stop writes the list again, the same tasks as new objects.
     scheduledTasks: (a, b) => sameEntries(a, b, sameData),
     acked: sameMembers,
-    pinned: sameMembers,
     finished: sameEntries,
     needsYou: (a, b) => sameEntries(a, b, sameData),
     setAside: (a, b) => sameEntries(a, b, sameData),

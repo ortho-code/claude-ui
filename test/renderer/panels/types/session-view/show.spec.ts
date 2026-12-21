@@ -32,20 +32,20 @@ const placing = (options: Record<string, unknown>): ReturnType<typeof withLayout
   });
 /** The layout with one `session-view` panel on the right, showing the view `show`. */
 const showing = (show: string): ReturnType<typeof withLayout> => placing({ show });
-const pinnedView = { id: 'pinned', name: 'Pinned', query: 'is:pinned', groupBy: 'none', sort: 'activity' };
+const worktreesView = { id: 'worktrees', name: 'Worktrees', query: 'is:worktree', groupBy: 'none', sort: 'activity' };
 
 test('a panel shows a view of yours by its id, one without sections as its rows under no heading', async ({ app, page }) => {
-  await boot(app, { ...showing('pinned'), sessions: [asking, quiet], pinned: [quiet.id], yourViews: [{ name: 'pinned.jsonc', json: pinnedView }] });
+  await boot(app, { ...showing('worktrees'), sessions: [asking, { ...quiet, worktree: 'feature-x' }], yourViews: [{ name: 'worktrees.jsonc', json: worktreesView }] });
   await expect.poll(() => titles(panel(page))).toEqual([quiet.title]);
   await expect(panel(page).locator('.section-heading')).toHaveCount(0);
   await expect(page.locator('.panel-problems')).toBeHidden();
   // Titled by the view's name where the layout gives it no title of its own.
-  await expect(page.locator('.panel-header .panel-title', { hasText: /^Pinned$/ })).toHaveCount(1);
+  await expect(page.locator('.panel-header .panel-title', { hasText: /^Worktrees$/ })).toHaveCount(1);
 });
 
 test('a panel floats what a view without sections floats first, as the session list does', async ({ app, page }) => {
-  const floating = { id: 'quiet-first', name: 'Quiet first', query: '', groupBy: 'project', sort: 'activity', floats: 'is:pinned' };
-  await boot(app, { ...showing('quiet-first'), sessions: [asking, quiet], pinned: [quiet.id], yourViews: [{ name: 'quiet-first.jsonc', json: floating }] });
+  const floating = { id: 'quiet-first', name: 'Quiet first', query: '', groupBy: 'project', sort: 'activity', floats: 'is:worktree' };
+  await boot(app, { ...showing('quiet-first'), sessions: [asking, { ...quiet, worktree: 'feature-x' }], yourViews: [{ name: 'quiet-first.jsonc', json: floating }] });
   await expect.poll(() => titles(panel(page))).toEqual([quiet.title, asking.title]);
 });
 
@@ -55,19 +55,19 @@ test('a panel showing an id no view has is titled by the id', async ({ app, page
 });
 
 test('a panel shows a plugin’s view by its plugin’s name, titled by the view’s own name', async ({ app, page }) => {
-  await boot(app, { ...showing('acme/tools/pinned'), sessions: [asking, quiet], pinned: [quiet.id], pluginViews: { 'acme/tools': [{ name: 'pinned.jsonc', json: pinnedView }] } });
+  await boot(app, { ...showing('acme/tools/worktrees'), sessions: [asking, { ...quiet, worktree: 'feature-x' }], pluginViews: { 'acme/tools': [{ name: 'worktrees.jsonc', json: worktreesView }] } });
   await expect.poll(() => titles(panel(page))).toEqual([quiet.title]);
   await expect(page.locator('.panel-problems')).toBeHidden();
-  await expect(page.locator('.panel-header .panel-title', { hasText: /^Pinned$/ })).toHaveCount(1);
+  await expect(page.locator('.panel-header .panel-title', { hasText: /^Worktrees$/ })).toHaveCount(1);
 });
 
 test('a panel showing a view of a plugin switched off says why', async ({ app, page }) => {
-  await boot(app, { ...showing('acme/tools/pinned'), pluginsOff: ['acme/tools'] });
-  await expect(page.locator('.panel-problems')).toContainText('"acme/tools/pinned" is a view of acme/tools, which is not in force: it is switched off in the settings.');
+  await boot(app, { ...showing('acme/tools/worktrees'), pluginsOff: ['acme/tools'] });
+  await expect(page.locator('.panel-problems')).toContainText('"acme/tools/worktrees" is a view of acme/tools, which is not in force: it is switched off in the settings.');
 });
 
 test('a panel showing an id no view has says so', async ({ app, page }) => {
-  await boot(app, { ...showing('nothing-here'), yourViews: [{ name: 'pinned.jsonc', json: pinnedView }] });
+  await boot(app, { ...showing('nothing-here'), yourViews: [{ name: 'worktrees.jsonc', json: worktreesView }] });
   await expect(page.locator('.panel-problems')).toContainText('No view has the id "nothing-here"');
 });
 

@@ -11,6 +11,7 @@ import { update } from '../sessions/meta-store';
 import { namingEdits, renameMeta, renameMetaQueries, settingsEdits, type Renaming } from './full-names-move';
 import type { Meta } from '../sessions/meta-store';
 import { NOTES_NOTE } from '../../shared/plugins/notes';
+import { PINS_PIN, PINS_PINNED } from '../../shared/plugins/pins';
 import { settingsFile, settingsLocalFile, viewsDir } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
@@ -275,6 +276,21 @@ export const moveNoteNames = (): Promise<void> => renamedOnce('noteNames', NOTE_
 
 /** `note` as a value of `has:`, never a free word or another field's value, and as a name in `hides` and `sessionActions`. */
 const NOTE_NAMES: Renaming = { formerly: new Map([['note', NOTES_NOTE]]), vocabulary: new Map([['has', { kind: 'word', values: [{ value: NOTES_NOTE }] }]]) };
+
+/**
+ * The move of the names pins had while they were the app's, `is:pinned`, and `pin` in a section's `hides` and in `sessionActions`, to the plugin `claude-ui/pins`'s, `claude-ui/pins/pinned` and `claude-ui/pins/pin` (decision 0384).
+ * Only where a query, `hides` or `sessionActions` names it: a plugin's own kind or needs-you type with the id `pin` or `pinned` keeps it.
+ */
+export const movePinNames = (): Promise<void> => renamedOnce('pinNames', PIN_NAMES, 'the pin', { settingsNow: namingEdits, metaNow: renameMetaQueries });
+
+/** `pinned` as a value of `is:`, never a free word or another field's value, and `pin`, or `pinned`, as a name in `hides` and `sessionActions`. */
+const PIN_NAMES: Renaming = {
+  formerly: new Map([
+    ['pinned', PINS_PINNED],
+    ['pin', PINS_PIN],
+  ]),
+  vocabulary: new Map([['is', { kind: 'word', values: [{ value: PINS_PINNED }] }]]),
+};
 
 /** Where a move renames: the edits to `settings.json`, and `meta.json` renamed in place. */
 interface Renamed {

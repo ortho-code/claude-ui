@@ -29,7 +29,14 @@ What the app keeps itself moves on its own at the first launch: your notes, `vie
 Only if a view file of yours in `views/`, or a plugin's view, names `has:note` in its `query` or `note` in a section's `hides`: write `has:claude-ui/notes/note` and `claude-ui/notes/note` there.
 Until you do, the view menu and Settings name the view's problem: a query's names the full name while the notes plugin is in force, and a `hides`' lists the marks there are, by their full names.
 
-Only if a view file of yours in `views/`, or a plugin's view, is by project and should keep pinned sessions first: add `"floats": "is:pinned"` to it, since the list no longer floats pins in every view by project.
+Pins are now the plugin `claude-ui/pins`, which the app ships: `is:pinned` is `is:claude-ui/pins/pinned`, and the star's mark is `claude-ui/pins/pin` in a section's `hides`, and so is Pin in list in `sessionActions`.
+What the app keeps itself moves on its own at the first launch: your pins, `views`, `needsYou` and `sessionActions` in `settings.json`, and the filter you left typed.
+Everything no longer puts pinned sessions first; Unfinished does.
+
+Only if a view file of yours in `views/`, or a plugin's view, names `is:pinned` in its `query` or `pin` in a section's `hides`: write `is:claude-ui/pins/pinned` and `claude-ui/pins/pin` there.
+Until you do, the view menu and Settings name the view's problem: a query's names the full name while the pins plugin is in force, and a `hides`' lists the marks there are, by their full names.
+
+Only if a view file of yours in `views/`, or a plugin's view, is by project and should keep pinned sessions first: add `"floats": "is:claude-ui/pins/pinned"` to it, since the list no longer floats pins in every view by project.
 Without it, its pinned sessions sit where they sort.
 
 Only if a stylesheet or a check of yours finds the note's mark by its class: it is `claude-ui--notes--note-badge` now.
