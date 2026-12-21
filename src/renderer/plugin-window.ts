@@ -20,11 +20,11 @@ installTooltips();
 // Whether a path's menu offers its Windows form (copy-path.ts).
 void askPlatform();
 
-/** A window of a plugin's own has no terminal area: a plugin's code asking for its drawer there is told so. */
-const noDrawer = (): never => {
-  throw new Error("a plugin's window of its own has no drawer");
+/** A window of a plugin's own has no terminal area: a plugin's code asking for its drawer, its session view or a tab there is told so. */
+const noArea = (): never => {
+  throw new Error("a plugin's window of its own has no terminal area");
 };
-const NO_TERMINAL_AREA: TerminalArea = { holdInDrawer: noDrawer, showInDrawer: noDrawer, hideFromDrawer: noDrawer, releaseFromDrawer: noDrawer, drawerFullScreenButton: noDrawer, bringIntoView: noDrawer };
+const NO_TERMINAL_AREA: TerminalArea = { holdInDrawer: noArea, showInDrawer: noArea, hideFromDrawer: noArea, releaseFromDrawer: noArea, drawerFullScreenButton: noArea, bringIntoView: noArea, registerSessionView: noArea, showSessionTab: noArea };
 
 /** The line at the window's foot that says what went wrong with the plugin's code here, as the main window says it under its panels. */
 const notes = element('div', 'plugin-window-notes');

@@ -4,7 +4,7 @@ import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
-import type { Asks, DrawerEntry, SessionSurface } from '../contract';
+import type { Asks, DrawerEntry, MakeSessionView, SessionSurface, SessionView } from '../contract';
 import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow } from './app-api';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
@@ -20,8 +20,8 @@ import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
-/** The terminal area as a plugin uses it: its drawer's asks, and bringing the terminal area into view. */
-export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> & { bringIntoView(): void };
+/** The terminal area as a plugin uses it: its drawer's asks, its session view and its tabs, and bringing the terminal area into view. */
+export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerSessionView' | 'showSessionTab'> & { bringIntoView(): void };
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
@@ -34,7 +34,7 @@ interface Loader {
 
 const sessionInfo = (id: string): SessionInfo | null => {
   const session = sessionById(id);
-  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })) } : null;
+  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })), supersededCopies: session.supersededCopies.map(({ stamp, at, missing }) => ({ stamp, at, missing })) } : null;
 };
 
 /**
@@ -91,6 +91,37 @@ function registerMark(plugin: PluginWindow, place: WindowPlace, mark: SessionMar
   );
 }
 
+/**
+ * Register plugin `plugin`'s session view, held for the plugin: every call the terminal area makes of it guarded, a throw answering as nothing was there.
+ */
+function registerView(plugin: PluginWindow, place: WindowPlace, area: TerminalArea, make: MakeSessionView): () => void {
+  const { name } = plugin;
+  if (place.self !== 'main') throw new Error(`${name} registers a session view in a window of its own, which has no terminal area.`);
+  return hold(
+    name,
+    area.registerSessionView((offered) => guardedView(name, make(offered))),
+  );
+}
+
+/** Plugin `plugin`'s session `view`, each call into it guarded. */
+function guardedView(name: string, view: SessionView): SessionView {
+  const where = 'its session view';
+  const run = (fn: () => void): void => {
+    guarded(name, where, fn);
+  };
+  return {
+    el: view.el,
+    bar: view.bar ?? null,
+    entry: { icon: view.entry.icon, label: view.entry.label, listed: () => guarded(name, where, () => view.entry.listed()) ?? false },
+    follow: (session) => run(() => view.follow(session)),
+    forget: (session) => run(() => view.forget(session)),
+    placed: (at, how) => run(() => view.placed(at, how)),
+    step: (by) => guarded(name, where, () => view.step(by)) ?? false,
+    openLast: () => run(() => view.openLast()),
+    setLive: (live) => run(() => view.setLive(live)),
+  };
+}
+
 /** `action`'s item for a session, throwing for an `unavailable` that gives no reason, which the menu could not show. */
 function itemOf(action: SessionAction, session: SessionInfo, surface: SessionSurface): SessionActionItem | null {
   const given = action.item(session, { surface });
@@ -99,7 +130,7 @@ function itemOf(action: SessionAction, session: SessionInfo, surface: SessionSur
 }
 
 /** The slices of the app's store each slice of `sessions.watch` is told by. */
-const SLICES = { onShow: ['tabs', 'activeTab'], sessions: ['sessions'] } as const;
+const SLICES = { onShow: ['tabs', 'activeTab'], sessions: ['sessions'], transcripts: ['transcriptsGrew'] } as const;
 
 /** Whether plugin `plugin`'s manifest says it opens things of `kind`. */
 const declares = (plugin: PluginWindow, kind: PluginOpenable): boolean => (kind === 'page' ? plugin.opens?.page === true : (plugin.opens?.file.length ?? 0) > 0);
@@ -126,7 +157,9 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
       },
       byId: sessionInfo,
       watch: (slices, listener) => hold(name, store.watch([...new Set(slices.flatMap((slice) => SLICES[slice]))], call('a sessions watch', listener))),
+      showTab: (id) => area.showSessionTab(id),
     },
+    sessionView: { register: (make) => registerView(plugin, loader.place, area, make) },
     open: {
       // A press in a plugin's window of its own opens what the main window opens, as a press there would.
       open: loader.place.self === 'main' ? open : (thing) => window.claudeUi.openInMainWindow(thing),

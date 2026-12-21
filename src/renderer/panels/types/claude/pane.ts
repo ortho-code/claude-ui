@@ -7,7 +7,8 @@ import { element, fromMarkup } from '../../../ui/dom';
 import { Drawer } from './drawer';
 // The app's own session view, its history, which registers itself (history/index.ts).
 import './history';
-import { offerPlace, sessionView, type SessionView, type SessionViewHow, type SessionViewWhere } from './session-view';
+import type { SessionView, SessionViewHow, SessionViewWhere } from '../../contract';
+import { offerPlace, sessionView } from './session-view';
 import { hostOf } from '../builtin';
 import { activateTab, startTab } from './terminals';
 import { isOnShow, terminalOf, terminalsEl } from './tab-state';

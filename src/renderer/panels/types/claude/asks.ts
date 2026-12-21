@@ -13,6 +13,7 @@ import type { Asks } from '../../contract';
 import { closeTabs, finishSessions, finishWork, pressLeave, setAsideTabs } from './closing';
 import { drawer, drawerStanding } from './pane';
 import { showOlderCopy } from './history';
+import { registerSessionView } from './session-view';
 import { activateTab, buildTab, createTab, startTab, switchWorkspaceTerminal } from './terminals';
 import { persistOpenTabs } from './open-tabs';
 import { terminalOf, type TabLaunch } from './tab-state';
@@ -57,15 +58,13 @@ async function openSession(session: SessionSummary, launch: Pick<TabLaunch, 'pro
 }
 
 /**
- * Show the older copy `stamp` of a session's transcript in its tab's history.
- * Reading a copy needs no claude, so a session with no tab gets one that is not started, as one restored at launch is, and one whose folder is gone is read all the same.
+ * Show a session's tab, and a session with no tab gets one that is not started, as one restored at launch is; one whose folder is gone gets one all the same, since what it is shown for, such as its transcript, needs no claude.
  */
-function openOlderCopy(session: SessionSummary, stamp: string): void {
+function showSessionTab(session: SessionSummary): void {
   showProjectOf(session.repoRoot);
   const token = tabWith(session.id)?.token ?? buildTab(session);
   activateTab(token, false);
   persistOpenTabs();
-  showOlderCopy(stamp);
 }
 
 /**
@@ -187,11 +186,19 @@ async function forkSession(parent: SessionSummary): Promise<void> {
 }
 
 /** The asks the terminal area answers. */
-export const claudeAnswers: Pick<Asks, 'openSession' | 'openOlderCopy' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'pressLeave' | 'finishSessions' | 'closeTabs' | 'setAsideTabs' | 'showProject' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> = {
+export const claudeAnswers: Pick<Asks, 'openSession' | 'openOlderCopy' | 'registerSessionView' | 'showSessionTab' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'pressLeave' | 'finishSessions' | 'closeTabs' | 'setAsideTabs' | 'showProject' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> = {
   openSession: (id, prompt) => openLinkedSession(id, { prompt }),
+  // Reading a copy needs no claude.
   openOlderCopy: (id, stamp) => {
     const session = sessionById(id);
-    if (session) openOlderCopy(session, stamp);
+    if (!session) return;
+    showSessionTab(session);
+    showOlderCopy(stamp);
+  },
+  registerSessionView,
+  showSessionTab: (id) => {
+    const session = sessionById(id);
+    if (session) showSessionTab(session);
   },
   openNewSession: (cwd, groupId, launch, id) => openNewSession(cwd, groupId, launch, id),
   openWorktreeSession: (repoRoot, groupId) => openWorktreeSession(repoRoot, groupId),

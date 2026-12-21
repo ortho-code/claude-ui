@@ -5,7 +5,7 @@ import { flash } from '../../../../ui/flash';
 import { setTooltip } from '../../../../ui/tooltip';
 import { drawPins, type ExchangeDrawing } from './exchange';
 import { HistoryHead } from './head';
-import type { SessionViewHow, SessionViewWhere } from '../session-view';
+import type { SessionViewHow, SessionViewWhere } from '../../../contract';
 import './view.css';
 import type { BarSource } from './bar';
 import { HistoryList } from './list';

@@ -7,7 +7,6 @@ import { jumpToSession } from './asks';
 import { toastAttention, toastNotLeft } from './attention';
 import { railStatusFollowsTabs } from './index';
 import { paneFollows } from './pane';
-import { sessionView } from './session-view';
 import { renderTabBar, tabBarFollowsStatuses } from './tab-bar';
 import { leaveCalledOff, leftAtExit } from './closing';
 import { promptSubmitted, whenCalledOff } from './leave';
@@ -75,12 +74,17 @@ export const claudeWatch = {
     // Any busy would not do, since a tool call's report still on its way when the stop was pressed would call off a stop that is going ahead.
     // A prompt's own report can be on its way the same way, from one submitted just before the stop; that narrower case closes the tab at the exit instead of cooling it.
     if (tabToken && event === 'UserPromptSubmit') promptSubmitted(tabToken);
-    // What claude just did is in the transcript, and the session view of the session on show reads it.
-    if (tabOnShow(store.get())?.session.id === id) sessionView()?.transcriptGrew();
+    // What claude just did is in the transcript, and whatever reads the session on show's reads it.
+    if (tabOnShow(store.get())?.session.id === id) transcriptsGrew();
   },
 
-  /** A transcript created or changed on disk: the session view reads only what was added. */
+  /** A transcript created or changed on disk: whatever reads the session on show's reads only what was added. */
   sessionsChanged(): void {
-    sessionView()?.transcriptGrew();
+    transcriptsGrew();
   },
 };
+
+/** The transcript of the session on show may have grown (`transcriptsGrew` in the store). */
+function transcriptsGrew(): void {
+  store.set({ transcriptsGrew: store.get().transcriptsGrew + 1 });
+}

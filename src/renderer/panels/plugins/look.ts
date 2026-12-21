@@ -9,7 +9,11 @@ import { menuCaret } from '../../ui/menu-caret';
 import { listen, runModal } from '../../ui/modal';
 import { mutedText } from '../../ui/muted';
 import { installSplitResizer, type SplitResizerOptions } from '../../ui/resizer';
-import { chevronIcon, closeIcon, layersIcon, outsideIcon, RETURN_ICON, WORKTREE_ICON, type Direction } from '../../ui/svg';
+import { chevronIcon, closeIcon, COPY_ICON, layersIcon, outsideIcon, PIN_ICON, PINNED_ICON, RETURN_ICON, strokeIcon, WORKTREE_ICON, type Direction } from '../../ui/svg';
+import { relativeTime } from '../../ui/time-words';
+import { momentInLanguage } from '../../ui/locale';
+import { showMoment, type Moment } from '../../ui/moments';
+import { routeLinks } from '../../window/external-links';
 import { copyText } from '../../ui/toast';
 import { promptText } from '../../dialogs/dialogs';
 import { setTooltip } from '../../ui/tooltip';
@@ -79,6 +83,16 @@ export interface LookKit {
   tabsHeader: (tabs: LookHeaderTabs, controls: HTMLElement[]) => HTMLElement;
   HeaderTabs: new (dragGroup?: string | null) => LookHeaderTabs;
   viewButton: (view: PanelView, shown: boolean, pick: () => void) => HTMLButtonElement;
+  /** How long ago ISO time `iso` was, in the app's words, such as "3m ago": since 1.6. */
+  relativeTime: (iso: string) => string;
+  /** Moment `at` (ms since the epoch) in the app's language, date and time: since 1.6. */
+  momentInLanguage: (at: number) => string;
+  /** Draw `moment` into `el`, its tooltip leading with its label, and what `later` says each minute while `el` is in the page: since 1.6. */
+  showMoment: (el: HTMLElement, moment: LookMoment, later: () => LookMoment) => void;
+  /** Open a link pressed inside `root` with `open` where it is a web address, else with `other`, never in the window itself: since 1.6. */
+  routeLinks: (root: HTMLElement, open: (url: string) => void, other?: (link: string) => void) => void;
+  /** A button drawn as the app's pills, as the session filter's: since 1.6. */
+  pill: () => HTMLButtonElement;
   icons: {
     chevronIcon: (direction: Direction, size: number) => string;
     closeIcon: (size: number) => string;
@@ -86,8 +100,17 @@ export interface LookKit {
     layersIcon: (size: number) => string;
     RETURN_ICON: string;
     WORKTREE_ICON: string;
+    /** An icon of `size` drawn from SVG `path` with the app's stroke: since 1.6. */
+    strokeIcon: (size: number, path: string) => string;
+    /** A star, outlined and filled, and two pages: since 1.6. */
+    PIN_ICON: string;
+    PINNED_ICON: string;
+    COPY_ICON: string;
   };
 }
+
+/** What an element says of a moment, `Moment` of `look.showMoment`: its words, the moment as an ISO time or null when it is not known, what the moment is, which leads its tooltip, and the whole tooltip in place of that line where given. */
+export type LookMoment = Moment;
 
 export const look: LookKit = {
   element,
@@ -115,5 +138,14 @@ export const look: LookKit = {
   tabsHeader,
   HeaderTabs,
   viewButton,
-  icons: { chevronIcon, closeIcon, outsideIcon, layersIcon, RETURN_ICON, WORKTREE_ICON },
+  relativeTime: (iso) => relativeTime(iso),
+  momentInLanguage,
+  showMoment: (el, moment, later) => showMoment(el, moment, later),
+  routeLinks,
+  pill: () => {
+    const button = element('button', 'pill');
+    button.type = 'button';
+    return button;
+  },
+  icons: { chevronIcon, closeIcon, outsideIcon, layersIcon, RETURN_ICON, WORKTREE_ICON, strokeIcon: (size, path) => strokeIcon(size, path), PIN_ICON, PINNED_ICON, COPY_ICON },
 };

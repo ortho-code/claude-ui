@@ -69,7 +69,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 |---|---|
 | `entry` | Required: the module the window loads, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(app)`. |
 | `styles` | Its stylesheets, each a `.css` file inside the plugin's folder, loaded with it; without it, none. |
-| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.5, so it reads major 1 with a minor up to 5 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
+| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.6, so it reads major 1 with a minor up to 6 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
 | `start` | `true` to load it as the window starts, and whenever the plugin comes into force, for code nothing else would load, such as one that only adds items to a session's menu ([Actions on a session](#actions-on-a-session)); `false` without it, when it loads as it is first needed. Since 1.3. |
 
 ### `opens`
@@ -493,9 +493,10 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `app` | What it holds |
 |---|---|
 | `version` | The major of the window API it is handed, `1`. |
-| `minor` | Its minor, `4` in this build: a plugin naming an older minor reads it, as 0 where it is missing on a build before 1.1, to use what a later one added only where the build has it. |
+| `minor` | Its minor, `6` in this build: a plugin naming an older minor reads it, as 0 where it is missing on a build before 1.1, to use what a later one added only where the build has it. |
 | `plugin` | Its `name`. |
-| `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, which gives a session's id, its title as the app shows it, its transcript's path, its folder and its repository's root, whether that folder is in a repository, and the checkouts of it the session worked in, each with whether it is gone and when the session last changed a file there, and `watch(slices, listener)`, which calls `listener` whenever the session on show or the sessions may have changed. |
+| `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, which gives a session's id, its title as the app shows it, its transcript's path, its folder and its repository's root, whether that folder is in a repository, the checkouts of it the session worked in, each with whether it is gone and when the session last changed a file there, and the older copies of its transcript Claude Code kept when another replaced it, each with its stamp, when it was replaced and how many of its requests the transcript lacks; `watch(slices, listener)`, which calls `listener` whenever the session on show, the sessions, or, for `transcripts`, the transcript of the session on show may have changed; and `showTab(id)`, which shows a session's tab, opening one without starting claude where it has none, and throws in a window of its own. |
+| `sessionView` | `register(make)` gives the terminal area a view of the session on show of its own ([A session view](#a-session-view)), and answers what takes it off; it throws while another is registered, and in a window of its own. |
 | `open` | `open(thing)` opens a file, a page or a web address by whoever opens it, a file with how a list of a checkout's changed files compares it where it came from one (`diff`: the checkout's `root`, the `question` and the commit it was read `against`, and the `files` a step goes through); `register(kind, opener)` opens the `file`s or `page`s its `opens` declares; `showing(file)` says, as the opener of files, which file it shows for the tab on show, by its `path` and the `root` of the checkout it compares it within, null for none, and `shown()` and `watchShown(fn)` tell any plugin of it. |
 | `drawer` | The drawer over the terminal area: `hold(el, entry)` keeps an element there, listed on the drawer's rail, and `show`, `hide`, `fullScreenButton()` and `bringIntoView()`. |
 | `main` | `call(method, ...args)` calls its main code and answers what it answers, rejecting when that code stops; `on(event, fn)` hears what it sends; `onRestart(fn)` is told each time it started again after it stopped and its `activate` is done, having lost what it held, such as a watch, so the plugin can ask for it again. |
@@ -504,7 +505,7 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `marks` | `register(mark)` draws a mark of its own on every session it says something of, on the session's row, its tab and a panel's row naming it, with lines in its row's tooltip and its menu's header, and answers what takes it off ([Marks on a session](#marks-on-a-session)); it throws in a window of its own. |
 | `actions` | `register(action)` adds an item to every session's menu, in one of its places, and answers what takes it out again ([Actions on a session](#actions-on-a-session)); it throws in a window of its own, which has no session menus. |
 | `panels` | `register(name, type)` draws the panels of its panel type `name`, of kind `window`, with the panel contract the app's own panel types draw with (`PanelCode` in the kit's `/app`): `type.mount(slot, host)` is called once per layout entry, once its options checked against its `panel.json` have no problem, and answers the mounted panel, its body `el` and what the layout tells it: `refresh`, `contextChanged`, `setVisible`, `recheck` and `unmount`, and where it wants them `sessionsChanged`, `viewChanged` and `fullScreenChanged`; the `host` is the one the app's own panels are handed, for its header, its count and status, its problems and the folder it looks in, and what the app keeps for the entry: `data()` answers `{ entry, sessions }`, `keepData(entry)` keeps the part for the entry as a whole and `keepSessionData(session, data)` a part beside a session, null forgetting it, which the app drops once the session is gone; `optionsOf(slot.entry)` gives the entry's options; two members of the host are deprecated, kept for window API 1 and answered by the notes plugin the app ships while it is in force, nothing otherwise: `editNote(id)` opens a session's note to edit, and `session(id).note` is its note, null for none. |
-| `look` | The app's own components, drawn with its tokens: its menus, kebab and word buttons, cards, tooltips, tabs, header buttons, view button, resizer, modal dialog, collapse-all and icons, the helpers they are built with, `copyText(text, confirmation)`, which copies to the clipboard and says so as the app's own copies do, and `promptText({ title, line, value, ok, multiline })`, the app's text prompt, which answers the text on OK, or Enter, Ctrl+Enter in a field of several lines, and null on Cancel or Esc, written out as `LookKit` in `@claude-ui/plugin-kit/app`. |
+| `look` | The app's own components, drawn with its tokens: its menus, kebab and word buttons, cards, tooltips, tabs, header buttons, view button, resizer, modal dialog, collapse-all and icons, the helpers they are built with, `copyText(text, confirmation)`, which copies to the clipboard and says so as the app's own copies do, and `promptText({ title, line, value, ok, multiline })`, the app's text prompt, which answers the text on OK, or Enter, Ctrl+Enter in a field of several lines, and null on Cancel or Esc, the app's words for a moment (`relativeTime`, `momentInLanguage`, and `showMoment`, which keeps one up to date each minute), `routeLinks(root, open, other)`, which hands a web link pressed inside `root` to `open` and any other link to `other`, never letting it take the window elsewhere, and a `pill` button, written out as `LookKit` in `@claude-ui/plugin-kit/app`. |
 | `notes` | `problem(text)` says a problem of its own on the line under the window, named with the plugin, in place of the last one said of it. |
 | `required` | `required(name)` answers what `activate` of plugin `name` answered, for a plugin its manifest `requires`. |
 | `pages` | `frame(session, url)` gives the address a frame loads the page of session `session`'s link to `url` from, whether its file is gone, and whether it changed since the link was given. |
@@ -514,12 +515,13 @@ What each minor of the window API added, so a plugin names the one it needs:
 
 | Minor | Added |
 |---|---|
-| `1.0` | Everything above, but what 1.1, 1.2, 1.3, 1.4 and 1.5 added. |
+| `1.0` | Everything above, but what 1.1, 1.2, 1.3, 1.4, 1.5 and 1.6 added. |
 | `1.1` | `minor`; `main.onRestart`; in `look`, `Keyed`, `kebabButton`, `wordButton`, `listCard`, `setFolded`, `unavailable`, `drawCollapseAll`, `runModal`, `listen`, and `icons.layersIcon` and `icons.WORKTREE_ICON`. |
 | `1.2` | `checkouts`. |
 | `1.3` | `actions`; `window.start` in the manifest; in `look`, `copyText`. |
 | `1.4` | `sessionData`, `marks`; `sessionFields` and `marks` in the manifest; in `look`, `promptText`. |
 | `1.5` | In `marks`, a mark's `at` and the `icon` of what it says. |
+| `1.6` | `sessionView`; in `sessions`, `showTab`, the `transcripts` slice of `watch` and a session's `supersededCopies`; in `look`, `relativeTime`, `momentInLanguage`, `showMoment`, `routeLinks`, `pill`, and the icons `strokeIcon`, `PIN_ICON`, `PINNED_ICON` and `COPY_ICON`. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.
@@ -620,6 +622,36 @@ export function activate(app) {
   });
 }
 ```
+
+### A session view
+
+A plugin's window code gives the terminal area a view of the session on show with `app.sessionView.register(make)`, since 1.6: the app's own history is one, and there is one at a time.
+The terminal area places it: in its drawer over the tab's terminal, listed on the drawer's rail, or over the whole pane of a tab with no claude behind it that is neither starting nor refused a start, under the sentence the pane says there and the button that starts the tab; with a bar of its own beside the terminals; and with Ctrl+Shift+↑ and ↓ to step through it while a tab is on show and the terminal area has the keys.
+The terminal area decides where it stands and tells it, so it opens and leaves the same way whoever draws it, and gives the keys back to the terminal when it leaves a live tab.
+
+`make(place)` is handed what the terminal area offers, and answers the view.
+
+| The place | Meaning |
+|---|---|
+| `open()` | Open the view on the tab on show: over its terminal, or over its pane where it has no claude. |
+| `leave()` | Close it: over a live tab the keys go back to the terminal, over a cold tab's pane its sentence comes back. |
+| `relist()` | Say that what the drawer's rail lists of it may have changed. |
+| `fullScreenButton` | The drawer's Full screen button, for the view's head. |
+
+| The view | Meaning |
+|---|---|
+| `el` | What the terminal area places. |
+| `bar` | Drawn beside the terminals, or null for none. |
+| `entry` | `{ icon, label, listed() }`: how the drawer's rail lists it, while `listed()` says so; a cold tab's button to open it reads `Show` and its label in lower case. |
+| `follow(session)` | The session on show changed, null for none; a view open on the session it leaves must call `leave()` first, since the terminal area does not close it. |
+| `forget(session)` | That session's tab has gone. |
+| `placed(where, how)` | Where it now stands: `closed`, `drawer` or `whole`; for `whole`, `how` is `{ sentence, start }`, to draw with it; closing because something else took the drawer, `how` is `{ taken: true }`. |
+| `step(by)` | Ctrl+Shift+↑ (`-1`) or ↓ (`1`) while it is open: answers whether there was anywhere to go, and ↓ with nowhere to go leaves a live tab's drawer. |
+| `openLast()` | Ctrl+Shift+↑ while it is closed. |
+| `setLive(live)` | Whether the tab on show's terminal is in view. |
+
+`register` throws while another view is registered, the app's own history included, and in a window of its own; a throw from `make` comes back from `register`, and a throw from any of the view's calls is named with the plugin, as any throw through `app` is.
+`app.sessions.watch(['transcripts'], listener)` tells it whenever the transcript of the session on show may have grown, and also when any other transcript changes on disk, and its main code reads it with the kit's `readHistory`.
 
 ## Main code
 

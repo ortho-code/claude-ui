@@ -3,7 +3,8 @@ import { store } from '../../../../state/app';
 import { tabOnShow } from '../../../../state/on-show';
 import { openLink } from '../../../plugins/open-link';
 import { open } from '../../../plugins/openers';
-import { registerSessionView, type SessionView, type SessionViewPlace } from '../session-view';
+import type { SessionView, SessionViewPlace } from '../../../contract';
+import { registerSessionView } from '../session-view';
 import { HistoryBar } from './bar';
 import { HistoryView } from './view';
 
@@ -53,6 +54,8 @@ function makeHistory(place: SessionViewPlace): SessionView {
   let following: string | null = null;
   // A listing can bring or take an older copy of the session followed.
   store.watch(['sessions'], () => history.setCopies(copiesOf(following)));
+  // What was added to the transcript of the session on show.
+  store.watch(['transcriptsGrew'], () => void history.refresh());
   return {
     el: history.el,
     bar: bar.el,
@@ -69,7 +72,6 @@ function makeHistory(place: SessionViewPlace): SessionView {
     step: (by) => history.step(by),
     openLast: () => bar.pickLast(),
     setLive: (live) => bar.setLive(live),
-    transcriptGrew: () => void history.refresh(),
   };
 }
 

@@ -3,7 +3,7 @@ import type { PanelCode } from '../contract';
 import type { PageFrame } from '../../../shared/editor/pages';
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
 import type { Openable, ShownFile } from '../../../shared/opening';
-import type { DrawerEntry, SessionSurface } from '../contract';
+import type { DrawerEntry, MakeSessionView, SessionSurface } from '../contract';
 import type { SessionActionPlace } from '../../rules/session-actions';
 import type { LookKit } from './look';
 import type { ChangesRead } from '../../../shared/checkouts/checkout-reads';
@@ -36,14 +36,21 @@ export interface SessionInfo {
   isRepo: boolean;
   /** The checkouts of its repository it worked in, each by its root, whether it is gone, and when the session last changed a file there, empty where it changed none. */
   checkouts: readonly { root: string; gone: boolean; at: string }[];
+  /** The older copies of its transcript Claude Code kept when another replaced them, each by its stamp, when it was replaced (ms since the epoch) and how many of its requests the transcript lacks: since 1.6. */
+  supersededCopies: readonly { stamp: string; at: number; missing: number }[];
 }
 
 /** What a plugin reads of the sessions: read only, each slice told of by a subscription. */
 export interface SessionsApi {
   onShow(): SessionOnShow | null;
   byId(id: string): SessionInfo | null;
-  /** Call `listener` whenever one of `slices` changes, until the function it answers is called. */
-  watch(slices: readonly ('onShow' | 'sessions')[], listener: () => void): () => void;
+  /** Call `listener` whenever one of `slices` changes, until the function it answers is called; `transcripts`, since 1.6, whenever the transcript of the session on show may have grown. */
+  watch(slices: readonly ('onShow' | 'sessions' | 'transcripts')[], listener: () => void): () => void;
+  /**
+   * Show session `id`'s tab, opening one without starting claude when it has none, as a session restored at launch is: since 1.6.
+   * It throws in a window of the plugin's own.
+   */
+  showTab(id: string): void;
 }
 
 /** Opening what is pressed: anything, by whoever opens it, and what this plugin opens, of the kinds its manifest declares in `opens`. */
@@ -193,6 +200,15 @@ export interface ActionsApi {
   register(action: SessionAction): () => void;
 }
 
+/** A view of the session on show of the plugin's own, which the terminal area places in its drawer or over a cold tab's pane, with its bar beside the terminals and Ctrl+Shift+↑ and ↓ to step through it: since 1.6. */
+export interface SessionViewApi {
+  /**
+   * Register the view `make` builds, handed the place the terminal area offers it; what it answers takes it off, and the app takes it off as the plugin goes.
+   * It throws while another view is registered, the app's own history or another plugin's, and in a window of the plugin's own, which has no terminal area.
+   */
+  register(make: MakeSessionView): () => void;
+}
+
 /** Calling the plugin's own main-side code, and hearing what it sends. */
 export interface MainApi {
   call(method: string, ...args: unknown[]): Promise<unknown>;
@@ -225,6 +241,8 @@ export interface AppApi {
   sessionData: SessionDataApi;
   /** Marks of its own on a session, and lines in its tooltip and menu's header: since 1.4. */
   marks: MarksApi;
+  /** A view of the session on show of its own: since 1.6. */
+  sessionView: SessionViewApi;
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;

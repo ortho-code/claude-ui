@@ -64,6 +64,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's window code can mark a session through `app.marks`, on its row, its tab and a panel's row naming it, with a line in its row's tooltip and its menu's header, and a section's `hides` takes the mark off by its full name.
 - A view without sections can name `floats`, a query whose rows come first in each group of the session list, or in the whole list where it is flat, as in a panel showing the view.
 - A plugin's mark can be a button at the end of a session's row, before its menu, with `at: "end"`, and what it says of a session can name its own icon, such as `star-filled` where the mark's own is `star`, two icons new to the app's set: window API 1.5.
+- A plugin's window code can read a session's older copies, hear when the transcript of the session on show may have grown, and show a session's tab without starting claude: window API 1.6.
+  It also adds `app.sessionView`, a view of the session on show in the terminal area, which refuses a plugin's view while the app's own history holds the place, which in this build is always.
 
 ### Changed
 

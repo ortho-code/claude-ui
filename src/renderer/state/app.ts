@@ -135,6 +135,8 @@ export interface AppState {
    * Null until the first read.
    */
   settings: SettingsView | null;
+  /** Counts the moments the transcript of the session on show may have grown: a status its claude reported, and a transcript changing on disk; what reads it reads only what was added. */
+  transcriptsGrew: number;
 }
 
 /** The list's bulk mode while it is on: the sessions ticked, by key, and the one a Shift+press ticks from, the row last pressed or else the last row bulk mode started with ticked, null when it started with none. */
@@ -368,6 +370,7 @@ export const store = createStore<AppState>(
     pluginKinds: [],
     pluginLinks: NO_PLUGIN_LINKS,
     settings: null,
+    transcriptsGrew: 0,
   },
   {
     sessions: sameRows,
