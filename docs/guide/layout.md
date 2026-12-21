@@ -248,7 +248,6 @@ A file that opens in the drawer puts it in sight: the terminal comes in front of
 The **×** at the end of its head closes all its files at once, on both sides while it is split.
 **Full screen** beside it puts the drawer over the whole window, and **Back to the drawer** puts it back, as a panel's full screen does; closing the drawer, or going to another panel, ends it too, and the history's head has the same button while it is in the drawer.
 The Editor and the history take turns in the drawer.
-With the history docked beside claude, a file's drawer slides in over both, from the right.
 With both open, a rail on the drawer's left edge switches between them: History, and Files with how many are open; a click on the lit one closes the drawer, a click on the other shows that one, and the history comes back where it was when the files took its place.
 Each session tab has its own files in it; switching tabs switches them, and closes the drawer.
 

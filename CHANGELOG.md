@@ -130,6 +130,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A view by project, of yours or of a plugin, puts pinned sessions first only where it names `"floats": "is:claude-ui/pins/pinned"`, and Everything no longer does, see [UPGRADING.md](UPGRADING.md).
 - Pins come with a plugin the app ships, `claude-ui/pins`, which `plugins` in `settings.json` can switch off; your pins move into it at the first launch ([its changelog](bundled/plugins/claude-ui/pins/CHANGELOG.md)).
   Pin in list sits after the parent items in a session's menu, and `is:pinned` is `is:claude-ui/pins/pinned`, see [UPGRADING.md](UPGRADING.md).
+- The history no longer docks beside claude: Dock and Undock are gone from its head, and it opens as a drawer over the terminal, or over the pane of a tab that is not running.
 
 ### Fixed
 

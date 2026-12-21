@@ -1,4 +1,4 @@
-import type { HistoryUi, UiState } from '../../shared/types';
+import type { UiState } from '../../shared/types';
 import type { PanelState } from '../../shared/panels';
 import { defaultUi } from '../../shared/config/defaults';
 import { queryFromStoredFilter } from '../../shared/query/stored-filter';
@@ -8,12 +8,6 @@ import { queryFromStoredFilter } from '../../shared/query/stored-filter';
  * Only the containers are checked, not whether an id is still in the layout file — that file changes under the app, and the tree ignores state for an id it does not have.
  * The first slice's `{ width }` is not carried: it had one user and a week of life, and the tree starts that side from the file's size.
  */
-/** The history's part, field by field, as the Editor's is. */
-function normalizeHistory(raw: unknown, bool: (value: unknown, fallback: boolean) => boolean, px: (value: unknown) => number | null): HistoryUi {
-  const history = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  return { docked: bool(history.docked, defaultUi().history.docked), width: px(history.width) };
-}
-
 function normalizePanelState(raw: unknown, px: (value: unknown) => number | null, strings: (value: unknown) => string[]): PanelState {
   const record = (value: unknown): Record<string, unknown> =>
     value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -52,7 +46,6 @@ export function normalizeUi(raw: unknown): UiState {
     queryHelpOpen: bool(ui.queryHelpOpen, base.queryHelpOpen),
     tabBarExpanded: bool(ui.tabBarExpanded, base.tabBarExpanded),
     ...(ui.editor === undefined ? {} : { editor: ui.editor }),
-    history: normalizeHistory(ui.history, bool, px),
     collapsedProjects: strings(ui.collapsedProjects),
     collapsedGroups: strings(ui.collapsedGroups),
     collapsedParents: strings(ui.collapsedParents),

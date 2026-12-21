@@ -120,16 +120,6 @@ test('a switch to the history on the drawer’s rail keeps the whole window, and
   await expect(page.locator('.history')).toBeVisible();
 });
 
-test('docked, the history’s head has no Full screen of the drawer’s', async ({ app, page }) => {
-  await bootEditor(app, { since: listed }, { files, history: asked });
-  await goLive(page, app, tab(page, here.title));
-  await page.keyboard.press('Control+Shift+ArrowUp');
-  await expect(fullScreenIn(historyHead(page))).toBeVisible();
-  await historyHead(page).getByRole('button', { name: 'Dock beside the session' }).click();
-  await expect(historyHead(page).getByRole('button', { name: 'Undock' })).toBeVisible();
-  await expect(fullScreenIn(historyHead(page))).toBeHidden();
-});
-
 test('from a full-screen terminal area, Back to the drawer leaves the terminal area filling the window', async ({ app, page }) => {
   await bootEditor(app, { since: listed }, { files, history: asked });
   await goLive(page, app, tab(page, here.title));

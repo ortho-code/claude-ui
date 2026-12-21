@@ -386,14 +386,6 @@ export interface Settings {
   sessionActions: SessionActionsSetting;
 }
 
-/** What the window keeps of the history beside the terminal. */
-export interface HistoryUi {
-  /** Docking picked: open over a tab's terminal, it is a column beside it rather than a drawer over it. */
-  docked: boolean;
-  /** The docked column's width in px; null before it was dragged, taking about the drawer's width. */
-  width: number | null;
-}
-
 export interface UiState {
   /** The query field's text, as typed; the pills and date presets write their terms into it. */
   query: string;
@@ -406,8 +398,6 @@ export interface UiState {
   tabBarExpanded: boolean;
   /** How the Editor drew a file's diff while it was part of the app, kept as read for an older build and for the Editor's move into its data folder; the app reads nothing in it, and it is left out where there was none. */
   editor?: unknown;
-  /** The history's part: whether it is docked beside the terminal or opens as a drawer over it, and the docked column's width. */
-  history: HistoryUi;
   /** Folded-away projects, by repo root. */
   collapsedProjects: string[];
   /** Folded-away groups, by group id. */

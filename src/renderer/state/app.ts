@@ -6,7 +6,7 @@ import type { KindManifest } from '../../shared/plugins/contract';
 import type { SessionField } from '../../shared/plugins/session-fields';
 import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
-import type { GroupState, HistoryUi, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
+import type { GroupState, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
 import { createStore } from './store';
 
@@ -135,8 +135,6 @@ export interface AppState {
    * Null until the first read.
    */
   settings: SettingsView | null;
-  /** The history's part of the view kept for the next launch: docked beside a running claude or not, and the docked column's width. */
-  historyUi: HistoryUi;
 }
 
 /** The list's bulk mode while it is on: the sessions ticked, by key, and the one a Shift+press ticks from, the row last pressed or else the last row bulk mode started with ticked, null when it started with none. */
@@ -173,7 +171,7 @@ export function noFilter(): FilterState {
 }
 
 /** What the start-up read puts back in the store, in its own change beside the listing: the view as it was left. */
-export type StoredView = Pick<AppState, 'filter' | 'folds' | 'queryHelpOpen' | 'tabBarExpanded' | 'historyUi'>;
+export type StoredView = Pick<AppState, 'filter' | 'folds' | 'queryHelpOpen' | 'tabBarExpanded'>;
 
 /** A tab's data, as the surfaces draw it; its terminal — the xterm and its element — is the terminal area's own, under the same token. */
 export interface TabState {
@@ -370,7 +368,6 @@ export const store = createStore<AppState>(
     pluginKinds: [],
     pluginLinks: NO_PLUGIN_LINKS,
     settings: null,
-    historyUi: defaultUi().history,
   },
   {
     sessions: sameRows,
@@ -401,6 +398,5 @@ export const store = createStore<AppState>(
     // Each session's line holds all its links of every kind, so the lines alone say whether anything drawn changed.
     pluginLinks: (a, b) => sameEntries(a.lines, b.lines),
     settings: sameData,
-    historyUi: sameData,
   },
 );

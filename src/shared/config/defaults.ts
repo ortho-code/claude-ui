@@ -18,7 +18,6 @@ export function defaultUi(): UiState {
     query: '',
     queryHelpOpen: false,
     tabBarExpanded: true,
-    history: { docked: false, width: null },
     collapsedProjects: [],
     collapsedGroups: [],
     collapsedParents: [],

@@ -13,7 +13,7 @@
   display: flex;
 }
 
-/* The terminals and the history docked beside them, which the drawer covers (pane.ts). */
+/* The terminals, which the drawer covers (pane.ts). */
 .terminal-stage {
   position: relative;
   flex: 1;

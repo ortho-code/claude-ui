@@ -10,7 +10,7 @@ The drawer it opens in is the terminal area's own (`src/renderer/panels/types/cl
 The Editor opens in the same drawer ([§ The Editor](panels.md#the-editor)): the two take turns, each closing when the other takes the drawer, the history then closing whether it stood for a cold tab or was open over a live one, and leaving the keys to the Editor, and the history stays laid out in it, out of sight, while the Editor is on show, so the bar can go on measuring it.
 Closed by the Editor taking the drawer, the history keeps its place, and its next opening on that tab comes back there rather than at the end; a switch of tabs forgets it.
 While the drawer is open with both to show, a rail on its left edge, drawn with a panel group's rail (`src/renderer/panels/rail.ts`), lists them, the history while the tab on show has a request, with the one on show lit and the Editor's count in its label: a press on it closes the drawer, giving the keys back to claude over a live tab, and a press on the other shows that one; each thing the drawer holds says how it is listed, opened and closed (`DrawerEntry`), and the rail joins the drawer only while it is shown.
-Its head holds the drawer's Full screen button while it is in the drawer, as the Editor's does, and none while it is docked ([§ Full screen](panels.md#full-screen)).
+Its head holds the drawer's Full screen button, as the Editor's does ([§ Full screen](panels.md#full-screen)).
 
 ### Opening it, and getting out
 
@@ -25,14 +25,7 @@ The press then goes on to claude as if no drawer had been there, so claude takes
 The scrim hands on the press's mousedown itself (`passOn` in `drawer.ts`), since that has already gone to the scrim, and the pointer's moves over it, so a link in claude lights and is known before it is pressed: the app looks a file path up only once the pointer reaches it.
 **Getting out is otherwise one labelled control**, "Back to live", in the history's head and always in view, with Esc as its key; the focus goes back to the terminal.
 
-**Dock in its head puts it beside the tab's terminal instead** ([decided 2026-11-18](../decisions/0246-the-history-docks-beside-the-terminal.md)): a column inside the terminal area, after the terminals and before the bar, with a divider that drags its width (`src/renderer/panels/types/claude/history/dock.ts`), and Undock puts it back in the drawer, open.
-Docked or not, and the column's width, are the window's (`UiState.history`); until it is dragged the column takes about the drawer's width, and it shrinks with a narrower pane.
-The pane decides where it goes (`placeHistory` in `pane.ts`): docked while it is open over the tab's terminal and Dock is on, a failed start's included, else the drawer; closed, it goes back to the drawer, where it stays laid out for the bar, and a move between the two keeps the request on show, since a move resets its scroll.
-Docked, opening it leaves the keys where they were, so typing goes on; the bar and Ctrl+Shift+↑ and ↓ scroll it, ↓ past the last request leaves it open, the history does not take Esc, and "Back to live" becomes Close, which hides the column while Dock stays on, so the bar opens it docked again.
-The terminal refits as the divider moves, as it does for every divider of the layout, through the terminal area's own size.
-A cold tab has no terminal to dock beside, so its history stands over the pane as below, with no Dock in its head; resuming the tab closes it, and it opens docked the next time.
-Docked, it is out of the drawer, and so off the drawer's rail.
-The drawer covers the terminals and the docked column together (`.terminal-stage` in `pane.ts`), so a file opened while the history is docked slides in over both from the right, and the history is in view again when it closes.
+**It does not dock** ([decided 2026-12-21](../decisions/0385-the-history-no-longer-docks.md)): it opens in the drawer over the tab's terminal, a failed start's included, or standing over the pane of a cold tab, as below.
 
 The history is ONE view, for the active tab, rebuilt when the tab changes.
 **Each tab keeps its own state**: leaving a tab with its history open remembers where — the request at the top and how far past it, or the end, where it keeps following what claude adds — and coming back reopens it there once it has been read again; a tab left live comes back live ([decided 2026-09-29](../decisions/0032-each-tab-keeps-its-history-place.md)).

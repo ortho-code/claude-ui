@@ -31,7 +31,6 @@ function uiSnapshot(view: StoredView = store.get()): UiState {
     ...sidebarSnapshot(view),
     ...terminalAreaSnapshot(view),
     ...(heldEditor === undefined ? {} : { editor: heldEditor }),
-    history: view.historyUi,
     // Adopted into the layout tree's sizes on the first launch that has them, and not written again: the tree owns the sidebar's width now.
     sidebarWidth: null,
     panelState: heldPanelState,
@@ -68,7 +67,7 @@ export async function restoreUiState(): Promise<{ scrollTop: number; view: Store
   holdLegacyState(state.panelState, state.sidebarWidth ?? Number(localStorage.getItem('sidebarWidth')));
   const sidebar = await restoreSidebar(state);
   heldEditor = state.editor;
-  const view: StoredView = { ...sidebar.view, ...restoreTerminalArea(state), historyUi: state.history };
+  const view: StoredView = { ...sidebar.view, ...restoreTerminalArea(state) };
   // Seed the signature from what was just restored, so an opening render that changed nothing writes nothing.
   lastUiSignature = JSON.stringify(uiSnapshot(view));
   return { scrollTop: sidebar.scrollTop, view };

@@ -59,18 +59,10 @@ describe("the Editor's picks of an older build", () => {
   });
 });
 
-describe('the history', () => {
-  it('starts as a drawer, its docked width never set', async () => {
-    expect((await getUiState()).history).toEqual({ docked: false, width: null });
-  });
-
-  it('gives each field that is missing or of the wrong kind its default, keeping the rest', async () => {
-    await writeMetaFile({ ui: { history: { docked: true, width: 0 } }, version: 3 });
-    expect((await getUiState()).history).toEqual({ docked: true, width: null });
-    await writeMetaFile({ ui: { history: { docked: 'yes', width: 640 } }, version: 3 });
-    expect((await getUiState()).history).toEqual({ docked: false, width: 640 });
-    await writeMetaFile({ ui: { history: 'docked' }, version: 3 });
-    expect((await getUiState()).history).toEqual({ docked: false, width: null });
+describe("the history's docking of an older build", () => {
+  it('is not read', async () => {
+    await writeMetaFile({ ui: { history: { docked: true, width: 520 } }, version: 3 });
+    expect('history' in (await getUiState())).toBe(false);
   });
 });
 
@@ -80,7 +72,6 @@ describe('ui state', () => {
     queryHelpOpen: true,
     tabBarExpanded: false,
     editor: { view: 'split' as const, ignoreWs: true, changesOnly: true },
-    history: { docked: true, width: 520 },
     collapsedProjects: ['/home/me/work'],
     collapsedGroups: ['g1'],
     collapsedParents: ['p1'],
@@ -101,7 +92,6 @@ describe('ui state', () => {
       query: '',
       queryHelpOpen: false,
       tabBarExpanded: true,
-      history: { docked: false, width: null },
       collapsedProjects: [],
       collapsedGroups: [],
       collapsedParents: [],

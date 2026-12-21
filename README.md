@@ -25,7 +25,7 @@ What it holds to, and what a change to it is checked against, is in [docs/princi
 - **Forks and worktrees**, started from the app and followed when a session moves into one ([Forks and worktrees](docs/guide/sessions.md#forks-and-worktrees)).
 - **Links from plugins**: the PRs a session links, coloured by what GitHub says of them, and the artifacts it published come from plugins the app ships ([Plugins the app ships](docs/guide/shipped-plugins.md)), and **a plugin of your own** adds links of its own, such as todo items ([Links from plugins](docs/guide/sessions.md#links-from-plugins)).
 - **Finishing, setting aside and a review** to clear out what is done or can wait ([Finishing, setting aside and the review](docs/guide/sessions.md#finishing-setting-aside-and-the-review)).
-- **A history of each session**, laid out as claude shows it, with pins, over the terminal or docked beside it ([The history](docs/guide/sessions.md#the-history)).
+- **A history of each session**, laid out as claude shows it, with pins, over the terminal ([The history](docs/guide/sessions.md#the-history)).
 - **A layout of your own**: panels beside the sidebar and the terminal, such as a command's output, shells, the files a branch changed, the session read and changed, or every file of the project, or a panel type of your own, and an Editor that opens their diffs in tabs, over the terminal or full screen, and in Editor windows of their own ([Layout and panels](docs/guide/layout.md)); the Explorer and the Editor are plugins the app ships ([Plugins the app ships](docs/guide/shipped-plugins.md)).
 - **Settings** in a `settings.json` you can edit by hand or in the app ([Settings](docs/guide/settings.md)).
 

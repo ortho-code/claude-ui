@@ -49,7 +49,7 @@
   background: var(--border);
 }
 
-/* `between-columns` for a divider between two columns that are not a split's, such as the docked history's (claude/history/dock.ts). */
+/* `between-columns` for a divider between two columns that are not a split's, such as the Editor's between its two sides. */
 .split.columns > .divider::after,
 .divider.between-columns::after {
   top: 0;

@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-18
 - **Area:** [Opening it, and getting out](../architecture/history.md#opening-it-and-getting-out)
+- **Replaced** by [0385](0385-the-history-no-longer-docks.md) on 2026-12-21: the history no longer docks.
 
 ## Decision
 

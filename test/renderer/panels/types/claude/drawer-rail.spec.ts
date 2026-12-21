@@ -7,7 +7,7 @@ import { here } from '../../layout/layout';
 import { bootEditor, editor, editorTabs, fromList } from '../../../../../bundled/plugins/claude-ui/editor/test/window/editor';
 import { file, fileDiff, summary } from '@claude-ui/plugin-kit/window';
 
-// While the drawer over the terminal area is open with both the history and the Editor to show, a rail on its left edge switches between them; what is docked leaves it.
+// While the drawer over the terminal area is open with both the history and the Editor to show, a rail on its left edge switches between them.
 
 const listed = summary({ files: [file('src/a.ts'), file('src/b.ts')] });
 const files = Object.fromEntries(['a', 'b'].map((name) => [`src/${name}.ts`, fileDiff(`src/${name}.ts`, [{ old: 1, new: 1, rows: [`+${name} line`] }], [`${name} line`])]));
@@ -107,22 +107,4 @@ test("standing for a cold tab, the history closed from its own rail icon opens a
   await expect(page.locator('.history')).toBeHidden();
   await page.locator('#term-placeholder').getByRole('button', { name: 'Show history' }).click();
   expect(await historyAtTop(page)).toBe(end);
-});
-
-test('a file opened with the history docked slides in over the docked history, from its side, and the docked history is not on the rail', async ({ app, page }) => {
-  await bootEditor(app, { since: listed }, { files, history: asked, historyUi: { docked: true } });
-  await goLive(page, app, tab(page, here.title));
-  await page.locator('.history-bar').click();
-  await expect(page.locator('.history-dock .history')).toBeVisible();
-  await fromList(app, 0).press();
-  await expect(page.locator('.drawer .editor-view')).toBeVisible();
-  const docked = (await page.locator('.history-dock').boundingBox())!;
-  const drawn = async (): Promise<{ left: number; right: number }> => {
-    const box = (await page.locator('.drawer').boundingBox())!;
-    return { left: box.x, right: Math.round(box.x + box.width) };
-  };
-  // Read once it has slid in.
-  await expect.poll(async () => (await drawn()).right).toBe(Math.round(docked.x + docked.width));
-  expect((await drawn()).left).toBeLessThan(docked.x);
-  await expect(rail(page)).toHaveCount(0);
 });
