@@ -13,8 +13,8 @@ import { detailLines, inkClasses, markOf, standingOf, type Verdict } from './sta
 /** The marks' icon size, as the app's own link marks draw theirs. */
 const MARK_ICON_SIZE = 11;
 
-/** An icon of the app's set, by name, as a plugin's mark and pill draw it; `FALLBACK_ICON` for a name this build does not have. */
-export const pluginIcon = (name: string): string => strokeIcon(MARK_ICON_SIZE, ICONS[isIconName(name) ? name : FALLBACK_ICON]);
+/** An icon of the app's set, by name, as a plugin's mark and pill draw it, or at `size` for one drawn as a button; `FALLBACK_ICON` for a name this build does not have. */
+export const pluginIcon = (name: string, size = MARK_ICON_SIZE): string => strokeIcon(size, ICONS[isIconName(name) ? name : FALLBACK_ICON]);
 
 /** A link quieter where the file it opens, or shows its page from, was gone when the list was last read, as the plugin's own `muted` makes it. */
 function withGone(link: Link, gone: readonly string[]): Link {

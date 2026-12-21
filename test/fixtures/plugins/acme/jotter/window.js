@@ -52,8 +52,18 @@ export function activate(app) {
   });
   // A mark that shows nowhere and only says lines, for a session with a jot.
   app.marks.register({ id: 'quiet', icon: 'eye', of: (session) => (app.sessionData.get(session.id) === undefined ? null : { mark: null, headerLine: 'A quiet line' }) });
+  // A button at the row's end on every session, its icon saying whether it has a jot, a press jotting or unjotting it.
+  app.marks.register({
+    id: 'star',
+    icon: 'star',
+    at: 'end',
+    of: (session) => {
+      const jotted = app.sessionData.get(session.id) !== undefined;
+      return { mark: { tooltip: jotted ? 'Unjot' : 'Jot', icon: jotted ? 'star-filled' : 'star', press: () => void app.sessionData.keep(session.id, jotted ? null : { text: 'starred' }) } };
+    },
+  });
   // What `register` refuses of a mark, each message kept in `window.acmeMarkRefused`.
-  for (const refused of [{ id: 'unlisted', icon: 'book', of: () => null }, { id: 'jot', icon: 'book', of: () => null }]) {
+  for (const refused of [{ id: 'unlisted', icon: 'book', of: () => null }, { id: 'jot', icon: 'book', of: () => null }, { id: 'misplaced', icon: 'book', at: 'middle', of: () => null }]) {
     try {
       app.marks.register(refused);
     } catch (error) {

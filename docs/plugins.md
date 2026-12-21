@@ -69,7 +69,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 |---|---|
 | `entry` | Required: the module the window loads, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(app)`. |
 | `styles` | Its stylesheets, each a `.css` file inside the plugin's folder, loaded with it; without it, none. |
-| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.4, so it reads major 1 with a minor up to 4 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
+| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.5, so it reads major 1 with a minor up to 5 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
 | `start` | `true` to load it as the window starts, and whenever the plugin comes into force, for code nothing else would load, such as one that only adds items to a session's menu ([Actions on a session](#actions-on-a-session)); `false` without it, when it loads as it is first needed. Since 1.3. |
 
 ### `opens`
@@ -514,11 +514,12 @@ What each minor of the window API added, so a plugin names the one it needs:
 
 | Minor | Added |
 |---|---|
-| `1.0` | Everything above, but what 1.1, 1.2, 1.3 and 1.4 added. |
+| `1.0` | Everything above, but what 1.1, 1.2, 1.3, 1.4 and 1.5 added. |
 | `1.1` | `minor`; `main.onRestart`; in `look`, `Keyed`, `kebabButton`, `wordButton`, `listCard`, `setFolded`, `unavailable`, `drawCollapseAll`, `runModal`, `listen`, and `icons.layersIcon` and `icons.WORKTREE_ICON`. |
 | `1.2` | `checkouts`. |
 | `1.3` | `actions`; `window.start` in the manifest; in `look`, `copyText`. |
 | `1.4` | `sessionData`, `marks`; `sessionFields` and `marks` in the manifest; in `look`, `promptText`. |
+| `1.5` | In `marks`, a mark's `at` and the `icon` of what it says. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.
@@ -592,7 +593,7 @@ export function activate(app) {
 
 ### Marks on a session
 
-A plugin's window code marks a session with `app.marks.register`, and whatever draws the session draws the mark: the session list's row, at the end of the line under its title, its tab, among the tab's own marks, and a panel's row naming it, beside its dot ([decided 2026-12-21](decisions/0380-a-plugin-marks-a-session.md)).
+A plugin's window code marks a session with `app.marks.register`, and whatever draws the session draws the mark: the session list's row, at the end of the line under its title or as a button at the row's end before its menu, its tab, among the tab's own marks, and a panel's row naming it, beside its dot ([decided 2026-12-21](decisions/0380-a-plugin-marks-a-session.md)).
 Each mark is an icon with its words on hover, pressable where the plugin gives a press, classed by its full name as a kind's mark is, `acme--jotter--jot-badge`; several plugins' marks go by full name.
 A mark adds a line to the session row's tooltip and to its menu's header too, where it says one, whether or not it shows a mark on that surface.
 A section's `hides` takes a mark off its rows by its full name, which the manifest's `marks` lists so a view is checked before any code loads.
@@ -601,9 +602,10 @@ A section's `hides` takes a mark off its rows by its full name, which the manife
 |---|---|
 | `id` | Required: one of the ids its manifest's `marks` lists; its full name is `<vendor>/<name>/<id>`. |
 | `icon` | Its icon, by name from the app's set; `list` in place of one this version does not have. |
-| `of(session, { surface })` | Asked each time a surface draws the session, `row`, `tab` or `panel`, the plugin's parts beside each session changing among them: answers `{ mark, tooltipLine, headerLine }`, or null for nothing there. `mark` is `{ tooltip, press }`, `press` left out for a mark that only informs, or null for no mark on this surface; `tooltipLine` is a line of the row's tooltip, after the app's own, and `headerLine` a line of the menu's header, after the app's own and before why the session cannot run. |
+| `at` | `end` to draw it on the session list's row as a button at the row's end, before the row's menu, where a mark you toggle on any session, such as a star, has room and a full button's box; `line` or left out, at the end of the line under the title. A tab and a panel's row draw it among their marks either way. Since 1.5. |
+| `of(session, { surface })` | Asked each time a surface draws the session, `row`, `tab` or `panel`, the plugin's parts beside each session changing among them: answers `{ mark, tooltipLine, headerLine }`, or null for nothing there. `mark` is `{ tooltip, press, icon }`, `press` left out for a mark that only informs and `icon`, since 1.5, for one other than the mark's own `icon`, such as `star-filled` for a session starred and `star` for one not, or null for no mark on this surface; `tooltipLine` is a line of the row's tooltip, after the app's own, and `headerLine` a line of the menu's header, after the app's own and before why the session cannot run. |
 
-`register` throws for an id the manifest does not list, one the plugin registered already, and in a window of its own, which draws no sessions.
+`register` throws for an id the manifest does not list, one the plugin registered already, an `at` that is neither `line` nor `end`, and in a window of its own, which draws no sessions.
 A throw from `of` leaves the mark out of that draw, and is named with the plugin as any throw through `app` is, as is one from a press.
 
 ```js

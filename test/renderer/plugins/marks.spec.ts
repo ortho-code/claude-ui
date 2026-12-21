@@ -61,9 +61,36 @@ test("a section's hides takes the mark off its rows, by its full name", async ({
   await expect(page.locator('.flat-section').locator('.session', { hasText: jotted.title }).locator(MARK)).toBeHidden();
 });
 
-test('register refuses an id its manifest does not list and one it registered already', async ({ app, page }) => {
+test('register refuses an id its manifest does not list, one it registered already and a place the row has not', async ({ app, page }) => {
   await app.boot(setup);
-  await expect.poll(() => win<string[]>(page, 'acmeMarkRefused')).toEqual(["acme/jotter registers a mark \"unlisted\", which its manifest's marks does not list.", 'acme/jotter registers the mark jot twice.']);
+  await expect
+    .poll(() => win<string[]>(page, 'acmeMarkRefused'))
+    .toEqual(["acme/jotter registers a mark \"unlisted\", which its manifest's marks does not list.", 'acme/jotter registers the mark jot twice.', 'acme/jotter registers the mark misplaced at "middle", which is none of "line", "end".']);
+});
+
+const STAR = '.acme--jotter--star-badge';
+
+test("a mark at the end is a button at the row's end before its menu, not on the line under its title", async ({ app, page }) => {
+  await app.boot(setup);
+  const star = row(page, plain.title).locator(`.row-end-marks button${STAR}`);
+  await expect(star).toHaveAttribute('data-tooltip', 'Jot');
+  await expect(row(page, plain.title).locator(`.row-plugin-marks ${STAR}`)).toHaveCount(0);
+  await expect(row(page, plain.title).locator(`.row-end-marks + .reopen-btn + .delete-btn + .session-kebab`)).toHaveCount(1);
+});
+
+test("a mark's answer draws its own icon, and a press on it is the plugin's own", async ({ app, page }) => {
+  await app.boot(setup);
+  const star = row(page, plain.title).locator(STAR);
+  const before = await star.innerHTML();
+  await star.click();
+  await expect(star).toHaveAttribute('data-tooltip', 'Unjot');
+  await expect.poll(() => star.innerHTML()).not.toBe(before);
+  await expect(row(page, plain.title).locator(MARK)).toBeVisible();
+});
+
+test('a mark at the end shows among the marks on a tab, which has no end of its own for it', async ({ app, page }) => {
+  await app.boot(setup);
+  await expect(tab(page, jotted.title).locator(`.tab-plugin-marks ${STAR}`)).toHaveAttribute('data-tooltip', 'Unjot');
 });
 
 test('a throw from what the mark says leaves it out and names the plugin under the window', async ({ app, page }) => {

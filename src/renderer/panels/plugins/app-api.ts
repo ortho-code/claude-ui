@@ -147,10 +147,13 @@ export interface SessionDataApi {
   watch(listener: () => void): () => void;
 }
 
+/** Where the session list's row draws a mark: on the line under its title, or as a button at the row's end. */
+export type MarkPlace = 'line' | 'end';
+
 /** What a mark says of one session on one surface, when it is asked. */
 export interface SessionMarkSaid {
-  /** The mark itself, with its tooltip and what a press does, none for a mark that only informs; null for no mark on this surface, its lines still said. */
-  mark: { tooltip: string; press?: () => void } | null;
+  /** The mark itself, with its tooltip, what a press does, none for a mark that only informs, and its icon by name from the app's set where it differs from the mark's own, since 1.5; null for no mark on this surface, its lines still said. */
+  mark: { tooltip: string; press?: () => void; icon?: string } | null;
   /** A line of the session row's tooltip, after the app's own; asked on `row` alone. */
   tooltipLine?: string;
   /** A line of the session menu's header, after the app's own and before why the session cannot run, on every surface the menu opens on. */
@@ -163,6 +166,11 @@ export interface SessionMark {
   id: string;
   /** Its icon, by name from the app's set, as a kind's mark's. */
   icon: string;
+  /**
+   * `end` to draw it on the session list's row as a button at the row's end, before its menu, since 1.5; without it, at the end of the line under the title.
+   * Every other surface draws it among its marks either way.
+   */
+  at?: MarkPlace;
   /** What it says of `session` on `surface`, asked each time that surface draws the session, the plugin's parts beside each session changing among them; null for nothing there. */
   of(session: SessionInfo, context: { surface: SessionSurface }): SessionMarkSaid | null;
 }

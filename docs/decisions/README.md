@@ -385,6 +385,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0377](0377-a-plugins-data-per-session-is-kept-by-the-app.md) | 2026-12-18 | A plugin's data per session is kept by the app | [Processes](../architecture/processes.md#processes) |
 | [0378](0378-a-plugin-declares-session-fields-over-its-data.md) | 2026-12-18 | A plugin declares session fields over its data | [Links](../architecture/sessions.md#links) |
 | [0379](0379-a-name-of-a-plugin-not-in-force-holds-of-nothing.md) | 2026-12-21 | A name of a plugin not in force holds of nothing | [Links](../architecture/sessions.md#links) |
-| [0380](0380-a-plugin-marks-a-session.md) | 2026-12-21 | A plugin marks a session | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |
+| [0380](0380-a-plugin-marks-a-session.md) | 2026-12-21 | A plugin marks a session — **Partly replaced** by [0383](0383-a-plugins-mark-may-be-a-button-at-the-rows-end.md): a mark saying `at: "end"` is a button at the row's end | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |
 | [0381](0381-notes-are-the-plugin-claude-ui-notes.md) | 2026-12-21 | Notes are the plugin `claude-ui/notes` | [Plugins the app ships](../guide/shipped-plugins.md) |
 | [0382](0382-a-view-floats-rows-by-a-query.md) | 2026-12-21 | A view floats rows by a query | [Views with sections](../architecture/session-list.md#views-with-sections) |
+| [0383](0383-a-plugins-mark-may-be-a-button-at-the-rows-end.md) | 2026-12-21 | A plugin's mark may be a button at the row's end | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |

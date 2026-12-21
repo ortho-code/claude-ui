@@ -121,7 +121,7 @@ describe('looksProblem', () => {
     [{ 'claude.asks': { colour: 'red' } }, '"claude.asks" has no look of its own: Your turn\'s types are drawn as "waiting" and "ready".'],
     [{ ready: 'green' }, '"ready" has to be an object of fields, such as { "colour": "green" }.'],
     [{ ready: { color: 'green' } }, '"ready" has "color", which a look does not have: it has "colour", "mark", "core", "pulse", "looksLike".'],
-    [{ ready: { mark: 'star' } }, '"ready": "mark" has to be "dot", "ring", "spinner" or an icon\'s name.'],
+    [{ ready: { mark: 'moon' } }, '"ready": "mark" has to be "dot", "ring", "spinner" or an icon\'s name.'],
     [{ ready: { core: 'green!' } }, '"ready": "core" has to be a colour, as "colour" is.'],
     [{ ready: { pulse: 'yes' } }, '"ready": "pulse" has to be true or false.'],
     [{ ready: { looksLike: 'ready' } }, '"ready" cannot look like itself.'],

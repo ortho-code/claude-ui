@@ -7,7 +7,7 @@ describe('the layout guide', () => {
     const guide = readFileSync(new URL('../../../../docs/guide/layout.md', import.meta.url), 'utf8');
     const line = guide.split('\n').find((text) => text.startsWith('`icon` picks its icon by name:'));
     expect(line).toBeDefined();
-    const named = [...line!.slice(line!.indexOf(':')).matchAll(/`([a-z]+)`/g)].map((match) => match[1]);
+    const named = [...line!.slice(line!.indexOf(':')).matchAll(/`([a-z-]+)`/g)].map((match) => match[1]);
     expect([...named].sort()).toEqual([...ICON_NAMES].sort());
   });
 });

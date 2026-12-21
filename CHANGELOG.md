@@ -63,6 +63,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's window code can ask for a text in the app's own prompt, `app.look.promptText`, of one line or several.
 - A plugin's window code can mark a session through `app.marks`, on its row, its tab and a panel's row naming it, with a line in its row's tooltip and its menu's header, and a section's `hides` takes the mark off by its full name.
 - A view without sections can name `floats`, a query whose rows come first in each group of the session list, or in the whole list where it is flat, as in a panel showing the view; Everything floats `is:pinned`, which is how pinned sessions came first before.
+- A plugin's mark can be a button at the end of a session's row, before its menu, with `at: "end"`, and what it says of a session can name its own icon, such as `star-filled` where the mark's own is `star`, two icons new to the app's set: window API 1.5.
 
 ### Changed
 

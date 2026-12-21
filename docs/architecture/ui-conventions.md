@@ -133,7 +133,7 @@ Ink is centred on (8,8) so flex centring needs no nudge, and stroke width is exp
 **Clickable icons** are 14px, in one of three boxes: **standard** 24×20 (`padding: 2px 4px`) for sidebar, row and toast controls; **compact** 22×16 (`0 3px`) where density matters, i.e. the tab bar and a panel's header, whose height is fixed at 28px so a panel with a button and one without sit on the same bar; **large** 32×28 (`0 8px`) for the header actions.
 Every bordered control on the sidebar's own rows, the header, the view row and the query row, stands at `--control-height` (28px, a panel header's height): + New, the view menu, the search field and the large icon buttons, so controls side by side line up whatever they hold.
 Each carries a 1px transparent border so the hover/active outline can't resize the box.
-Documented exceptions: the plugins' marks on a row and a panel's row (inline inside a 12px text line, `marks-drawn.css`) and the 9px nudge.
+Documented exceptions: the plugins' marks on a row's line and a panel's row (inline inside a 12px text line, `marks-drawn.css`; a mark at a row's end takes the standard box) and the 9px nudge.
 
 **Composite controls carry a resting border**, single icon controls don't.
 The split buttons on the project and group headings are two halves acting as one button, so they need to look like one object before you touch them; outlining them only on hover makes the pair read as two loose icons that suddenly acquire a box.

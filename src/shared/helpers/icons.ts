@@ -10,6 +10,12 @@
 /** The eye: a panel's `eye` icon. */
 const EYE_PATH ='<path d="M1.6 8S4 3.8 8 3.8 14.4 8 14.4 8 12 12.2 8 12.2 1.6 8 1.6 8z" /><circle cx="8" cy="8" r="2" />';
 
+/**
+ * A five-pointed star, drawn as a path rather than the ★/☆ glyphs: those resolve through system font fallback (DejaVu Sans under WSLg), whose outline star is a hairline that reads far fainter than its --muted colour should.
+ * One drawing for the outline and the filled star, so the two states differ by ink, not by colour, at a weight the app sets rather than the font's.
+ */
+const STAR_PATH = 'M8 2.1 L9.41 6.06 L13.61 6.18 L10.28 8.74 L11.47 12.77 L8 10.4 L4.53 12.77 L5.72 8.74 L2.39 6.18 L6.59 6.06 Z';
+
 export const ICONS = {
   sessions:
     '<circle cx="3" cy="4" r="0.9" fill="currentColor" stroke="none" /><circle cx="3" cy="8" r="0.9" fill="currentColor" stroke="none" /><circle cx="3" cy="12" r="0.9" fill="currentColor" stroke="none" /><path d="M6 4h7.5M6 8h7.5M6 12h7.5" />',
@@ -39,6 +45,9 @@ export const ICONS = {
   bell: '<path d="M4 11V7.2a4 4 0 0 1 8 0V11l1.2 1.4H2.8zM6.6 14.2h2.8" />',
   /** A page with two lines on it: a note you attached. */
   note: '<path d="M4 2.5h8v11H4z" /><path d="M6.25 6h3.5M6.25 8.75h3.5" />',
+  star: `<path d="${STAR_PATH}" />`,
+  /** The star filled: one of the outline's two states, such as a session pinned. */
+  'star-filled': `<path d="${STAR_PATH}" fill="currentColor" />`,
   /** Not for a type: the mark of an entry that cannot run, so a broken panel stands out on a rail too. */
   alert: '<path d="M8 2.4L14.2 13H1.8z" /><path d="M8 6.6v3M8 11.4h.01" />',
 } as const;

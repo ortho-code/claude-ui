@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
+import { WINDOW_API, WINDOW_API_MINOR } from '../../../../src/shared/plugins/contract';
 
 const AT = 'plugins/acme/pages/plugin.json: ';
+/** The window API this build has, and the minor after it, which it does not. */
+const BUILD = `${WINDOW_API}.${WINDOW_API_MINOR}`;
+const NEWER = `${WINDOW_API}.${WINDOW_API_MINOR + 1}`;
 
 const KIND = { id: 'page', icon: 'file', one: 'page', many: 'pages', how: 'published here', menu: 'Pages' };
 const sound = (links: Record<string, unknown> = {}, rest: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -277,19 +281,19 @@ describe('a plugin’s window code', () => {
       `${AT}window.styles[0] look.scss is not a .css file.`,
     ]);
     expect(problems(withWindow({ window: { entry: '../other/window.js', api: 1 } }))).toEqual([`${AT}window.entry ../other/window.js is not inside the plugin's folder; give a path relative to it.`]);
-    expect(problems(withWindow({ window: { entry: 'window.js', api: 0 } }))).toEqual([`${AT}window.api 0 is not a window API this build has (it has 1.4).`]);
-    expect(problems(withWindow({ window: { entry: 'window.js' } }))).toEqual([`${AT}window.api is missing (this build has 1.4).`]);
+    expect(problems(withWindow({ window: { entry: 'window.js', api: 0 } }))).toEqual([`${AT}window.api 0 is not a window API this build has (it has ${BUILD}).`]);
+    expect(problems(withWindow({ window: { entry: 'window.js' } }))).toEqual([`${AT}window.api is missing (this build has ${BUILD}).`]);
   });
 
   it('reads the API as a whole number, its minor 0, or as major.minor, and takes any minor up to this build’s', () => {
-    for (const api of [1, '1', '1.0', '1.1', '1.2', '1.3', '1.4']) expect(check(withWindow({ window: { ...WINDOW, api } })).manifest?.window).toMatchObject({ api: 1 });
+    for (const api of [1, '1', '1.0', '1.1', '1.2', '1.3', '1.4', '1.5']) expect(check(withWindow({ window: { ...WINDOW, api } })).manifest?.window).toMatchObject({ api: 1 });
   });
 
   it('refuses a minor newer than this build’s, another major, and what is no version', () => {
-    expect(problems(withWindow({ window: { ...WINDOW, api: '1.5' } }))).toEqual([`${AT}window.api 1.5 is newer than this build's 1.4: it needs a later version of the app.`]);
-    expect(problems(withWindow({ window: { ...WINDOW, api: '2.0' } }))).toEqual([`${AT}window.api 2.0 is not a window API this build has (it has 1.4).`]);
-    expect(problems(withWindow({ window: { ...WINDOW, api: 'v1' } }))).toEqual([`${AT}window.api "v1" is not a version: give a whole number or major.minor, such as "1.4".`]);
-    expect(problems(withWindow({ window: { ...WINDOW, api: 1.5 } }))).toEqual([`${AT}window.api 1.5 is not a version: give a whole number or major.minor, such as "1.4".`]);
+    expect(problems(withWindow({ window: { ...WINDOW, api: NEWER } }))).toEqual([`${AT}window.api ${NEWER} is newer than this build's ${BUILD}: it needs a later version of the app.`]);
+    expect(problems(withWindow({ window: { ...WINDOW, api: '2.0' } }))).toEqual([`${AT}window.api 2.0 is not a window API this build has (it has ${BUILD}).`]);
+    expect(problems(withWindow({ window: { ...WINDOW, api: 'v1' } }))).toEqual([`${AT}window.api "v1" is not a version: give a whole number or major.minor, such as "${BUILD}".`]);
+    expect(problems(withWindow({ window: { ...WINDOW, api: 1.5 } }))).toEqual([`${AT}window.api 1.5 is not a version: give a whole number or major.minor, such as "${BUILD}".`]);
   });
 
   it('loads at start only where start is true, and refuses a start that is not true or false', () => {

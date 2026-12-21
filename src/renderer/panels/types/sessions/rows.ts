@@ -88,8 +88,10 @@ interface RowEls {
   /** A mark per kind of link, in the order the kinds were given; made again when they change (`marksForKinds`). */
   linkMarks: readonly LinkMark[];
   marksSep: HTMLElement;
-  /** The plugins' marks (`showMarks`). */
+  /** The plugins' marks on the line under the title (`showMarks`). */
   pluginMarks: MarksSlot;
+  /** The plugins' marks drawn as buttons at the row's end, before its menu (`showMarks`). */
+  endMarks: MarksSlot;
   meta: HTMLElement;
   metaText: HTMLElement;
   /** A line per state the session is in, drawn only where its section says `state`. */
@@ -187,7 +189,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   marksSep.hidden = true;
   // A stop claude has not left, as its tab says it (not-left.ts), in place of the time and model while it does.
   const notLeft = notLeftMark('meta-not-left');
-  const pluginMarks = marksSlot('row-plugin-marks');
+  const pluginMarks = marksSlot('row-plugin-marks', 'line');
   meta.append(notLeft, metaText, marksSep, pluginMarks.el);
 
   const subline = document.createElement('div');
@@ -226,9 +228,10 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
     if (drawn.sidebar && store.get().bulk) pressRowInBulk(key, event.shiftKey);
   });
   item.prepend(box, dot);
-  item.append(pin, reopenBtn, deleteBtn, kebab);
+  const endMarks = marksSlot('row-end-marks', 'end');
+  item.append(pin, endMarks.el, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
+  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, endMarks, meta, metaText, stateLines, pin, reopenBtn, deleteBtn, kebab });
   // Only the title and the lines under it open the session; the dot, the pin and the buttons beside them keep their own presses, and the room around them does nothing.
   pressPart(content, title, (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the marks that act keep their own presses, which stop here.
@@ -445,6 +448,7 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   const shownNow = moment(session, view);
   // A separator before the marks only after words, so a line of marks alone does not start with one.
   els.marksSep.hidden = !showMarks(els.pluginMarks, session.id, 'row', flat?.hides ?? []) || shownNow.text === '';
+  showMarks(els.endMarks, session.id, 'row', flat?.hides ?? []);
   showMoment(els.metaText, shownNow, () => moment(newest(session), store.get()), row, () => outOfSight.has(row));
 
   // A finished session is put away: no pinning, and Delete takes the pin's place.

@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-21
 - **Area:** [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it)
+- **Partly replaced** by [0383](0383-a-plugins-mark-may-be-a-button-at-the-rows-end.md) on 2026-12-21: a mark saying `at: "end"` is a button at the row's end, before its menu.
 - **Replaces in part** [0213](0213-a-panel-row-shows-its-sessions-note-mark.md): a panel's row naming a session draws every plugin's marks of it beside the note mark, not the note mark alone.
 
 ## Decision

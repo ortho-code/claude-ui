@@ -1,3 +1,4 @@
+import { ICONS } from '../../shared/helpers/icons';
 import type { TabButtonMark } from '../rules/claude';
 
 /**
@@ -103,11 +104,8 @@ export const COPY_ICON = strokeIcon(11, '<rect x="6" y="6" width="6" height="6" 
 /** A window with an arrow leaving it: open what is shown somewhere outside the app, such as a link's page in the browser. */
 export const outsideIcon = (size: number): string => strokeIcon(size, '<path d="M8.5 3H3.7a1.2 1.2 0 0 0-1.2 1.2v8.1a1.2 1.2 0 0 0 1.2 1.2h8.1a1.2 1.2 0 0 0 1.2-1.2V7.5" /><path d="M8 8l5.5-5.5" /><path d="M9.6 2.5h3.9v3.9" />');
 
-// The pin, as SVG rather than the ★/☆ glyphs: those resolve through system font fallback (DejaVu Sans under WSLg), whose outline star is a hairline that reads far fainter than its --muted colour should.
-// Same star either way — filled for pinned, outlined for not — so the two states differ by ink, not by colour, and both render at a weight we control instead of the font's.
-const STAR_PATH =
-  'M8 2.1 L9.41 6.06 L13.61 6.18 L10.28 8.74 L11.47 12.77 L8 10.4 L4.53 12.77 L5.72 8.74 L2.39 6.18 L6.59 6.06 Z';
-export const PIN_ICON = strokeIcon(14, `<path d="${STAR_PATH}" />`);
-export const PINNED_ICON = strokeIcon(14, `<path d="${STAR_PATH}" fill="currentColor" />`);
+// The pin: the app's star, outlined for not pinned and filled for pinned.
+export const PIN_ICON = strokeIcon(14, ICONS.star);
+export const PINNED_ICON = strokeIcon(14, ICONS['star-filled']);
 // The filled star at a badge's size, beside the marks above: a panel's folder picked for its session rather than followed, held in place as a pinned session is.
-export const PINNED_BADGE_ICON = strokeIcon(11, `<path d="${STAR_PATH}" fill="currentColor" />`);
+export const PINNED_BADGE_ICON = strokeIcon(11, ICONS['star-filled']);

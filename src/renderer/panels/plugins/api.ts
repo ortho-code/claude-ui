@@ -6,7 +6,7 @@ import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, DrawerEntry, SessionSurface } from '../contract';
 import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow } from './app-api';
-import { isMarkRegistered, registerSessionMark } from './session-marks';
+import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
 import { isRegistered, registerSessionAction } from './session-actions';
@@ -73,12 +73,14 @@ function registerMark(plugin: PluginWindow, place: WindowPlace, mark: SessionMar
   if (typeof mark.id !== 'string' || !plugin.marks.includes(mark.id)) throw new Error(`${name} registers a mark ${JSON.stringify(mark.id)}, which its manifest's marks does not list.`);
   const full = `${name}/${mark.id}`;
   if (isMarkRegistered(full)) throw new Error(`${name} registers the mark ${mark.id} twice.`);
+  if (mark.at !== undefined && !MARK_PLACES.includes(mark.at)) throw new Error(`${name} registers the mark ${mark.id} at ${JSON.stringify(mark.at)}, which is none of ${MARK_PLACES.map((at) => `"${at}"`).join(', ')}.`);
   const where = `its mark ${mark.id}`;
   return hold(
     name,
     registerSessionMark({
       name: full,
       icon: mark.icon,
+      at: mark.at ?? 'line',
       said: (id, surface) => {
         const info = sessionInfo(id);
         const said = info === null ? null : (guarded(name, where, () => mark.of(info, { surface })) ?? null);
