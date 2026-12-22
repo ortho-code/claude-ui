@@ -18,6 +18,21 @@ export function getFormerPins(): Promise<string[]> {
   });
 }
 
+/** The groups a build from before groups were a plugin kept, as `meta.json` still carries them in `extra`: each that reads as a group with a project, and each session's group among them. */
+export function getFormerGroups(): Promise<{ groups: { id: string; name: string; project: string }[]; groupOf: Record<string, string> }> {
+  return serialize(async () => {
+    const { extra } = await readMeta();
+    const groups = (Array.isArray(extra.groups) ? (extra.groups as unknown[]) : []).flatMap((raw) => {
+      if (typeof raw !== 'object' || raw === null) return [];
+      const { id, name, repoRoot } = raw as Record<string, unknown>;
+      return typeof id === 'string' && typeof name === 'string' && typeof repoRoot === 'string' ? [{ id, name, project: repoRoot }] : [];
+    });
+    const ids = new Set(groups.map((group) => group.id));
+    const groupOf = Object.fromEntries(Object.entries(typeof extra.groupOf === 'object' && extra.groupOf !== null ? (extra.groupOf as Record<string, unknown>) : {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && ids.has(entry[1])));
+    return { groups, groupOf };
+  });
+}
+
 /** The history pins a build from before the history was a plugin kept, as `meta.json` still carries them in `extra`, under `historyPins` or, from before a reply could be pinned, `requestPins`; undefined for none. */
 export function getFormerHistoryPins(): Promise<unknown> {
   return serialize(async () => {

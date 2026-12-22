@@ -61,6 +61,17 @@ export function checkGroupings(raw: unknown, window: { start: boolean } | null, 
 /** Plugin `plugin`'s grouping as the app reads it. */
 export const sessionGroupingOf = (plugin: string, grouping: SessionGroupingManifest): SessionGrouping => ({ name: fullName(plugin, grouping.id), plugin, words: grouping.words, of: grouping.of, groups: grouping.groups });
 
+/** The groupings of the plugins in force, given by whatever starts a process; none until then. */
+let registered: readonly SessionGrouping[] = [];
+
+/** The groupings, from now on, each a text field of the query by its full name; a second call replaces the first. */
+export function registerSessionGroupings(groupings: readonly SessionGrouping[]): void {
+  registered = groupings;
+}
+
+/** The groupings given last. */
+export const sessionGroupings = (): readonly SessionGrouping[] => registered;
+
 /** What a session's group is told by: the grouping's groups in order and each session's group id, as the app's own groups are held. */
 export interface Grouped {
   groups: SessionGroup[];

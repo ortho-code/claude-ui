@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { HOME, session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
+import { expect, GROUP_FIELD, test } from '../../../../support/harness';
 import { pickView, row, rowMark, titles } from '../../../../support/window';
 import { linkPage, PAGE, TICKET, ticketsReport, type TestTicket } from '../../../../../tickets';
 
@@ -155,11 +155,11 @@ test("the query's help lists has:'s values and a kind's fields among the fields,
   await on.locator('#filters-card #query-help > summary').click();
   const help = on.locator('#filters-card #query-help');
   await expect(help.locator('h3')).toHaveText(['Syntax', 'Fields']);
-  const fields = (await help.locator('tr code').allTextContents()).filter((code) => /^[\w./]+:$/.test(code));
+  const fields = (await help.locator('tr code').allTextContents()).filter((code) => /^[\w./-]+:$/.test(code));
   const has = await help.locator('tr', { has: on.locator('code', { hasText: /^has:$/ }) }).locator('.query-help-value').allTextContents();
   const pills = await on.locator('.facet-pills button').allTextContents();
   expect({ fields, has, pills }).toEqual({
-    fields: ['is:', 'has:', 'status:', 'needs:', 'project:', 'group:', 'title:', 'active:', `${TICKET}:`, `${TICKET}.state:`],
+    fields: ['is:', 'has:', 'status:', 'needs:', 'project:', `${GROUP_FIELD}:`, 'title:', 'active:', `${TICKET}:`, `${TICKET}.state:`],
     has: [TICKET, PAGE],
     pills: ['Working', 'Running', 'Ticket', 'Page', 'Siblings', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
   });

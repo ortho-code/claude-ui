@@ -8,8 +8,25 @@ import type { SessionSummary } from '../../../../src/shared/types';
 import { PAGE, TICKET, TICKETS, ticketsNeedsYou, ticketsReport, type TestTicket } from '../../../tickets';
 import { session } from '../../renderer/fixtures';
 import { ago, facts, NOW, only } from './facts';
+import { registerSessionGroupings, type SessionGrouping } from '../../../../src/shared/plugins/groupings';
 
-const fields = coreFields(ticketsNeedsYou());
+/** A plugin's grouping, which gives a field of the query by its full name and the free words its groups' names. */
+const SHELVES: SessionGrouping = { name: 'acme/shelves/shelf', plugin: 'acme/shelves', words: 'a shelf', of: '/shelf', groups: '/shelves' };
+
+/** Run `check` with the grouping registered, as the plugins in force register theirs, and none again after. */
+function withShelves(check: () => void): void {
+  const before = fields;
+  registerSessionGroupings([SHELVES]);
+  fields = coreFields(ticketsNeedsYou());
+  try {
+    check();
+  } finally {
+    registerSessionGroupings([]);
+    fields = before;
+  }
+}
+
+let fields = coreFields(ticketsNeedsYou());
 
 const a = session({ id: 'a', title: 'a' });
 const b = session({ id: 'b', title: 'b' });
@@ -83,11 +100,11 @@ describe('has:, status: and needs:', () => {
 });
 
 describe('names', () => {
-  it('holds project:, group: and title: where the name contains the value, without regard to capitals', () => {
+  it("holds project:, a grouping's field and title: where the name contains the value, without regard to capitals", () => {
     const named = [session({ id: 'a', repoRoot: '/work/Claude-UI', title: 'Fix the Login' }), session({ id: 'b', repoRoot: '/work/other', title: 'other' })];
     expect(found('project:claude', {}, named)).toEqual(['a']);
     expect(found('title:login', {}, named)).toEqual(['a']);
-    expect(found('group:"code rev"', { groupName: (s) => (s.id === 'a' ? 'Code reviews' : 'Elsewhere') }, named)).toEqual(['a']);
+    withShelves(() => expect(found('acme/shelves/shelf:"code rev"', { groupName: (s, grouping) => (grouping === SHELVES.name && s.id === 'a' ? 'Code reviews' : 'Elsewhere') }, named)).toEqual(['a']));
   });
 
   it('holds project:current for the project on show, and for every project while none is', () => {
@@ -206,7 +223,7 @@ describe('free words', () => {
   });
 
   it("holds a word in the group's name, the folder and a link's name or title", () => {
-    expect(found('shelf', { groupName: (s) => (s.id === 'b' ? 'Shelf' : undefined) })).toEqual(['b']);
+    withShelves(() => expect(found('shelf', { groupName: (s, grouping) => (grouping === SHELVES.name && s.id === 'b' ? 'Shelf' : undefined) })).toEqual(['b']));
     expect(found('work/app', {}, [titled, joined])).toEqual(['a']);
     expect(found('36773', tickets({ a: [{ n: 36773 }] }))).toEqual(['a']);
     expect(found('scheduler', tickets({ a: [{ n: 36773, title: 'Scheduler tick' }] }))).toEqual(['a']);

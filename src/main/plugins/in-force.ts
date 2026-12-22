@@ -14,6 +14,7 @@ import { leftOutLine, switchedOff, type PluginChanges, type PluginLeftOut } from
 import { withOptions } from './options';
 import { byRequirements } from './requires';
 import { startPlugins, type LoadedPlugin } from './runs';
+import { registerSessionGroupings, sessionGroupingOf } from '../../shared/plugins/groupings';
 
 /**
  * Which plugins are in force: every plugin read, the app's and the person's, less those switched off by name.
@@ -128,6 +129,7 @@ async function apply(): Promise<boolean> {
   const linking = inForce.filter(addsLinks);
   start.register(linking.flatMap((plugin) => plugin.manifest.links.kinds));
   registerSessionFields(inForce.flatMap((plugin) => plugin.manifest.sessionFields.map((field) => sessionFieldOf(plugin.name, field))));
+  registerSessionGroupings(inForce.flatMap((plugin) => plugin.manifest.groupings.map((grouping) => sessionGroupingOf(plugin.name, grouping))));
   registerSessionSorts(inForce.flatMap((plugin) => plugin.manifest.sorts.map((sort) => sessionSortOf(plugin.name, sort, plugin.manifest.sessionFields))));
   registerMarkNames(inForce.flatMap((plugin) => plugin.manifest.marks.map((id) => fullName(plugin.name, id))));
   startPlugins(linking);

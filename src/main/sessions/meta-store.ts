@@ -1,7 +1,7 @@
 import { app } from 'electron';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import type { NeedsYou, SettledNeedsYou, ScheduledTask, SessionGroup, UiState, Settings } from '../../shared/types';
+import type { NeedsYou, SettledNeedsYou, ScheduledTask, UiState, Settings } from '../../shared/types';
 import { defaultSettings, defaultUi } from '../../shared/config/defaults';
 import { parseBounds, type WindowBounds } from '../window/bounds';
 import { normalizeUi } from '../window/ui-state';
@@ -99,13 +99,9 @@ export interface Meta {
   settings: MetaSettings;
   /** What has moved from here into the config folder, by name; see `getMoved`. */
   moved: string[];
-  /** User-defined session groups, in display order (a new one is prepended). */
-  groups: SessionGroup[];
-  /** Session id -> group id; a session is in at most one group. */
-  groupOf: Record<string, string>;
   /** Sessions made a parent, the session a piece of work hangs from. */
   parents: string[];
-  /** Child id -> its parent's id; a child is in its parent's group. */
+  /** Child id -> its parent's id. */
   parentOf: Record<string, string>;
   /** The Explorer's base for Since branched, kept per project by repoRoot: the project's own, and one per branch, which wins over it. */
   diffBases: Record<string, DiffBases>;
@@ -155,8 +151,6 @@ const KNOWN_KEYS = new Set([
   'heldLinks',
   'prSeen', // what an older build last saw of each PR; the github plugin keeps its own, so it is consumed, never written
   'needsYouSeen',
-  'groups',
-  'groupOf',
   'parents',
   'parentOf',
   'diffBases',
@@ -165,14 +159,14 @@ const KNOWN_KEYS = new Set([
 ]);
 
 /**
- * The parents and their children as read, keeping only what holds together: a parent is no child, and a child is in its parent's group, or in none with it, so a hand-edited or half-written file cannot leave a child nested where its parent is not.
+ * The parents and their children as read, keeping only what holds together: a parent is named once and is no child, and a child names a parent, so a hand-edited or half-written file cannot leave a piece of work deeper than one level.
  */
-function parentsOf(rawParents: unknown, rawParentOf: unknown, groupOf: Readonly<Record<string, string>>): { parents: string[]; parentOf: Record<string, string> } {
+function parentsOf(rawParents: unknown, rawParentOf: unknown): { parents: string[]; parentOf: Record<string, string> } {
   const parents = [...new Set(Array.isArray(rawParents) ? rawParents.filter((id): id is string => typeof id === 'string') : [])];
   const isParent = new Set(parents);
   const parentOf: Record<string, string> = {};
   for (const [child, parent] of Object.entries(rawParentOf && typeof rawParentOf === 'object' ? (rawParentOf as Record<string, unknown>) : {})) {
-    if (typeof parent === 'string' && isParent.has(parent) && !isParent.has(child) && groupOf[child] === groupOf[parent]) parentOf[child] = parent;
+    if (typeof parent === 'string' && isParent.has(parent) && !isParent.has(child)) parentOf[child] = parent;
   }
   return { parents, parentOf };
 }
@@ -195,7 +189,7 @@ function metaPath(): string {
 }
 
 function defaults(): Meta {
-  return { openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, finishedWith: {}, heldLinks: {}, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, finishedWith: {}, heldLinks: {}, needsYouSeen: null, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -224,21 +218,6 @@ function normalize(parsed: Record<string, unknown>): Meta {
     for (const id of rawFinished) if (typeof id === 'string') finished[id] = 0;
   } else if (rawFinished && typeof rawFinished === 'object') {
     finished = rawFinished as Record<string, number>;
-  }
-  // Drop malformed group entries, then any membership naming a group that no longer exists, so a hand-edited or half-written file can't leave a session pointing at nothing.
-  const groups = Array.isArray(parsed.groups)
-    ? (parsed.groups as unknown[]).filter((raw): raw is SessionGroup => {
-        if (!raw || typeof raw !== 'object') return false;
-        const g = raw as Record<string, unknown>;
-        return typeof g.id === 'string' && typeof g.name === 'string' && (typeof g.repoRoot === 'string' || g.repoRoot === null);
-      })
-    : [];
-  const ids = new Set(groups.map((g) => g.id));
-  const groupOf: Record<string, string> = {};
-  if (parsed.groupOf && typeof parsed.groupOf === 'object') {
-    for (const [sessionId, groupId] of Object.entries(parsed.groupOf as Record<string, unknown>)) {
-      if (typeof groupId === 'string' && ids.has(groupId)) groupOf[sessionId] = groupId;
-    }
   }
   return {
     // Same reasoning as projectOrder: no version bump for a new defaulted field.
@@ -286,10 +265,8 @@ function normalize(parsed: Record<string, unknown>): Meta {
     heldLinks: withStoredPrLinks(heldLinksOf(parsed.heldLinks), parsed.prLinks),
     // The same again: absent means never kept.
     needsYouSeen: matchSeenOf(parsed.needsYouSeen),
-    groups,
-    groupOf,
     // The same again: absent means no piece of work; an entry that would break one is dropped.
-    ...parentsOf(parsed.parents, parsed.parentOf, groupOf),
+    ...parentsOf(parsed.parents, parsed.parentOf),
     // The same again: absent means no base was ever kept.
     diffBases: keptBasesOf(parsed.diffBases),
     version: typeof parsed.version === 'number' ? parsed.version : 1,

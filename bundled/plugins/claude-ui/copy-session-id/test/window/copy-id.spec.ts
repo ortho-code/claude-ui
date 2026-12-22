@@ -22,8 +22,9 @@ test("a session's menu on its row has Copy session id after the parent items, an
   await app.boot(setup());
   await row(page, fixing.title).locator('.session-kebab').click();
   const labels = await menuItems(page).allTextContents();
-  // Attach to a parent, with no parent in the project to attach to, is unavailable and left out, as `unavailableItems` does by default.
-  expect(labels.slice(labels.indexOf('Make parent'), labels.indexOf('Select…') + 1)).toEqual(['Make parent', LABEL, 'Select…']);
+  // After the parent items, among the plugins' items of the `copy` place, and before Select…, the row's own.
+  expect(labels.indexOf(LABEL)).toBeGreaterThan(labels.indexOf('Make parent'));
+  expect(labels.indexOf(LABEL)).toBe(labels.indexOf('Select…') - 1);
   await copyItem(page).click();
   await expect(page.locator('#toast-message')).toHaveText('Session id copied.');
   expect(await clipboardText(page)).toBe(fixing.id);

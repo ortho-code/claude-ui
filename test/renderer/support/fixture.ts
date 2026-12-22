@@ -25,7 +25,8 @@ import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, NeedsYou, SettledNee
  * One field per thing main keeps, named after the call that reads it.
  */
 /** The group state a check gives: the parents and their children may be left out, for a check that has none. */
-export type GroupsGiven = Omit<GroupState, 'parents' | 'parentOf'> & Partial<Pick<GroupState, 'parents' | 'parentOf'>>;
+/** The groups a check arranges, which the stand-in hands the groups plugin as its data (`withGroupsPlugin` in harness.ts), and the parents, each part left out for none. */
+export type GroupsGiven = Partial<GroupState>;
 
 export interface BridgeFixture {
   /** The folders the Explorer's main code finds gone, so the picks of a checkout there are forgotten. */

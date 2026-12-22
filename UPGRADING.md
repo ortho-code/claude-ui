@@ -55,6 +55,15 @@ Until you do, the view menu and Settings name the view's problem: a query's name
 Only if a script of yours reads `setAside` in the app's `meta.json`: the app no longer writes it, and keeps what was there at the move as it was; read the plugin's part beside each session in `plugin-sessions/claude-ui/set-aside.json` beside the app's data instead, `sessions` by session id, each `{ "due", "at", "holds" }`.
 A list panel's sessions file still gives each session's `setAside`, from the plugin while it is in force, until the next version of that file.
 
+Your own groups are now the plugin `claude-ui/groups`, which the app ships: `group:` is `claude-ui/groups/group:`, and Move to group in `sessionActions` is `claude-ui/groups/move`.
+What the app keeps itself moves on its own at the first launch: your groups and which group each session is in, `sessionActions` in `settings.json`, and the filter you left typed.
+
+Only if a view file of yours in `views/`, or a plugin's view, names `group:` in a query: write `claude-ui/groups/group:` there.
+Until you do, the view menu and Settings name the view's problem, which names the full name.
+
+Only if a script of yours reads `groups` or `groupOf` in the app's `meta.json`: the app no longer writes them, and keeps what was there at the move as it was; read the groups plugin's data instead, `plugin-sessions/claude-ui/groups.json` in the config folder.
+A list panel's sessions file still gives each session's `group`, from the grouping drawn.
+
 Only if a stylesheet or a check of yours finds the note's mark by its class: it is `claude-ui--notes--note-badge` now.
 
 Only if a stylesheet or a check of yours finds the bookmark by its class, `set-aside-badge` or `set-aside-mark`: it is `claude-ui--set-aside--set-aside-badge` now.

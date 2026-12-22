@@ -154,6 +154,11 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A close's message no longer says until when the sessions it closed are set aside; Set aside… there says so in its own message.
 - The Set aside pill sits under Marks with the plugins' pills, and the bookmark with the plugins' marks on the line under a session's title, before the worktree mark and the clock, an icon rather than a pill.
 - A plugin's items in a session's menu, the bar of selecting several and a close's message come in the order the plugin gives them, rather than by their names, so Set aside… comes before Clear set aside; `sessionActions` still rearranges the menu.
+- Your own groups come with a plugin the app ships, `claude-ui/groups`, which `plugins` in `settings.json` can switch off; your groups move into it at the first launch ([its changelog](bundled/plugins/claude-ui/groups/CHANGELOG.md)).
+  `group:` is `claude-ui/groups/group:`, see [UPGRADING.md](UPGRADING.md).
+- Move to group sits after the parent items in a session's menu, with the plugins' items, and on a child of a parent it is unavailable, saying the child moves with its parent, where it used to move the child and detach it.
+  Detach from parent puts a child in the group it was filed in itself, which can differ from its parent's, rather than leaving it in its parent's.
+- New group… and Rename… name the project by its folder under their title, where they named it as you renamed it.
 
 ### Fixed
 

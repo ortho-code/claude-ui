@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { defaultUi } from '../../../../../../src/shared/config/defaults';
 import { TICKET } from '../../../../../tickets';
 import { session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
+import { expect, GROUP_FIELD, test } from '../../../../support/harness';
 import { row } from '../../../../support/window';
 
 // The filters open beside the session list from the button at the query field's end, and close only by that button, their × or Esc; folded at their foot, the query's help lists the syntax and every field with its values, from the fields the field reads, a value adding its term, and a link leading to the guide's page.
@@ -40,7 +40,7 @@ test('the help starts folded at the foot of the filters, and unfolds to the synt
   await expect(field(page, TICKET).locator('.query-help-muted').last()).toHaveText('or a name');
   await expect(field(page, 'project').locator('.query-help-value')).toHaveText(['current']);
   await expect(field(page, 'project')).toContainText('or text, as part of it');
-  await expect(field(page, 'group')).toContainText('text, as part of it');
+  await expect(field(page, GROUP_FIELD)).toContainText('text, as part of it');
 });
 
 test('the help left unfolded is saved as unfolded', async ({ app, page }) => {

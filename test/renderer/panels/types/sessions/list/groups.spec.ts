@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { defaultUi } from '../../../../../../src/shared/config/defaults';
 import type { UiState } from '../../../../../../src/shared/types';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
+import { expect, filedIn, groupKeeps, test } from '../../../../support/harness';
 import { group, groupHeading, groupHeadings, project, projectHeading, row, rows, tabBarGroupRow, tabBarGroups, tabBarProjectRow, tabLabelsIn, titlesIn } from '../../../../support/window';
 
 // A group is made, renamed, moved and deleted from the list, and the tab bar, which clusters tabs by group, follows every change at once (the one-behaviour rule in CLAUDE.md).
@@ -50,7 +50,11 @@ test('a group made from a row takes the row, and its tab moves into the group\'s
   await expect(titlesIn(group(page, 'Gamma'))).toHaveText([loose.title]);
   await expect(tabBarGroups(page)).toHaveText(['Gamma', 'Beta', 'Alpha']);
   await expect(tabLabelsIn(tabBarGroupRow(page, 'Gamma'))).toHaveText([loose.title]);
-  expect(await app.calls('createGroup')).toEqual([['Gamma', PROJECT, loose.id]]);
+  // Kept as the groups plugin's: the group in its own data, and the row's group in its part.
+  const kept = (await app.calls('keepPluginData')).at(-1) as [string, { groups: { id: string; name: string; project: string }[] }];
+  expect(kept[0]).toBe(filedIn('', null)[0]);
+  expect(kept[1].groups[0]).toMatchObject({ name: 'Gamma', project: PROJECT });
+  expect(await groupKeeps(app)).toEqual([filedIn(loose.id, kept[1].groups[0].id)]);
 });
 
 // A new group lands at the top of its project, which can be far from the row or heading it was made from, so the list goes to it (docs/architecture/sessions.md § App-side metadata and session groups).
@@ -118,9 +122,9 @@ test('moving, renaming and deleting a group shows in the list and the tab bar to
   await expect(groupHeadings(page)).toHaveText(['Beta']);
   await expect(tabBarGroups(page)).toHaveText(['Beta']);
   await expect(tabLabelsIn(tabBarProjectRow(page, 'demo'))).toHaveText([loose.title, inAlpha.title]);
-  expect(await app.calls('moveGroup')).toEqual([['g-alpha', 'top']]);
-  expect(await app.calls('renameGroup')).toEqual([['g-alpha', 'Delta']]);
-  expect(await app.calls('deleteGroup')).toEqual([['g-alpha']]);
+  // Each kept as the groups plugin's own data: moved to the top, renamed, then gone, and its session out of it.
+  expect(((await app.calls('keepPluginData')) as [string, { groups: { name: string }[] }][]).map(([, data]) => data.groups.map((group) => group.name))).toEqual([['Alpha', 'Beta'], ['Delta', 'Beta'], ['Beta']]);
+  expect(await groupKeeps(app)).toEqual([filedIn(inAlpha.id, null)]);
 });
 
 test('a stored fold of a group that is gone is forgotten, and the fold of one that is there kept', async ({ app, page }) => {

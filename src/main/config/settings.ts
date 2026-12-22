@@ -1,4 +1,5 @@
 import { ipcMain, type BrowserWindow } from 'electron';
+import { GROUPS_GROUP, GROUPS_MOVE } from '../../shared/plugins/groups';
 import * as path from 'node:path';
 import { editAppFile, removeAppFile, startAppFile, type AppFileChange } from './app-files';
 import { tempOf } from '../files/atomic';
@@ -331,6 +332,20 @@ const SET_ASIDE_NAMES: Renaming = {
     ['needs', { kind: 'word', values: [{ value: SET_ASIDE_REMINDER }] }],
     [SET_ASIDE_DUE, { kind: 'moment' }],
   ]),
+};
+
+/**
+ * The move of the names groups had while they were the app's to the plugin `claude-ui/groups`'s: the field `group:` and Move to group, `move-to-group`, in a query and `sessionActions`.
+ */
+export const moveGroupNames = (): Promise<void> => renamedOnce('groupNames', GROUP_NAMES, 'the groups', { settingsNow: settingsEdits, metaNow: renameMetaQueries });
+
+/** `group` as a field, and `move-to-group` as a menu item. */
+const GROUP_NAMES: Renaming = {
+  formerly: new Map([
+    ['group', GROUPS_GROUP],
+    ['move-to-group', GROUPS_MOVE],
+  ]),
+  vocabulary: new Map([[GROUPS_GROUP, { kind: 'text' }]]),
 };
 
 /** Where a move renames: the edits to `settings.json`, and `meta.json` renamed in place. */

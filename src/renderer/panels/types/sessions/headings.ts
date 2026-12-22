@@ -4,19 +4,18 @@ import { kebabButton, openMenu, type MenuItem } from '../../../ui/menu';
 import { groupJumpTargets, type GroupJumpTarget } from '../../../rules/session-list';
 import { store } from '../../../state/app';
 import { startBulk } from '../../../state/bulk';
-import { mutedNeedsYou, projName, strengthNow } from '../../../state/views';
+import { isFiltering, mutedNeedsYou, projName, strengthNow } from '../../../state/views';
 import { pressHeadingBox, rowsUnder, tickBox } from './bulk';
 import { folderIcon, layersIcon } from '../../../ui/svg';
 import { copyPathItems } from '../../../ui/copy-path';
 import { setTooltip } from '../../../ui/tooltip';
-import { deleteGroupById, groupMoveItems, projectMoveItems, promptNewGroup, renameGroupById, renameProject, withMoves } from './actions';
+import { projectMoveItems, renameProject, withMoves } from './actions';
 import { newSessionInGroupItem, newSessionItems, newSessionSplit } from './controls';
 import { container, jumpTrees, projectFacts, type GroupSectionEls, type ProjectSectionEls, type FlatSectionEls } from './drawn';
 import { toggleFold } from './folding';
 import { revealGroup } from './reveal';
 import { headingItems } from '../../plugins/heading-actions';
-import { APP_GROUPING } from '../../../../shared/plugins/groupings';
-import { appGroupsDrawn, groupingInForce, shownGroups } from '../../../state/structure';
+import { groupingInForce, shownGroups } from '../../../state/structure';
 // The index line down a group's sessions.
 import '../../../ui/members-rail.css';
 import './headings.css';
@@ -137,14 +136,12 @@ export function createProjectSection(name: string): ProjectSectionEls {
       { label: projName(name, store.get()), header: [name] },
       ...newSessionItems(name, projectFacts.get(name)),
       newSessionInGroupItem(name),
-      // New group… makes one of your own groups, so it goes while a plugin's grouping is drawn, which can add its own here.
-      ...(appGroupsDrawn(store.get()) ? [{ label: 'New group…', onSelect: () => void promptNewGroup(name) }] : []),
-      ...headingItems({ kind: 'project', project: name }, 'create'),
+      ...headingItems({ kind: 'project', project: name, filtered: isFiltering(store.get()) }, 'create'),
       { label: '', separator: true },
       selectItem(section),
       { label: 'Rename…', onSelect: () => void renameProject(name) },
       ...copyPathItems(name),
-      ...headingItems({ kind: 'project', project: name }, 'own'),
+      ...headingItems({ kind: 'project', project: name, filtered: isFiltering(store.get()) }, 'own'),
       { label: '', separator: true },
       jumpTargetsNow(name).length < 2 ? { label: 'Jump to group', disabled: 'Nowhere else to jump to in this project' } : { label: 'Jump to group', submenu: jumpItems(name) },
     ]),
@@ -187,24 +184,21 @@ export function createGroupSection(id: string): GroupSectionEls {
       return repoRoot ? { repoRoot, groupId: id } : null;
     },
   });
-  // Group options: the ways to start a session in it, the "+" and its caret's, the group's own, and the moves last (`withMoves`).
+  // Group options: the ways to start a session in it, the "+" and its caret's, then the group's own, its grouping's plugin's items.
   const kebab = kebabButton('group-kebab', 'Group options', () => {
     const view = store.get();
     const group = shownGroups(view).groups.find((g) => g.id === id);
     const repoRoot = group?.repoRoot;
     const grouping = groupingInForce(view);
-    // Rename…, Delete group and the moves write your own groups; a plugin's grouping gives its own items here instead.
-    const own: MenuItem[] = grouping === 'app' ? [{ label: 'Rename…', onSelect: () => void renameGroupById(id) }, { label: 'Delete group', onSelect: () => void deleteGroupById(id) }] : [];
-    const heading = grouping === null || !repoRoot ? null : ({ kind: 'group', project: repoRoot, grouping: grouping === 'app' ? APP_GROUPING : grouping.name, group: id } as const);
-    const items: MenuItem[] = [
+    // What the group's own items are, Rename… and the moves among them, is the grouping's plugin's.
+    const heading = grouping === null || !repoRoot ? null : ({ kind: 'group', project: repoRoot, grouping: grouping.name, group: id, filtered: isFiltering(view) } as const);
+    return [
       // The heading's name is cut at the sidebar's width: here it is whole, with the project it is in.
       ...(group ? [{ label: group.name, header: repoRoot ? [projName(repoRoot, view)] : [] }] : []),
       ...(repoRoot ? [...newSessionItems(repoRoot, projectFacts.get(repoRoot), id), ...(heading ? headingItems(heading, 'create') : []), { label: '', separator: true }] : []),
       selectItem(section),
-      ...own,
       ...(heading ? headingItems(heading, 'own') : []),
     ];
-    return grouping === 'app' ? withMoves(groupMoveItems(id), items) : items;
   });
   heading.append(split, kebab);
   heading.addEventListener('click', () => {

@@ -9,6 +9,7 @@ import type { QueryFacts } from './facts';
 import type { OutOfForce } from './parse';
 import { wordField, type Field, type FieldRegistry, type FieldValue, type WordSource, type WordValue } from './field';
 import { atDay, dayOf, readMoment, type Day } from './moment';
+import { sessionGroupings, type SessionGrouping } from '../plugins/groupings';
 
 /** Ready to finish: at least one link of a kind that counts, and every such link settled. */
 function readyToFinish(kinds: readonly LinkKind[]): WordValue {
@@ -119,12 +120,12 @@ const WORDS: readonly WordSource[] = [
   { id: 'folder', texts: (s) => [s.cwd] },
   // From its start or its end only, where a short form of it is cut from: anywhere, a short word such as `12` would be in many ids.
   { id: 'id', texts: (s) => [s.id], matches: (text, word) => text.toLowerCase().startsWith(word.toLowerCase()) || text.toLowerCase().endsWith(word.toLowerCase()) },
-  { id: 'group', texts: (s, f) => [f.groupName(s) ?? ''] },
 ];
 
-/** The app's texts, then each kind's that searches any, then each session field's that searches its text. */
-const wordsOf = (kinds: readonly LinkKind[], fields: readonly SessionField[]): WordSource[] => [
+/** The app's texts, then each grouping's group name, then each kind's that searches any, then each session field's that searches its text. */
+const wordsOf = (kinds: readonly LinkKind[], fields: readonly SessionField[], groupings: readonly SessionGrouping[]): WordSource[] => [
   ...WORDS,
+  ...groupings.map((grouping) => ({ id: grouping.name, texts: (session: SessionSummary, facts: QueryFacts) => [facts.groupName(session, grouping.name) ?? ''] })),
   ...kinds.flatMap((kind) => (kind.words === undefined ? [] : [{ id: kind.id, texts: (session: SessionSummary, facts: QueryFacts) => kind.words?.(session, facts) ?? [] }])),
   ...fields.filter((field) => field.search).map((field) => ({ id: field.name, texts: (session: SessionSummary, facts: QueryFacts) => textsAt(atPointer(facts.sessionData(field.plugin, session), field.from)) })),
 ];
@@ -149,13 +150,15 @@ function projectField(): Field {
 export function coreFields(needsYou: NeedsYouRegistry, out: OutOfForce = []): FieldRegistry {
   const kinds = linkKinds();
   const session = sessionFields();
+  const groupings = sessionGroupings();
   const fields: Field[] = [
     isField(kinds, session),
     hasField(kinds, session),
     status,
     needsField(needsYou),
     projectField(),
-    textField('group', "its group's name", (s, f) => f.groupName(s)),
+    // Each grouping's, by its full name: the name of the group it puts the session in.
+    ...groupings.map((grouping) => textField(grouping.name, `the name of its group, by ${grouping.words}`, (s, f) => f.groupName(s, grouping.name))),
     textField('title', 'its title', (s) => s.title),
     momentField('active', 'when it was last active', (s) => Date.parse(s.lastActivity)),
     ...kinds.flatMap((kind) => kind.fields),
@@ -163,5 +166,5 @@ export function coreFields(needsYou: NeedsYouRegistry, out: OutOfForce = []): Fi
     ...session.filter((field) => field.kind === 'moment').map((field) => momentField(field.name, field.words, (s, f) => momentAt(atPointer(f.sessionData(field.plugin, s), field.from)))),
   ];
   const named = [...fields.map((field) => field.name), ...fields.flatMap((field) => (field.kind === 'word' ? (field.values ?? []).map((value) => value.value) : []))];
-  return { fields: new Map(fields.map((field) => [field.name, field])), words: wordsOf(kinds, session), formerly: formerlyOf(named), out };
+  return { fields: new Map(fields.map((field) => [field.name, field])), words: wordsOf(kinds, session, groupings), formerly: formerlyOf(named), out };
 }

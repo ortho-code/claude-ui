@@ -3,7 +3,6 @@ import type { SessionSummary } from '../../../../shared/types';
 import { fromMarkup, byId } from '../../../ui/dom';
 import { leaveAction } from '../../../rules/claude';
 import { entityKey, sessionLabel } from '../../../rules/sessions';
-import { openMenu } from '../../../ui/menu';
 import { store, type View } from '../../../state/app';
 import { endBulk, showTicked, tickAll, tickRun, toggleTick } from '../../../state/bulk';
 import { leaveTab, tabWith, visibleSessions } from '../../../state/views';
@@ -13,11 +12,10 @@ import { showToast } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { hostOf } from '../builtin';
-import { confirmAndDelete, moveToGroupItems } from './actions';
+import { confirmAndDelete } from './actions';
 import { container, drawnKeys, sidebarRows } from './drawn';
 import { drawPluginActs } from './bulk-plugins';
 import { tellFinish } from '../../plugins/session-life';
-import { appGroupsDrawn } from '../../../state/structure';
 import './bulk.css';
 
 /**
@@ -37,7 +35,6 @@ export const bulkLine = fromMarkup(`
 export const bulkBar = fromMarkup(`
   <div id="bulk-bar" hidden>
     <button type="button" data-act="finish">Finished</button>
-    <button type="button" data-act="move">Move to group</button>
     <button type="button" data-act="stop">Stop</button>
     <button type="button" data-act="close">Close tab</button>
     <button type="button" data-act="unfinish" data-in="finished">Unfinished</button>
@@ -116,7 +113,7 @@ const sessionsOf = (keys: readonly string[]): SessionSummary[] => keys.flatMap((
  * Bulk mode as the store has it, drawn over the list as drawn: the mode's class on the list, every box, the line's count and which acts can do something now, each act that cannot saying why (`setUnavailable`).
  * Called by its watcher and by every draw of the list, which may have drawn rows the boxes do not know yet.
  */
-export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDeletes' | 'showingTicked' | 'finished' | 'pluginGroupings' | 'settings'>): void {
+export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDeletes' | 'showingTicked' | 'finished'>): void {
   const on = view.bulk !== null;
   const showingTicked = view.showingTicked !== null;
   document.getElementById('sidebar')?.classList.toggle('filter-aside', showingTicked);
@@ -129,8 +126,6 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   // Finished sessions are put away: for them the bar makes them unfinished or deletes them, and offers nothing that works a session, as their rows do not.
   const putAway = finishedBar(keys, view);
   for (const button of bulkBar.querySelectorAll<HTMLButtonElement>(':scope > button')) button.hidden = (button.dataset.in === 'finished') !== putAway;
-  // Move to group writes your own groups, so it goes while a plugin's grouping is drawn, which offers its own.
-  if (!appGroupsDrawn(view)) act('move').hidden = true;
   for (const row of container.querySelectorAll<HTMLElement>('.session')) drawBox(row.querySelector(':scope > .tick'), set.has(row.dataset.key ?? '') ? 'all' : 'none');
   for (const section of container.querySelectorAll<HTMLElement>('section.project, section.group, section.flat-section')) drawBox(section.querySelector(':scope > .section-heading > .tick'), headingTick(drawnKeys(section), set));
   // How many are ticked, those not on show among them, which the bar leaves alone.
@@ -144,8 +139,6 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   setUnavailable(act('finish'), none ?? (keys.some((key) => finishable(key, view)) ? null : 'Every ticked session is starting'), 'Mark every ticked session finished');
   setUnavailable(act('unfinish'), none, 'Make every ticked session unfinished');
   setUnavailable(act('delete'), none, 'Delete every ticked session, moving its files to the trash, once you confirm');
-  const projects = new Set(sessionsOf(keys).map((s) => s.repoRoot));
-  setUnavailable(act('move'), none ?? (projects.size > 1 ? 'The ticked sessions are in more than one project' : null), 'Move every ticked session to a group');
   setUnavailable(act('stop'), none ?? (keys.some((key) => stoppable(key, view)) ? null : 'None of the ticked sessions runs, or each is stopping already'), 'Stop every ticked session that runs');
   const close = keys.some((key) => tabWith(key, view)) ? 'None of the ticked sessions has a tab to close now' : 'None of the ticked sessions has a tab';
   setUnavailable(act('close'), none ?? (keys.some((key) => closable(key, view)) ? null : close), 'Close the tab of every ticked session');
@@ -192,7 +185,6 @@ function onAct(name: string, run: (keys: string[], done: () => void, button: HTM
 }
 
 onAct('finish', (keys, done) => void hostOf('sessions').finishSessions(keys, new Set(keys)).then((acted) => acted && done()));
-onAct('move', (keys, done, button) => openMenu(button, moveToGroupItems(sessionsOf(keys), done)));
 onAct('stop', (keys, done) => {
   for (const key of keys) if (stoppable(key)) hostOf('sessions').pressLeave(key, 'stop', 'stop');
   done();

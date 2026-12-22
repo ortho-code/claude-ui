@@ -12,7 +12,8 @@ import type { StateNote } from '../rules/sectioned-view';
 import { entityKey, sessionLabel, unstartableReason, worktreeMarkState } from '../rules/sessions';
 import type { View } from './app';
 import { heldSessions, projName, sessionAsks, sessionRank } from './views';
-import { shownGroups, type GroupingView } from './structure';
+import { groupsBy, type GroupingView } from './structure';
+import { sessionGroupings, type SessionGrouping } from '../../shared/plugins/groupings';
 
 /** What a query's facts read of the store. */
 export type QueryView = View<'tabs' | 'finished' | 'statuses' | 'acked' | 'pluginSessionData' | 'pluginHolds' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'> & GroupingView;
@@ -23,9 +24,9 @@ export function stateNotes(view: ReadingView): StateNote {
   return (kind, offered) => readings.find((reading) => reading.kind === kind)?.cannotAnswer?.(offered, view) ?? null;
 }
 
-/** Session key -> its group's name. */
-function groupNameByKey(view: GroupingView): Map<string, string> {
-  const groupState = shownGroups(view);
+/** Session key -> the name of its group in `grouping`, a child in its parent's. */
+function groupNameByKey(view: GroupingView, grouping: SessionGrouping): Map<string, string> {
+  const groupState = groupsBy(view, grouping);
   const byId = new Map(groupState.groups.map((g) => [g.id, g.name]));
   const out = new Map<string, string>();
   for (const [key, id] of Object.entries(groupState.groupOf)) {
@@ -49,7 +50,16 @@ function claudeAskOf(status: string | undefined, read: boolean): ClaudeAsk | nul
 export function queryFacts(view: QueryView, now = Date.now(), current: string | null = view.activeProject): QueryFacts {
   const tabbed = new Set(view.tabs.map((t) => entityKey(t.session)));
   const running = new Set(view.tabs.filter((t) => t.terminalId !== null).map((t) => entityKey(t.session)));
-  const groups = groupNameByKey(view);
+  // Each grouping's names worked out once per evaluation, as the first session asks of it.
+  const groups = new Map<string, Map<string, string>>();
+  const namesBy = (name: string): Map<string, string> | undefined => {
+    if (!groups.has(name)) {
+      const grouping = view.pluginGroupings.find((each) => each.name === name);
+      if (grouping === undefined) return undefined;
+      groups.set(name, groupNameByKey(view, grouping));
+    }
+    return groups.get(name);
+  };
   const parents = new Set(view.groupState.parents);
   const readings = linkReadings();
   const links = new Map<SessionSummary, readonly Link[]>();
@@ -63,7 +73,7 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
     status: (s) => view.statuses.get(entityKey(s)),
     held: (s) => heldSessions(view).has(entityKey(s)),
     sessionData: (plugin, s) => view.pluginSessionData.get(plugin)?.get(entityKey(s)),
-    groupName: (s) => groups.get(entityKey(s)),
+    groupName: (s, grouping) => namesBy(grouping)?.get(entityKey(s)),
     parent: (s) => parents.has(entityKey(s)),
     child: (s) => entityKey(s) in view.groupState.parentOf,
     projectName: (s) => projName(s.repoRoot, view),
@@ -86,7 +96,7 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
   };
 }
 
-let fields: { needsYou: NeedsYouRegistry; kinds: readonly LinkKind[]; session: readonly SessionField[]; out: OutOfForce; registry: FieldRegistry } | null = null;
+let fields: { needsYou: NeedsYouRegistry; kinds: readonly LinkKind[]; session: readonly SessionField[]; groupings: readonly SessionGrouping[]; out: OutOfForce; registry: FieldRegistry } | null = null;
 
 /** No plugin out of force, before the settings say which are. */
 const NONE_OUT: OutOfForce = [];
@@ -95,7 +105,8 @@ const NONE_OUT: OutOfForce = [];
 export function queryFields(view: View<'needsYouTypes' | 'settings'>): FieldRegistry {
   const kinds = linkKinds();
   const session = sessionFields();
+  const groupings = sessionGroupings();
   const out = view.settings?.pluginsOut ?? NONE_OUT;
-  if (fields?.needsYou !== view.needsYouTypes || fields.kinds !== kinds || fields.session !== session || fields.out !== out) fields = { needsYou: view.needsYouTypes, kinds, session, out, registry: coreFields(view.needsYouTypes, out) };
+  if (fields?.needsYou !== view.needsYouTypes || fields.kinds !== kinds || fields.session !== session || fields.groupings !== groupings || fields.out !== out) fields = { needsYou: view.needsYouTypes, kinds, session, groupings, out, registry: coreFields(view.needsYouTypes, out) };
   return fields.registry;
 }

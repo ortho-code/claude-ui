@@ -4,7 +4,7 @@ import { cameBack } from '../../../../shared/sessions/parents';
 import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { newSession } from '../../../dialogs/new-session';
 import { store } from '../../../state/app';
-import { carryOver, moveSessionToGroup } from '../../../state/groups';
+import { carryOver } from '../../../state/groups';
 import { tellContinued, tellStarted } from '../../plugins/session-life';
 import { projName, sessionById, tabWith } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
@@ -68,11 +68,10 @@ function showSessionTab(session: SessionSummary): void {
   persistOpenTabs();
 }
 
-/** File a new session in group `groupId` of the grouping drawn: your own groups the app writes, a plugin's grouping its plugin files, told before the tab is made; one drawing no groups files nothing. */
-async function fileInGroup(session: SessionSummary, groupId: string): Promise<void> {
+/** File a new session in group `groupId` of the grouping drawn: its plugin files it, told before the tab is made; none drawn files nothing. */
+function fileInGroup(session: SessionSummary, groupId: string): void {
   const grouping = groupingInForce(store.get());
-  if (grouping === 'app') await moveSessionToGroup(session, groupId);
-  else if (grouping !== null) tellStarted(entityKey(session), { grouping: grouping.name, group: groupId });
+  if (grouping !== null) tellStarted(entityKey(session), { grouping: grouping.name, group: groupId });
 }
 
 /**
@@ -81,7 +80,7 @@ async function fileInGroup(session: SessionSummary, groupId: string): Promise<vo
  * An ordinary membership write: the id is the session's real one, so there is nothing to correct afterwards.
  */
 async function startNew(session: SessionSummary, groupId: string | undefined, launch: TabLaunch): Promise<void> {
-  if (groupId) await fileInGroup(session, groupId);
+  if (groupId) fileInGroup(session, groupId);
   showProjectOf(session.repoRoot);
   await createTab(session, launch);
 }

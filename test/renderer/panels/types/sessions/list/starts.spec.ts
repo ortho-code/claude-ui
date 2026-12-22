@@ -1,6 +1,6 @@
 import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { PROJECT, session } from '../../../../support/fixture';
-import { type App, expect, test } from '../../../../support/harness';
+import { expect, filedIn, groupKeeps, test, type App } from '../../../../support/harness';
 import { group, groupHeading, row, tab, tabs, titlesIn } from '../../../../support/window';
 
 // The ways the session list starts a session other than a row's own click (docs/architecture/claude.md § Tab lifecycle): a sibling from the siblings menu, a fork from a row's options, a session in a new worktree from the project's "+", and either from a group's.
@@ -84,7 +84,7 @@ test("a group's \"+\" starts a new session in the project's folder, filed in tha
   const [[cwd, launch]] = await launches(app);
   expect(cwd).toBe(PROJECT);
   expect(launch.resumeSessionId).toBeUndefined();
-  expect(await app.calls('moveSessionsToGroup')).toEqual([[[launch.sessionId], 'g-work']]);
+  expect(await groupKeeps(app)).toEqual([filedIn(launch.sessionId, 'g-work')]);
   await expect(titlesIn(group(page, 'Work'))).toHaveCount(2);
 });
 
@@ -99,6 +99,6 @@ test("a group's caret starts a new worktree session filed in that group", async 
   const [[cwd, launch]] = await launches(app);
   expect(cwd).toBe(PROJECT);
   expect(launch.worktree).toBe('');
-  expect(await app.calls('moveSessionsToGroup')).toEqual([[[launch.sessionId], 'g-work']]);
+  expect(await groupKeeps(app)).toEqual([filedIn(launch.sessionId, 'g-work')]);
   await expect(titlesIn(group(page, 'Work'))).toHaveCount(2);
 });

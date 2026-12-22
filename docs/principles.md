@@ -89,7 +89,7 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 ## Where the app falls short today
 
-- Most of what is not the sessions, the agent's terminal or the handles is still the app's own rather than a plugin it ships: the session list and its views, the tabs, groups and parent sessions; each moves once a plugin can do what it does.
+- Most of what is not the sessions, the agent's terminal or the handles is still the app's own rather than a plugin it ships: the session list and its views, the tabs and parent sessions; each moves once a plugin can do what it does.
 - The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
 - A reason of your own to mark a session as needing you comes only with a plugin: `needsYou` in your settings switches off or changes any type, a plugin's type's query included, but adds none; and claude asking or being ready always shows on its dot, its types switched off or not.
 - The app keeps one view of its own, Everything, so a session list always has one to show; the others it ships are a plugin's.

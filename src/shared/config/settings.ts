@@ -179,7 +179,7 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
     return why === null ? { ok: true, value: { ...(value as Openers) } } : { ok: false, why };
   },
   // Only its shape: a grouping no plugin in force declares draws none.
-  grouping: (value) => (typeof value === 'string' && GROUPING_NAME.test(value) ? { ok: true, value } : { ok: false, why: 'It has to be the full name of a grouping, <vendor>/<plugin>/<id>, such as "claude-ui/groups/group".' }),
+  grouping: (value) => (typeof value === 'string' && GROUPING_NAME.test(value) ? { ok: true, value } : { ok: false, why: 'It has to be the full name of a grouping, <vendor>/<plugin>/<id>, such as "acme/shelves/shelf".' }),
 };
 
 /** `value` as the one language tag it spells, in its usual case (`"en-gb"` reads as `"en-GB"`), `""` for the system's language, or null for anything else, such as the `C` a machine's `LANG` may hold. */

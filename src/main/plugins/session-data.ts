@@ -120,6 +120,22 @@ export async function seedParts(plugin: string, seeded: PluginSessionParts): Pro
   return !had;
 }
 
+/**
+ * Keep `seeded` as plugin `plugin`'s own data, for a move into it of what the app kept itself before: only while it has none, since data it has is its newer word, which a move never overwrites; answers whether it kept it, true for nothing to seed.
+ * Exported for the tests.
+ */
+export async function seedOwn(plugin: string, seeded: unknown): Promise<boolean> {
+  if (seeded === null) return true;
+  let had = false;
+  await updateFile(plugin, (file) => {
+    had = file.data !== undefined;
+    if (had) return false;
+    file.data = seeded;
+    return true;
+  });
+  return !had;
+}
+
 /** Every plugin's name that has a file, whether or not it is in force. */
 async function pluginsWithParts(): Promise<string[]> {
   const vendors = await fs.readdir(pluginSessionsDir).catch(() => [] as string[]);

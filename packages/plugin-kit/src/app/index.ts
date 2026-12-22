@@ -22,7 +22,7 @@ import type { BaseCandidate as appBaseCandidate, BaseLayers as appBaseLayers, Ba
 import type { ChangesRead as appChangesRead } from '../../../../src/shared/checkouts/checkout-reads';
 import type { OptionDecl as appOptionDecl } from '../../../../src/shared/plugins/contract';
 import type { OptionsDecl as appOptionsDecl } from '../../../../src/shared/options';
-import type { Exchange as appExchange, HistorySlice as appHistorySlice, ReplyPart as appReplyPart, SessionSummary as appSessionSummary } from '../../../../src/shared/types';
+import type { Exchange as appExchange, HistorySlice as appHistorySlice, OrderMove as appOrderMove, ReplyPart as appReplyPart, SessionSummary as appSessionSummary } from '../../../../src/shared/types';
 import type { Tone as appTone } from '../../../../src/renderer/ui/tone';
 
 // The window API.
@@ -46,6 +46,8 @@ export type PluginDataApi = appPluginDataApi;
 export type HeadingAction = appHeadingAction;
 export type HeadingActionPlace = appHeadingActionPlace;
 export type SessionHeading = appSessionHeading;
+/** Where an ordering move sends a thing among its own: the ends, or one step either way. */
+export type OrderMove = appOrderMove;
 export type MarksApi = appMarksApi;
 export type SessionMark = appSessionMark;
 export type SessionMarkSaid = appSessionMarkSaid;

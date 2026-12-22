@@ -8,12 +8,11 @@ import { relativeTime } from '../../../ui/time-words';
 import { openMenu, type MenuItem } from '../../../ui/menu';
 import { store, type TabState } from '../../../state/app';
 import { startBulk } from '../../../state/bulk';
-import { applyGroupState, moveSessionsToGroup } from '../../../state/groups';
 import { pickCheckout } from '../../../state/picks';
 import { pickedFor } from '../../../state/on-show';
 import { clearNeedsYou } from '../../../state/needs-you';
 import { canMarkRead, toggleAck } from '../../../state/statuses';
-import { isFiltering, leaveTab, projName, projectGroups, sessionStarting, tabWith } from '../../../state/views';
+import { isFiltering, leaveTab, projName, sessionStarting, tabWith } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
 import type { SessionSurface } from '../../contract';
 import { withPluginActions } from '../../plugins/session-actions';
@@ -21,12 +20,11 @@ import { tellDelete } from '../../plugins/session-life';
 import { hostOf } from '../builtin';
 import { sessionHeader } from './describe';
 import { renderedSections, sidebarRows } from './drawn';
-import { movedOutOfWork, newSessionFromHereItem, parentItems } from './parent-items';
+import { newSessionFromHereItem, parentItems } from './parent-items';
 import { arrangedPlaces, emptyPlaces, type ActionPlaces, type AppItem, type NamedItem } from '../../../rules/session-actions';
 import { defaultSettings } from '../../../../shared/config/defaults';
 import { fullRead } from './read';
-import { revealGroup, revealSession } from './reveal';
-import { appGroupsDrawn } from '../../../state/structure';
+import { revealSession } from './reveal';
 import '../../../ui/tone.css';
 
 /**
@@ -79,28 +77,6 @@ export function worktreeItems(session: SessionSummary): MenuItem[] {
   ];
 }
 
-// --- Group actions ------------------------------------------------------------------------------ Written through main, which hands back the whole state (state/groups.ts).
-
-// Name a new group, create it in the project, and take the list to it.
-// From a row it moves that session in at the same time, so the group is never briefly empty and the user never has to find it again to fill it; from the project heading it starts empty, to be filled from its own "+" or a row's "Move to group".
-// A new group lands at the top of its project, which can be well away from the row or heading it was made from, so the jump — unfolding the project if it is folded — and its flash show where it went.
-// A filter hides empty groups, so one made empty under a filter is not drawn, and the toast says where it went instead.
-// From the bar of selecting several, it moves every ticked session in, in one write once the group is made, so a parent and a child ticked together move as one piece of work.
-/** Make a group from what is typed, `sessionIds` moved into it; resolves to whether one was made, false when the question was called off. */
-export async function promptNewGroup(repoRoot: string, sessionIds: readonly string[] = []): Promise<boolean> {
-  const name = await promptText('New group', projName(repoRoot, store.get()), '', 'Create');
-  if (!name?.trim()) return false;
-  const known = new Set(store.get().groupState.groups.map((g) => g.id));
-  applyGroupState(await window.claudeUi.createGroup(name, repoRoot, sessionIds.length === 1 ? sessionIds[0] : undefined));
-  // The list has drawn the answer by now: the store tells as it is set.
-  const group = store.get().groupState.groups.find((g) => !known.has(g.id));
-  if (!group) return true;
-  if (sessionIds.length > 1) await moveSessionsToGroup(sessionIds, group.id);
-  if (renderedSections.groups.includes(group.id)) revealGroup(repoRoot, group.id);
-  else if (isFiltering(store.get())) showToast(`Group "${group.name}" created. Empty groups are hidden while a filter is on, so it shows once you clear it.`);
-  return true;
-}
-
 // The four ordering moves for whatever sits at `at` in an order of `count`, minus any that would be a no-op: the first has no "up", the last no "down", and a lone one has nowhere to go at all.
 // So a menu never offers a move that does nothing; a group's and a project's both come from here.
 function orderMoveItems(at: number, count: number, move: (move: OrderMove) => Promise<void>): MenuItem[] {
@@ -113,58 +89,6 @@ function orderMoveItems(at: number, count: number, move: (move: OrderMove) => Pr
   const items: MenuItem[] = [];
   if (at > 0) items.push(item('Move to top', 'top'), item('Move up', 'up'));
   if (at < last) items.push(item('Move down', 'down'), item('Move to bottom', 'bottom'));
-  return items;
-}
-
-// A group's ordering moves, among its project's groups.
-export function groupMoveItems(id: string): MenuItem[] {
-  // Not while filtering: filtering drops groups whose sessions all fell out, so a neighbour can be missing from the screen and the move would appear to do nothing.
-  const state = store.get();
-  if (isFiltering(state)) return [];
-  const group = state.groupState.groups.find((g) => g.id === id);
-  if (!group?.repoRoot) return [];
-  const siblings = projectGroups(group.repoRoot, state);
-  return orderMoveItems(siblings.findIndex((g) => g.id === id), siblings.length, (move) => moveGroupById(id, move));
-}
-
-async function moveGroupById(id: string, move: OrderMove): Promise<void> {
-  applyGroupState(await window.claudeUi.moveGroup(id, move));
-}
-
-export async function renameGroupById(id: string): Promise<void> {
-  const state = store.get();
-  const group = state.groupState.groups.find((g) => g.id === id);
-  if (!group) return;
-  const name = await promptText('Rename group', projName(group.repoRoot ?? '', state), group.name);
-  if (!name?.trim()) return;
-  applyGroupState(await window.claudeUi.renameGroup(id, name));
-}
-
-// No confirmation: nothing is destroyed.
-// The group goes and its members simply sit under the project again — unlike deleting a session, which trashes a transcript.
-export async function deleteGroupById(id: string): Promise<void> {
-  const group = store.get().groupState.groups.find((g) => g.id === id);
-  applyGroupState(await window.claudeUi.deleteGroup(id));
-  if (group) showToast(`Group "${group.name}" deleted. Its sessions are back under the project.`);
-}
-
-// The "Move to group" list, for one session from its menu or several from the bar of selecting several, all of one project: the project's groups, the one they are all in ticked, then the two ways out — back to the project, or into a group that doesn't exist yet.
-// `moved` is called once they have moved, and not when New group…'s question is called off.
-export function moveToGroupItems(sessions: readonly SessionSummary[], moved: () => void = () => {}): MenuItem[] {
-  const state = store.get();
-  const repoRoot = sessions[0]?.repoRoot ?? '';
-  const keys = sessions.map(entityKey);
-  const currents = new Set(keys.map((key) => state.groupState.groupOf[key] ?? null));
-  // The group every one is in, null for none, undefined when they are in different ones and nothing is ticked.
-  const current: string | null | undefined = currents.size === 1 ? [...currents][0] : undefined;
-  const items: MenuItem[] = projectGroups(repoRoot, state).map((group) => ({
-    label: group.name,
-    checked: group.id === current,
-    onSelect: () => void movedOutOfWork(keys, () => moveSessionsToGroup(keys, group.id)).then(moved),
-  }));
-  if (items.length > 0) items.push({ label: '', separator: true });
-  items.push({ label: 'None', checked: current === null, onSelect: () => void movedOutOfWork(keys, () => moveSessionsToGroup(keys, null)).then(moved) });
-  items.push({ label: 'New group…', onSelect: () => void movedOutOfWork(keys, () => promptNewGroup(repoRoot, keys).then((made) => made && moved())) });
   return items;
 }
 
@@ -293,9 +217,7 @@ function organisePlace(session: SessionSummary): AppItem[] {
     item: state.needsYou.has(key) ? { label: 'Clear needs you', onSelect: () => clearNeedsYou(key, 'cleared') } : { label: 'Clear needs you', disabled: 'Not marked as needing you' },
   };
   // Setting it aside is a mark on the session, with a tab or without, running or not, and leaves the tab as it is (decided 2026-10-29).
-  // Move to group writes your own groups, so it goes while a plugin's grouping is drawn, which offers its own.
-  const move: AppItem[] = appGroupsDrawn(state) ? [{ name: 'move-to-group', item: { label: 'Move to group', submenu: moveToGroupItems([session]) } }] : [];
-  return [markRead, clearNeeds, ...move, ...parentItems(session)];
+  return [markRead, clearNeeds, ...parentItems(session)];
 }
 
 /**

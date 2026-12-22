@@ -7,7 +7,7 @@ What a session's dot says, and what marks it as needing you, is in [Status and w
 
 - The list is read from `~/.claude`, grouped into collapsible projects, and refreshed live as transcripts change on disk.
 - + New in the header starts a session in the project on show, whichever view the list shows; its ▾ starts a worktree session there or one in another folder, and in All, + New asks for the folder.
-- Custom groups are sub-sections inside a project, made empty from the project's kebab or around a session from its kebab.
+- Your own groups are sub-sections inside a project, from the groups plugin the app ships ([Plugins the app ships](shipped-plugins.md)), made empty from the project's kebab or around a session from its kebab.
   Move a session between them, rename or delete a group (its sessions stay), and start a session, a fork or a worktree session straight into one.
 - Reorder projects and groups from their kebabs, fold every section away and back from one button over the list, and attach a note to any session, through the notes plugin the app ships ([Plugins the app ships](shipped-plugins.md)).
 - A jump list on the project heading reaches a group without scrolling.
@@ -82,8 +82,8 @@ The rest of the row, and a mark that only shows something, such as the scheduled
 - In Unfinished and Everything parents come first in their group, each with its children indented under it, ahead of pinned sessions; its hub counts them, and a press on the hub folds them away and back, remembered across launches.
   Other views, such as Recent, list a child as a row of its own wherever it sorts, and a search that leaves a parent out shows its children as plain rows.
 - A child's row and tab carry a mark of their own in every view, saying on hover which parent it is under.
-- A child sits in its parent's group: attaching moves it there, and moving the parent to another group takes its children along.
-  Moving a child to another group on its own detaches it from its parent, with a message whose Undo puts it back; Detach from parent does it without moving it.
+- A child sits in its parent's group: attached, it shows there, and moving the parent to another group takes its children along.
+  A child cannot be moved to another group on its own, its Move to group saying it moves with its parent; Detach from parent puts it in the group it was filed in itself, which can differ from its parent's.
 - A `/clear` or a fork joins the work of the session it came from: the new session becomes a child of that session's parent, or of that session when it is the parent, which stays the parent.
 - Remove as parent leaves its children where they are, each its own session again, with a message whose Undo puts them back under it where it had any; a child cannot be made a parent, so a piece of work is one level deep.
 - Finishing a parent finishes the sessions under it that are not finished yet, from its kebab, its tab's button, a close's message or selecting several alike: it asks first, naming them and saying how many have a tab, which close, unless `askBeforeFinishingParent` in [Settings](settings.md) is off; selecting several asks anyway where a child you did not tick would finish.

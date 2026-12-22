@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, session, settingsFileWith } from '../support/fixture';
-import { expect, test } from '../support/harness';
+import { expect, groupKeeps, test } from '../support/harness';
 import { group, groupHeading, groupHeadings, row, tabBarGroupRow, tabBarGroups, tabLabelsIn, titlesIn } from '../support/window';
 import { SHELF_GROUPING, SHELVES } from './shelves';
 
@@ -61,8 +61,11 @@ test("a child is drawn on its parent's shelf, in the list and the tab bar, whate
   await expect(tabLabelsIn(tabBarGroupRow(page, 'Reviews'))).toHaveText([one.title, two.title]);
 });
 
-test("while a plugin's grouping is drawn, your own groups' items are gone: Move to group from a session's menu, New group… from a project's, Rename… and Delete group from a shelf's, which holds the plugin's own", async ({ app, page }) => {
+test("while another plugin's grouping is drawn, the groups plugin's items are gone: Move to group from a session's menu, New group… from a project's, Rename… and Delete group from a shelf's, which holds that plugin's own", async ({ app, page }) => {
   await app.boot(fixture);
+  await page.locator('#sessions .project > .section-heading .project-kebab').click();
+  await expect(menuItems(page).filter({ hasText: /^New group…$/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await row(page, three.title).locator('.session-kebab').click();
   await expect(menuItems(page).filter({ hasText: /^Move to group$/ })).toHaveCount(0);
   await expect(menuItems(page).filter({ hasText: /^Put on shelf$/ })).toHaveCount(1);
@@ -80,7 +83,7 @@ test("a session started from a shelf's + is heard by the shelf's plugin, which f
   const started = ((await app.calls('startTerminal')) as [string, { sessionId: string }][])[0][1].sessionId;
   expect(await shelved(page)).toEqual([['started', started, 'acme/shelves/shelf', 'empty']]);
   expect(await app.calls('keepPluginSession')).toEqual([['acme/shelves', started, { shelf: 'empty' }]]);
-  expect(await app.calls('moveSessionsToGroup')).toEqual([]);
+  expect(await groupKeeps(app)).toEqual([]);
 });
 
 test("a shelf made from a project's heading shows at once, from the plugin's own data", async ({ app, page }) => {
@@ -90,9 +93,9 @@ test("a shelf made from a project's heading shows at once, from the plugin's own
   await expect(groupHeadings(page)).toHaveText(['Shelf 3', 'Reviews', 'Empty shelf']);
 });
 
-test("group: in a query finds a session by the name of the shelf it is drawn on", async ({ app, page }) => {
+test("a grouping's own field in a query finds a session by the name of the shelf it is drawn on", async ({ app, page }) => {
   await app.boot(fixture);
-  await page.locator('#search').fill('group:reviews');
+  await page.locator('#search').fill('acme/shelves/shelf:reviews');
   await expect(titlesIn(page.locator('#sessions'))).toHaveText([one.title]);
 });
 

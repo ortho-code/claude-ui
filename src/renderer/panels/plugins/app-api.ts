@@ -40,6 +40,8 @@ export interface SessionInfo {
   supersededCopies: readonly { stamp: string; at: number; missing: number }[];
   /** Whether it is finished, which a press on its row does nothing for: since 1.7. */
   finished: boolean;
+  /** The session it is drawn under, its parent's id, so it sits in that one's group whatever its own data says; null for none: since 1.9. */
+  nestedUnder: string | null;
 }
 
 /** What a plugin reads of the sessions: read only, each slice told of by a subscription. */
@@ -88,6 +90,13 @@ export interface SessionsApi {
    * It throws in a window of the plugin's own.
    */
   onStarted(listener: (id: string, where: { grouping: string; group: string }) => void): () => void;
+  /**
+   * Bring the session list into view and its group `group` of project `project` in it, unfolded and flashed, as the tab bar's group name does: since 1.9.
+   * It throws in a window of the plugin's own.
+   */
+  showGroup(project: string, group: string): void;
+  /** The full name of the grouping the session list and the tab bar draw, as the setting `grouping` names one a plugin in force declares; null where none is drawn: since 1.9. */
+  groupingDrawn(): string | null;
 }
 
 /** Opening what is pressed: anything, by whoever opens it, and what this plugin opens, of the kinds its manifest declares in `opens`. */
@@ -191,10 +200,16 @@ export interface SessionActionItem {
    * In the bar of selecting several its button opens them as a menu; a close's toast, which holds no menus, leaves such an item out.
    */
   submenu?: readonly SessionActionItem[];
+  /** Ticked, as the item a choice stands at, in a submenu: since 1.9. */
+  checked?: boolean;
+  /** A rule between items, in place of an item; the menu leaves out one at its start or its end, or beside another: since 1.9. */
+  separator?: true;
 }
 
-/** A heading of the session list whose menu a plugin adds to: a project's, by its folder, the root its sessions group under, or a group's, by the grouping drawn, its full name, and the group's id in it: since 1.9. */
-export type SessionHeading = { kind: 'project'; project: string } | { kind: 'group'; project: string; grouping: string; group: string };
+/**
+ * A heading of the session list whose menu a plugin adds to: a project's, by its folder, the root its sessions group under, or a group's, by the grouping drawn, its full name, and the group's id in it; `filtered` while a filter narrows the list, which then leaves out a group with nothing in it, and a neighbour a move would pass: since 1.9.
+ */
+export type SessionHeading = ({ kind: 'project'; project: string } | { kind: 'group'; project: string; grouping: string; group: string }) & { filtered: boolean };
 
 /** Where on a heading's menu a plugin's item goes: `create`, after the ways to start or make something there; `own`, after the heading's own items, such as Rename… and Copy path. */
 export type HeadingActionPlace = 'create' | 'own';

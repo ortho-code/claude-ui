@@ -40,7 +40,9 @@ test("a project heading's menu holds a plugin's items after the creating items a
   await app.boot(fixture);
   await projectHeading(page, 'demo').locator('.project-kebab').click();
   const labels = await topItems(page).allTextContents();
-  expect(labels.indexOf('New shelf…')).toBe(labels.indexOf('New group…') + 1);
+  // The plugins' creating items after the app's, by the plugins' names: acme's before the groups plugin's.
+  expect(labels.indexOf('New shelf…')).toBe(labels.indexOf('New session in group') + 1);
+  expect(labels.indexOf('New group…')).toBe(labels.indexOf('New shelf…') + 1);
   expect(labels.indexOf('Tidy shelves')).toBeGreaterThan(labels.indexOf('Rename…'));
   expect(labels.indexOf('Tidy shelves')).toBeLessThan(labels.indexOf('Jump to group'));
   await topItems(page).filter({ hasText: 'New shelf…' }).click();

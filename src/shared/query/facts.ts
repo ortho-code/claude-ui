@@ -21,7 +21,8 @@ export interface QueryFacts {
   held(session: SessionSummary): boolean;
   /** Plugin `plugin`'s part beside the session, as the app keeps it; undefined for none. */
   sessionData(plugin: string, session: SessionSummary): unknown;
-  groupName(session: SessionSummary): string | undefined;
+  /** The name of the group grouping `grouping`, by its full name, puts the session in, a child in its parent's; undefined for none. */
+  groupName(session: SessionSummary, grouping: string): string | undefined;
   /** A parent, the session a piece of work hangs from. */
   parent(session: SessionSummary): boolean;
   /** A child of a parent, under it in its piece of work. */

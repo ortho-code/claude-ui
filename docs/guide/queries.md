@@ -16,7 +16,7 @@ The funnel at the field's end opens the filters beside the session list, and "Ev
 | `-is:worktree` | every session not in a worktree |
 | `-is:worktree is:running OR is:gone` | sessions running and not in a worktree, or whose folder is gone: terms side by side bind tighter than `OR` |
 | `status:busy,waiting` | sessions whose claude is busy or waits for you: a comma gives any of a field's values |
-| `group:"code reviews"` | a value with spaces, in quotes |
+| `claude-ui/groups/group:"code reviews"` | a value with spaces, in quotes |
 
 `AND` and `OR` count only in capitals; a lower-case `or` is a word.
 Parentheses are not read yet, so `(` or `)` outside quotes makes a query that does not read.
@@ -71,7 +71,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | | a category: `your-turn`, `back-to-work`, `look-again`, `reminders`, `finish-up`, or a plugin's by its full name, such as `claude-ui/pull-requests/ready-to-merge` | needs you for a reason in that category |
 | | a type: `claude.asks`, `claude.ready`, `app.was-running`, or a plugin's by its full name, such as `claude-ui/pull-requests/pr.merged` or `claude-ui/set-aside/reminder` | needs you for that reason |
 | `project:` | `current`, or text | is in the project on show, or in every project while All is on show; or is in a project whose name holds the text |
-| `group:` | text | is in a group whose name holds it |
+| `claude-ui/groups/group:` | text | is in a group of yours whose name holds it; a grouping of a plugin's gives a field of its own, by its full name, as this one is the groups plugin's |
 | `title:` | text | has a title that holds it |
 | `active:` | a day | was last active then |
 | a plugin's field of a moment, by its full name, such as `claude-ui/set-aside/due:` | a day | has that moment then, such as coming back from being set aside |

@@ -576,32 +576,17 @@ export interface ClaudeUiApi {
   onWindowMaximized(handler: (maximized: boolean) => void): void;
   getProjectNames(): Promise<Record<string, string>>;
   setProjectName(repoRoot: string, name: string): Promise<Record<string, string>>;
-  /** Every group plus the session -> group membership. */
+  /** Every parent and its children, the groups' places empty: groups are a plugin's. */
   getGroupState(): Promise<GroupState>;
-  /**
-   * Create a group in a project, optionally moving a session into it in the same step (the row menu's "New group…" does both).
-   * A blank name creates nothing.
-   */
-  createGroup(name: string, repoRoot: string | null, sessionId?: string): Promise<GroupState>;
-  renameGroup(id: string, name: string): Promise<GroupState>;
-  /** Delete a group; its members become ungrouped and the sessions themselves are untouched. */
-  deleteGroup(id: string): Promise<GroupState>;
-  /** Move sessions into a group, or out of any group with a null groupId, in one write; a parent takes its children, and a child moved without its parent leaves it. */
-  moveSessionsToGroup(sessionIds: string[], groupId: string | null): Promise<GroupState>;
   /** Make a session a parent, the session a piece of work hangs from; a child cannot be one. */
   makeParent(id: string): Promise<GroupState>;
   /** A parent no longer one; its children stay where they are, each its own session again. */
   removeAsParent(id: string): Promise<GroupState>;
-  /** Attach sessions to a parent as its children, moving them into its group. */
+  /** Attach sessions to a parent as its children. */
   attachToParent(sessionIds: string[], parentId: string): Promise<GroupState>;
   detachFromParent(sessionIds: string[]): Promise<GroupState>;
-  /** File a session that goes on from another, a `/clear`'s successor or a fork, where the other's work is: its group, and its parent. */
+  /** File a session that goes on from another, a `/clear`'s successor or a fork, in the other's piece of work. */
   carryOver(from: string, to: string): Promise<GroupState>;
-  /**
-   * Reorder a group within its own project.
-   * Other projects' groups keep their positions.
-   */
-  moveGroup(id: string, move: OrderMove): Promise<GroupState>;
   /**
    * The projects' display order, oldest known first.
    * Empty until the first seed.

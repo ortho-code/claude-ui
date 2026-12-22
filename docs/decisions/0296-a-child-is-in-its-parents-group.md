@@ -3,6 +3,7 @@
 - **Date:** 2026-12-02
 - **Area:** [Parents](../architecture/session-list.md#parents)
 - **Partly replaced** by [0400](0400-a-plugin-declares-a-grouping-the-list-and-the-tab-bar-draw.md) on 2026-12-22: a child is drawn in its parent's group whichever grouping is drawn, rather than only kept there in the data of your own groups.
+- **Partly replaced** by [0401](0401-groups-are-the-plugin-claude-ui-groups.md) on 2026-12-22: a child moved alone to another group is no longer detached; its Move to group is unavailable, and Detach from parent puts it back in the group its own data names.
 
 ## Decision
 

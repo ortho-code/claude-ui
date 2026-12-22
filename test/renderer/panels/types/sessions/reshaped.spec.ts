@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
-import { expect, test } from '../../../support/harness';
+import { expect, GROUP_MOVE, test } from '../../../support/harness';
 import { row, tab } from '../../../support/window';
 import { bootList, row as listRow } from '../list/list';
 
@@ -8,7 +8,7 @@ import { bootList, row as listRow } from '../list/list';
 
 const fixing = session({ title: 'Fix the importer' });
 const reshaped = settingsFileWith('settings.json', {
-  sessionActions: { places: [{ id: 'mine', items: ['move-to-group', 'fork'] }, { id: 'leave' }, { id: 'organise', rule: true }], hidden: ['pin', 'new-from-here'] },
+  sessionActions: { places: [{ id: 'mine', items: [GROUP_MOVE, 'fork'] }, { id: 'leave' }, { id: 'organise', rule: true }], hidden: ['pin', 'new-from-here'] },
 });
 const setup = { sessions: [fixing], openSessions: [fixing.id], history: { [fixing.id]: [] }, groupState: { groups: [{ id: 'g-bugs', name: 'Bugs', repoRoot: PROJECT }], groupOf: {} }, settings: reshaped };
 

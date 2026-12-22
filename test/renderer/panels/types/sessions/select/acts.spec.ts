@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { HOME, PROJECT, session, startingOn } from '../../../../support/fixture';
-import { type App, expect, test } from '../../../../support/harness';
+import { expect, filedIn, GROUP_MOVE, groupKeeps, test, type App } from '../../../../support/harness';
 import { hoveredAndOpen } from '../../../../support/looks';
 import { groupHeading, projectHeading, row, tab, tabs, toastButton } from '../../../../support/window';
 
@@ -51,14 +51,14 @@ test('an act unticks the sessions it acted on, whether their rows leave or stay,
   await app.boot({ ...fixture, ...startingOn('open') });
   const count = page.locator('#bulk-line .bulk-count');
   await selectGroup(page, 'Work');
-  await act(page, 'move').click();
+  await act(page, GROUP_MOVE).click();
   // A press outside the menu calls it off; Esc would leave bulk mode itself.
   await page.locator('#search').click();
   await expect(page.locator('.kebab-menu:visible')).toHaveCount(0);
   await expect(count).toHaveText('2 ticked');
-  await act(page, 'move').click();
+  await act(page, GROUP_MOVE).click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Later on$/ }).click();
-  await expect.poll(() => app.calls('moveSessionsToGroup')).toHaveLength(1);
+  await expect.poll(() => groupKeeps(app)).toHaveLength(2);
   await expect(count).toHaveText('0 ticked');
   await selectGroup(page, 'Later on');
   await act(page, 'finish').click();
@@ -67,20 +67,20 @@ test('an act unticks the sessions it acted on, whether their rows leave or stay,
   await expect(page.locator('#bulk-line .bulk-hidden')).toBeHidden();
 });
 
-test('Move to group moves every ticked session in one write, and is unavailable with sessions of two projects ticked', async ({ app, page }) => {
+test('Move to group moves every ticked session, and is unavailable with sessions of two projects ticked', async ({ app, page }) => {
   // All, so the other project's session is in the list too.
   await app.boot({ ...fixture, activeProject: null });
   await selectGroup(page, 'Work');
   await row(page, c.title).click();
-  await act(page, 'move').click();
+  await act(page, GROUP_MOVE).click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Later on$/ }).click();
-  await expect.poll(() => app.calls('moveSessionsToGroup')).toEqual([[[a.id, b.id, c.id], 'g-later']]);
+  await expect.poll(() => groupKeeps(app)).toEqual([a.id, b.id, c.id].map((id) => filedIn(id, 'g-later')));
 
   await row(page, a.title).click();
   await row(page, elsewhere.title).click();
-  await expect(act(page, 'move')).toHaveAttribute('data-tooltip', 'The ticked sessions are in more than one project');
+  await expect(act(page, GROUP_MOVE)).toHaveAttribute('data-tooltip', 'The ticked sessions are in more than one project');
   // Unavailable by `aria-disabled`, so the press is forced through to show it does nothing.
-  await act(page, 'move').click({ force: true });
+  await act(page, GROUP_MOVE).click({ force: true });
   await expect(page.locator('.kebab-menu')).toHaveCount(0);
 });
 
@@ -117,7 +117,7 @@ test('Close tab closes every ticked tab, and one Undo brings the cold ones back'
 test('Move to group keeps its hover look while the menu it opened is up', async ({ app, page }) => {
   await app.boot(fixture);
   await selectGroup(page, 'Work');
-  const { hovered, open } = await hoveredAndOpen(page, act(page, 'move'));
+  const { hovered, open } = await hoveredAndOpen(page, act(page, GROUP_MOVE));
   expect(open).toEqual(hovered);
 });
 

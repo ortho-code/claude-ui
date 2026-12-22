@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { exitLater } from '../../../../support/clock';
 import { type BridgeFixture, PROJECT, session } from '../../../../support/fixture';
-import { type App, expect, test } from '../../../../support/harness';
+import { expect, groupKeeps, test, type App } from '../../../../support/harness';
 import { group, row, tab, tabLabels, titlesIn } from '../../../../support/window';
 
 // claude's own `/resume` inside a tab ends the tab's session and goes on in another that already exists, under that session's own id (measured on claude 2.1.302: SessionEnd with reason resume, then SessionStart with source resume).
@@ -34,7 +34,7 @@ test('a session resumed in a tab is taken over as it is, with no pairing recorde
   await expect(row(page, old.title)).toHaveClass(/\bopen\b/);
   await expect(titlesIn(group(page, 'Other'))).toHaveText([old.title]);
   expect(await app.calls('recordClear')).toEqual([]);
-  expect(await app.calls('moveSessionsToGroup')).toEqual([]);
+  expect(await groupKeeps(app)).toEqual([]);
 });
 
 test('a session the tab learns of from another event than its start is taken over without a pairing or a group move, since nothing says it was a clear', async ({ app, page }) => {
@@ -45,7 +45,7 @@ test('a session the tab learns of from another event than its start is taken ove
   await expect(tabLabels(page)).toHaveText([old.title]);
   await expect(titlesIn(group(page, 'Other'))).toHaveText([old.title]);
   expect(await app.calls('recordClear')).toEqual([]);
-  expect(await app.calls('moveSessionsToGroup')).toEqual([]);
+  expect(await groupKeeps(app)).toEqual([]);
 });
 
 test('a finished session resumed in a tab is made unfinished, a toast says so, and its tab has the menu of a running session', async ({ app, page }) => {

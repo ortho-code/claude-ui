@@ -1,4 +1,6 @@
 import type { PluginWindowSelf } from '../../../src/shared/plugins/windows';
+import { GROUPS, GROUPS_GROUP } from '../../../src/shared/plugins/groups';
+import type { SessionGrouping } from '../../../src/shared/plugins/groupings';
 import { readFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -113,6 +115,49 @@ const HISTORY_WINDOW: PluginWindow = {
   marks: ['older-copy'],
 };
 
+/** The groups plugin's names, which the window's checks of the session list's groups name: its Move to group, by full name, and its field of the query. */
+export const GROUP_MOVE = `${GROUPS}/move`;
+export const GROUP_FIELD = GROUPS_GROUP;
+
+/** What the groups plugin kept beside the sessions, as main was asked to keep it, in order. */
+export const groupKeeps = async (app: App): Promise<unknown[][]> => (await app.calls('keepPluginSession')).filter(([plugin]) => plugin === GROUPS);
+
+/** A keep of the groups plugin's filing session `id` in group `group`, null for none; `id` as a launch names it, which a check reads off a start. */
+export const filedIn = (id: string | undefined, group: string | null): unknown[] => [GROUPS, id, group === null ? null : { group }];
+
+/** The groups plugin, as main tells the window of it, served from its built folder in every check, loaded as the window starts, as it ships. */
+const GROUPS_WINDOW: PluginWindow = {
+  name: GROUPS,
+  title: 'Groups',
+  requires: [], recommends: [],
+  revision: 'built',
+  base: servePluginFolder(GROUPS, path.resolve(__dirname, '../../../dist/plugins/claude-ui/groups')),
+  window: { entry: 'window.js', styles: [], api: 1, start: true },
+  opens: null,
+  bundled: true,
+  panelTypes: [],
+  main: false,
+  tokens: {},
+  marks: [],
+};
+
+/** The groups plugin's grouping, as main tells the window of it with the parts. */
+const GROUPS_GROUPING: SessionGrouping = { name: GROUPS_GROUP, plugin: GROUPS, words: 'your own groups', of: '/group', groups: '/groups' };
+
+/**
+ * The fixture with the groups plugin in force, as the app ships it, handed the groups its `groupState` arranges as its own data and its parts, as the move at the first launch hands them: so a check arranges groups as it did while they were the app's.
+ * What the check gives the plugin itself, its data or its parts, wins.
+ */
+function withGroupsPlugin(fixture: BridgeFixture): BridgeFixture {
+  const { groups = [], groupOf = {} } = fixture.groupState;
+  return {
+    ...fixture,
+    groupings: [...fixture.groupings.filter((grouping) => grouping.name !== GROUPS_GROUP), GROUPS_GROUPING],
+    pluginData: { [GROUPS]: { groups: groups.flatMap((group) => (group.repoRoot === null ? [] : [{ id: group.id, name: group.name, project: group.repoRoot }])) }, ...fixture.pluginData },
+    sessionData: { [GROUPS]: Object.fromEntries(Object.entries(groupOf).map(([id, group]) => [id, { group }])), ...fixture.sessionData },
+  };
+}
+
 /** The Explorer's panel type, as main reads it from the plugin's `panel.json`. */
 const EXPLORER_TYPE: PluginTypeReport = {
   name: `${EXPLORER_PLUGIN}/explorer`,
@@ -166,8 +211,9 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
       const pluginWindows = overrides.pluginWindows ?? [];
       // The Editor and the Explorer are in force in every check, as the app ships them, unless the check switches one off; the layout knows the Explorer's panel type while it is.
-      const shipped = [EDITOR_WINDOW, EXPLORER_WINDOW, HISTORY_WINDOW].filter((plugin) => !overrides.pluginsOff?.includes(plugin.name) && !pluginWindows.some((each) => each.name === plugin.name));
-      const fixture = { ...defaultFixture(), bundledNeedsYou: ticketsNeedsYou(), bundledViews: bundledViews(), pluginLinks: [ticketsReport({})], ...overrides, pluginWindows: [...shipped, ...pluginWindows] };
+      const shipped = [EDITOR_WINDOW, EXPLORER_WINDOW, HISTORY_WINDOW, GROUPS_WINDOW].filter((plugin) => !overrides.pluginsOff?.includes(plugin.name) && !pluginWindows.some((each) => each.name === plugin.name));
+      const given: BridgeFixture = { ...defaultFixture(), bundledNeedsYou: ticketsNeedsYou(), bundledViews: bundledViews(), pluginLinks: [ticketsReport({})], ...overrides, pluginWindows: [...shipped, ...pluginWindows] };
+      const fixture = given.pluginWindows.some((each) => each.name === GROUPS) ? withGroupsPlugin(given) : given;
       const explorerIn = fixture.pluginWindows.some((each) => each.name === EXPLORER_PLUGIN) && !fixture.layout.plugins.types.some((type) => type.name === EXPLORER_TYPE.name);
       if (explorerIn) fixture.layout = { ...fixture.layout, plugins: { ...fixture.layout.plugins, types: [...fixture.layout.plugins.types, EXPLORER_TYPE] } };
       await page.addInitScript((given) => (window.__claudeUiFixture = given), fixture);

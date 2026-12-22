@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { TerminalLaunch } from '../../../../../src/shared/types';
 import { DIMMED, PROJECT, session, startingOn } from '../../../support/fixture';
-import { expect, test } from '../../../support/harness';
+import { expect, filedIn, GROUP_MOVE, groupKeeps, test } from '../../../support/harness';
 import { group, menuItem, pickView, row, tab, titlesIn, toastButton } from '../../../support/window';
 
 // A piece of work: a parent, the session it hangs from, and its children, which sit in its group (docs/architecture/session-list.md § Parents).
@@ -55,17 +55,18 @@ test("Attach to a parent moves the session into the parent's group as its child"
   await expect(menuItem(page, 'Detach from parent')).toBeVisible();
 });
 
-test("moving a child to another group detaches it, and the toast's Undo puts it back under its parent", async ({ app, page }) => {
-  await app.boot(fixture);
+test("a child's Move to group is unavailable, since it moves with its parent", async ({ app, page }) => {
+  await app.boot({ ...fixture, settings: DIMMED });
   await openMenu(page, plan.title);
-  await menuItem(page, 'Move to group').hover();
-  await page.locator('.kebab-menu.submenu button', { hasText: 'Other' }).click();
-  await expect(titlesIn(group(page, 'Other'))).toHaveText([plan.title]);
-  await expect(page.locator('#toast')).toContainText(`"${plan.title}" was detached from its parent`);
+  await expect(menuItem(page, 'Move to group')).toHaveAttribute('data-tooltip', 'It moves with its parent');
+});
 
-  await toastButton(page, 'Undo').click();
-  await expect.poll(() => app.calls('attachToParent')).toEqual([[[plan.id], research.id]]);
+test("a child is drawn in its parent's group whatever its own group says, and goes back to its own once detached", async ({ app, page }) => {
+  await app.boot({ ...fixture, groupState: { ...fixture.groupState, groupOf: { ...fixture.groupState.groupOf, [plan.id]: 'g-other' } } });
   await expect(titlesIn(group(page, 'Work'))).toContainText([plan.title]);
+  await openMenu(page, plan.title);
+  await menuItem(page, 'Detach from parent').click();
+  await expect(titlesIn(group(page, 'Other'))).toContainText([plan.title]);
 });
 
 test("removing a parent with children detaches them, and the toast's Undo makes it their parent again", async ({ app, page }) => {
@@ -84,7 +85,7 @@ test("the bar's New group… moves a parent and its child ticked together as one
   await app.boot(fixture);
   await group(page, 'Work').locator('> .section-heading .group-kebab').click();
   await page.locator('.kebab-menu:not(.submenu) button.menu-row', { hasText: /^Select sessions…$/ }).click();
-  await page.locator('#bulk-bar [data-act="move"]').click();
+  await page.locator(`#bulk-bar [data-act="${GROUP_MOVE}"]`).click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^New group…$/ }).click();
   await page.locator('#rename-input').fill('Next');
   await page.locator('#rename-ok').click();
@@ -147,4 +148,14 @@ test('New session from here on a child starts the new session under the same par
   expect(await app.calls('makeParent')).toEqual([]);
   expect(await app.calls('carryOver')).toEqual([[plan.id, launch.sessionId]]);
   await expect(row(page, research.title).locator('.parent-mark .badge-text')).toHaveText('2');
+});
+
+test("a fork of a child is filed in the group the child is drawn in, its parent's, whatever the child's own group says", async ({ app, page }) => {
+  await app.boot({ ...fixture, groupState: { ...fixture.groupState, groupOf: { ...fixture.groupState.groupOf, [plan.id]: 'g-other' } } });
+  await openMenu(page, plan.title);
+  await menuItem(page, 'Fork this session').click();
+  await page.locator('#rename-ok').click();
+  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
+  const forked = ((await app.calls('startTerminal')) as [string, TerminalLaunch][])[0][1].sessionId;
+  await expect.poll(() => groupKeeps(app)).toEqual([filedIn(forked, 'g-work')]);
 });

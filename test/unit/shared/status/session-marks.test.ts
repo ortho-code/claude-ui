@@ -210,7 +210,7 @@ describe('withoutSession', () => {
 });
 
 describe('purgedSession', () => {
-  it('forgets the session\'s marks, its open tab and its running one, what it had scheduled, its place as the tab on show and its group, and keeps everyone else\'s', () => {
+  it('forgets the session\'s marks, its open tab and its running one, what it had scheduled, its place as the tab on show and its piece of work, and keeps everyone else\'s', () => {
     const tock = [{ prompt: 'say the word tock', recurring: true, cron: 'Every 10 minutes' }];
     const meta = {
       finished: { a: 1 },
@@ -222,7 +222,6 @@ describe('purgedSession', () => {
       scheduledWhenStopped: { a: tock, b: tock },
       activeSession: 'a',
       activeSessionByProject: { '/p': 'a', '/q': 'b' },
-      groupOf: { a: 'g1', b: 'g1' },
       // a is the parent of b and c; c's own entry stays apart from b's.
       parents: ['a'],
       parentOf: { b: 'a', c: 'a' },
@@ -237,13 +236,12 @@ describe('purgedSession', () => {
       scheduledWhenStopped: { b: tock },
       activeSession: null,
       activeSessionByProject: { '/q': 'b' },
-      groupOf: { b: 'g1' },
       parents: [],
       parentOf: {},
     });
     expect(purgedSession(meta, 'b').parentOf).toEqual({ c: 'a' });
     // Another session on show stays on show.
     expect(purgedSession(meta, 'b').activeSession).toBe('a');
-    expect(meta.groupOf).toEqual({ a: 'g1', b: 'g1' });
+    expect(meta.parentOf).toEqual({ b: 'a', c: 'a' });
   });
 });

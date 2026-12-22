@@ -24,9 +24,20 @@ describe('queryFacts', () => {
     expect(queryFacts(view({ statuses: new Map([['a', 'busy']]) })).claudeAsks(a)).toBeNull();
   });
 
-  it("names a session's group and its project as the list does", () => {
-    const facts = queryFacts(view({ groupState: { parents: [], parentOf: {}, groups: [{ id: 'g', name: 'Shelf', repoRoot: '/work/claude-ui' }], groupOf: { a: 'g' } }, projectNames: new Map([['/work/claude-ui', 'The app']]) }));
-    expect([facts.groupName(a), facts.groupName(b)]).toEqual(['Shelf', undefined]);
+  it("names a session's group by a grouping and its project as the list does, a child's by its parent's group", () => {
+    const shelves = { name: 'acme/shelves/shelf', plugin: 'acme/shelves', words: 'a shelf', of: '/shelf', groups: '/shelves' };
+    const c = session({ id: 'c', repoRoot: '/work/claude-ui' });
+    const facts = queryFacts(
+      view({
+        groupState: { parents: ['a'], parentOf: { c: 'a' }, groups: [], groupOf: {} },
+        pluginGroupings: [shelves],
+        pluginData: new Map([['acme/shelves', { shelves: [{ id: 'g', name: 'Shelf', project: '/work/claude-ui' }] }]]),
+        pluginSessionData: new Map([['acme/shelves', new Map([['a', { shelf: 'g' }]])]]),
+        projectNames: new Map([['/work/claude-ui', 'The app']]),
+      }),
+    );
+    expect([facts.groupName(a, shelves.name), facts.groupName(b, shelves.name), facts.groupName(c, shelves.name)]).toEqual(['Shelf', undefined, 'Shelf']);
+    expect(facts.groupName(a, 'acme/other/grouping')).toBeUndefined();
     expect([facts.projectName(a), facts.projectName(b)]).toEqual(['The app', 'other']);
   });
 

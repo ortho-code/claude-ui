@@ -1,6 +1,6 @@
 import { linkPageOf } from '../../../src/main/plugins/page-links';
 import { NO_TRANSCRIPT, readFrom } from '../../../src/shared/sessions/history';
-import { createdGroup, movedGroup, movedProject, regrouped, renamedGroup, seededOrder, withoutGroup } from '../../../src/shared/sessions/grouping';
+import { movedProject, seededOrder } from '../../../src/shared/sessions/grouping';
 import { attachedToParent, carriedOver, detachedFromParent, finishedWithAfter, madeParent, removedAsParent, unfinishing } from '../../../src/shared/sessions/parents';
 import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
 import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState, type WorkingTree } from '../../../src/shared/panels';
@@ -59,7 +59,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   const listeners = new Map<BridgeEvent, ((...args: never[]) => void)[]>();
 
   // A check with no parents need not name them (`GroupsGiven`); main always answers them, so the stand-in does too.
-  const groups = (): GroupState => ({ parents: [], parentOf: {}, ...fixture.groupState });
+  const groups = (): GroupState => ({ parents: [], parentOf: {}, ...fixture.groupState, groups: [], groupOf: {} });
   // A copy, as IPC hands one: the window must not be able to reach into the fixture through what it was given.
   const answer = <T>(value: T): Promise<T> => Promise.resolve(structuredClone(value));
   const unmodelled =
@@ -287,10 +287,10 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       if (Object.values(fixture.panelData).some((data) => Object.hasOwn(data.sessions, id))) return unmodelled('deleteSession')();
       if (fixture.deleteFails.includes(id)) return Promise.reject(new Error('the trash refused it'));
       fixture.sessions = fixture.sessions.filter((s) => s.id !== id);
-      // The fixture keeps the membership and the parents inside the group state, as main answers them, where meta keeps them beside the registry.
-      const { groupOf, parents, parentOf, ...rest } = purgedSession({ ...fixture, groupOf: groups().groupOf, parents: groups().parents, parentOf: groups().parentOf }, id);
+      // The fixture keeps the parents inside the group state, as main answers them, where meta keeps them on their own.
+      const { parents, parentOf, ...rest } = purgedSession({ ...fixture, parents: groups().parents, parentOf: groups().parentOf }, id);
       Object.assign(fixture, rest);
-      fixture.groupState = { ...groups(), groupOf, parents, parentOf };
+      fixture.groupState = { ...fixture.groupState, parents, parentOf };
       delete fixture.statuses[id];
       // Main forgets the session's part from every plugin's file, and the full read that follows a delete hands what is left.
       for (const parts of Object.values(fixture.sessionData)) delete parts[id];
@@ -426,19 +426,14 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     endWindowResize: sent,
     onWindowMaximized: on('onWindowMaximized'),
     getProjectNames: () => answer(fixture.projectNames),
-    // Where sessions sit is main's own rules too (src/shared/sessions/grouping.ts, parents.ts), kept in the fixture the same way; a new group's id is minted here, as main mints it.
+    // Where sessions sit is main's own rules too (src/shared/sessions/grouping.ts, parents.ts), kept in the fixture the same way.
     setProjectName: (repoRoot, name) => answer((fixture.projectNames = withText(fixture.projectNames, repoRoot, name))),
     getGroupState: () => answer(groups()),
-    createGroup: (name, repoRoot, sessionId) => answer((fixture.groupState = createdGroup(groups(), crypto.randomUUID(), name, repoRoot, sessionId))),
-    renameGroup: (id, name) => answer((fixture.groupState = renamedGroup(groups(), id, name))),
-    deleteGroup: (id) => answer((fixture.groupState = withoutGroup(groups(), id))),
-    moveSessionsToGroup: (sessionIds, groupId) => answer((fixture.groupState = regrouped(groups(), sessionIds, groupId))),
     makeParent: (id) => answer((fixture.groupState = madeParent(groups(), id))),
     removeAsParent: (id) => answer((fixture.groupState = removedAsParent(groups(), id))),
     attachToParent: (sessionIds, parentId) => answer((fixture.groupState = attachedToParent(groups(), sessionIds, parentId))),
     detachFromParent: (sessionIds) => answer((fixture.groupState = detachedFromParent(groups(), sessionIds))),
     carryOver: (from, to) => answer((fixture.groupState = carriedOver(groups(), from, to))),
-    moveGroup: (id, move) => answer((fixture.groupState = movedGroup(groups(), id, move))),
     getProjectOrder: () => answer(fixture.projectOrder),
     // Main's own rule (`seededOrder`), so a fixture need not place its projects: the listing's roots seed the order as they seed main's, new ones in front.
     seedProjectOrder: (roots) => answer((fixture.projectOrder = seededOrder(fixture.projectOrder, roots) ?? fixture.projectOrder)),

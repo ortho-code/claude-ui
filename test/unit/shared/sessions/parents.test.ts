@@ -44,17 +44,10 @@ describe('removedAsParent', () => {
 });
 
 describe('attachedToParent', () => {
-  it('moves the session into the parent\'s group as its child', () => {
+  it('makes the session its child, its group left to the grouping drawn, which draws it in the parent\'s', () => {
     const next = attachedToParent(state(), ['s1'], 'p1');
-    expect(next.groupOf.s1).toBe('g1');
     expect(next.parentOf).toEqual({ c1: 'p1', s1: 'p1' });
-  });
-
-  it('takes a session out of its group when the parent is in none', () => {
-    const loose: GroupState = { ...state(), groupOf: { s1: 'g2' } };
-    const next = attachedToParent(loose, ['s1'], 'p1');
-    expect(next.groupOf).toEqual({});
-    expect(next.parentOf.s1).toBe('p1');
+    expect(next.groupOf).toEqual(state().groupOf);
   });
 
   it('refuses a parent under a parent, the parent under itself, and a session that is no parent', () => {
@@ -73,21 +66,19 @@ describe('detachedFromParent', () => {
 });
 
 describe('carriedOver', () => {
-  it('makes what goes on from a parent its child, in its group, the parent staying the parent', () => {
+  it('makes what goes on from a parent its child, the parent staying the parent', () => {
     const next = carriedOver(state(), 'p1', 'n1');
     expect(next.parents).toEqual(['p1']);
     expect(next.parentOf).toEqual({ c1: 'p1', n1: 'p1' });
-    expect(next.groupOf.n1).toBe('g1');
   });
 
   it('makes what goes on from a child a child of the same parent, the child staying one', () => {
     expect(carriedOver(state(), 'c1', 'n1').parentOf).toEqual({ c1: 'p1', n1: 'p1' });
   });
 
-  it('files what goes on from a session of its own in its group, with no parent', () => {
-    const next = carriedOver(state(), 's1', 'n1');
-    expect(next.groupOf.n1).toBe('g2');
-    expect(next.parentOf).toEqual({ c1: 'p1' });
+  it('leaves what goes on from a session of its own with no parent, its group the grouping\'s plugin\'s to file', () => {
+    const given = state();
+    expect(carriedOver(given, 's1', 'n1')).toBe(given);
   });
 });
 

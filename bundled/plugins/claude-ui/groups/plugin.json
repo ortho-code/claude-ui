@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "title": "Groups",
+  "window": { "entry": "window.js", "api": "1.9", "start": true },
+  "groupings": [{ "id": "group", "words": "your own groups", "of": "/group", "groups": "/groups" }]
+}

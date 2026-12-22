@@ -3,7 +3,6 @@ import type { SessionSummary } from '../../../../shared/types';
 import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { store } from '../../../state/app';
 import { attachToParent, carryOver, detachFromParent, makeParent, removeAsParent } from '../../../state/groups';
-import { sessionById } from '../../../state/views';
 import type { AppItem } from '../../../rules/session-actions';
 import type { MenuItem } from '../../../ui/menu';
 import { showToast } from '../../../ui/toast';
@@ -55,26 +54,6 @@ async function removeAsParentFor(session: SessionSummary): Promise<void> {
     {
       label: 'Undo',
       run: () => void makeParent(key).then(() => attachToParent(children, key)),
-    },
-  ]);
-}
-
-/**
- * Run a move of sessions to another group, and where it took children away from their parent, since a child is always in its parent's group, say so in a toast whose Undo attaches them again, which moves them back into the parent's group.
- * `run` settles once the move is written.
- */
-export async function movedOutOfWork(keys: readonly string[], run: () => Promise<unknown>): Promise<void> {
-  const before = store.get().groupState.parentOf;
-  await run();
-  const after = store.get().groupState.parentOf;
-  const detached = keys.filter((key) => key in before && !(key in after));
-  if (detached.length === 0) return;
-  const one = detached.length === 1 ? sessionById(detached[0]!) : null;
-  const words = one ? `"${sessionLabel(one)}" was detached from its parent` : `${detached.length} sessions were detached from their parent`;
-  showToast(`${words}, since a child stays in its parent's group`, false, [
-    {
-      label: 'Undo',
-      run: () => void Promise.all(detached.map((key) => attachToParent([key], before[key]!))),
     },
   ]);
 }

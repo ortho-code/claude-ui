@@ -148,7 +148,7 @@ installTooltips();
 registerOpener('url', ({ url }) => window.claudeUi.openExternal(url));
 // What a press in a plugin's window of its own opens, opened here, as a press here would.
 window.claudeUi.onOpenInMainWindow((thing) => open(thing));
-const terminalArea = { ...claudeAnswers, bringIntoView: () => hostOf('claude').bringIntoView(), openLink: (link: string, folder: string) => openLink(link, folder, (url) => open({ kind: 'url', url })) };
+const terminalArea = { ...claudeAnswers, revealGroup: (repoRoot: string, groupId: string | null) => hostOf('sessions').revealGroup(repoRoot, groupId), bringIntoView: () => hostOf('claude').bringIntoView(), openLink: (link: string, folder: string) => openLink(link, folder, (url) => open({ kind: 'url', url })) };
 // The plugins with window code, loaded when first needed, an open of what one opens or a panel of one of its types, or as the window starts where one asks to.
 // Asked here, ahead of the sessions' full read that asks again, since a plugin loaded as the window starts may read its parts and its options in its `activate`.
 const partsHeld = window.claudeUi.getPluginSessions().then(usePluginSessions, (error: unknown) => window.claudeUi.log('error', 'plugin', `the plugins' parts beside each session could not be read as the window started: ${String(error)}`));

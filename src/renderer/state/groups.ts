@@ -1,26 +1,16 @@
-import type { GroupState, SessionSummary } from '../../shared/types';
-import { entityKey } from '../rules/sessions';
+import type { GroupState } from '../../shared/types';
 import { store } from './app';
 
 /**
- * The group and parent writes both surfaces make: the session list's menus, and the terminal area filing a new session, a fork or a cleared session's successor where its work belongs.
- * Every mutation goes through the main process and hands back the whole state, so the renderer never second-guesses what changed — it swaps its copy, and the list and the tab bar, which both draw groups, follow the store.
+ * The writes of the pieces of work both surfaces make: the session list's menus, and the terminal area filing a fork or a cleared session's successor in the work it goes on from.
+ * Every mutation goes through the main process and hands back the whole state, so the renderer never second-guesses what changed — it swaps its copy, and the list and the tab bar follow the store.
  */
 
-export function applyGroupState(next: GroupState): void {
+function applyGroupState(next: GroupState): void {
   store.set({ groupState: next });
 }
 
-/** File sessions in a group, or in none for null, in one write: the one route for it, by the sessions' ids; a parent takes its children, and a child moved without its parent leaves it. */
-export async function moveSessionsToGroup(ids: readonly string[], groupId: string | null): Promise<void> {
-  applyGroupState(await window.claudeUi.moveSessionsToGroup([...ids], groupId));
-}
-
-export async function moveSessionToGroup(session: SessionSummary, groupId: string | null): Promise<void> {
-  await moveSessionsToGroup([entityKey(session)], groupId);
-}
-
-/** File a session that goes on from another, a `/clear`'s successor or a fork, where the other's work is: its group, and its parent (`carriedOver`, src/shared/sessions/parents.ts). */
+/** File a session that goes on from another, a `/clear`'s successor or a fork, in the other's piece of work (`carriedOver`, src/shared/sessions/parents.ts). */
 export async function carryOver(from: string, to: string): Promise<void> {
   applyGroupState(await window.claudeUi.carryOver(from, to));
 }

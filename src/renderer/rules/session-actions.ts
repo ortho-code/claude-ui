@@ -22,7 +22,6 @@ export const APP_ITEM_NAMES = [
   'scheduled',
   'mark-read',
   'clear-needs-you',
-  'move-to-group',
   'make-parent',
   'attach-to-parent',
   'detach-from-parent',

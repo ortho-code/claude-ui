@@ -2,6 +2,7 @@ import { WINDOW_API, WINDOW_API_MINOR } from '../../../shared/plugins/contract';
 import { entityKey, sessionLabel } from '../../rules/sessions';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
+import { groupingInForce } from '../../state/structure';
 import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, DrawerEntry, MakeTranscriptReader, TranscriptReader } from '../contract';
@@ -27,7 +28,7 @@ import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
 /** The terminal area as a plugin uses it: its drawer's asks, its transcript reader and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
-export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession'> & { bringIntoView(): void; openLink(link: string, folder: string): void };
+export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession' | 'revealGroup'> & { bringIntoView(): void; openLink(link: string, folder: string): void };
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
@@ -41,7 +42,7 @@ interface Loader {
 
 const sessionInfo = (id: string): SessionInfo | null => {
   const session = sessionById(id);
-  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })), supersededCopies: session.supersededCopies.map(({ stamp, at, missing }) => ({ stamp, at, missing })), finished: store.get().finished.has(entityKey(session)) } : null;
+  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })), supersededCopies: session.supersededCopies.map(({ stamp, at, missing }) => ({ stamp, at, missing })), finished: store.get().finished.has(entityKey(session)), nestedUnder: store.get().groupState.parentOf[entityKey(session)] ?? null } : null;
 };
 
 /**
@@ -150,6 +151,7 @@ function checkedItem(given: SessionActionItem | null, inSubmenu = false): Sessio
   if (given.unavailable === '') throw new Error('its item is unavailable without a reason');
   if (given.submenu !== undefined && (inSubmenu || given.run !== undefined)) throw new Error(inSubmenu ? 'an item of its submenu has a submenu of its own' : 'its item has both a run and a submenu');
   // An item that cannot be taken is never pressed, so it needs neither.
+  if (given.separator === true) return given;
   if (given.submenu === undefined && given.run === undefined && given.unavailable === undefined) throw new Error('its item has neither a run nor a submenu');
   const submenu: unknown = given.submenu;
   if (submenu !== undefined && (!Array.isArray(submenu) || submenu.some((child) => typeof child !== 'object' || child === null))) throw new Error('its submenu is not a list of items');
@@ -161,7 +163,11 @@ function checkedItem(given: SessionActionItem | null, inSubmenu = false): Sessio
  * What plugin `name` answers for an item at `where`, asked for guarded, as a menu item whose presses are guarded too, a submenu's each; null where it left it out or threw.
  */
 function menuItemOf(name: string, where: string): (ask: () => SessionActionItem | null) => MenuItem | null {
-  const leaf = (given: SessionActionItem): MenuItem => (given.unavailable === undefined ? { label: given.label, onSelect: () => guarded(name, where, () => given.run?.()) } : { label: given.label, disabled: given.unavailable });
+  const leaf = (given: SessionActionItem): MenuItem => {
+    if (given.separator === true) return { label: '', separator: true };
+    const ticked = given.checked === undefined ? {} : { checked: given.checked };
+    return given.unavailable === undefined ? { label: given.label, ...ticked, onSelect: () => guarded(name, where, () => given.run?.()) } : { label: given.label, ...ticked, disabled: given.unavailable };
+  };
   return (ask) => {
     const given = guarded(name, where, () => checkedItem(ask()));
     if (!given) return null;
@@ -225,6 +231,11 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
     onDelete: (listener) => {
       inMain('a delete');
       return onDeleteFor(name, listener);
+    },
+    groupingDrawn: () => groupingInForce(store.get())?.name ?? null,
+    showGroup: (project, group) => {
+      inMain('a group shown');
+      area.revealGroup(project, group);
     },
     onStarted: (listener) => {
       inMain('a session started in a group');

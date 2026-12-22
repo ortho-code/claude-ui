@@ -9,6 +9,7 @@ import type { Watched as appWatched } from '../../../../../src/shared/checkouts/
 import { lineOfSpot as appLineOfSpot } from '../../../../../src/shared/spots';
 import { DIFF_QUESTIONS as appDIFF_QUESTIONS } from '../../../../../src/shared/diff/types';
 import { apiHolder as appApiHolder } from '../../../../../src/renderer/panels/plugins/api-holder';
+import { moveTarget as appMoveTarget } from '../../../../../src/shared/sessions/grouping';
 import { callsTo as appCallsTo, eventsFrom as appEventsFrom, type Named as appNamed } from '../../../../../src/shared/plugins/main-protocol';
 
 // The API `activate` was handed, kept for the plugin's modules, and its main code called and heard by the names its own declaration of them gives.
@@ -37,3 +38,5 @@ export const createStore = appCreateStore;
 export type Store<S extends object> = appStore<S>;
 export const lineOfSpot = appLineOfSpot;
 export const DIFF_QUESTIONS = appDIFF_QUESTIONS;
+// Where an ordering move lands, as the app's own moves of its projects step.
+export const moveTarget = appMoveTarget;

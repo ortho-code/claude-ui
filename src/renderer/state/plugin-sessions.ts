@@ -2,6 +2,7 @@ import type { PluginSessionParts, PluginSessions } from '../../shared/plugins/se
 import { registerSessionFields } from '../../shared/plugins/session-fields';
 import { registerSessionSorts } from '../../shared/plugins/session-sorts';
 import { store, type AppState } from './app';
+import { registerSessionGroupings } from '../../shared/plugins/groupings';
 
 type Parts = ReadonlyMap<string, unknown>;
 
@@ -34,6 +35,7 @@ export function pluginSessionsState(told: PluginSessions): Pick<AppState, 'plugi
   const sameFields = JSON.stringify(told.fields) === JSON.stringify(pluginSessionFields);
   if (!sameFields) registerSessionFields(told.fields);
   registerSessionSorts(told.sorts);
+  registerSessionGroupings(told.groupings);
   return { pluginSessionData: pluginSessionsOf(told.parts, pluginSessionData), pluginData: pluginDataOf(told.own, pluginData), pluginSessionFields: sameFields ? pluginSessionFields : told.fields, pluginHolds: told.holds, pluginSessionSorts: told.sorts, pluginGroupings: told.groupings };
 }
 

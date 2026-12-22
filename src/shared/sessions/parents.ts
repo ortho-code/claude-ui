@@ -1,9 +1,8 @@
 import type { GroupState } from '../types';
-import { withSessionInGroup } from './grouping';
 
 /**
- * Main's rules for pieces of work: a parent, the session a piece of work hangs from, and its children, which sit in its group; pure, so that the window's checks answer them the way main does.
- * Main (src/main/sessions/groups.ts) applies them inside its serialised writes of `meta.json`, beside the group rules, since a child is always in its parent's group.
+ * Main's rules for pieces of work: a parent, the session a piece of work hangs from, and its children, which the list draws in its group; pure, so that the window's checks answer them the way main does.
+ * Main (src/main/sessions/groups.ts) applies them inside its serialised writes of `meta.json`.
  * Each hands back the whole state and never changes the one it was given; what would break the state (a parent under a parent, a session its own parent) is refused by handing back the one given.
  */
 
@@ -25,30 +24,27 @@ export function removedAsParent(state: GroupState, id: string): GroupState {
   return { ...state, parents: state.parents.filter((parent) => parent !== id), parentOf: Object.fromEntries(Object.entries(state.parentOf).filter(([, parent]) => parent !== id)) };
 }
 
-/** Sessions attached to a parent and moved into its group; a parent, or the parent itself, is left as it was. */
+/** Sessions attached to a parent; a parent, or the parent itself, is left as it was. */
 export function attachedToParent(state: GroupState, ids: readonly string[], parentId: string): GroupState {
   if (!state.parents.includes(parentId)) return state;
   const attaching = ids.filter((id) => id !== parentId && !state.parents.includes(id));
-  const group = state.groupOf[parentId] ?? null;
-  const filed = attaching.reduce((next, id) => withSessionInGroup(next, id, group), state);
-  return { ...filed, parentOf: { ...filed.parentOf, ...Object.fromEntries(attaching.map((id) => [id, parentId])) } };
+  return { ...state, parentOf: { ...state.parentOf, ...Object.fromEntries(attaching.map((id) => [id, parentId])) } };
 }
 
-/** Sessions detached from their parent, each staying in the group it is in. */
+/** Sessions detached from their parent. */
 export function detachedFromParent(state: GroupState, ids: readonly string[]): GroupState {
   const detaching = new Set(ids);
   return { ...state, parentOf: Object.fromEntries(Object.entries(state.parentOf).filter(([child]) => !detaching.has(child))) };
 }
 
 /**
- * A session that goes on from another, a `/clear`'s successor or a fork, filed where the work of the one it came from is: in its group, and a child of its parent, or of it when it is a parent.
+ * A session that goes on from another, a `/clear`'s successor or a fork, filed in the work of the one it came from: a child of its parent, or of it when it is a parent.
  * The parent stays the parent, so the head of a piece of work does not move to whichever session was cleared last.
  */
 export function carriedOver(state: GroupState, from: string, to: string): GroupState {
   if (to === from || state.parents.includes(to)) return state;
-  const filed = withSessionInGroup(state, to, state.groupOf[from] ?? null);
   const parent = state.parents.includes(from) ? from : state.parentOf[from];
-  return parent === undefined ? filed : { ...filed, parentOf: { ...filed.parentOf, [to]: parent } };
+  return parent === undefined ? state : { ...state, parentOf: { ...state.parentOf, [to]: parent } };
 }
 
 /**

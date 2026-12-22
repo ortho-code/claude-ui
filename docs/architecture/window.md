@@ -73,11 +73,7 @@ A change drops them as well as an end, because new results can sit in a section 
 Collapse-all and a project's group jump act on them as they act on the folds you made without a filter.
 Both states are stored, because the filter itself is restored, and coming back to the same results without the same view is the thing remembering the view is meant to prevent.
 
-A **group** is a user-made sub-section inside one project.
-Membership is one group per session, so it is stored as a session-id-to-group-id map — a session cannot be in two groups by construction.
-Groups carry their own display order, and deleting one only unfiles its members; the sessions are untouched.
-A group is made in one of two places, through one function (`promptNewGroup`): a row's "New group…" makes it around that session in the same write, so it is never briefly empty, and the project kebab's makes it empty.
-Either way the list then jumps to it, because a new group lands at the top of its project, which can be far from the row or heading it was made from.
+A **group** is a sub-section inside one project, drawn from the grouping in force, your own groups of the plugin `claude-ui/groups` by default ([§ The groups drawn](session-list.md#the-groups-drawn)); making, renaming, deleting and moving one are that plugin's.
 An empty group keeps its heading, which is how a new one is seen, except under a filter, which drops groups with nothing matching; a group made empty then is announced in a toast instead, since there is nothing on screen to jump to.
 
 The nested shape (projects, their groups in order, then the sessions in no group, with what the view floats first inside whichever section it lands in) is computed by a pure function in the renderer's `rules/session-list.ts` (`buildProjectTree`), so the ordering rules are unit-tested without a DOM.

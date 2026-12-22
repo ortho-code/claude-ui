@@ -172,15 +172,12 @@ export interface SessionPlaces {
   scheduledWhenStopped: Record<string, ScheduledTask[]>;
   activeSession: string | null;
   activeSessionByProject: Record<string, string>;
-  groupOf: Record<string, string>;
   parents: string[];
   parentOf: Record<string, string>;
 }
 
 /** Everything meta holds about a deleted session forgotten, its marks with the rest: main's purge (`purgeSession`, src/main/sessions/meta.ts), and the window checks' stand-in's. */
 export function purgedSession(meta: Readonly<SessionMarks & SessionPlaces>, id: string): SessionMarks & SessionPlaces {
-  const groupOf = { ...meta.groupOf };
-  delete groupOf[id];
   return {
     ...withoutSession(meta, id),
     openSessions: meta.openSessions.filter((key) => key !== id),
@@ -188,7 +185,6 @@ export function purgedSession(meta: Readonly<SessionMarks & SessionPlaces>, id: 
     scheduledWhenStopped: Object.fromEntries(Object.entries(meta.scheduledWhenStopped).filter(([key]) => key !== id)),
     activeSession: meta.activeSession === id ? null : meta.activeSession,
     activeSessionByProject: Object.fromEntries(Object.entries(meta.activeSessionByProject).filter(([, key]) => key !== id)),
-    groupOf,
     // A deleted parent's children stay, each its own session again.
     parents: meta.parents.filter((key) => key !== id),
     parentOf: Object.fromEntries(Object.entries(meta.parentOf).filter(([child, parent]) => child !== id && parent !== id)),
