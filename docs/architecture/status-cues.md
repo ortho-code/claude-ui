@@ -52,6 +52,7 @@ Every other notification, such as a permission prompt or a question, still write
 Its dot is busy's spinning ring around a small core of ready's green: the turn is done, and work goes on.
 
 **A session marked as needing you shows it where claude says nothing more pressing** ([§ Tab lifecycle](claude.md#tab-lifecycle-a-tab-can-exist-without-a-process) for when it is marked and what settles it).
+Needs-you and the dot are the app's own, and plugins reach them through its handles below ([decided 2026-12-22](../decisions/0397-needs-you-and-the-dot-stay-the-apps-own.md)).
 **Which state a dot shows is one list, the strength order** (`strength` in `settings.json`, `shared/status/looks.ts`; [decided 2026-11-06](../decisions/0173-a-dots-state-is-picked-by-one-strength-order.md)): every status and the needs-you categories, the dot showing the first that holds, a reason by its category's place.
 `needs-you` in the list stands for every category it does not name, in Now's order, so a category added later has a place in a list written before it; a category may be named on its own anywhere, such as Back to work over busy.
 Your turn has no place of its own, its two types being the statuses `waiting` and `ready` themselves.
