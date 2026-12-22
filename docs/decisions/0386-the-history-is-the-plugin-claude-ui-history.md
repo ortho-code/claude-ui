@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-21
 - **Area:** [In-session history](../architecture/history.md#in-session-history)
+- **Partly replaced** by [0387](0387-finishing-stays-the-apps-own.md) on 2026-12-22: finishing stays the app's, so `SessionInfo.finished` stays in the window API for good, rather than until its next major.
 
 ## Decision
 

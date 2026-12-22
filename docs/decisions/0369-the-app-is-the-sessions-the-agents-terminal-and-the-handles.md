@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-17
 - **Area:** [Principles](../principles.md#the-app-is-the-sessions-the-agents-terminal-and-the-handles)
+- **Partly replaced** by [0387](0387-finishing-stays-the-apps-own.md) on 2026-12-22: finishing is the app's own, part of the sessions, rather than a way of acting on sessions that moves to a plugin.
 - **Replaces in part** [0359](0359-one-panel-contract-for-the-apps-panel-types-and-a-plugins.md): the Sessions panel is to become a plugin, so its exception to the panel contract lasts only until it moves; the Claude panel's terminal stays the app's.
 
 ## Decision

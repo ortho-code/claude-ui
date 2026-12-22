@@ -8,7 +8,7 @@ The last section lists where the app falls short of them today.
 
 The app's own part is three things ([decided 2026-12-17](decisions/0369-the-app-is-the-sessions-the-agents-terminal-and-the-handles.md)):
 
-- **The sessions**: reading an agent's sessions from its own store, starting, resuming, stopping and deleting them, and what the agent says of each, its transcript and its status from its hooks, such as busy, waiting, ready or working in the background.
+- **The sessions**: reading an agent's sessions from its own store, starting, resuming, stopping, finishing and deleting them ([finishing decided 2026-12-22](decisions/0387-finishing-stays-the-apps-own.md)), and what the agent says of each, its transcript and its status from its hooks, such as busy, waiting, ready or working in the background.
 - **The agent's terminal**: the agent's real CLI, running in a terminal for a session.
 - **The handles**: what everything else is built on, the plugin API and its loading, the layout and its panels, the config folder and the settings, the openers, the query and the fields it reads, and the window's boundary, which never navigates and lets only web addresses leave, to the browser.
 
@@ -89,7 +89,7 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 ## Where the app falls short today
 
-- Most of what is not the sessions, the agent's terminal or the handles is still the app's own rather than a plugin it ships: the session list and its views, the tabs, the history, needs-you and the dot, finishing, setting aside, groups and parent sessions; each moves once a plugin can do what it does.
+- Most of what is not the sessions, the agent's terminal or the handles is still the app's own rather than a plugin it ships: the session list and its views, the tabs, needs-you and the dot, setting aside, groups and parent sessions; each moves once a plugin can do what it does.
 - The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
 - Which reasons can mark a session as needing you is the app's and its plugins': `needsYou` in your settings switches off or changes any of them, a plugin's type's query included, but a reason of your own outside a plugin cannot be added yet; and the app's own reasons, claude asking or being ready and the two reminders, are marked by the app itself, not by a plugin's link, so they stay the app's, and claude asking or being ready always shows on its dot.
 - The app keeps one view of its own, Everything, so a session list always has one to show; the others it ships are a plugin's.
