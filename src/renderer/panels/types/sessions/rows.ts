@@ -465,6 +465,8 @@ export function showNesting(row: HTMLElement, child: boolean, children: number):
   // The folds put these back on the rows of the parents drawn with children (`applyFolds`).
   row.classList.remove('folded-away', 'children-folded');
   els.parent.classList.toggle('foldable', children > 0);
+  // With children to fold, its press is its own, so the title does not underline under it (press-part.css).
+  els.parent.classList.toggle('pressable', children > 0);
   informsOnly(els.parent, children === 0);
   els.parentCount.textContent = children > 0 ? String(children) : '';
 }

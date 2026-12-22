@@ -70,6 +70,16 @@ test('the title does not underline while the pointer is on a mark inside the par
   await expect.poll(() => underlined(page)).toBe(false);
 });
 
+test("the title does not underline while the pointer is on a parent's hub, whose press folds its children rather than opening the session", async ({ app, page }) => {
+  await app.boot(asChild);
+  const parentTitle = row(page, parent.title).locator('.card-title');
+  const hub = row(page, parent.title).locator('.parent-mark');
+  await row(page, parent.title).locator('.card-meta').hover();
+  await expect.poll(() => parentTitle.evaluate((el) => getComputedStyle(el).textDecorationLine.includes('underline'))).toBe(true);
+  await hub.hover();
+  await expect.poll(() => parentTitle.evaluate((el) => getComputedStyle(el).textDecorationLine.includes('underline'))).toBe(false);
+});
+
 test("a row whose folder is gone does not underline its title, since a press there only says why it cannot open", async ({ app, page }) => {
   const gone = session({ id: '00000000-0000-4000-8000-0000000000a2', title: 'Folder gone', cwd: '/nowhere/gone', repoRoot: '/nowhere/gone', cwdExists: false, repoRootExists: false });
   await app.boot({ sessions: [gone], history: { [gone.id]: [] } });
