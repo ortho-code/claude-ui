@@ -15,6 +15,7 @@ import { guarded } from './guard';
 import { open, registerPluginOpener, showing, shownNow, unsay, watchShown, type PluginOpenable } from './openers';
 import { hold } from './registry';
 import { sessionDataOf } from './session-data';
+import { pluginOptionsOf } from './plugin-options';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
@@ -212,6 +213,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     },
     actions: { register: (action) => registerAction(plugin, loader.place, action) },
     sessionData: sessionDataOf(name, loader.place, call),
+    options: pluginOptionsOf(name, loader.place, call),
     marks: { register: (mark) => registerMark(plugin, loader.place, mark) },
     look: loader.look,
     windows: windowsOf(name, loader.place, call),

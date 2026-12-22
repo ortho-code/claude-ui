@@ -67,6 +67,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's window code can read a session's older copies, hear when the transcript of the session on show may have grown, and show a session's tab without starting claude: window API 1.6.
   It also adds `app.transcriptReader`, a view of the session on show in the terminal area of a plugin's own, in place of the history where `claude-ui/history` is switched off.
 - A plugin's window code can open a link it draws as a link claude prints in its terminal opens, and read whether a session is finished, and a panel or a mark can wear the `copy` icon: window API 1.7.
+- Settings › Plugins draws a plugin's options that are one of a few, a text or a list of texts, beside its switches, and a plugin's window code reads its own options through `app.options`: window API 1.8.
 
 ### Changed
 

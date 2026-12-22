@@ -69,7 +69,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 |---|---|
 | `entry` | Required: the module the window loads, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(app)`. |
 | `styles` | Its stylesheets, each a `.css` file inside the plugin's folder, loaded with it; without it, none. |
-| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.7, so it reads major 1 with a minor up to 7 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
+| `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.1"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.8, so it reads major 1 with a minor up to 8 and refuses a later one, which needs a later version of the app ([Window code](#window-code) lists what each minor added); a build before 1.1 reads only the number `1`, so a plugin meant to load there too gives that. |
 | `start` | `true` to load it as the window starts, and whenever the plugin comes into force, for code nothing else would load, such as one that only adds items to a session's menu ([Actions on a session](#actions-on-a-session)); `false` without it, when it loads as it is first needed. Since 1.3. |
 
 ### `opens`
@@ -461,7 +461,7 @@ A name no plugin has, to switch off or to give options to, is listed in Settings
 
 ## Options
 
-A plugin declares settings of its own in `options`, each as a [panel type's option](panel-types.md#an-option) is declared, by `name` and `kind`, of the same kinds: `text`, `list`, `on-off` and `number`, with a `default` where it has one, which an `on-off` always has, and the `words` Settings calls it by.
+A plugin declares settings of its own in `options`, each as a [panel type's option](panel-types.md#an-option) is declared, by `name` and `kind`, of the same kinds: `text`, `choice`, `list`, `on-off` and `number`, with a `default` where it has one, which an `on-off` always has, and the `words` Settings calls it by.
 
 <!-- checked: plugin.json -->
 ```json
@@ -475,8 +475,10 @@ A plugin declares settings of its own in `options`, each as a [panel type's opti
 ```
 
 Its script gets each option as `CLAUDE_UI_OPTION_<NAME>`, here `CLAUDE_UI_OPTION_ASK=false` and `CLAUDE_UI_OPTION_DAYS=7`; an option not given is handed at its default, and one without a default is not handed, the script deciding what that means.
-Settings › Plugins lists each plugin in force that declares an `on-off` option, by its title, with a switch for each, showing its default until the settings give it; a switch put back at its default takes the option out of `settings.json`, and the other kinds are set there by hand.
-While `plugins` has a mistake in its shape, the switches cannot be changed, since a save would write the setting whole.
+Its window code reads them as values rather than texts, with `app.options` ([Window code](#window-code)), by the same rules.
+Settings › Plugins lists each plugin in force that declares an option it can draw, by its title: a switch for an `on-off`, a dropdown for a `choice`, and a field for a `text` and for a `list` of texts, written with a comma between its items, each showing its default until the settings give it ([decided 2026-12-22](decisions/0389-settings-draws-a-plugins-options-and-its-window-code-reads-them.md)).
+A control put back at its default, or a field left empty, takes the option out of `settings.json`; the other kinds, and a `list` of objects, are set there by hand.
+While `plugins` has a mistake in its shape, the controls cannot be changed, since a save would write the setting whole.
 For a plugin in force, an option it does not declare, or a value its kind cannot be, is left out on its own, the others given, and the log names it; `options` that is not an object is a mistake in the shape of `plugins`, which then is not used at all, and Settings names it in its Plugins section.
 A change to the options runs the plugin again, handed every session, as a change to its script does.
 
@@ -493,7 +495,7 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `app` | What it holds |
 |---|---|
 | `version` | The major of the window API it is handed, `1`. |
-| `minor` | Its minor, `7` in this build: a plugin naming an older minor reads it, as 0 where it is missing on a build before 1.1, to use what a later one added only where the build has it. |
+| `minor` | Its minor, `8` in this build: a plugin naming an older minor reads it, as 0 where it is missing on a build before 1.1, to use what a later one added only where the build has it. |
 | `plugin` | Its `name`. |
 | `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, which gives a session's id, its title as the app shows it, its transcript's path, its folder and its repository's root, whether that folder is in a repository, the checkouts of it the session worked in, each with whether it is gone and when the session last changed a file there, and the older copies of its transcript Claude Code kept when another replaced it, each with its stamp, when it was replaced and how many of its requests the transcript lacks, and whether it is finished; `watch(slices, listener)`, which calls `listener` whenever the session on show, the sessions, or, for `transcripts`, the transcript of the session on show may have changed; and `showTab(id)`, which shows a session's tab, opening one without starting claude where it has none, and throws in a window of its own. |
 | `transcriptReader` | `register(make)` gives the terminal area a view of the session on show of its own ([A transcript reader](#a-transcript-reader)), and answers what takes it off; it throws while another is registered, and in a window of its own. |
@@ -501,6 +503,7 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `drawer` | The drawer over the terminal area: `hold(el, entry)` keeps an element there, listed on the drawer's rail, and `show`, `hide`, `fullScreenButton()` and `bringIntoView()`. |
 | `main` | `call(method, ...args)` calls its main code and answers what it answers, rejecting when that code stops; `on(event, fn)` hears what it sends; `onRestart(fn)` is told each time it started again after it stopped and its `activate` is done, having lost what it held, such as a watch, so the plugin can ask for it again. |
 | `checkouts` | A checkout's changes, as git says them for a question (`since`, `unpushed` or `uncommitted`), read by the app once for every plugin and window following that checkout, whoever asked: `follow(root, question, heard)` hears every read of them, unless one says what the last it was told did about the same working tree, the working tree watched while anyone follows it, and answers what stops it; `read(dir, question)` reads them now, joining a read of the same under way, its checkout's followers hearing it first; `followedQuestion(root)` gives the question the first follower in this window, of any plugin, follows, such as a list showing it. A read is a `summary` of the changed files, or git's own words where it `failed`. A base kept for the project, as the Explorer's base picker keeps one, reads every followed checkout again. |
+| `options` | Its own options, as `plugins` in the settings gives them ([Options](#options)): `get()` answers each option its manifest declares, else at its default, left out where it has neither, and `watch(listener)` hears each change of what `get` answers, answering what stops it; both throw in a window of its own, which holds no settings. |
 | `sessionData` | Its own part beside each session, which the app keeps without reading it ([Data per session](#data-per-session)): `get(id)` answers session `id`'s part at once, `keep(id, data)` keeps it, null forgetting it, and `watch(listener)` hears each change of its parts, answering what stops it. |
 | `marks` | `register(mark)` draws a mark of its own on every session it says something of, on the session's row, its tab and a panel's row naming it, with lines in its row's tooltip and its menu's header, and answers what takes it off ([Marks on a session](#marks-on-a-session)); it throws in a window of its own. |
 | `actions` | `register(action)` adds an item to every session's menu, in one of its places, and answers what takes it out again ([Actions on a session](#actions-on-a-session)); it throws in a window of its own, which has no session menus. |
@@ -515,7 +518,7 @@ What each minor of the window API added, so a plugin names the one it needs:
 
 | Minor | Added |
 |---|---|
-| `1.0` | Everything above, but what 1.1, 1.2, 1.3, 1.4, 1.5, 1.6 and 1.7 added. |
+| `1.0` | Everything above, but what 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7 and 1.8 added. |
 | `1.1` | `minor`; `main.onRestart`; in `look`, `Keyed`, `kebabButton`, `wordButton`, `listCard`, `setFolded`, `unavailable`, `drawCollapseAll`, `runModal`, `listen`, and `icons.layersIcon` and `icons.WORKTREE_ICON`. |
 | `1.2` | `checkouts`. |
 | `1.3` | `actions`; `window.start` in the manifest; in `look`, `copyText`. |
@@ -523,6 +526,7 @@ What each minor of the window API added, so a plugin names the one it needs:
 | `1.5` | In `marks`, a mark's `at` and the `icon` of what it says. |
 | `1.6` | `transcriptReader`; in `sessions`, `showTab`, the `transcripts` slice of `watch` and a session's `supersededCopies`; in `look`, `relativeTime`, `momentInLanguage`, `showMoment`, `routeLinks`, `pill`, and the icons `strokeIcon`, `PIN_ICON`, `PINNED_ICON` and `COPY_ICON`. |
 | `1.7` | In `open`, `link`; a session's `finished`; the icon `copy` in the app's set. |
+| `1.8` | `options`. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.

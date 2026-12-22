@@ -1,4 +1,5 @@
 import type { OptionDecl } from './contract';
+import type { OptionsDecl } from '../options';
 import type { ViewFilesRead } from '../views/view';
 
 /** What `plugins` in settings.json changes of a plugin, by the plugin's name: whether it is in force, and its options, by their names, checked against what it declares where it is read. */
@@ -15,6 +16,9 @@ export interface PluginInSettings {
   title: string;
   options: OptionDecl[];
 }
+
+/** What plugin `name` declares of its options, as the option check reads a declaration: main checking what its script is handed, the window what its window code reads. */
+export const pluginOptionsDecl = (name: string, options: OptionDecl[]): OptionsDecl => ({ name, owner: 'plugin', options, exactlyOne: [] });
 
 /** A plugin read and not in force, or a folder in `plugins/` not read as one, by its name or its folder, and why, in one sentence: what Settings › Plugins lists and the log says. */
 export interface PluginLeftOut {

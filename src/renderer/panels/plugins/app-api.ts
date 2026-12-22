@@ -148,6 +148,17 @@ export interface SessionActionItem {
   run(): void;
 }
 
+/** The plugin's own options, as `plugins` in the settings gives them by its name: since 1.8. */
+export interface PluginOptionsApi {
+  /**
+   * Each option its manifest declares, as the settings give it, else at its default, left out where it has neither; one the settings give wrong is left out on its own, as its script's is, and the log names it.
+   * Empty until the window has read the settings, which can come after a plugin loaded at start is activated, and which `watch` then hears; it throws in a window of the plugin's own, which holds no settings.
+   */
+  get(): Readonly<Record<string, unknown>>;
+  /** Call `listener` whenever what `get` answers changes, until the function it answers is called; it throws in a window of the plugin's own. */
+  watch(listener: () => void): () => void;
+}
+
 /** What the app keeps for the plugin beside each session, which it never reads and drops once the session is gone: since 1.4. */
 export interface SessionDataApi {
   /** The plugin's part for session `id` as last kept, undefined for none; at once, since the main window holds every part before `activate` runs, and always undefined in a window of the plugin's own, which holds none. */
@@ -250,6 +261,8 @@ export interface AppApi {
   marks: MarksApi;
   /** A view of the session on show of its own: since 1.6. */
   transcriptReader: TranscriptReaderApi;
+  /** Its own options, as the settings give them: since 1.8. */
+  options: PluginOptionsApi;
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;

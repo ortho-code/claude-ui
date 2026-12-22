@@ -394,3 +394,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0386](0386-the-history-is-the-plugin-claude-ui-history.md) | 2026-12-21 | The history is the plugin `claude-ui/history` — **Partly replaced** by [0387](0387-finishing-stays-the-apps-own.md): `SessionInfo.finished` stays in the window API for good | [In-session history](../architecture/history.md#in-session-history) |
 | [0387](0387-finishing-stays-the-apps-own.md) | 2026-12-22 | Finishing stays the app's own | [Principles](../principles.md#the-app-is-the-sessions-the-agents-terminal-and-the-handles) |
 | [0388](0388-keep-and-the-review-view-are-gone.md) | 2026-12-22 | Keep and the Review view are gone | [The review](../architecture/session-list.md#the-review) |
+| [0389](0389-settings-draws-a-plugins-options-and-its-window-code-reads-them.md) | 2026-12-22 | Settings draws a plugin's options, and its window code reads them | [Options](../plugins.md#options) |

@@ -3,7 +3,7 @@ import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { openSettings } from '../support/settings';
 
-// Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, lists each plugin left out with why, and draws a switch for each on-off option of a plugin in force.
+// Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, lists each plugin left out with why, and draws a control for each option of a plugin in force that it can draw.
 
 const onDisk = (page: Page): Promise<unknown> => page.evaluate(() => window.__claudeUiFixture.settings.json);
 
@@ -80,6 +80,49 @@ test('a Reset of plugins puts the switches back at their defaults, and a switch 
   await switchOf(page).check();
   await save.click();
   await expect.poll(() => onDisk(page)).toEqual({ plugins: {} });
+});
+
+const asideOptions = {
+  name: 'acme/aside',
+  title: 'Aside',
+  options: [
+    { name: 'news', kind: 'choice' as const, values: ['show', 'wait'], default: 'show', words: 'News while away' },
+    { name: 'choices', kind: 'list' as const, default: ['tomorrow', 'whenever'], words: 'The choices' },
+    { name: 'time', kind: 'text' as const, default: '09:00', words: 'Time of day' },
+    { name: 'rows', kind: 'list' as const, fields: [{ name: 'id', kind: 'text' as const }], words: 'Rows' },
+    { name: 'days', kind: 'number' as const, words: 'Days' },
+  ],
+};
+/** A plugin option's control by its words exactly, since the app's own settings carry longer words that hold them. */
+const optionField = (dialog: Locator, words: string): Locator => dialog.getByLabel(words, { exact: true });
+
+test('a choice, a text and a list of texts each get a control at their defaults; a number and a list of objects get none', async ({ app, page }) => {
+  await app.boot({ pluginsInForce: [asideOptions] });
+  const dialog = await openSettings(page, 'Plugins');
+  await expect(dialog.locator('.settings-plugin-option .dialog-detail')).toHaveText(['News while away', 'The choices', 'Time of day']);
+  await expect(optionField(dialog, 'News while away')).toHaveValue('show');
+  await expect(optionField(dialog, 'The choices')).toHaveValue('tomorrow, whenever');
+  await expect(optionField(dialog, 'Time of day')).toHaveValue('09:00');
+  // Emptied, a field shows its default as a hint of what the empty field stands for.
+  await expect(optionField(dialog, 'The choices')).toHaveAttribute('placeholder', 'tomorrow, whenever');
+});
+
+test('a changed choice, text and list save as values, and back at their defaults or emptied they are taken out again', async ({ app, page }) => {
+  await app.boot({ pluginsInForce: [asideOptions], settings: settingsFileWith('settings.json', { plugins: { 'acme/aside': { options: { days: 3 } } } }) });
+  let dialog = await openSettings(page, 'Plugins');
+  await optionField(dialog, 'News while away').selectOption('wait');
+  await optionField(dialog, 'The choices').fill('in 2h,  next monday , ');
+  await optionField(dialog, 'Time of day').fill('08:30');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => onDisk(page)).toEqual({ plugins: { 'acme/aside': { options: { days: 3, news: 'wait', choices: ['in 2h', 'next monday'], time: '08:30' } } } });
+
+  dialog = await openSettings(page, 'Plugins');
+  await expect(optionField(dialog, 'The choices')).toHaveValue('in 2h, next monday');
+  await optionField(dialog, 'News while away').selectOption('show');
+  await optionField(dialog, 'The choices').fill('');
+  await optionField(dialog, 'Time of day').fill('09:00');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => onDisk(page)).toEqual({ plugins: { 'acme/aside': { options: { days: 3 } } } });
 });
 
 test('plugins switched off in settings.json show no mistake', async ({ app, page }) => {

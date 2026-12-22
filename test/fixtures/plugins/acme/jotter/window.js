@@ -1,8 +1,11 @@
 /* global window -- a plugin's window code runs in the window, where it is given */
 // A plugin with window code only, loaded as the window starts, that keeps a jot beside a session in what the app keeps for it, and shows it in an item of the session's menu and in a mark.
-// Each change its watch hears adds one to `window.acmeHeard`; what `keep` refuses is kept in `window.acmeRefused`; the part of the session `window.acmeAskAtStart` names, as `activate` read it, is `window.acmeAtStart`.
+// Each change its session data watch hears adds one to `window.acmeHeard`; what `keep` refuses is kept in `window.acmeRefused`; the part of the session `window.acmeAskAtStart` names, as `activate` read it, is `window.acmeAtStart`.
 
 export function activate(app) {
+  // Its options as it reads them, in `window.acmeOptions`, again at each change it hears.
+  window.acmeOptions = app.options.get();
+  app.options.watch(() => (window.acmeOptions = app.options.get()));
   if (window.acmeAskAtStart) window.acmeAtStart = app.sessionData.get(window.acmeAskAtStart) ?? null;
   app.sessionData.watch(() => (window.acmeHeard = (window.acmeHeard ?? 0) + 1));
   app.actions.register({

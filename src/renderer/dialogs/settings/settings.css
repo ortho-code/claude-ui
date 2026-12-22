@@ -271,3 +271,15 @@ code.settings-default-value {
 #settings-save-error {
   margin: 0 0 8px;
 }
+
+/* A plugin's option other than a switch: its words over its dropdown or field. */
+.settings-plugin-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 10px;
+}
+
+.settings-plugin-option .dialog-detail {
+  margin: 0;
+}

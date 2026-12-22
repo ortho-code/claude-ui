@@ -197,6 +197,28 @@ export function checkDeclarations(raw: unknown, how: Declarations): { declared: 
   return { declared, problems, notes };
 }
 
+/**
+ * The options `given` that `decl` lets through, each checked on its own (`optionProblems`), so one mistake leaves out that option alone (decided 2026-12-07), and a line for each left out.
+ */
+export function keptOptions(given: Record<string, unknown>, decl: OptionsDecl): { kept: Record<string, unknown>; problems: string[] } {
+  const kept: Record<string, unknown> = {};
+  const problems: string[] = [];
+  for (const [name, value] of Object.entries(given)) {
+    const wrong = optionProblems({ [name]: value }, decl);
+    if (wrong.length === 0) kept[name] = value;
+    else problems.push(...wrong);
+  }
+  return { kept, problems };
+}
+
+/** Each option `declared` as `kept` gives it, else at its default, left out where it has neither: the values a plugin's window code reads. */
+export function optionsAtDefault(declared: readonly OptionDecl[], kept: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(declared.flatMap(({ name, default: fallback }) => {
+    const value = kept[name] ?? fallback;
+    return value === undefined ? [] : [[name, value]];
+  }));
+}
+
 /** The options `declared` that `options` gives, each not given at its default where it has one, as the strings variables hold: a text as written, a list as its JSON, an on-off as `true` or `false` and a number as JavaScript writes it. */
 export function optionValues(declared: readonly OptionDecl[], options: Record<string, unknown>): Record<string, string> {
   const values: Record<string, string> = {};
