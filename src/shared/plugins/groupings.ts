@@ -2,7 +2,7 @@ import { fieldsOf, unknownFields } from '../helpers/fields';
 import type { SessionGroup } from '../types';
 import { SESSION_GROUPING_FIELDS, type SessionGroupingManifest } from './contract';
 import { fullName } from './full-names';
-import { checkList, isObject, ownId, requiredText, type Said } from './manifest-fields';
+import { checkList, isObject, ownId, requiredPointer, requiredText, type Said } from './manifest-fields';
 import { atPointer } from './session-fields';
 
 /**
@@ -24,9 +24,6 @@ export interface SessionGrouping {
   groups: string;
 }
 
-/** Whether `raw` is a JSON Pointer, `""` for the whole. */
-const isPointer = (raw: unknown): raw is string => typeof raw === 'string' && (raw === '' || raw.startsWith('/'));
-
 /** One entry of `groupings`: null with each mistake said. */
 function checkGrouping(raw: unknown, at: string, taken: Set<string>, said: Said): SessionGroupingManifest | null {
   if (!isObject(raw)) {
@@ -36,15 +33,10 @@ function checkGrouping(raw: unknown, at: string, taken: Set<string>, said: Said)
   const field = fieldsOf(raw, SESSION_GROUPING_FIELDS);
   const id = ownId(field('id'), at, taken, 'grouping', said);
   const words = requiredText(field('words'), `${at}.words`, said);
-  const pointers = (['of', 'groups'] as const).map((name) => {
-    const value = field(name);
-    if (isPointer(value)) return value;
-    said.problems.push(`${at}.${name} ${JSON.stringify(value)} is not a JSON Pointer, such as "/group", or "" for the whole.`);
-    return null;
-  });
+  const of = requiredPointer(field('of'), `${at}.of`, '/group', said);
+  const groups = requiredPointer(field('groups'), `${at}.groups`, '/group', said);
   for (const other of unknownFields(raw, SESSION_GROUPING_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
-  const [of, groups] = pointers;
-  if (id === null || words === null || of === null || groups === null || of === undefined || groups === undefined) return null;
+  if (id === null || words === null || of === null || groups === null) return null;
   taken.add(id);
   return { id, words, of, groups };
 }

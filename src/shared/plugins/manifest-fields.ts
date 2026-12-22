@@ -33,6 +33,13 @@ export function requiredText(value: unknown, name: string, said: Said): string |
   return null;
 }
 
+/** A JSON Pointer at `name`, such as `example`, `""` for the whole; null with the problem said. */
+export function requiredPointer(value: unknown, name: string, example: string, said: Said): string | null {
+  if (typeof value === 'string' && (value === '' || value.startsWith('/'))) return value;
+  said.problems.push(`${name} ${JSON.stringify(value)} is not a JSON Pointer, such as "${example}", or "" for the whole.`);
+  return null;
+}
+
 /** An entry's own `id` at `at`: lowercase letters, digits, hyphens and underscores, one no other `what` of the plugin in `taken` has; null with the problem said. */
 export function ownId(value: unknown, at: string, taken: ReadonlySet<string>, what: string, said: Said): string | null {
   const id = requiredText(value, `${at}.id`, said);
