@@ -12,7 +12,7 @@ export const PLUGIN_VERSION = 1;
 export const WINDOW_API = 1;
 
 /** The minor of `WINDOW_API` this build has: each addition to the API raises it, so a plugin naming a minor this build lacks is refused rather than failing on a call it does not find. */
-export const WINDOW_API_MINOR = 8;
+export const WINDOW_API_MINOR = 9;
 
 /** The variable naming the file a run is handed its records in (`RecordsFile`). */
 export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';

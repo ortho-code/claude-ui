@@ -68,6 +68,21 @@ export interface SessionsApi {
    * A tab with no claude running, one starting and one already leaving are left as they are, and the toast comes all the same; it throws in a window of the plugin's own.
    */
   stop(ids: readonly string[], how: { close: boolean; toast: { said: string; undo: () => void } }): void;
+  /**
+   * Call `listener` each time a session goes on from another, `to` from `from`: a fork (`fork`), the session a `/clear` moves a tab to (`clear`), and one started from another by a plugin's `start` or New session from here (`start`); a fork's and a start's before its tab opens, so what the listener keeps for `to` is there at its first draw: since 1.9.
+   * It throws in a window of the plugin's own.
+   */
+  onContinued(listener: (from: string, to: string, how: 'fork' | 'clear' | 'start') => void): () => void;
+  /**
+   * Start a new session in folder `cwd` and open its tab, answering its id once the tab is made: the id is minted first and handed to `before`, which may keep a part for it, and awaited, so the session's first draw already reads it; with `from`, the session goes on from that one, heard through `onContinued`: since 1.9.
+   * A throw or a rejection from `before` is named with the plugin, and the session starts all the same; it throws in a window of the plugin's own.
+   */
+  start(cwd: string, options?: { from?: string; before?: (id: string) => unknown }): Promise<string>;
+  /**
+   * Call `listener` with the sessions a delete you confirmed moved to the trash, once gone, those whose delete failed or took over 30 seconds left out: since 1.9.
+   * It throws in a window of the plugin's own.
+   */
+  onDelete(listener: (ids: readonly string[]) => void): () => void;
 }
 
 /** Opening what is pressed: anything, by whoever opens it, and what this plugin opens, of the kinds its manifest declares in `opens`. */
@@ -217,6 +232,19 @@ export interface SessionDataApi {
   all(): ReadonlyMap<string, unknown>;
 }
 
+/** What the app keeps for the plugin that is no session's, one part of its own, which it never reads: since 1.9. */
+export interface PluginDataApi {
+  /** Its data as last kept, undefined for none; at once, since the main window holds every plugin's data before `activate` runs, and always undefined in a window of the plugin's own, which holds none. */
+  get(): unknown;
+  /**
+   * Keep `data`, null forgetting it: the window holds it at once, and the promise settles once it is written.
+   * It throws for data JSON cannot write, and in a window of the plugin's own.
+   */
+  keep(data: unknown): Promise<void>;
+  /** Hear each change of its data, its own keeps among them, but a keep of the very object `get` answered, which is the same data to it; answers what stops it. */
+  watch(listener: () => void): () => void;
+}
+
 /** Noting in the usage record what you decided of sessions through the plugin: since 1.8. */
 export interface UsageApi {
   /**
@@ -313,6 +341,8 @@ export interface AppApi {
   actions: ActionsApi;
   /** Its own part beside each session, kept by the app: since 1.4. */
   sessionData: SessionDataApi;
+  /** Its own data that is no session's, kept by the app: since 1.9. */
+  data: PluginDataApi;
   /** Marks of its own on a session, and lines in its tooltip and menu's header: since 1.4. */
   marks: MarksApi;
   /** A view of the session on show of its own: since 1.6. */

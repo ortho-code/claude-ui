@@ -49,6 +49,8 @@ export interface AppState {
   finished: ReadonlyMap<string, number>;
   /** What the app keeps beside each session for each plugin in force: plugin name -> session id -> its part, which the plugin's code alone reads (`app.sessionData`). */
   pluginSessionData: ReadonlyMap<string, ReadonlyMap<string, unknown>>;
+  /** Each plugin in force's own data, the part it keeps that is no session's, by plugin name, which its code alone reads (`app.data`); a plugin that kept none is not named. */
+  pluginData: ReadonlyMap<string, unknown>;
   /** The fields of the query the plugins with window code declare over those parts, by their full names, as registered for the query (`sessionFields`). */
   pluginSessionFields: readonly SessionField[];
   /** The plugins in force that hold sessions' needs-you reasons back, each with where its hold is in its part (`pluginHoldsOf`). */
@@ -346,6 +348,7 @@ export const store = createStore<AppState>(
     listView: FIRST_VIEW,
     listedViews: null,
     pluginSessionData: new Map(),
+    pluginData: new Map(),
     pluginSessionFields: [],
     pluginHolds: [],
     pluginSessionSorts: [],
@@ -382,6 +385,8 @@ export const store = createStore<AppState>(
     needsYou: (a, b) => sameEntries(a, b, sameData),
     // A plugin's parts as main handed them unchanged keep their map (`pluginSessionsOf`).
     pluginSessionData: sameEntries,
+    // Each plugin's data as main handed it unchanged keeps its value (`pluginDataOf`).
+    pluginData: sameEntries,
     pluginSessionFields: sameData,
     pluginHolds: sameData,
     pluginSessionSorts: sameData,

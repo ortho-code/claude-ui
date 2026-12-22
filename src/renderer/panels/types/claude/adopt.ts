@@ -3,6 +3,7 @@ import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { newSession } from '../../../dialogs/new-session';
 import { store, type TabState } from '../../../state/app';
 import { carryOver } from '../../../state/groups';
+import { tellContinued } from '../../plugins/session-life';
 import { clearNeedsYou } from '../../../state/needs-you';
 import { setScheduled } from '../../../state/statuses';
 import { sessionById } from '../../../state/views';
@@ -49,6 +50,7 @@ export function adoptReplacement(tabToken: string, id: string, source: string): 
   // The predecessor keeps its own place: it is still a real session, and still that work's history, a parent staying the parent.
   // A pin and a note are about one CONVERSATION, and that conversation still has its own row to hold them.
   void carryOver(replaced, id);
+  tellContinued(replaced, id, 'clear');
   return null;
 }
 

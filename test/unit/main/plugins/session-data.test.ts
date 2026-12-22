@@ -19,7 +19,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   log: (level: string, area: string, message: string) => logged.push(`${level} ${area} ${message}`),
 }));
 
-import { forgetPluginSessions, keepPart, readParts, registerPluginSessionData } from '../../../../src/main/plugins/session-data';
+import { forgetPluginSessions, keepOwn, keepPart, readOwn, readParts, registerPluginSessionData } from '../../../../src/main/plugins/session-data';
 import { pluginSessionsDir } from '../../../../src/main/paths';
 import { knowWhichSessionsExist } from '../../../../src/main/sessions/gone';
 import type { SessionField } from '../../../../src/shared/plugins/session-fields';
@@ -91,11 +91,35 @@ describe("what the app keeps beside each session for a plugin", () => {
   it('hands the window the parts of the plugins in force alone, with their session fields, and keeps what their code says, refusing a plugin not in force and a part JSON cannot write', async () => {
     await keepPart('acme/notes', 's1', 'a');
     await keepPart('acme/pins', 's1', true);
-    expect(await handlers.get('pluginSessions:all')!()).toEqual({ parts: { 'acme/notes': { s1: 'a' } }, fields: [NOTE_FIELD], holds: [{ plugin: 'acme/notes', from: '/held' }], sorts: [] });
+    expect(await handlers.get('pluginSessions:all')!()).toEqual({ parts: { 'acme/notes': { s1: 'a' } }, own: {}, fields: [NOTE_FIELD], holds: [{ plugin: 'acme/notes', from: '/held' }], sorts: [] });
     await handlers.get('pluginSessions:keep')!({}, 'acme/notes', 's2', 'b');
     expect(await readParts('acme/notes')).toEqual({ s1: 'a', s2: 'b' });
     await expect(handlers.get('pluginSessions:keep')!({}, 'acme/pins', 's2', true)).rejects.toThrow('acme/pins is not in force, so nothing is kept for it.');
     await expect(handlers.get('pluginSessions:keep')!({}, 'acme/notes', 's3', undefined)).rejects.toThrow("acme/notes's part for s3 is not kept: it is not a value JSON can write.");
     expect(await readParts('acme/pins')).toEqual({ s1: true });
+  });
+
+  it("keeps a plugin's own data beside its parts, which a session's part kept and a gone session forgotten leave as it is, and null forgets it", async () => {
+    expect(await readOwn('acme/notes')).toBeUndefined();
+    await keepOwn('acme/notes', { shelves: ['reviews'] });
+    await keepPart('acme/notes', 'gone', 1);
+    alive = (ids) => Promise.resolve(new Set(ids.filter((id) => id !== 'gone')));
+    await keepPart('acme/notes', 's1', 'a');
+    expect(JSON.parse(await fs.readFile(file('acme/notes'), 'utf8'))).toEqual({ version: 1, sessions: { s1: 'a' }, data: { shelves: ['reviews'] } });
+    expect(await forgetPluginSessions(['s1'])).toBe(true);
+    expect(await readOwn('acme/notes')).toEqual({ shelves: ['reviews'] });
+    await keepOwn('acme/notes', null);
+    expect(JSON.parse(await fs.readFile(file('acme/notes'), 'utf8'))).toEqual({ version: 1, sessions: {} });
+  });
+
+  it("hands the window the own data of the plugins in force alone, and keeps what their code says, refusing a plugin not in force and data JSON cannot write", async () => {
+    await keepOwn('acme/notes', 'mine');
+    await keepOwn('acme/pins', 'theirs');
+    expect((await handlers.get('pluginSessions:all')!()) as { own: unknown }).toMatchObject({ own: { 'acme/notes': 'mine' } });
+    await handlers.get('pluginSessions:keepOwn')!({}, 'acme/notes', ['changed']);
+    expect(await readOwn('acme/notes')).toEqual(['changed']);
+    await expect(handlers.get('pluginSessions:keepOwn')!({}, 'acme/pins', 'x')).rejects.toThrow('acme/pins is not in force, so nothing is kept for it.');
+    await expect(handlers.get('pluginSessions:keepOwn')!({}, 'acme/notes', undefined)).rejects.toThrow("acme/notes's own data is not kept: it is not a value JSON can write.");
+    expect(await readOwn('acme/pins')).toBe('theirs');
   });
 });

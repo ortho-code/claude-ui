@@ -17,6 +17,7 @@ import { isFiltering, leaveTab, projName, projectGroups, sessionStarting, tabWit
 import { showToast } from '../../../ui/toast';
 import type { SessionSurface } from '../../contract';
 import { withPluginActions } from '../../plugins/session-actions';
+import { tellDelete } from '../../plugins/session-life';
 import { hostOf } from '../builtin';
 import { sessionHeader } from './describe';
 import { renderedSections, sidebarRows } from './drawn';
@@ -193,6 +194,7 @@ export async function confirmAndDelete(keys: readonly string[], confirmed: () =>
     keys.map((key) => Promise.race([window.claudeUi.deleteSession(key), new Promise((_resolve, reject) => setTimeout(() => reject(new Error('delete timed out')), 30_000))])),
   );
   const failed = results.flatMap((result, i) => (result.status === 'rejected' ? [titles[i]!] : []));
+  tellDelete(keys.filter((_key, i) => results[i]!.status === 'fulfilled'));
   if (failed.length === 1) showToast(`Couldn't delete "${failed[0]!}". It's still here.`);
   else if (failed.length > 1) showToast(`Couldn't delete ${failed.length} sessions. They're still here.`);
   // Stop hiding once the deletes resolve: on success the re-read finds them gone; on failure the files are still on disk, so the rows reappear.

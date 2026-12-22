@@ -285,6 +285,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     // A panel row linked to it is forgotten with an event the stand-in does not fire, so that delete is main's to answer, not this.
     deleteSession: (id) => {
       if (Object.values(fixture.panelData).some((data) => Object.hasOwn(data.sessions, id))) return unmodelled('deleteSession')();
+      if (fixture.deleteFails.includes(id)) return Promise.reject(new Error('the trash refused it'));
       fixture.sessions = fixture.sessions.filter((s) => s.id !== id);
       // The fixture keeps the membership and the parents inside the group state, as main answers them, where meta keeps them beside the registry.
       const { groupOf, parents, parentOf, ...rest } = purgedSession({ ...fixture, groupOf: groups().groupOf, parents: groups().parents, parentOf: groups().parentOf }, id);
@@ -307,12 +308,17 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onViews: on('onViews'),
     getPluginLinks: () => answer(fixture.pluginLinks),
     onPluginLinks: on('onPluginLinks'),
-    getPluginSessions: () => answer({ parts: fixture.sessionData, fields: fixture.sessionFields, holds: fixture.pluginHolds, sorts: fixture.sessionSorts }),
+    getPluginSessions: () => answer({ parts: fixture.sessionData, own: fixture.pluginData, fields: fixture.sessionFields, holds: fixture.pluginHolds, sorts: fixture.sessionSorts }),
     recordDecided: sent,
     keepPluginSession: (plugin, session, data) => {
       const parts = (fixture.sessionData[plugin] ??= {});
       if (data === null) delete parts[session];
       else parts[session] = structuredClone(data);
+      return answer(undefined);
+    },
+    keepPluginData: (plugin, data) => {
+      if (data === null) delete fixture.pluginData[plugin];
+      else fixture.pluginData[plugin] = structuredClone(data);
       return answer(undefined);
     },
     onPluginSessions: on('onPluginSessions'),

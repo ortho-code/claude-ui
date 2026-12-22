@@ -11,7 +11,8 @@ import type { SessionField } from '../../shared/plugins/session-fields';
 import type { SessionSort } from '../../shared/plugins/session-sorts';
 
 /**
- * WHAT THE APP KEEPS BESIDE EACH SESSION FOR A PLUGIN, a file per plugin: a part per session, which the app keeps without reading it, so its shape is the plugin's.
+ * WHAT THE APP KEEPS BESIDE EACH SESSION FOR A PLUGIN, a file per plugin: a part per session, and one part of the plugin's own that is no session's (`data`), each kept without reading it, so its shape is the plugin's.
+ * Its own part stays as it is whatever sessions go, and goes with the file.
  * The app's and not the plugin's own folder's, since only the app knows when a session is gone, and a plugin switched off could not clear anything: a session's part goes at the file's next write once the session is gone (`goneOf`), and at once from every plugin's file when the app deletes it, the files of plugins switched off included.
  * Written whole through the one atomic write, one write at a time per file, and read tolerantly (`readVersioned`).
  */
@@ -25,25 +26,62 @@ const fileOf = (plugin: string): string => path.join(pluginSessionsDir, `${plugi
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** A plugin's file as read: its parts by session id, and its own part, undefined where it kept none. */
+interface PluginFile {
+  sessions: PluginSessionParts;
+  data: unknown;
+}
+
+/** A plugin's file, empty for a plugin with nothing kept yet. */
+async function readFile(plugin: string): Promise<PluginFile> {
+  const json = await readVersioned(fileOf(plugin), VERSION, 'plugin');
+  return { sessions: json !== null && isObject(json.sessions) ? { ...json.sessions } : {}, data: json?.data ?? undefined };
+}
+
 /**
  * Every session's part a plugin has, by session id; none for a plugin with nothing kept yet.
  * Exported for the tests.
  */
 export async function readParts(plugin: string): Promise<PluginSessionParts> {
-  const json = await readVersioned(fileOf(plugin), VERSION, 'plugin');
-  return json !== null && isObject(json.sessions) ? { ...json.sessions } : {};
+  return (await readFile(plugin)).sessions;
 }
 
-/** Read a plugin's parts, change them, and write them back when `mutate` says they changed, forgetting on the way the sessions that are gone but `keep`. */
-function update(plugin: string, mutate: (parts: PluginSessionParts) => boolean, keep: string[] = []): Promise<boolean> {
+/**
+ * A plugin's own part, undefined where it kept none.
+ * Exported for the tests.
+ */
+export async function readOwn(plugin: string): Promise<unknown> {
+  return (await readFile(plugin)).data;
+}
+
+/** Read a plugin's file, change it, and write it back when `mutate` says it changed, forgetting on the way the sessions that are gone but `keep`. */
+function updateFile(plugin: string, mutate: (file: PluginFile) => boolean, keep: string[] = []): Promise<boolean> {
   const file = fileOf(plugin);
   return inTurn(file, async () => {
-    const parts = await readParts(plugin);
-    if (!mutate(parts)) return false;
-    const gone = (await goneOf(Object.keys(parts), keep, 'plugin', file)) ?? [];
-    for (const id of gone) delete parts[id];
+    const read = await readFile(plugin);
+    if (!mutate(read)) return false;
+    const gone = (await goneOf(Object.keys(read.sessions), keep, 'plugin', file)) ?? [];
+    for (const id of gone) delete read.sessions[id];
     await fs.mkdir(path.dirname(file), { recursive: true });
-    await writeFileAtomic(file, `${JSON.stringify({ version: VERSION, sessions: parts }, null, 2)}\n`);
+    const written = read.data === undefined ? { version: VERSION, sessions: read.sessions } : { version: VERSION, sessions: read.sessions, data: read.data };
+    await writeFileAtomic(file, `${JSON.stringify(written, null, 2)}\n`);
+    return true;
+  });
+}
+
+/** Read a plugin's parts, change them, and write them back when `mutate` says they changed, its own part kept as it is. */
+const update = (plugin: string, mutate: (parts: PluginSessionParts) => boolean, keep: string[] = []): Promise<boolean> => updateFile(plugin, (file) => mutate(file.sessions), keep);
+
+/**
+ * Keep `data` as plugin `plugin`'s own part, or forget it for null.
+ * Exported for the tests.
+ */
+export async function keepOwn(plugin: string, data: unknown): Promise<void> {
+  await updateFile(plugin, (file) => {
+    if (data === null) {
+      if (file.data === undefined) return false;
+      file.data = undefined;
+    } else file.data = data;
     return true;
   });
 }
@@ -115,9 +153,10 @@ export interface InForce {
 
 /** What the window is told of `plugins`: each one's parts, read in turn with the writes, their session fields, their sorts and their holds. */
 async function toldOf(plugins: readonly InForce[]): Promise<PluginSessions> {
-  const read = await Promise.all(plugins.map(({ name }) => inTurn(fileOf(name), () => readParts(name))));
+  const read = await Promise.all(plugins.map(({ name }) => inTurn(fileOf(name), () => readFile(name))));
   return {
-    parts: Object.fromEntries(plugins.map(({ name }, at) => [name, read[at]!])),
+    parts: Object.fromEntries(plugins.map(({ name }, at) => [name, read[at]!.sessions])),
+    own: Object.fromEntries(plugins.flatMap(({ name }, at) => (read[at]!.data === undefined ? [] : [[name, read[at]!.data]]))),
     fields: plugins.flatMap((plugin) => plugin.fields),
     holds: plugins.flatMap(({ name, holds }) => (holds === null ? [] : [{ plugin: name, from: holds }])),
     sorts: plugins.flatMap((plugin) => plugin.sorts),
@@ -146,5 +185,11 @@ export function registerPluginSessionData(getWindow: () => BrowserWindow | null,
     const why = unkeepable(data);
     if (why !== null) throw new Error(`${plugin}'s part for ${session} is not kept: ${why}.`);
     await keepPart(plugin, session, data);
+  });
+  ipcMain.handle('pluginSessions:keepOwn', async (_event, plugin: string, data: unknown) => {
+    if (!inForce().some(({ name }) => name === plugin)) throw new Error(`${plugin} is not in force, so nothing is kept for it.`);
+    const why = unkeepable(data);
+    if (why !== null) throw new Error(`${plugin}'s own data is not kept: ${why}.`);
+    await keepOwn(plugin, data);
   });
 }

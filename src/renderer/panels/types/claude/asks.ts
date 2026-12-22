@@ -5,6 +5,7 @@ import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessi
 import { newSession } from '../../../dialogs/new-session';
 import { store } from '../../../state/app';
 import { carryOver, moveSessionToGroup } from '../../../state/groups';
+import { tellContinued } from '../../plugins/session-life';
 import { projName, sessionById, tabWith } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
 import { showToast } from '../../../ui/toast';
@@ -181,6 +182,7 @@ async function forkSession(parent: SessionSummary): Promise<void> {
   });
   // A fork continues the work of the session it came from, so it is filed where that one is, its group and piece of work, before its tab is made — so it shows there immediately, like a new session started from the group's "+".
   await carryOver(entityKey(parent), entityKey(session));
+  tellContinued(entityKey(parent), entityKey(session), 'fork');
   await startNew(session, undefined, { resumeFrom: parent.id, fork: true, name: trimmed || undefined });
 }
 

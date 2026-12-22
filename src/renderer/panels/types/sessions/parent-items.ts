@@ -8,6 +8,7 @@ import type { AppItem } from '../../../rules/session-actions';
 import type { MenuItem } from '../../../ui/menu';
 import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';
+import { tellContinued } from '../../plugins/session-life';
 
 /**
  * A session's items for its piece of work: making it the parent the work hangs from, or attaching it to one, and the way back out of either.
@@ -93,5 +94,6 @@ async function newSessionFromHere(session: SessionSummary): Promise<void> {
   if (!groupState.parents.includes(key) && !(key in groupState.parentOf)) await makeParent(key);
   const id = crypto.randomUUID();
   await carryOver(key, id);
+  tellContinued(key, id, 'start');
   await hostOf('sessions').openNewSession(session.repoRoot, undefined, {}, id);
 }

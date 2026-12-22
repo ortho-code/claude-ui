@@ -21,19 +21,34 @@ function pluginSessionsOf(parts: Readonly<Record<string, PluginSessionParts>>, b
   );
 }
 
+/** Every plugin's own data as main hands it, each plugin's value kept as `before` holds it where JSON writes them alike, so whoever follows one plugin's data hears only of a change to it. */
+function pluginDataOf(own: Readonly<Record<string, unknown>>, before: ReadonlyMap<string, unknown>): ReadonlyMap<string, unknown> {
+  return new Map(Object.entries(own).map(([plugin, data]) => [plugin, before.has(plugin) && JSON.stringify(before.get(plugin)) === JSON.stringify(data) ? before.get(plugin) : data]));
+}
+
 /**
- * What main told of the plugins in force, as the store holds it, laid over what it holds: the parts, and the session fields and sorts, registered for the query and the views again, before the store says so, so whatever draws on hearing of it (the pills, the list's queries and orders) reads the new ones.
+ * What main told of the plugins in force, as the store holds it, laid over what it holds: the parts, each plugin's own data, and the session fields and sorts, registered for the query and the views again, before the store says so, so whatever draws on hearing of it (the pills, the list's queries and orders) reads the new ones.
  */
-export function pluginSessionsState(told: PluginSessions): Pick<AppState, 'pluginSessionData' | 'pluginSessionFields' | 'pluginHolds' | 'pluginSessionSorts'> {
-  const { pluginSessionData, pluginSessionFields } = store.get();
+export function pluginSessionsState(told: PluginSessions): Pick<AppState, 'pluginSessionData' | 'pluginData' | 'pluginSessionFields' | 'pluginHolds' | 'pluginSessionSorts'> {
+  const { pluginSessionData, pluginData, pluginSessionFields } = store.get();
   const sameFields = JSON.stringify(told.fields) === JSON.stringify(pluginSessionFields);
   if (!sameFields) registerSessionFields(told.fields);
   registerSessionSorts(told.sorts);
-  return { pluginSessionData: pluginSessionsOf(told.parts, pluginSessionData), pluginSessionFields: sameFields ? pluginSessionFields : told.fields, pluginHolds: told.holds, pluginSessionSorts: told.sorts };
+  return { pluginSessionData: pluginSessionsOf(told.parts, pluginSessionData), pluginData: pluginDataOf(told.own, pluginData), pluginSessionFields: sameFields ? pluginSessionFields : told.fields, pluginHolds: told.holds, pluginSessionSorts: told.sorts };
 }
 
 /** What main told, laid over what the store holds. */
 export const usePluginSessions = (told: PluginSessions): void => store.set(pluginSessionsState(told));
+
+/** Plugin `plugin`'s own data held at once, null forgetting it, ahead of main's write, so its code reads what it kept. */
+export function holdPluginData(plugin: string, data: unknown): void {
+  const all = store.get().pluginData;
+  if (data === null && !all.has(plugin)) return;
+  const next = new Map(all);
+  if (data === null) next.delete(plugin);
+  else next.set(plugin, data);
+  store.set({ pluginData: next });
+}
 
 /** Plugin `plugin`'s part for session `session` held at once, null forgetting it, ahead of main's write, so its code reads what it kept. */
 export function holdPluginSession(plugin: string, session: string, data: unknown): void {

@@ -37,6 +37,10 @@ export interface BridgeFixture {
   finishFails: string | null;
   /** What the app keeps beside each session for each plugin, by plugin and then by session id, as main hands the plugins in force theirs. */
   sessionData: Record<string, Record<string, unknown>>;
+  /** The sessions whose delete fails, as main's would when the trash refuses their files. */
+  deleteFails: string[];
+  /** Each plugin's own data, the part it keeps that is no session's, by plugin, as main hands the plugins in force theirs. */
+  pluginData: Record<string, unknown>;
   /** The session fields of the plugins in force, by their full names, as main tells them with the parts. */
   sessionFields: SessionField[];
   /** The holds the plugins in force put on needs-you, each with where it is in the plugin's parts, as main tells them with the parts. */
@@ -286,6 +290,8 @@ export function defaultFixture(): BridgeFixture {
     finishedWith: {},
     finishFails: null,
     sessionData: {},
+    deleteFails: [],
+    pluginData: {},
     sessionFields: [],
     pluginHolds: [],
     sessionSorts: [],

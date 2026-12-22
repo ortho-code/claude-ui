@@ -18,14 +18,15 @@ import { hold } from './registry';
 import { sessionDataOf } from './session-data';
 import { pluginOptionsOf } from './plugin-options';
 import { pluginNeedsYouOf } from './plugin-needs-you';
-import { onFinishFor, onPromptFor } from './session-life';
+import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor, startFor } from './session-life';
+import { pluginDataOf } from './plugin-data';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
 /** The terminal area as a plugin uses it: its drawer's asks, its transcript reader and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
-export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs'> & { bringIntoView(): void; openLink(link: string, folder: string): void };
+export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession'> & { bringIntoView(): void; openLink(link: string, folder: string): void };
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
@@ -182,6 +183,18 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
         },
       });
     },
+    onContinued: (listener) => {
+      inMain('a session going on from another');
+      return onContinuedFor(name, listener);
+    },
+    start: (cwd, options = {}) => {
+      if (place.self !== 'main') throw new Error(`${name} starts a session in a window of its own, which knows no session.`);
+      return startFor(name, cwd, options, (folder, id) => area.openNewSession(folder, undefined, {}, id));
+    },
+    onDelete: (listener) => {
+      inMain('a delete');
+      return onDeleteFor(name, listener);
+    },
   };
 }
 
@@ -267,6 +280,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     },
     actions: { register: (action) => registerAction(plugin, loader.place, action) },
     sessionData: sessionDataOf(name, loader.place, call),
+    data: pluginDataOf(name, loader.place, call),
     options: pluginOptionsOf(name, loader.place, call),
     needsYou: pluginNeedsYouOf(name, loader.place),
     usage: usageOf(name),

@@ -462,6 +462,8 @@ export interface ClaudeUiApi {
   getPluginSessions(): Promise<PluginSessions>;
   /** Keep `data` as plugin `plugin`'s part for session `session`, null forgetting it; rejects for a plugin not in force and for data JSON cannot write. */
   keepPluginSession(plugin: string, session: string, data: unknown): Promise<void>;
+  /** Keep `data` as plugin `plugin`'s own data, the part it keeps that is no session's, null forgetting it; rejects as `keepPluginSession` does. */
+  keepPluginData(plugin: string, data: unknown): Promise<void>;
   /** Note in the usage record that `act`, a plugin's by its full name, was taken on sessions `ids`, `by` a prompt there where it was not you. */
   recordDecided(act: PluginName, ids: string[], by?: 'prompt'): void;
   /** Hear them whole again after a delete forgot a part, and when which plugins are in force changed. */

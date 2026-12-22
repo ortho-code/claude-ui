@@ -33,6 +33,7 @@ const api: ClaudeUiApi = {
   onPluginLinks: (callback) => ipcRenderer.on('plugins:changed', (_event, links: PluginLinks[]) => callback(links)),
   getPluginSessions: () => ipcRenderer.invoke('pluginSessions:all'),
   keepPluginSession: (plugin, session, data) => ipcRenderer.invoke('pluginSessions:keep', plugin, session, data),
+  keepPluginData: (plugin, data) => ipcRenderer.invoke('pluginSessions:keepOwn', plugin, data),
   recordDecided: (act, ids, by) => ipcRenderer.send('usage:decided', act, ids, by),
   onPluginSessions: (callback) => ipcRenderer.on('pluginSessions:changed', (_event, told: PluginSessions) => callback(told)),
   getPluginWindows: () => ipcRenderer.invoke('plugins:windows'),

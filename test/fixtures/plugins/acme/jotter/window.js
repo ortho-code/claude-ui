@@ -13,6 +13,33 @@ export function activate(app) {
     window.acmeFinished = [...(window.acmeFinished ?? []), ...ids];
     return () => (window.acmeUnfinished = [...(window.acmeUnfinished ?? []), ...ids]);
   });
+  // Each session it hears go on from another, as `[from, to, how]`, and each one a delete took, in `window.acmeLog` in the order heard, beside what `before` of its own start was handed.
+  const log = (entry) => (window.acmeLog = [...(window.acmeLog ?? []), entry]);
+  app.sessions.onContinued((from, to, how) => log(['continued', from, to, how]));
+  app.sessions.onDelete((ids) => log(['deleted', ...ids]));
+  // Starts a session from the one whose menu it is pressed in, keeping a jot for it first; the id it answered in `window.acmeStarted`.
+  app.actions.register({
+    id: 'start-from',
+    place: 'open',
+    item: (session) => ({
+      label: 'Start from here',
+      run: () =>
+        void app.sessions
+          .start(session.cwd, {
+            from: session.id,
+            before: (id) => {
+              log(['before', id]);
+              // `window.acmeBeforeRejects` makes it answer a promise that rejects.
+              return window.acmeBeforeRejects ? Promise.reject(new Error('acme before broke')) : app.sessionData.keep(id, { text: 'started here' });
+            },
+          })
+          .then((id) => (window.acmeStarted = id)),
+    }),
+  });
+  // Its own data as `activate` read it, in `window.acmeOwnAtStart`; as each change its data watch hears leaves it, in `window.acmeOwn`; an item keeps the session's title as it.
+  window.acmeOwnAtStart = app.data.get() ?? null;
+  app.data.watch(() => (window.acmeOwn = app.data.get() ?? null));
+  app.actions.register({ id: 'keep-own', place: 'organise', item: (session) => ({ label: 'Keep as its own', run: () => void app.data.keep({ last: session.title }) }) });
   // What the plugin it recommends offers, asked when the item is pressed: its greeting, or null without it, in `window.acmeRecommended`.
   app.actions.register({ id: 'greet', place: 'organise', item: () => ({ label: 'Greet', run: () => (window.acmeRecommended = app.recommended('acme/actions')?.greet() ?? null) }) });
   if (window.acmeAskAtStart) window.acmeAtStart = app.sessionData.get(window.acmeAskAtStart) ?? null;
