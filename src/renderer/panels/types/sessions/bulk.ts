@@ -15,6 +15,7 @@ import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { hostOf } from '../builtin';
 import { confirmAndDelete, moveToGroupItems, setAsideFromList } from './actions';
 import { container, drawnKeys, sidebarRows } from './drawn';
+import { drawPluginActs } from './bulk-plugins';
 import { tellFinish } from '../../plugins/session-life';
 import './bulk.css';
 
@@ -127,7 +128,7 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   const keys = tickedOnShow(drawnKeys(), set);
   // Finished sessions are put away: for them the bar makes them unfinished or deletes them, and offers nothing that works a session, as their rows do not.
   const putAway = finishedBar(keys, view);
-  for (const button of bulkBar.querySelectorAll<HTMLButtonElement>('button')) button.hidden = (button.dataset.in === 'finished') !== putAway;
+  for (const button of bulkBar.querySelectorAll<HTMLButtonElement>(':scope > button')) button.hidden = (button.dataset.in === 'finished') !== putAway;
   for (const row of container.querySelectorAll<HTMLElement>('.session')) drawBox(row.querySelector(':scope > .tick'), set.has(row.dataset.key ?? '') ? 'all' : 'none');
   for (const section of container.querySelectorAll<HTMLElement>('section.project, section.group, section.flat-section')) drawBox(section.querySelector(':scope > .section-heading > .tick'), headingTick(drawnKeys(section), set));
   // How many are ticked, those not on show among them, which the bar leaves alone.
@@ -147,6 +148,7 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   setUnavailable(act('stop'), none ?? (keys.some((key) => stoppable(key, view)) ? null : 'None of the ticked sessions runs, or each is stopping already'), 'Stop every ticked session that runs');
   const close = keys.some((key) => tabWith(key, view)) ? 'None of the ticked sessions has a tab to close now' : 'None of the ticked sessions has a tab';
   setUnavailable(act('close'), none ?? (keys.some((key) => closable(key, view)) ? null : close), 'Close the tab of every ticked session');
+  drawPluginActs(bulkBar, sessionsOf(keys), putAway, () => tickAll(keys, false));
 }
 
 /**

@@ -204,6 +204,8 @@ export interface Asks {
   closeTabs(ids: readonly string[]): void;
   /** What setting sessions aside does to their tabs, by `setAsideRunning`, once `done` has marked them: a running claude asked to leave and its tab closed or kept, or left running; then the toast saying `done.said`, whose Undo runs `done.undo` and puts back what was done to the tabs. */
   setAsideTabs(ids: readonly string[], done: { said: string; undo: () => void }): void;
+  /** Stop the claude running in each tab of sessions, closing the tab too with `close`, for a plugin (`app.sessions.stop`); then the toast saying `toast.said`, whose Undo runs `toast.undo` and puts back what was done to the tabs. */
+  stopTabs(ids: readonly string[], close: boolean, toast: { said: string; undo: () => void }): void;
   /** The terminal area's half of selecting a project: the tabs on show and the tab in front follow it. */
   showProject(repoRoot: string | null): void;
   /**

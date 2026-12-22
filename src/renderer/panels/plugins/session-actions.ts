@@ -14,6 +14,14 @@ export interface RegisteredAction {
   place: SessionActionPlace;
   finished: boolean;
   item(session: SessionSummary, surface: SessionSurface): MenuItem | null;
+  /** Its item for several sessions at once, null where it leaves them out; none for an action that offers no such item. */
+  several?: (sessions: readonly SessionSummary[], context: SeveralContext) => MenuItem | null;
+}
+
+/** Where an item for several sessions is offered: the bar of selecting several, or a close's toast for the sessions it closed, with what puts their tabs back. */
+export interface SeveralContext {
+  surface: 'bar' | 'closed';
+  putBack?: () => void;
 }
 
 const registered = new Map<string, RegisteredAction>();
@@ -31,6 +39,17 @@ export function registerSessionAction(action: RegisteredAction): () => void {
 
 /** Every name a session's item can have now, what `sessionActions` names it by: the app's own items', each kind's, and the full names of the actions plugins have registered. */
 export const itemNamesInForce = (): ReadonlySet<string> => new Set([...APP_ITEM_NAMES, ...linkReadings().map((reading) => reading.kind), ...registered.keys()]);
+
+/** The items plugins offer for `sessions` at once on `context`'s surface, by full name; with `finished`, only those of actions a finished session's menu has too. */
+export function severalItems(sessions: readonly SessionSummary[], context: SeveralContext, finished: boolean): NamedItem[] {
+  return [...registered.values()]
+    .filter((action) => action.several !== undefined && (!finished || action.finished))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .flatMap((action) => {
+      const item = action.several?.(sessions, context) ?? null;
+      return item === null ? [] : [{ name: action.name, item }];
+    });
+}
 
 /** The items plugins add to `session`'s menu on `surface`, appended to `places` after the app's own items of each place, each place's by full name. */
 export function withPluginActions(places: ActionPlaces, session: SessionSummary, surface: SessionSurface, finished: boolean): ActionPlaces {

@@ -398,3 +398,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0390](0390-a-plugin-hears-a-prompt-and-a-finish-and-recommends-another.md) | 2026-12-22 | A plugin hears a prompt and a finish, and recommends another | [A plugin that requires another](../plugins.md#a-plugin-that-requires-another) |
 | [0391](0391-a-plugin-marks-needs-you-itself-and-holds-it-back.md) | 2026-12-22 | A plugin marks needs-you itself and holds it back | [Needs-you types](../plugins.md#needs-you-types) |
 | [0392](0392-a-plugin-declares-a-sort-and-a-moment-field.md) | 2026-12-22 | A plugin declares a sort and a moment field | [A sort](../plugins.md#a-sort) |
+| [0393](0393-a-plugin-acts-on-several-sessions-and-stops-them.md) | 2026-12-22 | A plugin acts on several sessions and stops them | [Actions on a session](../plugins.md#actions-on-a-session) |

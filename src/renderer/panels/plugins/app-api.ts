@@ -63,6 +63,11 @@ export interface SessionsApi {
    * It throws in a window of the plugin's own.
    */
   onFinish(listener: (ids: readonly string[]) => unknown): () => void;
+  /**
+   * Stop the claude running in each tab of `ids`, as Stop does, closing the tab too with `close`, and say `toast.said` in one toast, at once and again as each claude goes, whose Undo calls `toast.undo` and starts claude again where it stopped it, as `undoRunning` says, reopening what it closed: since 1.8.
+   * A tab with no claude running, one starting and one already leaving are left as they are, and the toast comes all the same; it throws in a window of the plugin's own.
+   */
+  stop(ids: readonly string[], how: { close: boolean; toast: { said: string; undo: () => void } }): void;
 }
 
 /** Opening what is pressed: anything, by whoever opens it, and what this plugin opens, of the kinds its manifest declares in `opens`. */
@@ -147,6 +152,11 @@ export interface SessionAction {
   finished?: boolean;
   /** The item for `session`, or null to leave it out of this session's menu; asked each time the menu is built. */
   item(session: SessionInfo, context: SessionActionContext): SessionActionItem | null;
+  /**
+   * Its item for several sessions at once, or null to leave it out: on `bar`, the bar of selecting several, for the sessions ticked; on `closed`, a close's toast, for the sessions whose tabs it closed, with `putBack` putting those tabs back, for an Undo of the action's own: since 1.8.
+   * Without it, the action is offered one session at a time only.
+   */
+  several?(sessions: readonly SessionInfo[], context: { surface: 'bar' | 'closed'; putBack?: () => void }): SessionActionItem | null;
 }
 
 /** What an action's item says and does. */

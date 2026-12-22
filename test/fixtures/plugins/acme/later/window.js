@@ -10,6 +10,21 @@ export function activate(app) {
   item('nudge', 'Nudge', (id) => app.needsYou.mark([id], 'nudge', window.acmeNow, { ifNone: true }));
   item('settle', 'Settle nudge', (id) => (window.acmeSettled = app.needsYou.settle([id], 'nudge')));
   item('put-back', 'Put nudge back', () => app.needsYou.restore(window.acmeSettled));
+  // Put off: a session at a time, or several from the bar or a close's toast; it marks them, stops their claude (closing the tab where `window.acmeClose` is set), and its toast's Undo forgets the marks and puts back the tabs a close took.
+  const putOff = (ids, putBack) => {
+    for (const id of ids) void app.sessionData.keep(id, { later: true });
+    const undo = () => {
+      for (const id of ids) void app.sessionData.keep(id, null);
+      putBack?.();
+    };
+    app.sessions.stop(ids, { close: window.acmeClose === true, toast: { said: `Put off ${ids.length}`, undo } });
+  };
+  app.actions.register({
+    id: 'put-off',
+    place: 'organise',
+    item: (session) => ({ label: 'Put off', run: () => putOff([session.id]) }),
+    several: (sessions, { surface, putBack }) => (surface === 'bar' && sessions.length > 3 ? { label: 'Put off', unavailable: 'Too many at once', run: () => undefined } : { label: 'Put off', run: () => putOff(sessions.map((session) => session.id), putBack) }),
+  });
   // A session put off says when it comes back as a line among its states, and nothing else.
   app.marks.register({
     id: 'later',

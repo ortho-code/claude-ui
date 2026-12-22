@@ -13,6 +13,7 @@ import { showToast } from '../../../ui/toast';
 import { isQuitting } from '../../../window/quitting';
 import { hostOf } from '../builtin';
 import { tellFinish } from '../../plugins/session-life';
+import { severalItems } from '../../plugins/session-actions';
 import { finishBatches } from './finish-batch';
 import { askToLeave, forceStop, stopSession } from './leave';
 import { persistOpenTabs } from './open-tabs';
@@ -127,6 +128,12 @@ function offerUndoClose(removed: readonly RemovedTab[]): void {
     { label: leaveLabel('finish'), run: () => void finishWork(keys, undefined, removed) },
     { label: 'Set aside…', run: () => void setAsideClosed(keys, removed) },
     ...(marked.length > 0 ? [{ label: 'Clear set aside', run: () => clearSetAside(marked) }] : []),
+    // The plugins' items for the sessions it closed (decision 0393), those available now, each handed what puts the tabs back for an Undo of its own.
+    ...severalItems(
+      keys.flatMap((key) => removed.find((r) => entityKey(r.session) === key)?.session ?? []),
+      { surface: 'closed', putBack: () => putBack(removed) },
+      false,
+    ).flatMap(({ item }) => (item.disabled === undefined && item.onSelect !== undefined ? [{ label: item.label, run: item.onSelect }] : [])),
   ]);
 }
 
@@ -147,6 +154,8 @@ interface SetAsideAct {
   removed: RemovedTab[];
   /** The tabs it stopped, each with whether it was on show as its claude went. */
   stopped: { token: string; onShow: boolean }[];
+  /** Whether a session's claude going still belongs to it: for a set aside, while the session is still set aside. */
+  holds: (key: string) => boolean;
 }
 
 /** The tabs whose claude a set aside asked to leave and that have not gone yet, each with its set aside. */
@@ -171,8 +180,21 @@ export function leaveCalledOff(token: string): void {
  * The toast comes at once, and again as each claude goes, so its Undo covers all done by then; `closed` are tabs a close removed already, whose toast's Set aside… this is.
  */
 export function setAsideTabs(keys: readonly string[], done: { said: string; undo: () => void }, closed: readonly RemovedTab[] = []): void {
-  const act: SetAsideAct = { said: done.said, undoMarks: done.undo, removed: [...closed], stopped: [] };
   const how = store.get().settings?.setAsideRunning.value ?? defaultSettings().setAsideRunning;
+  leaveWithToast(keys, how, done, closed, (key) => store.get().setAside.has(key));
+}
+
+/**
+ * Stop the claude running in each of `keys`' tabs for a plugin (`app.sessions.stop`, decision 0393), closing the tabs too with `close`, as setting aside does: the toast at once and again as each claude goes, its Undo calling the plugin's and starting again what it stopped.
+ * `putBack` the plugin hands on from a close's toast puts back the tabs that close removed, as its own Undo calls it.
+ */
+export function stopTabs(keys: readonly string[], close: boolean, toast: { said: string; undo: () => void }): void {
+  leaveWithToast(keys, close ? 'stop-close' : 'stop', toast, [], () => true);
+}
+
+/** Ask each claude running in one of `keys`' tabs to leave, keeping or closing its tab by `how`, under one toast whose Undo calls `done.undo` and puts back what it stopped and `closed`; `holds` says whether a claude's going still belongs to it. */
+function leaveWithToast(keys: readonly string[], how: 'stop-close' | 'stop' | 'keep', done: { said: string; undo: () => void }, closed: readonly RemovedTab[], holds: (key: string) => boolean): void {
+  const act: SetAsideAct = { said: done.said, undoMarks: done.undo, removed: [...closed], stopped: [], holds };
   const wanted = new Set(keys);
   if (how !== 'keep') {
     for (const tab of store.get().tabs) {
@@ -217,7 +239,7 @@ function restartCold(token: string, onShow: boolean): void {
 function setAsideLeft(token: string, key: string): SetAsideAct | undefined {
   const act = leavingForSetAside.get(token);
   leavingForSetAside.delete(token);
-  return act && store.get().setAside.has(key) ? act : undefined;
+  return act?.holds(key) ? act : undefined;
 }
 
 /**

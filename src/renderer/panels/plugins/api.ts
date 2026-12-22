@@ -4,7 +4,8 @@ import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
-import type { Asks, DrawerEntry, MakeTranscriptReader, SessionSurface, TranscriptReader } from '../contract';
+import type { Asks, DrawerEntry, MakeTranscriptReader, TranscriptReader } from '../contract';
+import type { MenuItem } from '../../ui/menu';
 import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow, SessionsApi } from './app-api';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
@@ -24,7 +25,7 @@ import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
 /** The terminal area as a plugin uses it: its drawer's asks, its transcript reader and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
-export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab'> & { bringIntoView(): void; openLink(link: string, folder: string): void };
+export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs'> & { bringIntoView(): void; openLink(link: string, folder: string): void };
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
@@ -52,6 +53,13 @@ function registerAction(plugin: PluginWindow, place: WindowPlace, action: Sessio
   if (!SESSION_ACTION_PLACES.includes(action.place)) throw new Error(`${name} registers the session action ${action.id} in ${JSON.stringify(action.place)}, which is none of ${SESSION_ACTION_PLACES.join(', ')}.`);
   const full = `${name}/${action.id}`;
   if (isRegistered(full)) throw new Error(`${name} registers the session action ${action.id} twice.`);
+  const where = `its session action ${action.id}`;
+  /** What the plugin answered, asked for guarded, as a menu item whose press is guarded too; null where it left it out or threw. */
+  const menuItem = (ask: () => SessionActionItem | null): MenuItem | null => {
+    const given = guarded(name, where, () => withReason(ask()));
+    if (!given) return null;
+    return given.unavailable === undefined ? { label: given.label, onSelect: () => guarded(name, where, () => given.run()) } : { label: given.label, disabled: given.unavailable };
+  };
   return hold(
     name,
     registerSessionAction({
@@ -60,10 +68,16 @@ function registerAction(plugin: PluginWindow, place: WindowPlace, action: Sessio
       finished: action.finished === true,
       item: (session, surface) => {
         const info = sessionInfo(session.id);
-        const given = info === null ? null : guarded(name, `its session action ${action.id}`, () => itemOf(action, info, surface));
-        if (!given) return null;
-        return given.unavailable === undefined ? { label: given.label, onSelect: () => guarded(name, `its session action ${action.id}`, () => given.run()) } : { label: given.label, disabled: given.unavailable };
+        return info === null ? null : menuItem(() => action.item(info, { surface }));
       },
+      ...(action.several === undefined
+        ? {}
+        : {
+            several: (sessions, context) => {
+              const infos = sessions.flatMap((session) => sessionInfo(session.id) ?? []);
+              return infos.length === 0 ? null : menuItem(() => action.several?.(infos, context) ?? null);
+            },
+          }),
     }),
   );
 }
@@ -126,9 +140,8 @@ function guardedView(name: string, view: TranscriptReader): TranscriptReader {
   };
 }
 
-/** `action`'s item for a session, throwing for an `unavailable` that gives no reason, which the menu could not show. */
-function itemOf(action: SessionAction, session: SessionInfo, surface: SessionSurface): SessionActionItem | null {
-  const given = action.item(session, { surface });
+/** An action's item as given, throwing for an `unavailable` that gives no reason, which a menu or a button could not show. */
+function withReason(given: SessionActionItem | null): SessionActionItem | null {
   if (given?.unavailable === '') throw new Error('its item is unavailable without a reason');
   return given;
 }
@@ -160,6 +173,14 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
     onFinish: (listener) => {
       inMain('a finish');
       return onFinishFor(name, listener);
+    },
+    stop: (ids, { close, toast }) => {
+      area.stopTabs(ids, close, {
+        said: toast.said,
+        undo: () => {
+          guarded(name, 'its stop toast’s undo', () => toast.undo());
+        },
+      });
     },
   };
 }
