@@ -28,7 +28,7 @@ describe('SORTS', () => {
   });
 });
 
-const reason = (at: number): NeedsYou => ({ type: 'app.reminder', at });
+const reason = (at: number): NeedsYou => ({ type: 'acme/later/nudge', at });
 const byId = <T>(table: Record<string, T>) => (s: SessionSummary): T | undefined => table[s.id];
 const sorted = (name: string, ids: string[], known: Partial<QueryFacts>): string[] => {
   const given = facts(known);
@@ -38,8 +38,8 @@ const sorted = (name: string, ids: string[], known: Partial<QueryFacts>): string
 
 describe('strength', () => {
   it('puts what no hold is on first, then the stronger dot, then the id', () => {
-    const order = sorted('strength', ['z-aside', 'y-weak', 'x-strong', 'w-strong'], { held: (s) => s.id === 'z-aside', rank: (s) => (s.id.endsWith('strong') ? 1 : s.id === 'y-weak' ? 2 : 0) });
-    expect(order).toEqual(['w-strong', 'x-strong', 'y-weak', 'z-aside']);
+    const order = sorted('strength', ['z-held', 'y-weak', 'x-strong', 'w-strong'], { held: (s) => s.id === 'z-held', rank: (s) => (s.id.endsWith('strong') ? 1 : s.id === 'y-weak' ? 2 : 0) });
+    expect(order).toEqual(['w-strong', 'x-strong', 'y-weak', 'z-held']);
   });
 
   it("within a rank, puts claude's asks first, newest reason first, then reasons only, longest waiting first", () => {
@@ -58,18 +58,9 @@ describe('project', () => {
   });
 });
 
-describe('due', () => {
-  it('puts the set-aside first, soonest due first and undated last, then the newest reason first', () => {
-    const aside = byId({ later: { due: 20, at: 0 }, soon: { due: 10, at: 0 }, whenever: { due: null, at: 0 } });
-    const reasons = byId({ 'news-old': [reason(1)], 'news-new': [reason(9)] });
-    const order = sorted('due', ['news-old', 'whenever', 'news-new', 'later', 'soon'], { setAside: aside, reasons: (s) => reasons(s) ?? [] });
-    expect(order).toEqual(['soon', 'later', 'whenever', 'news-new', 'news-old']);
-  });
-});
-
 describe("a plugin's sort", () => {
   afterEach(() => registerSessionSorts([]));
-  // The plugin keeps `{ due, later }` beside a session: `later` puts it among the first, `due` orders those; the same order as the app's `due`, read from the part.
+  // The plugin keeps `{ due, later }` beside a session: `later` puts it among the first, `due` orders those, and the newest reason orders the rest.
   const parts = byId<unknown>({ later: { later: true, due: 20 }, soon: { later: true, due: '1970-01-01T00:00:00.010Z' }, whenever: { later: true }, 'news-old': {}, 'news-new': {} });
   const reasons = byId({ 'news-old': [reason(1)], 'news-new': [reason(9)] });
   const known: Partial<QueryFacts> = { sessionData: (plugin, s) => (plugin === 'acme/later' ? parts(s) : undefined), reasons: (s) => reasons(s) ?? [] };
@@ -83,7 +74,7 @@ describe("a plugin's sort", () => {
   it('sorts by activity, and says so, while its plugin is not in force', () => {
     expect(sortNamed('acme/later/due')).toBe(SORTS.activity);
     expect(idleSortLine('acme/later/due', [{ name: 'acme/later', why: 'it is switched off in the settings' }])).toBe('sorted by when each was last worked on: the sort acme/later/due is acme/later, which is not in force: it is switched off in the settings.');
-    expect(idleSortLine('due', [])).toBeNull();
+    expect(idleSortLine('activity', [])).toBeNull();
   });
 });
 

@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { auditLines, metaDir, useMetaDir, writeMetaFile } from '../sessions/meta-fixture';
+import { metaDir, useMetaDir, writeMetaFile } from '../sessions/meta-fixture';
 
 vi.mock('electron', async () => (await import('../sessions/meta-fixture')).electronStub);
 
-import { clearNeedsYou, clearSetAside, getNeedsYou, getNeedsYouHistory, getSetAside, markNeedsYou, markSetAside, restoreNeedsYou, setAsideAnew, setAsideCameDue, settleNeedsYouOf } from '../../../../src/main/status/marks';
-import { finish, getRunningSessions, purgeSession, setOpenSessions } from '../../../../src/main/sessions/meta';
+import { clearNeedsYou, getNeedsYou, getNeedsYouHistory, markNeedsYou, restoreNeedsYou, settleNeedsYouOf } from '../../../../src/main/status/marks';
+import { finish, purgeSession, setOpenSessions } from '../../../../src/main/sessions/meta';
 
 useMetaDir();
 
@@ -14,11 +14,11 @@ describe('sessions that need you', () => {
   it('are marked with every reason and since when, one of a kind replacing the last, and taken off one session at a time', async () => {
     expect(await getNeedsYou()).toEqual({});
     await markNeedsYou(['a', 'b'], [{ type: 'app.was-running', at: 1, how: 'ended' }]);
-    await markNeedsYou(['a'], [{ type: 'app.reminder', at: 2 }]);
+    await markNeedsYou(['a'], [{ type: 'acme/later/nudge', at: 2 }]);
     await markNeedsYou(['a'], [{ type: 'app.was-running', at: 3, how: 'quit' }]);
     expect(await getNeedsYou()).toEqual({
       a: [
-        { type: 'app.reminder', at: 2 },
+        { type: 'acme/later/nudge', at: 2 },
         { type: 'app.was-running', at: 3, how: 'quit' },
       ],
       b: [{ type: 'app.was-running', at: 1, how: 'ended' }],
@@ -49,10 +49,10 @@ describe('sessions that need you', () => {
       needsYou: {
         a: [{ type: 'app.was-running', at: 5, how: 'quit' }],
         b: [{ type: 'claude.asks', at: 5 }],
-        c: [{ type: 'app.reminder' }],
+        c: [{ type: 'acme/later/nudge' }],
         d: 'yes',
         e: [
-          { type: 'app.reminder', at: 7 },
+          { type: 'acme/later/nudge', at: 7 },
           { type: 'nonsense', at: 8 },
           { type: 'app.was-running', at: 8, how: 'sometime' },
           { type: 'pr.merged', at: 8 },
@@ -60,10 +60,17 @@ describe('sessions that need you', () => {
         f: [{ type: 'pr.checks-failed', at: 9, pr: 'acme/app#7' }],
       },
     });
-    expect(await getNeedsYou()).toEqual({ a: [{ type: 'app.was-running', at: 5, how: 'quit' }], e: [{ type: 'app.reminder', at: 7 }], f: [{ type: 'pr.checks-failed', at: 9, link: { kind: 'pr', key: 'github.com/acme/app#7' } }] });
+    expect(await getNeedsYou()).toEqual({ a: [{ type: 'app.was-running', at: 5, how: 'quit' }], e: [{ type: 'acme/later/nudge', at: 7 }], f: [{ type: 'pr.checks-failed', at: 9, link: { kind: 'pr', key: 'github.com/acme/app#7' } }] });
   });
 
-  // Before reasons had types (decided 2026-11-06): how the app closed was the reason itself, and a PR's changes one reason holding them all.
+  // The reminder of a day coming was the app's own type before set aside was a plugin the app ships (decision 0394).
+  it("read the app's reminder an older file holds as the set-aside plugin's, standing and in the history", async () => {
+    await writeMetaFile({ version: 3, needsYou: { a: [{ type: 'app.reminder', at: 7 }] }, needsYouHistory: { a: [{ type: 'app.reminder', at: 1, settled: 2, by: 'cleared' }] } });
+    expect(await getNeedsYou()).toEqual({ a: [{ type: 'claude-ui/set-aside/reminder', at: 7 }] });
+    expect(await getNeedsYouHistory()).toEqual({ a: [{ type: 'claude-ui/set-aside/reminder', at: 1, settled: 2, by: 'cleared' }] });
+  });
+
+  // Before reasons had types (decided 2026-11-06): how the app closed was the reason itself, the reminder the set-aside plugin's now, and a PR's changes one reason holding them all.
   it('read the form from before reasons had types, a PR reason as a reason per change, and drop one this build cannot read', async () => {
     await writeMetaFile({
       version: 3,
@@ -78,7 +85,7 @@ describe('sessions that need you', () => {
     expect(await getNeedsYou()).toEqual({
       a: [
         { type: 'app.was-running', at: 1, how: 'ended' },
-        { type: 'app.reminder', at: 2 },
+        { type: 'claude-ui/set-aside/reminder', at: 2 },
         { type: 'pr.checks-failed', at: 5, link: { kind: 'pr', key: 'github.com/acme/app#7' } },
         { type: 'pr.approved', at: 5, link: { kind: 'pr', key: 'github.com/acme/app#7' } },
       ],
@@ -141,15 +148,15 @@ describe('sessions that need you', () => {
   });
 
   it('read a history entry only with a reason, the moment it was settled and what settled it, and keep the newest twenty', async () => {
-    const entry = (at: number, more: object = {}) => ({ type: 'app.reminder', at, settled: at, by: 'cleared', ...more });
+    const entry = (at: number, more: object = {}) => ({ type: 'acme/later/nudge', at, settled: at, by: 'cleared', ...more });
     await writeMetaFile({
       version: 3,
       needsYouHistory: { a: [entry(1), entry(2, { by: 'nonsense' }), entry(3, { settled: 'then' }), entry(4, { type: 'nonsense' }), entry(5, { by: 'resolved' })], b: 'yes', c: Array.from({ length: 25 }, (_, i) => entry(i)) },
     });
     const history = await getNeedsYouHistory();
     expect(history.a).toEqual([
-      { type: 'app.reminder', at: 1, settled: 1, by: 'cleared' },
-      { type: 'app.reminder', at: 5, settled: 5, by: 'resolved' },
+      { type: 'acme/later/nudge', at: 1, settled: 1, by: 'cleared' },
+      { type: 'acme/later/nudge', at: 5, settled: 5, by: 'resolved' },
     ]);
     expect(Object.keys(history).sort()).toEqual(['a', 'c']);
     expect(history.c).toHaveLength(20);
@@ -157,7 +164,7 @@ describe('sessions that need you', () => {
 
   // A key a build does not know goes through `extra` untouched, which is how a build from before the history keeps it, so going back a build and forward again loses none of it.
   it('stay in the file through a write, and so does a key the build does not know', async () => {
-    const raw = { version: 3, needsYouHistory: { a: [{ type: 'app.reminder', at: 1, settled: 2, by: 'cleared' }] }, someLaterKey: { x: 1 } };
+    const raw = { version: 3, needsYouHistory: { a: [{ type: 'acme/later/nudge', at: 1, settled: 2, by: 'cleared' }] }, someLaterKey: { x: 1 } };
     await writeMetaFile(raw);
     await finish(['z']);
     const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8'));
@@ -168,7 +175,7 @@ describe('sessions that need you', () => {
   it('are written as they are read, each reason and each settled one with nothing beside it', async () => {
     const reasons = [
       { type: 'app.was-running' as const, at: 1, how: 'unknown' as const },
-      { type: 'app.reminder' as const, at: 2 },
+      { type: 'acme/later/nudge' as const, at: 2 },
       { type: 'pr.checks-failed' as const, at: 3, link: { kind: 'pr', key: 'github.com/acme/app#7' } },
     ];
     await markNeedsYou(['a', 'b'], reasons);
@@ -176,95 +183,5 @@ describe('sessions that need you', () => {
     const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8'));
     expect(written.needsYou).toEqual({ a: reasons });
     expect(written.needsYouHistory.b).toEqual(reasons.map((reason) => ({ ...reason, settled: expect.any(Number), by: 'cleared' })));
-  });
-});
-
-describe('the later marks', () => {
-  it('are kept per session from the time given, replaced by a new one, and taken off', async () => {
-    await markSetAside(['a'], null, 5);
-    await markSetAside(['b'], 100, 5);
-    await markSetAside(['b'], 200, 6);
-    expect(await getSetAside()).toEqual({ a: { due: null, at: 5 }, b: { due: 200, at: 6 } });
-    await clearSetAside(['a']);
-    expect(await getSetAside()).toEqual({ b: { due: 200, at: 6 } });
-  });
-
-  it('are marked and taken off for several sessions in one write each', async () => {
-    const before = await auditLines();
-    await markSetAside(['a', 'b', 'c'], 100, 5);
-    expect(await getSetAside()).toEqual({ a: { due: 100, at: 5 }, b: { due: 100, at: 5 }, c: { due: 100, at: 5 } });
-    await clearSetAside(['a', 'c']);
-    expect(await getSetAside()).toEqual({ b: { due: 100, at: 5 } });
-    expect((await auditLines()).slice(before.length).map((line) => / (\w+) open=/.exec(line)?.[1])).toEqual(['markSetAside', 'clearSetAside']);
-  });
-
-  it('stay through the open tabs being written, are taken off by a finish, and forgotten by a delete', async () => {
-    await markSetAside(['a'], null);
-    await markSetAside(['b'], null);
-    await setOpenSessions([], []);
-    expect(Object.keys(await getSetAside())).toEqual(['a', 'b']);
-    await finish(['a']);
-    await purgeSession('b');
-    expect(await getSetAside()).toEqual({});
-  });
-
-  it('come due as needing you, keeping a reason the session already had', async () => {
-    await markNeedsYou(['a'], [{ type: 'app.was-running', at: 5, how: 'quit' }]);
-    await markSetAside(['a', 'b'], 100, 10);
-    await markSetAside(['c'], 300, 10);
-    await setAsideCameDue(150);
-    expect(await getSetAside()).toEqual({ c: { due: 300, at: 10 } });
-    expect(await getNeedsYou()).toEqual({ a: [{ type: 'app.was-running', at: 5, how: 'quit' }], b: [{ type: 'app.reminder', at: 100 }] });
-  });
-
-  it('set aside again by your choice, settle the reminder an earlier mark left in the same write, and its history reads back as set-aside', async () => {
-    await markSetAside(['a'], 100, 10);
-    await setAsideCameDue(150);
-    const before = await auditLines();
-    await setAsideAnew(['a'], 900);
-    expect(await getSetAside()).toEqual({ a: { due: 900, at: expect.any(Number) } });
-    expect(await getNeedsYou()).toEqual({});
-    expect(await getNeedsYouHistory()).toEqual({ a: [{ type: 'app.reminder', at: 100, settled: expect.any(Number), by: 'set-aside' }] });
-    expect((await auditLines()).slice(before.length).map((line) => / (\w+) open=/.exec(line)?.[1])).toEqual(['setAsideAnew']);
-  });
-
-  it('are none in a file written before they were kept, and an entry without a time or with a day that is not one is dropped', async () => {
-    await writeMetaFile({ version: 3 });
-    expect(await getSetAside()).toEqual({});
-    await writeMetaFile({ version: 3, setAside: { a: { due: null, at: 5 }, b: { due: 9, at: 5 }, c: { due: 'monday', at: 5 }, d: { due: null }, e: 'yes' } });
-    expect(await getSetAside()).toEqual({ a: { due: null, at: 5 }, b: { due: 9, at: 5 } });
-  });
-
-  // Pause gave way to the set-aside mark, so nothing a file from before set aside is lost.
-  it('take in the tabs a file from before paused, whenever, keeping a mark one already has, and the next write drops the paused list', async () => {
-    await writeMetaFile({ version: 3, openSessions: ['a', 'b'], pausedSessions: ['a', 'b', 7], setAside: { b: { due: 9, at: 5 } } });
-    expect(await getSetAside()).toEqual({ a: { due: null, at: expect.any(Number) }, b: { due: 9, at: 5 } });
-    await setOpenSessions(['a', 'b'], []);
-    const raw = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8'));
-    expect(raw.pausedSessions).toBeUndefined();
-    expect(raw.setAside).toEqual({ a: { due: null, at: expect.any(Number) }, b: { due: 9, at: 5 } });
-    // Written once, the mark is the file's own, so a read no longer makes it again.
-    expect(await getSetAside()).toEqual(raw.setAside);
-  });
-
-  // They were stored as `later` before the act was called Set aside.
-  it('read from the key they were stored under before, and the next write keeps them under the new one only', async () => {
-    await writeMetaFile({ version: 3, later: { a: { due: 9, at: 5 } } });
-    expect(await getSetAside()).toEqual({ a: { due: 9, at: 5 } });
-    await markSetAside(['b'], null, 6);
-    const raw = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8'));
-    expect(raw.later).toBeUndefined();
-    expect(raw.setAside).toEqual({ a: { due: 9, at: 5 }, b: { due: null, at: 6 } });
-  });
-
-  it('prefer the new key once both are there', async () => {
-    await writeMetaFile({ version: 3, later: { a: { due: 9, at: 5 } }, setAside: { b: { due: null, at: 6 } } });
-    expect(await getSetAside()).toEqual({ b: { due: null, at: 6 } });
-  });
-
-  // Its pause still waited for claude to leave at the quit, and pause never started or marked such a tab at launch.
-  it('do not take a tab a file from before listed as paused and running as running', async () => {
-    await writeMetaFile({ version: 3, openSessions: ['a', 'b'], runningSessions: ['a', 'b'], pausedSessions: ['a'] });
-    expect(await getRunningSessions()).toEqual(['b']);
   });
 });

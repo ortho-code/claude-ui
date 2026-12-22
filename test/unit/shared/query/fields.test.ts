@@ -30,7 +30,6 @@ describe('is:', () => {
   it('holds each state for the session in it', () => {
     expect(found('is:working', { tabbed: only('a') })).toEqual(['a']);
     expect(found('is:running', { running: only('a') })).toEqual(['a']);
-    expect(found('is:set-aside', { setAside: (s) => (s.id === 'a' ? { due: null, at: 1 } : undefined) })).toEqual(['a']);
     expect(found('is:worktree', { worktree: only('a') })).toEqual(['a']);
     expect(found('is:gone', { gone: only('a') })).toEqual(['a']);
     expect(found('is:sibling', {}, [session({ id: 'a', isSibling: true }), b])).toEqual(['a']);
@@ -127,10 +126,6 @@ describe('moments', () => {
     expect(found('active:<today-30d', {}, [edge])).toEqual([]);
     expect(found('active:<today-30d', { now: NOW + 86_400_000 }, [edge])).toEqual(['edge']);
   });
-
-  it('holds due: only for a session that has that moment', () => {
-    expect(found('due:tomorrow', { setAside: (s) => (s.id === 'a' ? { due: NOW + 86_400_000, at: 1 } : { due: null, at: 1 }) })).toEqual(['a']);
-  });
 });
 
 describe("a kind's own fields, by the kind's full name: acme/tickets/ticket: and acme/tickets/ticket.state:", () => {
@@ -225,9 +220,9 @@ describe('the query', () => {
 
   it('holds an OR across kinds of filter, a NOT, and the two combined', () => {
     const c = session({ id: 'c' });
-    const known = { worktree: only('a'), running: only('b', 'c'), setAside: (s: SessionSummary) => (s.id === 'c' ? { due: null, at: 1 } : undefined) };
+    const known = { worktree: only('a'), running: only('b', 'c'), finished: only('c') };
     expect(found('is:worktree OR is:running', known, [a, b, c])).toEqual(['a', 'b', 'c']);
     expect(found('-is:worktree', known, [a, b, c])).toEqual(['b', 'c']);
-    expect(found('-is:running is:worktree OR is:set-aside', known, [a, b, c])).toEqual(['a', 'c']);
+    expect(found('-is:running is:worktree OR is:finished', known, [a, b, c])).toEqual(['a', 'c']);
   });
 });

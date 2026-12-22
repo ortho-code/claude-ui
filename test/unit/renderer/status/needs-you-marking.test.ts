@@ -21,7 +21,8 @@ interface Setting {
   finished?: string[];
   /** The sessions with a tab, as main says them on a kind's first look. */
   open?: string[];
-  setAside?: string[];
+  /** The sessions a plugin's hold is on. */
+  held?: string[];
   registry?: NeedsYouRegistry;
 }
 
@@ -85,7 +86,7 @@ function told(before: World, ticket: TestTicket, problem: string | null = null):
   const now = problem === null ? ticket : (before.told ?? ticket);
   const done = linksChangeMarks({ matchSeen: before.matchSeen, view: viewOf(before, now, problem), at });
   let marks = resolvedNeedsYou(before.marks, done.resolved, at);
-  const waiting = new Set([...(setting.open ?? []), ...(setting.setAside ?? [])]);
+  const waiting = new Set([...(setting.open ?? []), ...(setting.held ?? [])]);
   for (const mark of done.marks) marks = markedWithHistory(marks, mark.ids, mark.reasons, at);
   for (const mark of done.firstRun) marks = markedWithHistory(marks, mark.ids.filter((id) => waiting.has(id)), mark.reasons, at);
   return { setting, told: now, matchSeen: done.matchSeen ?? before.matchSeen, marks, at };
@@ -112,9 +113,9 @@ describe('what a plugin telling of its links marks', () => {
     expect(standing(after(start, t7(['blocked']), t7(['blocked', 'review'])))).toEqual({ a: [types.review] });
   });
 
-  it('marks on the first launch ever only the sessions with a tab or set aside, for what their ticket already needs you for', () => {
-    const w = after(firstLaunch({ sessions: [linking7('tab'), linking7('aside'), linking7('ended')], open: ['tab'], setAside: ['aside'] }), t7(['blocked', 'review']));
-    expect(standing(w)).toEqual({ tab: [types.blocked, types.review], aside: [types.blocked, types.review] });
+  it('marks on the first launch ever only the sessions with a tab or a hold on their reasons, for what their ticket already needs you for', () => {
+    const w = after(firstLaunch({ sessions: [linking7('tab'), linking7('held'), linking7('ended')], open: ['tab'], held: ['held'] }), t7(['blocked', 'review']));
+    expect(standing(w)).toEqual({ tab: [types.blocked, types.review], held: [types.blocked, types.review] });
   });
 
   it('marks each change that needs you, several at once in the order its kind’s standing names their types, and nothing for one that does not', () => {

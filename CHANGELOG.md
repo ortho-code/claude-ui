@@ -72,6 +72,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin with window code can declare needs-you types of its own that no link marks, mark and settle them through `app.needsYou`, and hold a session's needs-you reasons back by a moment or wholly, as setting a session aside does, through `holds` in its manifest: window API 1.8.
 - A plugin can declare a session field of kind `moment`, a field of the query of its own read as `active:` is, and a sort over its fields, which a view's section names by its full name and which sorts by activity while the plugin is switched off, saying so; a plugin's mark can add a line among a row's states: window API 1.8.
 - A plugin's action can act on several sessions at once, as a button in the bar of selecting several and on a close's toast for the sessions it closed, and a plugin's window code can stop sessions under one toast whose Undo starts them again: window API 1.8.
+- A plugin's window code can draw the app's calendar, read every part it keeps beside the sessions at once, and note what it decided of sessions in the usage record, and an item it adds to the bar of selecting several can answer whether it went ahead, so one called off unticks nothing: window API 1.8.
 
 ### Changed
 
@@ -142,6 +143,14 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The history comes with a plugin the app ships, `claude-ui/history`, which `plugins` in `settings.json` can switch off; your history pins move into it at the first launch ([its changelog](bundled/plugins/claude-ui/history/CHANGELOG.md)).
   The older-copy mark on a session's row is the plugin's, among the plugins' marks on the line under the session's title, and `claude-ui/history/older-copy` in a section's `hides`, see [UPGRADING.md](UPGRADING.md).
 - Keep is gone from the bar of selecting several, and `kept:` from the query; the Review view is gone from the views plugin ([its changelog](bundled/plugins/claude-ui/views/CHANGELOG.md)), and [UPGRADING.md](UPGRADING.md) gives it as a view of your own.
+- Set aside comes with a plugin the app ships, `claude-ui/set-aside`, which `plugins` in `settings.json` can switch off; your sessions set aside move into it at the first launch ([its changelog](bundled/plugins/claude-ui/set-aside/CHANGELOG.md)).
+  `is:set-aside` is `is:claude-ui/set-aside/set-aside`, `due:` is `claude-ui/set-aside/due:`, and the reminder's needs-you type is `claude-ui/set-aside/reminder`, see [UPGRADING.md](UPGRADING.md).
+- The settings of set aside are the set-aside plugin's options in Settings › Plugins, `running`, `news`, `choices` and `time`, moved there at the first launch, where a choice shows by its value, such as `stop-close`.
+  A list of choices with one that does not read, or a time that is not `HH:MM`, is said under the window, and its default is used, where Settings refused to save it.
+- A reminder that a set-aside day came reads "A set-aside date came", and then its moment.
+- A close's message no longer says until when the sessions it closed are set aside; Set aside… there says so in its own message.
+- The Set aside pill sits under Marks with the plugins' pills, and the bookmark with the plugins' marks on the line under a session's title, before the worktree mark and the clock, an icon rather than a pill.
+- A plugin's items in a session's menu, the bar of selecting several and a close's message come in the order the plugin gives them, rather than by their names, so Set aside… comes before Clear set aside; `sessionActions` still rearranges the menu.
 
 ### Fixed
 

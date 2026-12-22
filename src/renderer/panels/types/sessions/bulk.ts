@@ -13,7 +13,7 @@ import { showToast } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { hostOf } from '../builtin';
-import { confirmAndDelete, moveToGroupItems, setAsideFromList } from './actions';
+import { confirmAndDelete, moveToGroupItems } from './actions';
 import { container, drawnKeys, sidebarRows } from './drawn';
 import { drawPluginActs } from './bulk-plugins';
 import { tellFinish } from '../../plugins/session-life';
@@ -36,7 +36,6 @@ export const bulkLine = fromMarkup(`
 export const bulkBar = fromMarkup(`
   <div id="bulk-bar" hidden>
     <button type="button" data-act="finish">Finished</button>
-    <button type="button" data-act="set-aside">Set aside…</button>
     <button type="button" data-act="move">Move to group</button>
     <button type="button" data-act="stop">Stop</button>
     <button type="button" data-act="close">Close tab</button>
@@ -140,7 +139,6 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   backButton.hidden = !showingTicked;
   const none = keys.length === 0 ? 'Nothing is ticked' : null;
   setUnavailable(act('finish'), none ?? (keys.some((key) => finishable(key, view)) ? null : 'Every ticked session is starting'), 'Mark every ticked session finished');
-  setUnavailable(act('set-aside'), none, 'Set every ticked session aside');
   setUnavailable(act('unfinish'), none, 'Make every ticked session unfinished');
   setUnavailable(act('delete'), none, 'Delete every ticked session, moving its files to the trash, once you confirm');
   const projects = new Set(sessionsOf(keys).map((s) => s.repoRoot));
@@ -191,8 +189,6 @@ function onAct(name: string, run: (keys: string[], done: () => void, button: HTM
 }
 
 onAct('finish', (keys, done) => void hostOf('sessions').finishSessions(keys, new Set(keys)).then((acted) => acted && done()));
-// The dialog for every ticked session, one with its note, several without (decided 2026-11-05), each marked in one write, and the toast whose Undo puts it all back.
-onAct('set-aside', (keys, done) => void setAsideFromList(keys).then((acted) => acted && done()));
 onAct('move', (keys, done, button) => openMenu(button, moveToGroupItems(sessionsOf(keys), done)));
 onAct('stop', (keys, done) => {
   for (const key of keys) if (stoppable(key)) hostOf('sessions').pressLeave(key, 'stop', 'stop');

@@ -38,7 +38,7 @@ export function asksForYou(nudge: NudgeStatus): boolean {
 }
 
 /**
- * A session's part in a roll-up, by the rule its dot follows: what it shows (`shownState`), muted to nothing once read, and a needs-you mark a hold holds back (`mutedNeedsYou`), a set-aside mark's or a plugin's, is read wherever the dot shows it, so it rolls up as nothing too (decided 2026-10-29).
+ * A session's part in a roll-up, by the rule its dot follows: what it shows (`shownState`), muted to nothing once read, and a needs-you mark a hold holds back (`mutedNeedsYou`), a plugin's, such as a set-aside mark's, is read wherever the dot shows it, so it rolls up as nothing too (decided 2026-10-29).
  * Claude's status shows over a muted mark (`mutedGivesWay`), and so still counts.
  */
 export function sessionPart(status: string | undefined, reasons: readonly NeedsYou[], muted: boolean, acked: boolean, strength: Strength): NudgeStatus {

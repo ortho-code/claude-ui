@@ -1,10 +1,8 @@
 import { DEFAULT_STRENGTH, expandedStrength } from '../../shared/status/looks';
 import { categoryOf, isLinkReason, type NeedsYouRegistry } from '../../shared/status/needs-you';
-import { fartherHold, heldBack, setAsideHold, type Hold } from '../../shared/status/session-marks';
+import { heldBack, type Hold } from '../../shared/status/session-marks';
 import { pluginHoldsOf } from '../../shared/plugins/holds';
-import { defaultSettings } from '../../shared/config/defaults';
-import type { SetAsideNews } from '../../shared/config/settings';
-import type { SetAside, NeedsYou, SessionGroup, SessionSummary } from '../../shared/types';
+import type { NeedsYou, SessionGroup, SessionSummary } from '../../shared/types';
 import { tabButton, type TabButton, type TabButtonTab } from '../rules/claude';
 import { inView } from '../rules/session-filter';
 import { projectsForSwitcher, type SwitcherModel } from '../rules/switcher';
@@ -72,7 +70,7 @@ export function strengthNow(view: View<'settings' | 'needsYouTypes'>): Strength 
  * What a session's own dot shows, wherever one stands for one session: what its tab says (`tabDot`), where it says anything, since the last report then describes a claude that has gone or is going; otherwise the first in the strength order of its status as its hooks last reported it and its needs-you reasons (`shownState`).
  * A roll-up reads the status and the reasons itself (`sessionNudge`).
  */
-export function dotStatus(id: string, view: View<'statuses' | 'tabs' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): string | undefined {
+export function dotStatus(id: string, view: View<'statuses' | 'tabs' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): string | undefined {
   const tab = tabWith(id, view);
   return (tab && tabDot(tab)) ?? shownState(view.statuses.get(id), view.needsYou.get(id) ?? [], strengthNow(view), mutedNeedsYou(view).has(id));
 }
@@ -163,7 +161,7 @@ export function listedProjects(view: View<'sessions' | 'tabs' | 'finished' | 'pe
  * Every project in the switcher's pool, counted and rolled up in the list's order, with those whose sessions are all finished counted at none, and all of them together: the one roll-up the switcher, the sidebar's rail icon and a panel's session dialog read.
  * Answered again while what it is worked out from is the same, since its readers ask in the same frame after every status event, and at a thousand sessions each count walks all of them.
  */
-export function switcherModel(view: View<'sessions' | 'tabs' | 'finished' | 'pendingDeletes' | 'statuses' | 'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'projectNames' | 'projectOrder' | 'settings' | 'needsYouTypes'>): SwitcherModel {
+export function switcherModel(view: View<'sessions' | 'tabs' | 'finished' | 'pendingDeletes' | 'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'projectNames' | 'projectOrder' | 'settings' | 'needsYouTypes'>): SwitcherModel {
   return switcherModelFrom(switcherPool(view), view.statuses, view.acked, view.needsYou, view.projectNames, view.projectOrder, finishedOnlyProjects(view), mutedNeedsYou(view), strengthNow(view));
 }
 
@@ -194,13 +192,13 @@ export function isFiltering({ filter }: View<'filter'>): boolean {
 }
 
 /** What a session's dot and its tooltip are painted from, and so what `statusChanges` compares. */
-export type StatusView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
+export type StatusView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
 /** The slices of `StatusView`, for a watcher that follows the dots. */
-export const STATUS_SLICES = ['statuses', 'backgroundTasks', 'acked', 'needsYou', 'setAside', 'pluginSessionData', 'pluginHolds', 'settings', 'needsYouTypes', 'pluginLinks'] as const;
+export const STATUS_SLICES = ['statuses', 'backgroundTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'settings', 'needsYouTypes', 'pluginLinks'] as const;
 
 /**
- * The sessions whose status, background work, read mark, needs-you mark or set-aside mark differs between two readings, or whose reasons name a link while the plugins' links changed: what a status change asks a surface to repaint, as a status event naming one session always has.
+ * The sessions whose status, background work, read mark, needs-you mark or a plugin's hold on it differs between two readings, or whose reasons name a link while the plugins' links changed: what a status change asks a surface to repaint, as a status event naming one session always has.
  * A change of the strength order (`strengthNow`) changes what any dot may show, so then every session with a status or a reason.
  */
 export function statusChanges(before: StatusView, after: StatusView): Set<string> {
@@ -211,9 +209,14 @@ export function statusChanges(before: StatusView, after: StatusView): Set<string
   for (const id of new Set([...before.statuses.keys(), ...after.statuses.keys()])) if (before.statuses.get(id) !== after.statuses.get(id)) ids.add(id);
   for (const id of new Set([...before.backgroundTasks.keys(), ...after.backgroundTasks.keys()])) if (!sameOrder(before.backgroundTasks.get(id) ?? [], after.backgroundTasks.get(id) ?? [])) ids.add(id);
   for (const id of new Set([...before.acked, ...after.acked])) if (before.acked.has(id) !== after.acked.has(id)) ids.add(id);
-  // Every reason and its time, since a reason added beside another, or a newer one lifting a set-aside mark's mute, changes the dot or its tooltip.
+  // Every reason and its time, since a reason added beside another, or a newer one past a hold, changes the dot or its tooltip.
   for (const id of new Set([...before.needsYou.keys(), ...after.needsYou.keys()])) if (!sameReasons(before.needsYou.get(id) ?? [], after.needsYou.get(id) ?? [])) ids.add(id);
-  for (const id of new Set([...before.setAside.keys(), ...after.setAside.keys()])) if (before.setAside.get(id) !== after.setAside.get(id)) ids.add(id);
+  // A hold that came, went or moved, which can mute or lift what a dot shows.
+  if (before.pluginSessionData !== after.pluginSessionData || before.pluginHolds !== after.pluginHolds) {
+    const was = pluginHoldsOf(before.pluginSessionData, before.pluginHolds);
+    const now = pluginHoldsOf(after.pluginSessionData, after.pluginHolds);
+    for (const id of new Set([...was.keys(), ...now.keys()])) if (was.get(id) !== now.get(id)) ids.add(id);
+  }
   return ids;
 }
 
@@ -230,50 +233,42 @@ export function tabDotChanges(before: View<'tabs'>, after: View<'tabs'>): Set<st
   return new Set([...was.keys(), ...is.keys()].filter((id) => was.get(id) !== is.get(id)));
 }
 
-/** A session's part in a roll-up (`sessionPart`), read out of the store: a needs-you mark its set-aside mark mutes rolls up as read. */
-export function sessionNudge(id: string, view: View<'statuses' | 'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): NudgeStatus {
+/** A session's part in a roll-up (`sessionPart`), read out of the store: a needs-you mark a plugin's hold holds back rolls up as read. */
+export function sessionNudge(id: string, view: View<'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): NudgeStatus {
   return sessionPart(view.statuses.get(id), view.needsYou.get(id) ?? [], mutedNeedsYou(view).has(id), view.acked.has(id), strengthNow(view));
 }
 
 /** Whether a session asks for you now, by the rule its dot and the switcher's count follow. */
-export function sessionAsks(id: string, view: View<'statuses' | 'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): boolean {
+export function sessionAsks(id: string, view: View<'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): boolean {
   return asksForYou(sessionNudge(id, view));
 }
 
 /** Where what a session's dot shows stands in the strength order, lower first; null for a state the order does not name. */
-export function sessionRank(id: string, view: View<'statuses' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): number | null {
+export function sessionRank(id: string, view: View<'statuses' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): number | null {
   const strength = strengthNow(view);
   const rank = rankOf(shownState(view.statuses.get(id), view.needsYou.get(id) ?? [], strength, mutedNeedsYou(view).has(id)), strength);
   return Number.isFinite(rank) ? rank : null;
 }
 
 /**
- * Whether a session's dot shows as read: marked read, or showing a needs-you mark its set-aside mark mutes, which looks read and stays so while the set-aside mark stands (decided 2026-10-29).
+ * Whether a session's dot shows as read: marked read, or showing a needs-you mark a plugin's hold holds back, such as a set-aside mark's, which looks read and stays so while the hold stands (decided 2026-10-29).
  * The dot still shows the mark, so its reason is there when you pick the session up again.
  */
-export function shownRead(id: string, shown: string | undefined, view: View<'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'settings'>): boolean {
+export function shownRead(id: string, shown: string | undefined, view: View<'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings'>): boolean {
   return view.acked.has(id) || (isNeeds(shown) && mutedNeedsYou(view).has(id));
 }
 
-/** What the holds on sessions' needs-you reasons are read from: the app's own set-aside marks with the setting for news, and the plugins' parts with where each plugin's hold is in them. */
-export type HoldsView = View<'setAside' | 'pluginSessionData' | 'pluginHolds' | 'settings'    >;
+/** What the holds on sessions' needs-you reasons are read from: the plugins' parts, with where each plugin's hold is in them. */
+export type HoldsView = View<'pluginSessionData' | 'pluginHolds'>;
 
-let holds: { setAside: ReadonlyMap<string, SetAside>; news: SetAsideNews; parts: HoldsView['pluginSessionData']; pluginHolds: HoldsView['pluginHolds']; held: ReadonlyMap<string, Hold> } | null = null;
+let holds: { parts: HoldsView['pluginSessionData']; pluginHolds: HoldsView['pluginHolds']; held: ReadonlyMap<string, Hold> } | null = null;
 
 /**
- * Every session held, with the farthest hold on it: the app's set-aside mark's (`setAsideHold`) and each plugin's (`pluginHoldsOf`, decision 0391).
+ * Every session a plugin holds, with the farthest hold on it (`pluginHoldsOf`, decision 0391), such as a session set aside.
  * Kept for what it was made from, since every roll-up of a repaint asks for it.
  */
 export function heldSessions(view: HoldsView): ReadonlyMap<string, Hold> {
-  const news = view.settings?.setAsideNews.value ?? defaultSettings().setAsideNews;
-  if (holds?.setAside !== view.setAside || holds.news !== news || holds.parts !== view.pluginSessionData || holds.pluginHolds !== view.pluginHolds) {
-    const held = pluginHoldsOf(view.pluginSessionData, view.pluginHolds);
-    for (const [id, mark] of view.setAside) {
-      const hold = fartherHold(held.get(id), setAsideHold(mark, news));
-      if (hold !== undefined) held.set(id, hold);
-    }
-    holds = { setAside: view.setAside, news, parts: view.pluginSessionData, pluginHolds: view.pluginHolds, held };
-  }
+  if (holds?.parts !== view.pluginSessionData || holds.pluginHolds !== view.pluginHolds) holds = { parts: view.pluginSessionData, pluginHolds: view.pluginHolds, held: pluginHoldsOf(view.pluginSessionData, view.pluginHolds) };
   return holds.held;
 }
 

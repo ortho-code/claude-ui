@@ -10,7 +10,7 @@
 import type { SessionActionPlace as appSessionActionPlace } from '../../../../src/renderer/rules/session-actions';
 import type { MarksApi as appMarksApi, NeedsYouApi as appNeedsYouApi, NeedsYouSettled as appNeedsYouSettled, PluginOptionsApi as appPluginOptionsApi, TranscriptReaderApi as appTranscriptReaderApi, SessionDataApi as appSessionDataApi, SessionMark as appSessionMark, SessionMarkSaid as appSessionMarkSaid } from '../../../../src/renderer/panels/plugins/app-api';
 import type { ActionsApi as appActionsApi, SessionAction as appSessionAction, SessionActionContext as appSessionActionContext, SessionActionItem as appSessionActionItem, AppApi as appAppApi, CheckoutsApi as appCheckoutsApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
-import type { LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit, LookMoment as appLookMoment, TextPrompt as appTextPrompt } from '../../../../src/renderer/panels/plugins/look';
+import type { LookDatePicker as appLookDatePicker, LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit, LookMoment as appLookMoment, TextPrompt as appTextPrompt } from '../../../../src/renderer/panels/plugins/look';
 import type { MakeTranscriptReader as appMakeTranscriptReader, TranscriptReader as appSessionView, TranscriptReaderHow as appTranscriptReaderHow, TranscriptReaderPlace as appTranscriptReaderPlace, TranscriptReaderWhere as appTranscriptReaderWhere, SessionSurface as appSessionSurface, DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelData as appPanelData, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
 import type { PanelSlot as appPanelSlot } from '../../../../src/renderer/panels/layout';
 import type { MenuItem as appMenuItem } from '../../../../src/renderer/ui/menu';
@@ -80,6 +80,7 @@ export type LookMoment = appLookMoment;
 export type LookKeyed<E> = appLookKeyed<E>;
 export type LookHeaderTabs = appLookHeaderTabs;
 export type TextPrompt = appTextPrompt;
+export type LookDatePicker = appLookDatePicker;
 export type MenuItem = appMenuItem;
 export type Tone = appTone;
 // What is opened, and how a list of a checkout's files compares one.

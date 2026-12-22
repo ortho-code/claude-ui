@@ -40,9 +40,9 @@ describe('the needs-you categories and types, checked', () => {
 
   it('leaves out a type whose fields that fire it per link are missing, misplaced or wrong, and names it', () => {
     const cases: [object, string][] = [
-      [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', roles: ['owner'] }, '"roles" belongs only to a type with "of"'],
-      [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', when: 'is:pinned' }, '"when" belongs only to a type with "of"'],
-      [{ kind: 'type', id: 'app.reminder', label: 'x', category: 'c', settles: 'stays' }, '"settles" belongs only to a type with "of"'],
+      [{ kind: 'type', id: 'app.nudge', label: 'x', category: 'c', roles: ['owner'] }, '"roles" belongs only to a type with "of"'],
+      [{ kind: 'type', id: 'app.nudge', label: 'x', category: 'c', when: 'is:pinned' }, '"when" belongs only to a type with "of"'],
+      [{ kind: 'type', id: 'app.nudge', label: 'x', category: 'c', settles: 'stays' }, '"settles" belongs only to a type with "of"'],
       [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 'ticket' }, '"when" is missing or empty'],
       [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 3, when: 'ticket.state:blocked' }, '"of" is not text'],
       [{ kind: 'type', id: 'ticket.blocked', label: 'x', category: 'c', of: 'ticket', when: 'ticket.state:blocked', from: '' }, '"from" is not text'],
@@ -210,9 +210,9 @@ describe("a plugin's needs-you types", () => {
   });
 
   it('files a type under another plugin’s category by its full name, and takes an id the app has', () => {
-    const { types, problems } = pluginTypes([ticketType('app.reminder', { category: 'acme/board/review' })], scope);
+    const { types, problems } = pluginTypes([ticketType('app.was-running', { category: 'acme/board/review' })], scope);
     expect(problems).toEqual([]);
-    expect(types.map((one) => [one.id, one.category])).toEqual([['acme/tickets/app.reminder', 'acme/board/review']]);
+    expect(types.map((one) => [one.id, one.category])).toEqual([['acme/tickets/app.was-running', 'acme/board/review']]);
   });
 
   it('leaves its categories to pluginCategories, and leaves out a type of another kind or none, one in a category there is not, one named twice, one holding a slash, and a role its kind does not have, naming each', () => {

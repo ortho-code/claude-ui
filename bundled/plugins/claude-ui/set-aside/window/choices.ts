@@ -1,7 +1,7 @@
-import { dayStart, onDayAt, timeOfDay } from '../helpers/time';
+import { dayStart, onDayAt, timeOfDay } from './time';
 
 /**
- * THE SET-ASIDE CHOICES: the presets in `settings.json` (`setAside`), read, checked and worked out into moments, pure and shared, so the settings' check in main and the choices the window offers read one grammar (docs/architecture/status-cues.md § Status cues).
+ * THE SET-ASIDE CHOICES: the plugin's `choices` option, read, checked and worked out into moments, pure, so the check of the option and the choices the dialog offers read one grammar.
  * English words whatever the language setting, as the app's other words are; every moment local time, worked out when asked.
  */
 
@@ -118,11 +118,11 @@ export function setAsideOffers(presets: readonly string[], now: number, time: st
 /** The forms a choice may take, as a problem with the setting names them. */
 const FORMS = '"whenever", "in 30m", "in 2h", "in 3d 14:00", "in 1w", "tomorrow 09:00" or "next monday 09:00", a time only where a day is';
 
-/** Why `value` cannot be the setting's list of choices, or null when it can: a list of text, each a choice that reads, the empty list included. */
+/** Why `value` cannot be the option's list of choices, or null when it can: a list of text, each a choice that reads, the empty list included. */
 export function presetsProblem(value: unknown): string | null {
   if (!Array.isArray(value) || !value.every((item): item is string => typeof item === 'string')) return 'It has to be a list of choices, such as ["tomorrow", "in 1w", "whenever"].';
   const wrong = value.filter((text) => parsePreset(text) === null).map((text) => JSON.stringify(text));
   if (wrong.length === 0) return null;
   const named = wrong.length === 1 ? `${wrong[0]} is not a choice` : `${wrong.slice(0, -1).join(', ')} and ${wrong.at(-1)} are not choices`;
-  return `${named} the app reads: write ${FORMS}.`;
+  return `${named} set aside reads: write ${FORMS}.`;
 }

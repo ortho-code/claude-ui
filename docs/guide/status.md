@@ -22,10 +22,10 @@ The app's own categories and types:
 | `your-turn` | `claude.asks`, `claude.ready` |
 | `back-to-work` | none of the app's |
 | `look-again` | none of the app's |
-| `reminders` | `app.was-running` (it was running when the app closed), `app.reminder` (the moment you set it aside until came) |
+| `reminders` | `app.was-running` (it was running when the app closed) |
 | `finish-up` | none of the app's |
 
-A plugin adds types to these categories for its own kinds of link, and categories of its own ([Needs-you types](../plugins.md#needs-you-types)), as the plugins the app ships do, the pull-requests plugin its `claude-ui/pull-requests/ready-to-merge` ([Plugins the app ships](shipped-plugins.md)), and while that plugin is in force, `needsYou` changes or switches them off like the app's, by their full names, the plugin's name before their own id.
+A plugin adds types to these categories for its own kinds of link, or that its code marks, and categories of its own ([Needs-you types](../plugins.md#needs-you-types)), as the plugins the app ships do, the pull-requests plugin its `claude-ui/pull-requests/ready-to-merge` and the set-aside plugin its reminder under `reminders`, `claude-ui/set-aside/reminder`, when the moment you set a session aside until comes ([Plugins the app ships](shipped-plugins.md)), and while that plugin is in force, `needsYou` changes or switches them off like the app's, by their full names, the plugin's name before their own id.
 
 `needsYou` in `settings.json` changes one by its id, `{}` until you choose otherwise:
 

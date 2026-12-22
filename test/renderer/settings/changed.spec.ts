@@ -22,7 +22,7 @@ test('a setting that differs from the default says the default under it, and one
   const dialog = await openSettings(page, 'Sessions');
   await expect(defaultOf(dialog, 'leaveButton')).toBeVisible();
   await expect(defaultOf(dialog, 'leaveButton').locator('.settings-default-value')).toHaveText('"stop-close"');
-  await expect(defaultOf(dialog, 'setAside')).toBeHidden();
+  await expect(defaultOf(dialog, 'undoRunning')).toBeHidden();
   await dialog.getByRole('tab', { name: 'Needs you' }).click();
   await expect(needsYouRow(dialog, DONE).locator('.settings-default-value')).toHaveText('as the app ships it');
   await expect(needsYouRow(dialog, DROPPED).locator('.settings-default')).toBeHidden();
@@ -113,7 +113,7 @@ test('Cancel after a Reset writes nothing, and the next open offers the Reset ag
 });
 
 test('Only what differs narrows each section to its settings that differ, counts them in the list, and dims a section with none', async ({ app, page }) => {
-  await app.boot({ settings: file({ locale: 'nl-NL', leaveButton: 'none', setAside: ['in 2h'], needsYou: { [DONE]:{ enabled: false } } }) });
+  await app.boot({ settings: file({ locale: 'nl-NL', leaveButton: 'none', undoRunning: 'cold', needsYou: { [DONE]:{ enabled: false } } }) });
   const dialog = await openSettings(page, 'General');
   const general = dialog.getByRole('tabpanel', { name: 'General' });
   await dialog.getByRole('switch', { name: 'Only what differs' }).check();

@@ -7,7 +7,7 @@ import { withLayout } from '../../layout/layout';
 const asking = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Asks here' });
 const quiet = session({ id: '00000000-0000-4000-8000-0000000000a4', title: 'Nothing to say' });
 const OTHER = `${HOME}/projects/other`;
-const asideHere = session({ id: '00000000-0000-4000-8000-0000000000a2', title: 'Set aside here' });
+const idleHere = session({ id: '00000000-0000-4000-8000-0000000000a2', title: 'Idle here' });
 const askingThere = session({ id: '00000000-0000-4000-8000-0000000000a3', title: 'Asks over there', cwd: OTHER, repoRoot: OTHER });
 const panel = (page: Page): Locator => page.locator('.session-view');
 const titles = (scope: Locator): Promise<string[]> => scope.locator('.session .card-title').allTextContents();
@@ -94,7 +94,7 @@ for (const [name, reopen] of [
     await boot(app, {
       ...placing({ show: 'acme/lists/done' }),
       pluginViews: listsViews(),
-      sessions: [asking, asideHere, askingThere, quiet],
+      sessions: [asking, idleHere, askingThere, quiet],
       activeProject: OTHER,
       openSessions: [askingThere.id],
       activeSession: askingThere.id,

@@ -85,17 +85,14 @@ test("a running tab's menu has no Open, since the tab is the session", async ({ 
   await expect(item(page, 'Open')).toHaveCount(0);
 });
 
-// Selecting a cold tab is what starts it, so its menu offers that too, set aside or not, since the set-aside mark leaves the tab as it is.
-const setAside = { [full.id]: { due: null, at: 1 } };
-for (const [state, setAsideMarks] of [['cold', {}], ['set-aside cold', setAside]] as const) {
-  test(`Open in a ${state} tab's menu starts its session`, async ({ app, page }) => {
-    await app.boot({ ...fixture, setAside: setAsideMarks });
-    await tab(page, full.title).locator('.tab-kebab').click();
-    await item(page, 'Open').click();
-    await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
-    await expect(tab(page, full.title)).toHaveClass(/\bactive\b/);
-  });
-}
+// Selecting a cold tab is what starts it, so its menu offers that too.
+test("Open in a cold tab's menu starts its session", async ({ app, page }) => {
+  await app.boot(fixture);
+  await tab(page, full.title).locator('.tab-kebab').click();
+  await item(page, 'Open').click();
+  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
+  await expect(tab(page, full.title)).toHaveClass(/\bactive\b/);
+});
 
 test('Show in list says so when a filter leaves the session out', async ({ app, page }) => {
   await app.boot(fixture);
@@ -335,8 +332,8 @@ test("an open menu is left as it is drawn by a change that does not touch what i
   expect(await page.evaluate(() => (window as unknown as { held: Element }).held.isConnected)).toBe(true);
 });
 
-test("Close tab in a row's menu closes a session's cold tab, set aside or not", async ({ app, page }) => {
-  await app.boot({ ...fixture, setAside });
+test("Close tab in a row's menu closes a session's cold tab", async ({ app, page }) => {
+  await app.boot(fixture);
   await row(page, full.title).locator('.session-kebab').click();
   await item(page, 'Close tab').click();
   await expect(tab(page, full.title)).toHaveCount(0);
@@ -351,17 +348,15 @@ test('Close tab is unavailable, with the reason, for a session with no tab', asy
 });
 
 // One open but not running is put away with its tab at once; a running one's finish waits for its claude (claude/terminals/finish.spec.ts).
-for (const [state, setAsideMarks] of [['cold', {}], ['cold and set aside', setAside]] as const) {
-  test(`Finished on a session whose tab is ${state} finishes it and closes the tab`, async ({ app, page }) => {
-    await app.boot({ ...fixture, ...startingOn('open'), setAside: setAsideMarks });
-    await tab(page, full.title).locator('.tab-kebab').click();
-    await item(page, 'Finished').click();
-    await expect(tab(page, full.title)).toHaveCount(0);
-    await expect(row(page, full.title)).toHaveCount(0);
-    expect(await app.calls('finish')).toEqual([[[full.id]]]);
-    expect(await app.calls('startTerminal')).toEqual([]);
-  });
-}
+test('Finished on a session whose tab is cold finishes it and closes the tab', async ({ app, page }) => {
+  await app.boot({ ...fixture, ...startingOn('open') });
+  await tab(page, full.title).locator('.tab-kebab').click();
+  await item(page, 'Finished').click();
+  await expect(tab(page, full.title)).toHaveCount(0);
+  await expect(row(page, full.title)).toHaveCount(0);
+  expect(await app.calls('finish')).toEqual([[[full.id]]]);
+  expect(await app.calls('startTerminal')).toEqual([]);
+});
 
 // The finished view's rows carry the kebab too, holding what the row's marks reach but its dot, and the view's two buttons.
 const finishedView = { sessions: [full], finished: { [full.id]: Date.parse('2026-10-01T08:00:00.000Z') }, ...startingOn('done') };

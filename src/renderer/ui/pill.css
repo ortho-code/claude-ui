@@ -28,9 +28,9 @@
   color: var(--text);
 }
 
-/* Set aside…'s choices of when to come back are picks of a moment as the date presets are, so they wear the same pill. */
+/* A pick of a moment, as the date presets are, wears this pill, and so does any other, such as a plugin's, by the class `.preset-pill`. */
 #date-presets button,
-#set-aside-choices button {
+.preset-pill {
   padding: 3px 8px;
   font-size: var(--text-meta);
   color: var(--muted);
@@ -41,7 +41,7 @@
 /* Same hover as the filter pills above it.
    border-color has to be repeated here: this rule's resting `#date-presets button` is specificity 1,0,1 and so outranks `button:hover` at 0,1,1, which is the same trap that silently left the project kebab and the toast close without an outline. */
 #date-presets button:hover,
-#set-aside-choices button:hover {
+.preset-pill:hover {
   color: var(--text);
   background: var(--surface-hover);
   border-color: var(--accent);
@@ -50,7 +50,7 @@
 /* A filter that is on looks the same wherever it shows: a pill, a date preset.
    After both hover rules, which it has to beat at equal specificity so an on pill keeps its fill under the pointer. */
 #date-presets button.active,
-#set-aside-choices button.active,
+.preset-pill.active,
 .pill.active {
   border-color: var(--accent);
   color: var(--text);

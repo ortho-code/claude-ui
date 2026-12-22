@@ -159,8 +159,8 @@ test("the query's help lists has:'s values and a kind's fields among the fields,
   const has = await help.locator('tr', { has: on.locator('code', { hasText: /^has:$/ }) }).locator('.query-help-value').allTextContents();
   const pills = await on.locator('.facet-pills button').allTextContents();
   expect({ fields, has, pills }).toEqual({
-    fields: ['is:', 'has:', 'status:', 'needs:', 'project:', 'group:', 'title:', 'active:', 'due:', `${TICKET}:`, `${TICKET}.state:`],
+    fields: ['is:', 'has:', 'status:', 'needs:', 'project:', 'group:', 'title:', 'active:', `${TICKET}:`, `${TICKET}.state:`],
     has: [TICKET, PAGE],
-    pills: ['Working', 'Running', 'Set aside', 'Ticket', 'Page', 'Siblings', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
+    pills: ['Working', 'Running', 'Ticket', 'Page', 'Siblings', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
   });
 });

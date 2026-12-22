@@ -153,10 +153,10 @@ export interface SessionAction {
   /** The item for `session`, or null to leave it out of this session's menu; asked each time the menu is built. */
   item(session: SessionInfo, context: SessionActionContext): SessionActionItem | null;
   /**
-   * Its item for several sessions at once, or null to leave it out: on `bar`, the bar of selecting several, for the sessions ticked; on `closed`, a close's toast, for the sessions whose tabs it closed, with `putBack` putting those tabs back, for an Undo of the action's own: since 1.8.
+   * Its item for several sessions at once, or null to leave it out: on `bar`, the bar of selecting several, for the sessions ticked; on `closed`, a close's toast, for the sessions whose tabs it closed, with `putBack` putting those tabs back, for an Undo of the action's own, and `again` raising the close's toast again, for an action called off: since 1.8.
    * Without it, the action is offered one session at a time only.
    */
-  several?(sessions: readonly SessionInfo[], context: { surface: 'bar' | 'closed'; putBack?: () => void }): SessionActionItem | null;
+  several?(sessions: readonly SessionInfo[], context: { surface: 'bar' | 'closed'; putBack?: () => void; again?: () => void }): SessionActionItem | null;
 }
 
 /** What an action's item says and does. */
@@ -164,8 +164,8 @@ export interface SessionActionItem {
   label: string;
   /** Why it cannot be taken now: the item is drawn dimmed with it, or left out, as `unavailableItems` says; empty, the item is left out as one whose `item` threw. */
   unavailable?: string;
-  /** What a press does; never called while `unavailable` is given. */
-  run(): void;
+  /** What a press does, never called while `unavailable` is given; it may answer a promise of whether it went ahead, for the bar of selecting several, which unticks nothing where it comes to false, such as for a dialog called off (since 1.8). */
+  run(): unknown;
 }
 
 /** What a plugin's `settle` took off, by session, to hand back to `restore`; the plugin reads nothing in it. */
@@ -174,7 +174,7 @@ export type NeedsYouSettled = Readonly<Record<string, readonly unknown[]>>;
 /** Marking sessions as needing you for the plugin's own types, those its manifest's `needsYou` declares without `of`, which only its code marks: since 1.8. */
 export interface NeedsYouApi {
   /**
-   * Mark sessions `ids` as needing you for the plugin's type `type`, by its own id, from `at` (ms since the epoch); with `ifNone`, only those that need you for nothing yet.
+   * Mark sessions `ids` as needing you for the plugin's type `type`, by its own id, from `at` (ms since the epoch); with `ifNone`, only those that need you for nothing yet, one that does losing its read mark all the same, as news.
    * A finished session is never marked, nor any while the type is switched off or is not one of the plugin's own without `of`; a session marked loses its read mark, as for any new reason.
    * It throws for an id that is not lowercase letters, digits, hyphens and underscores, and in a window of the plugin's own.
    */
@@ -195,7 +195,7 @@ export interface NeedsYouApi {
 export interface PluginOptionsApi {
   /**
    * Each option its manifest declares, as the settings give it, else at its default, left out where it has neither; one the settings give wrong is left out on its own, as its script's is, and the log names it.
-   * Empty until the window has read the settings, which can come after a plugin loaded at start is activated, and which `watch` then hears; it throws in a window of the plugin's own, which holds no settings.
+   * In an `activate` as the window starts, answered from the settings already, since the window reads them before it activates any plugin; a plugin switched on or changed later may activate before the settings that name it arrive, which `watch` then hears; it throws in a window of the plugin's own, which holds no settings.
    */
   get(): Readonly<Record<string, unknown>>;
   /** Call `listener` whenever what `get` answers changes, until the function it answers is called; it throws in a window of the plugin's own. */
@@ -213,6 +213,17 @@ export interface SessionDataApi {
   keep(id: string, data: unknown): Promise<void>;
   /** Hear each change of the plugin's parts, its own keeps and a deleted session's part dropped; answers what stops it. */
   watch(listener: () => void): () => void;
+  /** Every part the plugin keeps, by session id, as `get` reads each: since 1.8. */
+  all(): ReadonlyMap<string, unknown>;
+}
+
+/** Noting in the usage record what you decided of sessions through the plugin: since 1.8. */
+export interface UsageApi {
+  /**
+   * Note that `act`, by its own id, named by the plugin's full name in the record, was taken on sessions `ids`; `by: 'prompt'` where a prompt there took it rather than you.
+   * Nothing is noted for no ids.
+   */
+  decided(act: string, ids: readonly string[], by?: 'prompt'): void;
 }
 
 /** Where the session list's row draws a mark: on the line under its title, or as a button at the row's end. */
@@ -310,6 +321,8 @@ export interface AppApi {
   options: PluginOptionsApi;
   /** Sessions marked as needing you for its own types: since 1.8. */
   needsYou: NeedsYouApi;
+  /** What it decided of sessions, in the usage record: since 1.8. */
+  usage: UsageApi;
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;

@@ -3,7 +3,7 @@ import type { NeedsYou } from '../../../../src/shared/types';
 import { TICKETS, ticketsNeedsYou } from '../../../tickets';
 import { settingsView } from '../../../../src/shared/config/settings';
 import { store } from '../../../../src/renderer/state/app';
-import { needsYouLines, setAsideLabel, setAsideUntil, stateLines, statusLabel, type DotStates, type LinkWords } from '../../../../src/renderer/status/state-lines';
+import { needsYouLines, stateLines, statusLabel, type DotStates, type LinkWords } from '../../../../src/renderer/status/state-lines';
 import { momentInLanguage } from '../../../../src/renderer/ui/locale';
 import { APP_ORDER, strengthOf, wasRunning } from '../fixtures';
 
@@ -48,14 +48,17 @@ describe('statusLabel', () => {
 
 const registry = ticketsNeedsYou();
 
+/** A plugin's own needs-you type, which its code marks with no link. */
+const NUDGE = 'acme/later/nudge';
+
 /** Ticket T-`n`'s reasons, of the fixture's `types` by their own ids, which its full name prefixes, at `at`. */
 const ticket = (n: number, at: number, ...types: string[]): NeedsYou[] => types.map((type) => ({ type: `${TICKETS}/${type}`, at, link: { kind: 'ticket', key: `T-${n}` } }));
 
-/** What a line names links by: a kind of link as its plugin declares it, a ticket called by a word in capitals, by its key, any other link by `labels`, and each type by what it says, as the fixture's types say it. */
+/** What a line names links by: a kind of link as its plugin declares it, a ticket called by a word in capitals, by its key, any other link by `labels`, and each type by what it says, as the fixtures' types say it. */
 const wordsWith = (labels: Record<string, string> = {}): LinkWords => ({
   one: (kind) => ({ todo: 'todo item', ticket: 'QA ticket' })[kind],
   label: (link) => labels[link.key] ?? (link.kind === 'ticket' ? link.key : undefined),
-  says: (type) => (type === 'todo.blocked' ? 'blocked' : (registry.types.find((each) => each.id === type)?.says ?? type)),
+  says: (type) => ({ 'todo.blocked': 'blocked', [NUDGE]: 'Later nudged you' })[type] ?? registry.types.find((each) => each.id === type)?.says ?? type,
 });
 
 describe('needsYouLines', () => {
@@ -67,8 +70,8 @@ describe('needsYouLines', () => {
     expect(texts([{ type: 'app.was-running', at: 1, how: 'unknown' }])).toEqual(['Was running when the app last closed']);
   });
 
-  it('says which day a reminder was for, from when it was marked', () => {
-    expect(texts([{ type: 'app.reminder', at: new Date(2026, 10, 2, 9).getTime() }])).toEqual(['Reminder for ma 2 nov, 09:00']);
+  it("says what a plugin's own reason says, and the moment it was marked for", () => {
+    expect(texts([{ type: NUDGE, at: new Date(2026, 10, 2, 9).getTime() }])).toEqual(['Later nudged you, ma 2 nov, 09:00']);
   });
 
   it("says which link changed and into what, by its category's place in the order, newest first within one", () => {
@@ -112,9 +115,8 @@ describe('needsYouLines', () => {
   });
 
   it('lists reasons of one category newest first', () => {
-    const reminder: NeedsYou = { type: 'app.reminder', at: new Date(2026, 10, 2, 9).getTime() };
-    expect(texts([reminder, { ...wasRunning, at: reminder.at + 1 }])).toEqual(['Was running when the app quit', 'Reminder for ma 2 nov, 09:00']);
-    expect(texts([reminder, { ...wasRunning, at: reminder.at - 1 }])).toEqual(['Reminder for ma 2 nov, 09:00', 'Was running when the app quit']);
+    expect(texts([...ticket(1, 1, 'ticket.done'), ...ticket(2, 2, 'ticket.done')])).toEqual(['QA ticket T-2 — is done', 'QA ticket T-1 — is done']);
+    expect(texts([...ticket(1, 2, 'ticket.done'), ...ticket(2, 1, 'ticket.done')])).toEqual(['QA ticket T-1 — is done', 'QA ticket T-2 — is done']);
   });
 });
 
@@ -144,9 +146,9 @@ describe('stateLines', () => {
 
   it('marks read what the dot shows, every reason where it shows one, and a muted reason wherever it is', () => {
     expect(texts({ status: 'waiting', acked: true })).toEqual(['Waiting for you (read)']);
-    expect(texts({ status: 'ready', reasons: [wasRunning, { type: 'app.reminder', at: 0 }], acked: true })).toEqual([
+    expect(texts({ status: 'ready', reasons: [wasRunning, { type: NUDGE, at: 0 }], acked: true })).toEqual([
       'Needs you — was running when the app quit (read)',
-      `Needs you — reminder for ${momentInLanguage(0)} (read)`,
+      `Needs you — later nudged you, ${momentInLanguage(0)} (read)`,
       'At its prompt',
     ]);
     expect(texts({ status: 'busy', reasons: [wasRunning], muted: true })).toEqual(['Working','Needs you — was running when the app quit (read)']);
@@ -163,16 +165,5 @@ describe('stateLines', () => {
   it('says nothing at all for a session with nothing to report', () => {
     // The hollow dot: no tooltip rather than an empty one, so closest() falls through to whatever it sits in.
     expect(texts({})).toEqual([]);
-  });
-});
-
-describe('the words of a set-aside mark', () => {
-  // Local times, as the dialog makes them: Thursday 29 October 2026, mid-afternoon.
-  const thursday = new Date(2026, 9, 29, 15, 30).getTime();
-
-  it('names a mark by its moment or as whenever', () => {
-    expect(setAsideLabel({ due: new Date(2026, 10, 5, 9).getTime(), at: thursday })).toBe('Set aside until do 5 nov, 09:00');
-    expect(setAsideLabel({ due: null, at: thursday })).toBe('Set aside, whenever');
-    expect(setAsideUntil(null)).toBe(', whenever');
   });
 });

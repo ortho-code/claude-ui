@@ -10,7 +10,7 @@ import { tabOnShow } from '../../../state/on-show';
 import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';
 import type { Asks } from '../../contract';
-import { closeTabs, finishSessions, finishWork, pressLeave, setAsideTabs, stopTabs } from './closing';
+import { closeTabs, finishSessions, finishWork, pressLeave, stopTabs } from './closing';
 import { drawer, drawerStanding } from './pane';
 import { registerTranscriptReader } from './transcript-reader';
 import { activateTab, buildTab, createTab, startTab, switchWorkspaceTerminal } from './terminals';
@@ -185,7 +185,7 @@ async function forkSession(parent: SessionSummary): Promise<void> {
 }
 
 /** The asks the terminal area answers. */
-export const claudeAnswers: Pick<Asks, 'openSession' | 'registerTranscriptReader' | 'showSessionTab' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'pressLeave' | 'finishSessions' | 'closeTabs' | 'setAsideTabs' | 'stopTabs' | 'showProject' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> = {
+export const claudeAnswers: Pick<Asks, 'openSession' | 'registerTranscriptReader' | 'showSessionTab' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'pressLeave' | 'finishSessions' | 'closeTabs' | 'stopTabs' | 'showProject' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> = {
   openSession: (id, prompt) => openLinkedSession(id, { prompt }),
   registerTranscriptReader,
   showSessionTab: (id) => {
@@ -204,7 +204,6 @@ export const claudeAnswers: Pick<Asks, 'openSession' | 'registerTranscriptReader
   },
   finishSessions: (ids, ticked) => finishWork(ids, ticked),
   closeTabs,
-  setAsideTabs: (ids, done) => setAsideTabs(ids, done),
   stopTabs: (ids, close, toast) => stopTabs(ids, close, toast),
   showProject: (repoRoot) => switchWorkspaceTerminal(repoRoot),
   holdInDrawer: (el, entry) => drawer.hold(el, entry),

@@ -35,8 +35,8 @@ let place: WindowPlace = MAIN_WINDOW;
 /** Settled once main has first told the window which plugins have window code, so a panel that mounts before that waits for it. */
 let listed: () => void = () => undefined;
 const firstList = new Promise<void>((resolve) => (listed = resolve));
-/** Settled once the window holds the plugins' parts beside each session (`startPluginWindows`). */
-let sessionPartsHeld: Promise<void> = Promise.resolve();
+/** Settled once the window holds the plugins' parts beside each session and has read the settings (`startPluginWindows`). */
+let readyToActivate: Promise<void> = Promise.resolve();
 const active = new Map<string, Active>();
 const loading = new Map<string, Promise<boolean>>();
 /** Plugins switched off for the run after throwing twice from one place. */
@@ -77,13 +77,13 @@ function sayProblem(plugin: string, text: string): void {
 
 /**
  * Hear of the plugins with window code from main, and answer the openers' questions by their manifests; nothing is loaded yet.
- * `partsHeld` settles once the window holds the plugins' parts beside each session, which every `activate` waits for, so a plugin reads its parts there already.
+ * `ready` settles once the window holds the plugins' parts beside each session and its first read of the settings has settled, which every `activate` waits for, so a plugin started with the window reads its parts and its options there already.
  */
-export function startPluginWindows(given: TerminalArea, look: LookKit, where: WindowPlace = MAIN_WINDOW, partsHeld: Promise<void> = Promise.resolve()): void {
+export function startPluginWindows(given: TerminalArea, look: LookKit, where: WindowPlace = MAIN_WINDOW, ready: Promise<void> = Promise.resolve()): void {
   area = given;
   kit = look;
   place = where;
-  sessionPartsHeld = partsHeld;
+  readyToActivate = ready;
   // A plugin whose windows of its own are open has its code here loaded to hear them, before anything else here needs it; in one of those windows only that plugin's own messages and lists arrive, so only its code is loaded.
   wakeFor(loaded);
   listenForWindows();
@@ -162,7 +162,7 @@ async function load(plugin: PluginWindow, area: TerminalArea, look: LookKit): Pr
   const api = apiFor(plugin, area, { problem: sayProblem, offered: (other) => active.get(other)?.answer, look, place });
   try {
     for (const [token, value] of Object.entries(plugin.tokens)) document.documentElement.style.setProperty(token, value);
-    await sessionPartsHeld;
+    await readyToActivate;
     const answer: unknown = await module.activate(api);
     active.set(plugin.name, { revision: plugin.revision, tokens: plugin.tokens, answer, module, links });
     // Switched off, changed or gone while it was loading, a second throw meanwhile among them: taken out again at once.

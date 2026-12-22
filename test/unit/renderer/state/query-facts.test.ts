@@ -49,12 +49,12 @@ describe('queryFacts', () => {
     expect(facts.gone(session({ id: 'g' }))).toBe(false);
   });
 
-  it('says a session asks for you as its dot counts it: waiting and not read, or a reason its set-aside mark does not mute', () => {
+  it("says a session asks for you as its dot counts it: waiting and not read, or a reason no plugin's hold holds back", () => {
     const c = session({ id: 'c' });
     const statuses = new Map([['a', 'waiting']]);
     const needsYou = new Map([['b', [wasRunning]], ['c', [wasRunning]]]);
-    const setAside = new Map([['c', { due: null, at: 1 }]]);
-    const facts = queryFacts(view({ statuses, needsYou, setAside }));
+    const pluginSessionData = new Map([['acme/later', new Map([['c', { holds: true }]])]]);
+    const facts = queryFacts(view({ statuses, needsYou, pluginSessionData, pluginHolds: [{ plugin: 'acme/later', from: '/holds' }] }));
     expect([facts.asking(a), facts.asking(b), facts.asking(c)]).toEqual([true, true, false]);
     expect(queryFacts(view({ statuses, acked: new Set(['a']) })).asking(a)).toBe(false);
   });

@@ -1,11 +1,10 @@
 /**
- * Main's rules for the marks a session carries in meta — its finished entry and its needs-you and set-aside marks — pure, so that the window's checks answer them the way main does, and the window keeps its own copy of the needs-you and set-aside marks by them.
+ * Main's rules for the marks a session carries in meta — its finished entry and its needs-you marks — pure, so that the window's checks answer them the way main does, and the window keeps its own copy of the needs-you marks by them.
  * Main (src/main/sessions/meta.ts, src/main/status/marks.ts) applies them inside its serialised writes of `meta.json`.
  */
 import { isLinkReason } from './needs-you';
 import type { HeldLinksById } from '../links/held';
-import type { SetAside, NeedsYou, ReasonLink, ScheduledTask, SettledBy, SettledNeedsYou } from '../types';
-import type { SetAsideNews } from '../config/settings';
+import type { NeedsYou, ReasonLink, ScheduledTask, SettledBy, SettledNeedsYou } from '../types';
 
 /** The marks, as `meta.json` holds them. */
 export interface SessionMarks {
@@ -13,7 +12,6 @@ export interface SessionMarks {
   needsYou: Record<string, NeedsYou[]>;
   /** Each session's settled reasons, newest first, the newest `HISTORY_KEPT` kept. */
   needsYouHistory: Record<string, SettledNeedsYou[]>;
-  setAside: Record<string, SetAside>;
   /** The links of plugins' kinds each session is held to, such as the one a panel's row started it for, in the order held. */
   heldLinks: HeldLinksById;
 }
@@ -138,62 +136,8 @@ export function clearedNeedsYou<T extends readonly NeedsYou[]>(needsYou: Readonl
   return next;
 }
 
-/** A session set aside, until `due` or whenever for null, from `now`: a mark already there is replaced, so what it mutes is what needed you by now (`mutedBySetAside`). */
-export function markedSetAside(setAside: Readonly<Record<string, SetAside>>, id: string, due: number | null, now: number): Record<string, SetAside> {
-  return { ...setAside, [id]: { due, at: now } };
-}
-
-/** The set-aside and needs-you marks, as setting a session aside changes them together, in one write. */
-export type SetAsideMarks = NeedsYouMarks & Pick<SessionMarks, 'setAside'>;
-
-/**
- * Sessions set aside by your choice, until `due` or whenever for null, from `now`: each mark replaced (`markedSetAside`), and each one's standing reminder settled into its history as `set-aside`.
- * The reminder is what an earlier mark left when its moment came, so the new mark, which brings its own, settles it; every other reason stays, muted by the new mark (decided 2026-11-17).
- */
-export function markedSetAsideAnew(marks: SetAsideMarks, ids: readonly string[], due: number | null, now: number): SetAsideMarks {
-  const chosen = new Set(ids);
-  let setAside = { ...marks.setAside };
-  for (const id of chosen) setAside = markedSetAside(setAside, id, due, now);
-  return { ...settledWhere(marks, (id, reason) => chosen.has(id) && reason.type === 'app.reminder', 'set-aside', now), setAside };
-}
-
-/** A set-aside mark gone, whether or not it was there. */
-export function clearedSetAside(setAside: Readonly<Record<string, SetAside>>, id: string): Record<string, SetAside> {
-  const next = { ...setAside };
-  delete next[id];
-  return next;
-}
-
-/**
- * The set-aside marks come due by `now` settled: each goes, and its session needs you — for what it already needed you for, if anything, or else for the reminder, marked from the moment it was due.
- * A session that already needs you gets no reminder beside its reasons: the set-aside mark going is what lights them up again (decided 2026-10-29).
- * With `remind` false, the reminder's type switched off, the marks still go and nothing is marked for them.
- */
-export function cameDue(marks: { needsYou: Readonly<Record<string, readonly NeedsYou[]>>; setAside: Readonly<Record<string, SetAside>> }, now: number, remind = true): Pick<SessionMarks, 'needsYou' | 'setAside'> {
-  const due = Object.entries(marks.setAside).filter(([, mark]) => mark.due !== null && mark.due <= now);
-  const needsYou = Object.fromEntries(Object.entries(marks.needsYou).map(([id, reasons]) => [id, [...reasons]]));
-  if (due.length === 0) return { needsYou, setAside: { ...marks.setAside } };
-  const setAside = { ...marks.setAside };
-  for (const [id, mark] of due) {
-    delete setAside[id];
-    if (remind && !needsYou[id]?.length) needsYou[id] = [{ type: 'app.reminder', at: mark.due! }];
-  }
-  return { needsYou, setAside };
-}
-
-/**
- * Whether a session's needs-you mark is muted by its set-aside mark: every reason came before you set it aside, so you have seen why and chose to come back to it (decided 2026-10-29).
- * A reason that came after it is news the set-aside mark did not know of: with `news` at `show` none is muted, and at `wait` it is muted with the rest until the day comes (decided 2026-11-12).
- */
-export function mutedBySetAside(needsYou: readonly NeedsYou[] | undefined, setAside: SetAside | undefined, news: SetAsideNews): boolean {
-  return heldBack(needsYou, setAsideHold(setAside, news));
-}
-
 /** How far a hold holds a session's needs-you reasons back: every one marked at or before a moment (epoch ms), or every one at all. */
 export type Hold = number | true;
-
-/** The hold a set-aside mark puts on a session's reasons: those from before it was set aside, or every one while `news` says to wait. */
-export const setAsideHold = (setAside: SetAside | undefined, news: SetAsideNews): Hold | undefined => (setAside === undefined ? undefined : news === 'wait' ? true : setAside.at);
 
 /** Whether `hold` holds back a session's whole needs-you mark: it has reasons, and the hold covers the newest of them. */
 export function heldBack(needsYou: readonly NeedsYou[] | undefined, hold: Hold | undefined): boolean {
@@ -211,14 +155,14 @@ export function clearedFinished(finished: Readonly<Record<string, number>>, id: 
   return next;
 }
 
-/** A deleted session's marks forgotten: its finished entry, its needs-you mark and its history, its set-aside mark and its held links (`purgedSession` forgets the rest of what meta holds about it). */
+/** A deleted session's marks forgotten: its finished entry, its needs-you mark and its history, and its held links (`purgedSession` forgets the rest of what meta holds about it). */
 export function withoutSession(marks: Readonly<SessionMarks>, id: string): SessionMarks {
   const finished = clearedFinished(marks.finished, id);
   const needsYouHistory = copied(marks.needsYouHistory);
   delete needsYouHistory[id];
   const heldLinks = { ...marks.heldLinks };
   delete heldLinks[id];
-  return { finished, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, setAside: clearedSetAside(marks.setAside, id), heldLinks };
+  return { finished, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, heldLinks };
 }
 
 /** What else meta holds about a session, as `meta.json` holds it: the tabs open and which of them run, the one on show overall and per project, who is in which group, and who is whose parent. */

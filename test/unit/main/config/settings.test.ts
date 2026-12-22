@@ -34,7 +34,7 @@ const jsonc = async (file: string): Promise<unknown> => {
   const read = readJsonc(await fs.readFile(file, 'utf8'));
   return read.ok ? read.json : read.error;
 };
-const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, unavailableItems: 'hide', sessionActions: {} };
+const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, unavailableItems: 'hide', sessionActions: {} };
 const text = (file: string): Promise<string> => fs.readFile(file, 'utf8');
 const gone = (file: string): Promise<void> => expect(fs.access(file)).rejects.toThrow();
 const moves = async (): Promise<unknown> => ((await json(metaFile)) as { moved: unknown }).moved;
@@ -163,19 +163,6 @@ describe('saving from Settings', () => {
     await gone(settingsFile);
   });
 
-  it('writes the set-aside choices as a list, and nothing for the same list again', async () => {
-    writeFileSync(settingsFile, '{\n  // mine\n  "setAside": ["tomorrow"]\n}\n');
-    const settings = await fresh();
-    const saved = await settings.saveSettings({ setAside: ['in 2h', 'whenever'] });
-    expect(saved.refused).toBeNull();
-    expect(saved.view.setAside).toEqual({ value: ['in 2h', 'whenever'], problem: null });
-    expect(await jsonc(settingsFile)).toEqual({ setAside: ['in 2h', 'whenever'] });
-    const written = await text(settingsFile);
-    expect(written).toContain('// mine');
-    await settings.saveSettings({ setAside: ['in 2h', 'whenever'] });
-    expect(await text(settingsFile)).toBe(written);
-  });
-
   it('refuses a value the setting may not hold, writing nothing', async () => {
     const settings = await fresh();
     const saved = await settings.saveSettings({ launchFlags: '--resume other' });
@@ -228,14 +215,6 @@ describe('a new settings.json', () => {
         '  "leaveButton": "stop-close",',
         '  // What Undo of a close or a finish does with a tab whose claude that close or finish ended: "start" starts claude again in it, "cold" brings it back without starting it; any other tab comes back cold either way',
         '  "undoRunning": "start",',
-        '  // What setting a session aside does to a claude running in a tab of it: "stop-close" asks it to leave and closes the tab, "stop" asks it to leave and keeps the tab, "keep" leaves it running, where a prompt you send there takes the mark off',
-        '  "setAsideRunning": "stop-close",',
-        '  // What a reason that marks a set-aside session after you set it aside does, such as a change of a link it has: "show" shows and counts it at once, "wait" keeps it muted, as the reasons from before are, while the set-aside mark stands; claude\'s own status shows either way',
-        '  "setAsideNews": "show",',
-        '  // The choices for setting a session aside, offered in the order they come with "whenever" last: "whenever", "in 30m", "in 2h", "in 3d", "in 1w", "tomorrow" or "next monday", a day with a time such as "09:00" or else the time below',
-        '  "setAside": ["tomorrow", "in 1w", "whenever"],',
-        '  // The time of day, as "HH:MM" in 24 hours, a choice without one comes back at',
-        '  "setAsideTime": "09:00",',
         '  // The language the app formats times and dates in, such as "en-GB" or "nl-NL", or "" for the system\'s; a time field follows it from the next launch',
         '  "locale": "",',
         '  // Which state a session\'s dot shows when several hold, the first that holds: every status once, "needs-you" for every needs-you category not named, and any category, such as "back-to-work", named on its own where it should rank',
@@ -493,6 +472,76 @@ describe("the move of GitHub's settings into the github plugin's options", () =>
   });
 });
 
+describe("the move of set aside's settings into the set-aside plugin's options", () => {
+  it("writes each of the four as the option it became into the plugin's options, once, and takes them out of the file", async () => {
+    writeFileSync(settingsFile, '{ "launchFlags": "--mine", "setAsideRunning": "keep", "setAsideNews": "wait", "setAside": ["in 2h", "whenever"], "setAsideTime": "08:30" }\n');
+    const settings = await launch();
+    await settings.readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ launchFlags: '--mine', plugins: { 'claude-ui/set-aside': { options: { running: 'keep', news: 'wait', choices: ['in 2h', 'whenever'], time: '08:30' } } } });
+    expect(await moves()).toContain('setAsideSettings');
+    writeFileSync(settingsFile, '{ "setAsideTime": "07:00" }\n');
+    await (await launch()).readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ setAsideTime: '07:00' });
+  });
+
+  it('keeps an option the plugin is given already over the one the move would write, and still takes the setting out', async () => {
+    writeFileSync(settingsFile, '{ "setAsideNews": "wait", "setAsideTime": "08:30", "plugins": { "claude-ui/set-aside": { "enabled": false, "options": { "news": "show" } } } }\n');
+    await (await launch()).readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ plugins: { 'claude-ui/set-aside': { enabled: false, options: { news: 'show', time: '08:30' } } } });
+  });
+
+  it('moves them from an older settings.local.json too, over the ones settings.json gives', async () => {
+    writeFileSync(settingsFile, '{ "setAsideTime": "08:30" }\n');
+    writeFileSync(localFile, '{ "setAsideTime": "07:00", "setAsideNews": "wait" }\n');
+    await (await launch()).readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ plugins: { 'claude-ui/set-aside': { options: { news: 'wait', time: '07:00' } } } });
+  });
+
+  it("leaves the move for a later launch while settings.json's plugins is not an object", async () => {
+    writeFileSync(settingsFile, '{ "setAsideTime": "08:30", "plugins": [] }\n');
+    await (await launch()).readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ setAsideTime: '08:30', plugins: [] });
+    expect(await moves()).not.toContain('setAsideSettings');
+  });
+});
+
+describe("the move of set aside's names to the set-aside plugin's", () => {
+  const SET_ASIDE = 'claude-ui/set-aside/set-aside';
+  const DUE = 'claude-ui/set-aside/due';
+  const REMINDER = 'claude-ui/set-aside/reminder';
+
+  it('renames is:set-aside, the due field and sort, the reminder type and the menu items once, never a free word, and a second launch changes nothing', async () => {
+    writeFileSync(
+      settingsFile,
+      JSON.stringify({
+        sessionActions: { places: [{ id: 'organise', items: ['set-aside', 'clear-set-aside', 'pin'] }], hidden: ['clear-set-aside'] },
+        views: { mine: { query: 'is:set-aside due:<1d due', sort: 'due', sections: { a: { query: '-is:set-aside', hides: ['set-aside', 'worktree'], sort: 'due' }, b: { sort: 'recent' } } } },
+        needsYou: { 'app.reminder': { enabled: false }, 'acme/x.y': { when: 'needs:app.reminder' } },
+      }),
+    );
+    writeFileSync(metaFile, JSON.stringify({ version: 3, ui: { query: 'is:set-aside,running fix' }, needsYouSeen: { 'acme/x.y': { query: 'is:set-aside\ndue:<1d', pairs: {} } } }));
+    await (await fresh()).moveSetAsideNames();
+    expect(await jsonc(settingsFile)).toEqual({
+      sessionActions: { places: [{ id: 'organise', items: [SET_ASIDE, 'claude-ui/set-aside/clear', 'pin'] }], hidden: ['claude-ui/set-aside/clear'] },
+      views: { mine: { query: `is:${SET_ASIDE} ${DUE}:<1d due`, sort: DUE, sections: { a: { query: `-is:${SET_ASIDE}`, hides: [SET_ASIDE, 'worktree'], sort: DUE }, b: { sort: 'recent' } } } },
+      needsYou: { [REMINDER]: { enabled: false }, 'acme/x.y': { when: `needs:${REMINDER}` } },
+    });
+    const meta = (await json(metaFile)) as { ui: { query: string }; needsYouSeen: unknown; moved: string[] };
+    expect(meta.ui.query).toBe(`is:${SET_ASIDE},running fix`);
+    expect(meta.needsYouSeen).toEqual({ 'acme/x.y': { query: `is:${SET_ASIDE}\n${DUE}:<1d`, pairs: {} } });
+    expect(meta.moved).toContain('setAsideNames');
+    writeFileSync(settingsFile, '{ "views": { "mine": { "query": "is:set-aside" } } }\n');
+    await (await fresh()).moveSetAsideNames();
+    expect(await jsonc(settingsFile)).toEqual({ views: { mine: { query: 'is:set-aside' } } });
+  });
+
+  it('leaves the move for a later launch while settings.json does not parse', async () => {
+    writeFileSync(settingsFile, '{ "views": ');
+    await (await fresh()).moveSetAsideNames();
+    expect(await moves()).not.toContain('setAsideNames');
+  });
+});
+
 describe('the move from settings.local.json', () => {
   const backup = path.join(dataDir, 'backups', 'config', 'settings.local.json.bak');
 
@@ -505,7 +554,7 @@ describe('the move from settings.local.json', () => {
     expect(await text(settingsFile)).toContain('// mine');
     await gone(localFile);
     expect(await text(backup)).toBe('{ "launchFlags": "--app", "askBeforeFinishingParent": false }\n');
-    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'viewIds']);
+    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'setAsideSettings', 'viewIds']);
   });
 
   it('leaves out a value it holds that cannot be used', async () => {
@@ -549,7 +598,7 @@ describe('the move from settings.local.json', () => {
     writeFileSync(localFile, '{ "askBeforeFinishingParent": false');
     let settings = await launch();
     expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
-    expect(await moves()).toEqual(['launchFlags', 'githubSettings', 'viewIds']);
+    expect(await moves()).toEqual(['launchFlags', 'githubSettings', 'setAsideSettings', 'viewIds']);
     expect(logged).toContain('warn settings settings.local.json does not parse, so what it holds was not moved into settings.json and is not in force; the move is tried again at the next launch');
 
     writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
@@ -561,7 +610,7 @@ describe('the move from settings.local.json', () => {
   it('is made once: a settings.local.json made after it is not read', async () => {
     let settings = await launch();
     await settings.readSettings();
-    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'viewIds']);
+    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'setAsideSettings', 'viewIds']);
     writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
     settings = await launch();
     expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);

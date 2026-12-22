@@ -25,8 +25,6 @@ const items = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'New session from here',
   'Mark as read',
   'Clear needs you',
-  'Set aside…',
-  'Clear set aside',
   'Move to group',
   'Make parent',
   'Attach to a parent',

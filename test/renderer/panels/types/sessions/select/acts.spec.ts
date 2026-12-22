@@ -5,7 +5,7 @@ import { hoveredAndOpen } from '../../../../support/looks';
 import { groupHeading, projectHeading, row, tab, tabs, toastButton } from '../../../../support/window';
 
 // The bar of selecting several acts on every ticked row on show, each act through the write a session's menu makes, given every key at once (docs/architecture/session-list.md § Selecting several).
-// Finished, Set aside… and Close tab each raise one toast for the batch, whose Undo puts every one back as it was.
+// Finished and Close tab each raise one toast for the batch, whose Undo puts every one back as it was.
 const a = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Alpha', lastActivity: '2026-09-30T10:00:00.000Z' });
 const b = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Bravo', lastActivity: '2026-09-30T09:00:00.000Z' });
 const c = session({ id: '00000000-0000-4000-8000-0000000000c3', title: 'Charlie', lastActivity: '2026-09-30T08:00:00.000Z' });
@@ -30,8 +30,8 @@ async function startLive(page: Page, app: App, title: string, pty: number): Prom
   expect(await app.emit('onTerminalData', pty, 'claude is here')).toBe(1);
 }
 
-test('Finished finishes every ticked session in one write, with one toast whose Undo brings each back with its set-aside mark', async ({ app, page }) => {
-  await app.boot({ ...fixture, ...startingOn('open'), setAside: { [a.id]: { due: null, at: 5 } } });
+test('Finished finishes every ticked session in one write, with one toast whose Undo brings each back with its needs-you mark', async ({ app, page }) => {
+  await app.boot({ ...fixture, ...startingOn('open'), needsYou: { [a.id]: [{ type: 'app.was-running' as const, at: 5, how: 'quit' as const }] } });
   await selectGroup(page, 'Work');
   await act(page, 'finish').click();
   await expect(toast(page)).toHaveText('Finished 2 sessions');
@@ -43,55 +43,18 @@ test('Finished finishes every ticked session in one write, with one toast whose 
   await expect(row(page, a.title)).toHaveCount(1);
   await expect(row(page, b.title)).toHaveCount(1);
   expect(await app.calls('unfinish')).toEqual([[[a.id, b.id]]]);
-  await expect(row(page, a.title).locator('.set-aside-mark')).toBeVisible();
-  await expect(row(page, b.title).locator('.set-aside-mark')).toBeHidden();
-});
-
-const dialog = (page: Page): Locator => page.locator('#set-aside-overlay');
-
-test('Set aside… with several ticked asks without a line, marks them in one write, and Undo puts back the mark one had before and none on the other', async ({ app, page }) => {
-  await app.boot({ ...fixture, setAside: { [a.id]: { due: null, at: 5 } } });
-  await selectGroup(page, 'Work');
-  await expect(act(page, 'set-aside')).toHaveText('Set aside…');
-  await act(page, 'set-aside').click();
-  await expect(dialog(page)).toBeVisible();
-  await expect(page.locator('#set-aside-title')).toHaveText('Set aside: 2 sessions');
-  await expect(page.locator('#set-aside-note')).toBeHidden();
-  // Neither "now set aside" line: it is one session's.
-  await expect(page.locator('#set-aside-now')).toBeHidden();
-  await page.locator('#set-aside-choices button', { hasText: /^Tomorrow/ }).click();
-  await page.locator('#set-aside-ok').click();
-  const [[ids, due]] = (await app.calls('setAsideAnew')) as [string[], number][];
-  expect(ids).toEqual([a.id, b.id]);
-  expect(due).toBeGreaterThan(0);
-  await expect(toast(page)).toHaveText(/^Set 2 sessions aside until /);
-
-  await undo(page).click();
-  await expect(row(page, a.title).locator('.set-aside-mark')).toBeVisible();
-  await expect(row(page, b.title).locator('.set-aside-mark')).toBeHidden();
-  expect(await app.calls('clearSetAside')).toEqual([[[b.id]]]);
-});
-
-test("Set aside… with one ticked is the session's own dialog, and Undo takes its mark off", async ({ app, page }) => {
-  await app.boot(fixture);
-  await row(page, c.title).locator('.session-kebab').click();
-  await page.locator('.kebab-menu button.menu-row', { hasText: /^Select…$/ }).click();
-  await act(page, 'set-aside').click();
-  await expect(page.locator('#set-aside-title')).toHaveText(`Set aside: ${c.title}`);
-  await page.locator('#set-aside-choices button', { hasText: /^Whenever$/ }).click();
-  await page.locator('#set-aside-ok').click();
-  await expect(toast(page)).toHaveText(`Set "${c.title}" aside, whenever`);
-
-  await undo(page).click();
-  await expect(row(page, c.title).locator('.set-aside-mark')).toBeHidden();
+  await expect(row(page, a.title).locator('.nudge')).toHaveClass(/\bneeds\b/);
+  await expect(row(page, b.title).locator('.nudge')).not.toHaveClass(/\bneeds\b/);
 });
 
 test('an act unticks the sessions it acted on, whether their rows leave or stay, and one called off leaves them ticked', async ({ app, page }) => {
   await app.boot({ ...fixture, ...startingOn('open') });
   const count = page.locator('#bulk-line .bulk-count');
   await selectGroup(page, 'Work');
-  await act(page, 'set-aside').click();
-  await page.locator('#set-aside-cancel').click();
+  await act(page, 'move').click();
+  // A press outside the menu calls it off; Esc would leave bulk mode itself.
+  await page.locator('#search').click();
+  await expect(page.locator('.kebab-menu:visible')).toHaveCount(0);
   await expect(count).toHaveText('2 ticked');
   await act(page, 'move').click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Later on$/ }).click();
@@ -159,15 +122,14 @@ test('Move to group keeps its hover look while the menu it opened is up', async 
 });
 
 test('Esc in a dialog an act opened closes the dialog and leaves bulk mode on', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ ...fixture, finished: { [a.id]: 1, [b.id]: 2 } });
   await selectGroup(page, 'Work');
-  await act(page, 'set-aside').click();
-  await page.locator('#set-aside-choices button', { hasText: /^Pick a date…$/ }).click();
-  await expect(dialog(page)).toBeVisible();
+  await act(page, 'delete').click();
+  await expect(page.locator('#confirm-message')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(dialog(page)).toBeHidden();
+  await expect(page.locator('#confirm-message')).toBeHidden();
   await expect(page.locator('#bulk-line')).toBeVisible();
-  expect(await app.calls('setAsideAnew')).toEqual([]);
+  expect(await app.calls('deleteSession')).toEqual([]);
 });
 
 test('Finished and Close tab are unavailable while every ticked session has a tab starting, since neither would do anything', async ({ app, page }) => {

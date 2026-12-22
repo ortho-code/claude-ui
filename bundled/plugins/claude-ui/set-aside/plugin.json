@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "title": "Set aside",
+  "recommends": ["claude-ui/notes"],
+  "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.8", "start": true },
+  "needsYou": ["needs-you/reminder.jsonc"],
+  "holds": "/holds",
+  "marks": ["set-aside"],
+  "sessionFields": [
+    { "id": "set-aside", "kind": "is", "words": "set aside, with a day or whenever", "icon": "bookmark", "pill": { "words": "Set aside", "tooltip": "Show only sessions set aside" } },
+    { "id": "due", "kind": "moment", "from": "/due", "words": "when it comes back from being set aside" }
+  ],
+  "sorts": [{ "id": "due", "words": "Set aside soonest first, then the newest reason", "by": "due", "within": "set-aside" }],
+  "options": [
+    { "name": "running", "kind": "choice", "values": ["stop-close", "stop", "keep"], "default": "stop-close", "words": "When a running session is set aside: stop it and close its tab, stop it, or keep it running" },
+    { "name": "news", "kind": "choice", "values": ["show", "wait"], "default": "show", "words": "News while set aside: show it at once, or wait for its day" },
+    { "name": "choices", "kind": "list", "default": ["tomorrow", "in 1w", "whenever"], "words": "The choices, such as tomorrow, in 2h, next monday 09:00 or whenever" },
+    { "name": "time", "kind": "text", "default": "09:00", "words": "Time of day for a choice without one, as HH:MM" }
+  ]
+}

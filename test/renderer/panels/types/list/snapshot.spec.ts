@@ -4,7 +4,7 @@ import type { PluginLinks } from '../../../../../src/shared/plugins/stored-link'
 import type { NeedsYou } from '../../../../../src/shared/types';
 import { kindManifest, pluginReport } from '../../../../plugins';
 import { TICKET, TICKETS, ticketsReport } from '../../../../tickets';
-import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
+import { PROJECT, session } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { needsYouFile } from '../../../support/needs-you';
 import { row, tabLabel } from '../../../support/window';
@@ -21,12 +21,16 @@ const BLOCKED = `${TICKETS}/ticket.blocked` as const;
 const FAILING = `${TICKETS}/ticket.failing` as const;
 const REASON = { type: DONE, at: 1_000, link: { kind: TICKET, key: 'T-1' } };
 const SET_ASIDE = { due: null, at: 2_000 };
+/** The set-aside plugin's part beside a session, which the sessions file's setAside is read from until the list contract's next version. */
+const setAsidePart = { 'claude-ui/set-aside': { [quiet.id]: { ...SET_ASIDE, holds: SET_ASIDE.at } } };
+/** A plugin's hold on sessions' reasons, read from its part beside each session. */
+const HOLDS = [{ plugin: 'acme/later', from: '/holds' }];
 const more = {
   sessions: [asked, quiet, shelved],
   finished: { [shelved.id]: 1 },
   statuses: { [asked.id]: 'waiting', [quiet.id]: 'start' },
   needsYou: { [asked.id]: [REASON] },
-  setAside: { [quiet.id]: SET_ASIDE },
+  sessionData: setAsidePart,
   groupState: { groups: [{ id: 'g1', name: 'Reviews', repoRoot: PROJECT }], groupOf: { [asked.id]: 'g1' } },
   // The tickets plugin telling of the session's two tickets.
   pluginLinks: [
@@ -164,35 +168,37 @@ const MARKED = (at: number): NeedsYou => ({ type: DONE, at, link: { kind: TICKET
 const mutedFixture = {
   sessions: [before, news, plain],
   needsYou: { [before.id]: [MARKED(1_000)], [news.id]: [MARKED(3_000)], [plain.id]: [MARKED(1_000)] },
-  setAside: { [before.id]: { due: null, at: 2_000 }, [news.id]: { due: null, at: 2_000 } },
+  pluginHolds: HOLDS,
+  sessionData: { 'acme/later': { [before.id]: { holds: 2_000 }, [news.id]: { holds: 2_000 } } },
   history: { [before.id]: [], [news.id]: [], [plain.id]: [] },
 };
 const mutes = (snapshot: SessionsSnapshot): Record<string, boolean> => Object.fromEntries(snapshot.sessions.map((each) => [each.title, each.muted]));
 
-test('a session is muted while its set-aside mark holds back its reasons: those from before it, news after it showing', async ({ app, page }) => {
+test("a session is muted while a plugin's hold holds back its reasons: those up to the hold's moment, news after it showing", async ({ app, page }) => {
   await bootList(app, page, LIST, { more: mutedFixture });
   expect(mutes(await refreshed(app, page))).toEqual({ before: true, news: false, plain: false });
 });
 
-test('with setAsideNews "wait", news after the set-aside mark is muted too', async ({ app, page }) => {
-  await bootList(app, page, LIST, { more: { ...mutedFixture, settings: settingsFileWith('settings.json', { setAsideNews: 'wait' }) } });
+test('a hold on every reason mutes news after it too', async ({ app, page }) => {
+  await bootList(app, page, LIST, { more: { ...mutedFixture, sessionData: { 'acme/later': { [before.id]: { holds: true }, [news.id]: { holds: true } } } } });
   expect(mutes(await refreshed(app, page))).toEqual({ before: true, news: true, plain: false });
 });
 
 test("a muted session's rank gives way to claude's status, as its dot does", async ({ app, page }) => {
-  const readyAside = session({ id: mutedId(4), title: 'readyAside' });
+  const readyHeld = session({ id: mutedId(4), title: 'readyHeld' });
   const readyOnly = session({ id: mutedId(5), title: 'readyOnly' });
   await bootList(app, page, LIST, {
     more: {
-      sessions: [readyAside, readyOnly],
-      statuses: { [readyAside.id]: 'ready', [readyOnly.id]: 'ready' },
-      needsYou: { [readyAside.id]: [MARKED(1_000)] },
-      setAside: { [readyAside.id]: { due: null, at: 2_000 } },
-      history: { [readyAside.id]: [], [readyOnly.id]: [] },
+      sessions: [readyHeld, readyOnly],
+      statuses: { [readyHeld.id]: 'ready', [readyOnly.id]: 'ready' },
+      needsYou: { [readyHeld.id]: [MARKED(1_000)] },
+      pluginHolds: HOLDS,
+      sessionData: { 'acme/later': { [readyHeld.id]: { holds: 2_000 } } },
+      history: { [readyHeld.id]: [], [readyOnly.id]: [] },
     },
   });
   const rank = ranks(await refreshed(app, page));
-  expect(rank.readyAside).toBe(rank.readyOnly);
+  expect(rank.readyHeld).toBe(rank.readyOnly);
 });
 
 test('a session runs while a tab holds it with its claude started, and not once that claude has gone or without a tab', async ({ app, page }) => {

@@ -1,8 +1,8 @@
 import { ipcMain } from 'electron';
-import type { NeedsYou, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
-import { cameDue, clearedSetAside, markedSetAside, markedWithHistory, resolvedNeedsYou, markedSetAsideAnew, restoredNeedsYou, settledNeedsYou, settledOfType, settledTypes } from '../../shared/status/session-marks';
+import type { NeedsYou, SettledBy, SettledNeedsYou } from '../../shared/types';
+import { markedWithHistory, resolvedNeedsYou, restoredNeedsYou, settledNeedsYou, settledOfType, settledTypes } from '../../shared/status/session-marks';
 import { needsYouUsage } from '../logs/usage';
-import { decided, readMeta, serialize, update } from '../sessions/meta-store';
+import { readMeta, serialize, update } from '../sessions/meta-store';
 
 /** The sessions marked as needing you; see `needsYou`. */
 export function getNeedsYou(): Promise<Record<string, NeedsYou[]>> {
@@ -68,47 +68,7 @@ export function getNeedsYouHistory(): Promise<Record<string, SettledNeedsYou[]>>
   return serialize(async () => (await readMeta()).needsYouHistory);
 }
 
-/** The sessions set aside; see `setAside`. */
-export function getSetAside(): Promise<Record<string, SetAside>> {
-  return serialize(async () => (await readMeta()).setAside);
-}
-
-/** Set sessions aside, in one write, `due` the moment they come back, or null for whenever; a mark already there is replaced. */
-export function markSetAside(ids: string[], due: number | null, at = Date.now()): Promise<void> {
-  return update('markSetAside', (meta, usage) => {
-    usage.push(...decided('setAside', ids));
-    for (const id of ids) meta.setAside = markedSetAside(meta.setAside, id, due, at);
-  });
-}
-
-/** Set sessions aside by your choice, in one write, `due` the moment they come back, or null for whenever: each mark replaced, and each one's standing reminder into its history as settled `set-aside` (`markedSetAsideAnew`). */
-export function setAsideAnew(ids: string[], due: number | null): Promise<void> {
-  return update('setAsideAnew', (meta, usage) => {
-    usage.push(...decided('setAside', ids));
-    const before = meta.needsYou;
-    Object.assign(meta, markedSetAsideAnew(meta, ids, due, Date.now()));
-    usage.push(...needsYouUsage(before, meta.needsYou, { by: 'set-aside' }));
-  });
-}
-
-/** Take sessions' set-aside marks off, in one write, whether or not each had one; `by` says a prompt there did, rather than you. */
-export function clearSetAside(ids: string[], by?: 'prompt'): Promise<void> {
-  return update('clearSetAside', (meta, usage) => {
-    usage.push(...decided('clearSetAside', ids.filter((id) => id in meta.setAside), by));
-    for (const id of ids) meta.setAside = clearedSetAside(meta.setAside, id);
-  });
-}
-
-/** Settle the set-aside marks that have come due by `now`, by the rule the window keeps its copy by (`cameDue`), marking a reminder while `remind` says its type is on. */
-export function setAsideCameDue(now: number, remind = true): Promise<void> {
-  return update('setAsideCameDue', (meta, usage) => {
-    const before = meta.needsYou;
-    Object.assign(meta, cameDue(meta, now, remind));
-    usage.push(...needsYouUsage(before, meta.needsYou, { by: 'replaced' }));
-  });
-}
-
-/** The window's reads and writes of the needs-you and set-aside marks. */
+/** The window's reads and writes of the needs-you marks. */
 export function registerMarksIpc(): void {
   ipcMain.handle('meta:getNeedsYou', () => getNeedsYou());
   ipcMain.on('meta:settleNeedsYouTypes', (_event, types: string[]) => {
@@ -128,18 +88,5 @@ export function registerMarksIpc(): void {
   });
   ipcMain.on('meta:restoreNeedsYou', (_event, id: string, reasons: NeedsYou[]) => {
     void restoreNeedsYou(id, reasons);
-  });
-  ipcMain.handle('meta:getSetAside', () => getSetAside());
-  ipcMain.on('meta:markSetAside', (_event, ids: string[], due: number | null, at?: number) => {
-    void markSetAside(ids, due, at);
-  });
-  ipcMain.on('meta:setAsideAnew', (_event, ids: string[], due: number | null) => {
-    void setAsideAnew(ids, due);
-  });
-  ipcMain.on('meta:clearSetAside', (_event, ids: string[], by: unknown) => {
-    void clearSetAside(ids, by === 'prompt' ? by : undefined);
-  });
-  ipcMain.on('meta:setAsideCameDue', (_event, now: number, remind: boolean) => {
-    void setAsideCameDue(now, remind);
   });
 }

@@ -8,7 +8,7 @@ import type { PluginHold } from '../../shared/plugins/holds';
 import type { SessionSort } from '../../shared/plugins/session-sorts';
 import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
-import type { GroupState, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
+import type { GroupState, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
 import { createStore } from './store';
 
@@ -66,11 +66,6 @@ export interface AppState {
   needsYouTypes: NeedsYouRegistry;
   /** The views in force: the ones the app ships, with `views` in settings.json applied, as main read them; none until it has answered. */
   views: readonly ViewDef[];
-  /**
-   * Entity key -> the moment it comes back and since when it was set aside: what main keeps in `meta.json`, kept here by the same rules (`markedSetAside`, `clearedSetAside`, `cameDue`), each change sent to main as it is made.
-   * Mutes a needs-you mark it came after (`mutedBySetAside`).
-   */
-  setAside: ReadonlyMap<string, SetAside>;
   /**
    * The id of the view the session list shows (docs/architecture/session-list.md § Views with sections), picked from its view menu.
    * The sessions panel's view, kept as a panel's picked view is, in the app's file beside the layout, and set here from it at each mount and each pick (sessions/view-menu.ts).
@@ -348,7 +343,6 @@ export const store = createStore<AppState>(
     needsYou: new Map(),
     needsYouTypes: NO_NEEDS_YOU_TYPES,
     views: [],
-    setAside: new Map(),
     listView: FIRST_VIEW,
     listedViews: null,
     pluginSessionData: new Map(),
@@ -386,7 +380,6 @@ export const store = createStore<AppState>(
     acked: sameMembers,
     finished: sameEntries,
     needsYou: (a, b) => sameEntries(a, b, sameData),
-    setAside: (a, b) => sameEntries(a, b, sameData),
     // A plugin's parts as main handed them unchanged keep their map (`pluginSessionsOf`).
     pluginSessionData: sameEntries,
     pluginSessionFields: sameData,

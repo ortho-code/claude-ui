@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { finishedFrom, cameDue, clearedSetAside, clearedNeedsYou, markedSetAside, markedSetAsideAnew, markedNeedsYou, markedWithHistory, mutedBySetAside, purgedSession, resolvedNeedsYou, restoredNeedsYou, settledNeedsYou, settledTypes, HISTORY_KEPT, clearedFinished, withoutSession, type SessionMarks } from '../../../../src/shared/status/session-marks';
+import { finishedFrom, clearedNeedsYou, markedNeedsYou, markedWithHistory, purgedSession, resolvedNeedsYou, restoredNeedsYou, settledNeedsYou, settledTypes, HISTORY_KEPT, clearedFinished, withoutSession, type SessionMarks } from '../../../../src/shared/status/session-marks';
 
 // Main's own tests (test/unit/main/sessions/meta.test.ts and status/marks.test.ts) hold what meta.json ends up with; these hold what the window's checks rely on too: a new value every time, the given one untouched.
 
@@ -25,34 +25,34 @@ describe('clearedFinished', () => {
 
 describe('markedNeedsYou', () => {
   it('adds the reasons given to each session, beside the reasons it already has', () => {
-    const needsYou = { a: [{ type: 'app.reminder' as const, at: 1 }] };
+    const needsYou = { a: [{ type: 'acme/later/nudge' as const, at: 1 }] };
     expect(markedNeedsYou(needsYou, ['a', 'b'], [{ type: 'app.was-running', at: 42, how: 'quit' }])).toEqual({
       a: [
-        { type: 'app.reminder', at: 1 },
+        { type: 'acme/later/nudge', at: 1 },
         { type: 'app.was-running', at: 42, how: 'quit' },
       ],
       b: [{ type: 'app.was-running', at: 42, how: 'quit' }],
     });
-    expect(needsYou).toEqual({ a: [{ type: 'app.reminder', at: 1 }] });
+    expect(needsYou).toEqual({ a: [{ type: 'acme/later/nudge', at: 1 }] });
   });
 
-  it('replaces a reason of the same kind: one launch reason, one reminder', () => {
+  it('replaces a reason of the same kind: one launch reason, one of a plugin type', () => {
     const needsYou = {
       a: [
         { type: 'app.was-running' as const, at: 1, how: 'ended' as const },
-        { type: 'app.reminder' as const, at: 2 },
+        { type: 'acme/later/nudge' as const, at: 2 },
       ],
     };
     expect(markedNeedsYou(needsYou, ['a'], [{ type: 'app.was-running', at: 42, how: 'quit' }])).toEqual({
       a: [
-        { type: 'app.reminder', at: 2 },
+        { type: 'acme/later/nudge', at: 2 },
         { type: 'app.was-running', at: 42, how: 'quit' },
       ],
     });
-    expect(markedNeedsYou(needsYou, ['a'], [{ type: 'app.reminder', at: 42 }])).toEqual({
+    expect(markedNeedsYou(needsYou, ['a'], [{ type: 'acme/later/nudge', at: 42 }])).toEqual({
       a: [
         { type: 'app.was-running', at: 1, how: 'ended' },
-        { type: 'app.reminder', at: 42 },
+        { type: 'acme/later/nudge', at: 42 },
       ],
     });
   });
@@ -104,52 +104,12 @@ describe('clearedNeedsYou', () => {
     const needsYou = {
       a: [
         { type: 'app.was-running' as const, at: 1, how: 'quit' as const },
-        { type: 'app.reminder' as const, at: 2 },
+        { type: 'acme/later/nudge' as const, at: 2 },
       ],
     };
     expect(clearedNeedsYou(needsYou, 'a')).toEqual({});
     expect(clearedNeedsYou(needsYou, 'b')).toEqual(needsYou);
     expect(needsYou.a).toHaveLength(2);
-  });
-});
-
-describe('markedSetAside', () => {
-  it('marks the session from the time given, until its day or whenever, replacing a mark already there', () => {
-    const setAside = { a: { due: 100, at: 1 } };
-    expect(markedSetAside(setAside, 'a', null, 42)).toEqual({ a: { due: null, at: 42 } });
-    expect(markedSetAside(setAside, 'b', 200, 42)).toEqual({ a: { due: 100, at: 1 }, b: { due: 200, at: 42 } });
-    expect(setAside).toEqual({ a: { due: 100, at: 1 } });
-  });
-});
-
-describe('markedSetAsideAnew', () => {
-  const reminder = { type: 'app.reminder' as const, at: 100 };
-  const wasRunning = { type: 'app.was-running' as const, at: 50, how: 'quit' as const };
-
-  it("replaces each chosen session's mark and settles its reminder into its history as set-aside, every other reason left standing", () => {
-    const marks = { setAside: {}, needsYou: { a: [reminder, wasRunning] }, needsYouHistory: {} };
-    expect(markedSetAsideAnew(marks, ['a'], 900, 42)).toEqual({
-      setAside: { a: { due: 900, at: 42 } },
-      needsYou: { a: [wasRunning] },
-      needsYouHistory: { a: [{ ...reminder, settled: 42, by: 'set-aside' }] },
-    });
-    expect(marks.needsYou).toEqual({ a: [reminder, wasRunning] });
-  });
-
-  it('leaves the reminder of a session it does not set aside', () => {
-    const marks = { setAside: {}, needsYou: { a: [reminder], b: [reminder] }, needsYouHistory: {} };
-    const next = markedSetAsideAnew(marks, ['a'], null, 42);
-    expect(next.needsYou).toEqual({ b: [reminder] });
-    expect(Object.keys(next.needsYouHistory)).toEqual(['a']);
-  });
-});
-
-describe('clearedSetAside', () => {
-  it('takes the mark off, and leaves a session that has none as it is', () => {
-    const setAside = { a: { due: null, at: 1 } };
-    expect(clearedSetAside(setAside, 'a')).toEqual({});
-    expect(clearedSetAside(setAside, 'b')).toEqual(setAside);
-    expect(setAside).toEqual({ a: { due: null, at: 1 } });
   });
 });
 
@@ -174,7 +134,7 @@ describe('the needs-you history', () => {
   });
 
   it('keeps the newest twenty of a session', () => {
-    const many = Array.from({ length: HISTORY_KEPT }, (_, i) => ({ type: 'app.reminder' as const, at: i, settled: i, by: 'prompt' as const }));
+    const many = Array.from({ length: HISTORY_KEPT }, (_, i) => ({ type: 'acme/later/nudge' as const, at: i, settled: i, by: 'prompt' as const }));
     const { needsYouHistory } = settledNeedsYou({ needsYou: { a: [quit] }, needsYouHistory: { a: many } }, 'a', 'cleared', 99);
     expect(needsYouHistory.a).toHaveLength(HISTORY_KEPT);
     expect(needsYouHistory.a[0]).toEqual({ ...quit, settled: 99, by: 'cleared' });
@@ -189,7 +149,7 @@ describe('the needs-you history', () => {
       needsYou: { a: [quit, merged], b: [merged] },
       needsYouHistory: { a: [{ ...checks, settled: 5, by: 'replaced' }, { ...approved, settled: 5, by: 'replaced' }] },
     });
-    expect(markedWithHistory(marks, ['a'], [{ type: 'app.reminder', at: 5 }], 5).needsYouHistory).toEqual({});
+    expect(markedWithHistory(marks, ['a'], [{ type: 'acme/later/nudge', at: 5 }], 5).needsYouHistory).toEqual({});
   });
 
   it('puts reasons back as Undo does, taking them back off the history and leaving its older entries', () => {
@@ -229,71 +189,20 @@ describe('resolvedNeedsYou', () => {
   });
 });
 
-describe('cameDue', () => {
-  it('turns a mark whose day has come into needing you, with the reminder from its day, and leaves the rest', () => {
-    const marks = { needsYou: {}, setAside: { a: { due: 100, at: 1 }, b: { due: 200, at: 1 }, c: { due: null, at: 1 } } };
-    expect(cameDue(marks, 100)).toEqual({ needsYou: { a: [{ type: 'app.reminder', at: 100 }] }, setAside: { b: { due: 200, at: 1 }, c: { due: null, at: 1 } } });
-    expect(marks.setAside).toEqual({ a: { due: 100, at: 1 }, b: { due: 200, at: 1 }, c: { due: null, at: 1 } });
-  });
-
-  it('keeps the reason a session already needed you for, so it still says why', () => {
-    const marks = { needsYou: { a: [{ type: 'app.was-running' as const, at: 5, how: 'quit' as const }] }, setAside: { a: { due: 100, at: 10 } } };
-    expect(cameDue(marks, 150)).toEqual({ needsYou: { a: [{ type: 'app.was-running', at: 5, how: 'quit' }] }, setAside: {} });
-  });
-
-  it('with the reminder switched off, takes the marks whose day has come off and marks nothing', () => {
-    const marks = { needsYou: {}, setAside: { a: { due: 100, at: 1 }, b: { due: 200, at: 1 } } };
-    expect(cameDue(marks, 100, false)).toEqual({ needsYou: {}, setAside: { b: { due: 200, at: 1 } } });
-  });
-});
-
-describe('mutedBySetAside', () => {
-  it('with news shown, mutes a needs-you mark whose newest reason came before the set-aside mark, and not one with a reason after it', () => {
-    expect(mutedBySetAside([{ type: 'app.was-running', at: 5, how: 'quit' }], { due: null, at: 10 }, 'show')).toBe(true);
-    expect(mutedBySetAside([{ type: 'app.was-running', at: 10, how: 'quit' }], { due: null, at: 10 }, 'show')).toBe(true);
-    expect(mutedBySetAside([{ type: 'app.was-running', at: 15, how: 'quit' }], { due: null, at: 10 }, 'show')).toBe(false);
-    expect(
-      mutedBySetAside(
-        [
-          { type: 'app.reminder', at: 15 },
-          { type: 'app.was-running', at: 5, how: 'quit' },
-        ],
-        { due: null, at: 10 },
-        'show',
-      ),
-    ).toBe(false);
-  });
-
-  it('with news waiting, mutes a needs-you mark while the set-aside mark stands, reasons after it included', () => {
-    expect(mutedBySetAside([{ type: 'app.was-running', at: 15, how: 'quit' }], { due: null, at: 10 }, 'wait')).toBe(true);
-    expect(mutedBySetAside([{ type: 'app.was-running', at: 5, how: 'quit' }], { due: null, at: 10 }, 'wait')).toBe(true);
-  });
-
-  it('mutes nothing without a set-aside mark or without reasons, whichever way news goes', () => {
-    for (const news of ['show', 'wait'] as const) {
-      expect(mutedBySetAside([{ type: 'app.was-running', at: 5, how: 'quit' }], undefined, news)).toBe(false);
-      expect(mutedBySetAside(undefined, { due: null, at: 10 }, news)).toBe(false);
-      expect(mutedBySetAside([], { due: null, at: 10 }, news)).toBe(false);
-    }
-  });
-});
-
 const ticket = { kind: 'ticket', url: 'https://tracker.example/T-1' };
 
 describe('withoutSession', () => {
-  it('forgets the session\'s pin, finished entry, needs-you mark and its history, set-aside mark and held links, and keeps everyone else\'s', () => {
+  it('forgets the session\'s pin, finished entry, needs-you mark and its history and held links, and keeps everyone else\'s', () => {
     const marks: SessionMarks = {
       finished: { a: 1, b: 2 },
       needsYou: { a: [{ type: 'app.was-running', at: 1, how: 'quit' }], b: [{ type: 'app.was-running', at: 2, how: 'ended' }] },
-      needsYouHistory: { a: [{ type: 'app.reminder', at: 0, settled: 1, by: 'prompt' }], b: [{ type: 'app.reminder', at: 0, settled: 1, by: 'cleared' }] },
-      setAside: { a: { due: null, at: 1 }, b: { due: 9, at: 2 } },
+      needsYouHistory: { a: [{ type: 'acme/later/nudge', at: 0, settled: 1, by: 'prompt' }], b: [{ type: 'acme/later/nudge', at: 0, settled: 1, by: 'cleared' }] },
       heldLinks: { a: [ticket], b: [ticket] },
     };
     expect(withoutSession(marks, 'a')).toEqual({
       finished: { b: 2 },
       needsYou: { b: [{ type: 'app.was-running', at: 2, how: 'ended' }] },
-      needsYouHistory: { b: [{ type: 'app.reminder', at: 0, settled: 1, by: 'cleared' }] },
-      setAside: { b: { due: 9, at: 2 } },
+      needsYouHistory: { b: [{ type: 'acme/later/nudge', at: 0, settled: 1, by: 'cleared' }] },
       heldLinks: { b: [ticket] },
     });
     expect(marks.needsYou).toEqual({ a: [{ type: 'app.was-running', at: 1, how: 'quit' }], b: [{ type: 'app.was-running', at: 2, how: 'ended' }] });
@@ -306,8 +215,7 @@ describe('purgedSession', () => {
     const meta = {
       finished: { a: 1 },
       needsYou: { a: [{ type: 'app.was-running' as const, at: 1, how: 'quit' as const }] },
-      needsYouHistory: { a: [{ type: 'app.reminder' as const, at: 0, settled: 1, by: 'prompt' as const }] },
-      setAside: { a: { due: null, at: 1 } },
+      needsYouHistory: { a: [{ type: 'acme/later/nudge' as const, at: 0, settled: 1, by: 'prompt' as const }] },
       heldLinks: { a: [ticket] },
       openSessions: ['a', 'b'],
       runningSessions: ['a', 'b'],
@@ -323,7 +231,6 @@ describe('purgedSession', () => {
       finished: {},
       needsYou: {},
       needsYouHistory: {},
-      setAside: {},
       heldLinks: {},
       openSessions: ['b'],
       runningSessions: ['b'],

@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-11
 - **Area:** [Status cues](../architecture/status-cues.md#status-cues)
+- **Partly replaced** by [0394](0394-set-aside-is-the-plugin-claude-ui-set-aside.md) on 2026-12-22: `setAsideRunning` is the set-aside plugin's option `running`, done through the app's stop of a plugin's; a close's toast no longer says until when, and its Clear set aside is the plugin's item.
 
 ## Decision
 

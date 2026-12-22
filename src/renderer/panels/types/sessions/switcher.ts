@@ -171,7 +171,7 @@ switcherCurrent.addEventListener('click', () => {
 switcherCurrent.querySelector('.switcher-chev')!.innerHTML = chevronIcon('down', 11);
 
 /** What the switcher draws from the store. */
-type SwitcherView = View<'sessions' | 'sessionsRead' | 'statuses' | 'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'pendingDeletes' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'settings' | 'needsYouTypes'>;
+type SwitcherView = View<'sessions' | 'sessionsRead' | 'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'pendingDeletes' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'settings' | 'needsYouTypes'>;
 
 /**
  * The switcher follows the store: every project's count and roll-up, and the project on show.

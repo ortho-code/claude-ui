@@ -28,7 +28,7 @@ describe('a view file', () => {
   });
 
   it('names a file with a mistake and leaves it out whole', () => {
-    expect(read({ ...flat, sort: 'size' }).problems).toEqual(['v0.jsonc: "sort" is "size", not one of "activity", "activity-oldest", "strength", "project", "due", "asking-then-project"']);
+    expect(read({ ...flat, sort: 'size' }).problems).toEqual(['v0.jsonc: "sort" is "size", not one of "activity", "activity-oldest", "strength", "project", "asking-then-project"']);
     expect(read({ ...flat, query: 'is:pin' }).problems[0]).toMatch(/^v0\.jsonc: "query" does not read: /);
     expect(read({ ...flat, colour: 'red' }).problems).toEqual(['v0.jsonc: a view has no "colour"']);
     expect(read({ ...flat, order: 5 }).problems).toEqual(['v0.jsonc: a view has no "order"']);
@@ -53,13 +53,13 @@ describe('a view file', () => {
   it("lets a section leave out the app's own marks and each kind of link's by its id, and names every one it can where one is not", () => {
     const hiding = (hides: unknown): unknown => ({ ...sectioned, sections: [{ ...sectioned.sections[0], hides }] });
     expect(read(hiding([TICKET, PAGE, 'clock'])).problems).toEqual([]);
-    expect(read(hiding(['ticket'])).problems).toEqual([`v0.jsonc: a section "a": "hides" is not a list of "${TICKET}", "${PAGE}", "set-aside", "worktree", "siblings", "clock"`]);
+    expect(read(hiding(['ticket'])).problems).toEqual([`v0.jsonc: a section "a": "hides" is not a list of "${TICKET}", "${PAGE}", "worktree", "siblings", "clock"`]);
   });
 
   it('lets a section leave out the mark of a plugin not in force, which hides nothing, as a name of one in a query holds of nothing', () => {
     const hiding = { ...sectioned, sections: [{ ...sectioned.sections[0], hides: ['acme/stars/star', 'worktree'] }] };
     expect(viewsOf([{ name: 'v0.jsonc', json: hiding }], { ...fields, out: [{ name: 'acme/stars', why: 'it is switched off in the settings' }] }).problems).toEqual([]);
-    expect(read(hiding).problems).toEqual([`v0.jsonc: a section "a": "hides" is not a list of "${TICKET}", "${PAGE}", "set-aside", "worktree", "siblings", "clock"`]);
+    expect(read(hiding).problems).toEqual([`v0.jsonc: a section "a": "hides" is not a list of "${TICKET}", "${PAGE}", "worktree", "siblings", "clock"`]);
   });
 
   it("names the full name of a plugin's field that a query names bare", () => {

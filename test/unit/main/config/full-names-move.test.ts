@@ -5,8 +5,8 @@ import type { Meta } from '../../../../src/main/sessions/meta-store';
 import { PAGE, TICKET, TICKETS, ticketKinds } from '../../../tickets';
 
 /** The tickets fixture's needs-you types and category by their full names, one of them sharing its own id with a type of the app's. */
-const NEEDS_YOU = ['ticket.done', 'ticket.reopened', 'to-review', 'app.reminder'].map((own) => `${TICKETS}/${own}`);
-const renaming = renamingOf(ticketKinds, NEEDS_YOU, new Set(['app.reminder', 'finish-up']));
+const NEEDS_YOU = ['ticket.done', 'ticket.reopened', 'to-review', 'app.was-running'].map((own) => `${TICKETS}/${own}`);
+const renaming = renamingOf(ticketKinds, NEEDS_YOU, new Set(['app.was-running', 'finish-up']));
 
 describe('renamingOf', () => {
   it("maps each kind, each of its fields and each needs-you type and category to its full name by the bare name it had, but a name the app has itself", () => {
@@ -24,7 +24,7 @@ describe('renamingOf', () => {
 describe('appWordsOf', () => {
   it("holds the app's fields and their values, its needs-you ids, its row marks, statuses and needs-you, and none of a plugin's in force", () => {
     const words = appWordsOf(appNeedsYou());
-    for (const word of ['is', 'has', 'note', 'app.reminder', 'back-to-work', 'pin', 'closed', 'needs-you']) expect(words).toContain(word);
+    for (const word of ['is', 'has', 'note', 'set-aside', 'due', 'app.was-running', 'back-to-work', 'pin', 'closed', 'needs-you']) expect(words).toContain(word);
     for (const word of ['blocked', 'owner', 'ticket']) expect(words).not.toContain(word);
   });
 
@@ -45,7 +45,7 @@ describe('settingsEdits', () => {
   });
 
   it("moves a needsYou entry naming a plugin's type bare to its full name, its queries and category renamed, and leaves the app's own entries", () => {
-    const needsYou = { 'ticket.reopened': { when: 'ticket.state:open', from: 'ticket.state:done', category: 'to-review' }, 'app.reminder': { enabled: false } };
+    const needsYou = { 'ticket.reopened': { when: 'ticket.state:open', from: 'ticket.state:done', category: 'to-review' }, 'app.was-running': { enabled: false } };
     expect(settingsEdits({ needsYou }, renaming)).toEqual([
       { path: ['needsYou', `${TICKETS}/ticket.reopened`], value: { when: `${TICKET}.state:open`, from: `${TICKET}.state:done`, category: `${TICKETS}/to-review` } },
       { path: ['needsYou', 'ticket.reopened'], value: undefined },
@@ -70,13 +70,13 @@ describe('renameMeta', () => {
   it("renames each reason's type and link, standing or settled, and what each type was seen as, by its id and both its queries, but a reason of the app's", () => {
     const meta = {
       heldLinks: {},
-      needsYou: { a: [{ type: 'ticket.done', at: 1, link: { kind: 'ticket', key: 'T-1' } }, { type: 'app.reminder', at: 2 }] },
+      needsYou: { a: [{ type: 'ticket.done', at: 1, link: { kind: 'ticket', key: 'T-1' } }, { type: 'app.was-running', at: 2, how: 'quit' }] },
       needsYouHistory: { a: [{ type: 'ticket.done', at: 1, link: { kind: 'ticket', key: 'T-2' }, settled: 3, by: 'cleared' }] },
       needsYouSeen: { 'ticket.reopened': { query: 'ticket.state:open\nticket.state:done', pairs: {} } },
       ui: { query: 'needs:to-review' },
     } as unknown as Meta;
     expect(renameMeta(meta, renaming)).toBe(true);
-    expect(meta.needsYou.a).toEqual([{ type: `${TICKETS}/ticket.done`, at: 1, link: { kind: TICKET, key: 'T-1' } }, { type: 'app.reminder', at: 2 }]);
+    expect(meta.needsYou.a).toEqual([{ type: `${TICKETS}/ticket.done`, at: 1, link: { kind: TICKET, key: 'T-1' } }, { type: 'app.was-running', at: 2, how: 'quit' }]);
     expect(meta.needsYouHistory).toMatchObject({ a: [{ type: `${TICKETS}/ticket.done`, link: { kind: TICKET, key: 'T-2' } }] });
     expect(meta.needsYouSeen).toEqual({ [`${TICKETS}/ticket.reopened`]: { query: `${TICKET}.state:open\n${TICKET}.state:done`, pairs: {} } });
     expect(meta.ui.query).toBe(`needs:${TICKETS}/to-review`);

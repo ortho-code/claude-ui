@@ -49,13 +49,12 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
   if (showLoading) setLoading(true);
   try {
     const readAt = store.stamp();
-    const [sessions, finishedList, statusMap, namesMap, needsYouMap, setAsideMap, groupState, pluginParts, storedProject] = await Promise.all([
+    const [sessions, finishedList, statusMap, namesMap, needsYouMap, groupState, pluginParts, storedProject] = await Promise.all([
       window.claudeUi.listSessions(),
       window.claudeUi.getFinished(),
       window.claudeUi.getAllStatuses(),
       window.claudeUi.getProjectNames(),
       window.claudeUi.getNeedsYou(),
-      window.claudeUi.getSetAside(),
       window.claudeUi.getGroupState(),
       window.claudeUi.getPluginSessions(),
       startUp ? window.claudeUi.getActiveProject() : null,
@@ -72,7 +71,6 @@ export async function fullRead({ showLoading = true, revealed, startUp }: FullRe
           finished: new Map(Object.entries(finishedList)),
           ...pluginSessionsState(pluginParts),
           needsYou: new Map(Object.entries(needsYouMap)),
-          setAside: new Map(Object.entries(setAsideMap)),
           groupState,
           projectNames: new Map(Object.entries(namesMap)),
           projectOrder,

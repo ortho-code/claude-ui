@@ -6,7 +6,7 @@ import { row, tab, tabLabel } from '../../../../support/window';
 
 // What a tab's button does is a setting, `leaveButton`: stop a running session and then close the tab, as it did before there was a setting, or mark its session finished (decided 2026-10-28); close or finish in one press, claude asked to leave first; or no button, leaving it all to the tab's menu (decided 2026-11-03).
 // The tab's button and its middle-click are one press, so both follow it.
-const one = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Set aside' });
+const one = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Leaving' });
 const choosing = (leaveButton: string): ReturnType<typeof settingsFileWith> => settingsFileWith('settings.json', { leaveButton });
 const fixture = { sessions: [one], openSessions: [one.id], history: { [one.id]: [] } };
 

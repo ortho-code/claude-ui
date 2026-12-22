@@ -24,8 +24,6 @@ export type ClosedHow = 'quit' | 'ended' | 'unknown';
 export type NeedsYou =
   /** It was running when the app closed, and how the app closed. */
   | { type: 'app.was-running'; at: number; how: ClosedHow }
-  /** The moment it was set aside until has come. */
-  | { type: 'app.reminder'; at: number }
   /** A link of the session started to match its type's query: which, by its kind and key; several types starting in one look are a reason each, at the same moment. */
   | { type: string; at: number; link: ReasonLink }
   /** A plugin's own type, which its window code marks rather than a link (decision 0391), named by the plugin's full name, such as `acme/later/reminder`. */
@@ -49,7 +47,7 @@ export type SettledBy = 'prompt' | 'cleared' | 'closed' | 'moved' | 'finished' |
 /** A reason as it stood, with when it was settled (epoch ms) and by what: one entry of a session's needs-you history. */
 export type SettledNeedsYou = NeedsYou & { settled: number; by: SettledBy };
 
-/** A session set aside: the moment it comes back as needing you (epoch ms), or null for whenever, and when it was marked (epoch ms). */
+/** A session set aside as `meta.json` kept it before setting aside was a plugin the app ships, which the move reads (decision 0394): the moment it comes back as needing you (epoch ms), or null for whenever, and when it was marked (epoch ms). */
 export interface SetAside {
   due: number | null;
   at: number;
@@ -347,14 +345,6 @@ export interface Settings {
   leaveButton: LeaveButton;
   /** What Undo of a close or a finish does with a tab whose claude that close or finish ended: start claude again in it, or bring it back cold; any other tab comes back cold either way. */
   undoRunning: UndoRunning;
-  /** What setting a session aside does to a claude running in a tab of it: asks it to leave and closes the tab, asks it to leave and keeps the tab cold, or leaves it running; a tab without a running claude is left as it is. */
-  setAsideRunning: SetAsideRunning;
-  /** What a reason that marks a set-aside session after it was set aside does: shows and counts now, or is muted, as the reasons from before are, until the day comes. */
-  setAsideNews: SetAsideNews;
-  /** The choices for setting a session aside, as written (shared/status/set-aside.ts), offered in the order they would come with Whenever last. */
-  setAside: string[];
-  /** The time of day a choice without one comes back at, as `"HH:MM"` in 24 hours; Pick a date… starts at it. */
-  setAsideTime: string;
   /** The language the app formats times and dates in, as a BCP 47 tag such as `"en-GB"`, or `""` for the system's; a time field follows it from the next launch, the rest at once. */
   locale: string;
   /** Which state a session's dot shows when several hold, the first that holds: every status, `needs-you` for the categories not named, and any category named on its own (shared/status/looks.ts). */
@@ -425,7 +415,7 @@ import type { SessionActionsSetting } from './config/session-actions';
 import type { PluginWindow } from './plugins/window';
 import type { LogLevel } from './helpers/log';
 import type { Look } from './status/looks';
-import type { LeaveButton, RunningAtLaunch, SettingsChange, SettingsSaved, SettingsView, SetAsideNews, SetAsideRunning, UnavailableItems, UndoRunning } from './config/settings';
+import type { LeaveButton, RunningAtLaunch, SettingsChange, SettingsSaved, SettingsView, UnavailableItems, UndoRunning } from './config/settings';
 
 export interface ClaudeUiApi {
   listSessions(): Promise<SessionSummary[]>;
@@ -472,6 +462,8 @@ export interface ClaudeUiApi {
   getPluginSessions(): Promise<PluginSessions>;
   /** Keep `data` as plugin `plugin`'s part for session `session`, null forgetting it; rejects for a plugin not in force and for data JSON cannot write. */
   keepPluginSession(plugin: string, session: string, data: unknown): Promise<void>;
+  /** Note in the usage record that `act`, a plugin's by its full name, was taken on sessions `ids`, `by` a prompt there where it was not you. */
+  recordDecided(act: PluginName, ids: string[], by?: 'prompt'): void;
   /** Hear them whole again after a delete forgot a part, and when which plugins are in force changed. */
   onPluginSessions(callback: (told: PluginSessions) => void): void;
   /** The plugins in force with window code, in the order the plugins were given. */
@@ -519,18 +511,8 @@ export interface ClaudeUiApi {
   getNeedsYouSeen(): Promise<MatchSeen | null>;
   /** Keep what the needs-you types last saw, in place of what was kept before. */
   setNeedsYouSeen(seen: MatchSeen): void;
-  /** The sessions set aside, by session id. */
-  getSetAside(): Promise<Record<string, SetAside>>;
-  /** Set sessions aside in one write, `due` the moment they come back, or null for whenever, from `at` or now, as Undo puts a mark back as it was; a mark already there is replaced. */
-  markSetAside(ids: string[], due: number | null, at?: number): void;
-  /** Set sessions aside by your choice, in one write, `due` the moment they come back, or null for whenever: each mark replaced, and each one's standing reminder settled into its history as `set-aside` (`markedSetAsideAnew`). */
-  setAsideAnew(ids: string[], due: number | null): void;
-  /** Take sessions' set-aside marks off in one write, whether or not each had one; `by` says a prompt there did, rather than you. */
-  clearSetAside(ids: string[], by?: 'prompt'): void;
   /** Hold a session to the link of a plugin's `kind` at `url`, unless it is held to it already; the plugins of that kind are handed it and print it among the session's links. */
   holdSessionLink(id: string, kind: string, url: string): void;
-  /** Settle the set-aside marks that have come due by `now` (`cameDue`): each goes, and, while `remind` says the reminder's type is on, a session not marked as needing you is marked with a reminder. */
-  setAsideCameDue(now: number, remind: boolean): void;
   /** How the app closed before this window opened: what a session running then is marked for. */
   getLastClosed(): Promise<ClosedHow>;
   /** Open session -> the crons claude had scheduled for it when its claude went, as the open tabs were last written. */

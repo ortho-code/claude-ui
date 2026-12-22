@@ -30,7 +30,6 @@ import { persistUi, restoreUiState, startSavingUi } from './window/view-saving';
 import { store, withEntry } from './state/app';
 import { tabWith } from './state/views';
 import { startedByClaude } from '../shared/status/scheduled';
-import { clearSetAside, watchDueSetAside } from './state/set-aside';
 import { usePluginSessions } from './state/plugin-sessions';
 import { clearNeedsYou, watchSwitchedOff } from './state/needs-you';
 import type { NeedsYouRegistry } from '../shared/status/needs-you';
@@ -84,7 +83,7 @@ store.watch(['filter', 'folds', 'queryHelpOpen', 'tabBarExpanded'], () => persis
 store.watch(WHERE_SLICES, treeContextChanged);
 
 // A panel's rows mark the sessions they started or name — each one's title, status dot and the work behind it, mark read, whether it runs and the plugins' marks, such as its note's, with the parts they read — so the panels hear of every change to those, to the strength order and the categories that decide what a dot shows, and to which sessions a panel's rows started (its data, panels/links.ts).
-store.watch(['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'setAside', 'pluginSessionData', 'pluginHolds', 'tabs', 'panelData', 'settings', 'needsYouTypes', 'sessionMarks', 'pluginSessionData'], treeSessionsChanged, { frame: true });
+store.watch(['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'tabs', 'panelData', 'settings', 'needsYouTypes', 'sessionMarks', 'pluginSessionData'], treeSessionsChanged, { frame: true });
 
 startLooks((slices, fn) => store.watch(slices, fn), store.get());
 
@@ -99,13 +98,12 @@ window.claudeUi.onSessionStatus((id, status, tabToken, event, background, prompt
   const holder = tabWith(id);
   if (event === 'SessionEnd' && tabToken && holder && holder.token !== tabToken) return;
   setStatus(id, status, background);
-  // A prompt you submitted is you acting on the session, which settles what it needed you for, and that you set it aside; a turn claude started itself is not (`startedByClaude`), against what the session has scheduled: what its last Stop listed, and the crons its tab kept from the claude before, which come back with a resume and can fire before any Stop lists them.
+  // A prompt you submitted is you acting on the session, which settles what it needed you for and is told to the plugins (`tellPrompt`), such as set aside's, which takes its mark off; a turn claude started itself is not (`startedByClaude`), against what the session has scheduled: what its last Stop listed, and the crons its tab kept from the claude before, which come back with a resume and can fire before any Stop lists them.
   // Without the prompt, as from a script older than this window, it is taken as yours.
   if (event === 'UserPromptSubmit') {
     const scheduled = [...(store.get().scheduledTasks.get(id) ?? []), ...(tabWith(id)?.scheduledWhenStopped ?? [])].map((task) => task.prompt);
     if (prompt === undefined || !startedByClaude(prompt, scheduled, source)) {
       clearNeedsYou(id, 'prompt');
-      clearSetAside([id], 'prompt');
       tellPrompt(id);
     }
   }
@@ -140,7 +138,7 @@ window.claudeUi.onClaudeMissing(() => {
 });
 
 // The settings file: a toast while it does not parse, and an open Settings kept current (settings.ts).
-void watchSettings();
+const settingsRead = watchSettings();
 
 // The window's own title bar, where the app draws its chrome (chrome.ts).
 void startChrome();
@@ -152,9 +150,9 @@ registerOpener('url', ({ url }) => window.claudeUi.openExternal(url));
 window.claudeUi.onOpenInMainWindow((thing) => open(thing));
 const terminalArea = { ...claudeAnswers, bringIntoView: () => hostOf('claude').bringIntoView(), openLink: (link: string, folder: string) => openLink(link, folder, (url) => open({ kind: 'url', url })) };
 // The plugins with window code, loaded when first needed, an open of what one opens or a panel of one of its types, or as the window starts where one asks to.
-// Asked here, ahead of the sessions' full read that asks again, since a plugin loaded as the window starts may read its parts in its `activate`.
+// Asked here, ahead of the sessions' full read that asks again, since a plugin loaded as the window starts may read its parts and its options in its `activate`.
 const partsHeld = window.claudeUi.getPluginSessions().then(usePluginSessions, (error: unknown) => window.claudeUi.log('error', 'plugin', `the plugins' parts beside each session could not be read as the window started: ${String(error)}`));
-startPluginWindows(terminalArea, look, MAIN_WINDOW, partsHeld);
+startPluginWindows(terminalArea, look, MAIN_WINDOW, Promise.all([partsHeld, settingsRead.catch(() => undefined)]).then(() => undefined));
 // Settings names what `sessionActions` gives that matches no item, the plugins' actions among them.
 tellSessionItemNames(itemNamesInForce);
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.
@@ -191,8 +189,6 @@ void (async () => {
   await loadLayout();
   // With the project you were in and the view you left, which scope and filter the first draw.
   await fullRead({ startUp: view });
-  // Once the store has the set-aside marks: a day that came while the app was closed shows from the first draw, and one that comes while it runs within the hour.
-  watchDueSetAside();
   forgetDeletedGroupFolds(store.get());
   startSavingUi();
   // The list follows the tabs as they come (`listFollowsTabs`): drawn again for a restored "open" or "live" filter, which are questions about the tabs, and its rows marked open otherwise.

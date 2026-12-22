@@ -47,13 +47,13 @@ test('an edit stays while another section is on show, and Cancel drops it', asyn
 
 test('a save refused over a field in a section not on show shows that section, with the focus in the field', async ({ app, page }) => {
   await app.boot();
-  const dialog = await openSettings(page, 'Sessions');
-  await dialog.getByLabel('Set aside: the choices').fill('in 2x');
-  await dialog.getByRole('tab', { name: 'General' }).click();
+  const dialog = await openSettings(page, 'General');
+  await dialog.getByLabel('Default launch flags').fill('--resume other');
+  await dialog.getByRole('tab', { name: 'Sessions' }).click();
   await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog.getByRole('tabpanel', { name: 'Sessions' })).toBeVisible();
-  await expect(dialog.getByLabel('Set aside: the choices')).toBeFocused();
-  await expect(dialog.locator('#settings-set-aside-error')).toBeVisible();
+  await expect(dialog.getByRole('tabpanel', { name: 'General' })).toBeVisible();
+  await expect(dialog.getByLabel('Default launch flags')).toBeFocused();
+  await expect(dialog.locator('#settings-flags-error')).toBeVisible();
   expect(await app.calls('setSettings')).toEqual([]);
 });
 

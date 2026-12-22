@@ -45,7 +45,19 @@ What the app keeps itself moves on its own at the first launch: your history pin
 Only if a view file of yours in `views/`, or a plugin's view, names `superseded` in a section's `hides`: write `claude-ui/history/older-copy` there.
 Until you do, the view menu and Settings name the view's problem, which lists the marks there are, a plugin's by its full name.
 
+Set aside is now the plugin `claude-ui/set-aside`, which the app ships: `is:set-aside` is `is:claude-ui/set-aside/set-aside`, `due:` is `claude-ui/set-aside/due:`, the sort `due` is `claude-ui/set-aside/due`, the bookmark in a section's `hides` is `claude-ui/set-aside/set-aside`, the reminder's needs-you type `app.reminder` is `claude-ui/set-aside/reminder`, and Set aside… and Clear set aside in `sessionActions` are `claude-ui/set-aside/set-aside` and `claude-ui/set-aside/clear`.
+Its four settings are now its options under `plugins` › `claude-ui/set-aside`: `setAsideRunning` is `running`, `setAsideNews` is `news`, `setAside` is `choices` and `setAsideTime` is `time`.
+What the app keeps itself moves on its own at the first launch: your sessions set aside and their reminders, those four settings, `views`, `needsYou`, `looks`, `strength` and `sessionActions` in `settings.json`, and the filter you left typed.
+
+Only if a view file of yours in `views/`, or a plugin's view, names `is:set-aside` or `due:` in a query, the sort `due`, or `set-aside` in a section's `hides`: write the full names there.
+Until you do, the view menu and Settings name the view's problem: a query's names the full name while the set-aside plugin is in force, and a sort's and a `hides`' list the sorts and the marks there are, by their full names.
+
+Only if a script of yours reads `setAside` in the app's `meta.json`: the app no longer writes it, and keeps what was there at the move as it was; read the plugin's part beside each session in `plugin-sessions/claude-ui/set-aside.json` beside the app's data instead, `sessions` by session id, each `{ "due", "at", "holds" }`.
+A list panel's sessions file still gives each session's `setAside`, from the plugin while it is in force, until the next version of that file.
+
 Only if a stylesheet or a check of yours finds the note's mark by its class: it is `claude-ui--notes--note-badge` now.
+
+Only if a stylesheet or a check of yours finds the bookmark by its class, `set-aside-badge` or `set-aside-mark`: it is `claude-ui--set-aside--set-aside-badge` now.
 
 Only if your layout file gives the session list a `view`: write `"view": "unfinished"` where it says `"view": "grouped"`.
 The list now shows views, and Grouped is the Unfinished view; it shows Unfinished for `grouped` meanwhile, with a note on the panel asking for the change.
@@ -78,7 +90,7 @@ Only if a view of yours, your layout or `settings.json` names `claude-ui/views/r
 {
   "id": "review",
   "name": "Review",
-  "query": "-is:working -is:finished -is:set-aside",
+  "query": "-is:working -is:finished -is:claude-ui/set-aside/set-aside",
   "sections": [
     { "id": "ready", "name": "Ready to finish", "query": "is:ready-to-finish", "sort": "activity-oldest", "lines": "time" },
     { "id": "untouched", "name": "Untouched 30+ days", "query": "active:<today-30d", "sort": "activity-oldest", "lines": "time" }

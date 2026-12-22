@@ -70,7 +70,7 @@ function repaintDots(ids: Set<string>, view: StatusView & View<'tabs' | 'finishe
 }
 
 /**
- * A status, the work behind one, a mark read, a needs-you mark or a set-aside mark, which can mute it, changed, or the strength order or the categories that place a reason in it: repaint the rows' dots that differ from what they were last painted from (`before`).
+ * A status, the work behind one, a mark read, a needs-you mark or a plugin's hold, which can mute it, changed, or the strength order or the categories that place a reason in it: repaint the rows' dots that differ from what they were last painted from (`before`).
  * Not the list: it paints every dot it draws itself, and this is what keeps them current between its renders.
  */
 function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filter' | 'views' | 'listView' | 'listedViews'>, before: StatusView): void {
@@ -80,8 +80,8 @@ function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filte
   else repaintDots(changed, view);
 }
 
-/** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, a keep stamp, what is ticked shown or put away, the settings, which say whether GitHub is asked, and the plugins' kinds of link and their links. */
-const LIST_TOLD = ['sessions', 'sessionsRead', 'switchedModel', 'finished', 'setAside', 'pluginSessionData', 'pluginSessionSorts', 'pluginHolds', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'showingTicked', 'settings', 'views', 'pluginKinds', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'sessionMarks'] as const;
+/** What draws the list again: the listing, a model switch, a pin, the finished marks, a plugin's part beside a session, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, a keep stamp, what is ticked shown or put away, the settings, which say whether GitHub is asked, and the plugins' kinds of link and their links. */
+const LIST_TOLD = ['sessions', 'sessionsRead', 'switchedModel', 'finished', 'pluginSessionData', 'pluginSessionSorts', 'pluginHolds', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'showingTicked', 'settings', 'views', 'pluginKinds', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'sessionMarks'] as const;
 /** The tabs, which have a watcher of their own (`listFollowsTabs`), since most of a tab's changes move only the rows' marks. */
 const LIST_TABS = ['tabs', 'activeTab'] as const;
 /**

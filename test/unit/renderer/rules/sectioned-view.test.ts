@@ -11,19 +11,19 @@ const fields = coreFields(ticketsNeedsYou());
 
 const session = (id: string, days: number): SessionSummary => fixture({ id, title: id, lastActivity: ago(days) });
 
-/** Running sessions first, newest first, then those with a tab, oldest first, among those not set aside. */
+/** Running sessions first, newest first, then those with a tab, oldest first, among those not finished. */
 const VIEW: SectionedView = {
   id: 'test',
   name: 'Test',
-  query: '-is:set-aside',
+  query: '-is:finished',
   sections: [
     { id: 'running', name: 'Running', query: 'is:running', sort: 'activity', lines: 'time' },
     { id: 'tabbed', name: 'Tabbed', query: 'is:working', sort: 'activity-oldest', lines: 'state' },
   ],
 };
 
-const given = facts({ running: only('run-old', 'run-new', 'both'), tabbed: only('tab-old', 'tab-new', 'both', 'aside'), setAside: (s) => (s.id === 'aside' ? { at: 0, due: null } : undefined) });
-const sessions = [session('tab-new', 1), session('run-old', 9), session('both', 5), session('tab-old', 8), session('aside', 3), session('run-new', 2), session('neither', 4)];
+const given = facts({ running: only('run-old', 'run-new', 'both'), tabbed: only('tab-old', 'tab-new', 'both', 'done'), finished: only('done') });
+const sessions = [session('tab-new', 1), session('run-old', 9), session('both', 5), session('tab-old', 8), session('done', 3), session('run-new', 2), session('neither', 4)];
 
 describe('sectionsOf', () => {
   it('puts a session in the first section whose query holds, each section in its own order', () => {

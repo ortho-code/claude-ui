@@ -6,7 +6,7 @@ import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, DrawerEntry, MakeTranscriptReader, TranscriptReader } from '../contract';
 import type { MenuItem } from '../../ui/menu';
-import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow, SessionsApi } from './app-api';
+import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
@@ -188,6 +188,16 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
 /** Whether plugin `plugin`'s manifest says it opens things of `kind`. */
 const declares = (plugin: PluginWindow, kind: PluginOpenable): boolean => (kind === 'page' ? plugin.opens?.page === true : (plugin.opens?.file.length ?? 0) > 0);
 
+/** What plugin `name` notes in the usage record, `app.usage`: each act by its own id, written by the plugin's full name. */
+function usageOf(name: string): UsageApi {
+  return {
+    decided: (act, ids, by) => {
+      if (!ID_PATTERN.test(act)) throw new Error(`${name} notes a decision ${JSON.stringify(act)}, which is not lowercase letters, digits, hyphens and underscores.`);
+      window.claudeUi.recordDecided(`${name}/${act}`, [...ids], by);
+    },
+  };
+}
+
 /**
  * The window API, the version this build has (`WINDOW_API`), for plugin `plugin`: every callback it is handed runs guarded, and every registration is held for the plugin, so the app takes it back when the plugin goes.
  */
@@ -250,6 +260,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     sessionData: sessionDataOf(name, loader.place, call),
     options: pluginOptionsOf(name, loader.place, call),
     needsYou: pluginNeedsYouOf(name, loader.place),
+    usage: usageOf(name),
     marks: { register: (mark) => registerMark(plugin, loader.place, mark) },
     look: loader.look,
     windows: windowsOf(name, loader.place, call),

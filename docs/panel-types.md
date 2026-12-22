@@ -165,9 +165,9 @@ A row keeps a session's title and dot current between runs through a live value 
 | `asks` | Whether it asks for you now, by the rule its dot and the project switcher's count follow: claude waiting for you or ready, or a needs-you reason that is not `muted`, where that is what its dot shows in the strength order, and it is not marked read. |
 | `running` | Whether a tab holds it with its claude running, whatever claude last said: false for a session without a tab, or whose claude has gone. |
 | `rank` | Where its claude's status and its reasons put its dot in the strength order, the `strength` setting with the categories, lower first, read or not, so a type can sort as the app does; a tab's `stopping` is left out. A session with no status ranks as `closed`, and one whose claude last said something the order does not name, with no reason over it, is `null`. The numbers only order: they move whenever the order does. |
-| `muted` | Whether its set-aside mark holds back its reasons (below); its rank then gives way to claude's status, unless that is `closed` or there is none, as its dot does. |
+| `muted` | Whether a plugin's hold, such as its set-aside mark's, holds back its reasons (below); its rank then gives way to claude's status, unless that is `closed` or there is none, as its dot does. |
 | `needsYou` | Why it is marked as needing you, a reason each, strongest first, as the app ranks them, and empty when it is not (below). |
-| `setAside` | Its set-aside mark, `{ "due", "at" }`: when it comes back as needing you, `null` for whenever, and when it was set, both as epoch milliseconds; `null` when it is not set aside. |
+| `setAside` | Deprecated, kept for this version of the sessions file, until its next: its set-aside mark, `{ "due", "at" }`, from the set-aside plugin the app ships while that plugin is in force: when it comes back as needing you, `null` for whenever, and when it was set, both as epoch milliseconds; `null` when it is not set aside, or while that plugin is not in force. |
 | `links` | Its links of the plugins' kinds ([Plugins of your own](plugins.md)), such as the tickets it names, kind by kind, in the order the plugins tell of them, each `{ "kind", "key", "label", "opens", "role", "settled", "facts" }`: `opens` is `{ "url" }` or `{ "file", "line" }`, `line` `null` for none; `role` is the session's role on it and `settled` whether it is settled, each `null` where not known; `facts` holds what its plugin last told of it, by field, each value as told, such as `{ "state": ["open", "approved"] }`, and is `{}` while the plugin cannot tell. |
 
 A reason in `needsYou` has a `type`, the `category` that type belongs to, and `at`, when it was marked, in epoch milliseconds; `category` is `null` for a type the app has no category for; a reason marked for a link names it in `link`, `{ "kind", "key" }`, as `links` gives it.
@@ -176,15 +176,14 @@ The app's categories are `your-turn`, `back-to-work`, `look-again`, `reminders` 
 | `type` | `category` | Meaning |
 |---|---|---|
 | `app.was-running` | `reminders` | It was running when the app last closed; `how` says how the app closed: `quit`, `ended` without quitting, or `unknown` when the app cannot say. |
-| `app.reminder` | `reminders` | The moment it was set aside until has come, and it needed you for nothing else then; `at` is that moment. |
-| a plugin's type, by its full name, such as `acme/tickets/ticket.blocked` | its own | A link of the plugin's kind came into the state the type asks for; the plugins the app ships add types of their own ([Plugins the app ships](guide/shipped-plugins.md)). |
+| a plugin's type, by its full name, such as `acme/tickets/ticket.blocked` | its own | A link of the plugin's kind came into the state the type asks for, or, for a type its code marks, what that plugin says, such as `claude-ui/set-aside/reminder` in `reminders`: the moment it was set aside until has come, and it needed you for nothing else then, `at` being that moment; the plugins the app ships add types of their own ([Plugins the app ships](guide/shipped-plugins.md)). |
 
 A plugin's type names its link in `link`, by its key as the plugin gives it, and marks a session only for your roles on the link that its file lists ([What needs you](guide/status.md#what-needs-you)).
 Several changes found in one look at a link are a reason each, with the same `at`, such as `acme/tickets/ticket.failing` and `acme/tickets/ticket.review` together; the app names them on one line, "ticket T-7 · Its title — has failing checks, is ready for review", strongest first as the kind's standing rules name them.
 Claude asking you something or being ready are types too, `claude.asks` and `claude.ready` in `your-turn`, but they are never in `needsYou`: `status` and `read` say them.
 
-`needsYou` lists every reason, also those its set-aside mark holds back, which `muted` says: the mark holds them all back while every one came before it was set, or at that moment, so one newer reason shows them all, and with `setAsideNews` at `"wait"` it holds them all back whatever their time, until its day, or for a mark set aside whenever until it is taken off.
-A set-aside mark whose moment has passed shows here until the app has turned it into a reminder: at that moment while the machine is awake, and within the hour of waking when it slept through it.
+`needsYou` lists every reason, also those a plugin's hold holds back, which `muted` says: a set-aside mark holds them all back while every one came before it was set, or at that moment, so one newer reason shows them all, and with the set-aside plugin's option `news` at `wait` it holds them all back whatever their time, until its day, or for a mark set aside whenever until it is taken off.
+A set-aside mark whose moment has passed shows here until the set-aside plugin has turned it into a reminder: at that moment while the machine is awake, and within the hour of waking when it slept through it.
 
 ## What the script prints
 

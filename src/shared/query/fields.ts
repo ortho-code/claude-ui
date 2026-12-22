@@ -33,7 +33,6 @@ const isField = (kinds: readonly LinkKind[], fields: readonly SessionField[]): F
     running: { words: 'claude runs in its tab', holds: (s, f) => f.running(s) },
     asking: { words: 'asks for you now, as its dot counts it', holds: (s, f) => f.asking(s) },
     finished: { words: 'finished', holds: (s, f) => f.finished(s) },
-    'set-aside': { words: 'set aside, with a day or whenever', holds: (s, f) => f.setAside(s) !== undefined },
     worktree: { words: 'shows the worktree mark', holds: (s, f) => f.worktree(s) },
     gone: { words: 'cannot run, its folder is gone', holds: (s, f) => f.gone(s) },
     sibling: { words: 'shares its conversation with other sessions', holds: (s) => s.isSibling },
@@ -159,7 +158,6 @@ export function coreFields(needsYou: NeedsYouRegistry, out: OutOfForce = []): Fi
     textField('group', "its group's name", (s, f) => f.groupName(s)),
     textField('title', 'its title', (s) => s.title),
     momentField('active', 'when it was last active', (s) => Date.parse(s.lastActivity)),
-    momentField('due', 'when it comes back from being set aside', (s, f) => f.setAside(s)?.due),
     ...kinds.flatMap((kind) => kind.fields),
     // A plugin's moment fields, each a field of its own by its full name, read from its part as `active:` reads the last activity.
     ...session.filter((field) => field.kind === 'moment').map((field) => momentField(field.name, field.words, (s, f) => momentAt(atPointer(f.sessionData(field.plugin, s), field.from)))),

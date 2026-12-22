@@ -13,6 +13,7 @@ import type { Meta } from '../sessions/meta-store';
 import { NOTES_NOTE } from '../../shared/plugins/notes';
 import { PINS_PIN, PINS_PINNED } from '../../shared/plugins/pins';
 import { HISTORY_OLDER_COPY } from '../../shared/plugins/history';
+import { SET_ASIDE, SET_ASIDE_CLEAR, SET_ASIDE_DUE, SET_ASIDE_MARK, SET_ASIDE_REMINDER } from '../../shared/plugins/set-aside';
 import { settingsFile, settingsLocalFile, viewsDir } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
@@ -160,10 +161,6 @@ const STARTER_NOTES: Record<SettingKey, string> = {
   askBeforeFinishingParent: 'Whether finishing a parent asks first, naming the sessions under it that finish with it: true or false; a finish from the bar of selecting several asks anyway where it would finish a child that was not ticked',
   leaveButton: 'What a tab\'s button does: "stop-close" stops a running session and then closes the tab, "stop-finish" stops it and then marks its session finished, "close" and "finish" do so in one press, and "none" leaves it to the tab\'s menu',
   undoRunning: 'What Undo of a close or a finish does with a tab whose claude that close or finish ended: "start" starts claude again in it, "cold" brings it back without starting it; any other tab comes back cold either way',
-  setAsideRunning: 'What setting a session aside does to a claude running in a tab of it: "stop-close" asks it to leave and closes the tab, "stop" asks it to leave and keeps the tab, "keep" leaves it running, where a prompt you send there takes the mark off',
-  setAsideNews: 'What a reason that marks a set-aside session after you set it aside does, such as a change of a link it has: "show" shows and counts it at once, "wait" keeps it muted, as the reasons from before are, while the set-aside mark stands; claude\'s own status shows either way',
-  setAside: 'The choices for setting a session aside, offered in the order they come with "whenever" last: "whenever", "in 30m", "in 2h", "in 3d", "in 1w", "tomorrow" or "next monday", a day with a time such as "09:00" or else the time below',
-  setAsideTime: 'The time of day, as "HH:MM" in 24 hours, a choice without one comes back at',
   locale: 'The language the app formats times and dates in, such as "en-GB" or "nl-NL", or "" for the system\'s; a time field follows it from the next launch',
   strength: 'Which state a session\'s dot shows when several hold, the first that holds: every status once, "needs-you" for every needs-you category not named, and any category, such as "back-to-work", named on its own where it should rank',
   looks: 'How a status, "needs-you", a needs-you category or type is drawn, by its id, such as "finish-up": { "colour": "green" }: "colour" a name such as "peach" or "#rrggbb", "mark" "dot", "ring", "spinner" or an icon\'s name, "core" a colour inside a spinner, "pulse" true or false, and "looksLike" another id whose look it takes for the rest',
@@ -214,31 +211,43 @@ const GITHUB_PLUGIN = 'claude-ui/github';
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
- * `prStatus` and `approvals`, settings of the app's own until PRs became plugins the app ships, moved into the github plugin's options in `settings.json`: once, `prStatus: false` as `ask: false` and each repository's approvals as an entry of `approvals`, each only where the plugin's options do not give it already, and then both taken out of the file.
- * A file that does not parse, or whose `plugins` is not an object, leaves the move for a launch where it can be made.
+ * Settings of the app's own `settings` that became options of `plugin`, moved into its options in `settings.json`: once, as marked by `move`, each option `optionsFrom` gives only where the plugin's options do not give it already, and then each setting taken out of the file.
+ * A file that does not parse, or whose `plugins` is not an object, leaves the move for a launch where it can be made; `what` names the settings in the log.
  */
-async function moveToGithubPlugin(): Promise<void> {
-  if ((await getMoved()).includes('githubSettings')) return;
+async function moveIntoPluginOptions(move: string, plugin: string, what: string, settings: readonly string[], optionsFrom: (json: Record<string, unknown>) => Record<string, unknown>): Promise<void> {
+  if ((await getMoved()).includes(move)) return;
   const file = await readSettingsFile(settingsFile);
   const json = isObject(file.json) ? file.json : {};
   if (file.status === 'unparsable' || (json.plugins !== undefined && !isObject(json.plugins))) {
-    log('warn', 'settings', `prStatus and approvals in ${file.name} were not moved into the github plugin's options, since the file does not parse or its plugins is not an object; the move is tried again at the next launch`);
+    log('warn', 'settings', `${what} in ${file.name} were not moved into the options of ${plugin}, since the file does not parse or its plugins is not an object; the move is tried again at the next launch`);
     return;
   }
-  const moved: Record<string, unknown> = {};
-  if (json.prStatus === false) moved.ask = false;
-  const approvals = isObject(json.approvals) ? Object.entries(json.approvals).filter((entry): entry is [string, number] => typeof entry[1] === 'number').map(([repository, count]) => ({ repository, count })) : [];
-  if (approvals.length > 0) moved.approvals = approvals;
-  const github = isObject(json.plugins) && isObject(json.plugins[GITHUB_PLUGIN]) ? json.plugins[GITHUB_PLUGIN] : {};
-  const given = isObject(github.options) ? github.options : {};
+  const kept = isObject(json.plugins) && isObject(json.plugins[plugin]) ? json.plugins[plugin] : {};
+  const given = isObject(kept.options) ? kept.options : {};
   const edits: AppFileChange[] = [
-    ...Object.entries(moved).flatMap(([name, value]) => (name in given ? [] : [{ path: ['plugins', GITHUB_PLUGIN, 'options', name], value }])),
-    ...(['prStatus', 'approvals'] as const).filter((key) => key in json).map((key) => ({ path: [key], value: undefined })),
+    ...Object.entries(optionsFrom(json)).flatMap(([name, value]) => (name in given ? [] : [{ path: ['plugins', plugin, 'options', name], value }])),
+    ...settings.filter((key) => key in json).map((key) => ({ path: [key], value: undefined })),
   ];
   if (edits.length > 0) await editAppFile(settingsFile, edits);
-  await markMoved('githubSettings');
-  log('info', 'settings', edits.length === 0 ? 'no prStatus or approvals to move into the github plugin\'s options' : `prStatus and approvals moved into the github plugin's options in ${file.name}`);
+  await markMoved(move);
+  log('info', 'settings', edits.length === 0 ? `no ${what} to move into the options of ${plugin}` : `${what} moved into the options of ${plugin} in ${file.name}`);
 }
+
+/** `prStatus` and `approvals`, settings of the app's own until PRs became plugins the app ships, moved into the github plugin's options: `prStatus: false` as `ask: false`, and each repository's approvals as an entry of `approvals`. */
+const moveToGithubPlugin = (): Promise<void> =>
+  moveIntoPluginOptions('githubSettings', GITHUB_PLUGIN, 'prStatus and approvals', ['prStatus', 'approvals'], (json) => {
+    const approvals = isObject(json.approvals) ? Object.entries(json.approvals).filter((entry): entry is [string, number] => typeof entry[1] === 'number').map(([repository, count]) => ({ repository, count })) : [];
+    return { ...(json.prStatus === false ? { ask: false } : {}), ...(approvals.length > 0 ? { approvals } : {}) };
+  });
+
+/** The settings of set aside's own until it was the plugin `claude-ui/set-aside`, by the option each became (decision 0394). */
+const SET_ASIDE_OPTIONS = { setAsideRunning: 'running', setAsideNews: 'news', setAside: 'choices', setAsideTime: 'time' } as const;
+
+/** `setAsideRunning`, `setAsideNews`, `setAside` and `setAsideTime`, settings of the app's own until set aside became a plugin the app ships, moved into its options, each as the option it became. */
+const moveToSetAsidePlugin = (): Promise<void> =>
+  moveIntoPluginOptions('setAsideSettings', SET_ASIDE, 'the set-aside settings', Object.keys(SET_ASIDE_OPTIONS), (json) =>
+    Object.fromEntries(Object.entries(SET_ASIDE_OPTIONS).flatMap(([setting, option]) => (setting in json ? [[option, json[setting]]] : []))),
+  );
 
 /**
  * The entries of `views` that name a view the app shipped by its bare id, renamed to the id it has now in the views plugin (`movedViewId`): once, each where `views` does not name the full id already, and then the bare one taken out.
@@ -302,6 +311,27 @@ export const moveOlderCopyNames = (): Promise<void> => renamedOnce('olderCopyNam
 /** `superseded` as a name in `hides`. */
 const OLDER_COPY_NAMES: Renaming = { formerly: new Map([['superseded', HISTORY_OLDER_COPY]]), vocabulary: new Map() };
 
+/**
+ * The move of the names set aside had while it was the app's to the plugin `claude-ui/set-aside`'s (decision 0394): `is:set-aside`, the mark and Set aside… `set-aside`, Clear set aside `clear-set-aside`, the field and the sort `due`, and the reminder's type `app.reminder`, in a query, `hides`, a section's `sort`, `sessionActions` and `needsYou`.
+ * A stored reason of the reminder is read as the plugin's type as it is read (`stored-marks.ts`), so only what names it in a query or the settings is renamed here.
+ */
+export const moveSetAsideNames = (): Promise<void> => renamedOnce('setAsideNames', SET_ASIDE_NAMES, 'set aside', { settingsNow: settingsEdits, metaNow: renameMetaQueries });
+
+/** `set-aside` as a value of `is:`, a mark and a menu item; `clear-set-aside` as a menu item; `due` as a field and a sort; `app.reminder` as a needs-you type, a value of `needs:` and an entry of `needsYou`. */
+const SET_ASIDE_NAMES: Renaming = {
+  formerly: new Map([
+    ['set-aside', SET_ASIDE_MARK],
+    ['clear-set-aside', SET_ASIDE_CLEAR],
+    ['due', SET_ASIDE_DUE],
+    ['app.reminder', SET_ASIDE_REMINDER],
+  ]),
+  vocabulary: new Map([
+    ['is', { kind: 'word', values: [{ value: SET_ASIDE_MARK }] }],
+    ['needs', { kind: 'word', values: [{ value: SET_ASIDE_REMINDER }] }],
+    [SET_ASIDE_DUE, { kind: 'moment' }],
+  ]),
+};
+
 /** Where a move renames: the edits to `settings.json`, and `meta.json` renamed in place. */
 interface Renamed {
   settingsNow: (json: Record<string, unknown>, renaming: Renaming) => AppFileChange[];
@@ -328,7 +358,7 @@ async function renamedOnce(move: string, renaming: Renaming, what: string, where
 
 /**
  * What Settings saved into `settings.local.json` before it saved into `settings.json`, moved there: once, each value it holds that can be used written over the file's, since the app's file won, and then the app's file taken away, its text kept in the backups folder.
- * Its `prStatus` and `approvals`, no longer settings of the app's, are written as they are, for the move into the github plugin's options that follows (`moveToGithubPlugin`).
+ * Its `prStatus` and `approvals`, and `setAsideRunning`, `setAsideNews`, `setAside` and `setAsideTime`, no longer settings of the app's, are written as they are, for the moves into the github and set-aside plugins' options that follow (`moveToGithubPlugin`, `moveToSetAsidePlugin`).
  * A `settings.json` that cannot be written, one that does not parse or holds no object, or one that names a setting the move would write more than once, which an edit could not change (`saveRefusal`), leaves the move for a launch where it can be made; until it is, what `settings.local.json` holds is not in force, which the log says.
  */
 async function moveFromLocal(): Promise<void> {
@@ -352,7 +382,7 @@ async function moveFromLocal(): Promise<void> {
   }
   await writeChange(view, change);
   const localJson = isObject(local.json) ? local.json : {};
-  const older = (['prStatus', 'approvals'] as const).filter((key) => key in localJson).map((key) => ({ path: [key], value: localJson[key] }));
+  const older = (['prStatus', 'approvals', ...Object.keys(SET_ASIDE_OPTIONS)] as const).filter((key) => key in localJson).map((key) => ({ path: [key], value: localJson[key] }));
   if (older.length > 0) await editAppFile(settingsFile, older);
   await removeAppFile(settingsLocalFile);
   await markMoved('settingsLocal');
@@ -410,6 +440,8 @@ export function registerSettings(getWindow: () => BrowserWindow | null, bundled:
     .catch((error: unknown) => log('warn', 'settings', `${path.basename(settingsLocalFile)} was not moved into ${path.basename(settingsFile)}, and will be tried again at the next launch: ${errorText(error)}`))
     .then(moveToGithubPlugin)
     .catch((error: unknown) => log('warn', 'settings', `prStatus and approvals were not moved into the github plugin's options, and will be tried again at the next launch: ${errorText(error)}`))
+    .then(moveToSetAsidePlugin)
+    .catch((error: unknown) => log('warn', 'settings', `the set-aside settings were not moved into the set-aside plugin's options, and will be tried again at the next launch: ${errorText(error)}`))
     .then(moveViewIds)
     .catch((error: unknown) => log('warn', 'settings', `the views in ${path.basename(settingsFile)} were not renamed to the views plugin's ids, and will be tried again at the next launch: ${errorText(error)}`));
   ipcMain.handle('settings:get', () => readSettings());

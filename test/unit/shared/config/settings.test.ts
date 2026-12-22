@@ -20,7 +20,7 @@ describe('the settings in force', () => {
     expect(view.launchFlags).toEqual({ value: '', problem: null });
     expect(view.notes).toEqual([]);
     // What was running when the app closed comes back marked as needing you until someone chooses otherwise.
-    expect(settingsInForce(view)).toEqual({ launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', setAsideRunning: 'stop-close', setAsideNews: 'show', setAside: ['tomorrow', 'in 1w', 'whenever'], setAsideTime: '09:00', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, unavailableItems: 'hide', sessionActions: {} });
+    expect(settingsInForce(view)).toEqual({ launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, unavailableItems: 'hide', sessionActions: {} });
   });
 
 
@@ -34,33 +34,12 @@ describe('the settings in force', () => {
     }
   });
 
-  it('take a time of day of the file for a set-aside choice without one, 09:00 unless told otherwise, and leave out one that is no time in 24 hours', () => {
-    expect(settingsView(holding({ setAsideTime: '17:30' })).setAsideTime).toEqual({ value: '17:30', problem: null });
-    for (const wrong of ['9:00', '24:00', '09:60', '9am', 900, null]) {
-      expect(settingsView(holding({ setAsideTime: wrong })).setAsideTime).toEqual({ value: '09:00', problem: 'It has to be a time of day as "HH:MM", in 24 hours, such as "09:00".' });
-    }
-  });
-
-  it("take the file's set-aside choices, today's three unless told otherwise, and none of a list with one that does not read", () => {
-    expect(settingsView(missing).setAside).toEqual({ value: ['tomorrow', 'in 1w', 'whenever'], problem: null });
-    expect(settingsView(holding({ setAside: ['in 2h', 'next monday 09:00'] })).setAside).toEqual({ value: ['in 2h', 'next monday 09:00'], problem: null });
-    expect(settingsView(holding({ setAside: [] })).setAside).toEqual({ value: [], problem: null });
-    expect(settingsView(holding({ setAside: ['in 2h', 'nxt monday'] })).setAside).toEqual({
-      value: ['tomorrow', 'in 1w', 'whenever'],
-      problem: '"nxt monday" is not a choice the app reads: write "whenever", "in 30m", "in 2h", "in 3d 14:00", "in 1w", "tomorrow 09:00" or "next monday 09:00", a time only where a day is.',
-    });
-    expect(settingsView(holding({ setAside: 'tomorrow' })).setAside.problem).toBe('It has to be a list of choices, such as ["tomorrow", "in 1w", "whenever"].');
-  });
-
-  it('take laterTime, the name the time of day had before it was released, as no setting', () => {
-    expect(settingsView(holding({ laterTime: '17:30' })).notes).toEqual(['settings.json: "laterTime" is not a setting the app has.']);
-  });
-
-  it('write a list of choices only when it differs from the one in force, item by item', () => {
-    const view = settingsView(holding({ setAside: ['in 2h', 'whenever'] }));
-    expect(fileChanges(view, { setAside: ['in 2h', 'whenever'] })).toEqual([]);
-    expect(fileChanges(view, { setAside: ['whenever', 'in 2h'] })).toEqual([{ key: 'setAside', value: ['whenever', 'in 2h'] }]);
-    expect(fileChanges(settingsView(missing), { setAside: ['tomorrow', 'in 1w', 'whenever'] })).toEqual([]);
+  it('write a list only when it differs from the one in force, item by item', () => {
+    const mine = ['busy', 'waiting', 'background', 'needs-you', 'ready', 'closed'];
+    const view = settingsView(holding({ strength: mine }));
+    expect(fileChanges(view, { strength: [...mine] })).toEqual([]);
+    expect(fileChanges(view, { strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'] })).toEqual([{ key: 'strength', value: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'] }]);
+    expect(fileChanges(settingsView(missing), { strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'] })).toEqual([]);
   });
 
   it("take a choice of the file for a tab's button, stop then close unless told otherwise, and leave out one that is no choice", () => {
@@ -87,26 +66,6 @@ describe('the settings in force', () => {
     expect(settingsView(holding({ unavailableItems: 'dim' })).unavailableItems).toEqual({ value: 'dim', problem: null });
     for (const wrong of ['grey', false, null]) {
       expect(settingsView(holding({ unavailableItems: wrong })).unavailableItems).toEqual({ value: 'hide', problem: 'It has to be one of "hide", "dim".' });
-    }
-  });
-
-  it('take a choice of the file for what setting a running session aside does, stopping claude and closing the tab unless told otherwise, and leave out one that is no choice', () => {
-    expect(settingsView(missing).setAsideRunning.value).toBe('stop-close');
-    for (const choice of ['stop-close', 'stop', 'keep']) {
-      expect(settingsView(holding({ setAsideRunning: choice })).setAsideRunning).toEqual({ value: choice, problem: null });
-    }
-    for (const wrong of ['close', 'pause', true, null]) {
-      expect(settingsView(holding({ setAsideRunning: wrong })).setAsideRunning).toEqual({ value: 'stop-close', problem: 'It has to be one of "stop-close", "stop", "keep".' });
-    }
-  });
-
-  it('take a choice of the file for news on a set-aside session, showing it unless told otherwise, and leave out one that is no choice', () => {
-    expect(settingsView(missing).setAsideNews.value).toBe('show');
-    for (const choice of ['show', 'wait']) {
-      expect(settingsView(holding({ setAsideNews: choice })).setAsideNews).toEqual({ value: choice, problem: null });
-    }
-    for (const wrong of ['mute', 'all', true, null]) {
-      expect(settingsView(holding({ setAsideNews: wrong })).setAsideNews).toEqual({ value: 'show', problem: 'It has to be one of "show", "wait".' });
     }
   });
 
@@ -327,7 +286,7 @@ describe('sameValue', () => {
 describe('changedSettings', () => {
   it('lists nothing without the file, nor for a file the starter wrote with every default', () => {
     expect(changedSettings(settingsView(missing))).toEqual([]);
-    expect(changedSettings(settingsView(holding({ launchFlags: '', setAside: ['tomorrow', 'in 1w', 'whenever'], looks: {}, plugins: {} })))).toEqual([]);
+    expect(changedSettings(settingsView(holding({ launchFlags: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, plugins: {} })))).toEqual([]);
   });
 
   it('lists each setting that differs from the default with that default, a value read as the default not among them', () => {

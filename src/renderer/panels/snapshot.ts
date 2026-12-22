@@ -2,6 +2,7 @@ import type { Link } from '../../shared/links/link';
 import type { FactValue } from '../../shared/plugins/contract';
 import { categoryOf } from '../../shared/status/needs-you';
 import type { ClosedHow, SetAside, NeedsYou, ReasonLink } from '../../shared/types';
+import { SET_ASIDE } from '../../shared/plugins/set-aside';
 import { sessionLabel } from '../rules/sessions';
 import { rankedReasons } from '../status/shown';
 import { store, type AppState, type View } from '../state/app';
@@ -51,14 +52,24 @@ export interface SnapshotSession {
    * The numbers only order: they move whenever the order does.
    */
   rank: number | null;
-  /** A hold on it holds back its needs-you reasons, its set-aside mark's by `setAsideNews` or a plugin's (`mutedNeedsYou`). */
+  /** A plugin's hold holds back its needs-you reasons, such as its set-aside mark's (`mutedNeedsYou`). */
   muted: boolean;
   /** Why it is marked as needing you, every reason, strongest first, as the app ranks them (`rankedReasons`); empty when it is not. */
   needsYou: readonly SnapshotReason[];
-  /** Until when it is set aside, null for whenever; null when it is not set aside. */
+  /**
+   * Until when it is set aside, null for whenever; null when it is not set aside: read from the part the set-aside plugin keeps beside it while that plugin is in force (decision 0394).
+   * Kept for the list contract's version 1, until its next.
+   */
   setAside: SetAside | null;
   /** Its links of the plugins' kinds, kind by kind, in the order the plugins tell of them, as its rows draw them. */
   links: SnapshotLink[];
+}
+
+/** A session's set-aside mark as the sessions file gives it, from the part the set-aside plugin keeps: its day, null for whenever, and since when; null for none. */
+function setAsideOf(part: unknown): SetAside | null {
+  if (typeof part !== 'object' || part === null) return null;
+  const { due, at } = part as Record<string, unknown>;
+  return (due === null || typeof due === 'number') && typeof at === 'number' ? { due, at } : null;
 }
 
 /**
@@ -100,7 +111,7 @@ export interface SessionsSnapshot {
 }
 
 /** The slices the snapshot is made of: what a panel that watches sessions is told about. */
-export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'setAside', 'pluginSessionData', 'pluginHolds', 'groupState', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
+export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'pluginSessionData', 'pluginHolds', 'groupState', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
 
 /** Every session not finished, as the switcher counts them, each once, by id, so the same sessions in a new order are the same snapshot. */
 function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.get()): SessionsSnapshot {
@@ -129,7 +140,7 @@ function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.g
         rank: sessionRank(id, view),
         muted: muted.has(id),
         needsYou: rankedReasons(reasons, strength).map((reason): SnapshotReason => ({ ...reason, category: categoryOf(view.needsYouTypes, reason.type) })),
-        setAside: view.setAside.get(id) ?? null,
+        setAside: setAsideOf(view.pluginSessionData.get(SET_ASIDE)?.get(id)),
         links: [...view.pluginLinks.byKind].flatMap(([kind, bySession]) => (bySession.get(id) ?? []).map((link) => snapshotLink(link, view.pluginLinks.known.get(kind)?.known(link.key)?.facts))),
       };
     })

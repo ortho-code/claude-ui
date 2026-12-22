@@ -17,7 +17,7 @@ import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { PluginLinks } from '../../../src/shared/plugins/stored-link';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import type { MatchSeen } from '../../../src/shared/query/match-changes';
-import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, SetAside, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
+import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.
@@ -61,6 +61,8 @@ export interface BridgeFixture {
   pluginsLeftOut: PluginLeftOut[];
   /** The plugins switched off, by name, which with those left out say why something a plugin owns is missing; none by default. */
   pluginsOff: string[];
+  /** The calls held from the window's start, each until a check releases it (`App.release`), as main still working on it would be; none by default. */
+  heldFromStart: BridgeCall['name'][];
   /**
    * Each plugin's kinds of link and its last good links, as main tells the window of them; none by default, as no plugin is loaded.
    * A check tells of a change with `emit('onPluginLinks', …)`.
@@ -82,8 +84,6 @@ export interface BridgeFixture {
   pluginWindowList: PluginWindowInfo[];
   /** What the needs-you types last saw, as meta keeps it; null for never, the first look. */
   needsYouSeen: MatchSeen | null;
-  /** Session -> the day it comes back and when it was set aside, as meta keeps it; marked, cleared and come due by main's own rules. */
-  setAside: Record<string, SetAside>;
   /** Session -> the links of plugins' kinds the app held it to, as meta keeps them; added by main's own rule. */
   heldLinks: HeldLinksById;
   /** How the app closed before this window, as main's log says. */
@@ -298,9 +298,9 @@ export function defaultFixture(): BridgeFixture {
     pluginsInForce: [],
     pluginsLeftOut: [],
     pluginsOff: [],
+    heldFromStart: [],
     goneFolders: [],
     needsYouSeen: null,
-    setAside: {},
     heldLinks: {},
     pluginLinks: [],
     pluginWindows: [],

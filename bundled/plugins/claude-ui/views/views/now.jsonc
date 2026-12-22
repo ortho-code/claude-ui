@@ -7,9 +7,9 @@
   "name": "Now",
   "query": "-is:finished",
   "sections": [
-    { "id": "running", "name": "Running", "query": "project:current is:running -is:asking", "sort": "project", "lines": "state", "empty": "Nothing running.", "folds": true, "hides": ["claude-ui/pins/pin", "set-aside", "worktree", "siblings"] },
-    { "id": "needs-you", "name": "Needs you", "query": "project:current is:asking", "sort": "strength", "lines": "state", "empty": "Nothing needs you.", "counts": true, "folds": true, "hides": ["claude-ui/pins/pin", "set-aside", "worktree", "siblings"] },
-    { "id": "elsewhere", "name": "Elsewhere", "query": "-project:current is:asking OR -project:current is:running", "sort": "asking-then-project", "lines": "compact", "empty": "Nothing elsewhere.", "inProject": true, "folds": true, "hides": ["claude-ui/pins/pin", "set-aside", "worktree", "siblings"] },
-    { "id": "not-now", "name": "Not now", "query": "project:current is:set-aside OR project:current needs:any", "sort": "due", "lines": "state", "empty": "Nothing set aside or read.", "folds": true, "hides": ["claude-ui/pins/pin", "set-aside", "worktree", "siblings"] }
+    { "id": "running", "name": "Running", "query": "project:current is:running -is:asking", "sort": "project", "lines": "state", "empty": "Nothing running.", "folds": true, "hides": ["claude-ui/pins/pin", "claude-ui/set-aside/set-aside", "worktree", "siblings"] },
+    { "id": "needs-you", "name": "Needs you", "query": "project:current is:asking", "sort": "strength", "lines": "state", "empty": "Nothing needs you.", "counts": true, "folds": true, "hides": ["claude-ui/pins/pin", "claude-ui/set-aside/set-aside", "worktree", "siblings"] },
+    { "id": "elsewhere", "name": "Elsewhere", "query": "-project:current is:asking OR -project:current is:running", "sort": "asking-then-project", "lines": "compact", "empty": "Nothing elsewhere.", "inProject": true, "folds": true, "hides": ["claude-ui/pins/pin", "claude-ui/set-aside/set-aside", "worktree", "siblings"] },
+    { "id": "not-now", "name": "Not now", "query": "project:current is:claude-ui/set-aside/set-aside OR project:current needs:any", "sort": "claude-ui/set-aside/due", "lines": "state", "empty": "Nothing set aside or read.", "folds": true, "hides": ["claude-ui/pins/pin", "claude-ui/set-aside/set-aside", "worktree", "siblings"] }
   ]
 }

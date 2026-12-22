@@ -21,6 +21,13 @@ test('window code reads each option the settings give, the others at their defau
   await expect.poll(() => optionsRead(page)).toEqual({ mood: 'calm', greeting: 'hi' });
 });
 
+test('window code reads its options in its activate already, as the settings give them, when they come after its parts', async ({ app, page }) => {
+  await app.boot({ ...setup, heldFromStart: ['getSettings'], settings: settingsFileWith('settings.json', { plugins: { 'acme/jotter': { options: { mood: 'busy' } } } }) });
+  await expect.poll(async () => (await app.calls('getPluginSessions')).length).toBeGreaterThan(0);
+  await app.release('getSettings');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { acmeFirstOptions?: unknown }).acmeFirstOptions)).toEqual({ mood: 'busy' });
+});
+
 test('window code hears a change Settings saves to its options', async ({ app, page }) => {
   await app.boot(setup);
   await expect.poll(() => optionsRead(page)).toEqual({ mood: 'calm' });

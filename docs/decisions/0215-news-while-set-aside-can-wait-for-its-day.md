@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-12
 - **Area:** [Status cues](../architecture/status-cues.md#status-cues)
+- **Partly replaced** by [0394](0394-set-aside-is-the-plugin-claude-ui-set-aside.md) on 2026-12-22: `setAsideNews` is the set-aside plugin's option `news`, which sets how far the plugin's hold reaches.
 
 ## Decision
 

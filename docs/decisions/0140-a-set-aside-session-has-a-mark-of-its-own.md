@@ -2,6 +2,7 @@
 
 - **Date:** 2026-10-29
 - **Area:** [Status cues](../architecture/status-cues.md#status-cues)
+- **Partly replaced** by [0394](0394-set-aside-is-the-plugin-claude-ui-set-aside.md) on 2026-12-22: the mark is the set-aside plugin's, kept in its part beside the session rather than in `meta.json`'s `setAside`.
 
 ## Decision
 

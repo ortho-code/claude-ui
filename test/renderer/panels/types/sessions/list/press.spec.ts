@@ -6,6 +6,9 @@ import { row, tabs } from '../../../../support/window';
 // A row opens its session from one part, its title and the lines under it, whose title underlines while the pointer is on that part; the rest of the row, a mark that only informs and the room around them do nothing (decided 2026-12-02).
 const one = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Pressed here' });
 const fixture = { sessions: [one], history: { [one.id]: [] } };
+// One under a parent, so its row wears the child's mark, which only informs.
+const parent = session({ id: '00000000-0000-4000-8000-0000000000a3', title: 'Its parent' });
+const asChild = { sessions: [one, parent], history: { [one.id]: [], [parent.id]: [] }, groupState: { groups: [], groupOf: {}, parents: [parent.id], parentOf: { [one.id]: parent.id } } };
 
 const title = (page: Page): Locator => row(page, one.title).locator('.card-title');
 
@@ -32,9 +35,9 @@ test("a press on a row's room beside its parts opens nothing", async ({ app, pag
   await expect(tabs(page)).toHaveCount(0);
 });
 
-test('a press on a mark that only informs, such as the set-aside mark, opens nothing', async ({ app, page }) => {
-  await app.boot({ ...fixture, setAside: { [one.id]: { due: null, at: 1 } } });
-  await row(page, one.title).locator('.set-aside-mark').click();
+test("a press on a mark that only informs, such as a child's mark, opens nothing", async ({ app, page }) => {
+  await app.boot(asChild);
+  await row(page, one.title).locator('.child-badge').click();
   await expect(tabs(page)).toHaveCount(0);
 });
 
@@ -60,10 +63,10 @@ test('the title underlines while the pointer is on the part that opens, and not 
 });
 
 test('the title does not underline while the pointer is on a mark inside the part, which a press there does not reach', async ({ app, page }) => {
-  await app.boot({ ...fixture, setAside: { [one.id]: { due: null, at: 1 } } });
+  await app.boot(asChild);
   await row(page, one.title).locator('.card-meta').hover();
   await expect.poll(() => underlined(page)).toBe(true);
-  await row(page, one.title).locator('.set-aside-mark').hover();
+  await row(page, one.title).locator('.child-badge').hover();
   await expect.poll(() => underlined(page)).toBe(false);
 });
 

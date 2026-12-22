@@ -26,14 +26,12 @@ const withActions = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Acme only here',
   'Mark as read',
   'Clear needs you',
-  'Set aside…',
-  'Clear set aside',
   'Move to group',
   'Make parent',
   'Attach to a parent',
   'Acme not today',
-  'Acme copy a',
   'Acme copy x',
+  'Acme copy a',
   ...(surface === 'row' ? ['Select…'] : []),
   'Stop session',
   'Close tab',
@@ -41,7 +39,7 @@ const withActions = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Acme leave',
 ];
 
-test("a plugin loaded as the window starts adds its items to a session's menu on its row, after the app's own of each place, by their full names", async ({ app, page }) => {
+test("a plugin loaded as the window starts adds its items to a session's menu on its row, after the app's own of each place, in the order it registered them", async ({ app, page }) => {
   await app.boot({ ...setup, settings: DIMMED });
   await rowMenu(page, fixing.title);
   await expect(menuItems(page)).toHaveText(withActions('row'));

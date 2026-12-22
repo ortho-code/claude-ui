@@ -42,24 +42,6 @@ for (const [pill, name, shows] of [
   });
 }
 
-// Set aside is a mark on the session, kept with a tab or without (decided 2026-10-29), so the pill finds both.
-test('the set-aside pill narrows the list to the sessions set aside, with a tab or without, and a second press undoes it', async ({ app, page }) => {
-  const aside = session({ id: '00000000-0000-4000-8000-0000000000ca', title: 'Set aside' });
-  const all = [...everyone, aside];
-  await app.boot({ ...fixture, sessions: all, openSessions: [tabbed.id, aside.id], setAside: { [aside.id]: { due: null, at: 1 }, [plain.id]: { due: Date.now() + 86_400_000, at: 1 } }, history: { [tabbed.id]: [], [aside.id]: [] } });
-  await page.locator('#filter-toggle').click();
-  const button = page.locator('#set-aside-filter');
-  await expect(button).toHaveText('Set aside');
-  await expect(button).toHaveAttribute('data-tooltip', 'Show only sessions set aside');
-
-  await button.click();
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
-  // An open tab that is not marked is left out.
-  await expect.poll(() => sortedTitles(page)).toEqual(sorted(aside, plain));
-  await button.click();
-  await expect.poll(() => sortedTitles(page)).toEqual(sorted(...all));
-});
-
 test('the live pill narrows the list to the sessions running, and a second press undoes it', async ({ app, page }) => {
   await app.boot(fixture);
   await page.locator('#filter-toggle').click();

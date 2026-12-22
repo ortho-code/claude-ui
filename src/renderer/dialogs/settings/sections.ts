@@ -1,4 +1,4 @@
-import { ENTRY_KEYS, changedSettings, LEAVE_BUTTON, RUNNING_AT_LAUNCH, SET_ASIDE_NEWS, SET_ASIDE_RUNNING, UNAVAILABLE_ITEMS, UNDO_RUNNING, type LeaveButton, type RunningAtLaunch, type SetAsideNews, type SetAsideRunning, type SettingKey, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
+import { ENTRY_KEYS, changedSettings, LEAVE_BUTTON, RUNNING_AT_LAUNCH, UNAVAILABLE_ITEMS, UNDO_RUNNING, type LeaveButton, type RunningAtLaunch, type SettingKey, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
 import { store } from '../../state/app';
 // The section list's entries are menu rows.
 import '../../ui/menu-row.css';
@@ -24,19 +24,6 @@ const UNDO_RUNNING_LABELS: Record<UndoRunning, string> = {
   cold: 'Bring the tab back without starting it',
 };
 
-/** Each choice for a running session set aside, in words: the dropdown's options. */
-const SET_ASIDE_RUNNING_LABELS: Record<SetAsideRunning, string> = {
-  'stop-close': 'Stop claude and close the tab',
-  stop: 'Stop claude, keep the tab',
-  keep: 'Keep claude running',
-};
-
-/** Each choice for news on a set-aside session, in words: the dropdown's options. */
-const SET_ASIDE_NEWS_LABELS: Record<SetAsideNews, string> = {
-  show: 'Show it now',
-  wait: 'Wait for its day',
-};
-
 /** Each choice for a menu item that cannot be done now, in words: the dropdown's options. */
 const UNAVAILABLE_ITEMS_LABELS: Record<UnavailableItems, string> = {
   hide: 'Leave them out',
@@ -52,10 +39,6 @@ const SETTING_LABELS: Record<SettingKey, string> = {
   askBeforeFinishingParent: 'Ask before finishing a parent',
   leaveButton: 'Leave button',
   undoRunning: 'When Undo brings back a tab whose claude was running',
-  setAsideRunning: 'When a running session is set aside',
-  setAsideNews: 'News while set aside',
-  setAside: 'Set aside: the choices',
-  setAsideTime: 'Time of day for a choice without one',
   locale: 'Language for times and dates',
   strength: 'The order, first wins',
   looks: 'Status dots: the looks',
@@ -110,7 +93,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'sessions',
     label: 'Sessions',
-    keys: ['leaveButton', 'askBeforeFinishingParent', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'views'],
+    keys: ['leaveButton', 'askBeforeFinishingParent', 'undoRunning', 'views'],
     body: `
       <div class="dialog-group">
         <label class="dialog-label" for="settings-leave-button">${SETTING_LABELS.leaveButton}</label>
@@ -130,32 +113,6 @@ export const SECTIONS: Section[] = [
         <select id="settings-undo-running" class="dialog-field">
           ${UNDO_RUNNING.map((choice) => `<option value="${choice}">${UNDO_RUNNING_LABELS[choice]}</option>`).join('')}
         </select>
-      </div>
-      <div class="dialog-group">
-        <label class="dialog-label" for="settings-set-aside-running">${SETTING_LABELS.setAsideRunning}</label>
-        <p class="dialog-detail">A prompt you send in a session set aside takes the mark off, so stopping claude keeps a reply from doing that by accident. A busy claude is interrupted, as Stop does. The message that follows has an Undo that puts it all back.</p>
-        <select id="settings-set-aside-running" class="dialog-field">
-          ${SET_ASIDE_RUNNING.map((choice) => `<option value="${choice}">${SET_ASIDE_RUNNING_LABELS[choice]}</option>`).join('')}
-        </select>
-      </div>
-      <div class="dialog-group">
-        <label class="dialog-label" for="settings-set-aside-news">${SETTING_LABELS.setAsideNews}</label>
-        <p class="dialog-detail">Something that needs you after you set a session aside, such as a change on its PR. Waiting, it stays dimmed and uncounted until the day comes, or with whenever until the mark goes. Claude's own status shows either way, and a prompt you send there takes the mark off.</p>
-        <select id="settings-set-aside-news" class="dialog-field">
-          ${SET_ASIDE_NEWS.map((choice) => `<option value="${choice}">${SET_ASIDE_NEWS_LABELS[choice]}</option>`).join('')}
-        </select>
-      </div>
-      <div class="dialog-group">
-        <label class="dialog-label" for="settings-set-aside">${SETTING_LABELS.setAside}</label>
-        <p class="dialog-detail">Separated by commas, offered in the order they come, with Pick a date… beside them and whenever last: whenever, in 30m, in 2h, in 3d, in 1w, tomorrow or next monday, a day with a time such as 09:00 or else the time below.</p>
-        <input id="settings-set-aside" class="dialog-field" type="text" spellcheck="false" autocomplete="off" placeholder="tomorrow, in 1w, whenever" />
-        <p id="settings-set-aside-error" class="dialog-error" hidden></p>
-      </div>
-      <div class="dialog-group">
-        <label class="dialog-label" for="settings-set-aside-time">${SETTING_LABELS.setAsideTime}</label>
-        <p class="dialog-detail">A session set aside for a day without a time needs you again at this time on that day. Pick a date…'s time starts at it.</p>
-        <input id="settings-set-aside-time" class="dialog-field" type="time" />
-        <p id="settings-set-aside-time-error" class="dialog-error" hidden></p>
       </div>
       <div class="dialog-group" data-setting="views">
         <span class="dialog-label">${SETTING_LABELS.views}</span>

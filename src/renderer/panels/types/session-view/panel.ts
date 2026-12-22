@@ -33,7 +33,7 @@ const VIEWS: PanelView[] = [
 ];
 
 /** What a draw reads of the store: what its queries ask, what its rows draw, and the sessions and the scope. */
-const DRAWN_FROM = [...new Set([...ROW_SLICES, 'sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'setAside', 'pluginSessionData', 'pluginHolds', 'pluginSessionSorts', 'groupState', 'projectNames', 'needsYou', 'needsYouTypes', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'sessionMarks', 'settings', 'activeProject', 'activeTab', 'views'] as const)];
+const DRAWN_FROM = [...new Set([...ROW_SLICES, 'sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'pluginSessionData', 'pluginHolds', 'pluginSessionSorts', 'groupState', 'projectNames', 'needsYou', 'needsYouTypes', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'sessionMarks', 'settings', 'activeProject', 'activeTab', 'views'] as const)];
 
 /** What a section says in place of rows while This project is picked with no project on show. */
 const NO_PROJECT = 'No project selected.';
@@ -74,7 +74,7 @@ export class SessionViewPanel implements MountedPanel {
     this.el.append(this.list);
     host.setViews(VIEWS);
     const stopStore = store.watch(DRAWN_FROM, () => this.draw(), { frame: true });
-    // A session crosses into or out of a section with the clock alone, as a set-aside day comes, and a row's time moves.
+    // A session crosses into or out of a section with the clock alone, as a day a plugin keeps comes, such as a set-aside one, and a row's time moves.
     const stopClock = onMinute(() => this.draw());
     this.stopWatching = () => {
       stopStore();

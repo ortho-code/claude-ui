@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { NeedsYou, SetAside } from '../../../../src/shared/types';
+import type { NeedsYou } from '../../../../src/shared/types';
 import { store, type AppState } from '../../../../src/renderer/state/app';
 
 const reasons = (at: number): NeedsYou[] => [{ type: 'app.was-running', at, how: 'quit' }];
-const mark = (due: number | null): SetAside => ({ due, at: 1_000 });
 
 /** For each slice, a value as a read from main builds it, the same again as new objects, and one that differs. */
 const cases = [
   { slice: 'needsYou', value: () => new Map([['s1', reasons(5)]]), other: () => new Map([['s1', reasons(6)]]) },
-  { slice: 'setAside', value: () => new Map([['s1', mark(null)]]), other: () => new Map([['s1', mark(9_000)]]) },
+  { slice: 'finished', value: () => new Map([['s1', 5]]), other: () => new Map([['s1', 6]]) },
   { slice: 'acked', value: () => new Set(['s1']), other: () => new Set(['s2']) },
 ] as const satisfies readonly { slice: keyof AppState; value: () => unknown; other: () => unknown }[];
 

@@ -1,11 +1,11 @@
 import { app } from 'electron';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import type { SetAside, NeedsYou, SettledNeedsYou, ScheduledTask, SessionGroup, UiState, Settings } from '../../shared/types';
+import type { NeedsYou, SettledNeedsYou, ScheduledTask, SessionGroup, UiState, Settings } from '../../shared/types';
 import { defaultSettings, defaultUi } from '../../shared/config/defaults';
 import { parseBounds, type WindowBounds } from '../window/bounds';
 import { normalizeUi } from '../window/ui-state';
-import { needsYouHistoryOf, needsYouOf, scheduledBySession, setAsideOf, setAsideWithPaused } from '../status/stored-marks';
+import { needsYouHistoryOf, needsYouOf, scheduledBySession } from '../status/stored-marks';
 import { matchSeenOf, type MatchSeen } from '../../shared/query/match-changes';
 import { heldLinksOf, withHeldLink, type HeldLinksById } from '../../shared/links/held';
 import { keptBasesOf } from '../../shared/diff/kept';
@@ -71,11 +71,6 @@ export interface Meta {
    * A build from before it keeps it untouched through `extra`, and records nothing it settles.
    */
   needsYouHistory: Record<string, SettledNeedsYou[]>;
-  /**
-   * The sessions you set aside, by session id: the day each comes back as needing you, or none for whenever, and since when.
-   * Kept whether or not a tab holds the session, until the window takes it off for a prompt there or Clear set aside, its day comes (`cameDue`), or main does for a finish or a delete.
-   */
-  setAside: Record<string, SetAside>;
   /** Child id -> the parent it was finished with, so unfinishing that parent brings it back; gone once it is unfinished. */
   finishedWith: Record<string, string>;
   /** The links of plugins' kinds the app held each session to, by session id, in the order held, which the plugins of each kind are handed (`RecordsFile.held`); finishing leaves them, and they go with the session's delete. */
@@ -139,7 +134,6 @@ export interface Meta {
 const KNOWN_KEYS = new Set([
   'openSessions',
   'runningSessions',
-  'pausedSessions', // the tabs you paused, before pause gave way to the set-aside mark; taken into `setAside` on each read until a write drops it, never written
   'scheduledWhenStopped',
   'activeSession',
   'activeSessionByProject',
@@ -156,8 +150,6 @@ const KNOWN_KEYS = new Set([
   'moved',
   'needsYou',
   'needsYouHistory',
-  'setAside',
-  'later', // the pre-rename spelling of setAside; read, never written
   'finishedWith',
   'prLinks', // the PRs an older build linked each session to; read into heldLinks, never written
   'heldLinks',
@@ -203,7 +195,7 @@ function metaPath(): string {
 }
 
 function defaults(): Meta {
-  return { openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, setAside: {}, finishedWith: {}, heldLinks: {}, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, finishedWith: {}, heldLinks: {}, needsYouSeen: null, groups: [], groupOf: {}, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -288,9 +280,6 @@ function normalize(parsed: Record<string, unknown>): Meta {
     needsYou: needsYouOf(parsed.needsYou),
     // The same again: absent means nothing settled yet; an entry this build cannot read is dropped.
     needsYouHistory: needsYouHistoryOf(parsed.needsYouHistory),
-    // The same again: absent means nothing is set aside; `later` is what the marks were stored as before the act was called Set aside, read, never written.
-    // A file from before pause gave way to the set-aside mark lists the tabs you paused, each of them set aside here, whenever (decided 2026-10-29), so nothing set aside is lost.
-    setAside: setAsideWithPaused(setAsideOf(parsed.setAside ?? parsed.later), parsed.pausedSessions, Date.now()),
     // The same again: absent means nothing was finished with a parent.
     finishedWith: Object.fromEntries(Object.entries(parsed.finishedWith && typeof parsed.finishedWith === 'object' ? (parsed.finishedWith as Record<string, unknown>) : {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string')),
     // The same again: absent means no session held to a link; one that is no kind and http address is dropped.

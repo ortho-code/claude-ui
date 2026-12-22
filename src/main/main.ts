@@ -21,7 +21,7 @@ import { sessionFieldOf } from '../shared/plugins/session-fields';
 import { sessionSortOf } from '../shared/plugins/session-sorts';
 import { logsDir } from './paths';
 import { startLog, closeLog, errorText, lastClosed, log } from './logs/log';
-import { trimUsage } from './logs/usage';
+import { registerUsageIpc, trimUsage } from './logs/usage';
 import { headerLines, logGpuStatus, logProcessFailures, registerRendererLog } from './logs/diagnostics';
 import { localTimestamp } from './files/stamp';
 import { getHeldLinks, onHeldLinks, purgeSession, registerMetaIpc } from './sessions/meta';
@@ -33,6 +33,7 @@ import { registerPluginHost } from './plugins/host';
 import { moveEditorData } from './plugins/editor-move';
 import { moveNotesData } from './plugins/notes-move';
 import { movePinsData } from './plugins/pins-move';
+import { moveSetAsideData } from './plugins/set-aside-move';
 import { moveHistoryPins } from './plugins/history-move';
 import { pluginWindowsLeftOut, registerPluginWindowsLeftOut } from './plugins/frozen';
 import { registerFilesIpc } from './files/resolve';
@@ -40,7 +41,7 @@ import { registerCheckoutsIpc } from './checkouts/checkouts';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
-import { moveNoteNames, moveOlderCopyNames, movePinNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
+import { moveNoteNames, moveOlderCopyNames, movePinNames, moveSetAsideNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
 import { renamingFor } from './config/full-names-move';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
@@ -82,6 +83,7 @@ if (!app.requestSingleInstanceLock()) {
   logProcessFailures();
   registerRendererLog();
   void trimUsage();
+  registerUsageIpc();
   logGpuStatus();
   app.on('second-instance', () => {
     const mainWindow = currentWindow();
@@ -187,6 +189,8 @@ void app.whenReady().then(async () => {
   await movePinNames().catch((error: unknown) => log('warn', 'settings', `the pin's names in the settings and the app's data were not renamed to the pins plugin's, and will be tried again at the next launch: ${errorText(error)}`));
   await moveHistoryPins();
   await moveOlderCopyNames().catch((error: unknown) => log('warn', 'settings', `the older-copy mark's name in the settings and the app's data was not renamed to the history plugin's, and will be tried again at the next launch: ${errorText(error)}`));
+  await moveSetAsideData();
+  await moveSetAsideNames().catch((error: unknown) => log('warn', 'settings', `set aside's names in the settings and the app's data were not renamed to the set-aside plugin's, and will be tried again at the next launch: ${errorText(error)}`));
   // The held links again, as the move may have renamed their kinds since the runs were first handed them.
   pluginsHeld(await getHeldLinks());
   // The app's types with those of the plugins in force, read again with them, so a plugin switched on or off brings or takes its types (`followPluginChanges` below tells the settings again).

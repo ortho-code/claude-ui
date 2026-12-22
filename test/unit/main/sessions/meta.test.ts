@@ -27,6 +27,7 @@ import {
   setActiveProject,
   getFormerNotes,
   getFormerPins,
+  getFormerSetAside,
   getWindowBounds,
   setWindowBounds,
   getUiState,
@@ -35,7 +36,7 @@ import {
   getMoved,
   markMoved,
 } from '../../../../src/main/sessions/meta';
-import { getNeedsYou, getSetAside, markNeedsYou, markSetAside } from '../../../../src/main/status/marks';
+import { getNeedsYou, markNeedsYou } from '../../../../src/main/status/marks';
 
 useMetaDir();
 
@@ -65,12 +66,10 @@ describe('finish', () => {
 
   it('finishes and unfinishes several sessions in one write each, settling every one of their marks', async () => {
     await markNeedsYou(['a', 'b'], [{ type: 'app.was-running', at: 1, how: 'quit' }]);
-    await markSetAside(['a', 'b'], null, 1);
     const before = await auditLines();
     const finished = await finish(['a', 'b']);
     expect(Object.keys(finished).sort()).toEqual(['a', 'b']);
     expect(await getNeedsYou()).toEqual({});
-    expect(await getSetAside()).toEqual({});
     expect(await unfinish(['a', 'b'])).toEqual({});
     expect((await auditLines()).slice(before.length).map((line) => / (\w+) open=/.exec(line)?.[1])).toEqual(['finish', 'unfinish']);
   });
@@ -338,5 +337,42 @@ describe('the notes an older build kept', () => {
     await purgeSession('s1');
     const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as Record<string, unknown>;
     expect(written.notes).toEqual({ s1: 'why' });
+  });
+});
+
+describe('the sessions an older build kept as set aside', () => {
+  it('are none in a file written before they were kept, and an entry without a time or with a day that is not one is dropped', async () => {
+    await writeMetaFile({ version: 3 });
+    expect(await getFormerSetAside()).toEqual({});
+    await writeMetaFile({ version: 3, setAside: { a: { due: null, at: 5 }, b: { due: 9, at: 5 }, c: { due: 'monday', at: 5 }, d: { due: null }, e: 'yes' } });
+    expect(await getFormerSetAside()).toEqual({ a: { due: null, at: 5 }, b: { due: 9, at: 5 } });
+  });
+
+  // An older build stored them as `later` first.
+  it('are read from the key they were stored under before, and from the newer key once both are there', async () => {
+    await writeMetaFile({ version: 3, later: { a: { due: 9, at: 5 } } });
+    expect(await getFormerSetAside()).toEqual({ a: { due: 9, at: 5 } });
+    await writeMetaFile({ version: 3, later: { a: { due: 9, at: 5 } }, setAside: { b: { due: null, at: 6 } } });
+    expect(await getFormerSetAside()).toEqual({ b: { due: null, at: 6 } });
+  });
+
+  // An older build still listed the tabs it paused, before pause gave way to setting aside.
+  it('take in the tabs a file lists as paused, whenever, keeping a mark one already has', async () => {
+    await writeMetaFile({ version: 3, openSessions: ['a', 'b'], pausedSessions: ['a', 'b', 7], setAside: { b: { due: 9, at: 5 } } });
+    expect(await getFormerSetAside()).toEqual({ a: { due: null, at: expect.any(Number) }, b: { due: 9, at: 5 } });
+  });
+
+  it('do not take a tab a file lists as paused and running as running', async () => {
+    await writeMetaFile({ version: 3, openSessions: ['a', 'b'], runningSessions: ['a', 'b'], pausedSessions: ['a'] });
+    expect(await getRunningSessions()).toEqual(['b']);
+  });
+
+  it('stay as they were through a write and a delete, for a build from before to find', async () => {
+    const kept = { version: 3, openSessions: ['s1'], setAside: { s1: { due: 9, at: 5 } }, later: { s2: { due: null, at: 4 } }, pausedSessions: ['s3'] };
+    await writeMetaFile(kept);
+    await setOpenSessions([], []);
+    await purgeSession('s1');
+    const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as Record<string, unknown>;
+    expect([written.setAside, written.later, written.pausedSessions]).toEqual([kept.setAside, kept.later, kept.pausedSessions]);
   });
 });

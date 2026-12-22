@@ -14,7 +14,7 @@ The funnel at the field's end opens the filters beside the session list, and "Ev
 | `is:worktree AND is:running` | the same: `AND` is a space |
 | `is:worktree OR is:running` | sessions in a worktree, or whose claude runs: either side may hold |
 | `-is:worktree` | every session not in a worktree |
-| `-is:worktree is:running OR is:set-aside` | sessions running and not in a worktree, or set aside: terms side by side bind tighter than `OR` |
+| `-is:worktree is:running OR is:gone` | sessions running and not in a worktree, or whose folder is gone: terms side by side bind tighter than `OR` |
 | `status:busy,waiting` | sessions whose claude is busy or waits for you: a comma gives any of a field's values |
 | `group:"code reviews"` | a value with spaces, in quotes |
 
@@ -32,7 +32,7 @@ A word starting with `-` means not, a word whose part before a colon is letters 
 
 ## Days
 
-`active:` and `due:` take a day:
+`active:` and a plugin's field of a moment, such as `claude-ui/set-aside/due:`, take a day:
 
 | Value | The day |
 |---|---|
@@ -56,26 +56,25 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 |---|---|---|
 | `is:` | `working` | has a tab |
 | | `running` | runs claude in its tab |
-| | `asking` | asks for you now, as its dot and the switcher's count say it: not marked read, not held back by its set-aside mark |
+| | `asking` | asks for you now, as its dot and the switcher's count say it: not marked read, not held back by a plugin's hold, such as a set-aside mark |
 | | `finished` | is finished; of the views the app ships, only Everything and the views plugin's Finished hold finished sessions |
-| | `set-aside` | is set aside, with a day or whenever |
 | | `worktree` | shows the worktree mark |
 | | `gone` | cannot run because its folder is gone |
 | | `sibling` | shares its conversation with other sessions |
 | | `parent` | is a parent, the session a piece of work hangs from |
 | | `child` | is under a parent, in its piece of work |
 | | `ready-to-finish` | has a link of a kind that settles, and every such link it has is settled, as each kind says |
-| | a plugin's session field, by its full name, such as `claude-ui/pins/pinned` | as its plugin says it, such as pinned |
+| | a plugin's session field, by its full name, such as `claude-ui/pins/pinned` or `claude-ui/set-aside/set-aside` | as its plugin says it, such as pinned, or set aside with a day or whenever |
 | `has:` | a kind of link, by its full name, such as `claude-ui/pull-requests/pr`, or a plugin's session field, by its full name, such as `claude-ui/notes/note` | has a link of that kind, or what the field says, such as a note; each kind and field that gives one, as its plugin says it |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |
 | `needs:` | `any` | needs you for any reason, read ones included, or whose claude waits for you, or is ready and not marked read |
 | | a category: `your-turn`, `back-to-work`, `look-again`, `reminders`, `finish-up`, or a plugin's by its full name, such as `claude-ui/pull-requests/ready-to-merge` | needs you for a reason in that category |
-| | a type: `claude.asks`, `claude.ready`, `app.was-running`, `app.reminder`, or a plugin's by its full name, such as `claude-ui/pull-requests/pr.merged` | needs you for that reason |
+| | a type: `claude.asks`, `claude.ready`, `app.was-running`, or a plugin's by its full name, such as `claude-ui/pull-requests/pr.merged` or `claude-ui/set-aside/reminder` | needs you for that reason |
 | `project:` | `current`, or text | is in the project on show, or in every project while All is on show; or is in a project whose name holds the text |
 | `group:` | text | is in a group whose name holds it |
 | `title:` | text | has a title that holds it |
 | `active:` | a day | was last active then |
-| `due:` | a day | comes back from being set aside then |
+| a plugin's field of a moment, by its full name, such as `claude-ui/set-aside/due:` | a day | has that moment then, such as coming back from being set aside |
 | `<kind>:` | a role of the kind, or a link's key or name | has a link of that kind you have that role on, or one with that key or a name its plugin gives it; a field per kind of link that has roles, named by the kind's full name, such as `claude-ui/pull-requests/pr:own` |
 | `<kind>.<field>:` | the field's values | has a link of that kind holding that value, as its plugin says it, such as `claude-ui/pull-requests/pr.state:merged` |
 
@@ -86,8 +85,8 @@ A kind and its fields are named by the plugin's full name and the kind's own id,
 
 ## The pills and the date presets
 
-Each pill writes its term into the field: open `is:working`, live `is:running`, set aside `is:set-aside`, worktree `is:worktree`, siblings `is:sibling`, folder gone `is:gone`, and a pill per kind of link and per plugin's session field that gives one, writing its `has:` or `is:` value, such as noted `has:claude-ui/notes/note` and pinned `is:claude-ui/pins/pinned`.
-A pill shows on while its term is in every part of the query, and pressing it adds its term to every part, or takes it out of every part, so on `is:running OR is:set-aside` the worktree pill gives `is:running is:worktree OR is:set-aside is:worktree`.
+Each pill writes its term into the field: open `is:working`, live `is:running`, worktree `is:worktree`, siblings `is:sibling`, folder gone `is:gone`, and a pill per kind of link and per plugin's session field that gives one, writing its `has:` or `is:` value, such as noted `has:claude-ui/notes/note`, pinned `is:claude-ui/pins/pinned` and set aside `is:claude-ui/set-aside/set-aside`.
+A pill shows on while its term is in every part of the query, and pressing it adds its term to every part, or takes it out of every part, so on `is:running OR is:gone` the worktree pill gives `is:running is:worktree OR is:gone is:worktree`.
 The date presets write `active:today`, `active:>=today-7d` and `active:>=today-30d`, and Custom writes the days you pick on the calendar.
 There is no Finished pill: the finished sessions are the Finished view, picked from the view menu.
 

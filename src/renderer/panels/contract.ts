@@ -97,7 +97,7 @@ export interface LinkedSession {
   status: string | null;
   /** What its dot says on hover, every state it is in in the strength order (`statusText`); null for nothing to report. */
   said: string | null;
-  /** Its dot marked read, or showing a needs-you mark its set-aside mark mutes, which looks read (`shownRead`). */
+  /** Its dot marked read, or showing a needs-you mark a plugin's hold holds back, such as a set-aside mark, which looks read (`shownRead`). */
   acked: boolean;
   /** A tab holds it with its process live. */
   running: boolean;
@@ -202,8 +202,6 @@ export interface Asks {
   finishSessions(ids: readonly string[], ticked?: ReadonlySet<string>): Promise<boolean>;
   /** Close the tabs of sessions, as each one's Close tab would, never forcing one already closing; the cold ones at once, with one toast. */
   closeTabs(ids: readonly string[]): void;
-  /** What setting sessions aside does to their tabs, by `setAsideRunning`, once `done` has marked them: a running claude asked to leave and its tab closed or kept, or left running; then the toast saying `done.said`, whose Undo runs `done.undo` and puts back what was done to the tabs. */
-  setAsideTabs(ids: readonly string[], done: { said: string; undo: () => void }): void;
   /** Stop the claude running in each tab of sessions, closing the tab too with `close`, for a plugin (`app.sessions.stop`); then the toast saying `toast.said`, whose Undo runs `toast.undo` and puts back what was done to the tabs. */
   stopTabs(ids: readonly string[], close: boolean, toast: { said: string; undo: () => void }): void;
   /** The terminal area's half of selecting a project: the tabs on show and the tab in front follow it. */
@@ -249,8 +247,6 @@ export interface Asks {
    * Kept for window API 1.
    */
   editNote(id: string): void;
-  /** Set sessions aside through Set aside…'s dialog, as the bar of selecting several does: once written, what a toast says of it and an Undo that puts each mark and the one's note back; null when the dialog was cancelled. */
-  setAside(ids: readonly string[]): Promise<{ said: string; undo: () => void } | null>;
 }
 
 /** One way a panel can show what it shows, such as flat or as a tree, which its header offers in a switch. */

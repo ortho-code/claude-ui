@@ -37,10 +37,11 @@ export function drawPluginActs(bar: HTMLElement, sessions: readonly SessionSumma
       button.dataset.act = name;
       button.textContent = item.label;
       setUnavailable(button, item.disabled ?? null, item.label);
-      // As every act of the bar does, it unticks what it acted on once it went ahead.
+      // As every act of the bar does, it unticks what it acted on once it went ahead: at once, or once a run that answers whether it did says so, a dialog called off unticking nothing.
       runs.set(button, () => {
-        item.onSelect?.();
-        done();
+        const went: unknown = item.onSelect?.();
+        if (went instanceof Promise) void went.then((did: unknown) => did !== false && done());
+        else done();
       });
       return button;
     }),

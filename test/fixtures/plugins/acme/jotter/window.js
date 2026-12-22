@@ -3,8 +3,9 @@
 // Each change its session data watch hears adds one to `window.acmeHeard`; what `keep` refuses is kept in `window.acmeRefused`; the part of the session `window.acmeAskAtStart` names, as `activate` read it, is `window.acmeAtStart`.
 
 export function activate(app) {
-  // Its options as it reads them, in `window.acmeOptions`, again at each change it hears.
+  // Its options as it reads them, in `window.acmeOptions`, again at each change it hears; as it read them in `activate`, in `window.acmeFirstOptions`.
   window.acmeOptions = app.options.get();
+  window.acmeFirstOptions = window.acmeOptions;
   app.options.watch(() => (window.acmeOptions = app.options.get()));
   // The sessions it hears a prompt for, in `window.acmePrompts`; those a finish finished, in `window.acmeFinished`, and those a finish's Undo gave back, in `window.acmeUnfinished`.
   app.sessions.onPrompt((id) => (window.acmePrompts = [...(window.acmePrompts ?? []), id]));

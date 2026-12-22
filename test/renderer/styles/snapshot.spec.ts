@@ -143,7 +143,7 @@ test("the window's own title bar and resize edges, where the app draws its chrom
 });
 
 // One state per section of Settings, each with a mistake in the file so the list's mark and the notes under the title are drawn too, and settings that differ from the defaults, so their Default lines are; one more with Only what differs on.
-const SETTINGS_ON_DISK = { looks: { nothing: { colour: 'peach' } }, lanchFlags: '', locale: 'nl-NL', leaveButton: 'none', plugins: { 'acme/tracker': { enabled: false } }, needsYou: { 'app.reminder': { enabled: false } } };
+const SETTINGS_ON_DISK = { looks: { nothing: { colour: 'peach' } }, lanchFlags: '', locale: 'nl-NL', leaveButton: 'none', plugins: { 'acme/tracker': { enabled: false } }, needsYou: { 'app.was-running': { enabled: false } } };
 for (const [section, name, onlyWhatDiffers] of [
   ['General', 'settings-general', false],
   ['Sessions', 'settings-sessions', false],
@@ -187,14 +187,6 @@ test('the confirm dialog open, deleting a finished session', async ({ app, page 
   await page.locator('.session .delete-btn').click();
   await expect(page.locator('#confirm-overlay')).toBeVisible();
   await snapshot(page, DIR!, 'confirm');
-});
-
-test("Set aside… open, from a session's menu", async ({ app, page }) => {
-  await app.boot({ sessions: [session()] });
-  await page.locator('.session .session-kebab').click();
-  await page.locator('.kebab-menu:not(.submenu) button.menu-row', { hasText: /^Set aside…$/ }).click();
-  await expect(page.locator('#set-aside-overlay')).toBeVisible();
-  await snapshot(page, DIR!, 'set-aside');
 });
 
 /** A live claude with a history of three exchanges, pins, code and a folded run of tools, its bar beside the pane. */

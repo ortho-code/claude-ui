@@ -28,7 +28,6 @@ const expected = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Close tab',
   'Finished',
   '—',
-  'Set aside…',
   'Make parent',
   'Open',
   ...(surface === 'row' ? [] : ['Show in list']),

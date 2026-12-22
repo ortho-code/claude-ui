@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-22
 - **Area:** [Actions on a session](../plugins.md#actions-on-a-session)
+- **Partly replaced** by [0394](0394-set-aside-is-the-plugin-claude-ui-set-aside.md) on 2026-12-22: setting aside stops sessions through `app.sessions.stop` as any plugin does, the app having no set aside of its own.
 - **Extends** [0371](0371-a-plugin-adds-actions-to-a-sessions-menu-in-named-places.md): an action may also act on several sessions at once.
 
 ## Decision

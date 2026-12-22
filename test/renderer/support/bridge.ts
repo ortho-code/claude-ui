@@ -6,7 +6,7 @@ import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
 import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState, type WorkingTree } from '../../../src/shared/panels';
 import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/helpers/path-check';
 import { withHeldLink } from '../../../src/shared/links/held';
-import { finishedFrom, cameDue, clearedSetAside, markedSetAside, purgedSession, clearedFinished, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, markedSetAsideAnew, settledNeedsYou, settledOfType, settledTypes } from '../../../src/shared/status/session-marks';
+import { finishedFrom, purgedSession, clearedFinished, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, settledNeedsYou, settledOfType, settledTypes } from '../../../src/shared/status/session-marks';
 import { fileChanges, saveRefusal, SETTING_KEYS, settingProblem, settingsView, type SettingsView } from '../../../src/shared/config/settings';
 import type { PluginsForSettings } from '../../../src/shared/plugins/settings';
 import { pluginViewFiles } from '../../../src/shared/views/view';
@@ -264,14 +264,13 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onClaudeMissing: on('onClaudeMissing'),
     // The marks are main's own rules (src/shared/status/session-marks.ts), kept in the fixture, so a later read answers with what the change left.
     getFinished: () => answer(fixture.finished),
-    // Main's finish takes each session's needs-you and set-aside marks off in the same write, its reasons going to its history as finished.
+    // Main's finish takes each session's needs-you marks off in the same write, its reasons going to its history as finished.
     finish: (ids, withParent) => {
       if (fixture.finishFails !== null) return Promise.reject(new Error(fixture.finishFails));
       const now = Date.now();
       fixture.finishedWith = finishedWithAfter(fixture.finishedWith, ids, withParent);
       for (const id of ids) {
         Object.assign(fixture, settledNeedsYou(fixture, id, 'finished', now));
-        fixture.setAside = clearedSetAside(fixture.setAside, id);
         fixture.finished = finishedFrom(fixture.finished, id, now);
       }
       return answer(fixture.finished);
@@ -309,6 +308,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     getPluginLinks: () => answer(fixture.pluginLinks),
     onPluginLinks: on('onPluginLinks'),
     getPluginSessions: () => answer({ parts: fixture.sessionData, fields: fixture.sessionFields, holds: fixture.pluginHolds, sorts: fixture.sessionSorts }),
+    recordDecided: sent,
     keepPluginSession: (plugin, session, data) => {
       const parts = (fixture.sessionData[plugin] ??= {});
       if (data === null) delete parts[session];
@@ -378,21 +378,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     setNeedsYouSeen: (seen) => {
       fixture.needsYouSeen = seen;
     },
-    getSetAside: () => answer(fixture.setAside),
-    markSetAside: (ids, due, at) => {
-      for (const id of ids) fixture.setAside = markedSetAside(fixture.setAside, id, due, at ?? Date.now());
-    },
-    setAsideAnew: (ids, due) => {
-      Object.assign(fixture, markedSetAsideAnew(fixture, ids, due, Date.now()));
-    },
-    clearSetAside: (ids) => {
-      for (const id of ids) fixture.setAside = clearedSetAside(fixture.setAside, id);
-    },
     holdSessionLink: (id, kind, url) => {
       fixture.heldLinks = withHeldLink(fixture.heldLinks, id, { kind, url });
-    },
-    setAsideCameDue: (now, remind) => {
-      Object.assign(fixture, cameDue(fixture, now, remind));
     },
     getLastClosed: () => answer(fixture.lastClosed),
     getScheduledWhenStopped: () => answer(fixture.scheduledWhenStopped),
@@ -573,7 +560,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   };
 
   /** The answers held back, by call, each waiting to be handed over. */
-  const held = new Map<BridgeCall['name'], (() => void)[]>();
+  const held = new Map<BridgeCall['name'], (() => void)[]>(fixture.heldFromStart.map((name) => [name, []]));
 
   /** `call` answered at once, or, while `name` is held, worked out now and handed over on release. */
   function throughHold(name: BridgeCall['name'], call: () => unknown): unknown {

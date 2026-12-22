@@ -7,9 +7,7 @@ import { NO_NEEDS_YOU_TYPES, type NeedsYouChange, type NeedsYouRegistry } from '
 import { withChangesChecked } from '../status/type-queries';
 import { changedViewFields, viewsWithChanges, withYourViews, type ViewChange, type ViewDef, type ViewFile } from '../views/view';
 import { NO_PLUGINS, openersProblem, pluginsProblem, type Openers, type PluginChanges, type PluginInSettings, type PluginLeftOut, type PluginsForSettings } from '../plugins/settings';
-import { presetsProblem } from '../status/set-aside';
 import { sessionActionsProblem, type SessionActionsSetting } from './session-actions';
-import { timeOfDay } from '../helpers/time';
 import type { ReadStatus } from '../panels';
 import type { Settings } from '../types';
 
@@ -32,7 +30,7 @@ export const ENTRY_KEYS = [...BY_ID_KEYS, 'looks', 'strength'] as const satisfie
 export type EntryKey = (typeof ENTRY_KEYS)[number];
 export const isEntryKey = (key: SettingKey): key is EntryKey => (ENTRY_KEYS as readonly SettingKey[]).includes(key);
 
-export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'setAsideRunning', 'setAsideNews', 'setAside', 'setAsideTime', 'locale', 'strength', 'looks', 'unavailableItems', 'sessionActions', 'needsYou', 'views', 'plugins', 'openers'];
+export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'locale', 'strength', 'looks', 'unavailableItems', 'sessionActions', 'needsYou', 'views', 'plugins', 'openers'];
 
 /**
  * The choices for the sessions that were running when the app closed (`Settings.runningSessionsAtLaunch`), in the order Settings offers them: start them again, or bring their tabs back cold.
@@ -51,14 +49,6 @@ export type LeaveButton = (typeof LEAVE_BUTTON)[number];
 /** The choices for a tab an Undo brings back whose claude the close or the finish ended (`Settings.undoRunning`), in the order Settings offers them: start claude again, or bring the tab back cold. */
 export const UNDO_RUNNING = ['start', 'cold'] as const;
 export type UndoRunning = (typeof UNDO_RUNNING)[number];
-
-/** The choices for a session set aside while claude runs in a tab of it (`Settings.setAsideRunning`), in the order Settings offers them: claude asked to leave and the tab closed, claude asked to leave and the tab kept cold, or claude left running. */
-export const SET_ASIDE_RUNNING = ['stop-close', 'stop', 'keep'] as const;
-export type SetAsideRunning = (typeof SET_ASIDE_RUNNING)[number];
-
-/** The choices for a reason that marks a set-aside session after it was set aside (`Settings.setAsideNews`), in the order Settings offers them: it shows and counts now, or it is muted until the day comes. */
-export const SET_ASIDE_NEWS = ['show', 'wait'] as const;
-export type SetAsideNews = (typeof SET_ASIDE_NEWS)[number];
 
 /** The choices for a menu item that cannot be taken now (`Settings.unavailableItems`), in the order Settings offers them: left out, or shown dimmed with why on its hover. */
 export const UNAVAILABLE_ITEMS = ['hide', 'dim'] as const;
@@ -146,14 +136,7 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
   askBeforeFinishingParent: (value) => (typeof value === 'boolean' ? { ok: true, value } : { ok: false, why: 'It has to be true or false.' }),
   leaveButton: oneOf(LEAVE_BUTTON),
   undoRunning: oneOf(UNDO_RUNNING),
-  setAsideRunning: oneOf(SET_ASIDE_RUNNING),
-  setAsideNews: oneOf(SET_ASIDE_NEWS),
   unavailableItems: oneOf(UNAVAILABLE_ITEMS),
-  setAside: (value) => {
-    const why = presetsProblem(value);
-    return why === null ? { ok: true, value: [...(value as string[])] } : { ok: false, why };
-  },
-  setAsideTime: (value) => (typeof value === 'string' && timeOfDay(value) !== null ? { ok: true, value } : { ok: false, why: 'It has to be a time of day as "HH:MM", in 24 hours, such as "09:00".' }),
   locale: (value) => {
     const tag = typeof value === 'string' ? languageTag(value) : null;
     return tag !== null ? { ok: true, value: tag } : { ok: false, why: 'It has to be a language tag such as "en-GB" or "nl-NL", or "" for the system\'s language.' };
@@ -296,10 +279,6 @@ export function settingsView(
     askBeforeFinishingParent: viewOf('askBeforeFinishingParent'),
     leaveButton: viewOf('leaveButton'),
     undoRunning: viewOf('undoRunning'),
-    setAsideRunning: viewOf('setAsideRunning'),
-    setAsideNews: viewOf('setAsideNews'),
-    setAside: viewOf('setAside'),
-    setAsideTime: viewOf('setAsideTime'),
     locale: viewOf('locale'),
     strength: viewOf('strength'),
     looks: viewOf('looks'),
@@ -343,7 +322,7 @@ function changedFields(changes: Readonly<Record<string, object>>, shipped: (id: 
 
 /** The settings in force, as a session is started with them. */
 export function settingsInForce(view: SettingsView): Settings {
-  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, setAsideRunning: view.setAsideRunning.value, setAsideNews: view.setAsideNews.value, setAside: view.setAside.value, setAsideTime: view.setAsideTime.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, plugins: view.plugins.value, openers: view.openers.value, unavailableItems: view.unavailableItems.value, sessionActions: view.sessionActions.value };
+  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, plugins: view.plugins.value, openers: view.openers.value, unavailableItems: view.unavailableItems.value, sessionActions: view.sessionActions.value };
 }
 
 /**

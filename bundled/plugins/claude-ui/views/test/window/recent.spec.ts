@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
 import { chooseProject, expect, HOME, keptChanges, pickView, PROJECT, row, rows, session, tabBarGroup, tabBarProject, test, viewMenu, withLayout, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
-import { pinsOf, readWithTasks } from '../tasks';
+import { PINS, pinsOf, readWithTasks } from '../tasks';
 
 // Recent (docs/architecture/session-list.md § Recent): every session in the switcher's scope, flat, last worked on first, pins not floated, each row led by its group and in All its project; the choice is the sessions panel's view, kept on this machine.
 const OTHER = `${HOME}/projects/other`;
@@ -15,8 +15,9 @@ const loose = session({ id: id(3), title: 'Loose', lastActivity: ago(60) });
 const elsewhere = session({ id: id(4), title: 'Elsewhere', cwd: OTHER, repoRoot: OTHER, lastActivity: ago(10) });
 let views: PluginRead;
 let pins: PluginRead;
+let setAside: PluginRead;
 test.beforeAll(async () => {
-  ({ views, pins } = await readWithTasks());
+  ({ views, pins, setAside } = await readWithTasks());
 });
 const fixture = {
   sessions: [elsewhere, grouped, loose, pinnedOld],
@@ -26,7 +27,7 @@ const fixture = {
   groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [grouped.id]: 'g-work' } },
 };
 /** This plugin in force, with `fixture` and `more`. */
-const withViews = (more: Partial<PluginBoot> = {}): PluginBoot => ({ plugins: [views, pins], ...fixture, ...more });
+const withViews = (more: Partial<PluginBoot> = {}): PluginBoot => ({ plugins: [views, pins, setAside], ...fixture, ...more });
 /** The ids of the views the session list offers with this plugin in force, in its order, as a note lists them. */
 const OFFERED = 'claude-ui/views/unfinished, claude-ui/views/recent, claude-ui/views/finished, claude-ui/views/now, everything';
 
@@ -51,6 +52,13 @@ test('the switch shows Grouped on show; Recent draws every session in scope flat
   await expect(page.locator('#sessions .section-heading')).toHaveCount(0);
   await expect(meta(page, grouped.title)).toHaveText('Work · 30 min ago · Opus 5.5');
   await expect(meta(page, loose.title)).toHaveText('1 h ago · Opus 5.5');
+});
+
+test('with the pins plugin switched off, Unfinished still reads and draws, floating nothing, and no star shows', async ({ app, page }) => {
+  await boot(app, page, { plugins: [views, setAside], pluginsOff: [PINS] });
+  await expect(viewMenu(page)).toHaveText('Unfinished');
+  await expect.poll(() => order(page)).toEqual([grouped.title, loose.title, pinnedOld.title]);
+  await expect(page.locator('.claude-ui--pins--pin-badge')).toHaveCount(0);
 });
 
 test('in All, Recent leads each row with its project too, and the choice holds across a switch of project', async ({ app, page }) => {

@@ -1,6 +1,6 @@
 import type { NudgeStatus } from './rollup';
 import { isNeeds, showsRead } from './shown';
-import { setAsideLabel, stateLines, type LinkWords, type StateLine } from './state-lines';
+import { stateLines, type LinkWords, type StateLine } from './state-lines';
 import { linkReadings } from '../links/reading';
 import { lookClass, lookOf } from './looks';
 import type { View } from '../state/app';
@@ -40,7 +40,7 @@ export function applyStatus(dot: HTMLElement, id: string, view: LinesView & View
 }
 
 /** What a session's state lines are read from: its dot's states and the labels of the plugins' links. */
-export type LinesView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'tabs' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
+export type LinesView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'tabs' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
 /** What a reason's line names its link and its change by, from `view`: what a kind calls one link as its reading draws it, a link's label as the store holds it, and what a type says. */
 function linkWordsOf(view: LinesView): LinkWords {
@@ -79,11 +79,10 @@ function linesOf(id: string, view: LinesView, reasonsLed = true): (StateLine & {
 }
 
 /**
- * Every state a session is in, a line each, for a row that lists them under its title in a section whose heading says why it is there: its dot's lines without "Needs you — " before a reason, then its set-aside mark; a line is read where the tooltip marks it so.
+ * Every state a session is in, a line each, for a row that lists them under its title in a section whose heading says why it is there: its dot's lines without "Needs you — " before a reason; a line is read where the tooltip marks it so.
  */
-export function rowStateLines(id: string, view: LinesView & View<'setAside' | 'pluginSessionData' | 'pluginHolds'>): { text: string; read: boolean }[] {
-  const setAside = view.setAside.get(id);
-  return [...linesOf(id, view, false).map(({ text, read }) => ({ text, read })), ...(setAside ? [{ text: setAsideLabel(setAside), read: false }] : [])];
+export function rowStateLines(id: string, view: LinesView & View<'pluginSessionData' | 'pluginHolds'>): { text: string; read: boolean }[] {
+  return linesOf(id, view, false).map(({ text, read }) => ({ text, read }));
 }
 
 /** What a session's dot says, as its tooltip: every state it is in, the one it shows first; null for nothing to report. */
@@ -94,7 +93,7 @@ export function statusText(id: string, view: LinesView): string | null {
 
 /**
  * Every state a session is in, each with its dot, for its menu's header: the lines of its dot's tooltip (`statusText`), in the same order, where its one dot shows only the first.
- * The read mark dims the state the dot shows, as it dims the dot, and a needs-you mark its set-aside mark mutes is dimmed wherever it is.
+ * The read mark dims the state the dot shows, as it dims the dot, and a needs-you mark a plugin's hold holds back is dimmed wherever it is.
  */
 export function statusLines(id: string, view: LinesView): { text: string; dot: string }[] {
   return linesOf(id, view).map(({ text, state, read }) => ({ text, dot: sessionDotClass(state, read) }));

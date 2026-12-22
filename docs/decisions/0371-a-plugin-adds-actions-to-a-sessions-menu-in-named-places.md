@@ -1,6 +1,7 @@
 # A plugin adds actions to a session's menu, in named places
 
 - **Date:** 2026-12-17
+- **Partly replaced** by [0396](0396-a-plugins-actions-come-in-the-order-it-registers-them.md) on 2026-12-22: a plugin's own items in a place come in the order it registers them, not by their full names.
 - **Area:** [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it)
 
 ## Decision

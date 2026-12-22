@@ -1,8 +1,8 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { app } from 'electron';
+import { app, ipcMain } from 'electron';
 import { sameReason } from '../../shared/status/session-marks';
-import type { NeedsYou, SettledBy } from '../../shared/types';
+import type { NeedsYou, PluginName, SettledBy } from '../../shared/types';
 import { errorText, logOnce } from './log';
 import { inTurn } from '../files/queue';
 import { appendStamped } from '../files/stamp';
@@ -12,10 +12,22 @@ import { appendStamped } from '../files/stamp';
  * A line holds moments, session ids, types and counts, never a title, a prompt or a note, and stays on this machine.
  */
 
-/** A decision on sessions, as main writes it to meta.json. */
-export type DecideAct = 'finish' | 'unfinish' | 'setAside' | 'clearSetAside';
+/** A decision on sessions: the app's, as main writes it to meta.json, or a plugin's, by its full name (`app.usage.decided`, window API 1.8). */
+export type DecideAct = 'finish' | 'unfinish' | PluginName;
 
-/** What wrote a decision that you did not take: a prompt there clearing its set-aside mark, or a session resumed in claude making it unfinished. */
+/** A plugin's act as the window names it, `<vendor>/<name>/<id>`, each part lowercase letters, digits, hyphens and underscores. */
+const PLUGIN_ACT = /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*$/;
+
+/** A plugin's decisions, which its window code notes (`app.usage.decided`): each written as the app's are, an act not named so, or ids that are not texts, left out. */
+export function registerUsageIpc(): void {
+  ipcMain.on('usage:decided', (_event, act: unknown, ids: unknown, by: unknown) => {
+    if (typeof act !== 'string' || !PLUGIN_ACT.test(act) || !Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) return;
+    const changed = [...new Set(ids)];
+    if (changed.length > 0) void recordUsage([by === 'prompt' ? { kind: 'decide', act: act as PluginName, ids: changed, by } : { kind: 'decide', act: act as PluginName, ids: changed }]);
+  });
+}
+
+/** What wrote a decision that you did not take: a prompt there, such as one taking a session's set-aside mark off, or a session resumed in claude making it unfinished. */
 export type DecidedBy = 'prompt' | 'resume';
 
 export type UsageEvent =

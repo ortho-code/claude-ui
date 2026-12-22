@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-05
 - **Area:** [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it)
+- **Partly replaced** by [0394](0394-set-aside-is-the-plugin-claude-ui-set-aside.md) on 2026-12-22: Set aside… on a close's toast is the set-aside plugin's item for several sessions, not the app's own.
 
 ## Decision
 

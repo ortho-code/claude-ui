@@ -5,7 +5,7 @@ import { parseQuery, renameQuery, type FieldSyntax, type Term, type Vocabulary }
 const words = (...values: string[]): FieldSyntax => ({ kind: 'word', values: values.map((value) => ({ value })) });
 
 const vocabulary: Vocabulary = new Map<string, FieldSyntax>([
-  ['is', words('pinned', 'running', 'set-aside', 'working')],
+  ['is', words('pinned', 'running', 'finished', 'working')],
   ['ticket', { ...words('owner', 'watcher', 'other'), accepts: (value) => /^\d+$/.test(value) }],
   ['ticket.state', words('done', 'dropped', 'open')],
   ['active', { kind: 'moment' }],
@@ -28,7 +28,7 @@ describe('parseQuery', () => {
   });
 
   it('reads an OR across kinds of filter as one part per side', () => {
-    expect(shape('is:pinned OR is:running OR is:set-aside')).toEqual([['is:pinned'], ['is:running'], ['is:set-aside']]);
+    expect(shape('is:pinned OR is:running OR is:finished')).toEqual([['is:pinned'], ['is:running'], ['is:finished']]);
   });
 
   it('reads a - as not', () => {
@@ -36,7 +36,7 @@ describe('parseQuery', () => {
   });
 
   it('binds terms side by side tighter than OR', () => {
-    expect(shape('-is:pinned is:running OR is:set-aside')).toEqual([['-is:pinned', 'is:running'], ['is:set-aside']]);
+    expect(shape('-is:pinned is:running OR is:finished')).toEqual([['-is:pinned', 'is:running'], ['is:finished']]);
   });
 
   it('reads AND as a space', () => {

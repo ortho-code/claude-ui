@@ -39,7 +39,7 @@ function keepMatchSeen(next: MatchSeen): void {
 
 /**
  * Carry out what a look does to the marks: settle what stopped matching, keep what is seen now, and mark what started.
- * A first look narrows its marks to the sessions with a tab or a hold on their reasons, a set-aside mark's or a plugin's, as sessions waiting for news; the open tabs are main's, since a first look can come before the tabs are restored.
+ * A first look narrows its marks to the sessions with a tab or a plugin's hold on their reasons, such as a set-aside mark's, as sessions waiting for news; the open tabs are main's, since a first look can come before the tabs are restored.
  */
 function carryOut(done: LinksChangeMarks): void {
   resolveNeedsYou(done.resolved);

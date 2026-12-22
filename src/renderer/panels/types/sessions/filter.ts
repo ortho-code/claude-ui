@@ -12,7 +12,7 @@ import { followFieldScroll, queryMirror, showQueryProblems } from './query-probl
 import { queryHelpSection } from './query-help';
 import { sidePopover } from '../../../ui/side-popover';
 import { isFiltering } from '../../../state/views';
-import { closeIcon, folderGoneIcon, SET_ASIDE_ICON, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
+import { closeIcon, folderGoneIcon, SIBLING_ICON, strokeIcon, svgImage, WORKTREE_ICON } from '../../../ui/svg';
 import { linkReadings } from '../../../links/reading';
 import { pluginIcon } from '../../../links/plugin-reading';
 import { sessionFields } from '../../../../shared/plugins/session-fields';
@@ -42,7 +42,6 @@ const filtersContent = fromMarkup(`
       <span class="facet-pills">
         <button id="open-filter" type="button" class="pill" data-tooltip="Show only sessions with a tab open" aria-pressed="false"></button>
         <button id="live-filter" type="button" class="pill" data-tooltip="Show only sessions whose claude runs" aria-pressed="false"></button>
-        <button id="set-aside-filter" type="button" class="pill" data-tooltip="Show only sessions set aside" aria-pressed="false"></button>
       </span>
       <span class="facet-name">Links</span>
       <span id="link-pills" class="facet-pills"></span>
@@ -87,7 +86,6 @@ export const filterStatus = fromMarkup(`
 
 const openFilter = byId(filtersContent, 'open-filter', HTMLButtonElement);
 const liveFilter = byId(filtersContent, 'live-filter', HTMLButtonElement);
-const setAsideFilter = byId(filtersContent, 'set-aside-filter', HTMLButtonElement);
 const worktreeFilter = byId(filtersContent, 'worktree-filter', HTMLButtonElement);
 const siblingFilter = byId(filtersContent, 'sibling-filter', HTMLButtonElement);
 const linkPills = byId(filtersContent, 'link-pills');
@@ -393,7 +391,7 @@ const sessionPillsOf = (): FilterPill[] =>
   );
 
 /** The app's own pills, around the links' place. */
-const BEFORE_LINKS: FilterPill[] = [pillOf(openFilter, OPEN_ICON, 'Working', 'open'), pillOf(liveFilter, LIVE_ICON, 'Running', 'live'), pillOf(setAsideFilter, SET_ASIDE_ICON, 'Set aside', 'setAside')];
+const BEFORE_LINKS: FilterPill[] = [pillOf(openFilter, OPEN_ICON, 'Working', 'open'), pillOf(liveFilter, LIVE_ICON, 'Running', 'live')];
 const AFTER_LINKS: FilterPill[] = [
   pillOf(siblingFilter, SIBLING_ICON, 'Siblings', 'siblings'),
   pillOf(worktreeFilter, WORKTREE_ICON, 'Worktree', 'worktree'),

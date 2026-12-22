@@ -1,10 +1,10 @@
 import { ipcMain } from 'electron';
-import type { ScheduledTask, UiState } from '../../shared/types';
-import { finishedFrom, clearedSetAside, purgedSession, settledNeedsYou, clearedFinished } from '../../shared/status/session-marks';
+import type { ScheduledTask, SetAside, UiState } from '../../shared/types';
+import { finishedFrom, purgedSession, settledNeedsYou, clearedFinished } from '../../shared/status/session-marks';
 import { withHeldLink, type HeldLinksById } from '../../shared/links/held';
 import type { WindowBounds } from '../window/bounds';
 import { normalizeUi } from '../window/ui-state';
-import { scheduledBySession } from '../status/stored-marks';
+import { scheduledBySession, setAsideOf, setAsideWithPaused } from '../status/stored-marks';
 import { needsYouUsage } from '../logs/usage';
 import { decided, readMeta, recordClear, serialize, update, type MetaSettings } from './meta-store';
 import { finishedWithAfter, unfinishing } from '../../shared/sessions/parents';
@@ -43,7 +43,6 @@ export function finish(ids: string[], withParent: Record<string, string> = {}): 
     for (const id of ids) {
       meta.finished = finishedFrom(meta.finished, id, now);
       Object.assign(meta, settledNeedsYou(meta, id, 'finished', now));
-      meta.setAside = clearedSetAside(meta.setAside, id);
     }
     usage.push(...needsYouUsage(needsYouBefore, meta.needsYou, { by: 'finished' }));
     return meta.finished;
@@ -175,6 +174,14 @@ export function getFormerNotes(): Promise<Record<string, string>> {
     const held = (await readMeta()).extra.notes;
     const entries = typeof held === 'object' && held !== null && !Array.isArray(held) ? Object.entries(held) : [];
     return Object.fromEntries(entries.filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].trim() !== ''));
+  });
+}
+
+/** The set-aside marks `meta.json` holds from before set aside was a plugin the app ships (decision 0394), read as that build read them: `setAside`, or its older spelling `later`, with each tab an older file still lists as paused set aside whenever, from now. */
+export function getFormerSetAside(): Promise<Record<string, SetAside>> {
+  return serialize(async () => {
+    const { extra } = await readMeta();
+    return setAsideWithPaused(setAsideOf(extra.setAside ?? extra.later), extra.pausedSessions, Date.now());
   });
 }
 

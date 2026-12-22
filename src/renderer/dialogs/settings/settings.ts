@@ -1,7 +1,5 @@
 import { parseLaunchFlags } from '../../../shared/config/flags';
-import { presetsProblem } from '../../../shared/status/set-aside';
-import { timeOfDay } from '../../../shared/helpers/time';
-import { changedSettings, fileChanges, isEntryKey, languageTag, sameValue, type ChangedSetting, type SettingKey, type LeaveButton, type RunningAtLaunch, type SetAsideNews, type SetAsideRunning, type SettingsChange, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
+import { changedSettings, fileChanges, isEntryKey, languageTag, sameValue, type ChangedSetting, type SettingKey, type LeaveButton, type RunningAtLaunch, type SettingsChange, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
 import type { Settings } from '../../../shared/types';
 import { element } from '../../ui/dom';
 import { runModal, listen } from '../../ui/modal';
@@ -23,13 +21,7 @@ const settingsRunning = document.getElementById('settings-running') as HTMLSelec
 const settingsAskBeforeFinishingParent = document.getElementById('settings-ask-before-finishing-parent') as HTMLInputElement;
 const settingsLeaveButton = document.getElementById('settings-leave-button') as HTMLSelectElement;
 const settingsUndoRunning = document.getElementById('settings-undo-running') as HTMLSelectElement;
-const settingsSetAsideRunning = document.getElementById('settings-set-aside-running') as HTMLSelectElement;
-const settingsSetAsideNews = document.getElementById('settings-set-aside-news') as HTMLSelectElement;
 const settingsUnavailableItems = document.getElementById('settings-unavailable-items') as HTMLSelectElement;
-const settingsSetAside =document.getElementById('settings-set-aside') as HTMLInputElement;
-const settingsSetAsideError = document.getElementById('settings-set-aside-error')!;
-const settingsSetAsideTime = document.getElementById('settings-set-aside-time') as HTMLInputElement;
-const settingsSetAsideTimeError = document.getElementById('settings-set-aside-time-error')!;
 const settingsLocale = document.getElementById('settings-locale') as HTMLInputElement;
 const settingsLocaleError = document.getElementById('settings-locale-error')!;
 // The system's language is what an empty field means, so it is what the field shows while empty.
@@ -131,32 +123,6 @@ const undoRunningField = new SettingField(
   (file, why) => `The choice in ${file} is not used: ${why}`,
 );
 
-const setAsideRunningField = new SettingField(
-  'setAsideRunning',
-  {
-    element: settingsSetAsideRunning,
-    // Its options are the choices themselves, so what it holds is always one of them.
-    read: () => settingsSetAsideRunning.value as SetAsideRunning,
-    write: (value) => {
-      settingsSetAsideRunning.value = value;
-    },
-  },
-  (file, why) => `The choice in ${file} is not used: ${why}`,
-);
-
-const setAsideNewsField = new SettingField(
-  'setAsideNews',
-  {
-    element: settingsSetAsideNews,
-    // Its options are the choices themselves, so what it holds is always one of them.
-    read: () => settingsSetAsideNews.value as SetAsideNews,
-    write: (value) => {
-      settingsSetAsideNews.value = value;
-    },
-  },
-  (file, why) => `The choice in ${file} is not used: ${why}`,
-);
-
 const unavailableItemsField = new SettingField(
   'unavailableItems',
   {
@@ -168,36 +134,6 @@ const unavailableItemsField = new SettingField(
     },
   },
   (file, why) => `The choice in ${file} is not used: ${why}`,
-);
-
-const setAsideField = new SettingField(
-  'setAside',
-  {
-    element: settingsSetAside,
-    // The choices as written, comma-separated, which none of them holds; an empty field is the empty list.
-    read: () =>
-      settingsSetAside.value
-        .split(',')
-        .map((choice) => choice.trim())
-        .filter((choice) => choice !== ''),
-    write: (value) => {
-      settingsSetAside.value = value.join(', ');
-    },
-  },
-  (file, why) => `The choices in ${file} are not used: ${why}`,
-);
-
-const setAsideTimeField = new SettingField(
-  'setAsideTime',
-  {
-    element: settingsSetAsideTime,
-    // A time input holds "HH:MM" in 24 hours whatever the system's clock shows, or nothing once cleared, which the save refuses.
-    read: () => settingsSetAsideTime.value,
-    write: (value) => {
-      settingsSetAsideTime.value = value;
-    },
-  },
-  (file, why) => `The time in ${file} is not used: ${why}`,
 );
 
 const localeField = new SettingField(
@@ -213,20 +149,16 @@ const localeField = new SettingField(
 );
 
 /** Every setting's field. */
-const fields = [flagsField, runningField, askBeforeFinishingParentField, leaveButtonField, undoRunningField, setAsideRunningField, setAsideNewsField, setAsideField, setAsideTimeField, localeField, unavailableItemsField];
+const fields = [flagsField, runningField, askBeforeFinishingParentField, leaveButtonField, undoRunningField, localeField, unavailableItemsField];
 
 /** What a save sends: every field's value as it stands. */
-function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunch' | 'askBeforeFinishingParent' | 'leaveButton' | 'undoRunning' | 'setAsideRunning' | 'setAsideNews' | 'setAside' | 'setAsideTime' | 'locale' | 'unavailableItems'> {
+function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunch' | 'askBeforeFinishingParent' | 'leaveButton' | 'undoRunning' | 'locale' | 'unavailableItems'> {
   return {
     launchFlags: flagsField.value(),
     runningSessionsAtLaunch: runningField.value(),
     askBeforeFinishingParent: askBeforeFinishingParentField.value(),
     leaveButton: leaveButtonField.value(),
     undoRunning: undoRunningField.value(),
-    setAsideRunning: setAsideRunningField.value(),
-    setAsideNews: setAsideNewsField.value(),
-    setAside: setAsideField.value(),
-    setAsideTime: setAsideTimeField.value(),
     locale: localeField.value(),
     unavailableItems: unavailableItemsField.value(),
   };
@@ -376,7 +308,7 @@ export async function openSettings(): Promise<void> {
   // Kept as any read of main's is, so a change main tells of that was read before it cannot draw older settings over it.
   keepSettings(await window.claudeUi.getSettings());
   render(store.get().settings!);
-  for (const error of [settingsFlagsError, settingsSaveError, settingsSetAsideError, settingsSetAsideTimeError, settingsLocaleError]) error.hidden = true;
+  for (const error of [settingsFlagsError, settingsSaveError, settingsLocaleError]) error.hidden = true;
   renderFolderRows(await window.claudeUi.getFolders());
   const shown = showLastSection();
   settingsOverlay.hidden = false;
@@ -390,26 +322,12 @@ export async function openSettings(): Promise<void> {
       // Enter in the flags' field saves too, and like Save does nothing while there is nothing to write.
       if (settingsOk.disabled) return;
       const change = pendingChange();
-      const { launchFlags, setAside, setAsideTime, locale } = currentChange();
+      const { launchFlags, locale } = currentChange();
       const { error } = parseLaunchFlags(launchFlags);
       if (error) {
         settingsFlagsError.textContent = error;
         settingsFlagsError.hidden = false;
         showField('launchFlags', settingsFlags);
-        return;
-      }
-      // The setting's own check, so the field refuses what the file would not use.
-      const choicesWrong = presetsProblem(setAside);
-      settingsSetAsideError.hidden = choicesWrong === null;
-      if (choicesWrong !== null) {
-        settingsSetAsideError.textContent = choicesWrong;
-        showField('setAside', settingsSetAside);
-        return;
-      }
-      settingsSetAsideTimeError.hidden = timeOfDay(setAsideTime) !== null;
-      if (!settingsSetAsideTimeError.hidden) {
-        settingsSetAsideTimeError.textContent = 'Give a time of day.';
-        showField('setAsideTime', settingsSetAsideTime);
         return;
       }
       settingsLocaleError.hidden = languageTag(locale) !== null;

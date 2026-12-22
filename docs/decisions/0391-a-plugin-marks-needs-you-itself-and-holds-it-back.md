@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-22
 - **Area:** [Needs-you types](../plugins.md#needs-you-types)
+- **Partly replaced** by [0394](0394-set-aside-is-the-plugin-claude-ui-set-aside.md) on 2026-12-22: the app keeps no set-aside mark of its own to read as a hold; set aside's hold is its plugin's `holds`.
 - **Extends** [0318](0318-a-plugin-adds-needs-you-types-of-its-own-kinds.md): beside types a link marks, a plugin with window code declares types its code marks.
 
 ## Decision

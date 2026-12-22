@@ -1,3 +1,4 @@
+import { SET_ASIDE_REMINDER } from '../../shared/plugins/set-aside';
 import type { ClosedHow, NeedsYou, PluginName, ReasonLink, ScheduledTask, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
 import { scheduledTasksOf } from '../../shared/status/scheduled';
 import { HISTORY_KEPT } from '../../shared/status/session-marks';
@@ -52,7 +53,8 @@ function reasonsOf(item: unknown): NeedsYou[] {
   if (typeof at !== 'number') return [];
   const link = linkOf(named, pr);
   if (type !== undefined) {
-    if (type === 'app.reminder') return [{ type, at }];
+    // The reminder of set aside, the app's own type before set aside was a plugin, read as the plugin's (decision 0394).
+    if (type === 'app.reminder') return [{ type: SET_ASIDE_REMINDER, at }];
     if (type === 'app.was-running') return CLOSED_HOWS.includes(how as ClosedHow) ? [{ type, at, how: how as ClosedHow }] : [];
     // A link's reason is kept whatever its type, since a plugin's types come and go with it; the form before reasons named a link was a PR's alone.
     if (typeof type === 'string' && link !== null && (named !== undefined || isPrType(type))) return [{ type, at, link }];
@@ -60,7 +62,7 @@ function reasonsOf(item: unknown): NeedsYou[] {
     return isPluginName(type) && named === undefined && pr === undefined ? [{ type, at }] : [];
   }
   if (CLOSED_HOWS.includes(reason as ClosedHow)) return [{ type: 'app.was-running', at, how: reason as ClosedHow }];
-  if (reason === 'reminder') return [{ type: 'app.reminder', at }];
+  if (reason === 'reminder') return [{ type: SET_ASIDE_REMINDER, at }];
   if (reason !== 'pr' || link === null || !Array.isArray(changes) || changes.length === 0) return [];
   const types = changes.map((change) => (typeof change === 'string' ? PR_TYPE_OF.get(change) : undefined));
   return types.every((t) => t !== undefined) ? types.map((t) => ({ type: t, at, link })) : [];

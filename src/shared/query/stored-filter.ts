@@ -1,5 +1,6 @@
 import { NOTES_NOTE } from '../plugins/notes';
 import { PINS_PINNED } from '../plugins/pins';
+import { SET_ASIDE_MARK } from '../plugins/set-aside';
 
 /** A filter pill, by the key the stored filter kept it under. */
 export type PillKey = 'pinned' | 'open' | 'live' | 'setAside' | 'worktree' | 'gone' | 'siblings' | 'prs' | 'artifacts' | 'noted';
@@ -10,7 +11,8 @@ export const PILL_TERMS: Readonly<Record<PillKey, string>> = {
   pinned: `is:${PINS_PINNED}`,
   open: 'is:working',
   live: 'is:running',
-  setAside: 'is:set-aside',
+  // The set-aside plugin's field, which a pill of the app's was before set aside was a plugin.
+  setAside: `is:${SET_ASIDE_MARK}`,
   worktree: 'is:worktree',
   gone: 'is:gone',
   siblings: 'is:sibling',

@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
 import { expect, markerPlugin, OTHER, PROJECT, railItem, session, settingsFileWith, test, withLayout, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
-import { readWithTasks, TASK, tasksSaid } from '../tasks';
+import { PINS, readWithTasks, SET_ASIDE, setAsideWhenever, TASK, tasksSaid } from '../tasks';
 
 // Now (docs/architecture/session-list.md § Now): the sessions that call you and what is in hand, in sections drawn as the session list's rows, in a panel of its own whose header switches between All projects and This project.
 
@@ -32,24 +32,26 @@ const view = (page: Page, label: string): Locator => header(page).locator(`.pane
 let views: PluginRead;
 let tasks: PluginRead;
 let pins: PluginRead;
+let setAside: PluginRead;
 let marker: PluginRead;
 test.beforeAll(async () => {
-  ({ views, tasks, pins } = await readWithTasks());
+  ({ views, tasks, pins, setAside } = await readWithTasks());
   marker = await markerPlugin();
 });
 
 /** Booted with the kit's stand-in marker too, marking `id` with `text`. */
-const markedBy = (id: string, text: string): Partial<PluginBoot> => ({ plugins: [views, tasks, pins, marker], sessionData: { 'acme/marker': { [id]: { text } } } });
+const markedBy = (id: string, text: string): Partial<PluginBoot> => ({ plugins: [views, tasks, pins, setAside, marker], sessionData: { 'acme/marker': { [id]: { text } } } });
 
-async function boot(app: PluginApp, more: Partial<PluginBoot> = {}): Promise<void> {
+/** Booted with `asideHere` set aside, whenever, beside what `more` keeps. */
+async function boot(app: PluginApp, { sessionData, ...more }: Partial<PluginBoot> = {}): Promise<void> {
   await app.boot({
-    plugins: [views, tasks, pins],
+    plugins: [views, tasks, pins, setAside],
     ...layout,
     sessions: [asking, asideHere, askingThere, quiet],
     projectOrder: [PROJECT, OTHER],
     statuses: { [asking.id]: 'waiting', [askingThere.id]: 'waiting' },
-    setAside: { [asideHere.id]: { due: null, at: 1 } },
     history: { [asking.id]: [] },
+    sessionData: { ...setAsideWhenever(1, asideHere.id), ...sessionData },
     ...more,
   });
 }
@@ -68,8 +70,24 @@ test('opens on All projects: what asks for you under Needs you, counted in its h
   await expect(section(page, 'Not now').locator('.meta-text')).toHaveText('demo · Set aside, whenever');
 });
 
+test('with the set-aside plugin switched off, Now still reads and draws, Not now saying why it holds no session set aside, and no bookmark shows', async ({ app, page }) => {
+  await app.boot({ plugins: [views, tasks, pins], pluginsOff: [SET_ASIDE], ...layout, sessions: [asking, asideHere], statuses: { [asking.id]: 'waiting' }, sessionData: setAsideWhenever(1, asideHere.id), history: { [asking.id]: [] } });
+  await expect.poll(() => headings(page)).toEqual(['Running', 'Needs you', 'Not now']);
+  await expect.poll(() => titles(section(page, 'Needs you'))).toEqual([asking.title]);
+  await expect(section(page, 'Not now').locator('.flat-note')).toHaveText('is:claude-ui/set-aside/set-aside holds of no session: it belongs to claude-ui/set-aside, which is not in force: it is switched off in the settings.');
+  await expect(page.locator('#sessions .session', { hasText: asideHere.title })).toBeVisible();
+  await expect(page.locator('.claude-ui--set-aside--set-aside-badge')).toHaveCount(0);
+});
+
+test('with the pins plugin switched off, Now still reads and draws, its sections as with it in force', async ({ app, page }) => {
+  await app.boot({ plugins: [views, tasks, setAside], pluginsOff: [PINS], ...layout, sessions: [asking, asideHere], statuses: { [asking.id]: 'waiting' }, sessionData: setAsideWhenever(1, asideHere.id), history: { [asking.id]: [] } });
+  await expect.poll(() => headings(page)).toEqual(['Running', 'Needs you', 'Not now']);
+  await expect.poll(() => titles(section(page, 'Needs you'))).toEqual([asking.title]);
+  await expect.poll(() => titles(section(page, 'Not now'))).toEqual([asideHere.title]);
+});
+
 test("a row's first state sits on the line under its title, beside its marks, as a row's time does elsewhere, with the rest under it", async ({ app, page }) => {
-  await boot(app, { ...markedBy(asking.id, 'Waiting on review'), setAside: { [asideHere.id]: { due: null, at: 1 } } });
+  await boot(app, markedBy(asking.id, 'Waiting on review'));
   const row = section(page, 'Needs you').locator('.session', { hasText: asking.title });
   // In All, led by its project.
   await expect(row.locator('.meta-text')).toHaveText('demo · Waiting for you');
@@ -107,7 +125,7 @@ test("a row shows its PR, a plugin's mark and its menu, and not the pins plugin'
   const row = section(page, 'Not now').locator('.session');
   const sidebarRow = page.locator('#sessions .session', { hasText: asideHere.title });
   for (const mark of ['.acme--tasks--task-badge', '.acme--marker--mark-badge', '.session-kebab']) await expect(row.locator(mark).first()).toBeVisible();
-  for (const mark of ['.claude-ui--pins--pin-badge', '.set-aside-badge', '.sibling-badge']) {
+  for (const mark of ['.claude-ui--pins--pin-badge', '.claude-ui--set-aside--set-aside-badge', '.sibling-badge']) {
     await expect(sidebarRow.locator(mark).first()).toBeVisible();
     await expect(row.locator(mark).first()).toBeHidden();
   }

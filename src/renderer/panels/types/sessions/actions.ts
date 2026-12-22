@@ -1,11 +1,9 @@
 import { linkMenuItems } from './link-marks';
 import type { OrderMove, SessionSummary } from '../../../../shared/types';
 import { confirmDanger, confirmDelete, promptText } from '../../../dialogs/dialogs';
-import { noteOf, notesInForce, writeNote } from '../../plugins/notes-api';
 import { leaveAction, leaveLabel, type LeaveAction } from '../../../rules/claude';
 import { entityKey, folderName, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { clockLines, clockOf } from '../../../status/clock';
-import { setAsideUntil } from '../../../status/state-lines';
 import { relativeTime } from '../../../ui/time-words';
 import { openMenu, type MenuItem } from '../../../ui/menu';
 import { store, type TabState } from '../../../state/app';
@@ -13,11 +11,9 @@ import { startBulk } from '../../../state/bulk';
 import { applyGroupState, moveSessionsToGroup } from '../../../state/groups';
 import { pickCheckout } from '../../../state/picks';
 import { pickedFor } from '../../../state/on-show';
-import { clearSetAside, markSetAside, setAsideAnew } from '../../../state/set-aside';
-import { clearNeedsYou, restoreNeedsYou } from '../../../state/needs-you';
+import { clearNeedsYou } from '../../../state/needs-you';
 import { canMarkRead, toggleAck } from '../../../state/statuses';
-import { setAsideDialog } from '../../../dialogs/set-aside-dialog';
-import { isFiltering, leaveTab, projName, projectGroups, sessionById, sessionStarting, tabWith } from '../../../state/views';
+import { isFiltering, leaveTab, projName, projectGroups, sessionStarting, tabWith } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
 import type { SessionSurface } from '../../contract';
 import { withPluginActions } from '../../plugins/session-actions';
@@ -294,7 +290,7 @@ function organisePlace(session: SessionSummary): AppItem[] {
     item: state.needsYou.has(key) ? { label: 'Clear needs you', onSelect: () => clearNeedsYou(key, 'cleared') } : { label: 'Clear needs you', disabled: 'Not marked as needing you' },
   };
   // Setting it aside is a mark on the session, with a tab or without, running or not, and leaves the tab as it is (decided 2026-10-29).
-  return [markRead, clearNeeds, ...setAsideItems(session), { name: 'move-to-group', item: { label: 'Move to group', submenu: moveToGroupItems([session]) } }, ...parentItems(session)];
+  return [markRead, clearNeeds, { name: 'move-to-group', item: { label: 'Move to group', submenu: moveToGroupItems([session]) } }, ...parentItems(session)];
 }
 
 /**
@@ -337,68 +333,6 @@ function linkedItems(session: SessionSummary): NamedItem[] {
     after.push({ name: 'scheduled', item: { label: `Scheduled (${tasks.length})`, submenu: [{ label: heading!, header: tasks }] } });
   }
   return [...before, ...linkMenuItems(session), ...after];
-}
-
-/**
- * Set aside…, which asks when it comes back as needing you and where it stands, and Clear set aside: a mark on the session, and what `setAsideRunning` says for a claude running in its tab (decided 2026-11-11).
- * A finished session's menu has neither, since a finish clears the mark.
- */
-function setAsideItems(session: SessionSummary): AppItem[] {
-  const key = entityKey(session);
-  return [
-    { name: 'set-aside', item: { label: 'Set aside…', onSelect: () => void setAsideFromList([key]) } },
-    { name: 'clear-set-aside', item: store.get().setAside.has(key) ? { label: 'Clear set aside', onSelect: () => clearSetAside([key]) } : { label: 'Clear set aside', disabled: 'Not set aside' } },
-  ];
-}
-
-/**
- * Set sessions aside through Set aside…, one act for a session's menu and the bar of selecting several: `what` names them in its title, a session's title or a count.
- * One session's dialog holds its note as where it stands, and the note is written when it changed; several leave their notes as they are (decided 2026-11-05).
- * Resolves, once written, to the moment chosen and an Undo that puts back each mark, the reminder it settled and the note as they were, or to null when the dialog was cancelled.
- */
-async function askSetAside(keys: readonly string[], what: string): Promise<{ due: number | null; undo: () => void } | null> {
-  const { setAside } = store.get();
-  const [only] = keys;
-  const one = keys.length === 1 ? only : undefined;
-  // The note is notes' (decision 0381): the line is there only while notes is in force.
-  const note = one === undefined || !notesInForce() ? null : (noteOf(one) ?? '');
-  const answer = await setAsideDialog({ what, mark: one === undefined ? undefined : setAside.get(one), note, notesStay: one === undefined && notesInForce() });
-  if (!answer) return null;
-  const before = new Map(keys.map((key) => [key, store.get().setAside.get(key)]));
-  const reminders = setAsideAnew(keys, answer.due);
-  const noteChanged = one !== undefined && answer.note !== null && answer.note !== note;
-  if (noteChanged) await writeNote(one, answer.note!);
-  return {
-    due: answer.due,
-    undo: () => {
-      clearSetAside(keys.filter((key) => before.get(key) === undefined));
-      for (const [key, mark] of before) if (mark) markSetAside([key], mark.due, mark.at);
-      for (const [key, settled] of reminders) restoreNeedsYou(key, settled);
-      if (noteChanged) void writeNote(one, note!);
-    },
-  };
-}
-
-/**
- * Set aside… for sessions that leave what is on show, the bar's ticked rows or the tabs a close removed: `askSetAside` naming them by the one's title or how many, and what the toast that follows says, "Set "OAuth scopes" aside until Fri 6 Nov, 09:00", with its Undo; null when cancelled.
- */
-export async function setAsideNamed(keys: readonly string[]): Promise<{ said: string; undo: () => void } | null> {
-  const [only] = keys;
-  const session = only !== undefined && keys.length === 1 ? sessionById(only) : undefined;
-  const done = await askSetAside(keys, session ? sessionLabel(session) : `${keys.length} sessions`);
-  if (!done) return null;
-  return { said: `Set ${session ? `"${sessionLabel(session)}"` : `${keys.length} sessions`} aside${setAsideUntil(done.due)}`, undo: done.undo };
-}
-
-/**
- * Set aside… from a session's menu or the bar of selecting several: the dialog, then the terminal area's part (`setAsideTabs`), which does what `setAsideRunning` says to the tabs and raises the toast whose Undo puts it all back.
- * Every set aside has its toast, the menu's too, since a tab can now go with it (decided 2026-11-11).
- */
-/** Resolves to whether they were set aside, false when the dialog was called off. */
-export async function setAsideFromList(keys: readonly string[]): Promise<boolean> {
-  const done = await setAsideNamed(keys);
-  if (done) hostOf('sessions').setAsideTabs(keys, done);
-  return Boolean(done);
 }
 
 // Bring the list into view and a session's row in it, widening the list to All first when it shows another project.

@@ -9,14 +9,14 @@ import { linesBreaking, root, tracked } from './tracked';
  */
 const KEPT: Readonly<Record<string, string>> = {
   'test/unit/boundaries.test.ts': "pins the layer rule on the shipped plugins' own paths",
-  'test/renderer/panels/types/sessions/set-aside-note.spec.ts': "Set aside…'s line of where a session stands is the notes plugin's note until set aside is a plugin",
   'test/unit/main/status/marks.test.ts': 'reads the marks a version that kept PRs in the app wrote',
   'test/unit/main/sessions/meta.test.ts': 'reads the meta a version that kept PRs in the app wrote',
   'test/unit/main/window/ui-state.test.ts': 'reads the window state a version that kept PRs, notes and pins in the app wrote',
   'test/unit/main/config/settings.test.ts': 'reads the settings a version that kept PRs, or the views, in the app wrote',
   'test/unit/renderer/panels/types/list-doc.test.ts': "a list panel's row names its PR in a field of the list contract",
-  'test/unit/plugins/views/views.ts': "reads the views plugin's views, which the app's own code draws, for the checks of how it draws them, with the pins plugin they name switched off",
+  'test/unit/plugins/views/views.ts': "reads the views plugin's views, which the app's own code draws, for the checks of how it draws them, with the pins and set-aside plugins they name switched off",
   'test/renderer/panels/types/list/sessions.spec.ts': "a list panel's row names its PR in a field of the list contract, which holds a session to it",
+  'test/renderer/panels/types/list/snapshot.spec.ts': "the sessions file's setAside, a field of the list contract until its next version, is read from the set-aside plugin's part",
   'test/renderer/support/fixture.ts': "names the Editor and the history, whose main code the window's checks play",
   'test/renderer/support/bridge.ts': "plays the Editor's and the history's main code for the window's checks, typed by their calls",
   'test/renderer/panels/layout/notes.spec.ts': "checks that a layout entry of the Explorer's old type is read as its new one",
@@ -35,13 +35,15 @@ const KEPT: Readonly<Record<string, string>> = {
  * A file under `src/` names one, as a test would, only where it is listed below, with why: each reads what an older build wrote, or stands in for a plugin until a feature it serves becomes one.
  */
 const KEPT_IN_APP: Readonly<Record<string, string>> = {
-  'src/main/config/settings.ts': "moves the github plugin's settings and the names of the note, the pin and the older-copy mark out of where an older build kept them, once",
+  'src/main/config/settings.ts': "moves the github plugin's and set aside's settings and the names of the note, the pin, the older-copy mark and set aside out of where an older build kept them, once",
   'src/main/plugins/editor-move.ts': "moves the Editor's picks out of meta.json, once",
   'src/main/plugins/notes-move.ts': 'moves the notes out of meta.json, once',
   'src/main/plugins/pins-move.ts': 'moves the pins out of meta.json, once',
+  'src/main/plugins/set-aside-move.ts': 'moves the sessions set aside out of meta.json, once',
+  'src/shared/plugins/set-aside.ts': "the set-aside plugin's name, for the moves of what an older build kept and the list contract's setAside, kept until its next version",
   'src/shared/plugins/pins.ts': "the pins plugin's name, for the moves of what an older build kept",
   'src/shared/plugins/history.ts': "the history plugin's name, for the moves of what an older build kept",
-  'src/shared/plugins/notes.ts': "the notes plugin's name, for the moves of what an older build kept and for the stand-ins until set aside is a plugin and window API 1 goes",
+  'src/shared/plugins/notes.ts': "the notes plugin's name, for the moves of what an older build kept and for the stand-ins until window API 1 goes",
   'src/main/sessions/meta-store.ts': 'reads the PRs an older build linked each session to',
   'src/main/status/stored-marks.ts': 'reads the needs-you reasons an older build wrote by the PR types',
   'src/renderer/dialogs/settings/sections.ts': "Settings' help gives a shipped view, a PR type and the pins plugin's field as what the reader has to name",

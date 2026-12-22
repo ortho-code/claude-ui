@@ -13,7 +13,6 @@ import { markProjectGone } from '../../../status/project-gone';
 import { store, type TabState, type View } from '../../../state/app';
 import { projName, projectGone, sessionById, projectGroups, sessionNudge, statusChanges, strengthNow, tabButtonOf, visibleTabs, type StatusView } from '../../../state/views';
 import { childMark, labelFrom, parentMark, showChild, showParent } from '../../../status/parent-mark';
-import { setAsideMark, showSetAside } from '../../../status/set-aside-mark';
 import { marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
 import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
 import { ackOnClick, applyStatus, badgeClass } from '../../../status/status-dot';
@@ -60,7 +59,7 @@ function tabClusterKey(tab: TabState, groupOf: Record<string, string> = store.ge
 // One row per cluster: a project's ungrouped tabs share the project's own row, and each of its groups gets an indented row beneath it behind the same rail the sidebar uses.
 // A project view drops the project label (everything shown belongs to it) but keeps the group rows.
 /** What the tab bar draws from the store. */
-type TabBarView = View<'sessions' | 'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'groupState' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'activeTab' | 'tabBarExpanded' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
+type TabBarView = View<'sessions' | 'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'groupState' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'activeTab' | 'tabBarExpanded' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
 export function renderTabBar(view: TabBarView): void {
   // The library owns the bar's tabs while one is dragged — it moves them, and puts its copy of the dragged one in its row — so a redraw then would undo the drag under the pointer; the drop draws what was held (`sortableFor`).
@@ -129,7 +128,7 @@ export function renderTabBar(view: TabBarView): void {
  * Only what asks for you (`asksForYou`): a tab at work asks nothing, and with a few at work out of sight, a chevron that turned for them would hardly ever be a chevron.
  * It always folds the bar to one row, whatever is on show, so that is what it says.
  */
-function drawFold(expanded: boolean, hidden: readonly TabState[], view: View<'statuses' | 'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): void {
+function drawFold(expanded: boolean, hidden: readonly TabState[], view: View<'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): void {
   const asking = strongestNudge(hidden.map((tab) => sessionNudge(tab.session.id, view)).filter(asksForYou), strengthNow(view));
   const why = asking === null || isNeeds(asking) ? 'needs you' : `is ${statusLabel(asking).toLowerCase()}`;
   const label = expanded ? 'Fold the tab bar to one row' : asking ? `Unfold the tab bar: a tab out of sight ${why}` : 'Unfold the tab bar';
@@ -181,7 +180,6 @@ interface SessionTabEls {
   siblingMark: HTMLElement;
   worktreeMark: HTMLElement;
   clock: HTMLElement;
-  setAside: HTMLElement;
   parent: HTMLElement;
   child: HTMLElement;
   notLeft: HTMLElement;
@@ -291,12 +289,12 @@ function buildSessionTab(token: string): SessionTabEls {
   siblingMark.innerHTML = SIBLING_ICON;
   const worktreeMark = document.createElement('span');
   worktreeMark.innerHTML = WORKTREE_ICON;
-  return { tab, dot, markGroup, siblingMark, worktreeMark, clock: scheduledMark('tab-scheduled'), setAside: setAsideMark('tab-set-aside'), parent: parentMark('tab-parent'), child: childMark('tab-child'), notLeft: notLeftMark('tab-not-left'), pluginMarks: marksSlot('tab-plugin-marks') };
+  return { tab, dot, markGroup, siblingMark, worktreeMark, clock: scheduledMark('tab-scheduled'), parent: parentMark('tab-parent'), child: childMark('tab-child'), notLeft: notLeftMark('tab-not-left'), pluginMarks: marksSlot('tab-plugin-marks') };
 }
 
 /** Draw a session's tab as it is now: its state, its dot, its marks, its name, and its button's step. */
-function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'projectNames' | 'tabs' | 'activeTab' | 'settings' | 'needsYouTypes' | 'pluginLinks' | 'groupState' | 'sessions'>): HTMLElement {
-  const { tab: els, dot, markGroup, siblingMark, worktreeMark, clock, setAside: setAside, parent, child, notLeft, pluginMarks } = tabEls.draw(tab.token, buildSessionTab);
+function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'projectNames' | 'tabs' | 'activeTab' | 'settings' | 'needsYouTypes' | 'pluginLinks' | 'groupState' | 'sessions'>): HTMLElement {
+  const { tab: els, dot, markGroup, siblingMark, worktreeMark, clock, parent, child, notLeft, pluginMarks } = tabEls.draw(tab.token, buildSessionTab);
   // 'unstartable' is the broken one — its folder is gone — and it is dimmed the way its row is, with the row's reason as its tooltip.
   const unstartable = unstartableReason(tab.session);
 
@@ -315,8 +313,6 @@ function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks'
 
   // A task claude has scheduled, as its row shows it (scheduled-mark.ts).
   const scheduled = showScheduled(clock, clockOf(view.scheduledTasks.get(tab.session.id), tab));
-  // Set aside, as its row shows it (set-aside-mark.ts).
-  const setAsideShown = showSetAside(setAside, view.setAside.get(entityKey(tab.session)));
   // A parent, as its row shows it (parent-mark.ts).
   const parentShown = showParent(parent, entityKey(tab.session), view.groupState);
   const childShown = showChild(child, entityKey(tab.session), view.groupState, labelFrom((id) => sessionById(id, view)));
@@ -325,7 +321,7 @@ function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks'
   const active = tab.token === view.activeTab;
   // The plugins' marks, as its row shows them, after the tab's own (marks-drawn.ts).
   const pluginShown = showMarks(pluginMarks, tab.session.id, 'tab');
-  const marks = [...(tab.session.isSibling ? [siblingMark] : []), ...(worktree ? [worktreeMark] : []), ...(scheduled ? [clock] : []), ...(setAsideShown ? [setAside] : []), ...(parentShown ? [parent] : []), ...(childShown ? [child] : []), ...(pluginShown ? [pluginMarks.el] : [])];
+  const marks = [...(tab.session.isSibling ? [siblingMark] : []), ...(worktree ? [worktreeMark] : []), ...(scheduled ? [clock] : []), ...(parentShown ? [parent] : []), ...(childShown ? [child] : []), ...(pluginShown ? [pluginMarks.el] : [])];
   placeChildren(markGroup, marks);
   drawTab(els, {
     active,

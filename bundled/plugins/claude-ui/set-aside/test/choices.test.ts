@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePreset, presetMoment, presetsProblem, presetWords, setAsideOffers } from '../../../../src/shared/status/set-aside';
+import { parsePreset, presetMoment, presetsProblem, presetWords, setAsideOffers } from '../window/choices';
 
 // Wednesday 4 November 2026, 10:30 local time.
 const now = new Date(2026, 10, 4, 10, 30).getTime();
@@ -91,9 +91,9 @@ describe('the setting', () => {
 
   it('names each choice that does not read, and the forms that do', () => {
     expect(presetsProblem(['tomorrow', 'nxt monday', 'in 2x'])).toBe(
-      '"nxt monday" and "in 2x" are not choices the app reads: write "whenever", "in 30m", "in 2h", "in 3d 14:00", "in 1w", "tomorrow 09:00" or "next monday 09:00", a time only where a day is.',
+      '"nxt monday" and "in 2x" are not choices set aside reads: write "whenever", "in 30m", "in 2h", "in 3d 14:00", "in 1w", "tomorrow 09:00" or "next monday 09:00", a time only where a day is.',
     );
-    expect(presetsProblem(['nxt monday'])).toBe('"nxt monday" is not a choice the app reads: write "whenever", "in 30m", "in 2h", "in 3d 14:00", "in 1w", "tomorrow 09:00" or "next monday 09:00", a time only where a day is.');
+    expect(presetsProblem(['nxt monday'])).toBe('"nxt monday" is not a choice set aside reads: write "whenever", "in 30m", "in 2h", "in 3d 14:00", "in 1w", "tomorrow 09:00" or "next monday 09:00", a time only where a day is.');
   });
 
   it('is a list of text', () => {

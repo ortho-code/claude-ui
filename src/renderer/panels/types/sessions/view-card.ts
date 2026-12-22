@@ -19,13 +19,12 @@ const GROUP_WORDS = { project: 'By project and group', none: 'One flat list' } s
 const SORT_WORDS = {
   activity: 'Last worked on first',
   'activity-oldest': 'Oldest activity first',
-  strength: 'Set aside or held by a plugin last, then by the strength order',
+  strength: 'Held by a plugin, as when set aside, last, then by the strength order',
   project: 'By project, then name',
-  due: 'Set aside soonest first, then the newest reason',
   'asking-then-project': 'What asks for you first, then by project',
 } satisfies Record<SortName, string>;
 const LINE_WORDS = { time: 'When it was last active, its model and marks', state: 'A line per state it is in', compact: 'Only where it sits' } satisfies Record<RowLines, string>;
-const MARK_WORDS = { 'set-aside': 'set aside', worktree: 'worktree', siblings: 'siblings', clock: 'scheduled clock' } satisfies Record<CoreRowMark, string>;
+const MARK_WORDS = { worktree: 'worktree', siblings: 'siblings', clock: 'scheduled clock' } satisfies Record<CoreRowMark, string>;
 
 /** A mark as the card names it: the app's own by its words, a kind of link's by what its kind calls its links ("PRs"). */
 const markWords = (mark: RowMark): string => (isCoreRowMark(mark) ? MARK_WORDS[mark] : (linkReadings().find((reading) => reading.kind === mark)?.drawing.many ?? mark));

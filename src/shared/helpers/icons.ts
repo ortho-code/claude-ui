@@ -45,6 +45,8 @@ export const ICONS = {
   bell: '<path d="M4 11V7.2a4 4 0 0 1 8 0V11l1.2 1.4H2.8zM6.6 14.2h2.8" />',
   /** A page with two lines on it: a note you attached. */
   note: '<path d="M4 2.5h8v11H4z" /><path d="M6.25 6h3.5M6.25 8.75h3.5" />',
+  /** A bookmark: a session set aside, to come back to, picked from a mock over a calendar, an hourglass, a come-back arrow and a snooze "z" (decided 2026-10-29); y 4 to 12 and centred on 8 as the row's marks are. */
+  bookmark: '<path d="M5.5 4h5v8L8 10l-2.5 2z" />',
   star: `<path d="${STAR_PATH}" />`,
   /** The star filled: one of the outline's two states, such as a session pinned. */
   'star-filled': `<path d="${STAR_PATH}" fill="currentColor" />`,

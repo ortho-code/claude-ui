@@ -18,13 +18,20 @@ export interface RegisteredAction {
   several?: (sessions: readonly SessionSummary[], context: SeveralContext) => MenuItem | null;
 }
 
-/** Where an item for several sessions is offered: the bar of selecting several, or a close's toast for the sessions it closed, with what puts their tabs back. */
+/** Where an item for several sessions is offered: the bar of selecting several, or a close's toast for the sessions it closed, with what puts their tabs back and what raises the toast again. */
 export interface SeveralContext {
   surface: 'bar' | 'closed';
   putBack?: () => void;
+  again?: () => void;
 }
 
 const registered = new Map<string, RegisteredAction>();
+
+/** The plugin of an action's full name, `<vendor>/<name>` of `<vendor>/<name>/<id>`. */
+const pluginOf = (action: RegisteredAction): string => action.name.split('/').slice(0, 2).join('/');
+
+/** Actions of different plugins by the plugins' full names, so a menu does not change with the order plugins load in, and one plugin's in the order of its current registrations, which is its own to choose (decision 0396); a stable sort keeps that order, and `sessionActions` may rearrange the menu's after. */
+const byPlugin = (a: RegisteredAction, b: RegisteredAction): number => (pluginOf(a) < pluginOf(b) ? -1 : pluginOf(a) > pluginOf(b) ? 1 : 0);
 
 /** Whether an action of full name `name` is registered, which a plugin may not register twice. */
 export const isRegistered = (name: string): boolean => registered.has(name);
@@ -40,20 +47,20 @@ export function registerSessionAction(action: RegisteredAction): () => void {
 /** Every name a session's item can have now, what `sessionActions` names it by: the app's own items', each kind's, and the full names of the actions plugins have registered. */
 export const itemNamesInForce = (): ReadonlySet<string> => new Set([...APP_ITEM_NAMES, ...linkReadings().map((reading) => reading.kind), ...registered.keys()]);
 
-/** The items plugins offer for `sessions` at once on `context`'s surface, by full name; with `finished`, only those of actions a finished session's menu has too. */
+/** The items plugins offer for `sessions` at once on `context`'s surface, in `byPlugin`'s order; with `finished`, only those of actions a finished session's menu has too. */
 export function severalItems(sessions: readonly SessionSummary[], context: SeveralContext, finished: boolean): NamedItem[] {
   return [...registered.values()]
     .filter((action) => action.several !== undefined && (!finished || action.finished))
-    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .sort(byPlugin)
     .flatMap((action) => {
       const item = action.several?.(sessions, context) ?? null;
       return item === null ? [] : [{ name: action.name, item }];
     });
 }
 
-/** The items plugins add to `session`'s menu on `surface`, appended to `places` after the app's own items of each place, each place's by full name. */
+/** The items plugins add to `session`'s menu on `surface`, appended to `places` after the app's own items of each place, in `byPlugin`'s order. */
 export function withPluginActions(places: ActionPlaces, session: SessionSummary, surface: SessionSurface, finished: boolean): ActionPlaces {
-  const added = [...registered.values()].filter((action) => !finished || action.finished).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const added = [...registered.values()].filter((action) => !finished || action.finished).sort(byPlugin);
   const next: ActionPlaces = { open: [...places.open], linked: [...places.linked], organise: [...places.organise], copy: [...places.copy], leave: [...places.leave] };
   for (const action of added) {
     const item = action.item(session, surface);

@@ -1,6 +1,6 @@
 import { isLinkReason } from '../../shared/status/needs-you';
 import { linkIdOf } from '../../shared/status/session-marks';
-import type { ClosedHow, NeedsYou, ReasonLink, SetAside } from '../../shared/types';
+import type { ClosedHow, NeedsYou, ReasonLink } from '../../shared/types';
 import { momentInLanguage } from '../ui/locale';
 import { isNeeds, mutedGivesWay, needsShown, rankedReasons, rankOf, shownState, showsRead, type Strength } from './shown';
 
@@ -74,9 +74,8 @@ export function needsYouLines(reasons: readonly NeedsYou[], strength: Strength, 
     const answer = answers.get(key);
     if (answer) return { text: answerLine(answer, words), state };
     if ('how' in reason) return { text: WAS_RUNNING[reason.how], state };
-    if (reason.type === 'app.reminder') return { text: `Reminder for ${momentInLanguage(reason.at)}`, state };
-    // A plugin's own reason, marked by its code with no link: what its type says, else its label.
-    return { text: words.says(reason.type), state };
+    // A plugin's own reason, marked by its code with no link, such as set aside's reminder: what its type says, else its label, and the moment it was marked for.
+    return { text: `${words.says(reason.type)}, ${momentInLanguage(reason.at)}`, state };
   });
 }
 
@@ -95,7 +94,7 @@ export interface DotStates {
   reasons: readonly NeedsYou[];
   /** Marked read. */
   acked: boolean;
-  /** Its reasons a hold holds back (`mutedNeedsYou`), a set-aside mark's or a plugin's, which read as read. */
+  /** Its reasons a hold holds back (`mutedNeedsYou`), a plugin's, such as a set-aside mark's, which read as read. */
   muted: boolean;
 }
 
@@ -116,16 +115,6 @@ export function stateLines(states: DotStates, strength: Strength, words: LinkWor
     const read = (isShown && showsRead(line.state, states.acked)) || (isNeeds(line.state) && states.muted);
     return read ? { ...line, text: `${line.text} (read)`, read } : { ...line, read };
   });
-}
-
-/** Until when a set-aside mark holds, in the words that follow "Set aside": ", whenever", or " until Tue 3 Nov, 09:00" for one with a day. */
-export function setAsideUntil(due: number | null): string {
-  return due === null ? ', whenever' : ` until ${momentInLanguage(due)}`;
-}
-
-/** What a session's set-aside mark says, on its tooltip and in its menu's header: "Set aside, whenever", or "Set aside until Tue 3 Nov, 09:00" for one with a day. */
-export function setAsideLabel(setAside: SetAside): string {
-  return `Set aside${setAsideUntil(setAside.due)}`;
 }
 
 /**

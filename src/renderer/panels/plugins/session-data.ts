@@ -20,6 +20,7 @@ export function sessionDataOf(name: string, place: WindowPlace, call: (where: st
       holdPluginSession(name, id, data);
       return window.claudeUi.keepPluginSession(name, id, data);
     },
+    all: () => parts() ?? new Map(),
     watch: (listener) => {
       let seen = parts();
       const heard = call('a session data watch', listener);

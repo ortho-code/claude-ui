@@ -5,7 +5,7 @@ import { iconMark, showIconMark } from '../ui/icon-mark';
 import { CHILD_ICON, PARENT_ICON } from '../ui/svg';
 
 /**
- * The marks of a piece of work, on a session's tab and its row in the list, each by one rule, as the set-aside mark is: the hub beside a parent, its tooltip counting its children, and the child's mark beside each child, its tooltip naming the parent.
+ * The marks of a piece of work, on a session's tab and its row in the list, each by one rule, as the scheduled clock is: the hub beside a parent, its tooltip counting its children, and the child's mark beside each child, its tooltip naming the parent.
  */
 export function parentMark(className: string, pill = false): HTMLElement {
   return iconMark(`parent-mark ${className}`, PARENT_ICON, pill);

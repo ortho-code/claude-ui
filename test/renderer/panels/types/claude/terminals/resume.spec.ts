@@ -1,5 +1,6 @@
 import type { RunningAtLaunch } from '../../../../../../src/shared/config/settings';
 import type { ClosedHow, TerminalLaunch } from '../../../../../../src/shared/types';
+import { TICKET, TICKETS } from '../../../../../tickets';
 import { type BridgeFixture, session, settingsFileWith } from '../../../../support/fixture';
 import { type App, expect, test } from '../../../../support/harness';
 import { needsYouFile, switchedOff } from '../../../../support/needs-you';
@@ -72,14 +73,14 @@ test('a marked session left unopened through a launch is still marked at the nex
   expect(await app.calls('markNeedsYou')).toEqual([]);
 });
 
-// A session keeps every reason it needs you for (decided 2026-10-29): a launch adds how the app closed beside a reminder that came due, and replaces only how it closed before.
-test('a session that was running comes back with how the app closed beside its reminder, listed first', async ({ app, page }) => {
-  const day = new Date(2026, 10, 2, 9).getTime();
-  await app.boot({ ...fixture, needsYou: { [one.id]: [{ type: 'app.reminder', at: day }], [two.id]: [{ type: 'app.was-running', at: 1, how: 'ended' }] } });
-  await expect(tab(page, one.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — was running when the app quit\nNeeds you — reminder for ma 2 nov, 09:00');
+// A session keeps every reason it needs you for (decided 2026-10-29): a launch adds how the app closed beside a reason it already had, and replaces only how it closed before.
+test('a session that was running comes back with how the app closed beside the reason it had, listed first', async ({ app, page }) => {
+  const done = { type: `${TICKETS}/ticket.done`, at: 2, link: { kind: TICKET, key: 'T-7' } };
+  await app.boot({ ...fixture, needsYou: { [one.id]: [done], [two.id]: [{ type: 'app.was-running', at: 1, how: 'ended' }] } });
+  await expect(tab(page, one.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — was running when the app quit\nNeeds you — ticket T-7 — is done');
   await expect(tab(page, two.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — was running when the app quit');
   await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.needsYou[window.__claudeUiFixture.sessions[0].id])).toEqual([
-    { type: 'app.reminder', at: day },
+    done,
     { type: 'app.was-running', at: expect.any(Number), how: 'quit' },
   ]);
 });
@@ -130,16 +131,15 @@ for (const older of ['mark', 'pause', 'leave']) {
   });
 }
 
-// A set-aside mark set before the quit did not know of it, so the quit's mark shows in full and the session comes back as the others do, its bookmark kept (decided 2026-10-29).
-test('a session set aside that was running comes back as the others do, marked and started as chosen, keeping its set-aside mark', async ({ app, page }) => {
-  await app.boot({ ...choosing('start'), setAside: { [two.id]: { due: null, at: 1 } } });
+// A plugin's hold up to a moment before the quit did not know of it, so the quit's mark shows in full and the session comes back as the others do (decided 2026-10-29).
+test("a session a plugin's hold was on that was running comes back as the others do, marked and started as chosen", async ({ app, page }) => {
+  await app.boot({ ...choosing('start'), pluginHolds: [{ plugin: 'acme/later', from: '/holds' }], sessionData: { 'acme/later': { [two.id]: { holds: 1 } } } });
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(2);
   const launches = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
   expect(launches.map(([, launch]) => launch.resumeSessionId)).toEqual([one.id, two.id]);
   expect(await app.calls('markNeedsYou')).toEqual([[[one.id, two.id, gone.id], [{ type: 'app.was-running', at: expect.any(Number), how: 'quit' }]]]);
   await expect(tab(page, two.title).locator('.nudge')).toHaveClass(/\bneeds\b/);
   await expect(tab(page, two.title).locator('.nudge')).not.toHaveClass(/\backed\b/);
-  await expect(tab(page, two.title).locator('.tab-set-aside')).toBeVisible();
 });
 
 // Finished is put away, not resumed: a tab kept for one by an earlier version (finished while it ran, or opened as a sibling) is not brought back, even one that was running, and is no longer kept.

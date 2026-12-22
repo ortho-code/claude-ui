@@ -1,17 +1,14 @@
-import type { SetAside, NeedsYou, SessionSummary } from '../../../../shared/types';
+import type { NeedsYou, SessionSummary } from '../../../../shared/types';
 import { leaveAction, leaveLabel, type LeaveAction, type TabButtonMark } from '../../../rules/claude';
 import { defaultSettings } from '../../../../shared/config/defaults';
 import { withChildren } from '../../../../shared/sessions/parents';
 import { confirmDanger } from '../../../dialogs/dialogs';
 import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { store, type TabState } from '../../../state/app';
-import { clearSetAside, markSetAside } from '../../../state/set-aside';
 import { clearNeedsYou, restoreNeedsYou } from '../../../state/needs-you';
 import { leaveTab, sessionById, tabButtonOf } from '../../../state/views';
-import { setAsideUntil } from '../../../status/state-lines';
 import { showToast } from '../../../ui/toast';
 import { isQuitting } from '../../../window/quitting';
-import { hostOf } from '../builtin';
 import { tellFinish } from '../../plugins/session-life';
 import { severalItems } from '../../plugins/session-actions';
 import { finishBatches } from './finish-batch';
@@ -90,7 +87,7 @@ function putBack(removed: readonly RemovedTab[]): void {
   let shown: string | null = null;
   for (const { session, at, scheduledWhenStopped, needsYou, running, onShow } of [...removed].reverse()) {
     if (store.get().tabs.some((t) => t.session.id === session.id) || store.get().finished.has(entityKey(session))) continue;
-    // As it was, from when it was marked, so a set-aside mark that muted it mutes it again.
+    // As it was, from when it was marked, so a hold that muted it mutes it again.
     if (needsYou) restoreNeedsYou(entityKey(session), needsYou);
     // Built at the end, as every tab is, then moved to where it stood.
     const token = buildTab(session, scheduledWhenStopped);
@@ -113,53 +110,35 @@ function restartsOnUndo(session: SessionSummary): boolean {
 }
 
 /**
- * The toast a close you pressed raises once its tabs have gone, one for a batch, with Undo putting the tabs it removed back where they were (decided 2026-10-28), and Finished and Set aside… for the sessions it closed, so deciding what becomes of them is one press while it is cheapest (decided 2026-11-05).
- * Whichever is pressed, the toast it raises has an Undo back to before the close: Finished's puts the tabs back as a finish's Undo does for the tabs it closed, and Set aside…'s takes the marks off and puts the tabs back; cancelling Set aside… brings this toast back.
+ * The toast a close you pressed raises once its tabs have gone, one for a batch, with Undo putting the tabs it removed back where they were (decided 2026-10-28), and Finished and the plugins' items for several sessions for the sessions it closed, so deciding what becomes of them is one press while it is cheapest (decided 2026-11-05, decision 0393).
+ * Whichever is pressed, the toast it raises has an Undo back to before the close: Finished's puts the tabs back as a finish's Undo does for the tabs it closed, and a plugin's item is handed what puts them back and what brings this toast back, for its own Undo and for being called off.
  */
 function offerUndoClose(removed: readonly RemovedTab[]): void {
   const keys = [...new Set(removed.map((r) => entityKey(r.session)))];
-  const { setAside } = store.get();
-  const mark = removed.length === 1 ? setAside.get(keys[0]!) : undefined;
-  const said = removed.length === 1 ? `Closed "${sessionLabel(removed[0]!.session)}"${mark ? `, set aside${setAsideUntil(mark.due)}` : ''}` : `Closed ${removed.length} tabs`;
-  // A session already set aside is offered its mark's way out too, as one press while the toast is up (decided 2026-11-11).
-  const marked = keys.filter((key) => setAside.has(key));
+  const said = removed.length === 1 ? `Closed "${sessionLabel(removed[0]!.session)}"` : `Closed ${removed.length} tabs`;
   showToast(said, false, [
     { label: 'Undo', run: () => putBack(removed) },
     { label: leaveLabel('finish'), run: () => void finishWork(keys, undefined, removed) },
-    { label: 'Set aside…', run: () => void setAsideClosed(keys, removed) },
-    ...(marked.length > 0 ? [{ label: 'Clear set aside', run: () => clearSetAside(marked) }] : []),
     // The plugins' items for the sessions it closed (decision 0393), those available now, each handed what puts the tabs back for an Undo of its own.
     ...severalItems(
       keys.flatMap((key) => removed.find((r) => entityKey(r.session) === key)?.session ?? []),
-      { surface: 'closed', putBack: () => putBack(removed) },
+      { surface: 'closed', putBack: () => putBack(removed), again: () => offerUndoClose(removed) },
       false,
     ).flatMap(({ item }) => (item.disabled === undefined && item.onSelect !== undefined ? [{ label: item.label, run: item.onSelect }] : [])),
   ]);
 }
 
-/** Set aside… from a close's toast: the session list's dialog for the sessions it closed, then the set aside's toast, whose Undo takes the marks off and puts the tabs back, or the close's toast again when the dialog is cancelled. */
-async function setAsideClosed(keys: readonly string[], removed: readonly RemovedTab[]): Promise<void> {
-  const done = await hostOf('claude').setAside(keys);
-  if (!done) {
-    offerUndoClose(removed);
-    return;
-  }
-  setAsideTabs(keys, done, removed);
-}
-
-/** One set aside, from its toast to its Undo: what the toast says, the Undo of its marks, and what it has done to the tabs so far, the ones it closed and the ones it stopped. */
-interface SetAsideAct {
+/** One stop for a plugin (`stopTabs`), from its toast to its Undo: what the toast says, the plugin's Undo, and what it has done to the tabs so far, the ones it closed and the ones it stopped. */
+interface StopAct {
   said: string;
   undoMarks: () => void;
   removed: RemovedTab[];
   /** The tabs it stopped, each with whether it was on show as its claude went. */
   stopped: { token: string; onShow: boolean }[];
-  /** Whether a session's claude going still belongs to it: for a set aside, while the session is still set aside. */
-  holds: (key: string) => boolean;
 }
 
-/** The tabs whose claude a set aside asked to leave and that have not gone yet, each with its set aside. */
-const leavingForSetAside = new Map<string, SetAsideAct>();
+/** The tabs whose claude a plugin's stop asked to leave and that have not gone yet, each with its stop. */
+const leavingForStop = new Map<string, StopAct>();
 
 /** The tabs an Undo kept whose claude was still leaving: claude starts again in each once it has gone. */
 const restartAtExit = new Set<string>();
@@ -169,53 +148,36 @@ export function leaveCalledOff(token: string): void {
   // A finish called off leaves its parent's batch, whose toast then waits for the rest only; a session in no batch is left alone.
   const session = tabOf(token)?.session;
   if (session) workBatches.leave(entityKey(session));
-  leavingForSetAside.delete(token);
+  leavingForStop.delete(token);
   restartAtExit.delete(token);
   stoppedFirst.delete(token);
 }
 
 /**
- * What setting sessions aside does to their tabs once `done` has marked them, by `setAsideRunning` (decided 2026-11-11): each claude running in one asked to leave, as Stop asks, its tab closed or kept cold once it has gone, or left running.
- * A tab with no running claude, one starting and one already leaving are left as they are.
- * The toast comes at once, and again as each claude goes, so its Undo covers all done by then; `closed` are tabs a close removed already, whose toast's Set aside… this is.
- */
-export function setAsideTabs(keys: readonly string[], done: { said: string; undo: () => void }, closed: readonly RemovedTab[] = []): void {
-  const how = store.get().settings?.setAsideRunning.value ?? defaultSettings().setAsideRunning;
-  leaveWithToast(keys, how, done, closed, (key) => store.get().setAside.has(key));
-}
-
-/**
- * Stop the claude running in each of `keys`' tabs for a plugin (`app.sessions.stop`, decision 0393), closing the tabs too with `close`, as setting aside does: the toast at once and again as each claude goes, its Undo calling the plugin's and starting again what it stopped.
+ * Stop the claude running in each of `keys`' tabs for a plugin (`app.sessions.stop`, decision 0393), closing the tabs too with `close`: the toast at once and again as each claude goes, its Undo calling the plugin's and starting again what it stopped.
  * `putBack` the plugin hands on from a close's toast puts back the tabs that close removed, as its own Undo calls it.
  */
 export function stopTabs(keys: readonly string[], close: boolean, toast: { said: string; undo: () => void }): void {
-  leaveWithToast(keys, close ? 'stop-close' : 'stop', toast, [], () => true);
-}
-
-/** Ask each claude running in one of `keys`' tabs to leave, keeping or closing its tab by `how`, under one toast whose Undo calls `done.undo` and puts back what it stopped and `closed`; `holds` says whether a claude's going still belongs to it. */
-function leaveWithToast(keys: readonly string[], how: 'stop-close' | 'stop' | 'keep', done: { said: string; undo: () => void }, closed: readonly RemovedTab[], holds: (key: string) => boolean): void {
-  const act: SetAsideAct = { said: done.said, undoMarks: done.undo, removed: [...closed], stopped: [], holds };
+  const act: StopAct = { said: toast.said, undoMarks: toast.undo, removed: [], stopped: [] };
   const wanted = new Set(keys);
-  if (how !== 'keep') {
-    for (const tab of store.get().tabs) {
-      if (!wanted.has(entityKey(tab.session)) || tab.terminalId === null || tab.starting || tab.stopping) continue;
-      leavingForSetAside.set(tab.token, act);
-      stoppedFirst.delete(tab.token);
-      askToLeave(tab.token, tab.terminalId, how === 'stop' ? 'cool' : 'close');
-    }
+  for (const tab of store.get().tabs) {
+    if (!wanted.has(entityKey(tab.session)) || tab.terminalId === null || tab.starting || tab.stopping) continue;
+    leavingForStop.set(tab.token, act);
+    stoppedFirst.delete(tab.token);
+    askToLeave(tab.token, tab.terminalId, close ? 'close' : 'cool');
   }
-  offerUndoSetAside(act);
+  offerUndoStop(act);
 }
 
-function offerUndoSetAside(act: SetAsideAct): void {
-  showToast(act.said, false, [{ label: 'Undo', run: () => undoSetAside(act) }]);
+function offerUndoStop(act: StopAct): void {
+  showToast(act.said, false, [{ label: 'Undo', run: () => undoStop(act) }]);
 }
 
-/** A set aside's Undo: its marks off, the tabs it closed back where they stood, and claude started again where it ran, in a tab still leaving once it has gone. */
-function undoSetAside(act: SetAsideAct): void {
-  for (const [token, leaving] of leavingForSetAside) {
+/** A stop's Undo: the plugin's Undo called, the tabs it closed back where they stood, and claude started again where it ran, in a tab still leaving once it has gone. */
+function undoStop(act: StopAct): void {
+  for (const [token, leaving] of leavingForStop) {
     if (leaving !== act) continue;
-    leavingForSetAside.delete(token);
+    leavingForStop.delete(token);
     setTab(token, { onExit: 'cool' });
     restartAtExit.add(token);
   }
@@ -233,13 +195,13 @@ function restartCold(token: string, onShow: boolean): void {
 }
 
 /**
- * The set aside a claude's exit belongs to, taken off the tabs still leaving for one: only while its session is still set aside.
- * A leave called off, or a close or a finish pressed while it is under way, takes the tab off its set aside before the exit (`leaveCalledOff`); a mark taken off meanwhile, by Clear set aside, leaves the exit to the stop or the close it is.
+ * The stop a claude's exit belongs to, taken off the tabs still leaving for one.
+ * A leave called off, or a close or a finish pressed while it is under way, takes the tab off its stop before the exit (`leaveCalledOff`).
  */
-function setAsideLeft(token: string, key: string): SetAsideAct | undefined {
-  const act = leavingForSetAside.get(token);
-  leavingForSetAside.delete(token);
-  return act?.holds(key) ? act : undefined;
+function stopLeft(token: string): StopAct | undefined {
+  const act = leavingForStop.get(token);
+  leavingForStop.delete(token);
+  return act;
 }
 
 /**
@@ -278,8 +240,8 @@ function closeTab(token: string, undoable = false): void {
   // Already leaving: it goes with the exit rather than staying cold.
   if (tab.stopping) {
     if (tab.onExit === 'cool') stoppedFirst.add(token);
-    // A close you press takes the exit over from a set aside under way, with the close's own toast.
-    leavingForSetAside.delete(token);
+    // A close you press takes the exit over from a plugin's stop under way, with the close's own toast.
+    leavingForStop.delete(token);
     setTab(token, { onExit: 'close' });
     return;
   }
@@ -325,7 +287,7 @@ export function finishSessions(keys: readonly string[], closed: readonly Removed
         removeTab(tab.token);
       } else if (tab.stopping) {
         if (tab.onExit === 'cool') stoppedFirst.add(tab.token);
-        leavingForSetAside.delete(tab.token);
+        leavingForStop.delete(tab.token);
         setTab(tab.token, { onExit: 'finish' });
       } else {
         stoppedFirst.delete(tab.token);
@@ -351,10 +313,9 @@ function finishedTabs(key: string): RemovedTab[] {
   return removed;
 }
 
-/** What a finish's Undo puts back of one session: its set-aside and needs-you marks as they were, read before the write, and what the plugins hearing the finish answered for its Undo, kept on the first session of each finish written. */
+/** What a finish's Undo puts back of one session: its needs-you mark as it was, read before the write, and what the plugins hearing the finish answered for its Undo, kept on the first session of each finish written. */
 interface FinishedMarks {
   key: string;
-  setAside: SetAside | null;
   needsYou: readonly NeedsYou[] | null;
   pluginUndos: (() => void)[];
 }
@@ -365,7 +326,7 @@ function titleOf(key: string, removed: readonly RemovedTab[]): string {
   return session ? `"${sessionLabel(session)}"` : `"${key.slice(0, 8)}"`;
 }
 
-/** The toast a finish raises once its marks are written, one for a batch, with Undo making them unfinished in one write, putting back the tabs the finish closed (decided 2026-10-28), and each one's set-aside and needs-you marks as they were, a session with no tab too. */
+/** The toast a finish raises once its marks are written, one for a batch, with Undo making them unfinished in one write, putting back the tabs the finish closed (decided 2026-10-28), each one's needs-you mark as it was, a session with no tab too, and what the plugins hearing the finish put back. */
 function offerUndoFinish(marks: readonly FinishedMarks[], removed: readonly RemovedTab[]): void {
   const keys = marks.map((m) => m.key);
   const parents = keys.filter((key) => store.get().groupState.parents.includes(key));
@@ -377,8 +338,7 @@ function offerUndoFinish(marks: readonly FinishedMarks[], removed: readonly Remo
         void window.claudeUi.unfinish(keys).then(
           (finished) => {
             store.set({ finished: new Map(Object.entries(finished)) });
-            for (const { key, setAside: setAside, needsYou, pluginUndos } of marks) {
-              if (setAside) markSetAside([key], setAside.due, setAside.at);
+            for (const { key, needsYou, pluginUndos } of marks) {
               if (needsYou) restoreNeedsYou(key, needsYou);
               for (const undo of pluginUndos) undo();
             }
@@ -397,8 +357,8 @@ function offerUndoFinish(marks: readonly FinishedMarks[], removed: readonly Remo
  */
 async function finishNow(keys: readonly string[]): Promise<void> {
   let finished: Map<string, number>;
-  // Read before the write, as the tabs are, for Undo: with or without a tab, a session was set aside, or needed you.
-  const marks: FinishedMarks[] = keys.map((key) => ({ key, setAside: store.get().setAside.get(key) ?? null, needsYou: store.get().needsYou.get(key) ?? null, pluginUndos: [] }));
+  // Read before the write, as the tabs are, for Undo: with or without a tab, a session needed you.
+  const marks: FinishedMarks[] = keys.map((key) => ({ key, needsYou: store.get().needsYou.get(key) ?? null, pluginUndos: [] }));
   const withParent = Object.fromEntries(keys.flatMap((key) => (finishingWith.has(key) ? [[key, finishingWith.get(key)!]] : [])));
   for (const key of keys) finishingWith.delete(key);
   try {
@@ -426,7 +386,6 @@ async function finishNow(keys: readonly string[]): Promise<void> {
     }
     // Main's finish took the marks off as it finished (src/main/sessions/meta.ts); after the tabs, whose Undo puts the needs-you mark back.
     for (const key of keys) clearNeedsYou(key, 'finished');
-    clearSetAside(keys);
   });
   marks[0]?.pluginUndos.push(...tellFinish(keys));
   if (!workBatches.settle(keys, marks, removed)) offerUndoFinish(marks, removed);
@@ -444,17 +403,17 @@ function finishAtExit(key: string): void {
 }
 
 /**
- * The exit of a claude asked to leave: for a stop, its tab cold by now, claude started again where an Undo asked for it, and a set aside's toast raised again with this tab among those it stopped.
- * For a close or a finish, the tab goes now that claude has gone, and the session is marked finished for the finish; a close for a set aside raises the set aside's toast rather than its own.
+ * The exit of a claude asked to leave: for a stop, its tab cold by now, claude started again where an Undo asked for it, and a plugin's stop's toast raised again with this tab among those it stopped.
+ * For a close or a finish, the tab goes now that claude has gone, and the session is marked finished for the finish; a close for a plugin's stop raises that stop's toast rather than its own.
  */
 export function leftAtExit(token: string, tab: TabState, onShow = false): void {
   const key = entityKey(tab.session);
-  const aside = setAsideLeft(token, key);
+  const aside = stopLeft(token);
   if (tab.onExit === 'cool') {
     if (restartAtExit.delete(token)) restartCold(token, onShow);
     if (aside) {
       aside.stopped.push({ token, onShow });
-      offerUndoSetAside(aside);
+      offerUndoStop(aside);
     }
     return;
   }
@@ -462,7 +421,7 @@ export function leftAtExit(token: string, tab: TabState, onShow = false): void {
   removeTab(token);
   if (aside && tab.onExit === 'close') {
     aside.removed.push(left);
-    offerUndoSetAside(aside);
+    offerUndoStop(aside);
     return;
   }
   const removed = finishedTabs(key);

@@ -48,7 +48,7 @@ describe('the default strength order', () => {
     [{ type: DONE, at: 3, link: { kind: TICKET, key: 'T-1' } }],
     [
       { type: BLOCKED, at: 2, link: { kind: TICKET, key: 'T-1' } },
-      { type: 'app.reminder', at: 4 },
+      { type: 'acme/later/nudge', at: 4 },
     ],
   ];
   const sessions = statuses.flatMap((status) => reasonSets.flatMap((reasons) => [false, true].flatMap((muted) => [false, true].map((acked) => ({ status, reasons, muted, acked })))));
@@ -83,7 +83,7 @@ describe('strongestNudge', () => {
 describe('asksForYou', () => {
   it('is a turn that ended, waiting for you or finished, and nothing at work or with nothing to say', () => {
     expect(asksForYou('waiting')).toBe(true);
-    expect(asksForYou('needs:app.reminder')).toBe(true);
+    expect(asksForYou('needs:acme/later/nudge')).toBe(true);
     expect(asksForYou('ready')).toBe(true);
     expect(asksForYou('busy')).toBe(false);
     expect(asksForYou(null)).toBe(false);

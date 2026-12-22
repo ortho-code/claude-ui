@@ -3,8 +3,10 @@ import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
+const { handlers } = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => void>() }));
 vi.mock('electron', () => ({
   app: { getPath: () => process.env.TEST_USERDATA },
+  ipcMain: { on: (channel: string, handler: (...args: unknown[]) => void) => handlers.set(channel, handler) },
 }));
 
 const { logged } = vi.hoisted(() => ({ logged: [] as string[] }));
@@ -13,7 +15,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   logOnce: (level: string, area: string, message: string) => logged.push(`${level} ${area} ${message}`),
 }));
 
-import { keptUsage, needsYouUsage, recordUsage, trimUsage, USAGE_KEPT_DAYS } from '../../../../src/main/logs/usage';
+import { keptUsage, needsYouUsage, recordUsage, registerUsageIpc, trimUsage, USAGE_KEPT_DAYS } from '../../../../src/main/logs/usage';
 
 const DAY = 86_400_000;
 let dir: string;
@@ -54,6 +56,31 @@ describe('recordUsage', () => {
   });
 });
 
+describe("a plugin's decisions", () => {
+  /** The record's events so far, without their moments, read after an event of its own, which lands after every append queued before it. */
+  async function events(): Promise<unknown[]> {
+    await recordUsage([{ kind: 'decide', act: 'finish', ids: ['end'] }]);
+    const lines = (await fs.readFile(file(), 'utf8')).split('\n').filter(Boolean);
+    return lines.map((line) => JSON.parse(line.slice(line.indexOf(' ') + 1)) as unknown).slice(0, -1);
+  }
+
+  it('are written by their full name, each session once, with a prompt named as what took them, and one not named so or without sessions left out', async () => {
+    registerUsageIpc();
+    const decided = handlers.get('usage:decided')!;
+    decided({}, 'acme', ['x']);
+    decided({}, 'acme/later/put-off', [7]);
+    decided({}, 'acme/later/put-off', []);
+    decided({}, 'acme/later/put-off', ['a', 'b', 'a']);
+    decided({}, 'acme/later/let-go', ['b'], 'prompt');
+    decided({}, 'acme/later/let-go', ['c'], 'resume');
+    expect(await events()).toEqual([
+      { kind: 'decide', act: 'acme/later/put-off', ids: ['a', 'b'] },
+      { kind: 'decide', act: 'acme/later/let-go', ids: ['b'], by: 'prompt' },
+      { kind: 'decide', act: 'acme/later/let-go', ids: ['c'] },
+    ]);
+  });
+});
+
 describe('keeping the record bounded', () => {
   const now = Date.parse('2026-11-08T12:00:00.000+01:00');
   const line = (at: number, text: string): string => `${new Date(at).toISOString()} ${text}\n`;
@@ -77,12 +104,12 @@ describe('keeping the record bounded', () => {
 
 describe('needsYouUsage', () => {
   const closed = { type: 'app.was-running', at: 1, how: 'quit' } as const;
-  const reminder = { type: 'app.reminder', at: 2 } as const;
+  const nudge = { type: 'acme/later/nudge', at: 2 } as const;
 
   it('names per session the reasons that went, with what settled them, and those that came', () => {
-    expect(needsYouUsage({ a: [closed], b: [reminder] }, { a: [reminder], b: [reminder] }, { by: 'replaced' })).toEqual([
+    expect(needsYouUsage({ a: [closed], b: [nudge] }, { a: [nudge], b: [nudge] }, { by: 'replaced' })).toEqual([
       { kind: 'needsYou', act: 'settled', id: 'a', types: ['app.was-running'], by: 'replaced' },
-      { kind: 'needsYou', act: 'marked', id: 'a', types: ['app.reminder'] },
+      { kind: 'needsYou', act: 'marked', id: 'a', types: ['acme/later/nudge'] },
     ]);
   });
 

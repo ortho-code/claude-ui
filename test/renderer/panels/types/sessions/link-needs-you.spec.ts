@@ -6,7 +6,7 @@ import { needsYouFile, switchedOff } from '../../../support/needs-you';
 import { row, rowMark, tab, tabLabels } from '../../../support/window';
 
 // A linked link changing in a way that needs you marks every session that links it as needing you, with that change as its reason, running or not, finished ones left out (decided 2026-10-29).
-// A plugin tells what it knows of each link on each run, which main tells the window of; the first look at a kind marks only the sessions with a tab or set aside to wait.
+// A plugin tells what it knows of each link on each run, which main tells the window of; the first look at a kind marks only the sessions with a tab or a hold on their reasons, waiting for news.
 type Said = Omit<TestTicket, 'n'>;
 const KEY7 = 'T-7';
 
@@ -137,12 +137,13 @@ test('a done ticket opened again marks as open again', async ({ app, page: on })
   await expect(row(on, closed.title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — is open again');
 });
 
-// Nothing seen before: only the sessions set aside to wait, with a tab or a later mark, are marked, not every ended session never marked finished (decided 2026-10-29).
-test('the first look marks the sessions with a tab or a later mark whose tickets need you, and no other; the next run marks nothing new', async ({ app, page: on }) => {
-  const setAside = session({ id: '00000000-0000-4000-8000-0000000000f5', title: 'Set aside' });
-  const world = runs({ 7: DONE, 8: OPEN }, { ...linked, [setAside.id]: [7] });
-  await app.boot({ ...world.fixture, sessions: [...all, setAside], history: { ...world.fixture.history, [setAside.id]: [] }, setAside: { [setAside.id]: { due: null, at: 1 } } });
-  for (const title of [cold.title, setAside.title]) await expect(row(on, title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — is done');
+// Nothing seen before: only the sessions waiting for news, with a tab or a plugin's hold on their reasons, are marked, not every ended session never marked finished (decided 2026-10-29).
+test("the first look marks the sessions with a tab or a plugin's hold whose tickets need you, and no other; the next run marks nothing new", async ({ app, page: on }) => {
+  const held = session({ id: '00000000-0000-4000-8000-0000000000f5', title: 'Held' });
+  const world = runs({ 7: DONE, 8: OPEN }, { ...linked, [held.id]: [7] });
+  // Held up to a moment before the change, so its news shows.
+  await app.boot({ ...world.fixture, sessions: [...all, held], history: { ...world.fixture.history, [held.id]: [] }, pluginHolds: [{ plugin: 'acme/later', from: '/holds' }], sessionData: { 'acme/later': { [held.id]: { holds: 1 } } } });
+  for (const title of [cold.title, held.title]) await expect(row(on, title).locator('.nudge')).toHaveAttribute('data-tooltip', 'Needs you — ticket T-7 — is done');
   await notNeeds(row(on, closed.title).locator('.nudge'));
   await notNeeds(row(on, other.title).locator('.nudge'));
   await world.next(app, { 7: DONE, 8: OPEN });

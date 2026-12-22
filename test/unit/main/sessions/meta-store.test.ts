@@ -18,7 +18,7 @@ import { finish, getFinished, getOpenSessions, setActiveProject, setOpenSessions
 
 /** The sessions finished, by id: what the tests below write and read back, one finish at a time. */
 const finishedIds = async (): Promise<string[]> => Object.keys(await getFinished());
-import { clearNeedsYou, clearSetAside, markNeedsYou, markSetAside, resolveNeedsYou, restoreNeedsYou, setAsideCameDue, settleNeedsYouTypes } from '../../../../src/main/status/marks';
+import { clearNeedsYou, markNeedsYou, resolveNeedsYou, restoreNeedsYou, settleNeedsYouTypes } from '../../../../src/main/status/marks';
 
 useMetaDir();
 
@@ -256,28 +256,18 @@ describe('the usage record', () => {
     await finish(['a', 'b']);
     await finish(['a', 'c']);
     await unfinish(['b', 'x']);
-    await markSetAside(['d'], null, 1);
-    await clearSetAside(['d', 'x']);
     await unfinish(['x']);
-    await clearSetAside(['x']);
     expect(await usage()).toEqual([
       { kind: 'decide', act: 'finish', ids: ['a', 'b'] },
       { kind: 'decide', act: 'finish', ids: ['c'] },
       { kind: 'decide', act: 'unfinish', ids: ['b'] },
-      { kind: 'decide', act: 'setAside', ids: ['d'] },
-      { kind: 'decide', act: 'clearSetAside', ids: ['d'] },
     ]);
   });
 
-  it('names what wrote a decision you did not take: a prompt clearing a set-aside mark, a resume unfinishing', async () => {
+  it('names what wrote a decision you did not take: a resume unfinishing', async () => {
     await finish(['a']);
-    await markSetAside(['b'], null, 1);
     await unfinish(['a'], 'resume');
-    await clearSetAside(['b'], 'prompt');
-    expect((await usage()).slice(2)).toEqual([
-      { kind: 'decide', act: 'unfinish', ids: ['a'], by: 'resume' },
-      { kind: 'decide', act: 'clearSetAside', ids: ['b'], by: 'prompt' },
-    ]);
+    expect((await usage()).slice(1)).toEqual([{ kind: 'decide', act: 'unfinish', ids: ['a'], by: 'resume' }]);
   });
 
   it('takes a line per session whose needs-you reasons a write marked, settled or put back, with what settled them', async () => {
@@ -288,8 +278,6 @@ describe('the usage record', () => {
     await restoreNeedsYou('a', [closed]);
     await finish(['a']);
     await settleNeedsYouTypes(['app.was-running']);
-    await markSetAside(['c'], 5, 1);
-    await setAsideCameDue(10);
     await clearNeedsYou('x', 'cleared');
     const failed = { type: 'ticket.failing', at: 3, link: { kind: 'ticket', key: 'T-1' } } as const;
     await markNeedsYou(['d'], [failed]);
@@ -303,7 +291,6 @@ describe('the usage record', () => {
       { kind: 'needsYou', act: 'restored', id: 'a', types: ['app.was-running'] },
       { kind: 'needsYou', act: 'settled', id: 'a', types: ['app.was-running'], by: 'finished' },
       { kind: 'needsYou', act: 'settled', id: 'b', types: ['app.was-running'], by: 'off' },
-      { kind: 'needsYou', act: 'marked', id: 'c', types: ['app.reminder'] },
       { kind: 'needsYou', act: 'marked', id: 'd', types: ['ticket.failing'] },
       { kind: 'needsYou', act: 'settled', id: 'd', types: ['ticket.failing'], by: 'resolved' },
     ]);

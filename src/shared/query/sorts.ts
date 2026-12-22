@@ -25,7 +25,7 @@ const heldLast = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): numb
 const claudeAsksFirst = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => Number(facts.claudeAsks(b) !== null) - Number(facts.claudeAsks(a) !== null);
 
 /**
- * What asks for you, in the order it does: what no hold is on first, a set-aside mark's or a plugin's, then by where its dot stands in the strength order, so the list and the dots follow one order; within that, those claude asks of first, each by its newest reason, then those of reasons only, the one that has waited longest first; the id last, so the order holds.
+ * What asks for you, in the order it does: what no plugin's hold is on first, such as a session set aside, then by where its dot stands in the strength order, so the list and the dots follow one order; within that, those claude asks of first, each by its newest reason, then those of reasons only, the one that has waited longest first; the id last, so the order holds.
  */
 const strength: Sort = (a, b, facts) =>
   heldLast(a, b, facts) ||
@@ -37,16 +37,10 @@ const strength: Sort = (a, b, facts) =>
 /** By project folder, then what its row is called, then the id. */
 const project: Sort = (a, b, facts) => byText(a.repoRoot, b.repoRoot) || byText(facts.label(a), facts.label(b)) || byText(a.id, b.id);
 
-/** The sessions `within` holds of first, then the rest, within each by `at`, the soonest first and those without a moment after; then the newest reason first; the id last: `due`, and a plugin's sort (decision 0392). */
+/** The sessions `within` holds of first, then the rest, within each by `at`, the soonest first and those without a moment after; then the newest reason first; the id last: a plugin's sort (decision 0392). */
 function momentSort(within: (session: SessionSummary, facts: QueryFacts) => boolean, at: (session: SessionSummary, facts: QueryFacts) => number | null | undefined): Sort {
   return (a, b, facts) => Number(within(b, facts)) - Number(within(a, facts)) || (at(a, facts) ?? Infinity) - (at(b, facts) ?? Infinity) || newestReasonFirst(a, b, facts) || byText(a.id, b.id);
 }
-
-/** When it comes back: the set-aside ones first, the soonest first and the undated last; then the newest reason first; the id last. */
-const due = momentSort(
-  (s, facts) => facts.setAside(s) !== undefined,
-  (s, facts) => facts.setAside(s)?.due,
-);
 
 /**
  * The orders a view's section can be sorted in, by name.
@@ -57,7 +51,6 @@ export const SORTS = {
   'activity-oldest': (a, b) => Date.parse(a.lastActivity) - Date.parse(b.lastActivity),
   strength,
   project,
-  due,
   /** What asks for you, by `strength`, then the rest by `project`. */
   'asking-then-project': (a, b, facts) => Number(facts.asking(b)) - Number(facts.asking(a)) || (facts.asking(a) ? strength(a, b, facts) : project(a, b, facts)),
 } satisfies Record<string, Sort>;

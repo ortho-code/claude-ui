@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-17
 - **Area:** [Status cues](../architecture/status-cues.md#status-cues)
+- **Partly replaced** by [0394](0394-set-aside-is-the-plugin-claude-ui-set-aside.md) on 2026-12-22: the set-aside plugin settles the old reminder, recorded as settled by `claude-ui/set-aside` rather than `set-aside`.
 
 ## Decision
 

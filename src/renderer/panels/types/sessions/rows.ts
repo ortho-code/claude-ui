@@ -9,7 +9,6 @@ import { redrawMoment, showMoment, type Moment } from '../../../ui/moments';
 import { notLeftWords } from '../../../rules/claude';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { childMark, labelFrom, parentMark, showChild, showParent } from '../../../status/parent-mark';
-import { setAsideMark, showSetAside } from '../../../status/set-aside-mark';
 import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
 import { store, type View } from '../../../state/app';
 import { tabWith } from '../../../state/views';
@@ -75,7 +74,6 @@ interface RowEls {
   badge: HTMLElement;
   worktreeCount: HTMLElement;
   clock: HTMLElement;
-  setAside: HTMLElement;
   parent: HTMLElement;
   parentCount: HTMLElement;
   child: HTMLElement;
@@ -180,16 +178,13 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   subline.className = 'session-subline';
   // A task claude has scheduled for the session, as its tab shows it (scheduled-mark.ts); shown in updateRow.
   const clock = scheduledMark('scheduled-badge', true);
-  // Set aside, as its tab shows it (set-aside-mark.ts); shown in updateRow.
-  const setAside = setAsideMark('set-aside-badge', true);
   const { parent, parentCount, child } = pieceOfWorkMarks(key);
   // These two and the stop claude has not left only inform.
   informsOnly(clock);
-  informsOnly(setAside);
   informsOnly(notLeft);
   // The end of the line the kinds' marks go before.
   const linkMarksEnd = document.createComment('link marks');
-  subline.append(meta, badge, clock, setAside, parent, child, siblingsBadge, ...linkMarkEls.map((mark) => mark.badge), linkMarksEnd);
+  subline.append(meta, badge, clock, parent, child, siblingsBadge, ...linkMarkEls.map((mark) => mark.badge), linkMarksEnd);
   const stateLines = document.createElement('div');
   stateLines.className = 'session-state-lines';
   stateLines.hidden = true;
@@ -206,7 +201,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   const endMarks = marksSlot('row-end-marks', 'end');
   item.append(endMarks.el, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, linkMarksEnd, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, endMarks, meta, metaText, stateLines, reopenBtn, deleteBtn, kebab });
+  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, parent, parentCount, child, linkMarksEnd, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, endMarks, meta, metaText, stateLines, reopenBtn, deleteBtn, kebab });
   // Only the title and the lines under it open the session; the dot and the buttons at its end keep their own presses, and the room around them does nothing.
   pressPart(content, title, (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the marks that act keep their own presses, which stop here.
@@ -247,7 +242,7 @@ function newest(session: SessionSummary): SessionSummary {
 }
 
 /** What a row draws from the store besides the session it shows. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'setAside', 'pluginSessionData', 'pluginHolds', 'switchedModel', 'finished', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'switchedModel', 'finished', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
 /** What a row draws from besides `ROW_SLICES`: the plugins' links, which each row compares for its own session alone (`updateRow`), so a change to one session's redraws only its row. */
 export type RowView = View<(typeof ROW_SLICES)[number] | 'pluginLinks'>;
 
@@ -383,7 +378,6 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
 
   showTabMarks(els, session.id, view);
   drawn.tabMarks.set(session.id, els);
-  showSetAside(els.setAside, view.setAside.get(entityKey(session)));
   showParent(els.parent, entityKey(session), view.groupState);
   showChild(els.child, entityKey(session), view.groupState, labelFrom((id) => drawn.current.get(id) ?? null));
 
@@ -436,7 +430,6 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
 
 /** Each of the app's own marks' element on a row; a kind of link's mark goes by the kind's id, and a plugin's mark is left out as it is drawn (`showMarks`). */
 const MARK_ELS: Record<CoreRowMark, (els: RowEls) => HTMLElement[]> = {
-  'set-aside': (els) => [els.setAside],
   worktree: (els) => [els.badge],
   siblings: (els) => [els.siblingsBadge],
   clock: (els) => [els.clock],

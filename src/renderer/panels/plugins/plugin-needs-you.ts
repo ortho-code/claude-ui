@@ -1,7 +1,7 @@
 import { ID_PATTERN } from '../../../shared/panels';
 import { typeIsOn } from '../../../shared/status/needs-you';
 import type { NeedsYou, PluginName } from '../../../shared/types';
-import { store } from '../../state/app';
+import { store, withMember } from '../../state/app';
 import { markNeedsYou, restoreNeedsYou, settleNeedsYouOf } from '../../state/needs-you';
 import type { NeedsYouApi } from './app-api';
 import type { WindowPlace } from './windows';
@@ -29,8 +29,12 @@ export function pluginNeedsYouOf(name: string, place: WindowPlace): NeedsYouApi 
     mark: (ids, type, at, options) => {
       const full = own(type);
       if (!marksNow(full)) return;
-      const { finished, needsYou } = store.get();
-      const chosen = ids.filter((id) => !finished.has(id) && (options?.ifNone !== true || (needsYou.get(id)?.length ?? 0) === 0));
+      const { finished, needsYou, acked } = store.get();
+      const open = ids.filter((id) => !finished.has(id));
+      const chosen = open.filter((id) => options?.ifNone !== true || (needsYou.get(id)?.length ?? 0) === 0);
+      // One that needs you already is not marked again, but is news all the same: its read mark comes off, as a new reason's would.
+      const already = open.filter((id) => !chosen.includes(id) && acked.has(id));
+      if (already.length > 0) store.set({ acked: already.reduce((set, id) => withMember(set, id, false), acked) });
       markNeedsYou(chosen, [{ type: full, at }]);
     },
     settle: (ids, type) => settleNeedsYouOf(ids, own(type), name as PluginName),

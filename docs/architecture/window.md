@@ -89,7 +89,7 @@ The app formats times and dates in the language the `locale` setting names, a BC
 A tag is checked with `Intl.getCanonicalLocales` and kept in its usual case, so `C`, or `en_GB` as a `LANG` spells it, is refused as no tag.
 There is no time zone setting: the app keeps to the machine's zone, as everything else running on it does.
 The app's own words stay English whatever the language, but every moment it gives in full is the language's, in one format, its day and its time to the minute (`momentLabel`): "Tue 3 Nov, 09:00" in en-GB, "Tue, Nov 3, 9:00 AM" in en-US, "di 3 nov, 09:00" in nl-NL, with the year only for a moment in another year ([decided 2026-11-12](../decisions/0216-every-moment-in-one-format-from-the-language.md)).
-That is a time's tooltip, the set-aside mark and dialog, and a reminder's needs-you line alike.
+That is a time's tooltip, a needs-you line's moment, and a plugin's words for one through `look`, such as the set-aside plugin's mark and dialog, alike.
 
 **A time field follows it from the next launch, everything else at once** ([decided 2026-10-29](../decisions/0142-a-time-field-follows-the-language-from-the-next-launch.md)).
 Chromium fixes a time field's format per renderer process, from the language the process starts with, so main starts the window's renderer with `--lang=<tag>` (`rendererArguments`, through `additionalArguments`), read afresh for each window, so one opened again on macOS follows a change too.

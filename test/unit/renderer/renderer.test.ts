@@ -58,7 +58,6 @@ const ORDER = [
   'src/renderer/panels/types/sessions/folding.css',
   'src/renderer/panels/types/sessions/controls.css',
   'src/renderer/panels/types/sessions/read.css',
-  'src/renderer/dialogs/set-aside-dialog.css',
   'src/renderer/ui/tone.css',
   'src/renderer/panels/types/sessions/bulk.css',
   'src/renderer/panels/types/sessions/view-menu.css',

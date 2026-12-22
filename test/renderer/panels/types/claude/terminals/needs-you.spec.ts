@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { TerminalLaunch } from '../../../../../../src/shared/types';
+import { TICKET, TICKETS } from '../../../../../tickets';
 import { exitLater } from '../../../../support/clock';
 import { DIMMED, session, settingsFileWith } from '../../../../support/fixture';
 import { type App, expect, test } from '../../../../support/harness';
@@ -100,20 +101,20 @@ test('a strength order with a mistake is not used, and Settings says why', async
 });
 
 test('an entry of the strength order no category in force has places nothing, the rest of the order used, and Settings says why', async ({ app, page }) => {
-  await app.boot({ ...fixture, statuses: { [one.id]: 'busy' }, settings: settingsFileWith('settings.json', { strength: ['waiting', 'reminder', 'needs-you', 'busy', 'background', 'ready', 'closed'] }) });
+  await app.boot({ ...fixture, statuses: { [one.id]: 'busy' }, settings: settingsFileWith('settings.json', { strength: ['waiting', 'nudges', 'needs-you', 'busy', 'background', 'ready', 'closed'] }) });
   for (const dot of dots(page)) await expect(dot).toHaveClass(/\bneeds\b/);
   const dialog = await openSettings(page, 'Appearance');
-  await expect(dialog.locator('#settings-strength-problems')).toHaveText('In strength in settings.json: "reminder" is no needs-you category in force, so it places nothing until one has that id');
+  await expect(dialog.locator('#settings-strength-problems')).toHaveText('In strength in settings.json: "nudges" is no needs-you category in force, so it places nothing until one has that id');
 });
 
 // Every reason is listed, by its category's place in the strength order and then newest first (decided 2026-10-29, by category 2026-11-06); one dot stands for them all.
 test("a session with two reasons lists both in its dot's tooltip and its menu's header, and a prompt takes both off", async ({ app, page }) => {
-  const reminder = { type: 'app.reminder' as const, at: new Date(2026, 10, 2, 9).getTime() };
-  await app.boot({ ...fixture, needsYou: { [one.id]: [mark, reminder] } });
-  for (const dot of dots(page)) await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — reminder for ma 2 nov, 09:00\nNeeds you — was running when the app quit');
+  const done = { type: `${TICKETS}/ticket.done`, at: 2, link: { kind: TICKET, key: 'T-7' } };
+  await app.boot({ ...fixture, needsYou: { [one.id]: [mark, done] } });
+  for (const dot of dots(page)) await expect(dot).toHaveAttribute('data-tooltip', 'Needs you — was running when the app quit\nNeeds you — ticket T-7 — is done');
   await row(page, one.title).locator('.session-kebab').click();
   const dotted = page.locator('.kebab-menu .menu-header .menu-header-line.dotted');
-  await expect(dotted).toHaveText(['Needs you — reminder for ma 2 nov, 09:00', 'Needs you — was running when the app quit']);
+  await expect(dotted).toHaveText(['Needs you — was running when the app quit', 'Needs you — ticket T-7 — is done']);
   for (const line of await dotted.all()) await expect(line.locator('.nudge')).toHaveClass(/\bneeds\b/);
   await page.keyboard.press('Escape');
 
@@ -195,7 +196,7 @@ test('closing its tab takes the mark off, and Undo puts it back with the tab', a
 
   await toastButton(page, 'Undo').click();
   await expectMarked(page, true);
-  // Put back as it was, from when it was marked, so a set-aside mark that muted it mutes it again, and taken back off its history, so the undone close leaves no trace.
+  // Put back as it was, from when it was marked, so a hold that muted it mutes it again, and taken back off its history, so the undone close leaves no trace.
   expect(await app.calls('restoreNeedsYou')).toEqual([[one.id, [mark]]]);
   await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.needsYouHistory)).toEqual({});
 });
@@ -271,14 +272,14 @@ test('a /clear in its tab takes the old session\'s mark off and does not mark th
 
 // Switching a type off retires the marks it made, into each session's history as off, rather than hiding them (decided 2026-11-06).
 test('a type switched off settles the marks it made at launch, and one switched off while the app runs settles its own then', async ({ app, page }) => {
-  const reminder = { type: 'app.reminder' as const, at: 2 };
-  await app.boot({ ...fixture, needsYou: { [one.id]: [mark], [two.id]: [reminder] }, settings: needsYouFile(switchedOff('app.was-running')) });
+  const done = { type: `${TICKETS}/ticket.done`, at: 2, link: { kind: TICKET, key: 'T-7' } };
+  await app.boot({ ...fixture, needsYou: { [one.id]: [mark], [two.id]: [done] }, settings: needsYouFile(switchedOff('app.was-running')) });
   await expect(row(page, one.title).locator('.nudge')).not.toHaveClass(/\bneeds\b/);
   await expect(row(page, two.title).locator('.nudge')).toHaveClass(/\bneeds\b/);
   expect(await app.calls('settleNeedsYouTypes')).toEqual([[['app.was-running']]]);
   await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.needsYouHistory)).toEqual({ [one.id]: [{ ...mark, settled: expect.any(Number), by: 'off' }] });
 
-  await app.settingsOnDisk(needsYouFile(switchedOff('app.was-running', 'reminders')));
+  await app.settingsOnDisk(needsYouFile(switchedOff('app.was-running', `${TICKETS}/ticket.done`)));
   await expect(row(page, two.title).locator('.nudge')).not.toHaveClass(/\bneeds\b/);
   await expect.poll(() => page.evaluate(() => window.__claudeUiFixture.needsYou)).toEqual({});
 });

@@ -16,6 +16,7 @@ import { showMoment, type Moment } from '../../ui/moments';
 import { routeLinks } from '../../window/external-links';
 import { copyText } from '../../ui/toast';
 import { promptText } from '../../dialogs/dialogs';
+import { calendar } from '../../dialogs/calendar';
 import { setTooltip } from '../../ui/tooltip';
 import { unavailable } from '../../ui/unavailable';
 import { wordButton } from '../../ui/word-button';
@@ -46,6 +47,23 @@ export interface LookHeaderTabs {
  * THE KIT OF THE APP'S LOOK, handed to a plugin's window code as `app.look`: the app's own components, drawn from its tokens and reading its settings, so a plugin's menus, cards, buttons, tooltips, tabs and icons are the app's and follow a look of the app's.
  * Part of the window API's version 1, written out here rather than read from the components, so a change to one that would break a plugin fails where `look` is built: each member is a property rather than a method, since TypeScript lets a method's parameter narrow unnoticed.
  */
+/** A calendar of `look.datePicker`, drawn inline: `reset` clears what was picked, without telling, and starts it at `earliest`, the first day it lets you pick. */
+export interface LookDatePicker {
+  reset: (earliest: Date) => void;
+}
+
+/** A calendar of the app's, as the session list's date filter draws it, inline in `el`, telling `onPick` the day picked, null for none. */
+function datePicker(el: HTMLElement, onPick: (day: Date | null) => void): LookDatePicker {
+  const picker = calendar(el, { onSelect: ({ date }) => onPick(date instanceof Date ? date : null) });
+  return {
+    reset: (earliest) => {
+      picker.clear({ silent: true });
+      picker.update({ minDate: earliest });
+      picker.setViewDate(earliest);
+    },
+  };
+}
+
 /** What `look.promptText` asks: its title, a line under it, the text it starts with, its button's word, and a field of several lines for `multiline`, the caret at its end. */
 export interface TextPrompt {
   title: string;
@@ -78,6 +96,8 @@ export interface LookKit {
   copyText: (text: string, confirmation: string) => Promise<void>;
   /** The app's text prompt, titled `title` with `line` under it, holding `value`: OK or Enter answers the text, Ctrl+Enter in a field of several lines, Cancel or Esc null; `ok` names its button, Save without it: since 1.4. */
   promptText: (prompt: TextPrompt) => Promise<string | null>;
+  /** A calendar of the app's inline in `el`, as the date filter's, telling `onPick` the day picked: since 1.8. */
+  datePicker: (el: HTMLElement, onPick: (day: Date | null) => void) => LookDatePicker;
   installSplitResizer: (handle: HTMLElement, options: SplitResizerOptions) => void;
   actionButton: (label: string) => HTMLButtonElement;
   tabsHeader: (tabs: LookHeaderTabs, controls: HTMLElement[]) => HTMLElement;
@@ -133,6 +153,7 @@ export const look: LookKit = {
   copyPathItems,
   copyText,
   promptText: ({ title, line = '', value = '', ok = 'Save', multiline = false }) => promptText(title, line, value, ok, undefined, multiline),
+  datePicker,
   installSplitResizer,
   actionButton,
   tabsHeader,
