@@ -34,7 +34,7 @@ const jsonc = async (file: string): Promise<unknown> => {
   const read = readJsonc(await fs.readFile(file, 'utf8'));
   return read.ok ? read.json : read.error;
 };
-const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: 'claude-ui/groups/group', nesting: 'claude-ui/parents/work', unavailableItems: 'hide', sessionActions: {} };
+const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: 'claude-ui/groups/group', nesting: 'claude-ui/parents/work', unavailableItems: 'hide', sessionActions: {} };
 const text = (file: string): Promise<string> => fs.readFile(file, 'utf8');
 const gone = (file: string): Promise<void> => expect(fs.access(file)).rejects.toThrow();
 const moves = async (): Promise<unknown> => ((await json(metaFile)) as { moved: unknown }).moved;
@@ -81,12 +81,12 @@ describe('reading the settings', () => {
     const settings = await fresh();
     const first = await settings.readSettings();
     const startedBefore = settings.readSettings();
-    const saved = await settings.saveSettings({ askBeforeFinishingParent: false });
+    const saved = await settings.saveSettings({ undoRunning: 'cold' });
     const before = await startedBefore;
     expect(first.read).toBe(1);
     expect(before.read).toBeGreaterThan(first.read);
     expect(saved.view.read).toBeGreaterThan(before.read);
-    expect(saved.view.askBeforeFinishingParent.value).toBe(false);
+    expect(saved.view.undoRunning.value).toBe('cold');
   });
 
   it('keeps what the file last read in force while it does not parse, and drops it once the file is gone', async () => {
@@ -125,12 +125,12 @@ describe('reading the settings', () => {
 
 describe('saving from Settings', () => {
   it('writes settings.json as an edit of its text, keeping what a person wrote there', async () => {
-    writeFileSync(settingsFile, '{\n  // mine\n  "launchFlags": "--mine",\n  "askBeforeFinishingParent": true\n}\n');
+    writeFileSync(settingsFile, '{\n  // mine\n  "launchFlags": "--mine",\n  "undoRunning": "start"\n}\n');
     const settings = await fresh();
     const saved = await settings.saveSettings({ launchFlags: '--allowedTools Grep' });
     expect(saved.refused).toBeNull();
     expect(saved.view.launchFlags).toEqual({ value: '--allowedTools Grep', problem: null });
-    expect(await text(settingsFile)).toBe('{\n  // mine\n  "launchFlags": "--allowedTools Grep",\n  "askBeforeFinishingParent": true\n}\n');
+    expect(await text(settingsFile)).toBe('{\n  // mine\n  "launchFlags": "--allowedTools Grep",\n  "undoRunning": "start"\n}\n');
   });
 
   it('tells those listening once a save is written, the plugins setting then read from the file, and nothing for a save refused', async () => {
@@ -152,13 +152,13 @@ describe('saving from Settings', () => {
 
   it('makes settings.json when there is none, holding only what differs from the default', async () => {
     const settings = await fresh();
-    await settings.saveSettings({ launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: false });
-    expect(await json(settingsFile)).toEqual({ askBeforeFinishingParent: false });
+    await settings.saveSettings({ launchFlags: '', runningSessionsAtLaunch: 'cold', undoRunning: 'cold' });
+    expect(await json(settingsFile)).toEqual({ undoRunning: 'cold' });
   });
 
   it('writes nothing for a save that changes nothing', async () => {
     const settings = await fresh();
-    const saved = await settings.saveSettings({ launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true });
+    const saved = await settings.saveSettings({ launchFlags: '', runningSessionsAtLaunch: 'cold', undoRunning: 'start' });
     expect(saved.refused).toBeNull();
     await gone(settingsFile);
   });
@@ -179,14 +179,14 @@ describe('saving from Settings', () => {
   });
 
   it('names a key settings.json names more than once, and refuses a save that would write it, writing nothing', async () => {
-    writeFileSync(settingsFile, '{\n  "askBeforeFinishingParent": true,\n  "askBeforeFinishingParent": false\n}\n');
+    writeFileSync(settingsFile, '{\n  "undoRunning": "start",\n  "undoRunning": "cold"\n}\n');
     const settings = await fresh();
     const view = await settings.readSettings();
-    expect(view.askBeforeFinishingParent.value).toBe(false);
-    expect(view.notes).toEqual(['settings.json names "askBeforeFinishingParent" more than once: the last is the one read, and Settings refuses a save that would change it until only one is left.']);
-    const saved = await settings.saveSettings({ askBeforeFinishingParent: true });
-    expect(saved.refused).toBe('settings.json names "askBeforeFinishingParent" more than once, so nothing was saved: leave one of each, then save again.');
-    expect(await text(settingsFile)).toBe('{\n  "askBeforeFinishingParent": true,\n  "askBeforeFinishingParent": false\n}\n');
+    expect(view.undoRunning.value).toBe('cold');
+    expect(view.notes).toEqual(['settings.json names "undoRunning" more than once: the last is the one read, and Settings refuses a save that would change it until only one is left.']);
+    const saved = await settings.saveSettings({ undoRunning: 'start' });
+    expect(saved.refused).toBe('settings.json names "undoRunning" more than once, so nothing was saved: leave one of each, then save again.');
+    expect(await text(settingsFile)).toBe('{\n  "undoRunning": "start",\n  "undoRunning": "cold"\n}\n');
   });
 
   it('refuses to write into a settings.json a person left holding no object, saying so', async () => {
@@ -209,8 +209,6 @@ describe('a new settings.json', () => {
         '  "launchFlags": "",',
         '  // What a launch does with the sessions that were running when the app closed: "cold" brings their tabs back without starting them, "start" starts them again; either way they are marked as needing you, unless "needsYou" below switches "app.was-running" off',
         '  "runningSessionsAtLaunch": "cold",',
-        '  // Whether finishing a parent asks first, naming the sessions under it that finish with it: true or false; a finish from the bar of selecting several asks anyway where it would finish a child that was not ticked',
-        '  "askBeforeFinishingParent": true,',
         '  // What a tab\'s button does: "stop-close" stops a running session and then closes the tab, "stop-finish" stops it and then marks its session finished, "close" and "finish" do so in one press, and "none" leaves it to the tab\'s menu',
         '  "leaveButton": "stop-close",',
         '  // What Undo of a close or a finish does with a tab whose claude that close or finish ended: "start" starts claude again in it, "cold" brings it back without starting it; any other tab comes back cold either way',
@@ -245,10 +243,10 @@ describe('a new settings.json', () => {
   });
 
   it('is not written over a settings.json that is there, even one that does not parse', async () => {
-    writeFileSync(settingsFile, '{ "askBeforeFinishingParent": fals');
+    writeFileSync(settingsFile, '{ "undoRunning": "col');
     const settings = await launch();
     await settings.readSettings();
-    expect(await text(settingsFile)).toBe('{ "askBeforeFinishingParent": fals');
+    expect(await text(settingsFile)).toBe('{ "undoRunning": "col');
   });
 
   it('is written again at the next launch after settings.json is taken away', async () => {
@@ -256,7 +254,7 @@ describe('a new settings.json', () => {
     await settings.readSettings();
     await fs.rm(settingsFile);
     settings = await launch();
-    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
+    expect((await settings.readSettings()).undoRunning.value).toBe('start');
     expect(await jsonc(settingsFile)).toEqual(defaults);
   });
 });
@@ -509,6 +507,45 @@ describe("the move of set aside's settings into the set-aside plugin's options",
   });
 });
 
+describe("the move of askBeforeFinishingParent into the parents plugin's options", () => {
+  it('writes false as the option ask, once, and takes the setting out of the file', async () => {
+    writeFileSync(settingsFile, '{ "launchFlags": "--mine", "askBeforeFinishingParent": false }\n');
+    await (await launch()).readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ launchFlags: '--mine', plugins: { 'claude-ui/parents': { options: { ask: false } } } });
+    expect(await moves()).toContain('parentsSettings');
+  });
+
+  it('writes no option for true, the option’s default, and still takes the setting out', async () => {
+    writeFileSync(settingsFile, '{ "askBeforeFinishingParent": true }\n');
+    await (await launch()).readSettings();
+    expect(await jsonc(settingsFile)).toEqual({});
+  });
+});
+
+describe("the move of the pieces of work's names to the parents plugin's", () => {
+  const PARENT = 'claude-ui/parents/parent';
+  const CHILD = 'claude-ui/parents/child';
+
+  it('renames is:parent, is:child and the five items once, and a view’s nestUnderParents to nest where it gives no nest', async () => {
+    writeFileSync(
+      settingsFile,
+      JSON.stringify({
+        sessionActions: { places: [{ id: 'organise', items: ['make-parent', 'remove-parent', 'attach-to-parent', 'detach-from-parent', 'pin'] }, { id: 'open', items: ['fork', 'new-from-here'] }] },
+        views: { mine: { query: 'is:parent -is:child parent', nestUnderParents: false }, both: { nest: true, nestUnderParents: false } },
+      }),
+    );
+    writeFileSync(metaFile, JSON.stringify({ version: 3, ui: { query: 'is:child fix' } }));
+    await (await fresh()).moveParentNames();
+    expect(await jsonc(settingsFile)).toEqual({
+      sessionActions: { places: [{ id: 'organise', items: ['claude-ui/parents/make', 'claude-ui/parents/remove', 'claude-ui/parents/attach', 'claude-ui/parents/detach', 'pin'] }, { id: 'open', items: ['fork', 'claude-ui/parents/new-from-here'] }] },
+      views: { mine: { query: `is:${PARENT} -is:${CHILD} parent`, nest: false }, both: { nest: true } },
+    });
+    const meta = (await json(metaFile)) as { ui: { query: string }; moved: string[] };
+    expect(meta.ui.query).toBe(`is:${CHILD} fix`);
+    expect(meta.moved).toContain('parentNames');
+  });
+});
+
 describe("the move of set aside's names to the set-aside plugin's", () => {
   const SET_ASIDE = 'claude-ui/set-aside/set-aside';
   const DUE = 'claude-ui/set-aside/due';
@@ -551,73 +588,73 @@ describe('the move from settings.local.json', () => {
 
   it('writes what it holds into settings.json over the file’s own, keeping its comments, and takes it away, its text kept', async () => {
     writeFileSync(settingsFile, '{\n  // mine\n  "launchFlags": "--mine"\n}\n');
-    writeFileSync(localFile, '{ "launchFlags": "--app", "askBeforeFinishingParent": false }\n');
+    writeFileSync(localFile, '{ "launchFlags": "--app", "undoRunning": "cold" }\n');
     const settings = await launch();
     const view = await settings.readSettings();
-    expect([view.launchFlags.value, view.askBeforeFinishingParent.value]).toEqual(['--app', false]);
+    expect([view.launchFlags.value, view.undoRunning.value]).toEqual(['--app', 'cold']);
     expect(await text(settingsFile)).toContain('// mine');
     await gone(localFile);
-    expect(await text(backup)).toBe('{ "launchFlags": "--app", "askBeforeFinishingParent": false }\n');
-    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'setAsideSettings', 'viewIds']);
+    expect(await text(backup)).toBe('{ "launchFlags": "--app", "undoRunning": "cold" }\n');
+    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'setAsideSettings', 'parentsSettings', 'viewIds']);
   });
 
   it('leaves out a value it holds that cannot be used', async () => {
-    writeFileSync(localFile, '{ "launchFlags": "--resume x", "askBeforeFinishingParent": false }\n');
+    writeFileSync(localFile, '{ "launchFlags": "--resume x", "undoRunning": "cold" }\n');
     const settings = await launch();
     await settings.readSettings();
-    expect(await jsonc(settingsFile)).toEqual({ ...defaults, askBeforeFinishingParent: false });
+    expect(await jsonc(settingsFile)).toEqual({ ...defaults, undoRunning: 'cold' });
   });
 
   it('waits for a launch where settings.json parses, and until then what it holds is not in force', async () => {
     writeFileSync(settingsFile, '{ "launchFlags": "--a"\n "x": 1 }\n');
-    writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
+    writeFileSync(localFile, '{ "undoRunning": "cold" }\n');
     let settings = await launch();
-    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
-    expect(await text(localFile)).toBe('{ "askBeforeFinishingParent": false }\n');
+    expect((await settings.readSettings()).undoRunning.value).toBe('start');
+    expect(await text(localFile)).toBe('{ "undoRunning": "cold" }\n');
     expect(await moves()).toEqual(['launchFlags']);
     expect(logged).toContain('warn settings settings.json does not parse, so what settings.local.json holds was not moved into it and is not in force; the move is tried again at the next launch');
 
     writeFileSync(settingsFile, '{}\n');
     settings = await launch();
-    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(false);
+    expect((await settings.readSettings()).undoRunning.value).toBe('cold');
     await gone(localFile);
   });
 
   it('waits for a launch where settings.json names no setting it would write more than once', async () => {
-    writeFileSync(settingsFile, '{ "askBeforeFinishingParent": true, "askBeforeFinishingParent": true }\n');
-    writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
+    writeFileSync(settingsFile, '{ "undoRunning": "start", "undoRunning": "start" }\n');
+    writeFileSync(localFile, '{ "undoRunning": "cold" }\n');
     let settings = await launch();
-    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
-    expect(await text(settingsFile)).toBe('{ "askBeforeFinishingParent": true, "askBeforeFinishingParent": true }\n');
-    expect(await text(localFile)).toBe('{ "askBeforeFinishingParent": false }\n');
+    expect((await settings.readSettings()).undoRunning.value).toBe('start');
+    expect(await text(settingsFile)).toBe('{ "undoRunning": "start", "undoRunning": "start" }\n');
+    expect(await text(localFile)).toBe('{ "undoRunning": "cold" }\n');
     expect(logged).toContain('warn settings settings.json names a setting the move would write more than once, so what settings.local.json holds was not moved into it and is not in force; the move is tried again at the next launch');
 
-    writeFileSync(settingsFile, '{ "askBeforeFinishingParent": true }\n');
+    writeFileSync(settingsFile, '{ "undoRunning": "start" }\n');
     settings = await launch();
-    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(false);
+    expect((await settings.readSettings()).undoRunning.value).toBe('cold');
     await gone(localFile);
   });
 
   it('waits for a launch where it parses itself', async () => {
-    writeFileSync(localFile, '{ "askBeforeFinishingParent": false');
+    writeFileSync(localFile, '{ "undoRunning": "cold"');
     let settings = await launch();
-    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
-    expect(await moves()).toEqual(['launchFlags', 'githubSettings', 'setAsideSettings', 'viewIds']);
+    expect((await settings.readSettings()).undoRunning.value).toBe('start');
+    expect(await moves()).toEqual(['launchFlags', 'githubSettings', 'setAsideSettings', 'parentsSettings', 'viewIds']);
     expect(logged).toContain('warn settings settings.local.json does not parse, so what it holds was not moved into settings.json and is not in force; the move is tried again at the next launch');
 
-    writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
+    writeFileSync(localFile, '{ "undoRunning": "cold" }\n');
     settings = await launch();
-    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(false);
+    expect((await settings.readSettings()).undoRunning.value).toBe('cold');
     await gone(localFile);
   });
 
   it('is made once: a settings.local.json made after it is not read', async () => {
     let settings = await launch();
     await settings.readSettings();
-    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'setAsideSettings', 'viewIds']);
-    writeFileSync(localFile, '{ "askBeforeFinishingParent": false }\n');
+    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'setAsideSettings', 'parentsSettings', 'viewIds']);
+    writeFileSync(localFile, '{ "undoRunning": "cold" }\n');
     settings = await launch();
-    expect((await settings.readSettings()).askBeforeFinishingParent.value).toBe(true);
+    expect((await settings.readSettings()).undoRunning.value).toBe('start');
   });
 });
 

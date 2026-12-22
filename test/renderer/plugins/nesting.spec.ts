@@ -3,7 +3,7 @@ import { expect, test } from '../support/harness';
 import { group, menuItem, row, titlesIn } from '../support/window';
 import { THREAD_NESTING, THREADS } from './threads';
 
-// The session list nests the sessions under the heads of the nesting the setting `nesting` names: the app's own parents, or one a plugin declares over its parts (docs/plugins.md § A nesting).
+// The session list nests the sessions under the heads of the nesting the setting `nesting` names, one a plugin declares over its parts: your pieces of work, the parents plugin's, unless it names another (docs/plugins.md § A nesting).
 
 const head = session({ id: '00000000-0000-4000-8000-0000000000b1', title: 'Thread head' });
 // Worked on last, so without nesting it would come first.
@@ -14,7 +14,7 @@ const groups = [
   { id: 'g-other', name: 'Other', repoRoot: PROJECT },
 ];
 const onThreads = settingsFileWith('settings.json', { nesting: 'acme/threads/thread', unavailableItems: 'dim' });
-/** The app's own parents say otherwise than the threads, so a check sees which the list nests by. */
+/** Your pieces of work say otherwise than the threads, so a check sees which the list nests by. */
 const fixture = {
   sessions: [head, reply, loose],
   history: { [head.id]: [], [reply.id]: [], [loose.id]: [] },
@@ -25,7 +25,7 @@ const fixture = {
   settings: onThreads,
 };
 
-test("the list nests each thread's sessions under its head, the hub naming the nesting's head, and the app's own parents not at all", async ({ app, page }) => {
+test("the list nests each thread's sessions under its head, the hub naming the nesting's head, and your pieces of work not at all", async ({ app, page }) => {
   await app.boot(fixture);
   await expect(titlesIn(group(page, 'Work'))).toHaveText([head.title, reply.title, loose.title]);
   await expect(row(page, reply.title)).toHaveClass(/\bchild\b/);
@@ -52,7 +52,7 @@ test("a thread's session cannot be moved to a group alone, since it moves with i
   await expect(menuItem(page, 'Move to group')).toHaveAttribute('data-tooltip', 'It moves with its parent');
 });
 
-test("without the setting the list nests by the app's own parents, and the app's parent items are offered", async ({ app, page }) => {
+test("without the setting the list nests by your pieces of work, and the parents plugin's items are offered", async ({ app, page }) => {
   await app.boot({ ...fixture, settings: settingsFileWith('settings.json', {}), groupState: { ...fixture.groupState, parents: [head.id], parentOf: { [loose.id]: head.id } } });
   await expect(row(page, loose.title)).toHaveClass(/\bchild\b/);
   await expect(row(page, reply.title)).not.toHaveClass(/\bchild\b/);
@@ -61,7 +61,7 @@ test("without the setting the list nests by the app's own parents, and the app's
   await expect(menuItem(page, 'Remove as parent')).toBeVisible();
 });
 
-test("while a plugin's nesting is drawn, the app's parent items are not offered", async ({ app, page }) => {
+test("while another plugin's nesting is drawn, the parents plugin's items are not offered", async ({ app, page }) => {
   await app.boot({ ...fixture, groupState: { ...fixture.groupState, parents: [head.id], parentOf: {} } });
   await row(page, head.title).locator('.session-kebab').click();
   await expect(menuItem(page, 'Finished')).toBeVisible();

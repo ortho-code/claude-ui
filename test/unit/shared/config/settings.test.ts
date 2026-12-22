@@ -22,7 +22,7 @@ describe('the settings in force', () => {
     expect(view.launchFlags).toEqual({ value: '', problem: null });
     expect(view.notes).toEqual([]);
     // What was running when the app closed comes back marked as needing you until someone chooses otherwise.
-    expect(settingsInForce(view)).toEqual({ launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: APP_GROUPING, nesting: APP_NESTING, unavailableItems: 'hide', sessionActions: {} });
+    expect(settingsInForce(view)).toEqual({ launchFlags: '', runningSessionsAtLaunch: 'cold', leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: APP_GROUPING, nesting: APP_NESTING, unavailableItems: 'hide', sessionActions: {} });
   });
 
 
@@ -109,10 +109,10 @@ describe('the settings in force', () => {
   });
 
   it('name a setting the file names more than once as a note, the last one read', () => {
-    const view = settingsView({ ...holding({ askBeforeFinishingParent: false }), duplicates: ['askBeforeFinishingParent'] });
-    expect(view.askBeforeFinishingParent.value).toBe(false);
-    expect(view.notes).toEqual(['settings.json names "askBeforeFinishingParent" more than once: the last is the one read, and Settings refuses a save that would change it until only one is left.']);
-    expect(view.file.duplicates).toEqual(['askBeforeFinishingParent']);
+    const view = settingsView({ ...holding({ undoRunning: 'cold' }), duplicates: ['undoRunning'] });
+    expect(view.undoRunning.value).toBe('cold');
+    expect(view.notes).toEqual(['settings.json names "undoRunning" more than once: the last is the one read, and Settings refuses a save that would change it until only one is left.']);
+    expect(view.file.duplicates).toEqual(['undoRunning']);
   });
 
   it('name a setting the app does not have, and a file that holds no object, as notes', () => {
@@ -143,15 +143,15 @@ describe('the settings in force', () => {
 describe('what a save writes into the file', () => {
   it('writes a value that differs from the one in force', () => {
     expect(fileChanges(settingsView(holding({ launchFlags: '--mine' })), { launchFlags: '--other' })).toEqual([{ key: 'launchFlags', value: '--other' }]);
-    expect(fileChanges(settingsView(missing), { askBeforeFinishingParent: false })).toEqual([{ key: 'askBeforeFinishingParent', value: false }]);
+    expect(fileChanges(settingsView(missing), { undoRunning: 'cold' })).toEqual([{ key: 'undoRunning', value: 'cold' }]);
   });
 
   it('writes the default over another value the file holds, so the line stays', () => {
-    expect(fileChanges(settingsView(holding({ askBeforeFinishingParent: false })), { askBeforeFinishingParent: true })).toEqual([{ key: 'askBeforeFinishingParent', value: true }]);
+    expect(fileChanges(settingsView(holding({ undoRunning: 'cold' })), { undoRunning: 'start' })).toEqual([{ key: 'undoRunning', value: 'start' }]);
   });
 
   it('writes nothing for a value already in force, from the file or the default, so no key only repeats the default', () => {
-    expect(fileChanges(settingsView(holding({ launchFlags: '--mine' })), { launchFlags: '--mine', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true })).toEqual([]);
+    expect(fileChanges(settingsView(holding({ launchFlags: '--mine' })), { launchFlags: '--mine', runningSessionsAtLaunch: 'cold', undoRunning: 'start' })).toEqual([]);
     expect(fileChanges(settingsView(missing), {})).toEqual([]);
   });
 
@@ -160,9 +160,9 @@ describe('what a save writes into the file', () => {
   });
 
   it('is refused when it would write a setting the file names more than once, and not for one it leaves as it is', () => {
-    const view = settingsView({ ...holding({ askBeforeFinishingParent: false, launchFlags: '--mine' }), duplicates: ['askBeforeFinishingParent', 'launchFlags'] });
-    expect(saveRefusal(view, { askBeforeFinishingParent: true, launchFlags: '--other' })).toBe('settings.json names "launchFlags" and "askBeforeFinishingParent" more than once, so nothing was saved: leave one of each, then save again.');
-    expect(saveRefusal(view, { askBeforeFinishingParent: false, launchFlags: '--mine', runningSessionsAtLaunch: 'start' })).toBeNull();
+    const view = settingsView({ ...holding({ undoRunning: 'cold', launchFlags: '--mine' }), duplicates: ['undoRunning', 'launchFlags'] });
+    expect(saveRefusal(view, { undoRunning: 'start', launchFlags: '--other' })).toBe('settings.json names "launchFlags" and "undoRunning" more than once, so nothing was saved: leave one of each, then save again.');
+    expect(saveRefusal(view, { undoRunning: 'cold', launchFlags: '--mine', runningSessionsAtLaunch: 'start' })).toBeNull();
   });
 
   it('is refused for a value the setting may not hold', () => {

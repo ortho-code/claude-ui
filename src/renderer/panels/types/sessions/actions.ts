@@ -21,7 +21,6 @@ import { unfinishWork } from '../../plugins/finish-widening';
 import { hostOf } from '../builtin';
 import { sessionHeader } from './describe';
 import { renderedSections, sidebarRows } from './drawn';
-import { newSessionFromHereItem, parentItems } from './parent-items';
 import { arrangedPlaces, emptyPlaces, type ActionPlaces, type AppItem, type NamedItem } from '../../../rules/session-actions';
 import { defaultSettings } from '../../../../shared/config/defaults';
 import { fullRead } from './read';
@@ -188,7 +187,7 @@ function unfinishedPlaces(session: SessionSummary, from: SessionSurface): Action
   return places;
 }
 
-/** Opening, showing, forking and starting from a session. */
+/** Opening, showing and forking a session. */
 function openPlace(session: SessionSummary, from: SessionSurface): AppItem[] {
   const items: AppItem[] = [];
   // What a press on the row or a panel's row does.
@@ -198,8 +197,6 @@ function openPlace(session: SessionSummary, from: SessionSurface): AppItem[] {
   // Not on the row, which is what it shows.
   if (from !== 'row') items.push({ name: 'show-in-list', item: { label: 'Show in list', onSelect: () => showInList(session) } });
   items.push(openItem('fork', 'Fork this session', session, () => void hostOf('sessions').forkSession(session.id)));
-  const fromHere = newSessionFromHereItem(session, unstartableReason(session));
-  if (fromHere) items.push({ name: 'new-from-here', item: fromHere });
   return items;
 }
 
@@ -218,8 +215,7 @@ function organisePlace(session: SessionSummary): AppItem[] {
     name: 'clear-needs-you',
     item: state.needsYou.has(key) ? { label: 'Clear needs you', onSelect: () => clearNeedsYou(key, 'cleared') } : { label: 'Clear needs you', disabled: 'Not marked as needing you' },
   };
-  // Setting it aside is a mark on the session, with a tab or without, running or not, and leaves the tab as it is (decided 2026-10-29).
-  return [markRead, clearNeeds, ...parentItems(session)];
+  return [markRead, clearNeeds];
 }
 
 /**

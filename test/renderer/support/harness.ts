@@ -1,5 +1,10 @@
 import type { PluginWindowSelf } from '../../../src/shared/plugins/windows';
 import { GROUPS, GROUPS_GROUP } from '../../../src/shared/plugins/groups';
+import { PARENTS } from '../../../src/shared/plugins/parents';
+import { cssName } from '../../../src/shared/plugins/full-names';
+import { sessionNestingOf } from '../../../src/shared/plugins/nestings';
+import { sessionFieldOf } from '../../../src/shared/plugins/session-fields';
+import { checkPluginManifest } from '../../../src/shared/plugins/manifest';
 import type { SessionGrouping } from '../../../src/shared/plugins/groupings';
 import { readFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -141,6 +146,43 @@ const GROUPS_WINDOW: PluginWindow = {
   marks: [],
 };
 
+/** What the parents plugin kept beside the sessions, as main was asked to keep it, in order. */
+export const parentKeeps = async (app: App): Promise<unknown[][]> => (await app.calls('keepPluginSession')).filter(([plugin]) => plugin === PARENTS);
+
+/** The parents plugin's child mark, by the class a plugin's mark is drawn with. */
+export const CHILD_MARK = `.${cssName(`${PARENTS}/child`)}-badge`;
+
+/** The parents plugin, as main tells the window of it, served from its built folder in every check, loaded as the window starts, as it ships. */
+const PARENTS_WINDOW: PluginWindow = { ...GROUPS_WINDOW, name: PARENTS, title: 'Parents', base: servePluginFolder(PARENTS, path.resolve(__dirname, '../../../dist/plugins/claude-ui/parents')), marks: ['child'] };
+
+/** The parents plugin's own folder, where its manifest is. */
+const PARENTS_DIR = path.resolve(__dirname, '../../../bundled/plugins/claude-ui/parents');
+
+/** The parents plugin's manifest, read as main reads it, for its nesting and its fields of the query, which main tells the window of with the parts. */
+const PARENTS_MANIFEST = checkPluginManifest(PARENTS, PARENTS_DIR, JSON.parse(readFileSync(path.join(PARENTS_DIR, 'plugin.json'), 'utf8')) as unknown).manifest!;
+const PARENTS_NESTINGS = PARENTS_MANIFEST.nestings.map((nesting) => sessionNestingOf(PARENTS, nesting));
+const PARENTS_FIELDS = PARENTS_MANIFEST.sessionFields.map((field) => sessionFieldOf(PARENTS, field));
+
+/**
+ * The fixture with the parents plugin in force, as the app ships it, handed the pieces of work its `groupState` and `finishedWith` arrange as its parts, as the move at the first launch hands them: so a check arranges pieces of work as it did while they were the app's.
+ * What the check gives the plugin itself wins.
+ */
+function withParentsPlugin(fixture: BridgeFixture): BridgeFixture {
+  const { parents = [], parentOf = {} } = fixture.groupState;
+  const parts: Record<string, Record<string, unknown>> = {};
+  for (const id of parents) parts[id] = { ...parts[id], parent: true };
+  for (const [child, parent] of Object.entries(parentOf)) parts[child] = { ...parts[child], of: parent };
+  for (const [child, parent] of Object.entries(fixture.finishedWith)) parts[child] = { ...parts[child], finishedWith: parent };
+  return {
+    ...fixture,
+    nestings: [...fixture.nestings.filter((nesting) => !PARENTS_NESTINGS.some((each) => each.name === nesting.name)), ...PARENTS_NESTINGS],
+    sessionFields: [...fixture.sessionFields, ...PARENTS_FIELDS],
+    sessionData: { [PARENTS]: parts, ...fixture.sessionData },
+    // Its option `ask`, declared as main hands it to the window with the settings.
+    pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== PARENTS), { name: PARENTS, title: PARENTS_MANIFEST.title, options: PARENTS_MANIFEST.options }],
+  };
+}
+
 /** The groups plugin's grouping, as main tells the window of it with the parts. */
 const GROUPS_GROUPING: SessionGrouping = { name: GROUPS_GROUP, plugin: GROUPS, words: 'your own groups', of: '/group', groups: '/groups' };
 
@@ -211,9 +253,10 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
       const pluginWindows = overrides.pluginWindows ?? [];
       // The Editor and the Explorer are in force in every check, as the app ships them, unless the check switches one off; the layout knows the Explorer's panel type while it is.
-      const shipped = [EDITOR_WINDOW, EXPLORER_WINDOW, HISTORY_WINDOW, GROUPS_WINDOW].filter((plugin) => !overrides.pluginsOff?.includes(plugin.name) && !pluginWindows.some((each) => each.name === plugin.name));
+      const shipped = [EDITOR_WINDOW, EXPLORER_WINDOW, HISTORY_WINDOW, GROUPS_WINDOW, PARENTS_WINDOW].filter((plugin) => !overrides.pluginsOff?.includes(plugin.name) && !pluginWindows.some((each) => each.name === plugin.name));
       const given: BridgeFixture = { ...defaultFixture(), bundledNeedsYou: ticketsNeedsYou(), bundledViews: bundledViews(), pluginLinks: [ticketsReport({})], ...overrides, pluginWindows: [...shipped, ...pluginWindows] };
-      const fixture = given.pluginWindows.some((each) => each.name === GROUPS) ? withGroupsPlugin(given) : given;
+      const grouped = given.pluginWindows.some((each) => each.name === GROUPS) ? withGroupsPlugin(given) : given;
+      const fixture = grouped.pluginWindows.some((each) => each.name === PARENTS) ? withParentsPlugin(grouped) : grouped;
       const explorerIn = fixture.pluginWindows.some((each) => each.name === EXPLORER_PLUGIN) && !fixture.layout.plugins.types.some((type) => type.name === EXPLORER_TYPE.name);
       if (explorerIn) fixture.layout = { ...fixture.layout, plugins: { ...fixture.layout.plugins, types: [...fixture.layout.plugins.types, EXPLORER_TYPE] } };
       await page.addInitScript((given) => (window.__claudeUiFixture = given), fixture);

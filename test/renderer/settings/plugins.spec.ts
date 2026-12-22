@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
+import { PARENTS } from '../../../src/shared/plugins/parents';
 import { openSettings } from '../support/settings';
 
 // Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, lists each plugin left out with why, and draws a control for each option of a plugin in force that it can draw.
@@ -40,7 +41,8 @@ const tracker = { name: 'acme/tracker', title: 'Tracker', options: [{ name: 'ask
 const switchOf = (page: Page): Locator => page.getByRole('switch', { name: 'Ask the tracker about each ticket' });
 
 test('a plugin in force shows by its title with a switch for each on-off option, at its default until the settings give it', async ({ app, page }) => {
-  await app.boot({ pluginsInForce: [tracker] });
+  // The parents plugin, which has a switch of its own, is left out, so only the tracker's shows.
+  await app.boot({ pluginsInForce: [tracker], pluginsOff: [PARENTS] });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.locator('.settings-plugin .dialog-label')).toHaveText(['Tracker']);
   await expect(dialog.locator('.settings-plugin [role="switch"]')).toHaveCount(1);

@@ -54,13 +54,18 @@ export function pluginsWidenFinish(ids: readonly string[], ticked: boolean): { m
 }
 
 /**
- * Make `keys` unfinished, and what the plugins' rules bring back with them that is finished, in one write of main's, which brings back your pieces of work's children itself; answers the finished sessions after it.
+ * Make `keys` unfinished, and what the plugins' rules bring back with them that is finished, in one write of main's; answers the finished sessions after it.
  * Every unfinish goes through it, a finish's Undo and a resume in claude included; `by` says a resume did, rather than you.
  */
 export async function unfinishWork(keys: readonly string[], by?: 'resume'): Promise<Map<string, number>> {
   const { finished } = store.get();
   const more = pluginsWidenUnfinish(keys).filter((key) => finished.has(key));
   return new Map(Object.entries(await window.claudeUi.unfinish([...keys, ...more], ...(by === undefined ? [] : [by]))));
+}
+
+/** The sessions an unfinish made unfinished besides those asked for, what the plugins' rules brought back with them, by the finished sessions before and after it. */
+export function cameBack(asked: readonly string[], before: ReadonlyMap<string, unknown>, after: ReadonlyMap<string, unknown>): string[] {
+  return [...before.keys()].filter((id) => !after.has(id) && !asked.includes(id));
 }
 
 /** The sessions every plugin's rule brings back with an unfinish of `ids`, besides them. */

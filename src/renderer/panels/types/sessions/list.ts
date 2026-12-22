@@ -81,7 +81,7 @@ function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filte
 }
 
 /** What draws the list again: the listing, a model switch, a pin, the finished marks, a plugin's part beside a session, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, a keep stamp, what is ticked shown or put away, the settings, which say whether GitHub is asked, and the plugins' kinds of link and their links. */
-const LIST_TOLD = ['sessions', 'sessionsRead', 'switchedModel', 'finished', 'pluginSessionData', 'pluginSessionSorts', 'pluginHolds', 'pendingDeletes', 'groupState', 'pluginData', 'pluginGroupings', 'pluginNestings', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'showingTicked', 'settings', 'views', 'pluginKinds', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'sessionMarks'] as const;
+const LIST_TOLD = ['sessions', 'sessionsRead', 'switchedModel', 'finished', 'pluginSessionData', 'pluginSessionSorts', 'pluginHolds', 'pendingDeletes', 'pluginData', 'pluginGroupings', 'pluginNestings', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'showingTicked', 'settings', 'views', 'pluginKinds', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'sessionMarks'] as const;
 /** The tabs, which have a watcher of their own (`listFollowsTabs`), since most of a tab's changes move only the rows' marks. */
 const LIST_TABS = ['tabs', 'activeTab'] as const;
 /**

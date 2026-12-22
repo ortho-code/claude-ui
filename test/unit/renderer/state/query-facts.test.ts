@@ -4,6 +4,7 @@ import { queryFacts, queryFields, type QueryView } from '../../../../src/rendere
 import { indexPluginLinks } from '../../../../src/renderer/links/plugin-index';
 import { PAGE, TICKET, ticketsNeedsYou, ticketsReport } from '../../../tickets';
 import { session, wasRunning } from '../fixtures';
+import { APP_NESTING } from '../../../../src/shared/plugins/nestings';
 
 const a = session({ id: 'a', repoRoot: '/work/claude-ui' });
 const b = session({ id: 'b', repoRoot: '/work/other' });
@@ -24,26 +25,25 @@ describe('queryFacts', () => {
     expect(queryFacts(view({ statuses: new Map([['a', 'busy']]) })).claudeAsks(a)).toBeNull();
   });
 
-  it("names a session's group by a grouping and its project as the list does, a child's by its parent's group", () => {
+  it("names a session's group by a grouping and its project as the list does, a nested session's by its head's group", () => {
     const shelves = { name: 'acme/shelves/shelf', plugin: 'acme/shelves', words: 'a shelf', of: '/shelf', groups: '/shelves' };
+    const threads = { name: APP_NESTING, plugin: 'acme/threads', words: 'a thread', head: '/head', under: '/in', headName: 'Thread' };
     const c = session({ id: 'c', repoRoot: '/work/claude-ui' });
     const facts = queryFacts(
       view({
-        groupState: { parents: ['a'], parentOf: { c: 'a' }, groups: [], groupOf: {} },
         pluginGroupings: [shelves],
+        pluginNestings: [threads],
         pluginData: new Map([['acme/shelves', { shelves: [{ id: 'g', name: 'Shelf', project: '/work/claude-ui' }] }]]),
-        pluginSessionData: new Map([['acme/shelves', new Map([['a', { shelf: 'g' }]])]]),
+        pluginSessionData: new Map([
+          ['acme/shelves', new Map([['a', { shelf: 'g' }]])],
+          ['acme/threads', new Map<string, unknown>([['a', { head: true }], ['c', { in: 'a' }]])],
+        ]),
         projectNames: new Map([['/work/claude-ui', 'The app']]),
       }),
     );
     expect([facts.groupName(a, shelves.name), facts.groupName(b, shelves.name), facts.groupName(c, shelves.name)]).toEqual(['Shelf', undefined, 'Shelf']);
     expect(facts.groupName(a, 'acme/other/grouping')).toBeUndefined();
     expect([facts.projectName(a), facts.projectName(b)]).toEqual(['The app', 'other']);
-  });
-
-  it('tells a parent and its child from the group state', () => {
-    const facts = queryFacts(view({ groupState: { groups: [], groupOf: {}, parents: ['a'], parentOf: { b: 'a' } } }));
-    expect([facts.parent(a), facts.parent(b), facts.child(a), facts.child(b)]).toEqual([true, false, false, true]);
   });
 
   it('reads the worktree mark as the row shows it: a worktree it runs in, one it left, or a checkout it worked in', () => {

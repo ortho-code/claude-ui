@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-02
 - **Area:** [Parents](../architecture/session-list.md#parents)
+- **Partly replaced** by [0404](0404-parents-are-the-plugin-claude-ui-parents.md) on 2026-12-22: the parents plugin keeps who is a parent and whose child each session is, in its part beside each session, rather than the app in `meta.json`.
 
 ## Decision
 

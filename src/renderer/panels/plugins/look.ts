@@ -94,8 +94,8 @@ export interface LookKit {
   copyPathItems: (path: string) => MenuItem[];
   /** Copy `text` to the clipboard and say `confirmation` in the toast, as every copy of the app's own does: since 1.3. */
   copyText: (text: string, confirmation: string) => Promise<void>;
-  /** Say `text` in the app's toast, as the app says what it did: since 1.9. */
-  toast: (text: string) => void;
+  /** Say `text` in the app's toast, as the app says what it did, with a button for each of `actions`, such as an Undo: since 1.9. */
+  toast: (text: string, actions?: readonly { label: string; run: () => void }[]) => void;
   /** The app's text prompt, titled `title` with `line` under it, holding `value`: OK or Enter answers the text, Ctrl+Enter in a field of several lines, Cancel or Esc null; `ok` names its button, Save without it: since 1.4. */
   promptText: (prompt: TextPrompt) => Promise<string | null>;
   /** A calendar of the app's inline in `el`, as the date filter's, telling `onPick` the day picked: since 1.8. */
@@ -154,7 +154,7 @@ export const look: LookKit = {
   listen,
   copyPathItems,
   copyText,
-  toast: (text) => showToast(text),
+  toast: (text, actions = []) => showToast(text, false, actions),
   promptText: ({ title, line = '', value = '', ok = 'Save', multiline = false }) => promptText(title, line, value, ok, undefined, multiline),
   datePicker,
   installSplitResizer,

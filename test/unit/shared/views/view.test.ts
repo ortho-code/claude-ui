@@ -11,7 +11,7 @@ const sectioned = { id: 'split', name: 'Split', query: '', sections: [{ id: 'a',
 
 describe('the views the app ships', () => {
   it('are Everything alone, read without a mistake: every session, by project, none left out', () => {
-    expect(bundledViews()).toEqual([{ id: 'everything', name: 'Everything', query: '', groupBy: 'project', sort: 'activity', nestUnderParents: true }]);
+    expect(bundledViews()).toEqual([{ id: 'everything', name: 'Everything', query: '', groupBy: 'project', sort: 'activity', nest: true }]);
   });
 });
 
@@ -33,6 +33,7 @@ describe('a view file', () => {
     expect(read({ ...flat, colour: 'red' }).problems).toEqual(['v0.jsonc: a view has no "colour"']);
     expect(read({ ...flat, order: 5 }).problems).toEqual(['v0.jsonc: a view has no "order"']);
     expect(read({ ...flat, enabled: false }).problems).toEqual(['v0.jsonc: a view has no "enabled"']);
+    expect(read({ ...flat, nestUnderParents: true }).problems).toEqual(['v0.jsonc: "nestUnderParents" is "nest" now, since nesting is a plugin\'s']);
     expect(read({ ...flat, groupBy: undefined }).problems).toEqual(['v0.jsonc: "groupBy" is missing']);
     expect(read({ ...sectioned, sort: 'activity' }).problems).toEqual(['v0.jsonc: a view with "sections" has no "groupBy", "sort" or "floats": each section has its own order']);
     expect(read({ ...sectioned, floats: 'is:worktree' }).problems).toEqual(['v0.jsonc: a view with "sections" has no "groupBy", "sort" or "floats": each section has its own order']);

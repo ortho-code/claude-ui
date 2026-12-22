@@ -37,6 +37,7 @@ import { moveNotesData } from './plugins/notes-move';
 import { movePinsData } from './plugins/pins-move';
 import { moveSetAsideData } from './plugins/set-aside-move';
 import { moveGroupsData } from './plugins/groups-move';
+import { moveParentsData } from './plugins/parents-move';
 import { moveHistoryPins } from './plugins/history-move';
 import { pluginWindowsLeftOut, registerPluginWindowsLeftOut } from './plugins/frozen';
 import { registerFilesIpc } from './files/resolve';
@@ -44,7 +45,7 @@ import { registerCheckoutsIpc } from './checkouts/checkouts';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
-import { moveGroupNames, moveNoteNames, moveOlderCopyNames, movePinNames, moveSetAsideNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
+import { moveGroupNames, moveParentNames, moveNoteNames, moveOlderCopyNames, movePinNames, moveSetAsideNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
 import { renamingFor } from './config/full-names-move';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
@@ -196,6 +197,8 @@ void app.whenReady().then(async () => {
   await moveSetAsideNames().catch((error: unknown) => log('warn', 'settings', `set aside's names in the settings and the app's data were not renamed to the set-aside plugin's, and will be tried again at the next launch: ${errorText(error)}`));
   await moveGroupsData();
   await moveGroupNames().catch((error: unknown) => log('warn', 'settings', `the groups' names in the settings and the app's data were not renamed to the groups plugin's, and will be tried again at the next launch: ${errorText(error)}`));
+  await moveParentsData();
+  await moveParentNames().catch((error: unknown) => log('warn', 'settings', `the pieces of work's names in the settings and the app's data were not renamed to the parents plugin's, and will be tried again at the next launch: ${errorText(error)}`));
   // The held links again, as the move may have renamed their kinds since the runs were first handed them.
   pluginsHeld(await getHeldLinks());
   // The app's types with those of the plugins in force, read again with them, so a plugin switched on or off brings or takes its types (`followPluginChanges` below tells the settings again).

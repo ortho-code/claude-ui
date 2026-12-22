@@ -1,10 +1,8 @@
 import type { SessionSummary } from '../../../../shared/types';
 import { promptText } from '../../../dialogs/dialogs';
-import { cameBack } from '../../../../shared/sessions/parents';
 import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { newSession } from '../../../dialogs/new-session';
 import { store } from '../../../state/app';
-import { carryOver } from '../../../state/groups';
 import { tellContinued, tellStarted } from '../../plugins/session-life';
 import { projName, sessionById, tabWith } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
@@ -12,7 +10,7 @@ import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';
 import type { Asks } from '../../contract';
 import { closeTabs, finishSessions, finishWork, pressLeave, stopTabs } from './closing';
-import { unfinishWork } from '../../plugins/finish-widening';
+import { cameBack, unfinishWork } from '../../plugins/finish-widening';
 import { drawer, drawerStanding } from './pane';
 import { registerTranscriptReader } from './transcript-reader';
 import { activateTab, buildTab, createTab, startTab, switchWorkspaceTerminal } from './terminals';
@@ -122,13 +120,10 @@ async function reopen(session: SessionSummary, open: () => Promise<void>): Promi
   const key = entityKey(session);
   const before = store.get().finished;
   store.set({ finished: await unfinishWork([key]) });
-  // A parent brings back the children finished with it, and a plugin's rule what it names, and the Undo finishes them with it again.
+  // What a plugin's rule brought back with it, such as a parent's children, and the Undo finishes them with it again, as one act the plugins hear.
   const back = cameBack([key], before, store.get().finished);
-  const { parentOf } = store.get().groupState;
   const started = open();
-  showToast(`Reopened "${sessionLabel(session)}"; it is no longer finished`, false, [
-    { label: 'Undo', run: () => void started.then(() => finishSessions([key, ...back], [], Object.fromEntries(back.filter((child) => parentOf[child] === key).map((child) => [child, key])))) },
-  ]);
+  showToast(`Reopened "${sessionLabel(session)}"; it is no longer finished`, false, [{ label: 'Undo', run: () => void started.then(() => finishSessions([key, ...back])) }]);
 }
 
 // Start a new session in a fresh git worktree of `repoRoot`: `claude -w [name]`.
@@ -189,8 +184,7 @@ async function forkSession(parent: SessionSummary): Promise<void> {
     isSibling: true,
     siblingIds: [parent.id],
   });
-  // A fork continues the work of the session it came from, so it is filed where that one is, its group and piece of work, before its tab is made — so it shows there immediately, like a new session started from the group's "+".
-  await carryOver(entityKey(parent), entityKey(session));
+  // A fork continues the work of the session it came from, so the plugins hear it before its tab is made, to file it where that one is, and it shows there at once.
   tellContinued(entityKey(parent), entityKey(session), 'fork');
   await startNew(session, undefined, { resumeFrom: parent.id, fork: true, name: trimmed || undefined });
 }

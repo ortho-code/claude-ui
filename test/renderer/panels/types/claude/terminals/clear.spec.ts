@@ -1,6 +1,7 @@
 import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { PROJECT, session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
+import { expect, parentKeeps, test } from '../../../../support/harness';
+import { PARENTS } from '../../../../../../src/shared/plugins/parents';
 import { group, menuItem, row, tabLabels, titlesIn } from '../../../../support/window';
 
 // `/clear` ends a session and starts another in the same terminal, under an id Claude Code picks: the tab, which its token names, takes the new session over (docs/architecture/claude.md § Tab lifecycle).
@@ -29,7 +30,6 @@ test('a session cleared in its tab hands the tab to its successor, which keeps t
   await expect(tabLabels(page)).toHaveText(['New: demo']);
   await expect.poll(() => app.calls('recordClear')).toEqual([[one.id, next, one.title]]);
   await expect.poll(async () => (await app.calls('setOpenSessions')).at(-1)).toEqual([[next], [next]]);
-  await expect.poll(() => app.calls('carryOver')).toEqual([[one.id, next]]);
 
   // Its stand-in row, in the group, is the open one; the cleared session keeps its own row, with no tab.
   await expect(titlesIn(group(page, 'Work'))).toHaveText(['New: demo', one.title]);
@@ -65,7 +65,7 @@ test('a parent cleared in its tab stays the parent, and its successor becomes it
   const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
   expect(await app.emit('onTerminalData', FIRST, 'claude is here')).toBe(1);
   expect(await app.emit('onSessionStart', next, launch.tabToken ?? '', 'clear')).toBe(1);
-  await expect.poll(() => app.calls('carryOver')).toEqual([[one.id, next]]);
+  await expect.poll(() => parentKeeps(app)).toEqual([[PARENTS, next, { of: one.id }]]);
 
   await row(page, 'New: demo').locator('.session-kebab').click();
   await expect(menuItem(page, 'Detach from parent')).toBeVisible();

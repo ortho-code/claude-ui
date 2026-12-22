@@ -1,5 +1,5 @@
 import { WINDOW_API, WINDOW_API_MINOR } from '../../../shared/plugins/contract';
-import { entityKey, sessionLabel } from '../../rules/sessions';
+import { entityKey, sessionLabel, unstartableReason } from '../../rules/sessions';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { groupingInForce, nestingInForce, shownNesting } from '../../state/structure';
@@ -23,7 +23,6 @@ import { pluginNeedsYouOf } from './plugin-needs-you';
 import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor, onStartedFor, startFor } from './session-life';
 import { pluginDataOf } from './plugin-data';
 import { widenFinishFor, widenUnfinishFor } from './finish-widening';
-import { APP_NESTING } from '../../../shared/plugins/nestings';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
@@ -44,7 +43,7 @@ interface Loader {
 
 const sessionInfo = (id: string): SessionInfo | null => {
   const session = sessionById(id);
-  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })), supersededCopies: session.supersededCopies.map(({ stamp, at, missing }) => ({ stamp, at, missing })), finished: store.get().finished.has(entityKey(session)), nestedUnder: shownNesting(store.get()).parentOf[entityKey(session)] ?? null } : null;
+  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })), supersededCopies: session.supersededCopies.map(({ stamp, at, missing }) => ({ stamp, at, missing })), finished: store.get().finished.has(entityKey(session)), nestedUnder: shownNesting(store.get()).parentOf[entityKey(session)] ?? null, unstartable: unstartableReason(session) } : null;
 };
 
 /**
@@ -235,10 +234,7 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
       return onDeleteFor(name, listener);
     },
     groupingDrawn: () => groupingInForce(store.get())?.name ?? null,
-    nestingDrawn: () => {
-      const nesting = nestingInForce(store.get());
-      return nesting === 'app' ? APP_NESTING : (nesting?.name ?? null);
-    },
+    nestingDrawn: () => nestingInForce(store.get())?.name ?? null,
     widenFinish: (rule) => {
       inMain('a finish widened');
       return widenFinishFor(name, rule);
@@ -345,7 +341,8 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     needsYou: pluginNeedsYouOf(name, loader.place),
     usage: usageOf(name),
     marks: { register: (mark) => registerMark(plugin, loader.place, mark) },
-    look: loader.look,
+    // Its toast's buttons run the plugin's code, so each press is guarded with its name.
+    look: { ...loader.look, toast: (text, actions = []) => loader.look.toast(text, actions.map(({ label, run }) => ({ label, run: () => guarded(name, 'a toast button', run) }))) },
     windows: windowsOf(name, loader.place, call),
     pages: { frame: (session, url) => window.claudeUi.pageFrame(session, url) },
     panels: {

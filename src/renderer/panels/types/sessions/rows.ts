@@ -8,7 +8,7 @@ import { kebabButton } from '../../../ui/menu';
 import { redrawMoment, showMoment, type Moment } from '../../../ui/moments';
 import { notLeftWords } from '../../../rules/claude';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
-import { childMark, labelFrom, parentMark, showChild, showParent } from '../../../status/parent-mark';
+import { parentMark, showParent } from '../../../status/parent-mark';
 import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
 import { store, type View } from '../../../state/app';
 import { tabWith } from '../../../state/views';
@@ -77,7 +77,6 @@ interface RowEls {
   clock: HTMLElement;
   parent: HTMLElement;
   parentCount: HTMLElement;
-  child: HTMLElement;
   notLeft: HTMLElement;
   siblingsBadge: HTMLElement;
   siblingCount: HTMLElement;
@@ -179,13 +178,13 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   subline.className = 'session-subline';
   // A task claude has scheduled for the session, as its tab shows it (scheduled-mark.ts); shown in updateRow.
   const clock = scheduledMark('scheduled-badge', true);
-  const { parent, parentCount, child } = pieceOfWorkMarks(key);
+  const { parent, parentCount } = hubMark(key);
   // These two and the stop claude has not left only inform.
   informsOnly(clock);
   informsOnly(notLeft);
   // The end of the line the kinds' marks go before.
   const linkMarksEnd = document.createComment('link marks');
-  subline.append(meta, badge, clock, parent, child, siblingsBadge, ...linkMarkEls.map((mark) => mark.badge), linkMarksEnd);
+  subline.append(meta, badge, clock, parent, siblingsBadge, ...linkMarkEls.map((mark) => mark.badge), linkMarksEnd);
   const stateLines = document.createElement('div');
   stateLines.className = 'session-state-lines';
   stateLines.hidden = true;
@@ -202,7 +201,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   const endMarks = marksSlot('row-end-marks', 'end');
   item.append(endMarks.el, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, parent, parentCount, child, linkMarksEnd, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, endMarks, meta, metaText, stateLines, reopenBtn, deleteBtn, kebab });
+  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, parent, parentCount, linkMarksEnd, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, endMarks, meta, metaText, stateLines, reopenBtn, deleteBtn, kebab });
   // Only the title and the lines under it open the session; the dot and the buttons at its end keep their own presses, and the room around them does nothing.
   pressPart(content, title, (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the marks that act keep their own presses, which stop here.
@@ -243,7 +242,7 @@ function newest(session: SessionSummary): SessionSummary {
 }
 
 /** What a row draws from the store besides the session it shows. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'switchedModel', 'finished', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginNestings', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'switchedModel', 'finished', 'tabs', 'settings', 'needsYouTypes', 'pluginNestings', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
 /** What a row draws from besides `ROW_SLICES`: the plugins' links, which each row compares for its own session alone (`updateRow`), so a change to one session's redraws only its row. */
 export type RowView = View<(typeof ROW_SLICES)[number] | 'pluginLinks'>;
 
@@ -380,7 +379,6 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   showTabMarks(els, session.id, view);
   drawn.tabMarks.set(session.id, els);
   showParent(els.parent, entityKey(session), shownNesting(view));
-  showChild(els.child, entityKey(session), view.groupState, labelFrom((id) => drawn.current.get(id) ?? null));
 
 
   els.siblingsBadge.hidden = !session.isSibling;
@@ -445,21 +443,19 @@ function hideMarks(els: RowEls, hides: readonly RowMark[]): void {
 }
 
 /**
- * A row's marks of a piece of work, as its tab shows them (parent-mark.ts), shown in updateRow: the parent's hub, which counts the children drawn under it and folds them on a press, and otherwise only informs (`showNesting`), and the child's mark, which only informs.
+ * A row's hub, as its tab shows it (parent-mark.ts), shown in updateRow: it counts the sessions drawn under the head and folds them on a press, and otherwise only informs (`showNesting`).
  */
-function pieceOfWorkMarks(key: string): { parent: HTMLElement; parentCount: HTMLElement; child: HTMLElement } {
+function hubMark(key: string): { parent: HTMLElement; parentCount: HTMLElement } {
   const parent = parentMark('parent-badge', true);
   const parentCount = document.createElement('span');
   parentCount.className = 'badge-text';
   parent.append(parentCount);
   foldChildrenOnPress(parent, key);
-  const child = childMark('child-badge', true);
-  informsOnly(child);
-  return { parent, parentCount, child };
+  return { parent, parentCount };
 }
 
 /**
- * Where a view nests a piece of work (`nestUnderParents`), a child drawn under its parent is indented, and a parent with children drawn under it counts them on its hub, which then folds them on a press.
+ * Where a view nests (`nest`), a child drawn under its parent is indented, and a parent with children drawn under it counts them on its hub, which then folds them on a press.
  * Rows are reused, so every row is told, a nesting it no longer has included.
  */
 export function showNesting(row: HTMLElement, child: boolean, children: number): void {

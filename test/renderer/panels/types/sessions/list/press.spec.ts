@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { startingOn, session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
+import { CHILD_MARK, expect, test } from '../../../../support/harness';
 import { row, tabs } from '../../../../support/window';
 
 // A row opens its session from one part, its title and the lines under it, whose title underlines while the pointer is on that part; the rest of the row, a mark that only informs and the room around them do nothing (decided 2026-12-02).
@@ -37,7 +37,7 @@ test("a press on a row's room beside its parts opens nothing", async ({ app, pag
 
 test("a press on a mark that only informs, such as a child's mark, opens nothing", async ({ app, page }) => {
   await app.boot(asChild);
-  await row(page, one.title).locator('.child-badge').click();
+  await row(page, one.title).locator(CHILD_MARK).click();
   await expect(tabs(page)).toHaveCount(0);
 });
 
@@ -66,7 +66,7 @@ test('the title does not underline while the pointer is on a mark inside the par
   await app.boot(asChild);
   await row(page, one.title).locator('.card-meta').hover();
   await expect.poll(() => underlined(page)).toBe(true);
-  await row(page, one.title).locator('.child-badge').hover();
+  await row(page, one.title).locator(CHILD_MARK).hover();
   await expect.poll(() => underlined(page)).toBe(false);
 });
 

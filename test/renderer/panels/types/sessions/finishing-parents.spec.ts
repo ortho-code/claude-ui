@@ -2,7 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import type { TerminalLaunch } from '../../../../../src/shared/types';
 import { defaultUi } from '../../../../../src/shared/config/defaults';
 import { PROJECT, session, settingsFileWith, startingOn } from '../../../support/fixture';
-import { type App, expect, test } from '../../../support/harness';
+import { type App, expect, parentKeeps, test } from '../../../support/harness';
+import { PARENTS } from '../../../../../src/shared/plugins/parents';
 import { menuItem, pickView, row, toastButton } from '../../../support/window';
 
 // Finishing a parent finishes the piece of work: its unfinished children with it, asked first, and unfinishing the parent brings back what went with it (docs/architecture/session-list.md § Parents).
@@ -14,7 +15,7 @@ const fixture = {
   history: { [research.id]: [], [plan.id]: [], [review.id]: [] },
   groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [research.id]: 'g-work', [plan.id]: 'g-work', [review.id]: 'g-work' }, parents: [research.id], parentOf: { [plan.id]: research.id, [review.id]: research.id } },
 };
-const NO_QUESTION = settingsFileWith('settings.json', { askBeforeFinishingParent: false });
+const NO_QUESTION = settingsFileWith('settings.json', { plugins: { [PARENTS]: { options: { ask: false } } } });
 
 const question = (page: Page): Locator => page.locator('#confirm-message');
 
@@ -29,7 +30,12 @@ test('finishing a parent asks first, naming its sessions, and Finish all finishe
   await expect(question(page)).toHaveText(`Finish "${research.title}" and its 2 sessions?`);
   await expect(page.locator('#confirm-detail')).toContainText(`With it: "${plan.title}", "${review.title}".`);
   await page.locator('#confirm-ok').click();
-  await expect.poll(() => app.calls('finish')).toEqual([[[research.id, plan.id, review.id], { [plan.id]: research.id, [review.id]: research.id }]]);
+  await expect.poll(() => app.calls('finish')).toEqual([[[research.id, plan.id, review.id]]]);
+  // Each child is kept as finished with its parent, so unfinishing the parent brings it back.
+  await expect.poll(() => parentKeeps(app)).toEqual([
+    [PARENTS, plan.id, { of: research.id, finishedWith: research.id }],
+    [PARENTS, review.id, { of: research.id, finishedWith: research.id }],
+  ]);
   await expect(page.locator('#toast')).toContainText(`Finished "${research.title}" and 2 sessions`);
   await expect(row(page, plan.title)).toHaveCount(0);
 });
@@ -124,7 +130,7 @@ test('with a child running, the toast waits for its claude to leave, then comes 
   await startLive(page, app, plan.title);
   await finishFromMenu(page, research.title);
   // Those with no claude are written at once; the running child waits for its claude.
-  await expect.poll(() => app.calls('finish')).toEqual([[[research.id, review.id], { [review.id]: research.id }]]);
+  await expect.poll(() => app.calls('finish')).toEqual([[[research.id, review.id]]]);
   await expect(page.locator('#toast')).not.toContainText('Finished');
 
   await app.emit('onTerminalExit', 1, 0);
@@ -132,6 +138,18 @@ test('with a child running, the toast waits for its claude to leave, then comes 
   await expect(page.locator('#toast')).toContainText(`Finished "${research.title}" and 2 sessions`);
   await toastButton(page, 'Undo').click();
   await expect.poll(() => app.calls('unfinish')).toEqual([[[research.id, review.id, plan.id]]]);
+});
+
+test("a running child finished at its claude's exit, after its parent, still comes back when the parent is unfinished", async ({ app, page }) => {
+  await app.boot({ ...fixture, ...startingOn('open'), settings: NO_QUESTION });
+  await startLive(page, app, plan.title);
+  await finishFromMenu(page, research.title);
+  await app.emit('onTerminalExit', 1, 0);
+  await expect.poll(() => app.calls('finish')).toHaveLength(2);
+  await pickView(page, 'Done');
+  await row(page, research.title).locator('.session-kebab').click();
+  await menuItem(page, 'Unfinished').click();
+  await expect.poll(() => app.calls('unfinish')).toEqual([[[research.id, plan.id, review.id]]]);
 });
 
 test('a running child whose finish is called off is left out, and the toast comes for the rest', async ({ app, page }) => {

@@ -110,7 +110,7 @@ test('a rule that throws is named with its plugin, and the finish goes on as ask
   expect(said).toHaveLength(1);
 });
 
-test("while a plugin's nesting is drawn, the app's own parents widen no finish", async ({ app, page }) => {
+test("while another plugin's nesting is drawn, the parents plugin widens no finish", async ({ app, page }) => {
   await app.boot({ ...fixture, groupState: { ...fixture.groupState, parents: [loose.id], parentOf: { [head.id]: loose.id } } });
   await finishFromMenu(page, loose.title);
   await expect.poll(() => app.calls('finish')).toEqual([[[loose.id]]]);

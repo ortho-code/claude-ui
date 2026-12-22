@@ -9,7 +9,7 @@ import { atPointer } from './session-fields';
  * A head's part says it is one (`true` where `head` points); a session under it names the head's id where `under` points.
  */
 
-/** The nesting drawn unless the setting `nesting` names another: pieces of work, a parent and its children, which the app keeps itself until a plugin of its own declares them. */
+/** The nesting drawn unless the setting `nesting` names another: pieces of work, a parent and its children, the parents plugin's. */
 export const APP_NESTING = 'claude-ui/parents/work';
 
 /** A plugin's nesting as the app reads it: its full name, its plugin, its words, where its heads and each session's head are, and the word for a head. */

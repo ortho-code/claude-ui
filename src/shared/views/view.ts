@@ -60,12 +60,12 @@ export interface ViewSection {
 /**
  * A view: its id and name, the query every row it holds meets, and how it lays them out; where it shows among the views is the panel's that lists it.
  * With `sections`, a session goes in the first whose query holds, each section in its own order; without, its rows are in `sort`'s order, grouped by `groupBy`, which a view with sections has no use for, and the rows `floats` holds of come first in each group, or in the whole list where it is flat.
- * By project, `nest` draws each session under its head by the nesting in force; `nestUnderParents` is its older name, read as the same.
+ * By project, `nest` draws each session under its head by the nesting in force.
  */
-export type ViewDef = { id: string; name: string; query: string } & ({ groupBy: GroupBy; sort: string; nest?: boolean; nestUnderParents?: boolean; floats?: string; sections?: undefined } | { sections: readonly ViewSection[]; groupBy?: undefined; sort?: undefined; floats?: undefined });
+export type ViewDef = { id: string; name: string; query: string } & ({ groupBy: GroupBy; sort: string; nest?: boolean; floats?: string; sections?: undefined } | { sections: readonly ViewSection[]; groupBy?: undefined; sort?: undefined; floats?: undefined });
 
-/** Whether `view` nests sessions under their heads, by `nest` or its older name `nestUnderParents`, `nest` winning where both are given. */
-export const nests = (view: ViewDef): boolean => view.sections === undefined && (view.nest ?? view.nestUnderParents) === true;
+/** Whether `view` nests sessions under their heads. */
+export const nests = (view: ViewDef): boolean => view.sections === undefined && view.nest === true;
 
 /** One file's object, by its path in the config folder, for the mistakes to name it; `plugin` names the plugin that lists it, for a plugin's view. */
 export interface ViewFile {
@@ -154,7 +154,8 @@ function viewChecks(fields: FieldRegistry): Record<string, FieldCheck> {
     groupBy: oneOf(GROUP_BYS),
     sort: sortCheck(fields),
     nest: flag,
-    nestUnderParents: flag,
+    // The name it had while pieces of work were the app's, named so a view still giving it says what to write.
+    nestUnderParents: () => 'is "nest" now, since nesting is a plugin\'s',
     floats: queryCheck(fields),
   };
 }

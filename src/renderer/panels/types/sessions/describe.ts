@@ -79,7 +79,7 @@ function exactMoment({ label, at }: Moment): string {
  */
 export function sessionHeader(
   session: SessionSummary,
-  view: View<'projectNames' | 'groupState' | 'pluginData' | 'pluginGroupings' | 'pluginNestings' | 'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'tabs' | 'switchedModel' | 'finished' | 'settings' | 'needsYouTypes' | 'pluginLinks'>,
+  view: View<'projectNames' | 'pluginData' | 'pluginGroupings' | 'pluginNestings' | 'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'tabs' | 'switchedModel' | 'finished' | 'settings' | 'needsYouTypes' | 'pluginLinks'>,
   surface: SessionSurface = 'row',
 ): MenuItem {
   const where = [projName(session.repoRoot, view), groupNameOf(session, view)].filter(Boolean).join(' · ');

@@ -106,7 +106,6 @@
 .tab-worktree,
 .tab-scheduled,
 .tab-parent,
-.tab-child,
 .tab-plugin-marks .plugin-mark {
   flex: 0 0 auto;
   display: flex;
@@ -119,7 +118,6 @@
 .tab-worktree svg,
 .tab-scheduled svg,
 .tab-parent svg,
-.tab-child svg,
 .tab-plugin-marks .plugin-mark svg {
   display: block;
   width: 11px;

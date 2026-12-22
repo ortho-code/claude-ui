@@ -24,7 +24,7 @@ The app runs the agent's real CLI and reads what the agent writes; it does not i
 - The app never writes a session or a transcript in the agent's store, `~/.claude` for Claude Code: it reads them, and the one change it makes is deleting a session, which you press, and which moves its files to the system's trash.
   Beyond the sessions, it only creates `~/.claude/projects` when that is missing, and removes the status hooks an older version of the app put in `~/.claude/settings.json`.
 - Where the agent has a way to do something, the app uses that way: a session it starts gets its id with `--session-id` and its name with `--name`, Claude Code's own flags for them, and the status hooks come in through `--settings`, never added to Claude Code's own settings file.
-- What the agent keeps nothing for, the app and its plugins keep in files of their own: pins, groups, notes, and the marks that say a session needs you or is set aside.
+- What the agent keeps nothing for, the app and its plugins keep in files of their own: pins, groups, pieces of work, notes, and the marks that say a session needs you or is set aside.
   These add to the agent; none of them replaces or shadows something the agent already has.
 - When the agent gains its own way to do something the app or a plugin does itself, they move to it.
 
@@ -89,7 +89,7 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 ## Where the app falls short today
 
-- Most of what is not the sessions, the agent's terminal or the handles is still the app's own rather than a plugin it ships: the session list and its views, the tabs and parent sessions; each moves once a plugin can do what it does.
+- Most of what is not the sessions, the agent's terminal or the handles is still the app's own rather than a plugin it ships: the session list and its views, and the tabs; each moves once a plugin can do what it does.
 - The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
 - A reason of your own to mark a session as needing you comes only with a plugin: `needsYou` in your settings switches off or changes any type, a plugin's type's query included, but adds none; and claude asking or being ready always shows on its dot, its types switched off or not.
 - The app keeps one view of its own, Everything, so a session list always has one to show; the others it ships are a plugin's.

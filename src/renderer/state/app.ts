@@ -10,7 +10,7 @@ import type { SessionGrouping } from '../../shared/plugins/groupings';
 import type { SessionNesting } from '../../shared/plugins/nestings';
 import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
-import type { GroupState, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
+import type { NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
 import { createStore } from './store';
 
@@ -83,11 +83,6 @@ export interface AppState {
   listedViews: readonly string[] | null;
   /** Sessions whose delete is in flight: hidden from the list until that delete resolves, so a concurrent delete's re-read can't briefly resurrect them. */
   pendingDeletes: ReadonlySet<string>;
-  /**
-   * Every group and who is in one, as main hands it back whole after every change.
-   * A session started inside a group is filed under its real id before claude has even spawned — the app mints that id — so there is no transient membership to hold anywhere: what is drawn is what meta says, always.
-   */
-  groupState: GroupState;
   /** Repo root -> the name you gave the project; a project without one is called after its folder. */
   projectNames: ReadonlyMap<string, string>;
   /**
@@ -362,7 +357,6 @@ export const store = createStore<AppState>(
     pluginNestings: [],
     sessionMarks: [],
     pendingDeletes: new Set(),
-    groupState: { groups: [], groupOf: {}, parents: [], parentOf: {} },
     projectNames: new Map(),
     projectOrder: [],
     activeProject: null,
@@ -402,7 +396,6 @@ export const store = createStore<AppState>(
     pluginNestings: sameData,
     sessionMarks: sameOrder,
     pendingDeletes: sameMembers,
-    groupState: sameData,
     projectNames: sameEntries,
     projectOrder: sameOrder,
     tabs: sameTabs,

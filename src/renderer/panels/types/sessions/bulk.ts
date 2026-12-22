@@ -1,4 +1,3 @@
-import { cameBack } from '../../../../shared/sessions/parents';
 import type { SessionSummary } from '../../../../shared/types';
 import { fromMarkup, byId } from '../../../ui/dom';
 import { leaveAction } from '../../../rules/claude';
@@ -16,7 +15,7 @@ import { confirmAndDelete } from './actions';
 import { container, drawnKeys, sidebarRows } from './drawn';
 import { drawPluginActs } from './bulk-plugins';
 import { tellFinish } from '../../plugins/session-life';
-import { unfinishWork } from '../../plugins/finish-widening';
+import { cameBack, unfinishWork } from '../../plugins/finish-widening';
 import './bulk.css';
 
 /**
@@ -205,16 +204,14 @@ async function unfinishSessions(keys: readonly string[]): Promise<void> {
   const what = named(keys);
   const before = store.get().finished;
   store.set({ finished: await unfinishWork(keys) });
-  // A parent brings back the children finished with it, and a plugin's rule what it names, and the Undo finishes them with it again.
+  // What a plugin's rule brought back with them, such as a parent's children, and the Undo finishes them with them again.
   const back = cameBack(keys, before, store.get().finished);
-  const { parentOf } = store.get().groupState;
-  const withParent = Object.fromEntries(back.flatMap((child) => (parentOf[child] === undefined ? [] : [[child, parentOf[child]]])));
   showToast(`Unfinished ${what}`, false, [
     {
       label: 'Undo',
       // A finish all the same, so the plugins hear it; this toast is the last, so what they answer for an Undo is not offered.
       run: () =>
-        void window.claudeUi.finish([...keys, ...back], ...(back.length > 0 ? [withParent] : [])).then((finished) => {
+        void window.claudeUi.finish([...keys, ...back]).then((finished) => {
           store.set({ finished: new Map(Object.entries(finished)) });
           tellFinish([...keys, ...back]);
         }),

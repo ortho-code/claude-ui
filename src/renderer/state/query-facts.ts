@@ -16,7 +16,7 @@ import { groupsBy, type GroupingView } from './structure';
 import { sessionGroupings, type SessionGrouping } from '../../shared/plugins/groupings';
 
 /** What a query's facts read of the store. */
-export type QueryView = View<'tabs' | 'finished' | 'statuses' | 'acked' | 'pluginSessionData' | 'pluginHolds' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'> & GroupingView;
+export type QueryView = View<'tabs' | 'finished' | 'statuses' | 'acked' | 'pluginSessionData' | 'pluginHolds' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'> & GroupingView;
 
 /** Why a section reading a kind of link's state cannot answer, as that kind's reading says it from the store (`LinkReading.cannotAnswer`). */
 export function stateNotes(view: ReadingView): StateNote {
@@ -60,7 +60,6 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
     }
     return groups.get(name);
   };
-  const parents = new Set(view.groupState.parents);
   const readings = linkReadings();
   const links = new Map<SessionSummary, readonly Link[]>();
   const kindFacts = new Map<string, unknown>();
@@ -74,8 +73,6 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
     held: (s) => heldSessions(view).has(entityKey(s)),
     sessionData: (plugin, s) => view.pluginSessionData.get(plugin)?.get(entityKey(s)),
     groupName: (s, grouping) => namesBy(grouping)?.get(entityKey(s)),
-    parent: (s) => parents.has(entityKey(s)),
-    child: (s) => entityKey(s) in view.groupState.parentOf,
     projectName: (s) => projName(s.repoRoot, view),
     label: sessionLabel,
     reasons: (s) => view.needsYou.get(entityKey(s)) ?? [],

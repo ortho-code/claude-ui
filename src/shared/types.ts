@@ -278,20 +278,16 @@ export interface SessionGroup {
 export type OrderMove = 'top' | 'up' | 'down' | 'bottom';
 
 /**
- * Every group and who is in one, and every parent and its children.
- * Read and returned whole, so the halves can never disagree: a child is in its parent's group, or in none with it.
+ * The groups and the nesting the session list and the tab bar draw, by the grouping and the nesting in force (`shownGroups`, src/renderer/state/structure.ts), worked out whole, so the halves can never disagree: a nested session is in its head's group, or in none with it.
  */
 export interface GroupState {
-  /** The registry, in display order: a new group is prepended, so it lands at the top of its project. */
+  /** The grouping's groups, in the order they are drawn. */
   groups: SessionGroup[];
-  /**
-   * Session id -> group id.
-   * A session is in at most one group, so this map IS the membership.
-   */
+  /** Session id -> the id of the group it is drawn in, at most one. */
   groupOf: Record<string, string>;
-  /** Sessions made a parent: the session a piece of work hangs from; none of them is a child. */
+  /** The nesting's heads, the sessions others are drawn under; none of them is under another. */
   parents: string[];
-  /** Child id -> its parent's id. */
+  /** Session id -> the id of the head it is drawn under. */
   parentOf: Record<string, string>;
 }
 
@@ -339,8 +335,6 @@ export interface Settings {
    * The other tabs come back without starting whichever it is.
    */
   runningSessionsAtLaunch: RunningAtLaunch;
-  /** Whether finishing a parent asks first, naming the sessions under it that finish with it; a finish from the bar of selecting several asks anyway where it would finish a child that was not ticked. */
-  askBeforeFinishingParent: boolean;
   /** What a tab's button does: stop a running session and then close the tab or mark its session finished, close or finish in one press, claude asked to leave first, or no button at all, leaving it to the tab's menu. */
   leaveButton: LeaveButton;
   /** What Undo of a close or a finish does with a tab whose claude that close or finish ended: start claude again in it, or bring it back cold; any other tab comes back cold either way. */
@@ -433,9 +427,9 @@ export interface ClaudeUiApi {
   onClaudeMissing(callback: () => void): void;
   /** Finished session ids mapped to when they were finished (epoch ms; 0 = unknown). */
   getFinished(): Promise<Record<string, number>>;
-  /** Mark sessions finished in one write, each keeping when it was finished if it already is, so a second call leaves the finished map as it is; resolves to the updated finished map; `withParent` names the parent each child among them was finished with. */
-  finish(ids: string[], withParent?: Record<string, string>): Promise<Record<string, number>>;
-  /** Make sessions unfinished in one write, whatever their state, and every child finished with a parent among them, so a second call leaves the finished map as it is; resolves to the updated finished map; `by` says a session resumed in claude did, rather than you. */
+  /** Mark sessions finished in one write, each keeping when it was finished if it already is, so a second call leaves the finished map as it is; resolves to the updated finished map. */
+  finish(ids: string[]): Promise<Record<string, number>>;
+  /** Make sessions unfinished in one write, whatever their state, so a second call leaves the finished map as it is; resolves to the updated finished map; `by` says a session resumed in claude did, rather than you. */
   unfinish(ids: string[], by?: 'resume'): Promise<Record<string, number>>;
   /**
    * Delete a session: move its transcript file to the trash and drop it from metadata.
@@ -578,17 +572,6 @@ export interface ClaudeUiApi {
   onWindowMaximized(handler: (maximized: boolean) => void): void;
   getProjectNames(): Promise<Record<string, string>>;
   setProjectName(repoRoot: string, name: string): Promise<Record<string, string>>;
-  /** Every parent and its children, the groups' places empty: groups are a plugin's. */
-  getGroupState(): Promise<GroupState>;
-  /** Make a session a parent, the session a piece of work hangs from; a child cannot be one. */
-  makeParent(id: string): Promise<GroupState>;
-  /** A parent no longer one; its children stay where they are, each its own session again. */
-  removeAsParent(id: string): Promise<GroupState>;
-  /** Attach sessions to a parent as its children. */
-  attachToParent(sessionIds: string[], parentId: string): Promise<GroupState>;
-  detachFromParent(sessionIds: string[]): Promise<GroupState>;
-  /** File a session that goes on from another, a `/clear`'s successor or a fork, in the other's piece of work. */
-  carryOver(from: string, to: string): Promise<GroupState>;
   /**
    * The projects' display order, oldest known first.
    * Empty until the first seed.

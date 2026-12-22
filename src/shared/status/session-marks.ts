@@ -165,15 +165,13 @@ export function withoutSession(marks: Readonly<SessionMarks>, id: string): Sessi
   return { finished, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, heldLinks };
 }
 
-/** What else meta holds about a session, as `meta.json` holds it: the tabs open and which of them run, the one on show overall and per project, who is in which group, and who is whose parent. */
+/** What else meta holds about a session, as `meta.json` holds it: the tabs open and which of them run, and the one on show overall and per project. */
 export interface SessionPlaces {
   openSessions: string[];
   runningSessions: string[];
   scheduledWhenStopped: Record<string, ScheduledTask[]>;
   activeSession: string | null;
   activeSessionByProject: Record<string, string>;
-  parents: string[];
-  parentOf: Record<string, string>;
 }
 
 /** Everything meta holds about a deleted session forgotten, its marks with the rest: main's purge (`purgeSession`, src/main/sessions/meta.ts), and the window checks' stand-in's. */
@@ -185,8 +183,5 @@ export function purgedSession(meta: Readonly<SessionMarks & SessionPlaces>, id: 
     scheduledWhenStopped: Object.fromEntries(Object.entries(meta.scheduledWhenStopped).filter(([key]) => key !== id)),
     activeSession: meta.activeSession === id ? null : meta.activeSession,
     activeSessionByProject: Object.fromEntries(Object.entries(meta.activeSessionByProject).filter(([, key]) => key !== id)),
-    // A deleted parent's children stay, each its own session again.
-    parents: meta.parents.filter((key) => key !== id),
-    parentOf: Object.fromEntries(Object.entries(meta.parentOf).filter(([child, parent]) => child !== id && parent !== id)),
   };
 }

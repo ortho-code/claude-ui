@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { useMetaDir, writeMetaFile } from './meta-fixture';
+import { readMetaFile, useMetaDir, writeMetaFile } from './meta-fixture';
 
 vi.mock('electron', async () => (await import('./meta-fixture')).electronStub);
 
-import { attachToParent, carryOver, detachFromParent, getGroupState, getProjectNames, getProjectOrder, makeParent, moveProject, removeAsParent, seedProjectOrder, setProjectName } from '../../../../src/main/sessions/groups';
-import { finish, purgeSession, unfinish } from '../../../../src/main/sessions/meta';
+import { getProjectNames, getProjectOrder, moveProject, seedProjectOrder, setProjectName } from '../../../../src/main/sessions/groups';
+import { finish, unfinish } from '../../../../src/main/sessions/meta';
 
 useMetaDir();
 
@@ -18,47 +18,13 @@ describe('project names', () => {
   });
 });
 
-describe('parents', () => {
-  it('keeps a parent and its children across a reload, the groups\' places empty, since groups are a plugin\'s', async () => {
-    await makeParent('p1');
-    await attachToParent(['c1', 'c2'], 'p1');
-    expect(await getGroupState()).toEqual({ groups: [], groupOf: {}, parents: ['p1'], parentOf: { c1: 'p1', c2: 'p1' } });
-  });
-
-  it('writes no group, even where meta.json still holds those of a build from before groups were a plugin', async () => {
-    await writeMetaFile({ groups: [{ id: 'g1', name: 'One', repoRoot: '/repo' }], groupOf: { p1: 'g1' }, version: 3 });
-    await makeParent('p1');
-    await attachToParent(['c1'], 'p1');
-    await carryOver('c1', 'n1');
-    expect(await getGroupState()).toEqual({ groups: [], groupOf: {}, parents: ['p1'], parentOf: { c1: 'p1', n1: 'p1' } });
-  });
-
-  it('detaches, removes as parent, and carries a parent\'s work over to what goes on from it', async () => {
-    await makeParent('p1');
-    await attachToParent(['c1', 'c2'], 'p1');
-    expect((await detachFromParent(['c1'])).parentOf).toEqual({ c2: 'p1' });
-    expect((await carryOver('p1', 'n1')).parentOf).toEqual({ c2: 'p1', n1: 'p1' });
-    expect(await removeAsParent('p1')).toMatchObject({ parents: [], parentOf: {} });
-  });
-
-  it('unfinishes a parent with the children finished with it, and leaves one finished on its own', async () => {
-    await finish(['alone']);
-    await finish(['p1', 'c1'], { c1: 'p1' });
-    const finished = await unfinish(['p1']);
-    expect(Object.keys(finished)).toEqual(['alone']);
-    expect(Object.keys(await unfinish(['p1']))).toEqual(['alone']);
-  });
-
-  it('detaches a deleted parent\'s children', async () => {
-    await makeParent('p1');
-    await attachToParent(['c1'], 'p1');
-    await purgeSession('p1');
-    expect(await getGroupState()).toMatchObject({ parents: [], parentOf: {} });
-  });
-
-  it('drops on read what would break a piece of work: a parent named twice, a child that is a parent, one whose parent is none', async () => {
-    await writeMetaFile({ parents: ['p1', 'p1', 'p2', 7], parentOf: { c1: 'p1', c2: 'nobody', c3: 'p1', p2: 'p1' }, version: 3 });
-    expect(await getGroupState()).toMatchObject({ parents: ['p1', 'p2'], parentOf: { c1: 'p1', c3: 'p1' } });
+describe('pieces of work kept by a build from before parents were a plugin', () => {
+  it('stay in meta.json untouched through a write, and a finish and an unfinish touch none of them', async () => {
+    await writeMetaFile({ parents: ['p1'], parentOf: { c1: 'p1' }, finishedWith: { c1: 'p1' }, version: 3 });
+    await finish(['p1']);
+    await unfinish(['p1']);
+    await setProjectName('/p', 'Mine');
+    expect(await readMetaFile()).toMatchObject({ parents: ['p1'], parentOf: { c1: 'p1' }, finishedWith: { c1: 'p1' } });
   });
 });
 

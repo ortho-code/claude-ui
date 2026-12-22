@@ -21,7 +21,7 @@ What it holds to, and what a change to it is checked against, is in [docs/princi
 - **Now**, a panel of what asks for you and what runs, in every project or the one on show ([Now](docs/guide/sessions.md#now)).
 - **Tabs with the real `claude` CLI** in an embedded terminal, several sessions running at once, restored at the next launch ([Claude tabs](docs/guide/sessions.md#claude-tabs)).
 - **A status dot per session**: working, at its prompt, waiting for you or working in the background, and a mark when a session needs you, such as a reminder you set or a change on a link from a plugin ([Status and what needs you](docs/guide/status.md)).
-- **Pieces of work**: sessions about one thing under a parent session, such as a research with its plan and implementation ([Pieces of work](docs/guide/sessions.md#pieces-of-work)).
+- **Pieces of work**, from a plugin the app ships: sessions about one thing under a parent session, such as a research with its plan and implementation ([Pieces of work](docs/guide/sessions.md#pieces-of-work)).
 - **Forks and worktrees**, started from the app and followed when a session moves into one ([Forks and worktrees](docs/guide/sessions.md#forks-and-worktrees)).
 - **Links from plugins**: the PRs a session links, coloured by what GitHub says of them, and the artifacts it published come from plugins the app ships ([Plugins the app ships](docs/guide/shipped-plugins.md)), and **a plugin of your own** adds links of its own, such as todo items ([Links from plugins](docs/guide/sessions.md#links-from-plugins)).
 - **Finishing and setting aside** to clear out what is done or can wait, setting aside from a plugin the app ships ([Finishing and setting aside](docs/guide/sessions.md#finishing-and-setting-aside)).

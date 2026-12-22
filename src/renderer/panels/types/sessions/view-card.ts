@@ -75,10 +75,10 @@ function sectionBlock(section: ViewSection): HTMLElement {
 }
 
 /** The card for the view on show, as it stands. */
-/** What a view that nests nests by: your pieces of work, the words of a plugin's nesting, or none while no plugin in force declares the one the setting names. */
+/** What a view that nests nests by: the words of the nesting in force, or none while no plugin in force declares the one the setting names. */
 function nestingWords(state: View<'pluginNestings' | 'settings'>): string {
   const nesting = nestingInForce(state);
-  return nesting === 'app' ? "Each parent's children under it" : nesting === null ? 'None in force' : `Under their heads, by ${nesting.words}`;
+  return nesting === null ? 'None in force' : `Under their heads, by ${nesting.words}`;
 }
 
 function drawCard(state: View<'views' | 'listView' | 'listedViews' | 'filter' | 'settings' | 'pluginNestings'>): void {

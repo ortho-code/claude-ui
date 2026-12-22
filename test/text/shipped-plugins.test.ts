@@ -25,7 +25,7 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/panels/types/claude/tab-bar/press.spec.ts': "opens files in the Editor as it ships, through its own checks' helpers",
   'test/renderer/panels/types/sessions/list/plugin-links.spec.ts': "checks a link's file opening in the Editor as it ships, with its own checks' locators",
   'test/renderer/styles/snapshot.spec.ts': "captures the Explorer's look among the window's, as it ships",
-  'test/renderer/support/harness.ts': "serves the Editor's, the history's and the groups plugin's built folders in every window check, hands the groups plugin the groups a check arranges, and gives the checks of the session list's groups its names",
+  'test/renderer/support/harness.ts': "serves the Editor's, the history's, the groups plugin's and the parents plugin's built folders in every window check, hands those two the groups and the pieces of work a check arranges, and gives the checks of the session list's groups and pieces of work their names",
   'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
   'test/renderer/plugins/transcript-reader.spec.ts': "switches the history off, so a plugin's transcript reader can take its place",
 };
@@ -35,10 +35,13 @@ const KEPT: Readonly<Record<string, string>> = {
  * A file under `src/` names one, as a test would, only where it is listed below, with why: each reads what an older build wrote, or stands in for a plugin until a feature it serves becomes one.
  */
 const KEPT_IN_APP: Readonly<Record<string, string>> = {
-  'src/main/config/settings.ts': "moves the github plugin's and set aside's settings and the names of the note, the pin, the older-copy mark, set aside and the groups out of where an older build kept them, once, and names the groups plugin's grouping in the help of the setting `grouping`, its default",
+  'src/main/config/settings.ts': "moves the github plugin's, set aside's and the parents plugin's settings and the names of the note, the pin, the older-copy mark, set aside, the groups and the pieces of work out of where an older build kept them, once, and names the groups plugin's grouping and the parents plugin's nesting in the help of the settings `grouping` and `nesting`, their defaults",
   'src/main/plugins/groups-move.ts': 'moves the groups out of meta.json, once',
+  'src/main/plugins/parents-move.ts': 'moves the pieces of work out of meta.json, once',
   'src/shared/plugins/groups.ts': "the groups plugin's name, for the moves of what an older build kept",
+  'src/shared/plugins/parents.ts': "the parents plugin's name, for the moves of what an older build kept",
   'src/shared/plugins/groupings.ts': "the groups plugin's grouping, the default of the setting `grouping`, so the list draws your groups without one",
+  'src/shared/plugins/nestings.ts': "the parents plugin's nesting, the default of the setting `nesting`, so a view that nests draws your pieces of work without one",
   'src/main/plugins/editor-move.ts': "moves the Editor's picks out of meta.json, once",
   'src/main/plugins/notes-move.ts': 'moves the notes out of meta.json, once',
   'src/main/plugins/pins-move.ts': 'moves the pins out of meta.json, once',

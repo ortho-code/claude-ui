@@ -1,5 +1,6 @@
 import { ipcMain, type BrowserWindow } from 'electron';
 import { GROUPS_GROUP, GROUPS_MOVE } from '../../shared/plugins/groups';
+import { PARENTS, PARENTS_CHILD, PARENTS_ITEMS, PARENTS_PARENT } from '../../shared/plugins/parents';
 import * as path from 'node:path';
 import { editAppFile, removeAppFile, startAppFile, type AppFileChange } from './app-files';
 import { tempOf } from '../files/atomic';
@@ -159,7 +160,6 @@ function holds(file: SettingsFileRead, key: string): boolean {
 const STARTER_NOTES: Record<SettingKey, string> = {
   launchFlags: 'Flags added to every session the app starts, as you would type them',
   runningSessionsAtLaunch: 'What a launch does with the sessions that were running when the app closed: "cold" brings their tabs back without starting them, "start" starts them again; either way they are marked as needing you, unless "needsYou" below switches "app.was-running" off',
-  askBeforeFinishingParent: 'Whether finishing a parent asks first, naming the sessions under it that finish with it: true or false; a finish from the bar of selecting several asks anyway where it would finish a child that was not ticked',
   leaveButton: 'What a tab\'s button does: "stop-close" stops a running session and then closes the tab, "stop-finish" stops it and then marks its session finished, "close" and "finish" do so in one press, and "none" leaves it to the tab\'s menu',
   undoRunning: 'What Undo of a close or a finish does with a tab whose claude that close or finish ended: "start" starts claude again in it, "cold" brings it back without starting it; any other tab comes back cold either way',
   locale: 'The language the app formats times and dates in, such as "en-GB" or "nl-NL", or "" for the system\'s; a time field follows it from the next launch',
@@ -349,6 +349,27 @@ const GROUP_NAMES: Renaming = {
   vocabulary: new Map([[GROUPS_GROUP, { kind: 'text' }]]),
 };
 
+/**
+ * The move of the names pieces of work had while they were the app's to the plugin `claude-ui/parents`'s: `is:parent` and `is:child`, the five items in `sessionActions`, and a view's `nestUnderParents`, `nest` now, in `views`.
+ */
+export const moveParentNames = (): Promise<void> => renamedOnce('parentNames', PARENT_NAMES, 'pieces of work', { settingsNow: (json, renaming) => [...settingsEdits(json, renaming), ...nestEdits(json.views)], metaNow: renameMetaQueries });
+
+/** `parent` and `child` as values of `is:`, and the five items by the names the app's own had. */
+const PARENT_NAMES: Renaming = {
+  formerly: new Map([['parent', PARENTS_PARENT], ['child', PARENTS_CHILD], ...PARENTS_ITEMS]),
+  vocabulary: new Map([['is', { kind: 'word', values: [{ value: PARENTS_PARENT }, { value: PARENTS_CHILD }] }]]),
+};
+
+/** Each view `views` changes by `nestUnderParents`, changed by `nest` instead, where it does not give `nest` already. */
+function nestEdits(views: unknown): AppFileChange[] {
+  return Object.entries(isObject(views) ? views : {}).flatMap(([id, change]) =>
+    isObject(change) && 'nestUnderParents' in change ? [...('nest' in change ? [] : [{ path: ['views', id, 'nest'], value: change.nestUnderParents }]), { path: ['views', id, 'nestUnderParents'], value: undefined }] : [],
+  );
+}
+
+/** `askBeforeFinishingParent`, a setting of the app's own until pieces of work became the parents plugin, moved into its options: `false` as `ask: false`. */
+const moveToParentsPlugin = (): Promise<void> => moveIntoPluginOptions('parentsSettings', PARENTS, 'askBeforeFinishingParent', ['askBeforeFinishingParent'], (json) => (json.askBeforeFinishingParent === false ? { ask: false } : {}));
+
 /** Where a move renames: the edits to `settings.json`, and `meta.json` renamed in place. */
 interface Renamed {
   settingsNow: (json: Record<string, unknown>, renaming: Renaming) => AppFileChange[];
@@ -459,6 +480,8 @@ export function registerSettings(getWindow: () => BrowserWindow | null, bundled:
     .catch((error: unknown) => log('warn', 'settings', `prStatus and approvals were not moved into the github plugin's options, and will be tried again at the next launch: ${errorText(error)}`))
     .then(moveToSetAsidePlugin)
     .catch((error: unknown) => log('warn', 'settings', `the set-aside settings were not moved into the set-aside plugin's options, and will be tried again at the next launch: ${errorText(error)}`))
+    .then(moveToParentsPlugin)
+    .catch((error: unknown) => log('warn', 'settings', `askBeforeFinishingParent was not moved into the parents plugin's options, and will be tried again at the next launch: ${errorText(error)}`))
     .then(moveViewIds)
     .catch((error: unknown) => log('warn', 'settings', `the views in ${path.basename(settingsFile)} were not renamed to the views plugin's ids, and will be tried again at the next launch: ${errorText(error)}`));
   ipcMain.handle('settings:get', () => readSettings());

@@ -74,7 +74,7 @@ export interface ProjectTree {
   loose: SessionSummary[];
   /** Sessions shown under this project, grouped and loose together (the heading's count). */
   count: number;
-  /** Each parent drawn here with children drawn right under it, by its key, with theirs; empty where the view does not nest (`nestUnderParents`). */
+  /** Each parent drawn here with children drawn right under it, by its key, with theirs; empty where the view does not nest (`nest`). */
   children: ReadonlyMap<string, readonly string[]>;
   /** Each parent drawn here whose finished children the view leaves out, by its key, with them, last finished first; empty where the view does not nest (`withFinishedChildren`). */
   finishedChildren: ReadonlyMap<string, readonly SessionSummary[]>;
@@ -96,7 +96,7 @@ export function floatedFirst(sessions: readonly SessionSummary[], floats: (sessi
 
 /**
  * Arrange the visible sessions into project sections.
- * Projects follow the order you set (`projectOrder`, `orderProjects`), a project with no place in it yet going last; inside a project the groups come first in registry order, then the ungrouped remainder, each with the sessions `floats` holds of first and the rest in the order they came in (recency, since the caller sorts that way); with `nestUnderParents`, each parent comes before them with its children under it (`underParents`), so a floated child stays under its parent.
+ * Projects follow the order you set (`projectOrder`, `orderProjects`), a project with no place in it yet going last; inside a project the groups come first in registry order, then the ungrouped remainder, each with the sessions `floats` holds of first and the rest in the order they came in (recency, since the caller sorts that way); with `nests`, each parent comes before them with its children under it (`underParents`), so a floated child stays under its parent.
  *
  * `hideEmptyGroups` is for filtering: a group whose sessions were all filtered out is noise in a search, but an empty group must stay visible normally — that is how a freshly created one is seen.
  * A root in `finishedOnly` is a project with no rows, its `finished` saying how many sessions it has finished (`finishedOnlyProjects`).
@@ -110,7 +110,7 @@ export function buildProjectTree(
   projectOrder: readonly string[] = [],
   finishedOnly: ReadonlyMap<string, SessionSummary[]> = new Map(),
   known: readonly SessionSummary[] = sessions,
-  nestUnderParents = false,
+  nests = false,
 ): ProjectTree[] {
   const groupsByProject = new Map<string, SessionGroup[]>();
   for (const group of state.groups) {
@@ -127,7 +127,7 @@ export function buildProjectTree(
     const ids = new Set(projectGroups.map((g) => g.id));
     const children = new Map<string, string[]>();
     const nest = (list: SessionSummary[]): SessionSummary[] => {
-      if (!nestUnderParents) return list;
+      if (!nests) return list;
       const nested = underParents(list, state);
       for (const [parent, kids] of nested.children) children.set(parent, kids);
       return nested.sessions;

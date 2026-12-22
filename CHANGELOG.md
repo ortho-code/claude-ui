@@ -14,11 +14,12 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The Explorer can list This session: every file the session read or changed with claude's file tools, also outside the project, grouped by the checkouts it shows, the scratchpad and other folders.
   A file changed through a shell command is not listed.
 - Sessions about one thing can be one piece of work: Make parent in a session's menu makes it the parent, shown with a hub on its row and tab, and Attach to a parent puts another session under it, in its group.
-  A `/clear` or a fork joins the work of the session it came from, and `is:parent` and `is:child` find them.
+  Pieces of work come with a plugin the app ships, `claude-ui/parents` ([its changelog](bundled/plugins/claude-ui/parents/CHANGELOG.md)).
+  A `/clear` or a fork joins the work of the session it came from, and `is:claude-ui/parents/parent` and `is:claude-ui/parents/child` find them.
 - In Unfinished and Everything a parent's children sit indented under it, and a press on its hub folds them away.
   A child's row and tab carry a mark naming its parent, in every view.
 - New session from here, in the menu of a session not finished, starts a session under the same parent, making the session a parent first where it is not in a piece of work yet.
-- Finishing a parent finishes the sessions under it too, after a question that names them, which `askBeforeFinishingParent` in Settings can turn off; making the parent unfinished brings them back.
+- Finishing a parent finishes the sessions under it too, after a question that names them, which the parents plugin's option `ask` in Settings can turn off; making the parent unfinished brings them back.
   Its finished children show as a "Finished N" line under it in Unfinished.
 - A button beside the view menu shows the view on show in a card beside the list: its query, how it groups and sorts or each of its sections, where it comes from, and your filter under it.
   It shows why a filter finds nothing in a view, such as `is:finished` on Unfinished.
@@ -158,7 +159,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's items in a session's menu, the bar of selecting several and a close's message come in the order the plugin gives them, rather than by their names, so Set aside… comes before Clear set aside; `sessionActions` still rearranges the menu.
 - Your own groups come with a plugin the app ships, `claude-ui/groups`, which `plugins` in `settings.json` can switch off; your groups move into it at the first launch ([its changelog](bundled/plugins/claude-ui/groups/CHANGELOG.md)).
   `group:` is `claude-ui/groups/group:`, see [UPGRADING.md](UPGRADING.md).
-- Move to group sits after the parent items in a session's menu, with the plugins' items, and on a child of a parent it is unavailable, saying the child moves with its parent, where it used to move the child and detach it.
+- Move to group sits with the plugins' items in a session's menu, and on a child of a parent it is unavailable, saying the child moves with its parent, where it used to move the child and detach it.
   Detach from parent puts a child in the group it was filed in itself, which can differ from its parent's, rather than leaving it in its parent's.
 - New group… and Rename… name the project by its folder under their title, where they named it as you renamed it.
 

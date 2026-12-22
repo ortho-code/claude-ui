@@ -25,8 +25,7 @@ import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, NeedsYou, SettledNee
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.
  * One field per thing main keeps, named after the call that reads it.
  */
-/** The group state a check gives: the parents and their children may be left out, for a check that has none. */
-/** The groups a check arranges, which the stand-in hands the groups plugin as its data (`withGroupsPlugin` in harness.ts), and the parents, each part left out for none. */
+/** The groups and the pieces of work a check arranges, which the harness hands the groups and the parents plugins as their data and parts (`withGroupsPlugin`, `withParentsPlugin` in harness.ts), each part left out for none. */
 export type GroupsGiven = Partial<GroupState>;
 
 export interface BridgeFixture {
@@ -34,7 +33,7 @@ export interface BridgeFixture {
   goneFolders: string[];
   sessions: SessionSummary[];
   finished: Record<string, number>;
-  /** Each child finished with a parent, as main keeps it, so unfinishing the parent brings it back. */
+  /** Each child finished with a parent, which the harness hands the parents plugin in the child's part, so unfinishing the parent brings it back. */
   finishedWith: Record<string, string>;
   /** Why main's write of a finished mark fails, as its error would say, such as `meta.json` that cannot be written; null for one that succeeds. */
   finishFails: string | null;

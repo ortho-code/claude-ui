@@ -36,7 +36,6 @@ type SectionId = 'general' | 'sessions' | 'needs-you' | 'appearance' | 'plugins'
 const SETTING_LABELS: Record<SettingKey, string> = {
   launchFlags: 'Default launch flags',
   runningSessionsAtLaunch: 'Sessions running when the app closed',
-  askBeforeFinishingParent: 'Ask before finishing a parent',
   leaveButton: 'Leave button',
   undoRunning: 'When Undo brings back a tab whose claude was running',
   locale: 'Language for times and dates',
@@ -95,7 +94,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'sessions',
     label: 'Sessions',
-    keys: ['leaveButton', 'askBeforeFinishingParent', 'undoRunning', 'views'],
+    keys: ['leaveButton', 'undoRunning', 'views'],
     body: `
       <div class="dialog-group">
         <label class="dialog-label" for="settings-leave-button">${SETTING_LABELS.leaveButton}</label>
@@ -103,11 +102,6 @@ export const SECTIONS: Section[] = [
         <select id="settings-leave-button" class="dialog-field">
           ${LEAVE_BUTTON.map((choice) => `<option value="${choice}">${LEAVE_BUTTON_LABELS[choice]}</option>`).join('')}
         </select>
-      </div>
-      <div class="dialog-group">
-        <span class="dialog-label">Pieces of work</span>
-        <p class="dialog-detail">Finishing a parent finishes the sessions under it too. Asking first names them, and which have a tab or a claude working. Selecting several asks anyway when a child you did not tick would finish.</p>
-        <label id="settings-ask-before-finishing-parent-row" class="dialog-choice"><input id="settings-ask-before-finishing-parent" class="settings-switch" type="checkbox" role="switch" /> ${SETTING_LABELS.askBeforeFinishingParent}</label>
       </div>
       <div class="dialog-group">
         <label class="dialog-label" for="settings-undo-running">${SETTING_LABELS.undoRunning}</label>

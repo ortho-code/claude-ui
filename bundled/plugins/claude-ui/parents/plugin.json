@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "title": "Parents",
+  "window": { "entry": "window.js", "api": "1.9", "start": true },
+  "nestings": [{ "id": "work", "words": "pieces of work", "head": "/parent", "under": "/of", "headName": "Parent" }],
+  "sessionFields": [
+    { "id": "parent", "kind": "is", "from": "/parent", "words": "a parent, the session a piece of work hangs from" },
+    { "id": "child", "kind": "is", "from": "/of", "words": "under a parent, in its piece of work" }
+  ],
+  "marks": ["child"],
+  "options": [{ "name": "ask", "kind": "on-off", "default": true, "words": "Ask before finishing a parent's children" }]
+}

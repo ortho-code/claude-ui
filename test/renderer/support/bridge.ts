@@ -1,7 +1,6 @@
 import { linkPageOf } from '../../../src/main/plugins/page-links';
 import { NO_TRANSCRIPT, readFrom } from '../../../src/shared/sessions/history';
 import { movedProject, seededOrder } from '../../../src/shared/sessions/grouping';
-import { attachedToParent, carriedOver, detachedFromParent, finishedWithAfter, madeParent, removedAsParent, unfinishing } from '../../../src/shared/sessions/parents';
 import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
 import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState, type WorkingTree } from '../../../src/shared/panels';
 import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/helpers/path-check';
@@ -13,7 +12,7 @@ import { pluginViewFiles } from '../../../src/shared/views/view';
 import { withText } from '../../../src/shared/helpers/text';
 import { withKeptBase } from '../../../src/shared/diff/kept';
 import type { BaseLayers, DiffQuestion, DiffSummaryRead, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
-import type { ClaudeUiApi, GroupState } from '../../../src/shared/types';
+import type { ClaudeUiApi } from '../../../src/shared/types';
 import { editorUiOf } from '../../../bundled/plugins/claude-ui/editor/picks';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
 import { mainEnd, type MainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
@@ -57,9 +56,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   const calls: BridgeCall[] = [];
   const unmodelledCalls: (keyof ClaudeUiApi | keyof HistoryMainCalls)[] = [];
   const listeners = new Map<BridgeEvent, ((...args: never[]) => void)[]>();
-
-  // A check with no parents need not name them (`GroupsGiven`); main always answers them, so the stand-in does too.
-  const groups = (): GroupState => ({ parents: [], parentOf: {}, ...fixture.groupState, groups: [], groupOf: {} });
   // A copy, as IPC hands one: the window must not be able to reach into the fixture through what it was given.
   const answer = <T>(value: T): Promise<T> => Promise.resolve(structuredClone(value));
   const unmodelled =
@@ -265,32 +261,26 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     // The marks are main's own rules (src/shared/status/session-marks.ts), kept in the fixture, so a later read answers with what the change left.
     getFinished: () => answer(fixture.finished),
     // Main's finish takes each session's needs-you marks off in the same write, its reasons going to its history as finished.
-    finish: (ids, withParent) => {
+    finish: (ids) => {
       if (fixture.finishFails !== null) return Promise.reject(new Error(fixture.finishFails));
       const now = Date.now();
-      fixture.finishedWith = finishedWithAfter(fixture.finishedWith, ids, withParent);
       for (const id of ids) {
         Object.assign(fixture, settledNeedsYou(fixture, id, 'finished', now));
         fixture.finished = finishedFrom(fixture.finished, id, now);
       }
       return answer(fixture.finished);
     },
-    unfinish: (asked) => {
-      const { ids, finishedWith } = unfinishing(fixture.finishedWith, asked);
-      fixture.finishedWith = finishedWith;
+    unfinish: (ids) => {
       for (const id of ids) fixture.finished = clearedFinished(fixture.finished, id);
       return answer(fixture.finished);
     },
-    // Main moves the transcript to the trash, so the listing no longer has it, forgets its status, and purges it from meta by main's own rule: its marks, its open tab, the tab to reopen on, its group.
+    // Main moves the transcript to the trash, so the listing no longer has it, forgets its status, and purges it from meta by main's own rule: its marks, its open tab and the tab to reopen on.
     // A panel row linked to it is forgotten with an event the stand-in does not fire, so that delete is main's to answer, not this.
     deleteSession: (id) => {
       if (Object.values(fixture.panelData).some((data) => Object.hasOwn(data.sessions, id))) return unmodelled('deleteSession')();
       if (fixture.deleteFails.includes(id)) return Promise.reject(new Error('the trash refused it'));
       fixture.sessions = fixture.sessions.filter((s) => s.id !== id);
-      // The fixture keeps the parents inside the group state, as main answers them, where meta keeps them on their own.
-      const { parents, parentOf, ...rest } = purgedSession({ ...fixture, parents: groups().parents, parentOf: groups().parentOf }, id);
-      Object.assign(fixture, rest);
-      fixture.groupState = { ...fixture.groupState, parents, parentOf };
+      Object.assign(fixture, purgedSession(fixture, id));
       delete fixture.statuses[id];
       // Main forgets the session's part from every plugin's file, and the full read that follows a delete hands what is left.
       for (const parts of Object.values(fixture.sessionData)) delete parts[id];
@@ -426,14 +416,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     endWindowResize: sent,
     onWindowMaximized: on('onWindowMaximized'),
     getProjectNames: () => answer(fixture.projectNames),
-    // Where sessions sit is main's own rules too (src/shared/sessions/grouping.ts, parents.ts), kept in the fixture the same way.
+    // Where projects sit is main's own rules too (src/shared/sessions/grouping.ts), kept in the fixture the same way.
     setProjectName: (repoRoot, name) => answer((fixture.projectNames = withText(fixture.projectNames, repoRoot, name))),
-    getGroupState: () => answer(groups()),
-    makeParent: (id) => answer((fixture.groupState = madeParent(groups(), id))),
-    removeAsParent: (id) => answer((fixture.groupState = removedAsParent(groups(), id))),
-    attachToParent: (sessionIds, parentId) => answer((fixture.groupState = attachedToParent(groups(), sessionIds, parentId))),
-    detachFromParent: (sessionIds) => answer((fixture.groupState = detachedFromParent(groups(), sessionIds))),
-    carryOver: (from, to) => answer((fixture.groupState = carriedOver(groups(), from, to))),
     getProjectOrder: () => answer(fixture.projectOrder),
     // Main's own rule (`seededOrder`), so a fixture need not place its projects: the listing's roots seed the order as they seed main's, new ones in front.
     seedProjectOrder: (roots) => answer((fixture.projectOrder = seededOrder(fixture.projectOrder, roots) ?? fixture.projectOrder)),

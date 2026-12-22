@@ -1,6 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
 import { expect, GROUP_MOVE, test } from '../../../support/harness';
+import { PARENTS_ITEMS } from '../../../../../src/shared/plugins/parents';
+
+/** The parents plugin's New session from here, by full name. */
+const PARENTS_NEW_FROM_HERE = PARENTS_ITEMS.get('new-from-here')!;
 import { row, tab } from '../../../support/window';
 import { bootList, row as listRow } from '../list/list';
 
@@ -8,7 +12,7 @@ import { bootList, row as listRow } from '../list/list';
 
 const fixing = session({ title: 'Fix the importer' });
 const reshaped = settingsFileWith('settings.json', {
-  sessionActions: { places: [{ id: 'mine', items: [GROUP_MOVE, 'fork'] }, { id: 'leave' }, { id: 'organise', rule: true }], hidden: ['pin', 'new-from-here'] },
+  sessionActions: { places: [{ id: 'mine', items: [GROUP_MOVE, 'fork'] }, { id: 'leave' }, { id: 'organise', rule: true }], hidden: ['pin', PARENTS_NEW_FROM_HERE] },
 });
 const setup = { sessions: [fixing], openSessions: [fixing.id], history: { [fixing.id]: [] }, groupState: { groups: [{ id: 'g-bugs', name: 'Bugs', repoRoot: PROJECT }], groupOf: {} }, settings: reshaped };
 

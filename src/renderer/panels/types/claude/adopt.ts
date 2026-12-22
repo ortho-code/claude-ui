@@ -2,7 +2,6 @@ import type { SessionSummary } from '../../../../shared/types';
 import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { newSession } from '../../../dialogs/new-session';
 import { store, type TabState } from '../../../state/app';
-import { carryOver } from '../../../state/groups';
 import { tellContinued } from '../../plugins/session-life';
 import { unfinishWork } from '../../plugins/finish-widening';
 import { clearNeedsYou } from '../../../state/needs-you';
@@ -47,10 +46,7 @@ export function adoptReplacement(tabToken: string, id: string, source: string): 
   // The pairing is recorded because nothing else can observe it: neither transcript points at the other, and the connection exists only in this moment.
   void window.claudeUi.recordClear(replaced, id, previous.title);
   persistOpenTabs();
-  // A group and a parent say where this WORK lives, and clearing a session does not move the work — so the replacement joins its predecessor's group and piece of work, rather than the tab visibly dropping out of its section.
-  // The predecessor keeps its own place: it is still a real session, and still that work's history, a parent staying the parent.
-  // A pin and a note are about one CONVERSATION, and that conversation still has its own row to hold them.
-  void carryOver(replaced, id);
+  // Clearing a session does not move the work it is part of, so the plugins hear that the replacement goes on from it, to file it where the predecessor is, which keeps its own place.
   tellContinued(replaced, id, 'clear');
   return null;
 }

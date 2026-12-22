@@ -71,8 +71,6 @@ export interface Meta {
    * A build from before it keeps it untouched through `extra`, and records nothing it settles.
    */
   needsYouHistory: Record<string, SettledNeedsYou[]>;
-  /** Child id -> the parent it was finished with, so unfinishing that parent brings it back; gone once it is unfinished. */
-  finishedWith: Record<string, string>;
   /** The links of plugins' kinds the app held each session to, by session id, in the order held, which the plugins of each kind are handed (`RecordsFile.held`); finishing leaves them, and they go with the session's delete. */
   heldLinks: HeldLinksById;
   /**
@@ -99,10 +97,6 @@ export interface Meta {
   settings: MetaSettings;
   /** What has moved from here into the config folder, by name; see `getMoved`. */
   moved: string[];
-  /** Sessions made a parent, the session a piece of work hangs from. */
-  parents: string[];
-  /** Child id -> its parent's id. */
-  parentOf: Record<string, string>;
   /** The Explorer's base for Since branched, kept per project by repoRoot: the project's own, and one per branch, which wins over it. */
   diffBases: Record<string, DiffBases>;
   /** Schema version; 3 = keyed by session id; 2 was conversation-keyed; 1 raw ids. */
@@ -146,30 +140,14 @@ const KNOWN_KEYS = new Set([
   'moved',
   'needsYou',
   'needsYouHistory',
-  'finishedWith',
   'prLinks', // the PRs an older build linked each session to; read into heldLinks, never written
   'heldLinks',
   'prSeen', // what an older build last saw of each PR; the github plugin keeps its own, so it is consumed, never written
   'needsYouSeen',
-  'parents',
-  'parentOf',
   'diffBases',
   'version',
   'appVersion',
 ]);
-
-/**
- * The parents and their children as read, keeping only what holds together: a parent is named once and is no child, and a child names a parent, so a hand-edited or half-written file cannot leave a piece of work deeper than one level.
- */
-function parentsOf(rawParents: unknown, rawParentOf: unknown): { parents: string[]; parentOf: Record<string, string> } {
-  const parents = [...new Set(Array.isArray(rawParents) ? rawParents.filter((id): id is string => typeof id === 'string') : [])];
-  const isParent = new Set(parents);
-  const parentOf: Record<string, string> = {};
-  for (const [child, parent] of Object.entries(rawParentOf && typeof rawParentOf === 'object' ? (rawParentOf as Record<string, unknown>) : {})) {
-    if (typeof parent === 'string' && isParent.has(parent) && !isParent.has(child)) parentOf[child] = parent;
-  }
-  return { parents, parentOf };
-}
 
 /** `held` with the PRs an older build linked each session to, `prLinks` as each `{ url }` by session id, each held as a link of kind `pr` after the session's own. */
 function withStoredPrLinks(held: HeldLinksById, raw: unknown): HeldLinksById {
@@ -189,7 +167,7 @@ function metaPath(): string {
 }
 
 function defaults(): Meta {
-  return { openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, finishedWith: {}, heldLinks: {}, needsYouSeen: null, parents: [], parentOf: {}, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, heldLinks: {}, needsYouSeen: null, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -259,14 +237,10 @@ function normalize(parsed: Record<string, unknown>): Meta {
     needsYou: needsYouOf(parsed.needsYou),
     // The same again: absent means nothing settled yet; an entry this build cannot read is dropped.
     needsYouHistory: needsYouHistoryOf(parsed.needsYouHistory),
-    // The same again: absent means nothing was finished with a parent.
-    finishedWith: Object.fromEntries(Object.entries(parsed.finishedWith && typeof parsed.finishedWith === 'object' ? (parsed.finishedWith as Record<string, unknown>) : {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string')),
     // The same again: absent means no session held to a link; one that is no kind and http address is dropped.
     heldLinks: withStoredPrLinks(heldLinksOf(parsed.heldLinks), parsed.prLinks),
     // The same again: absent means never kept.
     needsYouSeen: matchSeenOf(parsed.needsYouSeen),
-    // The same again: absent means no piece of work; an entry that would break one is dropped.
-    ...parentsOf(parsed.parents, parsed.parentOf),
     // The same again: absent means no base was ever kept.
     diffBases: keptBasesOf(parsed.diffBases),
     version: typeof parsed.version === 'number' ? parsed.version : 1,

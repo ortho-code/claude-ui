@@ -36,7 +36,7 @@ test('the sessions running at quit come back cold until another choice is saved 
   await settings.choice.selectOption('start');
   await settings.save.click();
   await expect(settings.dialog).toBeHidden();
-  expect(await app.calls('setSettings')).toEqual([[{ launchFlags: '', runningSessionsAtLaunch: 'start', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', locale: '', unavailableItems: 'hide' }]]);
+  expect(await app.calls('setSettings')).toEqual([[{ launchFlags: '', runningSessionsAtLaunch: 'start', leaveButton: 'stop-close', undoRunning: 'start', locale: '', unavailableItems: 'hide' }]]);
   expect(await page.evaluate(() => window.__claudeUiFixture.settings.json)).toEqual({ runningSessionsAtLaunch: 'start' });
 
   settings = await open(page);

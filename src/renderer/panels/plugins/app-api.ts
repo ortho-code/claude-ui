@@ -42,6 +42,8 @@ export interface SessionInfo {
   finished: boolean;
   /** The session it is drawn under by the nesting drawn, its head's id, so it sits in that one's group whatever its own data says; null for none: since 1.9. */
   nestedUnder: string | null;
+  /** Why it cannot be started or resumed here because its folder or worktree is gone, as its menu says it; null otherwise, which does not promise a start succeeds: since 1.9. */
+  unstartable: string | null;
 }
 
 /** What a plugin reads of the sessions: read only, each slice told of by a subscription. */
@@ -109,7 +111,7 @@ export interface SessionsApi {
   showGroup(project: string, group: string): void;
   /** The full name of the grouping the session list and the tab bar draw, as the setting `grouping` names one a plugin in force declares; null where none is drawn: since 1.9. */
   groupingDrawn(): string | null;
-  /** The full name of the nesting the session list nests by, as the setting `nesting` names one a plugin in force declares, or the app's own pieces of work; null where none is: since 1.9. */
+  /** The full name of the nesting the session list nests by, as the setting `nesting` names one a plugin in force declares; null where none does: since 1.9. */
   nestingDrawn(): string | null;
 }
 

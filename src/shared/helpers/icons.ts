@@ -50,6 +50,8 @@ export const ICONS = {
   star: `<path d="${STAR_PATH}" />`,
   /** The star filled: one of the outline's two states, such as a session pinned. */
   'star-filled': `<path d="${STAR_PATH}" fill="currentColor" />`,
+  /** A dot with a line down and across to another: a session under a parent. */
+  child: '<circle cx="4.5" cy="3.5" r="1.5" /><path d="M4.5 5v4.5q0 2 2 2h3" /><circle cx="11.5" cy="11.5" r="2" />',
   /** One page behind another: a copy, such as an older copy of a session's transcript. */
   copy: '<rect x="6" y="6" width="6" height="6" rx="0.8" /><path d="M4 10V4.8Q4 4 4.8 4H10" />',
   /** Not for a type: the mark of an entry that cannot run, so a broken panel stands out on a rail too. */

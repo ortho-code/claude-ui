@@ -61,10 +61,8 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | | `worktree` | shows the worktree mark |
 | | `gone` | cannot run because its folder is gone |
 | | `sibling` | shares its conversation with other sessions |
-| | `parent` | is a parent, the session a piece of work hangs from |
-| | `child` | is under a parent, in its piece of work |
 | | `ready-to-finish` | has a link of a kind that settles, and every such link it has is settled, as each kind says |
-| | a plugin's session field, by its full name, such as `claude-ui/pins/pinned` or `claude-ui/set-aside/set-aside` | as its plugin says it, such as pinned, or set aside with a day or whenever |
+| | a plugin's session field, by its full name, such as `claude-ui/pins/pinned`, `claude-ui/set-aside/set-aside`, `claude-ui/parents/parent` or `claude-ui/parents/child` | as its plugin says it, such as pinned, set aside with a day or whenever, a parent, or under one |
 | `has:` | a kind of link, by its full name, such as `claude-ui/pull-requests/pr`, or a plugin's session field, by its full name, such as `claude-ui/notes/note` | has a link of that kind, or what the field says, such as a note; each kind and field that gives one, as its plugin says it |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |
 | `needs:` | `any` | needs you for any reason, read ones included, or whose claude waits for you, or is ready and not marked read |

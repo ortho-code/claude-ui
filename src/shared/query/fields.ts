@@ -37,8 +37,6 @@ const isField = (kinds: readonly LinkKind[], fields: readonly SessionField[]): F
     worktree: { words: 'shows the worktree mark', holds: (s, f) => f.worktree(s) },
     gone: { words: 'cannot run, its folder is gone', holds: (s, f) => f.gone(s) },
     sibling: { words: 'shares its conversation with other sessions', holds: (s) => s.isSibling },
-    parent: { words: 'a parent, the session a piece of work hangs from', holds: (s, f) => f.parent(s) },
-    child: { words: 'under a parent, in its piece of work', holds: (s, f) => f.child(s) },
     'ready-to-finish': readyToFinish(kinds),
     ...sessionValues(fields, 'is'),
   });
