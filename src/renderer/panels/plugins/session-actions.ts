@@ -28,10 +28,10 @@ export interface SeveralContext {
 const registered = new Map<string, RegisteredAction>();
 
 /** The plugin of an action's full name, `<vendor>/<name>` of `<vendor>/<name>/<id>`. */
-const pluginOf = (action: RegisteredAction): string => action.name.split('/').slice(0, 2).join('/');
+const pluginOf = (action: { name: string }): string => action.name.split('/').slice(0, 2).join('/');
 
 /** Actions of different plugins by the plugins' full names, so a menu does not change with the order plugins load in, and one plugin's in the order of its current registrations, which is its own to choose (decision 0396); a stable sort keeps that order, and `sessionActions` may rearrange the menu's after. */
-const byPlugin = (a: RegisteredAction, b: RegisteredAction): number => (pluginOf(a) < pluginOf(b) ? -1 : pluginOf(a) > pluginOf(b) ? 1 : 0);
+export const byPlugin = (a: { name: string }, b: { name: string }): number => (pluginOf(a) < pluginOf(b) ? -1 : pluginOf(a) > pluginOf(b) ? 1 : 0);
 
 /** Whether an action of full name `name` is registered, which a plugin may not register twice. */
 export const isRegistered = (name: string): boolean => registered.has(name);

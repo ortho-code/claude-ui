@@ -14,6 +14,7 @@ import { newSessionInGroupItem, newSessionItems, newSessionSplit } from './contr
 import { container, jumpTrees, projectFacts, type GroupSectionEls, type ProjectSectionEls, type FlatSectionEls } from './drawn';
 import { toggleFold } from './folding';
 import { revealGroup } from './reveal';
+import { headingItems } from '../../plugins/heading-actions';
 // The index line down a group's sessions.
 import '../../../ui/members-rail.css';
 import './headings.css';
@@ -135,10 +136,12 @@ export function createProjectSection(name: string): ProjectSectionEls {
       ...newSessionItems(name, projectFacts.get(name)),
       newSessionInGroupItem(name),
       { label: 'New group…', onSelect: () => void promptNewGroup(name) },
+      ...headingItems({ kind: 'project', project: name }, 'create'),
       { label: '', separator: true },
       selectItem(section),
       { label: 'Rename…', onSelect: () => void renameProject(name) },
       ...copyPathItems(name),
+      ...headingItems({ kind: 'project', project: name }, 'own'),
       { label: '', separator: true },
       jumpTargetsNow(name).length < 2 ? { label: 'Jump to group', disabled: 'Nowhere else to jump to in this project' } : { label: 'Jump to group', submenu: jumpItems(name) },
     ]),

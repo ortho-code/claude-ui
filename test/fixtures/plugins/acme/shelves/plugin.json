@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "title": "Shelves",
+  "window": { "entry": "window.js", "api": "1.9", "start": true }
+}

@@ -174,13 +174,36 @@ export interface SessionAction {
   several?(sessions: readonly SessionInfo[], context: { surface: 'bar' | 'closed'; putBack?: () => void; again?: () => void }): SessionActionItem | null;
 }
 
-/** What an action's item says and does. */
+/** What an action's item says and does: a press runs `run`, or opens `submenu`, one of the two, and neither is needed while it is `unavailable`. */
 export interface SessionActionItem {
   label: string;
   /** Why it cannot be taken now: the item is drawn dimmed with it, or left out, as `unavailableItems` says; empty, the item is left out as one whose `item` threw. */
   unavailable?: string;
   /** What a press does, never called while `unavailable` is given; it may answer a promise of whether it went ahead, for the bar of selecting several, which unticks nothing where it comes to false, such as for a dialog called off (since 1.8). */
-  run(): unknown;
+  run?(): unknown;
+  /**
+   * The items a press opens in place of a run, each with a `run` and none with a submenu of its own: since 1.9.
+   * In the bar of selecting several its button opens them as a menu; a close's toast, which holds no menus, leaves such an item out.
+   */
+  submenu?: readonly SessionActionItem[];
+}
+
+/** A heading of the session list whose menu a plugin adds to: a project's, by its folder, the root its sessions group under: since 1.9. */
+export interface SessionHeading {
+  kind: 'project';
+  project: string;
+}
+
+/** Where on a heading's menu a plugin's item goes: `create`, after the ways to start or make something there; `own`, after the heading's own items, such as Rename… and Copy path. */
+export type HeadingActionPlace = 'create' | 'own';
+
+/** An item a plugin adds to a heading's menu: since 1.9. */
+export interface HeadingAction {
+  /** Its id in the plugin, written as a session action's is; one no other heading action of the plugin has. */
+  id: string;
+  place: HeadingActionPlace;
+  /** The item for `heading`, or null to leave it out of that heading's menu; asked each time the menu is built. */
+  item(heading: SessionHeading): SessionActionItem | null;
 }
 
 /** What a plugin's `settle` took off, by session, to hand back to `restore`; the plugin reads nothing in it. */
@@ -300,6 +323,11 @@ export interface ActionsApi {
    * It throws for an id that is not lowercase letters, digits, hyphens and underscores, for a place that is none of `SessionActionPlace`, for an id the plugin has registered already, and in a window of the plugin's own, which has no session menus.
    */
   register(action: SessionAction): () => void;
+  /**
+   * Add `action` to every heading's menu it gives an item for, after the app's own of its place; what it answers takes it out again, and the app takes it out as the plugin goes: since 1.9.
+   * It throws as `register` does, for a place that is none of `HeadingActionPlace`.
+   */
+  registerHeading(action: HeadingAction): () => void;
 }
 
 /** A view of the session on show of the plugin's own, which the terminal area places in its drawer or over a cold tab's pane, with its bar beside the terminals and Ctrl+Shift+↑ and ↓ to step through it: since 1.6. */

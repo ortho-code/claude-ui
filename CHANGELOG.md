@@ -74,6 +74,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's action can act on several sessions at once, as a button in the bar of selecting several and on a close's toast for the sessions it closed, and a plugin's window code can stop sessions under one toast whose Undo starts them again: window API 1.8.
 - A plugin's window code can draw the app's calendar, read every part it keeps beside the sessions at once, and note what it decided of sessions in the usage record, and an item it adds to the bar of selecting several can answer whether it went ahead, so one called off unticks nothing: window API 1.8.
 - A plugin's window code can keep data of its own that belongs to no session, start a session from another, hear a session go on from another (by a fork, a `/clear` or a start), and hear a delete: window API 1.9.
+- A plugin's item in a session's menu or the bar of selecting several can open a submenu, and a plugin can add items to a project heading's menu: window API 1.9.
 
 ### Changed
 

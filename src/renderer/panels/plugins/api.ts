@@ -6,11 +6,12 @@ import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, DrawerEntry, MakeTranscriptReader, TranscriptReader } from '../contract';
 import type { MenuItem } from '../../ui/menu';
-import type { AppApi, DrawerApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
+import type { AppApi, DrawerApi, HeadingAction, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
 import { isRegistered, registerSessionAction } from './session-actions';
+import { HEADING_ACTION_PLACES, isHeadingActionRegistered, registerHeadingAction } from './heading-actions';
 import type { LookKit } from './look';
 import { guarded } from './guard';
 import { open, registerPluginOpener, showing, shownNow, unsay, watchShown, type PluginOpenable } from './openers';
@@ -44,23 +45,25 @@ const sessionInfo = (id: string): SessionInfo | null => {
 };
 
 /**
+ * The full name of plugin `name`'s `action`, a `what` such as a session action, once it is checked: registered in the main window, its id written as one, its place one of `places`, and not registered already (`taken`).
+ * The place is checked here, since a menu files each item by its place as it is built.
+ */
+function checkedAction(name: string, place: WindowPlace, what: string, action: { id: unknown; place: unknown }, places: readonly string[], taken: (full: string) => boolean): string {
+  if (place.self !== 'main') throw new Error(`${name} registers a ${what} in a window of its own, which has no session menus.`);
+  if (typeof action.id !== 'string' || !ID_PATTERN.test(action.id)) throw new Error(`${name} registers a ${what} ${JSON.stringify(action.id)}, which is not lowercase letters, digits, hyphens and underscores.`);
+  if (typeof action.place !== 'string' || !places.includes(action.place)) throw new Error(`${name} registers the ${what} ${action.id} in ${JSON.stringify(action.place)}, which is none of ${places.join(', ')}.`);
+  const full = `${name}/${action.id}`;
+  if (taken(full)) throw new Error(`${name} registers the ${what} ${action.id} twice.`);
+  return full;
+}
+
+/**
  * Add plugin `plugin`'s `action` to every session's menu, held for the plugin: its item asked for guarded, a throw leaving it out of that menu, and its press guarded too.
  */
 function registerAction(plugin: PluginWindow, place: WindowPlace, action: SessionAction): () => void {
   const { name } = plugin;
-  if (place.self !== 'main') throw new Error(`${name} registers a session action in a window of its own, which has no session menus.`);
-  if (typeof action.id !== 'string' || !ID_PATTERN.test(action.id)) throw new Error(`${name} registers a session action ${JSON.stringify(action.id)}, which is not lowercase letters, digits, hyphens and underscores.`);
-  // Checked here, since the menu files each item by its place as it is built, for every session.
-  if (!SESSION_ACTION_PLACES.includes(action.place)) throw new Error(`${name} registers the session action ${action.id} in ${JSON.stringify(action.place)}, which is none of ${SESSION_ACTION_PLACES.join(', ')}.`);
-  const full = `${name}/${action.id}`;
-  if (isRegistered(full)) throw new Error(`${name} registers the session action ${action.id} twice.`);
-  const where = `its session action ${action.id}`;
-  /** What the plugin answered, asked for guarded, as a menu item whose press is guarded too; null where it left it out or threw. */
-  const menuItem = (ask: () => SessionActionItem | null): MenuItem | null => {
-    const given = guarded(name, where, () => withReason(ask()));
-    if (!given) return null;
-    return given.unavailable === undefined ? { label: given.label, onSelect: () => guarded(name, where, () => given.run()) } : { label: given.label, disabled: given.unavailable };
-  };
+  const full = checkedAction(name, place, 'session action', action, SESSION_ACTION_PLACES, isRegistered);
+  const menuItem = menuItemOf(name, `its session action ${action.id}`);
   return hold(
     name,
     registerSessionAction({
@@ -142,9 +145,37 @@ function guardedView(name: string, view: TranscriptReader): TranscriptReader {
 }
 
 /** An action's item as given, throwing for an `unavailable` that gives no reason, which a menu or a button could not show. */
-function withReason(given: SessionActionItem | null): SessionActionItem | null {
-  if (given?.unavailable === '') throw new Error('its item is unavailable without a reason');
+function checkedItem(given: SessionActionItem | null, inSubmenu = false): SessionActionItem | null {
+  if (given === null) return null;
+  if (given.unavailable === '') throw new Error('its item is unavailable without a reason');
+  if (given.submenu !== undefined && (inSubmenu || given.run !== undefined)) throw new Error(inSubmenu ? 'an item of its submenu has a submenu of its own' : 'its item has both a run and a submenu');
+  // An item that cannot be taken is never pressed, so it needs neither.
+  if (given.submenu === undefined && given.run === undefined && given.unavailable === undefined) throw new Error('its item has neither a run nor a submenu');
+  const submenu: unknown = given.submenu;
+  if (submenu !== undefined && (!Array.isArray(submenu) || submenu.some((child) => typeof child !== 'object' || child === null))) throw new Error('its submenu is not a list of items');
+  for (const child of given.submenu ?? []) checkedItem(child, true);
   return given;
+}
+
+/**
+ * What plugin `name` answers for an item at `where`, asked for guarded, as a menu item whose presses are guarded too, a submenu's each; null where it left it out or threw.
+ */
+function menuItemOf(name: string, where: string): (ask: () => SessionActionItem | null) => MenuItem | null {
+  const leaf = (given: SessionActionItem): MenuItem => (given.unavailable === undefined ? { label: given.label, onSelect: () => guarded(name, where, () => given.run?.()) } : { label: given.label, disabled: given.unavailable });
+  return (ask) => {
+    const given = guarded(name, where, () => checkedItem(ask()));
+    if (!given) return null;
+    if (given.submenu === undefined || given.unavailable !== undefined) return leaf(given);
+    return { label: given.label, submenu: given.submenu.map(leaf) };
+  };
+}
+
+/** Add plugin `plugin`'s `action` to the headings' menus, as `registerAction` adds a session's, by the same checks. */
+function registerHeading(plugin: PluginWindow, place: WindowPlace, action: HeadingAction): () => void {
+  const { name } = plugin;
+  const full = checkedAction(name, place, 'heading action', action, HEADING_ACTION_PLACES, isHeadingActionRegistered);
+  const menuItem = menuItemOf(name, `its heading action ${action.id}`);
+  return hold(name, registerHeadingAction({ name: full, place: action.place, item: (heading) => menuItem(() => action.item(heading)) }));
 }
 
 /** The slices of the app's store each slice of `sessions.watch` is told by. */
@@ -278,7 +309,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
       read: readCheckout,
       followedQuestion,
     },
-    actions: { register: (action) => registerAction(plugin, loader.place, action) },
+    actions: { register: (action) => registerAction(plugin, loader.place, action), registerHeading: (action) => registerHeading(plugin, loader.place, action) },
     sessionData: sessionDataOf(name, loader.place, call),
     data: pluginDataOf(name, loader.place, call),
     options: pluginOptionsOf(name, loader.place, call),

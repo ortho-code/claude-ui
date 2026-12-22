@@ -9,6 +9,7 @@
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
 import type { SessionActionPlace as appSessionActionPlace } from '../../../../src/renderer/rules/session-actions';
 import type { MarksApi as appMarksApi, NeedsYouApi as appNeedsYouApi, NeedsYouSettled as appNeedsYouSettled, PluginDataApi as appPluginDataApi, PluginOptionsApi as appPluginOptionsApi, TranscriptReaderApi as appTranscriptReaderApi, SessionDataApi as appSessionDataApi, SessionMark as appSessionMark, SessionMarkSaid as appSessionMarkSaid } from '../../../../src/renderer/panels/plugins/app-api';
+import type { HeadingAction as appHeadingAction, HeadingActionPlace as appHeadingActionPlace, SessionHeading as appSessionHeading } from '../../../../src/renderer/panels/plugins/app-api';
 import type { ActionsApi as appActionsApi, SessionAction as appSessionAction, SessionActionContext as appSessionActionContext, SessionActionItem as appSessionActionItem, AppApi as appAppApi, CheckoutsApi as appCheckoutsApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
 import type { LookDatePicker as appLookDatePicker, LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit, LookMoment as appLookMoment, TextPrompt as appTextPrompt } from '../../../../src/renderer/panels/plugins/look';
 import type { MakeTranscriptReader as appMakeTranscriptReader, TranscriptReader as appSessionView, TranscriptReaderHow as appTranscriptReaderHow, TranscriptReaderPlace as appTranscriptReaderPlace, TranscriptReaderWhere as appTranscriptReaderWhere, SessionSurface as appSessionSurface, DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelData as appPanelData, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
@@ -42,6 +43,9 @@ export type NeedsYouSettled = appNeedsYouSettled;
 export type ActionsApi = appActionsApi;
 export type SessionDataApi = appSessionDataApi;
 export type PluginDataApi = appPluginDataApi;
+export type HeadingAction = appHeadingAction;
+export type HeadingActionPlace = appHeadingActionPlace;
+export type SessionHeading = appSessionHeading;
 export type MarksApi = appMarksApi;
 export type SessionMark = appSessionMark;
 export type SessionMarkSaid = appSessionMarkSaid;
