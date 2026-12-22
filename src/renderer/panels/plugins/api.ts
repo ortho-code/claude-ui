@@ -183,12 +183,53 @@ function registerHeading(plugin: PluginWindow, place: WindowPlace, action: Headi
 /** The slices of the app's store each slice of `sessions.watch` is told by. */
 const SLICES = { onShow: ['sessionRuns', 'onShow'], sessions: ['sessions'], transcripts: ['transcriptsGrew'], runs: ['sessionRuns'], statuses: [...STATUS_SLICES, 'sessionRuns', 'finished'], marks: ['sessionMarks', 'sessions', 'sessionRuns', 'pluginData', 'pluginSessionData', 'scheduledTasks', 'pluginNestings', 'settings'] } as const;
 
-/** What plugin `name` reads of the sessions, `app.sessions`: each watch held for the plugin, its listener guarded. */
-function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): SessionsApi {
-  const inMain = (what: string): void => {
+/** A check that plugin `name` asks for `what` in the main window, the one that knows the sessions; it throws in a window of its own. */
+function inMainOf(name: string, place: WindowPlace): (what: string) => void {
+  return (what) => {
     if (place.self !== 'main') throw new Error(`${name} listens for ${what} in a window of its own, which knows no session.`);
   };
+}
+
+/** What plugin `name` hears of the sessions' life and how it widens a finish, in `app.sessions`: each listener and rule held for the plugin. */
+function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onPrompt' | 'onFinish' | 'onContinued' | 'onDelete' | 'onStarted' | 'widenFinish' | 'widenUnfinish'> {
+  const inMain = inMainOf(name, place);
   return {
+    onPrompt: (listener) => {
+      inMain('a prompt');
+      return onPromptFor(name, listener);
+    },
+    onFinish: (listener) => {
+      inMain('a finish');
+      return onFinishFor(name, listener);
+    },
+    onContinued: (listener) => {
+      inMain('a session going on from another');
+      return onContinuedFor(name, listener);
+    },
+    onDelete: (listener) => {
+      inMain('a delete');
+      return onDeleteFor(name, listener);
+    },
+    onStarted: (listener) => {
+      inMain('a session started in a group');
+      return onStartedFor(name, listener);
+    },
+    widenFinish: (rule) => {
+      inMain('a finish widened');
+      return widenFinishFor(name, rule);
+    },
+    widenUnfinish: (rule) => {
+      inMain('an unfinish widened');
+      return widenUnfinishFor(name, rule);
+    },
+  };
+}
+
+/** What plugin `name` reads of the sessions, `app.sessions`: each watch held for the plugin, its listener guarded. */
+function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): SessionsApi {
+  const inMain = inMainOf(name, place);
+  return {
+    ...sessionLifeOf(name, place),
     onShow: (): SessionOnShow | null => {
       const tab = tabOnShow(store.get());
       return tab ? { id: tab.session.id, cwd: tab.session.cwd, repoRoot: tab.session.repoRoot } : null;
@@ -202,14 +243,6 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
       area.bringIntoView();
       area.showSessionTab(id);
     },
-    onPrompt: (listener) => {
-      inMain('a prompt');
-      return onPromptFor(name, listener);
-    },
-    onFinish: (listener) => {
-      inMain('a finish');
-      return onFinishFor(name, listener);
-    },
     stop: (ids, { close, toast }) => {
       area.stopTabs(ids, close, {
         said: toast.said,
@@ -218,35 +251,15 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
         },
       });
     },
-    onContinued: (listener) => {
-      inMain('a session going on from another');
-      return onContinuedFor(name, listener);
-    },
     start: (cwd, options = {}) => {
       if (place.self !== 'main') throw new Error(`${name} starts a session in a window of its own, which knows no session.`);
       return startFor(name, cwd, options, (folder, id) => area.openNewSession(folder, undefined, {}, id));
     },
-    onDelete: (listener) => {
-      inMain('a delete');
-      return onDeleteFor(name, listener);
-    },
     groupingDrawn: () => groupingInForce(store.get())?.name ?? null,
     nestingDrawn: () => nestingInForce(store.get())?.name ?? null,
-    widenFinish: (rule) => {
-      inMain('a finish widened');
-      return widenFinishFor(name, rule);
-    },
-    widenUnfinish: (rule) => {
-      inMain('an unfinish widened');
-      return widenUnfinishFor(name, rule);
-    },
     showGroup: (project, group) => {
       inMain('a group shown');
       area.revealGroup(project, group);
-    },
-    onStarted: (listener) => {
-      inMain('a session started in a group');
-      return onStartedFor(name, listener);
     },
   };
 }
