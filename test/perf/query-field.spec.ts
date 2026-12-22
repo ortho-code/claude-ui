@@ -5,7 +5,8 @@ import { loadNote, measure, prepare, quantile, report, type Sample } from './sup
 const BUDGET = { normal: 50, throttled: 200 };
 /** "thing " keeps every row, "1" drops most of them, "x" the rest; erasing brings them back. */
 const TYPED = 'thing 1x';
-const ROUNDS = 3;
+/** Each round gives two keys that drop rows and two that bring them back; at 20 rounds their 95th percentile is the second slowest of 40 rather than the slowest of 6. */
+const ROUNDS = 20;
 
 /** What a key did to the rows, the three costs the budget was measured on. */
 function kindOf(sample: Sample): string {
