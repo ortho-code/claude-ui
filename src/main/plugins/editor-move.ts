@@ -3,20 +3,10 @@ import * as path from 'node:path';
 import { errorText, log } from '../logs/log';
 import { pluginDataDir } from '../paths';
 import { getMoved, getUiState, markMoved } from '../sessions/meta';
+import { writeIfMissing } from '../files/write-if-missing';
 
 /** The Editor, as the plugin the app ships it as, whose data folder the move writes into. */
 const EDITOR = 'claude-ui/editor';
-
-/** Write `value` to `file` as JSON where no file is there yet; one there already is the Editor's newer word, and stays. */
-async function writeIfMissing(file: string, value: unknown): Promise<boolean> {
-  try {
-    await fs.writeFile(file, JSON.stringify(value), { flag: 'wx' });
-    return true;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
-    throw error;
-  }
-}
 
 /**
  * The Editor's picks, which `meta.json` held while the Editor was part of the app, copied once into the Editor's data folder, where its main code keeps them (`picks.json`).
