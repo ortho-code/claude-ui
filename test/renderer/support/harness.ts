@@ -63,7 +63,7 @@ export function servePluginFolder(name: string, dir: string): string {
 export const EDITOR_WINDOW: PluginWindow = {
   name: EDITOR_PLUGIN,
   title: 'Editor',
-  requires: [],
+  requires: [], recommends: [],
   revision: 'built',
   base: servePluginFolder(EDITOR_PLUGIN, path.resolve(__dirname, '../../../dist/plugins/claude-ui/editor')),
   window: { entry: 'window.js', styles: ['window.css'], api: 1, start: false },
@@ -82,7 +82,7 @@ const EXPLORER_DIR = path.resolve(__dirname, '../../../dist/plugins/claude-ui/ex
 const EXPLORER_WINDOW: PluginWindow = {
   name: EXPLORER_PLUGIN,
   title: 'Explorer',
-  requires: [],
+  requires: [], recommends: [],
   revision: 'built',
   base: servePluginFolder(EXPLORER_PLUGIN, EXPLORER_DIR),
   window: { entry: 'window.js', styles: ['window.css'], api: 1, start: false },
@@ -101,7 +101,7 @@ const HISTORY_DIR = path.resolve(__dirname, '../../../dist/plugins/claude-ui/his
 const HISTORY_WINDOW: PluginWindow = {
   name: HISTORY_PLUGIN,
   title: 'History',
-  requires: [],
+  requires: [], recommends: [],
   revision: 'built',
   base: servePluginFolder(HISTORY_PLUGIN, HISTORY_DIR),
   window: { entry: 'window.js', styles: ['window.css'], api: 1, start: true },

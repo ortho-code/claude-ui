@@ -26,6 +26,7 @@ describe('checkPluginManifest', () => {
         name: 'acme/pages',
         title: 'Pages',
         requires: [],
+        recommends: [],
         links: {
           kinds: [{ ...KIND, id: 'acme/pages/page', has: null, pill: null, inTooltip: false, settles: null, words: false, roles: [], fields: [], standing: [], waitsOn: {}, page: { scripts: [], styles: [], fonts: [] } }],
           adds: [],
@@ -60,8 +61,8 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that carries only panels, or only views, as one with no links, and names one that adds none of them', () => {
-    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], marks: [] });
-    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], marks: [] });
+    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], recommends: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], marks: [] });
+    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], recommends: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], marks: [] });
     expect(problems({ version: 1, title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels, views or window.`]);
   });
 
@@ -217,6 +218,15 @@ describe('checkPluginManifest', () => {
     expect(problems(sound({}, { requires: ['acme/base', 'acme/base'] }))).toEqual([`${AT}requires names acme/base twice.`]);
     expect(problems(sound({}, { requires: ['acme/pages'] }))).toEqual([`${AT}requires names acme/pages, the plugin itself.`]);
     expect(problems(sound({}, { requires: ['base'] }))).toEqual([`${AT}requires[0] base is not a plugin's name, its vendor and its own joined by a slash, such as acme/tracker.`]);
+  });
+
+  it('reads recommends as plugin names, and names one that is the plugin itself, one requires names already, or one without window code', () => {
+    const windowed = { window: { entry: 'window.js', api: 1 } };
+    expect(check(sound({}, { ...windowed, recommends: ['acme/notes'] })).manifest?.recommends).toEqual(['acme/notes']);
+    expect(problems(sound({}, { ...windowed, recommends: ['acme/pages'] }))).toEqual([`${AT}recommends names acme/pages, the plugin itself.`]);
+    expect(problems(sound({}, { ...windowed, requires: ['acme/notes'], recommends: ['acme/notes'] }))).toEqual([`${AT}recommends names acme/notes, which requires names already.`]);
+    expect(problems(sound({}, { recommends: ['acme/notes'] }))).toEqual([`${AT}recommends needs window: only window code reads what a plugin it recommends offers.`]);
+    expect(problems(sound({}, { ...windowed, recommends: ['notes'] }))).toEqual([`${AT}recommends[0] notes is not a plugin's name, its vendor and its own joined by a slash, such as acme/tracker.`]);
   });
 
   it('names a kind in adds written bare, with the full name it takes, and one of a plugin requires does not name', () => {

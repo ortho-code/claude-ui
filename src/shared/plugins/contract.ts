@@ -20,7 +20,7 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens', 'sessionFields', 'marks'] as const;
+export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'recommends', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens', 'sessionFields', 'marks'] as const;
 export const SESSION_FIELD_FIELDS = ['id', 'kind', 'words', 'from', 'search', 'pill', 'icon'] as const;
 export const WINDOW_FIELDS = ['entry', 'styles', 'api', 'start'] as const;
 export const MANIFEST_OPENS_FIELDS = ['file', 'page'] as const;
@@ -55,6 +55,8 @@ export interface PluginManifest {
   title: string;
   /** The plugins it needs, by name: it is in force only while each of them is, and may add links to their kinds. */
   requires: string[];
+  /** The plugins it works with while they are in force, by name, whose window code's answer it reads with `app.recommended`; it is in force without them. */
+  recommends: string[];
   links: LinksPart | null;
   /** Its needs-you type files, each a path inside its folder; none where left out. */
   needsYou: string[];

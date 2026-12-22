@@ -1,6 +1,7 @@
 {
   "version": 1,
   "title": "Jotter",
+  "recommends": ["acme/actions"],
   "window": { "entry": "window.js", "api": "1.5", "start": true },
   "views": ["views/jotted.jsonc"],
   "marks": ["jot", "quiet", "star", "misplaced"],

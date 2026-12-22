@@ -53,6 +53,16 @@ export interface SessionsApi {
    * It throws in a window of the plugin's own.
    */
   showTab(id: string): void;
+  /**
+   * Call `listener` with the session a prompt you typed went to, not one claude started itself, such as a scheduled task's, until the function it answers is called: since 1.8.
+   * It throws in a window of the plugin's own.
+   */
+  onPrompt(listener: (id: string) => void): () => void;
+  /**
+   * Call `listener` with the sessions each write of a finish finished, once it is written, so a parent finished with its children may come as several calls, until the function it answers is called; what it answers, where it answers a function, is called by the finish's Undo once the sessions are unfinished again: since 1.8.
+   * It throws in a window of the plugin's own.
+   */
+  onFinish(listener: (ids: readonly string[]) => unknown): () => void;
 }
 
 /** Opening what is pressed: anything, by whoever opens it, and what this plugin opens, of the kinds its manifest declares in `opens`. */
@@ -272,6 +282,11 @@ export interface AppApi {
   notes: { problem(text: string): void };
   /** What `activate` of plugin `name` answered, for a plugin whose manifest requires it; it throws for any other. */
   required(name: string): unknown;
+  /**
+   * What `activate` of plugin `name` answered, for a plugin whose manifest recommends it, while that plugin is in force and its code is loaded; null otherwise: since 1.8.
+   * It throws for a plugin the manifest does not recommend.
+   */
+  recommended(name: string): unknown;
 }
 
 /** A plugin's window module: `activate` is handed the API and answers what it offers the plugins requiring it; `deactivate`, where given, is called as it goes, before the app takes back everything it registered. */

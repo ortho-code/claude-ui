@@ -6,6 +6,14 @@ export function activate(app) {
   // Its options as it reads them, in `window.acmeOptions`, again at each change it hears.
   window.acmeOptions = app.options.get();
   app.options.watch(() => (window.acmeOptions = app.options.get()));
+  // The sessions it hears a prompt for, in `window.acmePrompts`; those a finish finished, in `window.acmeFinished`, and those a finish's Undo gave back, in `window.acmeUnfinished`.
+  app.sessions.onPrompt((id) => (window.acmePrompts = [...(window.acmePrompts ?? []), id]));
+  app.sessions.onFinish((ids) => {
+    window.acmeFinished = [...(window.acmeFinished ?? []), ...ids];
+    return () => (window.acmeUnfinished = [...(window.acmeUnfinished ?? []), ...ids]);
+  });
+  // What the plugin it recommends offers, asked when the item is pressed: its greeting, or null without it, in `window.acmeRecommended`.
+  app.actions.register({ id: 'greet', place: 'organise', item: () => ({ label: 'Greet', run: () => (window.acmeRecommended = app.recommended('acme/actions')?.greet() ?? null) }) });
   if (window.acmeAskAtStart) window.acmeAtStart = app.sessionData.get(window.acmeAskAtStart) ?? null;
   app.sessionData.watch(() => (window.acmeHeard = (window.acmeHeard ?? 0) + 1));
   app.actions.register({

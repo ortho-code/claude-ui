@@ -27,5 +27,6 @@ export function activate(app) {
       return { label: 'Acme leave', run: pressed('leave') };
     },
   });
-  return null;
+  // What it offers a plugin recommending it.
+  return { greet: () => 'hello from acme/actions' };
 }

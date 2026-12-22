@@ -12,6 +12,7 @@ import { setAsideUntil } from '../../../status/state-lines';
 import { showToast } from '../../../ui/toast';
 import { isQuitting } from '../../../window/quitting';
 import { hostOf } from '../builtin';
+import { tellFinish } from '../../plugins/session-life';
 import { finishBatches } from './finish-batch';
 import { askToLeave, forceStop, stopSession } from './leave';
 import { persistOpenTabs } from './open-tabs';
@@ -328,11 +329,12 @@ function finishedTabs(key: string): RemovedTab[] {
   return removed;
 }
 
-/** What a finish's Undo puts back of one session: its set-aside and needs-you marks as they were, read before the write. */
+/** What a finish's Undo puts back of one session: its set-aside and needs-you marks as they were, read before the write, and what the plugins hearing the finish answered for its Undo, kept on the first session of each finish written. */
 interface FinishedMarks {
   key: string;
   setAside: SetAside | null;
   needsYou: readonly NeedsYou[] | null;
+  pluginUndos: (() => void)[];
 }
 
 /** A session's title, for a toast, or the start of its id when the app no longer has it. */
@@ -353,9 +355,10 @@ function offerUndoFinish(marks: readonly FinishedMarks[], removed: readonly Remo
         void window.claudeUi.unfinish(keys).then(
           (finished) => {
             store.set({ finished: new Map(Object.entries(finished)) });
-            for (const { key, setAside: setAside, needsYou } of marks) {
+            for (const { key, setAside: setAside, needsYou, pluginUndos } of marks) {
               if (setAside) markSetAside([key], setAside.due, setAside.at);
               if (needsYou) restoreNeedsYou(key, needsYou);
+              for (const undo of pluginUndos) undo();
             }
             putBack(removed);
           },
@@ -373,7 +376,7 @@ function offerUndoFinish(marks: readonly FinishedMarks[], removed: readonly Remo
 async function finishNow(keys: readonly string[]): Promise<void> {
   let finished: Map<string, number>;
   // Read before the write, as the tabs are, for Undo: with or without a tab, a session was set aside, or needed you.
-  const marks: FinishedMarks[] = keys.map((key) => ({ key, setAside: store.get().setAside.get(key) ?? null, needsYou: store.get().needsYou.get(key) ?? null }));
+  const marks: FinishedMarks[] = keys.map((key) => ({ key, setAside: store.get().setAside.get(key) ?? null, needsYou: store.get().needsYou.get(key) ?? null, pluginUndos: [] }));
   const withParent = Object.fromEntries(keys.flatMap((key) => (finishingWith.has(key) ? [[key, finishingWith.get(key)!]] : [])));
   for (const key of keys) finishingWith.delete(key);
   try {
@@ -403,6 +406,7 @@ async function finishNow(keys: readonly string[]): Promise<void> {
     for (const key of keys) clearNeedsYou(key, 'finished');
     clearSetAside(keys);
   });
+  marks[0]?.pluginUndos.push(...tellFinish(keys));
   if (!workBatches.settle(keys, marks, removed)) offerUndoFinish(marks, removed);
 }
 

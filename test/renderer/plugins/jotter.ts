@@ -7,6 +7,7 @@ export const JOTTER: PluginWindow = {
   name: 'acme/jotter',
   title: 'Jotter',
   requires: [],
+  recommends: ['acme/actions'],
   revision: 'r1',
   base: fixturePluginBase('acme/jotter'),
   window: { entry: 'window.js', styles: [], api: 1, start: true },

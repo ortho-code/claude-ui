@@ -9,7 +9,7 @@ import { fixturePluginBase } from '../support/harness';
 export const NOTEPAD: PluginWindow = {
   name: 'acme/notepad',
   title: 'Notepad',
-  requires: [],
+  requires: [], recommends: [],
   revision: 'r1',
   base: fixturePluginBase('acme/notepad'),
   window: { entry: 'window.js', styles: ['window.css'], api: 1, start: false },

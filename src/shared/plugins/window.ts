@@ -15,6 +15,8 @@ export interface PluginWindow {
   title: string;
   /** The plugins it requires, which are loaded before it. */
   requires: string[];
+  /** The plugins it recommends, whose answer it may read while they are loaded; nothing waits on them. */
+  recommends: string[];
   /** What its window code is now, which changes with its module or a stylesheet of it, so the window loads it again. */
   revision: string;
   /** Where its files are served, ending in a slash, which its module and stylesheets are named against. */

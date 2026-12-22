@@ -16,6 +16,7 @@ import { open, registerPluginOpener, showing, shownNow, unsay, watchShown, type 
 import { hold } from './registry';
 import { sessionDataOf } from './session-data';
 import { pluginOptionsOf } from './plugin-options';
+import { onFinishFor, onPromptFor } from './session-life';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
@@ -27,7 +28,8 @@ export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFro
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
   problem(plugin: string, text: string): void;
-  required(plugin: string): unknown;
+  /** What plugin `plugin`'s `activate` answered while its code is loaded, undefined while it is not. */
+  offered(plugin: string): unknown;
   look: LookKit;
   /** The window the code runs in. */
   place: WindowPlace;
@@ -134,7 +136,10 @@ function itemOf(action: SessionAction, session: SessionInfo, surface: SessionSur
 const SLICES = { onShow: ['tabs', 'activeTab'], sessions: ['sessions'], transcripts: ['transcriptsGrew'] } as const;
 
 /** What plugin `name` reads of the sessions, `app.sessions`: each watch held for the plugin, its listener guarded. */
-function sessionsOf(name: string, area: TerminalArea): SessionsApi {
+function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): SessionsApi {
+  const inMain = (what: string): void => {
+    if (place.self !== 'main') throw new Error(`${name} listens for ${what} in a window of its own, which knows no session.`);
+  };
   return {
     onShow: (): SessionOnShow | null => {
       const tab = tabOnShow(store.get());
@@ -146,6 +151,14 @@ function sessionsOf(name: string, area: TerminalArea): SessionsApi {
     showTab: (id) => {
       area.bringIntoView();
       area.showSessionTab(id);
+    },
+    onPrompt: (listener) => {
+      inMain('a prompt');
+      return onPromptFor(name, listener);
+    },
+    onFinish: (listener) => {
+      inMain('a finish');
+      return onFinishFor(name, listener);
     },
   };
 }
@@ -168,7 +181,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     version: WINDOW_API,
     minor: WINDOW_API_MINOR,
     plugin: { name },
-    sessions: sessionsOf(name, area),
+    sessions: sessionsOf(name, area, loader.place),
     transcriptReader: { register: (make) => registerView(plugin, loader.place, area, make) },
     open: {
       // A press in a plugin's window of its own opens what the main window opens, as a press there would.
@@ -229,7 +242,11 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     notes: { problem: (text) => loader.problem(name, `${name}: ${text}`) },
     required: (other) => {
       if (!plugin.requires.includes(other)) throw new Error(`${name} asks for ${other}, which its manifest does not require.`);
-      return loader.required(other);
+      return loader.offered(other);
+    },
+    recommended: (other) => {
+      if (!plugin.recommends.includes(other)) throw new Error(`${name} asks for ${other}, which its manifest does not recommend.`);
+      return loader.offered(other) ?? null;
     },
   };
 }

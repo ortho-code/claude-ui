@@ -41,6 +41,7 @@ import { routeTerminals } from './ui/terminal';
 import { askPlatform } from './ui/platform';
 import { registerOpener, open } from './panels/plugins/openers';
 import { openLink } from './panels/plugins/open-link';
+import { tellPrompt } from './panels/plugins/session-life';
 import { startPluginWindows } from './panels/plugins/loader';
 import { MAIN_WINDOW } from './panels/plugins/windows';
 import { look } from './panels/plugins/look';
@@ -105,6 +106,7 @@ window.claudeUi.onSessionStatus((id, status, tabToken, event, background, prompt
     if (prompt === undefined || !startedByClaude(prompt, scheduled, source)) {
       clearNeedsYou(id, 'prompt');
       clearSetAside([id], 'prompt');
+      tellPrompt(id);
     }
   }
   // A new session's title isn't on disk immediately; re-read on its status events until it is (this also replaces the tab's own stand-in row with the real one).

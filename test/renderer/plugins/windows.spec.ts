@@ -8,7 +8,7 @@ import { menuItem } from '../support/window';
 // A plugin's windows of its own: its code in the main window opens one and hears it, and the app's page for one starts its code there, told which window it is in and what it was opened with.
 
 /** The quiet fixture plugin as main tells the window of it: window code whose `activate` waits until a check calls `quietGo`, and which listens to its windows only once a check calls `quietListen`. */
-const QUIET: PluginWindow = { name: 'acme/quiet', title: 'Quiet', requires: [], revision: 'r1', base: fixturePluginBase('acme/quiet'), window: { entry: 'window.js', styles: [], api: 1, start: false }, opens: { file: [], page: false }, bundled: false, panelTypes: [], main: false, tokens: {}, marks: [] };
+const QUIET: PluginWindow = { name: 'acme/quiet', title: 'Quiet', requires: [], recommends: [], revision: 'r1', base: fixturePluginBase('acme/quiet'), window: { entry: 'window.js', styles: [], api: 1, start: false }, opens: { file: [], page: false }, bundled: false, panelTypes: [], main: false, tokens: {}, marks: [] };
 
 /** What the quiet fixture's code sets on the window. */
 interface Quiet { quietGo?: () => void; quietListen?: () => void; quietHeard?: string[] }

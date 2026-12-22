@@ -159,7 +159,7 @@ async function load(plugin: PluginWindow, area: TerminalArea, look: LookKit): Pr
     threw(plugin.name, 'loading its module', error);
     return false;
   }
-  const api = apiFor(plugin, area, { problem: sayProblem, required: (other) => active.get(other)?.answer, look, place });
+  const api = apiFor(plugin, area, { problem: sayProblem, offered: (other) => active.get(other)?.answer, look, place });
   try {
     for (const [token, value] of Object.entries(plugin.tokens)) document.documentElement.style.setProperty(token, value);
     await sessionPartsHeld;

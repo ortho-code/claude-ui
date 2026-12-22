@@ -351,6 +351,10 @@ export function checkPluginManifest(name: string, dir: string, json: unknown): C
   const title = requiredText(field('title'), 'title', said);
   const requires = checkNames(field('requires'), 'requires', said, (entry, place) => checkPluginName(entry, place, said));
   if (requires.includes(name)) said.problems.push(`requires names ${name}, the plugin itself.`);
+  const recommends = checkNames(field('recommends'), 'recommends', said, (entry, place) => checkPluginName(entry, place, said));
+  if (recommends.includes(name)) said.problems.push(`recommends names ${name}, the plugin itself.`);
+  for (const both of recommends.filter((other) => requires.includes(other))) said.problems.push(`recommends names ${both}, which requires names already.`);
+  if (recommends.length > 0 && field('window') === undefined) said.problems.push('recommends needs window: only window code reads what a plugin it recommends offers.');
   const links = checkLinks(field('links'), name, requires, said);
   const needsYou = checkNames(field('needsYou'), 'needsYou', said, (entry, place) => checkInside(entry, place, said));
   const panels = checkPanels(field('panels'), name, said);
@@ -367,5 +371,5 @@ export function checkPluginManifest(name: string, dir: string, json: unknown): C
   said.notes.push(...options.notes);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
   const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, requires, links, needsYou, panels, views, options: options.declared, window, opens, main, tokens, sessionFields, marks } : null, problems: named(said.problems), notes: named(said.notes) };
+  return { name, dir, manifest: sound ? { name, title, requires, recommends, links, needsYou, panels, views, options: options.declared, window, opens, main, tokens, sessionFields, marks } : null, problems: named(said.problems), notes: named(said.notes) };
 }

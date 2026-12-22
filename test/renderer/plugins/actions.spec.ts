@@ -1,15 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PluginWindow } from '../../../src/shared/plugins/window';
+import { ACTIONS } from './actions';
 import { allowClipboard, clipboardText } from '../support/clipboard';
 import { DIMMED, PROJECT, session, settingsFileWith, startingOn } from '../support/fixture';
-import { EDITOR_WINDOW, expect, fixturePluginBase, test } from '../support/harness';
+import { EDITOR_WINDOW, expect, test } from '../support/harness';
 import { row, tab } from '../support/window';
 import { bootList, row as listRow } from '../panels/types/list/list';
 
 // A plugin's window code adds items to a session's menu, in the places it names among the app's own items, on every surface that builds the menu (docs/plugins.md § Actions on a session).
-
-/** The actions fixture plugin as main tells the window of it: window code alone, loaded as the window starts. */
-const ACTIONS: PluginWindow = { name: 'acme/actions', title: 'Actions', requires: [], revision: 'r1', base: fixturePluginBase('acme/actions'), window: { entry: 'window.js', styles: [], api: 1, start: true }, opens: null, bundled: false, panelTypes: [], main: false, tokens: {}, marks: [] };
 
 const fixing = session({ title: 'Fix the importer' });
 const other = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Other work' });

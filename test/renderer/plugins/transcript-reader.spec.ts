@@ -7,7 +7,7 @@ import { tab } from '../support/window';
 // What a plugin's view of the session on show reads, and the place the terminal area holds for one view at a time (docs/plugins.md § A transcript reader).
 
 /** The viewer fixture plugin as main tells the window of it: window code alone, loaded as the window starts. */
-const VIEWER: PluginWindow = { name: 'acme/viewer', title: 'Viewer', requires: [], revision: 'r1', base: fixturePluginBase('acme/viewer'), window: { entry: 'window.js', styles: [], api: 1, start: true }, opens: null, bundled: false, panelTypes: [], main: false, tokens: {}, marks: [] };
+const VIEWER: PluginWindow = { name: 'acme/viewer', title: 'Viewer', requires: [], recommends: [], revision: 'r1', base: fixturePluginBase('acme/viewer'), window: { entry: 'window.js', styles: [], api: 1, start: true }, opens: null, bundled: false, panelTypes: [], main: false, tokens: {}, marks: [] };
 
 const COPY = { stamp: '1795440916583', at: 1795440916583, missing: 3 };
 const split = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Split session', supersededCopies: [COPY] });

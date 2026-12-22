@@ -15,6 +15,7 @@ import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { hostOf } from '../builtin';
 import { confirmAndDelete, moveToGroupItems, setAsideFromList } from './actions';
 import { container, drawnKeys, sidebarRows } from './drawn';
+import { tellFinish } from '../../plugins/session-life';
 import './bulk.css';
 
 /**
@@ -217,7 +218,12 @@ async function unfinishSessions(keys: readonly string[]): Promise<void> {
   showToast(`Unfinished ${what}`, false, [
     {
       label: 'Undo',
-      run: () => void window.claudeUi.finish([...keys, ...back], ...(back.length > 0 ? [withParent] : [])).then((finished) => store.set({ finished: new Map(Object.entries(finished)) })),
+      // A finish all the same, so the plugins hear it; this toast is the last, so what they answer for an Undo is not offered.
+      run: () =>
+        void window.claudeUi.finish([...keys, ...back], ...(back.length > 0 ? [withParent] : [])).then((finished) => {
+          store.set({ finished: new Map(Object.entries(finished)) });
+          tellFinish([...keys, ...back]);
+        }),
     },
   ]);
 }
