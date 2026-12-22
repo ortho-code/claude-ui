@@ -3,23 +3,19 @@ import { element, fromMarkup } from '../../../ui/dom';
 import { drawFoldChevron, foldChevron, offerRowFold } from '../../../ui/fold-chevron';
 import { Keyed, placeChildren } from '../../../ui/keyed';
 import { orderAsTabs, reorderWithinGroup } from '../../../rules/tab-order';
-import { entityKey, sessionLabel, unstartableReason, worktreeMarkState } from '../../../rules/sessions';
-import { clockOf } from '../../../status/clock';
+import { sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { asksForYou, strongestNudge } from '../../../status/rollup';
 import { isNeeds } from '../../../status/shown';
 import { statusLabel } from '../../../status/state-lines';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { markProjectGone } from '../../../status/project-gone';
 import { store, type SessionRun, type View } from '../../../state/app';
-import { shownGroups, shownNesting } from '../../../state/structure';
+import { shownGroups } from '../../../state/structure';
 import { projName, projectGone, projectGroups, sessionNudge, statusChanges, strengthNow, tabButtonOf, visibleRuns, type StatusView } from '../../../state/views';
-import { parentMark, showParent } from '../../../status/parent-mark';
-import { marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
-import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
+import { drawTabMarks, tabMarks, type TabMarks } from '../../tab-marks';
 import { ackOnClick, applyStatus, badgeClass } from '../../../status/status-dot';
-import { layersIcon, SIBLING_ICON, WORKTREE_ICON } from '../../../ui/svg';
+import { layersIcon } from '../../../ui/svg';
 import { buildTab, drawTab, dropSortable, sortableTabs, type TabEls } from '../../../ui/tab';
-import { setTooltip } from '../../../ui/tooltip';
 import { hostOf } from '../builtin';
 import { pressTabButton } from './closing';
 import { activateTab } from './terminals';
@@ -177,14 +173,8 @@ interface GroupRow extends TabRow {
 interface SessionTabEls {
   tab: TabEls;
   dot: HTMLElement;
-  markGroup: HTMLElement;
-  siblingMark: HTMLElement;
-  worktreeMark: HTMLElement;
-  clock: HTMLElement;
-  parent: HTMLElement;
+  marks: TabMarks;
   notLeft: HTMLElement;
-  /** The plugins' marks, among the tab's own (`showMarks`). */
-  pluginMarks: MarksSlot;
 }
 
 /**
@@ -284,44 +274,20 @@ function buildSessionTab(token: string): SessionTabEls {
   // The marks ride in their own tight cluster rather than sitting at the tab's full gap, so the leading glyphs read as one group.
   const markGroup = document.createElement('span');
   markGroup.className = 'tab-marks';
-  const siblingMark = document.createElement('span');
-  siblingMark.className = 'tab-sibling';
-  siblingMark.innerHTML = SIBLING_ICON;
-  const worktreeMark = document.createElement('span');
-  worktreeMark.innerHTML = WORKTREE_ICON;
-  return { tab, dot, markGroup, siblingMark, worktreeMark, clock: scheduledMark('tab-scheduled'), parent: parentMark('tab-parent'), notLeft: notLeftMark('tab-not-left'), pluginMarks: marksSlot('tab-plugin-marks') };
+  return { tab, dot, marks: tabMarks(markGroup), notLeft: notLeftMark('tab-not-left') };
 }
 
 /** Draw a session's tab as it is now: its state, its dot, its marks, its name, and its button's step. */
 function drawSessionTab(tab: SessionRun, view: View<'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'projectNames' | 'sessionRuns' | 'onShow' | 'settings' | 'needsYouTypes' | 'pluginLinks' | 'pluginNestings' | 'sessions'>): HTMLElement {
-  const { tab: els, dot, markGroup, siblingMark, worktreeMark, clock, parent, notLeft, pluginMarks } = tabEls.draw(tab.token, buildSessionTab);
+  const { tab: els, dot, marks, notLeft } = tabEls.draw(tab.token, buildSessionTab);
   // 'unstartable' is the broken one — its folder is gone — and it is dimmed the way its row is, with the row's reason as its tooltip.
   const unstartable = unstartableReason(tab.session);
 
   applyStatus(dot, tab.session.id, view);
-
-  // Siblings often share a title, so mark the tab too — keyed on isSibling, the same signal as the sidebar row's badge, so tab and row always agree.
-  if (tab.session.isSibling) {
-    const count = tab.session.siblingIds.length;
-    setTooltip(siblingMark, `Has ${count} ${count === 1 ? 'sibling' : 'siblings'} in its session family`);
-  }
-
-  // A worktree session's tab gets the same branch marker as its sidebar badge, from the same rule.
-  const worktree = worktreeMarkState(tab.session);
-  worktreeMark.className = worktree?.muted ? 'tab-worktree worktree-mark muted' : 'tab-worktree worktree-mark';
-  setTooltip(worktreeMark, worktree?.tooltip);
-
-  // A task claude has scheduled, as its row shows it (scheduled-mark.ts).
-  const scheduled = showScheduled(clock, clockOf(view.scheduledTasks.get(tab.session.id), tab));
-  // A head's hub, as its row shows it (parent-mark.ts).
-  const parentShown = showParent(parent, entityKey(tab.session), shownNesting(view));
+  const marked = drawTabMarks(marks, tab.session, tab, view);
 
   const text = sessionLabel(tab.session);
   const active = tab.token === view.onShow;
-  // The plugins' marks, as its row shows them, after the tab's own (marks-drawn.ts).
-  const pluginShown = showMarks(pluginMarks, tab.session.id, 'tab');
-  const marks = [...(tab.session.isSibling ? [siblingMark] : []), ...(worktree ? [worktreeMark] : []), ...(scheduled ? [clock] : []), ...(parentShown ? [parent] : []), ...(pluginShown ? [pluginMarks.el] : [])];
-  placeChildren(markGroup, marks);
   drawTab(els, {
     active,
     // Restored but never started: unfilled rather than marked, since it is a session waiting to be resumed, not a broken one, and clicking it is exactly what starts it.
@@ -333,7 +299,7 @@ function drawSessionTab(tab: SessionRun, view: View<'statuses' | 'backgroundTask
     // Stopping, the force of what claude is leaving for, and closing or finishing, or no button, as the settings say — see tabButton.
     button: tabButtonOf(tab, view),
     // The mark cluster is placed only when there ARE marks — an empty wrapper would still consume a gap and shift the label.
-    lead: marks.length > 0 ? [dot, markGroup] : [dot],
+    lead: marked ? [dot, marks.el] : [dot],
     // A stop claude has not left, as its row says it (not-left.ts).
     trail: showNotLeft(notLeft, tab) ? [notLeft] : [],
   });
