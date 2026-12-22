@@ -48,7 +48,7 @@ const AFFECTS_ROW: Record<keyof SessionSummary, boolean> = {
   // Both shown as the sibling mark, and both can change MID-session when a fork lands.
   isSibling: true,
   siblingIds: true,
-  // Drawn as the superseded copy mark, which comes and goes with the copy's file and its count changes as the session runs on.
+  // What a plugin's mark may draw, as the history's older-copy mark does, which comes and goes with the copy's file and whose count changes as the session runs on.
   supersededCopies: true,
   // A link's source can go between listings, which dims its item.
   goneFiles: true,

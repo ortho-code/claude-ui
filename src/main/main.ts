@@ -2,13 +2,11 @@
 // See the comment there.
 import './paths';
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
-import { findTranscript, listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
+import { listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
 import { onPluginLinks, pluginLinksNow, pluginsHeld, pluginsListed, windowFocused } from './plugins/runs';
 import { followPluginChanges, pluginsInForceNow, pluginsLeftOutNow, pluginsReadNow, pluginsSwitchedOffNow, startPluginsInForce } from './plugins/in-force';
 import { pluginListedFolders, pluginPanelRun, pluginTypes, pluginsOut } from './plugins/panels';
 import { withPluginTypes } from './plugins/needs-you';
-import { readHistory } from './sessions/transcript';
-import { readCopy } from './sessions/superseded-copies';
 import { closeTerminals, liveTerminals, registerTerminalIpc, shellFolders, terminateAll } from './pty/terminal';
 import { KILL_GRACE_MS, untilGone } from './pty/shell';
 import { sweepLeftovers } from './pty/leftovers';
@@ -34,13 +32,14 @@ import { registerPluginHost } from './plugins/host';
 import { moveEditorData } from './plugins/editor-move';
 import { moveNotesData } from './plugins/notes-move';
 import { movePinsData } from './plugins/pins-move';
+import { moveHistoryPins } from './plugins/history-move';
 import { pluginWindowsLeftOut, registerPluginWindowsLeftOut } from './plugins/frozen';
 import { registerFilesIpc } from './files/resolve';
 import { registerCheckoutsIpc } from './checkouts/checkouts';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
-import { moveNoteNames, movePinNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
+import { moveNoteNames, moveOlderCopyNames, movePinNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
 import { renamingFor } from './config/full-names-move';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
@@ -49,8 +48,6 @@ import { registerStatusIpc, clearStatuses } from './status/status';
 import { installStatusHooks } from './status/hooks';
 import { registerSessionsWatcher } from './sessions/watcher';
 import { transcriptChanged } from './status/transcript-ends';
-import { NO_TRANSCRIPT } from '../shared/sessions/history';
-import type { HistorySlice } from '../shared/types';
 import { createWindow, currentWindow, registerWindowIpc } from './window/main-window';
 import { registerPluginWindowIpc } from './plugins/windows';
 import { learnMaximizeInset, registerGeometry } from './window/geometry';
@@ -116,14 +113,6 @@ ipcMain.handle('sessions:list', async () => {
   // The plugins that read records hear of each listing, which is when main has read what changed.
   pluginsListed(listedRecords());
   return sessions;
-});
-ipcMain.handle('history:get', async (_event, id: string, known: number, generation: number, copy?: unknown): Promise<HistorySlice> => {
-  const file = await findTranscript(id);
-  // No transcript yet is a session nothing has been sent in: an empty history, not an error.
-  if (!file) return NO_TRANSCRIPT;
-  const from = Number.isInteger(known) && known > 0 ? known : 0;
-  const of = Number.isInteger(generation) ? generation : 0;
-  return copy === undefined ? readHistory(file, from, of) : readCopy(file, copy, from, of);
 });
 ipcMain.handle('sessions:worktreeExists', (_event, repoRoot: string, name: string) => worktreeExists(repoRoot, name));
 ipcMain.handle('sessions:delete', async (_event, id: string) => {
@@ -195,6 +184,8 @@ void app.whenReady().then(async () => {
   await moveNoteNames().catch((error: unknown) => log('warn', 'settings', `the note's names in the settings and the app's data were not renamed to the notes plugin's, and will be tried again at the next launch: ${errorText(error)}`));
   await movePinsData();
   await movePinNames().catch((error: unknown) => log('warn', 'settings', `the pin's names in the settings and the app's data were not renamed to the pins plugin's, and will be tried again at the next launch: ${errorText(error)}`));
+  await moveHistoryPins();
+  await moveOlderCopyNames().catch((error: unknown) => log('warn', 'settings', `the older-copy mark's name in the settings and the app's data was not renamed to the history plugin's, and will be tried again at the next launch: ${errorText(error)}`));
   // The held links again, as the move may have renamed their kinds since the runs were first handed them.
   pluginsHeld(await getHeldLinks());
   // The app's types with those of the plugins in force, read again with them, so a plugin switched on or off brings or takes its types (`followPluginChanges` below tells the settings again).

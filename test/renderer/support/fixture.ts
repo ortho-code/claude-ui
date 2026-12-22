@@ -1,4 +1,5 @@
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
+import type { HistoryMainCalls, HistoryPin } from '../../../bundled/plugins/claude-ui/history/calls';
 import type { PluginWindowInfo, PluginWindowSelf } from '../../../src/shared/plugins/windows';
 import { defaultUi } from '../../../src/shared/config/defaults';
 import type { FolderName } from '../../../src/shared/helpers/folders';
@@ -14,7 +15,7 @@ import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { PluginLinks } from '../../../src/shared/plugins/stored-link';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import type { MatchSeen } from '../../../src/shared/query/match-changes';
-import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, HistoryPin, SetAside, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
+import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, SetAside, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.
@@ -104,8 +105,9 @@ export interface BridgeFixture {
   groupState: GroupsGiven;
   projectOrder: string[];
   statuses: Record<string, string>;
+  /** Every request and message pinned, as the history's `pins.json` holds them. */
   historyPins: Record<string, HistoryPin>;
-  /** Session id -> its transcript's exchanges, as main reads them; a listed session left out has no history the stand-in can answer for, and one the listing does not have has no transcript yet. */
+  /** Session id -> its transcript's exchanges, as the history's main code reads them; a listed session left out has no history the stand-in can answer for, and one the listing does not have has no transcript yet. */
   history: Record<string, Exchange[]>;
   /** The layout file, and the app's beside it in `local`, which a save of the window's state writes into, as main's does. */
   layout: LayoutReport;
@@ -179,10 +181,12 @@ export interface BridgeFixture {
 export const EDITOR_PLUGIN = 'claude-ui/editor';
 /** The Explorer, as the plugin the app ships it as, whose main code the checks play (`explorerMain` in bridge.ts). */
 export const EXPLORER_PLUGIN = 'claude-ui/explorer';
+/** The history, as the plugin the app ships it as, whose main code the checks play (`historyMain` in bridge.ts). */
+export const HISTORY_PLUGIN = 'claude-ui/history';
 
 export interface BridgeCall {
   /** A bridge call, one a shipped plugin's window code makes of its main code, or a look at git main's reads of a checkout make. */
-  name: keyof ClaudeUiApi | keyof EditorMainCalls | 'picks' | 'keepPicks' | 'diffSummary' | 'workingTree' | 'nestedRepositories' | 'listFolder' | 'watchFolders' | 'touched' | 'diffBaseCandidates' | 'diffBaseCount' | 'diffBaseLayers' | 'setDiffBase' | 'folders';
+  name: keyof ClaudeUiApi | keyof EditorMainCalls | keyof HistoryMainCalls | 'picks' | 'keepPicks' | 'diffSummary' | 'workingTree' | 'nestedRepositories' | 'listFolder' | 'watchFolders' | 'touched' | 'diffBaseCandidates' | 'diffBaseCount' | 'diffBaseLayers' | 'setDiffBase' | 'folders';
   args: unknown[];
 }
 

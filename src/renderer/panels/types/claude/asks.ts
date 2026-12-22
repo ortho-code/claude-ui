@@ -12,7 +12,6 @@ import { hostOf } from '../builtin';
 import type { Asks } from '../../contract';
 import { closeTabs, finishSessions, finishWork, pressLeave, setAsideTabs } from './closing';
 import { drawer, drawerStanding } from './pane';
-import { showOlderCopy } from './history';
 import { registerSessionView } from './session-view';
 import { activateTab, buildTab, createTab, startTab, switchWorkspaceTerminal } from './terminals';
 import { persistOpenTabs } from './open-tabs';
@@ -186,15 +185,8 @@ async function forkSession(parent: SessionSummary): Promise<void> {
 }
 
 /** The asks the terminal area answers. */
-export const claudeAnswers: Pick<Asks, 'openSession' | 'openOlderCopy' | 'registerSessionView' | 'showSessionTab' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'pressLeave' | 'finishSessions' | 'closeTabs' | 'setAsideTabs' | 'showProject' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> = {
+export const claudeAnswers: Pick<Asks, 'openSession' | 'registerSessionView' | 'showSessionTab' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'pressLeave' | 'finishSessions' | 'closeTabs' | 'setAsideTabs' | 'showProject' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton'> = {
   openSession: (id, prompt) => openLinkedSession(id, { prompt }),
-  // Reading a copy needs no claude.
-  openOlderCopy: (id, stamp) => {
-    const session = sessionById(id);
-    if (!session) return;
-    showSessionTab(session);
-    showOlderCopy(stamp);
-  },
   registerSessionView,
   showSessionTab: (id) => {
     const session = sessionById(id);

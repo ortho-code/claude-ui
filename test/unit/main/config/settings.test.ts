@@ -448,6 +448,26 @@ describe("the move of the pin's names to the pins plugin's", () => {
   });
 });
 
+describe("the move of the older-copy mark's name to the history plugin's", () => {
+  const OLDER_COPY = 'claude-ui/history/older-copy';
+
+  it('renames a section hiding superseded once, never the word in a query, and a second launch changes nothing', async () => {
+    writeFileSync(settingsFile, '{ "views": { "mine": { "query": "superseded", "sections": { "a": { "hides": ["superseded", "worktree"] } } } } }\n');
+    await (await fresh()).moveOlderCopyNames();
+    expect(await jsonc(settingsFile)).toEqual({ views: { mine: { query: 'superseded', sections: { a: { hides: [OLDER_COPY, 'worktree'] } } } } });
+    expect(await moves()).toContain('olderCopyNames');
+    writeFileSync(settingsFile, '{ "views": { "mine": { "sections": { "a": { "hides": ["superseded"] } } } } }\n');
+    await (await fresh()).moveOlderCopyNames();
+    expect(await jsonc(settingsFile)).toEqual({ views: { mine: { sections: { a: { hides: ['superseded'] } } } } });
+  });
+
+  it('leaves the move for a later launch while settings.json does not parse', async () => {
+    writeFileSync(settingsFile, '{ "views": ');
+    await (await fresh()).moveOlderCopyNames();
+    expect(await moves()).not.toContain('olderCopyNames');
+  });
+});
+
 describe("the move of GitHub's settings into the github plugin's options", () => {
   it("writes prStatus off as ask and approvals as a list into the plugin's options, once, and takes both out of the file", async () => {
     writeFileSync(settingsFile, '{ "prStatus": false, "approvals": { "acme/app": 2 } }\n');

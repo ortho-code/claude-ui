@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron';
-import type { HistoryPin, ScheduledTask, UiState } from '../../shared/types';
+import type { ScheduledTask, UiState } from '../../shared/types';
 import { finishedFrom, clearedSetAside, purgedSession, settledNeedsYou, clearedFinished } from '../../shared/status/session-marks';
 import { withHeldLink, type HeldLinksById } from '../../shared/links/held';
 import type { WindowBounds } from '../window/bounds';
@@ -18,27 +18,11 @@ export function getFormerPins(): Promise<string[]> {
   });
 }
 
-/** How much of what was pinned a pin keeps: enough to recognise it in a list of pins, and a pin stays a few hundred bytes. */
-const HISTORY_PIN_TEXT = 300;
-
-export function getHistoryPins(): Promise<Record<string, HistoryPin>> {
-  return serialize(async () => (await readMeta()).historyPins);
-}
-
-/**
- * Pin request or message `id` with what a list of pins shows of it, or unpin it if it is pinned.
- * The pin arrives from the window, so a malformed one is refused here, the same way a malformed stored one is dropped on read.
- */
-export function toggleHistoryPin(id: string, pin: Pick<HistoryPin, 'kind' | 'session' | 'text' | 'time'>): Promise<Record<string, HistoryPin>> {
-  // Typed as what the window should send; checked as what it might.
-  const given = pin as Partial<Record<keyof typeof pin, unknown>> | undefined;
-  return update('toggleHistoryPin', (meta) => {
-    if (id in meta.historyPins) {
-      delete meta.historyPins[id];
-    } else if (id && (given?.kind === 'request' || given?.kind === 'reply') && typeof given.session === 'string' && typeof given.text === 'string' && typeof given.time === 'string') {
-      meta.historyPins[id] = { kind: given.kind, session: given.session, text: given.text.slice(0, HISTORY_PIN_TEXT), time: given.time, pinnedAt: Date.now() };
-    }
-    return meta.historyPins;
+/** The history pins a build from before the history was a plugin kept, as `meta.json` still carries them in `extra`, under `historyPins` or, from before a reply could be pinned, `requestPins`; undefined for none. */
+export function getFormerHistoryPins(): Promise<unknown> {
+  return serialize(async () => {
+    const { extra } = await readMeta();
+    return extra.historyPins ?? extra.requestPins;
   });
 }
 
@@ -242,8 +226,6 @@ export function markMoved(name: string): Promise<void> {
 /** The window's reads and writes of what is kept per session, the tabs, the window's place and the sidebar's state. */
 export function registerMetaIpc(): void {
   ipcMain.handle('meta:recordClear', (_event, from: string, to: string, title: string) => recordClear(from, to, title));
-  ipcMain.handle('meta:getHistoryPins', () => getHistoryPins());
-  ipcMain.handle('meta:toggleHistoryPin', (_event, id: string, pin: Pick<HistoryPin, 'kind' | 'session' | 'text' | 'time'>) => toggleHistoryPin(id, pin));
   ipcMain.handle('meta:getFinished', () => getFinished());
   ipcMain.handle('meta:finish', (_event, ids: string[], withParent?: Record<string, string>) => finish(ids, withParent));
   ipcMain.handle('meta:unfinish', (_event, ids: string[], by: unknown) => unfinish(ids, by === 'resume' ? by : undefined));

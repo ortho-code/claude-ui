@@ -21,8 +21,8 @@ export type RowLines = 'time' | 'state' | 'compact';
 const ROW_LINES: readonly RowLines[] = ['time', 'state', 'compact'];
 
 /** A mark of the app's own a session row can show, beside its dot, its title and its menu, which every row keeps. */
-export type CoreRowMark = 'set-aside' | 'worktree' | 'siblings' | 'clock' | 'superseded';
-export const CORE_ROW_MARKS: readonly CoreRowMark[] = ['set-aside', 'worktree', 'siblings', 'clock', 'superseded'];
+export type CoreRowMark = 'set-aside' | 'worktree' | 'siblings' | 'clock';
+export const CORE_ROW_MARKS: readonly CoreRowMark[] = ['set-aside', 'worktree', 'siblings', 'clock'];
 
 /** A mark a session row can show: one of the app's own, or a kind of link's, by the kind's id (`LinkKind.id`). */
 export type RowMark = CoreRowMark | (string & {});

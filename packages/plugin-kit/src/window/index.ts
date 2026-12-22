@@ -24,11 +24,11 @@ import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugin
 import { readPlugin, type PluginRead, type RunResult } from '../testing';
 
 export { expect } from '@playwright/test';
-export { HOME, PROJECT, session, settingsFileWith } from '../../../../test/renderer/support/fixture';
+export { HOME, PROJECT, session, settingsFileWith, startingOn } from '../../../../test/renderer/support/fixture';
 import { defaultUi as appDefaultUi } from '../../../../src/shared/config/defaults';
 /** What the window keeps of its view on a first run, which a check's fixture starts from; a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin's tests reach the kit, not the app's module behind it. */
 export const defaultUi = appDefaultUi;
-export { chooseProject, menuItem, pickView, row, rowMark, rows, tab, tabBarGroup, tabBarProject, tabs, toastButton, viewMenu } from '../../../../test/renderer/support/window';
+export { chooseProject, historyAtTop, historyFold, menuItem, pickView, row, rowMark, rows, tab, tabBarGroup, tabBarProject, tabs, toastButton, viewMenu } from '../../../../test/renderer/support/window';
 export { here, keptChanges, OTHER, railItem, withLayout } from '../../../../test/renderer/panels/layout/layout';
 export { file, fileDiff, sessionFile, summary } from '../../../../test/renderer/support/diffs';
 export { lookOf, token } from '../../../../test/renderer/support/looks';

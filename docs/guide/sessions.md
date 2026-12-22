@@ -128,6 +128,8 @@ The rest of the row, and a mark that only shows something, such as the scheduled
 
 ## The history
 
+The history, its bar, its pins and the older-copy mark on a session's row come with a plugin the app ships, [`claude-ui/history`](../../bundled/plugins/claude-ui/history/README.md), which `plugins` in [Settings](settings.md) switches off.
+
 - A history of each session, from its transcript and laid out as claude shows it: every request, message, tool call and subagent's report since the session began, compactions included, with pins for the ones to come back to.
 - A bar beside the terminal marks them all and works as the history's scrollbar, pressed or dragged, a loupe on it steps through a long session one entry at a time, and Ctrl+Shift+↑ and ↓ step between your requests.
 - It opens as a drawer over the terminal, and a click on claude beside it closes it and does what it clicked there.

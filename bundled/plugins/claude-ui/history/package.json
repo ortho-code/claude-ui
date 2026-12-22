@@ -1,0 +1,11 @@
+{
+  "name": "@claude-ui/history",
+  "version": "0.5.0",
+  "private": true,
+  "description": "A session's history beside claude's terminal: every request and reply from its transcript, with pins, a bar to find them by, and its older copies.",
+  "license": "MIT",
+  "dependencies": {
+    "@claude-ui/plugin-kit": "0.1.0",
+    "markdown-it": "^15.0.2"
+  }
+}

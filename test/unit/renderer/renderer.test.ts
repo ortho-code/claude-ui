@@ -43,12 +43,6 @@ const ORDER = [
   'src/renderer/panels/types/claude/terminals.css',
   'src/renderer/panels/types/claude/tab-bar.css',
   'src/renderer/panels/types/claude/drawer.css',
-  'src/renderer/panels/types/claude/history/bar.css',
-  'src/renderer/ui/word-button.css',
-  'src/renderer/panels/types/claude/history/exchange.css',
-  'src/renderer/ui/pill.css',
-  'src/renderer/panels/types/claude/history/head.css',
-  'src/renderer/panels/types/claude/history/view.css',
   'src/renderer/panels/types/claude/pane.css',
   'src/renderer/panels/types/sessions/index.css',
   'src/renderer/panels/types/sessions/switcher.css',
@@ -58,6 +52,7 @@ const ORDER = [
   'src/renderer/panels/types/sessions/query-problems.css',
   'src/renderer/panels/types/sessions/query-help.css',
   'src/renderer/ui/side-popover.css',
+  'src/renderer/ui/pill.css',
   'src/renderer/panels/types/sessions/filter.css',
   'src/renderer/ui/pinned-bar.css',
   'src/renderer/panels/types/sessions/folding.css',
@@ -79,6 +74,7 @@ const ORDER = [
   'src/renderer/panels/types/sessions/list.css',
   'src/renderer/ui/menu-caret.css',
   'src/renderer/ui/muted.css',
+  'src/renderer/ui/word-button.css',
 ];
 
 /** The stylesheets in the bundle, in order, read from the line esbuild writes before each file's rules when it does not minify. */

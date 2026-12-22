@@ -3,7 +3,6 @@ import type { ReadingView } from '../../../links/reading';
 import { linkTooltipLines } from './link-marks';
 import { entityKey, LAST_ACTIVE, modelLabel, sessionLabel, unstartableReason, worktreeMarkState } from '../../../rules/sessions';
 import { setAsideLabel } from '../../../status/state-lines';
-import { supersededLines } from '../../../status/superseded-mark';
 import { relativeTime } from '../../../ui/time-words';
 import type { HeaderLine, MenuItem } from '../../../ui/menu';
 import { momentLine, type Moment } from '../../../ui/moments';
@@ -59,7 +58,6 @@ export function rowTooltip(session: SessionSummary, view: RowTooltipView, line: 
     ...statusLines(session.id, view).map(({ text }) => text),
     setAside && setAsideLabel(setAside),
     worktreeMarkState(session)?.tooltip,
-    supersededLines(session.supersededCopies),
     moment.at && momentLine(moment.label, moment.at),
     moment.label !== LAST_ACTIVE && momentLine(LAST_ACTIVE, session.lastActivity),
     ...linkTooltipLines(session, view),

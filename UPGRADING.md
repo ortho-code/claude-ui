@@ -39,6 +39,12 @@ Until you do, the view menu and Settings name the view's problem: a query's name
 Only if a view file of yours in `views/`, or a plugin's view, is by project and should keep pinned sessions first: add `"floats": "is:claude-ui/pins/pinned"` to it, since the list no longer floats pins in every view by project.
 Without it, its pinned sessions sit where they sort.
 
+The history is now the plugin `claude-ui/history`, which the app ships, and the older-copy mark on a session's row is `claude-ui/history/older-copy` in a section's `hides`.
+What the app keeps itself moves on its own at the first launch: your history pins, and `views` in `settings.json`.
+
+Only if a view file of yours in `views/`, or a plugin's view, names `superseded` in a section's `hides`: write `claude-ui/history/older-copy` there.
+Until you do, the view menu and Settings name the view's problem, which lists the marks there are, a plugin's by its full name.
+
 Only if a stylesheet or a check of yours finds the note's mark by its class: it is `claude-ui--notes--note-badge` now.
 
 Only if your layout file gives the session list a `view`: write `"view": "unfinished"` where it says `"view": "grouped"`.

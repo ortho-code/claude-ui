@@ -391,3 +391,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0383](0383-a-plugins-mark-may-be-a-button-at-the-rows-end.md) | 2026-12-21 | A plugin's mark may be a button at the row's end — **Partly replaced** by [0384](0384-pins-are-the-plugin-claude-ui-pins.md): not on a finished session's row | [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it) |
 | [0384](0384-pins-are-the-plugin-claude-ui-pins.md) | 2026-12-21 | Pins are the plugin `claude-ui/pins` | [Plugins the app ships](../guide/shipped-plugins.md) |
 | [0385](0385-the-history-no-longer-docks.md) | 2026-12-21 | The history no longer docks | [Opening it, and getting out](../architecture/history.md#opening-it-and-getting-out) |
+| [0386](0386-the-history-is-the-plugin-claude-ui-history.md) | 2026-12-21 | The history is the plugin `claude-ui/history` | [In-session history](../architecture/history.md#in-session-history) |

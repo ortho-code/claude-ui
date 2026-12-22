@@ -626,7 +626,7 @@ export function activate(app) {
 
 ### A session view
 
-A plugin's window code gives the terminal area a view of the session on show with `app.sessionView.register(make)`, since 1.6: the app's own history is one, and there is one at a time.
+A plugin's window code gives the terminal area a view of the session on show with `app.sessionView.register(make)`, since 1.6: the history the app ships, `claude-ui/history`, is one, and there is one at a time.
 The terminal area places it: in its drawer over the tab's terminal, listed on the drawer's rail, or over the whole pane of a tab with no claude behind it that is neither starting nor refused a start, under the sentence the pane says there and the button that starts the tab; with a bar of its own beside the terminals; and with Ctrl+Shift+↑ and ↓ to step through it while a tab is on show and the terminal area has the keys.
 The terminal area decides where it stands and tells it, so it opens and leaves the same way whoever draws it, and gives the keys back to the terminal when it leaves a live tab.
 
@@ -651,7 +651,7 @@ The terminal area decides where it stands and tells it, so it opens and leaves t
 | `openLast()` | Ctrl+Shift+↑ while it is closed. |
 | `setLive(live)` | Whether the tab on show's terminal is in view. |
 
-`register` throws while another view is registered, the app's own history included, and in a window of its own; a throw from `make` comes back from `register`, and a throw from any of the view's calls is named with the plugin, as any throw through `app` is.
+`register` throws while another view is registered, and in a window of its own; with the history the app ships in force too, the one whose window code starts first holds the place and the other's `register` throws, the history losing its older-copy mark with it, so a view of your own needs `claude-ui/history` switched off in `plugins`; a throw from `make` comes back from `register`, and a throw from any of the view's calls is named with the plugin, as any throw through `app` is.
 `app.sessions.watch(['transcripts'], listener)` tells it whenever the transcript of the session on show may have grown, and also when any other transcript changes on disk, and its main code reads it with the kit's `readHistory`.
 
 ## Main code

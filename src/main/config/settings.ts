@@ -12,6 +12,7 @@ import { namingEdits, renameMeta, renameMetaQueries, settingsEdits, type Renamin
 import type { Meta } from '../sessions/meta-store';
 import { NOTES_NOTE } from '../../shared/plugins/notes';
 import { PINS_PIN, PINS_PINNED } from '../../shared/plugins/pins';
+import { HISTORY_OLDER_COPY } from '../../shared/plugins/history';
 import { settingsFile, settingsLocalFile, viewsDir } from '../paths';
 import { defaultSettings } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
@@ -291,6 +292,15 @@ const PIN_NAMES: Renaming = {
   ]),
   vocabulary: new Map([['is', { kind: 'word', values: [{ value: PINS_PINNED }] }]]),
 };
+
+/**
+ * The move of the name the older-copy mark had while it was the app's, `superseded` in a section's `hides`, to the plugin `claude-ui/history`'s, `claude-ui/history/older-copy` (decision 0386).
+ * It was a mark alone, named by no query.
+ */
+export const moveOlderCopyNames = (): Promise<void> => renamedOnce('olderCopyNames', OLDER_COPY_NAMES, 'the older-copy mark', { settingsNow: namingEdits, metaNow: renameMetaQueries });
+
+/** `superseded` as a name in `hides`. */
+const OLDER_COPY_NAMES: Renaming = { formerly: new Map([['superseded', HISTORY_OLDER_COPY]]), vocabulary: new Map() };
 
 /** Where a move renames: the edits to `settings.json`, and `meta.json` renamed in place. */
 interface Renamed {

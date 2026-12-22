@@ -6,8 +6,9 @@ import { test as base, expect, type Route } from '@playwright/test';
 import { build } from 'esbuild';
 import type { SessionSummary, UiState } from '../../../src/shared/types';
 import type { PluginTypeReport } from '../../../src/shared/panels';
-import { defaultFixture, EDITOR_PLUGIN, EXPLORER_PLUGIN, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
+import { defaultFixture, EDITOR_PLUGIN, EXPLORER_PLUGIN, HISTORY_PLUGIN, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
+import { pluginToken } from '../../../src/shared/plugins/manifest-window';
 import { bundledViews } from './views';
 import { ticketsNeedsYou, ticketsReport } from '../../tickets';
 
@@ -93,6 +94,25 @@ const EXPLORER_WINDOW: PluginWindow = {
   marks: [],
 };
 
+/** Where the built history is, which the checks serve as main serves a plugin the app ships. */
+const HISTORY_DIR = path.resolve(__dirname, '../../../dist/plugins/claude-ui/history');
+
+/** The history, as main tells the window of it, served from its built folder in every check, loaded as the window starts, with its own tokens by their full names, as it ships. */
+const HISTORY_WINDOW: PluginWindow = {
+  name: HISTORY_PLUGIN,
+  title: 'History',
+  requires: [],
+  revision: 'built',
+  base: servePluginFolder(HISTORY_PLUGIN, HISTORY_DIR),
+  window: { entry: 'window.js', styles: ['window.css'], api: 1, start: true },
+  opens: null,
+  bundled: true,
+  panelTypes: [],
+  main: true,
+  tokens: Object.fromEntries(Object.entries((JSON.parse(readFileSync(path.join(HISTORY_DIR, 'plugin.json'), 'utf8')) as { tokens: Record<string, string> }).tokens).map(([name, value]) => [pluginToken(HISTORY_PLUGIN, name), value])),
+  marks: ['older-copy'],
+};
+
 /** The Explorer's panel type, as main reads it from the plugin's `panel.json`. */
 const EXPLORER_TYPE: PluginTypeReport = {
   name: `${EXPLORER_PLUGIN}/explorer`,
@@ -146,7 +166,7 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
       const pluginWindows = overrides.pluginWindows ?? [];
       // The Editor and the Explorer are in force in every check, as the app ships them, unless the check switches one off; the layout knows the Explorer's panel type while it is.
-      const shipped = [EDITOR_WINDOW, EXPLORER_WINDOW].filter((plugin) => !overrides.pluginsOff?.includes(plugin.name) && !pluginWindows.some((each) => each.name === plugin.name));
+      const shipped = [EDITOR_WINDOW, EXPLORER_WINDOW, HISTORY_WINDOW].filter((plugin) => !overrides.pluginsOff?.includes(plugin.name) && !pluginWindows.some((each) => each.name === plugin.name));
       const fixture = { ...defaultFixture(), bundledNeedsYou: ticketsNeedsYou(), bundledViews: bundledViews(), pluginLinks: [ticketsReport({})], ...overrides, pluginWindows: [...shipped, ...pluginWindows] };
       const explorerIn = fixture.pluginWindows.some((each) => each.name === EXPLORER_PLUGIN) && !fixture.layout.plugins.types.some((type) => type.name === EXPLORER_TYPE.name);
       if (explorerIn) fixture.layout = { ...fixture.layout, plugins: { ...fixture.layout.plugins, types: [...fixture.layout.plugins.types, EXPLORER_TYPE] } };

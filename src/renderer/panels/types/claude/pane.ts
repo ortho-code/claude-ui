@@ -5,12 +5,10 @@ import { tabOnShow } from '../../../state/on-show';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { element, fromMarkup } from '../../../ui/dom';
 import { Drawer } from './drawer';
-// The app's own session view, its history, which registers itself (history/index.ts).
-import './history';
 import type { SessionView, SessionViewHow, SessionViewWhere } from '../../contract';
 import { offerPlace, sessionView } from './session-view';
 import { hostOf } from '../builtin';
-import { activateTab, startTab } from './terminals';
+import { activateTab, fitRunningTerminals, startTab } from './terminals';
 import { isOnShow, terminalOf, terminalsEl } from './tab-state';
 // Its Resume, in its own actions and in the session view's note.
 import '../../../ui/decisive-button.css';
@@ -68,6 +66,8 @@ function placeView(view: SessionView | null, gone: SessionView | null): void {
     });
     if (view.bar) paneEl.append(view.bar);
   }
+  // A bar that came or went changes the terminals' width, and those out of sight are fitted only when shown otherwise.
+  if (view?.bar || gone?.bar) fitRunningTerminals();
   // The pane draws again, so a cold tab offers what came, or no longer what went.
   drawnTab = null;
   updatePlaceholder(store.get());

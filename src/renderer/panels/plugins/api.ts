@@ -141,7 +141,11 @@ function sessionsOf(name: string, area: TerminalArea): SessionsApi {
     },
     byId: sessionInfo,
     watch: (slices, listener) => hold(name, store.watch([...new Set(slices.flatMap((slice) => SLICES[slice]))], () => guarded(name, 'a sessions watch', listener))),
-    showTab: (id) => area.showSessionTab(id),
+    // The tab is brought into view as every ask that opens a session does (`leavingFullScreen` in tree.ts).
+    showTab: (id) => {
+      area.bringIntoView();
+      area.showSessionTab(id);
+    },
   };
 }
 

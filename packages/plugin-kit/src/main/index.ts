@@ -6,6 +6,7 @@ import { failure as appFailure, git as appGit } from '../../../../src/main/git';
 import { resolveRepo as appResolveRepo } from '../../../../src/main/sessions/repo';
 import { readAppended as appReadAppended, readHistory as appReadHistory, type TranscriptCursor as appTranscriptCursor } from '../../../../src/main/sessions/transcript';
 import { readCopy as appReadCopy } from '../../../../src/main/sessions/superseded-copies';
+import { NO_TRANSCRIPT as appNO_TRANSCRIPT } from '../../../../src/shared/sessions/history';
 import type { Exchange as appExchange, HistorySlice as appHistorySlice, ReplyPart as appReplyPart } from '../../../../src/shared/types';
 import { fileOfCall as appFileOfCall, fileToolCalls as appFileToolCalls } from '../../../../src/main/sessions/tool-calls';
 import { log as appLog, logElsewhere as appLogElsewhere } from '../../../../src/main/logs/log';
@@ -38,6 +39,8 @@ export const readAppended = appReadAppended;
 export type TranscriptCursor = appTranscriptCursor;
 export const readHistory = appReadHistory;
 export const readCopy = appReadCopy;
+// The history of a session with no transcript yet: empty, not an error.
+export const NO_TRANSCRIPT = appNO_TRANSCRIPT;
 export type HistorySlice = appHistorySlice;
 export type Exchange = appExchange;
 export type ReplyPart = appReplyPart;

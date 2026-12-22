@@ -1,0 +1,4 @@
+/* An older copy of the transcript holds what the session's history lacks, so its mark is in the waiting ink rather than the ink the other marks share. */
+.claude-ui--history--older-copy-badge {
+  color: var(--waiting);
+}

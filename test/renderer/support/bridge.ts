@@ -18,7 +18,8 @@ import { editorUiOf } from '../../../bundled/plugins/claude-ui/editor/picks';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
 import { mainEnd, type MainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
 import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
-import { CONFIG_ROOT, EDITOR_PLUGIN, EXPLORER_PLUGIN, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
+import type { HistoryMainCalls } from '../../../bundled/plugins/claude-ui/history/calls';
+import { CONFIG_ROOT, EDITOR_PLUGIN, EXPLORER_PLUGIN, HISTORY_PLUGIN, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { posix } from './posix';
 import { CheckoutReads, type ChangesBridge } from '../../../src/shared/checkouts/checkout-reads';
 
@@ -26,7 +27,7 @@ import { CheckoutReads, type ChangesBridge } from '../../../src/shared/checkouts
 export interface BridgeControl {
   calls: BridgeCall[];
   /** Every call that reached what the stand-in does not model, in order: the harness fails a check on any, whether or not the window caught the refusal. */
-  unmodelled: (keyof ClaudeUiApi)[];
+  unmodelled: (keyof ClaudeUiApi | keyof HistoryMainCalls)[];
   /** A read of settings.json as main makes one, numbered after every read so far: what main sends when it tells of a change, or one a check holds back to send late. */
   readSettings(): SettingsView;
   /** Call every callback the window subscribed with `name`; answers how many there were, so a check can tell a fired event from one nobody listens to. */
@@ -54,7 +55,7 @@ declare global {
  */
 export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; control: BridgeControl } {
   const calls: BridgeCall[] = [];
-  const unmodelledCalls: (keyof ClaudeUiApi)[] = [];
+  const unmodelledCalls: (keyof ClaudeUiApi | keyof HistoryMainCalls)[] = [];
   const listeners = new Map<BridgeEvent, ((...args: never[]) => void)[]>();
 
   // A check with no parents need not name them (`GroupsGiven`); main always answers them, so the stand-in does too.
@@ -62,7 +63,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   // A copy, as IPC hands one: the window must not be able to reach into the fixture through what it was given.
   const answer = <T>(value: T): Promise<T> => Promise.resolve(structuredClone(value));
   const unmodelled =
-    (name: keyof ClaudeUiApi) =>
+    (name: keyof ClaudeUiApi | keyof HistoryMainCalls) =>
     (): Promise<never> => {
       // Written down before refusing, since the window may catch the refusal and say nothing a check would see.
       unmodelledCalls.push(name);
@@ -211,6 +212,35 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     folders: (dirs: string[]) => answer(dirs.filter((dir) => !fixture.goneFolders.includes(dir))),
   };
   /** A port to a shipped plugin's main code as played here by `played`, each call written down before it is answered; `onOpen` is handed its end, to send from. */
+  /**
+   * The history's main code as the checks play it, each call answered from the fixture in the shape its code answers, and written down by its name as a bridge call is.
+   * Where a read's answer starts is the kit's own rule, `readFrom`; a fixture transcript never changes after its one read, so nothing in it is ever marked as changed.
+   * A session claude has not written, its transcript empty, has the empty history; a transcript the fixture has no history for needs one.
+   */
+  const historyMain: HistoryMainCalls = {
+    history: (transcript, known, generation, copy) => {
+      if (!transcript) return answer(NO_TRANSCRIPT);
+      const id = sessionOf(transcript);
+      // An older copy: its exchanges and the ids the current transcript lacks, read whole each time, as a copy never changes.
+      if (copy !== undefined) {
+        const key = `${id}:${copy}`;
+        if (!(key in fixture.copies)) return unmodelled('history')();
+        const held = fixture.copies[key];
+        return answer({ generation: READ, from: 0, exchanges: held.exchanges, total: held.exchanges.length, notInCurrent: held.notInCurrent });
+      }
+      if (!(id in fixture.history)) return unmodelled('history')();
+      const exchanges = fixture.history[id];
+      const from = readFrom(known, exchanges.length, generation === READ, null);
+      return answer({ generation: READ, from, exchanges: exchanges.slice(from), total: exchanges.length });
+    },
+    pins: () => answer(fixture.historyPins),
+    // Its toggle (`toggled` in its main/pins.ts) for a pin the window code sends whole: it goes, or comes with when it was pinned.
+    togglePin: (id, pin) => {
+      if (id in fixture.historyPins) delete fixture.historyPins[id];
+      else fixture.historyPins[id] = { ...pin, pinnedAt: Date.now() };
+      return answer({ ...fixture.historyPins });
+    },
+  };
   const playedPort = (played: object, onOpen: (end: MainEnd) => void = () => undefined): MessagePort => {
     const channel = new MessageChannel();
     const end = mainEnd({ send: (message) => channel.port2.postMessage(message), listen: (heard) => (channel.port2.onmessage = (event: MessageEvent<MainMessage>) => heard(event.data)) });
@@ -228,33 +258,11 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   listeners.set('onFolderChanged', [(dir: unknown) => explorerEnds.forEach((end) => end.send('folderChanged', dir))]);
   const api: ClaudeUiApi = {
     listSessions: () => answer(fixture.sessions),
-    // Where the answer starts is main's own rule, `readFrom`; a fixture transcript never changes after its one read, so nothing in it is ever marked as changed.
-    // A session the listing does not have has no transcript, which is main's empty answer; one it has needs its history in the fixture.
-    getHistory: (id, known, generation, copy) => {
-      // An older copy: its exchanges and the ids main says the current transcript lacks, read whole each time, as a copy never changes.
-      if (copy !== undefined) {
-        const key = `${id}:${copy}`;
-        if (!(key in fixture.copies)) return unmodelled('getHistory')();
-        const held = fixture.copies[key];
-        return answer({ generation: READ, from: 0, exchanges: held.exchanges, total: held.exchanges.length, notInCurrent: held.notInCurrent });
-      }
-      if (!(id in fixture.history)) return fixture.sessions.some((s) => s.id === id) ? unmodelled('getHistory')() : answer(NO_TRANSCRIPT);
-      const exchanges = fixture.history[id];
-      const from = readFrom(known, exchanges.length, generation === READ, null);
-      return answer({ generation: READ, from, exchanges: exchanges.slice(from), total: exchanges.length });
-    },
     worktreeExists: unmodelled('worktreeExists'),
     onSessionsChanged: on('onSessionsChanged'),
     onQuitting: on('onQuitting'),
     onClaudeMissing: on('onClaudeMissing'),
     // The marks are main's own rules (src/shared/status/session-marks.ts), kept in the fixture, so a later read answers with what the change left.
-    getHistoryPins: () => answer(fixture.historyPins),
-    // Main's toggle (`toggleHistoryPin` in src/main/sessions/meta.ts) for a pin the window sends whole: it goes, or comes with when it was pinned.
-    toggleHistoryPin: (id, pin) => {
-      if (id in fixture.historyPins) delete fixture.historyPins[id];
-      else fixture.historyPins[id] = { ...pin, pinnedAt: Date.now() };
-      return answer({ ...fixture.historyPins });
-    },
     getFinished: () => answer(fixture.finished),
     // Main's finish takes each session's needs-you and set-aside marks off in the same write, its reasons going to its history as finished.
     finish: (ids, withParent) => {
@@ -332,8 +340,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
         window.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', [channel.port1]);
         return;
       }
-      if (name === EDITOR_PLUGIN || name === EXPLORER_PLUGIN) {
-        const port = name === EDITOR_PLUGIN ? playedPort(editorMain) : playedPort(explorerMain, (end) => explorerEnds.push(end));
+      if (name === EDITOR_PLUGIN || name === EXPLORER_PLUGIN || name === HISTORY_PLUGIN) {
+        const port = name === EDITOR_PLUGIN ? playedPort(editorMain) : name === HISTORY_PLUGIN ? playedPort(historyMain) : playedPort(explorerMain, (end) => explorerEnds.push(end));
         window.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', [port]);
         return;
       }

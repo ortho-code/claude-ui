@@ -77,16 +77,6 @@
   color: var(--bg);
 }
 
-/* An older copy of the transcript holds what the session's history lacks, so its mark is in the waiting ink rather than the accent the other marks share. */
-.superseded-badge {
-  --badge-ink: var(--waiting);
-}
-
-/* A control only where a press on it reads the copy: not in the finished view. */
-.superseded-badge.pressable {
-  cursor: pointer;
-}
-
 /* A piece of work, where the view nests it (`showNesting`): a child sits indented under its parent, and a parent's hub, counting its children, folds them on a press. */
 .session.child {
   margin-left: 14px;

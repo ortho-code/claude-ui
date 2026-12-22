@@ -17,16 +17,17 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/unit/renderer/panels/types/list-doc.test.ts': "a list panel's row names its PR in a field of the list contract",
   'test/unit/plugins/views/views.ts': "reads the views plugin's views, which the app's own code draws, for the checks of how it draws them, with the pins plugin they name switched off",
   'test/renderer/panels/types/list/sessions.spec.ts': "a list panel's row names its PR in a field of the list contract, which holds a session to it",
-  'test/renderer/support/fixture.ts': "names the Editor, whose main code the window's checks play",
-  'test/renderer/support/bridge.ts': "plays the Editor's main code for the window's checks, typed by its calls",
+  'test/renderer/support/fixture.ts': "names the Editor and the history, whose main code the window's checks play",
+  'test/renderer/support/bridge.ts': "plays the Editor's and the history's main code for the window's checks, typed by their calls",
   'test/renderer/panels/layout/notes.spec.ts': "checks that a layout entry of the Explorer's old type is read as its new one",
   'test/renderer/panels/types/claude/drawer-rail.spec.ts': "opens files in the Editor as it ships, through its own checks' helpers",
   'test/renderer/panels/types/claude/drawer-full-screen.spec.ts': "opens files in the Editor as it ships, through its own checks' helpers",
   'test/renderer/panels/types/claude/tab-bar/press.spec.ts': "opens files in the Editor as it ships, through its own checks' helpers",
   'test/renderer/panels/types/sessions/list/plugin-links.spec.ts': "checks a link's file opening in the Editor as it ships, with its own checks' locators",
   'test/renderer/styles/snapshot.spec.ts': "captures the Explorer's look among the window's, as it ships",
-  'test/renderer/support/harness.ts': "serves the Editor's built folder in every window check",
+  'test/renderer/support/harness.ts': "serves the Editor's and the history's built folders in every window check",
   'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
+  'test/renderer/plugins/session-view.spec.ts': "switches the history off, so a plugin's session view can take its place",
 };
 
 /**
@@ -34,11 +35,12 @@ const KEPT: Readonly<Record<string, string>> = {
  * A file under `src/` names one, as a test would, only where it is listed below, with why: each reads what an older build wrote, or stands in for a plugin until a feature it serves becomes one.
  */
 const KEPT_IN_APP: Readonly<Record<string, string>> = {
-  'src/main/config/settings.ts': "moves the github plugin's settings and the names of the note and the pin out of where an older build kept them, once",
+  'src/main/config/settings.ts': "moves the github plugin's settings and the names of the note, the pin and the older-copy mark out of where an older build kept them, once",
   'src/main/plugins/editor-move.ts': "moves the Editor's picks out of meta.json, once",
   'src/main/plugins/notes-move.ts': 'moves the notes out of meta.json, once',
   'src/main/plugins/pins-move.ts': 'moves the pins out of meta.json, once',
   'src/shared/plugins/pins.ts': "the pins plugin's name, for the moves of what an older build kept",
+  'src/shared/plugins/history.ts': "the history plugin's name, for the moves of what an older build kept",
   'src/shared/plugins/notes.ts': "the notes plugin's name, for the moves of what an older build kept and for the stand-ins until set aside is a plugin and window API 1 goes",
   'src/main/sessions/meta-store.ts': 'reads the PRs an older build linked each session to',
   'src/main/status/stored-marks.ts': 'reads the needs-you reasons an older build wrote by the PR types',

@@ -107,10 +107,6 @@ function leavingFullScreen(asks: Asks): Asks {
       leave();
       asks.openSession(...args);
     },
-    openOlderCopy: (...args) => {
-      leave();
-      asks.openOlderCopy(...args);
-    },
     openNewSession: (...args) => {
       leave();
       return asks.openNewSession(...args);

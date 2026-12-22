@@ -5,10 +5,9 @@
 Claude's fullscreen renderer (`"tui": "fullscreen"`) draws on the terminal's alternate screen and scrolls itself, so the terminal keeps no scrollback of the conversation, and claude publishes neither where it is scrolled nor how tall the conversation is.
 So nothing here can follow claude's own scrolling, and marking lines in the terminal's buffer — xterm markers placed as each request is sent, the first design — has no line to hold on to.
 The app draws a history of its own instead, from the session's transcript, which holds every request and reply, outlives every restart, and keeps what a compaction took out of claude's own view.
-The code is in `src/main/sessions/transcript.ts` (reading) and `src/renderer/panels/types/claude/history/` (the view, the bar and the loupe), and what hands the pane to it and back — the ways in, the keys, and the sentence it stands under for a cold tab — is the pane's, `src/renderer/panels/types/claude/pane.ts`.
-The pane reaches the history only as the session view registered with it (`src/renderer/panels/types/claude/session-view.ts`), one at a time, placed in the drawer or over a cold tab's pane, with its bar beside the terminals and the two keys; the pane decides where it stands and tells it (`placed`), and gives the keys back to the terminal when it leaves; the pane imports `history/index.ts` only for it to register itself.
-The one other way in is a press on an older copy's mark, which opens through the pane and then shows that copy (`showOlderCopy` in `history/index.ts`).
-With no view registered, which the app does not reach while the pane imports the history, the pane has no bar, a cold tab offers only its start, and the keys go on to claude.
+**It is the plugin `claude-ui/history`, which the app ships** ([decided 2026-12-21](../decisions/0386-the-history-is-the-plugin-claude-ui-history.md)): its window code is in `bundled/plugins/claude-ui/history/window/` (the view, the bar and the loupe, and its older-copy mark), its main code in its `main.ts`, which reads a transcript with the app's own fold, `readHistory` and `readCopy` in `src/main/sessions/transcript.ts` and `superseded-copies.ts`, through the plugin kit.
+What hands the pane to it and back — the ways in, the keys, and the sentence it stands under for a cold tab — is the pane's, `src/renderer/panels/types/claude/pane.ts`, which reaches the history only as the session view registered with it (`src/renderer/panels/types/claude/session-view.ts`, `app.sessionView` in [Plugins of your own](../plugins.md#a-session-view)): one at a time, placed in the drawer or over a cold tab's pane, with its bar beside the terminals and the two keys; the pane decides where it stands and tells it (`placed`), and gives the keys back to the terminal when it leaves.
+The history's window code loads as the window starts; with no view registered, as with the history switched off in `plugins`, the pane has no bar, a cold tab offers only what starts it, and the keys go on to claude.
 The drawer it opens in is the terminal area's own (`src/renderer/panels/types/claude/drawer.ts`): its place over the pane, its slide, the scrim that dims claude and closes the drawer on a press, and its standing over the whole pane for a cold tab are the drawer's, and the history only says which of those it wants.
 The Editor opens in the same drawer ([§ The Editor](panels.md#the-editor)): the two take turns, each closing when the other takes the drawer, the history then closing whether it stood for a cold tab or was open over a live one, and leaving the keys to the Editor, and the history stays laid out in it, out of sight, while the Editor is on show, so the bar can go on measuring it.
 Closed by the Editor taking the drawer, the history keeps its place, and its next opening on that tab comes back there rather than at the end; a switch of tabs forgets it.
@@ -129,8 +128,8 @@ On the bar a pinned reply is in the accent as a pinned request is, and in the lo
 What is shown is a labelled switch in the head, `All 54 · Pinned 3`, in the filters' pill ([decided 2026-09-29](../decisions/0040-pinned-filter-is-a-labelled-switch.md)); the count is of pins, and Pinned shows every exchange holding one.
 
 A request is pinned by its record's uuid, and a message by its assistant record's uuid and its place among that record's messages; a fork copies uuids, so a pin shows in both siblings.
-Each pin keeps its kind, the session it was made in, the opening of the text and its time, so a list of every pin can be drawn from `meta.json` alone.
-They are stored as `historyPins`; request pins made before messages could be pinned were stored as `requestPins`, which is still read, and written back as `historyPins` the next time `meta.json` is saved.
+Each pin keeps its kind, the session it was made in, the opening of the text and its time, so a list of every pin can be drawn from the pins alone.
+They are kept by the history's main code in its data folder, `pins.json`, which the app moved them into from `meta.json`'s `historyPins`, or `requestPins` from before messages could be pinned, once, at the first launch of the release that made the history a plugin.
 Deleting a session leaves its pins: a sibling may still carry the request, and telling which pins nothing opens any more takes every transcript read, which is a job for a list of every pin rather than for a delete.
 
 ### An older copy
@@ -138,12 +137,13 @@ Deleting a session leaves its pins: a sibling may still carry the request, and t
 **A session with an older copy of its transcript ([§ Superseded copies](sessions.md#superseded-copies)) can show that copy in its history, read-only** ([decided 2026-11-24](../decisions/0254-an-older-copy-is-read-in-the-history.md)).
 A switch in the head, `Current · Older copy, Mon 23 Nov, 14:35 · 67 not in current`, beside All · Pinned, is there only while the session has one, a pill per copy.
 On a copy, a line under the head says it is read-only and that Claude Code deletes it later, the requests the current transcript lacks are edged in the waiting ink, and the pin stars are gone from its list, so nothing in it can be pinned or unpinned; a pin made on the current transcript still marks the same request in the copy on the bar, in the loupe and under Pinned, since a copy shares its records' ids.
-Main reads the copy by its stamp, all digits or nothing, as it reads a transcript, and hands back with it the ids of its requests the current transcript lacks (`readCopy`, `notInCurrent`).
+The history's main code reads the copy by its stamp, all digits or nothing, as it reads a transcript, and hands back with it the ids of its requests the current transcript lacks (`readCopy`, `notInCurrent`).
 The view reads the copy from its start, as it does another session's, and a copy deleted while it is on show gives way to the transcript.
 A tab comes back on its transcript, whichever was on show when it was left, since a copy is something to look into, not where a tab is left.
 
-A press on the row's mark of an older copy reads the newest in the session's history, through the `openOlderCopy` ask: the session's tab, opened without starting claude when it has none, as one restored at launch is, and the history over it, standing in for it, or over a live claude.
-In the finished view the mark only says what the copy holds and a press on it opens nothing, as a press on a finished row does not, so reading the copy of a finished session starts with Reopen ([decided 2026-11-24](../decisions/0254-an-older-copy-is-read-in-the-history.md)).
+The mark of an older copy is the history's, `claude-ui/history/older-copy`, on the session's row in the session list, drawn through `app.marks`, with what the copy holds in the row's tooltip too.
+A press on it reads the newest in the session's history: the session's tab, opened without starting claude when it has none, as one restored at launch is (`app.sessions.showTab`), and the history over it, standing in for it, or over a live claude.
+On a finished session's row the mark only says what the copy holds and a press on it opens nothing, as a press on a finished row does not, so reading the copy of a finished session starts with Reopen ([decided 2026-11-24](../decisions/0254-an-older-copy-is-read-in-the-history.md)).
 
 ### A reply is untrusted text
 

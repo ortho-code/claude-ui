@@ -181,22 +181,6 @@ export interface Exchange {
 export type ReplyPart = { kind: 'text'; id: string; time: string; text: string } | { kind: 'tool'; name: string; detail: string; file: string | null } | { kind: 'report'; agent: string | null; text: string };
 
 /**
- * A request or one of claude's messages, pinned in the history and stored in meta.json under its id (`Exchange.id`, or a message's `id`).
- * Keyed by what was pinned rather than by the session, so it outlives the process and shows in both siblings of a fork; it carries enough to be listed without opening its transcript.
- */
-export interface HistoryPin {
-  kind: 'request' | 'reply';
-  /** The session it was pinned in. */
-  session: string;
-  /** Its opening text, cut to a few hundred characters when it is pinned (`meta.ts`). */
-  text: string;
-  /** When it was written (ISO), as its transcript records it. */
-  time: string;
-  /** When it was pinned (epoch ms). */
-  pinnedAt: number;
-}
-
-/**
  * What a history read hands back: the exchanges from `from` on, which replace whatever the caller held from that index.
  * A `generation` other than the one the caller passed means the transcript was read again from the start (it shrank), so nothing the caller held is still good.
  */
@@ -440,12 +424,6 @@ import type { LeaveButton, RunningAtLaunch, SettingsChange, SettingsSaved, Setti
 
 export interface ClaudeUiApi {
   listSessions(): Promise<SessionSummary[]>;
-  /**
-   * Session `id`'s requests and replies, for a caller that holds `known` exchanges of `generation` (0 and 0 the first time).
-   * The first call reads the whole transcript and later ones only what was appended; see HistorySlice for how to apply the answer.
-   * With `copy`, the stamp of one of its superseded copies, that copy is read instead.
-   */
-  getHistory(id: string, known: number, generation: number, copy?: string): Promise<HistorySlice>;
   /** Whether a worktree of this name already exists for the repo (blocks creating a duplicate). */
   worktreeExists(repoRoot: string, name: string): Promise<boolean>;
   /** Fires when a session transcript on disk is created or changes (debounced). */
@@ -454,10 +432,6 @@ export interface ClaudeUiApi {
   onQuitting(callback: () => void): void;
   /** Fires once at startup when the `claude` CLI cannot be found on PATH. */
   onClaudeMissing(callback: () => void): void;
-  /** Requests and messages pinned in any session's history, by their ids. */
-  getHistoryPins(): Promise<Record<string, HistoryPin>>;
-  /** Pin request or message `id` with what a list of pins shows of it, or unpin it; returns every history pin after the change. */
-  toggleHistoryPin(id: string, pin: Pick<HistoryPin, 'kind' | 'session' | 'text' | 'time'>): Promise<Record<string, HistoryPin>>;
   /** Finished session ids mapped to when they were finished (epoch ms; 0 = unknown). */
   getFinished(): Promise<Record<string, number>>;
   /** Mark sessions finished in one write, each keeping when it was finished if it already is, so a second call leaves the finished map as it is; resolves to the updated finished map; `withParent` names the parent each child among them was finished with. */

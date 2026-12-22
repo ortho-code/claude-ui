@@ -13,13 +13,10 @@ import { PLUGIN_MAIN_MESSAGE, type PluginWindow } from '../shared/plugins/window
 
 const api: ClaudeUiApi = {
   listSessions: () => ipcRenderer.invoke('sessions:list'),
-  getHistory: (id, known, generation, copy) => ipcRenderer.invoke('history:get', id, known, generation, copy),
   worktreeExists: (repoRoot, name) => ipcRenderer.invoke('sessions:worktreeExists', repoRoot, name),
   onSessionsChanged: (callback) => ipcRenderer.on('sessions:changed', () => callback()),
   onQuitting: (callback) => ipcRenderer.on('app:quitting', () => callback()),
   onClaudeMissing: (callback) => ipcRenderer.on('app:claude-missing', () => callback()),
-  getHistoryPins: () => ipcRenderer.invoke('meta:getHistoryPins'),
-  toggleHistoryPin: (id, pin) => ipcRenderer.invoke('meta:toggleHistoryPin', id, pin),
   getFinished: () => ipcRenderer.invoke('meta:getFinished'),
   finish: (ids, withParent) => ipcRenderer.invoke('meta:finish', ids, withParent),
   unfinish: (ids, by) => ipcRenderer.invoke('meta:unfinish', ids, by),

@@ -1,0 +1,450 @@
+import type { Exchange, HistorySlice, ReplyPart, SessionInfo, SessionViewHow, SessionViewWhere } from '@claude-ui/plugin-kit/app';
+import type { HistoryMainCalls, HistoryPin } from '../calls';
+import { look } from './app';
+import { drawPins, type ExchangeDrawing } from './exchange';
+import { HistoryHead } from './head';
+import './view.css';
+import type { BarSource } from './bar';
+import { HistoryList } from './list';
+import type { Band } from './marks';
+import { applySlice, emptyModel, reportLine, requestLabel, type HistoryModel } from './model';
+
+/** What the history needs from the rest of the window. */
+export interface HistoryHost {
+  /** Session `id`'s history, or its older copy `copy`'s, for a caller holding `known` exchanges of `generation`. */
+  getHistory(id: string, known: number, generation: number, copy?: string): Promise<HistorySlice>;
+  toggleHistoryPin: HistoryMainCalls['togglePin'];
+  openExternal(url: string): void;
+  /** Open a link in a reply that is no web address, such as one to a file. */
+  openLink(link: string): void;
+  /** Hand the pane back to the live terminal, or, standing for a cold tab, to the pane's sentence. */
+  leave(): void;
+  /** Open the history on the tab on show, the way every other way in does. */
+  open(): void;
+  /** The drawer's full-screen button, for the head. */
+  readonly fullScreenButton: HTMLButtonElement;
+}
+
+/** Where in a history to come back to: the exchange at the top of the view and how far past its request line, or null for the end. */
+type Place = { at: number; offset: number } | null;
+
+/**
+ * The app's own view of a session's requests and claude's replies, read from its transcript.
+ * It opens in the drawer over the terminal area (claude/drawer.ts), from the bar beside it, and stays laid out in the drawer while it is closed, so what is drawn can still be measured, which is how the bar places its marks.
+ * One view for the active tab: switching tabs points it at the new tab's session.
+ */
+export class HistoryView implements BarSource {
+  readonly el = document.createElement('section');
+  private readonly head = new HistoryHead({
+    filter: () => {
+      this.applyFilter();
+      this.onLayout?.();
+    },
+    step: (by) => void this.step(by),
+    leave: () => this.leave(),
+    source: (stamp) => this.showCopy(stamp),
+  });
+  private readonly scroller = document.createElement('div');
+  private readonly note = document.createElement('div');
+  /** The sentence it stands under while its tab has no claude behind it; null while there is a live view to go back to. */
+  private standalone: string | null = null;
+  private model: HistoryModel = emptyModel();
+  private session: string | null = null;
+  /** Counts the sessions followed, so a read that comes back after the view moved on can tell. */
+  private followed = 0;
+  private pins: Record<string, HistoryPin> = {};
+  private reading = false;
+  private readAgain = false;
+  /**
+   * Per session, where its history was left open when its tab was left: the exchange at the top and how far into it, or null for the end.
+   * A session left with it closed has no entry.
+   */
+  private readonly left = new Map<string, Place>();
+  /** Where to reopen the session followed once its history has been read; undefined when it was left closed, or has been opened or closed since. */
+  private reopen: Place | undefined;
+  /** Closed for something else taking the drawer, so the next opening comes back where it was rather than at the end. */
+  private keptPlace = false;
+  /** What its exchanges are drawn with: its pins, the folds opened by hand, and its stars' presses. */
+  private readonly drawing: ExchangeDrawing = {
+    pins: () => this.pins,
+    openFolds: new Set<string>(),
+    pinRequest: (exchange) => void this.togglePin(exchange),
+    pinMessage: (part) => void this.toggleMessagePin(part),
+    edged: (exchange) => this.copy !== null && this.notInCurrent.has(exchange.id),
+  };
+  /** The stamp of the older copy on show instead of the session's transcript, or null for the transcript. */
+  private copy: string | null = null;
+  /** The older copies the session followed has, from the listing. */
+  private copies: readonly SessionInfo['supersededCopies'][number][] = [];
+  /** The ids of the requests in the copy on show that the session's transcript lacks. */
+  private notInCurrent = new Set<string>();
+  private readonly copyNote = document.createElement('div');
+  private readonly list = new HistoryList(this.drawing, {
+    exchanges: () => this.model.exchanges,
+    atEnd: () => this.atEnd(),
+    scrollToEnd: () => this.scrollToEnd(),
+    filter: () => this.applyFilter(),
+    layout: () => this.onLayout?.(),
+    drewMore: () => this.reopenWhereLeft(),
+  });
+  /** Whenever what is drawn changes size or order: the bar measures its marks from it. */
+  onLayout: (() => void) | null = null;
+  /** Whenever where you are in it changes, by scrolling or by the pane changing hands: the bar moves its band. */
+  onScroll: (() => void) | null = null;
+
+  constructor(private readonly host: HistoryHost) {
+    this.el.className = 'history';
+    this.el.setAttribute('aria-label', 'History of this session');
+    this.head.holdFullScreenButton(host.fullScreenButton);
+
+    this.scroller.className = 'history-scroll';
+    this.scroller.append(this.list.el);
+    // Focusable, so the page keys scroll it and Esc reaches it; -1 keeps it out of the tab order.
+    this.scroller.tabIndex = -1;
+    this.scroller.addEventListener('scroll', () => this.onScroll?.());
+    this.scroller.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+      event.preventDefault();
+      this.leave();
+    });
+    look().routeLinks(
+      this.scroller,
+      (url) => this.host.openExternal(url),
+      (link) => this.host.openLink(link),
+    );
+    // Its width is the drawer's over a live tab and the whole pane's on a cold one, and the window's besides: every change rewraps the replies, and so moves the marks.
+    new ResizeObserver(() => this.onLayout?.()).observe(this.list.el);
+
+    this.note.className = 'history-note';
+    this.note.hidden = true;
+    this.copyNote.className = 'history-copy-note';
+    this.copyNote.hidden = true;
+    this.el.append(this.head.el, this.note, this.copyNote, this.scroller);
+    this.drawCount();
+  }
+
+  /**
+   * Show session `id`'s history, or nothing; the same session is a no-op.
+   * Each tab keeps its own: leaving one with its history open remembers where, and coming back reopens it there once it has been read again.
+   */
+  follow(id: string | null): void {
+    if (id === this.session) return;
+    if (this.session) {
+      // Left on an older copy, it comes back on its transcript, whose place is not the copy's: open, at the end.
+      if (this.shown) this.left.set(this.session, this.copy === null ? this.place() : null);
+      // Left again before its history came back: it was never closed, so it keeps where it was.
+      else if (this.reopen === undefined) this.left.delete(this.session);
+    }
+    if (this.shown) this.host.leave();
+    this.keptPlace = false;
+    this.reopen = id ? this.left.get(id) : undefined;
+    this.session = id;
+    // A tab comes back on its transcript: an older copy is something to look into, not where a tab is left.
+    this.setCopy(null);
+    this.restart();
+  }
+
+  /** Read the history on show again from its start, as when what read it started again holding nothing. */
+  readFromStart(): void {
+    this.restart();
+  }
+
+  /** Read the history on show again from its start: another session's, or the same session's transcript or one of its older copies. */
+  private restart(): void {
+    this.followed++;
+    this.model = emptyModel();
+    this.notInCurrent = new Set();
+    this.list.reset();
+    this.drawCount();
+    if (this.session) void this.refresh();
+    else this.drawEmpty();
+    this.onLayout?.();
+  }
+
+  /** The older copies of the session followed, from the listing; one on show that has gone gives way to the transcript. */
+  setCopies(copies: readonly SessionInfo['supersededCopies'][number][]): void {
+    // The pane hands them over on every change it follows, and they change only when the listing does.
+    if (JSON.stringify(copies) === JSON.stringify(this.copies)) return;
+    this.copies = copies;
+    if (this.copy !== null && !copies.some((copy) => copy.stamp === this.copy)) this.showCopy(null);
+    else this.setCopy(this.copy);
+  }
+
+  /** Show the older copy `stamp` of the session followed, read-only, or its transcript for null. */
+  showCopy(stamp: string | null): void {
+    if (stamp === this.copy) return;
+    this.reopen = undefined;
+    this.setCopy(stamp);
+    this.restart();
+  }
+
+  /** Take the copy's requests the transcript lacks as they are now, and edge what is drawn by them, since the transcript can gain one the copy holds. */
+  private edge(notInCurrent: Set<string>): void {
+    this.notInCurrent = notInCurrent;
+    this.model.exchanges.forEach((exchange, index) => this.list.nodes[index]?.classList.toggle('not-in-current', this.drawing.edged(exchange)));
+  }
+
+  private setCopy(stamp: string | null): void {
+    this.copy = stamp;
+    const copy = this.copies.find((each) => each.stamp === stamp);
+    this.el.classList.toggle('copy', stamp !== null);
+    this.copyNote.hidden = !copy;
+    this.copyNote.textContent = copy ? `Read-only. An older copy of this session, replaced ${look().momentInLanguage(copy.at)}, which Claude Code deletes later. Edged requests are not in the current one.` : '';
+    this.head.setCopies(this.copies, stamp);
+  }
+
+  /** Drop what is remembered about session `id`, whose tab has gone: opening it again later starts closed. */
+  forget(id: string): void {
+    this.left.delete(id);
+  }
+
+  get shown(): boolean {
+    return this.el.classList.contains('shown');
+  }
+
+  /** Whether it is standing in for a tab with no claude behind it. */
+  get standing(): boolean {
+    return this.standalone !== null;
+  }
+
+  /**
+   * Where the terminal area now has it: closed, over the tab's terminal in the drawer, or over the whole pane of a tab with no claude behind it, under `how`'s sentence with its start button and a Close back to that sentence.
+   * Opening starts at the end, where the live view was, or where it was when something else took the drawer from it (`how.taken`), with the keys here.
+   * It stands for a cold tab only on request (the pane's "Show history", or the bar): a tab opened at launch shows the sentence, since the point is to work in a session, not to read it.
+   */
+  placed(where: SessionViewWhere, how?: SessionViewHow): void {
+    const standing = where === 'whole' && how && 'sentence' in how ? how : null;
+    this.standalone = standing?.sentence ?? null;
+    if (standing) {
+      const text = document.createElement('span');
+      text.className = 'history-note-text';
+      text.textContent = standing.sentence;
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = 'Close';
+      look().setTooltip(close, 'Close the history (Esc)');
+      close.addEventListener('click', () => this.host.leave());
+      this.note.replaceChildren(text, standing.start, close);
+    }
+    this.note.hidden = standing === null;
+    this.el.classList.toggle('standalone', standing !== null);
+    const shown = where !== 'closed';
+    if (shown !== this.shown) {
+      // Opened or closed by hand before its history came back: that says where it should be now, not where it was left.
+      this.reopen = undefined;
+      this.el.classList.toggle('shown', shown);
+      if (shown) {
+        if (!this.keptPlace) this.scrollToEnd();
+        this.scroller.focus({ preventScroll: true });
+      }
+      this.keptPlace = false;
+      this.onScroll?.();
+    }
+    if (!shown && how && 'taken' in how) this.keptPlace = true;
+  }
+
+  private leave(): void {
+    this.host.leave();
+  }
+
+  /**
+   * Where each exchange on show starts, and its reply, as fractions of the whole history's height, for the bar to place its marks.
+   * Measured from what is drawn, which is laid out even while the live terminal covers it; an exchange hidden by "Pinned only" is left out.
+   */
+  marks(): { k: number; request: number; reply: number | null; pinned: boolean; replyPinned: boolean; leftBehind: boolean }[] {
+    const height = this.scroller.scrollHeight || 1;
+    const marks: { k: number; request: number; reply: number | null; pinned: boolean; replyPinned: boolean; leftBehind: boolean }[] = [];
+    this.model.exchanges.forEach((exchange, k) => {
+      const node = this.list.nodes[k];
+      if (!node || node.hidden) return;
+      const reply = exchange.parts.length > 0 ? node.querySelector<HTMLElement>('.exchange-reply') : null;
+      marks.push({ k, request: node.offsetTop / height, reply: reply ? reply.offsetTop / height : null, pinned: exchange.id in this.pins, replyPinned: this.pinnedMessages(exchange) > 0, leftBehind: exchange.replaced || exchange.rewound });
+    });
+    return marks;
+  }
+
+  /** How many of claude's messages in an exchange are pinned. */
+  private pinnedMessages(exchange: Exchange): number {
+    return exchange.parts.filter((part) => part.kind === 'text' && part.id in this.pins).length;
+  }
+
+  /** Whether an exchange holds a pin: on its request, or on any of claude's messages in it. */
+  private holdsPin(exchange: Exchange): boolean {
+    return exchange.id in this.pins || this.pinnedMessages(exchange) > 0;
+  }
+
+  /** The part of the history in view, as fractions of its height. */
+  band(): Band {
+    const total = this.scroller.scrollHeight || 1;
+    return { top: this.scroller.scrollTop / total, height: this.scroller.clientHeight / total };
+  }
+
+  /** Put the top of the view at `top`, a fraction of the whole history: a drag on the bar. */
+  scrollTo(top: number): void {
+    this.scroller.scrollTop = top * this.scroller.scrollHeight;
+  }
+
+  /** What the loupe says about exchange `k`: its number, when, the request's first line, and the reply's (null when there is none). */
+  describe(k: number): { number: number; time: string; request: string; reply: string | null; pinned: boolean; replyPinned: boolean } | null {
+    const exchange = this.model.exchanges[k];
+    if (!exchange) return null;
+    // The reply's first message, as a line; a reply with no message yet is named by its first part, a tool call or a report.
+    const first = exchange.parts.find((part) => part.kind === 'text') ?? exchange.parts[0];
+    const reply = !first
+      ? null
+      : first.kind === 'text'
+        ? requestLabel(first.text.replace(/^\s*(#{1,6}|>|[-*+])\s+/gm, ''))
+        : first.kind === 'tool'
+          ? `${first.name}${first.detail ? `(${first.detail})` : ''}`
+          : reportLine(first);
+    return { number: k + 1, time: exchange.time, request: requestLabel(exchange.request), reply, pinned: exchange.id in this.pins, replyPinned: this.pinnedMessages(exchange) > 0 };
+  }
+
+  get size(): number {
+    return this.model.exchanges.length;
+  }
+
+  /** Read what was added to the shown session's transcript and draw it; reads that pile up while one is in flight collapse into one more. */
+  async refresh(): Promise<void> {
+    if (!this.session) return;
+    if (this.reading) {
+      this.readAgain = true;
+      return;
+    }
+    this.reading = true;
+    try {
+      do {
+        this.readAgain = false;
+        const session = this.session;
+        if (!session) break;
+        const followed = this.followed;
+        const slice = await this.host.getHistory(session, this.model.exchanges.length, this.model.generation, this.copy ?? undefined);
+        // Pointed at another session, or another copy of it, while the read was out: this answer is for one no longer shown, so read again for the one that is.
+        if (followed !== this.followed) {
+          this.readAgain = true;
+          continue;
+        }
+        if (slice.notInCurrent) this.edge(new Set(slice.notInCurrent));
+        const atEnd = this.atEnd();
+        this.draw(applySlice(this.model, slice));
+        if (atEnd) this.scrollToEnd();
+        this.reopenWhereLeft();
+      } while (this.readAgain);
+    } finally {
+      this.reading = false;
+    }
+  }
+
+  setPins(pins: Record<string, HistoryPin>): void {
+    this.pins = pins;
+    this.model.exchanges.forEach((exchange, index) => {
+      const node = this.list.nodes[index];
+      if (node) drawPins(node, exchange, this.pins);
+    });
+    this.applyFilter();
+    this.drawCount();
+    this.onLayout?.();
+  }
+
+  scrollToEnd(): void {
+    this.scroller.scrollTop = this.scroller.scrollHeight;
+  }
+
+  /** Bring exchange `index` to the top, at its request or at its reply. */
+  goTo(index: number, part: 'request' | 'reply' = 'request'): void {
+    const node = this.list.nodes[index];
+    if (!node) return;
+    const target = (part === 'reply' ? node.querySelector<HTMLElement>('.exchange-reply') : node.querySelector<HTMLElement>('.exchange-request')) ?? node;
+    this.scroller.scrollTop = target.offsetTop - 4;
+    look().flash(target);
+  }
+
+  /** Where the view is, to come back to: the exchange at its top and how far into it, or null at the end, where it keeps following what claude adds. */
+  private place(): Place {
+    if (this.atEnd()) return null;
+    const at = this.current();
+    return { at, offset: this.scroller.scrollTop - this.anchor(at) };
+  }
+
+  /** Reopen the history where its tab left it, now that it has been read; the way in is the host's, so a tab with no claude behind it gets it standing. */
+  private reopenWhereLeft(): void {
+    const where = this.reopen;
+    if (where === undefined) return;
+    // Not drawn that far back yet: again once its slice is in.
+    if (where && !this.list.nodes[where.at]) return;
+    this.reopen = undefined;
+    this.host.open();
+    if (where) this.scroller.scrollTop = this.anchor(where.at) + where.offset;
+  }
+
+  /** Where a jump to exchange `index` puts the top of the view: its request line, which is what stepping measures from too. */
+  private anchor(index: number): number {
+    const node = this.list.nodes[index];
+    const request = node?.querySelector<HTMLElement>('.exchange-request') ?? node;
+    return request ? request.offsetTop - 4 : 0;
+  }
+
+  /** The exchange at the top of the view: the last one whose request line is at or above it. */
+  private current(): number {
+    const top = this.scroller.scrollTop + 8;
+    let found = 0;
+    this.list.nodes.forEach((node, index) => {
+      if (!node.hidden && this.anchor(index) <= top) found = index;
+    });
+    return found;
+  }
+
+  /** Go to the previous (-1) or next (+1) request; says whether there was one to go to. */
+  step(by: number): boolean {
+    const visible = this.list.nodes.map((node, index) => (node.hidden ? -1 : index)).filter((index) => index >= 0);
+    const at = this.current();
+    // Scrolled into an exchange, "previous" goes to its own start first, as a page's previous-heading key does; sitting on its request line, it goes to the one before.
+    const inside = this.scroller.scrollTop > this.anchor(at) + 8;
+    const position = visible.indexOf(at);
+    const target = by < 0 && inside ? at : visible[position + by];
+    if (target === undefined) return false;
+    this.goTo(target);
+    return true;
+  }
+
+  private atEnd(): boolean {
+    return this.scroller.scrollTop + this.scroller.clientHeight >= this.scroller.scrollHeight - 4;
+  }
+
+  private applyFilter(): void {
+    this.model.exchanges.forEach((exchange, index) => {
+      const node = this.list.nodes[index];
+      const hidden = this.head.pinnedOnly && !this.holdsPin(exchange);
+      // Only where it changes: it runs after every slice of drawing, over all that is drawn.
+      if (node && node.hidden !== hidden) node.hidden = hidden;
+    });
+  }
+
+  /** Draw the exchanges from `from` on (`HistoryList.draw`), then what follows from what is drawn. */
+  private draw(from: number): void {
+    this.list.draw(from);
+    if (this.model.exchanges.length === 0) this.drawEmpty();
+    this.applyFilter();
+    this.drawCount();
+    this.onLayout?.();
+  }
+
+  private drawEmpty(): void {
+    this.list.showEmpty(this.session ? 'Nothing has been asked in this session yet.' : 'No session is selected.');
+  }
+
+  private drawCount(): void {
+    const pinned = this.model.exchanges.reduce((sum, exchange) => sum + (exchange.id in this.pins ? 1 : 0) + this.pinnedMessages(exchange), 0);
+    this.head.count(this.model.exchanges.length, pinned);
+  }
+
+  private async togglePin(exchange: Exchange): Promise<void> {
+    if (this.copy !== null || !this.session || !exchange.id) return;
+    this.setPins(await this.host.toggleHistoryPin(exchange.id, { kind: 'request', session: this.session, text: exchange.request, time: exchange.time }));
+  }
+
+  private async toggleMessagePin(part: Extract<ReplyPart, { kind: 'text' }>): Promise<void> {
+    if (this.copy !== null || !this.session || !part.id) return;
+    this.setPins(await this.host.toggleHistoryPin(part.id, { kind: 'reply', session: this.session, text: requestLabel(part.text, 300), time: part.time }));
+  }
+}

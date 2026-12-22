@@ -25,7 +25,7 @@ const SORT_WORDS = {
   'asking-then-project': 'What asks for you first, then by project',
 } satisfies Record<SortName, string>;
 const LINE_WORDS = { time: 'When it was last active, its model and marks', state: 'A line per state it is in', compact: 'Only where it sits' } satisfies Record<RowLines, string>;
-const MARK_WORDS = { 'set-aside': 'set aside', worktree: 'worktree', siblings: 'siblings', clock: 'scheduled clock', superseded: 'superseded' } satisfies Record<CoreRowMark, string>;
+const MARK_WORDS = { 'set-aside': 'set aside', worktree: 'worktree', siblings: 'siblings', clock: 'scheduled clock' } satisfies Record<CoreRowMark, string>;
 
 /** A mark as the card names it: the app's own by its words, a kind of link's by what its kind calls its links ("PRs"). */
 const markWords = (mark: RowMark): string => (isCoreRowMark(mark) ? MARK_WORDS[mark] : (linkReadings().find((reading) => reading.kind === mark)?.drawing.many ?? mark));

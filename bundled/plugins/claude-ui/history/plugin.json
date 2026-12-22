@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "title": "History",
+  "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.7", "start": true },
+  "main": { "entry": "main.mjs" },
+  "marks": ["older-copy"],
+  "tokens": { "bar-hot": "#fff", "band-edge": "#ffffff80", "band": "#ffffff2e", "reply-font": "system-ui, sans-serif" }
+}

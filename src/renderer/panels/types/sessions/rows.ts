@@ -10,7 +10,6 @@ import { notLeftWords } from '../../../rules/claude';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { childMark, labelFrom, parentMark, showChild, showParent } from '../../../status/parent-mark';
 import { setAsideMark, showSetAside } from '../../../status/set-aside-mark';
-import { showSuperseded, supersededMark } from '../../../status/superseded-mark';
 import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
 import { store, type View } from '../../../state/app';
 import { tabWith } from '../../../state/views';
@@ -80,12 +79,13 @@ interface RowEls {
   parent: HTMLElement;
   parentCount: HTMLElement;
   child: HTMLElement;
-  superseded: HTMLElement;
   notLeft: HTMLElement;
   siblingsBadge: HTMLElement;
   siblingCount: HTMLElement;
   /** A mark per kind of link, in the order the kinds were given; made again when they change (`marksForKinds`). */
   linkMarks: readonly LinkMark[];
+  /** Where the kinds' marks end on the line, which a change of them redraws before. */
+  linkMarksEnd: Comment;
   marksSep: HTMLElement;
   /** The plugins' marks on the line under the title (`showMarks`). */
   pluginMarks: MarksSlot;
@@ -187,18 +187,9 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   informsOnly(clock);
   informsOnly(setAside);
   informsOnly(notLeft);
-  // An older copy of its transcript that another copy replaced (superseded-mark.ts); shown in updateRow.
-  const superseded = supersededMark('superseded-badge', true);
-  // A press reads the newest copy in the session's history, and only that: the part's own press would start claude.
-  // Not for a finished session, whose row opens nothing on a press either, so a stray press cannot open it.
-  superseded.addEventListener('click', (event) => {
-    event.stopPropagation();
-    if (isFinished(key)) return;
-    const session = drawn.current.get(key);
-    const newest = session?.supersededCopies.at(-1);
-    if (session && newest) hostOf('sessions').openOlderCopy(session.id, newest.stamp);
-  });
-  subline.append(meta, badge, clock, setAside, parent, child, siblingsBadge, ...linkMarkEls.map((mark) => mark.badge), superseded);
+  // The end of the line the kinds' marks go before.
+  const linkMarksEnd = document.createComment('link marks');
+  subline.append(meta, badge, clock, setAside, parent, child, siblingsBadge, ...linkMarkEls.map((mark) => mark.badge), linkMarksEnd);
   const stateLines = document.createElement('div');
   stateLines.className = 'session-state-lines';
   stateLines.hidden = true;
@@ -215,7 +206,7 @@ function createSessionRow(drawn: DrawnRows, key: string): HTMLElement {
   const endMarks = marksSlot('row-end-marks', 'end');
   item.append(endMarks.el, reopenBtn, deleteBtn, kebab);
   followSight(item);
-  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, superseded, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, endMarks, meta, metaText, stateLines, reopenBtn, deleteBtn, kebab });
+  rowEls.set(item, { dot, content, title, badge, worktreeCount, clock, setAside: setAside, parent, parentCount, child, linkMarksEnd, notLeft, siblingsBadge, siblingCount, linkMarks: linkMarkEls, marksSep, pluginMarks, endMarks, meta, metaText, stateLines, reopenBtn, deleteBtn, kebab });
   // Only the title and the lines under it open the session; the dot and the buttons at its end keep their own presses, and the room around them does nothing.
   pressPart(content, title, (event) => {
     // In the sidebar's bulk mode a press ticks the row rather than opening it; the marks that act keep their own presses, which stop here.
@@ -395,7 +386,6 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   showSetAside(els.setAside, view.setAside.get(entityKey(session)));
   showParent(els.parent, entityKey(session), view.groupState);
   showChild(els.child, entityKey(session), view.groupState, labelFrom((id) => drawn.current.get(id) ?? null));
-  showSuperseded(els.superseded, session.supersededCopies, !finished);
 
 
   els.siblingsBadge.hidden = !session.isSibling;
@@ -408,8 +398,8 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
 
   const marks = marksForKinds(els.linkMarks, () => drawn.current.get(row.dataset.key ?? session.id) ?? null);
   if (marks !== els.linkMarks) {
-    // In the old marks' place, which is just before the superseded mark.
-    els.superseded.before(...marks.map((mark) => mark.badge));
+    // In the old marks' place, at the end of the line.
+    els.linkMarksEnd.before(...marks.map((mark) => mark.badge));
     for (const mark of els.linkMarks) mark.badge.remove();
     els.linkMarks = marks;
   }
@@ -450,7 +440,6 @@ const MARK_ELS: Record<CoreRowMark, (els: RowEls) => HTMLElement[]> = {
   worktree: (els) => [els.badge],
   siblings: (els) => [els.siblingsBadge],
   clock: (els) => [els.clock],
-  superseded: (els) => [els.superseded],
 };
 
 /** Take off a row the marks its section leaves out, after the row has drawn each as its session says. */

@@ -15,16 +15,24 @@ const resting = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Re
 
 interface Told {
   refused: string | null;
-  built: boolean;
+  following: string | null;
+  placed: { where: string; sentence: string | null } | null;
   grew: number;
 }
 const told = (page: Page): Promise<Told> => page.evaluate(() => (window as unknown as { acmeViewer: Told }).acmeViewer);
 
-test("a plugin's session view is refused while the app's history holds the place, and is never built", async ({ app, page }) => {
-  await app.boot({ sessions: [split], pluginWindows: [VIEWER] });
+test("with the history switched off, a plugin's session view takes its place: followed with the tab on show, and opened over a cold tab's pane under its sentence", async ({ app, page }) => {
+  await app.boot({ sessions: [split], openSessions: [split.id], activeSession: split.id, history: { [split.id]: [] }, pluginWindows: [VIEWER], pluginsOff: ['claude-ui/history'] });
+  await expect.poll(async () => (await told(page)).following).toBe(split.id);
+  await expect(page.locator('.history-bar')).toHaveCount(0);
+  await page.locator('#term-placeholder').getByRole('button', { name: 'Show viewer' }).click();
+  await expect.poll(async () => (await told(page)).placed).toEqual({ where: 'whole', sentence: `“${split.title}” isn’t running.` });
+  await expect(page.locator('.acme-viewer')).toBeVisible();
+});
+
+test('a second session view is refused while one holds the place', async ({ app, page }) => {
+  await app.boot({ sessions: [split], pluginWindows: [VIEWER], pluginsOff: ['claude-ui/history'] });
   await expect.poll(async () => (await told(page)).refused).toBe('A session view is registered already.');
-  expect((await told(page)).built).toBe(false);
-  await expect(page.locator('.history-bar')).toHaveCount(1);
 });
 
 test("a plugin reads a session's older copies with the session", async ({ app, page }) => {

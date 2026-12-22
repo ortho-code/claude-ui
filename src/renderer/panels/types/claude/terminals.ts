@@ -148,12 +148,9 @@ export async function startTab(token: string, launch: TabLaunch = {}): Promise<v
     // One out of sight — switched away from during the await, or started behind another tab, as a launch resumes them — is revealed for the measurement alone and hidden again in the same task, before anything paints, so it draws at the terminal area's width too.
     // That takes an area with a size: in one that is hidden, folded or behind another panel, the fit does nothing, and the tab keeps xterm's 80x24 until activateTab fits it when it is selected.
     const onShow = isOnShow(token);
-    terminal.el.classList.add('active');
     // The pty is created at a default size; hand it the real one now that the pane has a real one.
-    fitTerminal(terminal);
+    fitToArea(terminal, terminalId, onShow);
     if (onShow) terminal.term.focus();
-    else terminal.el.classList.remove('active');
-    window.claudeUi.resizeTerminal(terminalId, terminal.term.cols, terminal.term.rows);
   } catch (error) {
     // The main process refuses to launch into a folder that is no longer there rather than starting somewhere else and saying nothing, so this is where the session gets told.
     // It goes on the PLACEHOLDER rather than into the tab's terminal: the tab stays cold, and a cold tab's pane is covered by the placeholder, so anything written to the terminal would be hidden behind it.
@@ -257,6 +254,23 @@ export function switchWorkspaceTerminal(repoRoot: string | null): void {
     store.set({ activeTab: null });
     for (const terminal of terminals.values()) terminal.el.classList.remove('active');
   }
+}
+
+/** Fit `terminal` to the terminal area and hand its pty `terminalId` the size, revealing it for the measurement alone where it is out of sight (`onShow` false), as `startTab` does. */
+function fitToArea(terminal: ReturnType<typeof terminalOf>, terminalId: number, onShow: boolean): void {
+  terminal.el.classList.add('active');
+  fitTerminal(terminal);
+  if (!onShow) terminal.el.classList.remove('active');
+  window.claudeUi.resizeTerminal(terminalId, terminal.term.cols, terminal.term.rows);
+}
+
+/**
+ * Fit every running terminal to the terminal area, those out of sight too, for a change of its width that the area's own resize fits only the tab on show for: a bar beside the terminals coming or going.
+ * An area with no size fits nothing, as `fitActive` does not.
+ */
+export function fitRunningTerminals(): void {
+  if (terminalsEl.clientWidth === 0 || terminalsEl.clientHeight === 0) return;
+  for (const tab of store.get().tabs) if (tab.terminalId !== null) fitToArea(terminalOf(tab.token), tab.terminalId, isOnShow(tab.token));
 }
 
 function fitActive(): void {
