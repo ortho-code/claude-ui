@@ -1,4 +1,4 @@
-import type { Exchange, HistorySlice, ReplyPart, SessionInfo, SessionViewHow, SessionViewWhere } from '@claude-ui/plugin-kit/app';
+import type { Exchange, HistorySlice, ReplyPart, SessionInfo, TranscriptReaderHow, TranscriptReaderWhere } from '@claude-ui/plugin-kit/app';
 import type { HistoryMainCalls, HistoryPin } from '../calls';
 import { look } from './app';
 import { drawPins, type ExchangeDrawing } from './exchange';
@@ -212,7 +212,7 @@ export class HistoryView implements BarSource {
    * Opening starts at the end, where the live view was, or where it was when something else took the drawer from it (`how.taken`), with the keys here.
    * It stands for a cold tab only on request (the pane's "Show history", or the bar): a tab opened at launch shows the sentence, since the point is to work in a session, not to read it.
    */
-  placed(where: SessionViewWhere, how?: SessionViewHow): void {
+  placed(where: TranscriptReaderWhere, how?: TranscriptReaderHow): void {
     const standing = where === 'whole' && how && 'sentence' in how ? how : null;
     this.standalone = standing?.sentence ?? null;
     if (standing) {

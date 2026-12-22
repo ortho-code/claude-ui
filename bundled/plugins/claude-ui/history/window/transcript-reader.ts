@@ -1,15 +1,15 @@
-import type { AppApi, SessionInfo, SessionView, SessionViewPlace } from '@claude-ui/plugin-kit/app';
+import type { AppApi, SessionInfo, TranscriptReader, TranscriptReaderPlace } from '@claude-ui/plugin-kit/app';
 import { callsTo } from '@claude-ui/plugin-kit/app/helpers';
 import type { HistoryMainCalls } from '../calls';
 import { HistoryBar } from './bar';
 import { HistoryView } from './view';
 
 /**
- * The history as the terminal area's session view: the view and its bar, reading the session on show's transcript and its older copies through its main code, and its pins.
+ * The history as the terminal area's transcript reader: the view and its bar, reading the session on show's transcript and its older copies through its main code, and its pins.
  */
 
 /** The history built, and the place the terminal area offered it, once it did. */
-let built: { history: HistoryView; place: SessionViewPlace } | null = null;
+let built: { history: HistoryView; place: TranscriptReaderPlace } | null = null;
 
 /** The older copies of session `id`, as the app lists them. */
 function copiesOf(app: AppApi, id: string | null): SessionInfo['supersededCopies'] {
@@ -17,7 +17,7 @@ function copiesOf(app: AppApi, id: string | null): SessionInfo['supersededCopies
 }
 
 /** Build the history in the place the terminal area offers it, reaching the app through `app`. */
-export function makeHistory(app: AppApi, place: SessionViewPlace): SessionView {
+export function makeHistory(app: AppApi, place: TranscriptReaderPlace): TranscriptReader {
   const call = callsTo<HistoryMainCalls>(() => app.main);
   const history = new HistoryView({
     getHistory: (id, known, generation, copy) => call('history', app.sessions.byId(id)?.transcript ?? '', known, generation, copy),

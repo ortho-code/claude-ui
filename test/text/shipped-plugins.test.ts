@@ -27,7 +27,7 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/styles/snapshot.spec.ts': "captures the Explorer's look among the window's, as it ships",
   'test/renderer/support/harness.ts': "serves the Editor's and the history's built folders in every window check",
   'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
-  'test/renderer/plugins/session-view.spec.ts': "switches the history off, so a plugin's session view can take its place",
+  'test/renderer/plugins/transcript-reader.spec.ts': "switches the history off, so a plugin's transcript reader can take its place",
 };
 
 /**

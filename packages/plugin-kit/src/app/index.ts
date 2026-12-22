@@ -8,10 +8,10 @@
 /// <reference path="../../../../src/renderer/window.d.ts" />
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
 import type { SessionActionPlace as appSessionActionPlace } from '../../../../src/renderer/rules/session-actions';
-import type { MarksApi as appMarksApi, SessionViewApi as appSessionViewApi, SessionDataApi as appSessionDataApi, SessionMark as appSessionMark, SessionMarkSaid as appSessionMarkSaid } from '../../../../src/renderer/panels/plugins/app-api';
+import type { MarksApi as appMarksApi, TranscriptReaderApi as appTranscriptReaderApi, SessionDataApi as appSessionDataApi, SessionMark as appSessionMark, SessionMarkSaid as appSessionMarkSaid } from '../../../../src/renderer/panels/plugins/app-api';
 import type { ActionsApi as appActionsApi, SessionAction as appSessionAction, SessionActionContext as appSessionActionContext, SessionActionItem as appSessionActionItem, AppApi as appAppApi, CheckoutsApi as appCheckoutsApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
 import type { LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit, LookMoment as appLookMoment, TextPrompt as appTextPrompt } from '../../../../src/renderer/panels/plugins/look';
-import type { MakeSessionView as appMakeSessionView, SessionView as appSessionView, SessionViewHow as appSessionViewHow, SessionViewPlace as appSessionViewPlace, SessionViewWhere as appSessionViewWhere, SessionSurface as appSessionSurface, DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelData as appPanelData, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
+import type { MakeTranscriptReader as appMakeTranscriptReader, TranscriptReader as appSessionView, TranscriptReaderHow as appTranscriptReaderHow, TranscriptReaderPlace as appTranscriptReaderPlace, TranscriptReaderWhere as appTranscriptReaderWhere, SessionSurface as appSessionSurface, DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelData as appPanelData, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
 import type { PanelSlot as appPanelSlot } from '../../../../src/renderer/panels/layout';
 import type { MenuItem as appMenuItem } from '../../../../src/renderer/ui/menu';
 import type { FileComparison as appFileComparison, Openable as appOpenable, PageRef as appPageRef, ShownFile as appShownFile, Spot as appSpot, StepFile as appStepFile } from '../../../../src/shared/opening';
@@ -51,12 +51,12 @@ export type PluginWindowFrom = appPluginWindowFrom;
 export type PluginWindowInfo = appPluginWindowInfo;
 export type PageFrame = appPageFrame;
 // A view of the session on show of a plugin's own, which the terminal area places.
-export type SessionViewApi = appSessionViewApi;
-export type SessionView = appSessionView;
-export type SessionViewPlace = appSessionViewPlace;
-export type SessionViewWhere = appSessionViewWhere;
-export type SessionViewHow = appSessionViewHow;
-export type MakeSessionView = appMakeSessionView;
+export type TranscriptReaderApi = appTranscriptReaderApi;
+export type TranscriptReader = appSessionView;
+export type TranscriptReaderPlace = appTranscriptReaderPlace;
+export type TranscriptReaderWhere = appTranscriptReaderWhere;
+export type TranscriptReaderHow = appTranscriptReaderHow;
+export type MakeTranscriptReader = appMakeTranscriptReader;
 // The panel contract, the app's own panel types' and a plugin's alike.
 export type PanelCode = appPanelCode;
 export type PanelSlot = appPanelSlot;

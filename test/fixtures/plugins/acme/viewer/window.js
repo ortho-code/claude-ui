@@ -1,6 +1,6 @@
 /* global window, document -- a plugin's window code runs in the window, where it is given */
 // A plugin with window code only, loaded as the window starts, that draws a view of the session on show and reads what such a view reads.
-// `window.acmeViewer` keeps what it was told: why registering a session view was refused, the session it follows, where the terminal area last placed it, and how often the transcript of the session on show may have grown.
+// `window.acmeViewer` keeps what it was told: why registering a transcript reader was refused, the session it follows, where the terminal area last placed it, and how often the transcript of the session on show may have grown.
 // `window.acmeCopies(id)` and `window.acmeFinished(id)` answer a session's older copies and whether it is finished, as `sessions.byId` gives them, `window.acmeShowTab(id)` shows a session's tab, and `window.acmeLink(link, folder)` opens a link.
 
 export function activate(app) {
@@ -24,7 +24,7 @@ export function activate(app) {
   // Registered at once where the place is free, and refused where it is not, its own second registration among those.
   for (let tries = 0; tries < 2; tries += 1) {
     try {
-      app.sessionView.register(() => view);
+      app.transcriptReader.register(() => view);
     } catch (error) {
       told.refused = error.message;
     }

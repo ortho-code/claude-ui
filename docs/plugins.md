@@ -496,7 +496,7 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `minor` | Its minor, `7` in this build: a plugin naming an older minor reads it, as 0 where it is missing on a build before 1.1, to use what a later one added only where the build has it. |
 | `plugin` | Its `name`. |
 | `sessions` | The session on show and the sessions, read only: `onShow()`, `byId(id)`, which gives a session's id, its title as the app shows it, its transcript's path, its folder and its repository's root, whether that folder is in a repository, the checkouts of it the session worked in, each with whether it is gone and when the session last changed a file there, and the older copies of its transcript Claude Code kept when another replaced it, each with its stamp, when it was replaced and how many of its requests the transcript lacks, and whether it is finished; `watch(slices, listener)`, which calls `listener` whenever the session on show, the sessions, or, for `transcripts`, the transcript of the session on show may have changed; and `showTab(id)`, which shows a session's tab, opening one without starting claude where it has none, and throws in a window of its own. |
-| `sessionView` | `register(make)` gives the terminal area a view of the session on show of its own ([A session view](#a-session-view)), and answers what takes it off; it throws while another is registered, and in a window of its own. |
+| `transcriptReader` | `register(make)` gives the terminal area a view of the session on show of its own ([A transcript reader](#a-transcript-reader)), and answers what takes it off; it throws while another is registered, and in a window of its own. |
 | `open` | `open(thing)` opens a file, a page or a web address by whoever opens it, a file with how a list of a checkout's changed files compares it where it came from one (`diff`: the checkout's `root`, the `question` and the commit it was read `against`, and the `files` a step goes through); `link(link, folder)` opens a link pressed in what it draws as a link claude prints in its terminal opens, a relative path read from `folder`; `register(kind, opener)` opens the `file`s or `page`s its `opens` declares; `showing(file)` says, as the opener of files, which file it shows for the tab on show, by its `path` and the `root` of the checkout it compares it within, null for none, and `shown()` and `watchShown(fn)` tell any plugin of it. |
 | `drawer` | The drawer over the terminal area: `hold(el, entry)` keeps an element there, listed on the drawer's rail, and `show`, `hide`, `fullScreenButton()` and `bringIntoView()`. |
 | `main` | `call(method, ...args)` calls its main code and answers what it answers, rejecting when that code stops; `on(event, fn)` hears what it sends; `onRestart(fn)` is told each time it started again after it stopped and its `activate` is done, having lost what it held, such as a watch, so the plugin can ask for it again. |
@@ -521,7 +521,7 @@ What each minor of the window API added, so a plugin names the one it needs:
 | `1.3` | `actions`; `window.start` in the manifest; in `look`, `copyText`. |
 | `1.4` | `sessionData`, `marks`; `sessionFields` and `marks` in the manifest; in `look`, `promptText`. |
 | `1.5` | In `marks`, a mark's `at` and the `icon` of what it says. |
-| `1.6` | `sessionView`; in `sessions`, `showTab`, the `transcripts` slice of `watch` and a session's `supersededCopies`; in `look`, `relativeTime`, `momentInLanguage`, `showMoment`, `routeLinks`, `pill`, and the icons `strokeIcon`, `PIN_ICON`, `PINNED_ICON` and `COPY_ICON`. |
+| `1.6` | `transcriptReader`; in `sessions`, `showTab`, the `transcripts` slice of `watch` and a session's `supersededCopies`; in `look`, `relativeTime`, `momentInLanguage`, `showMoment`, `routeLinks`, `pill`, and the icons `strokeIcon`, `PIN_ICON`, `PINNED_ICON` and `COPY_ICON`. |
 | `1.7` | In `open`, `link`; a session's `finished`; the icon `copy` in the app's set. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
@@ -624,9 +624,9 @@ export function activate(app) {
 }
 ```
 
-### A session view
+### A transcript reader
 
-A plugin's window code gives the terminal area a view of the session on show with `app.sessionView.register(make)`, since 1.6: the history the app ships, `claude-ui/history`, is one, and there is one at a time.
+A plugin's window code gives the terminal area a view of the session on show with `app.transcriptReader.register(make)`, since 1.6: the history the app ships, `claude-ui/history`, is one, and there is one at a time.
 The terminal area places it: in its drawer over the tab's terminal, listed on the drawer's rail, or over the whole pane of a tab with no claude behind it that is neither starting nor refused a start, under the sentence the pane says there and the button that starts the tab; with a bar of its own beside the terminals; and with Ctrl+Shift+↑ and ↓ to step through it while a tab is on show and the terminal area has the keys.
 The terminal area decides where it stands and tells it, so it opens and leaves the same way whoever draws it, and gives the keys back to the terminal when it leaves a live tab.
 

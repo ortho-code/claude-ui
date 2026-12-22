@@ -4,7 +4,7 @@ import { session } from '../support/fixture';
 import { expect, fixturePluginBase, test } from '../support/harness';
 import { tab } from '../support/window';
 
-// What a plugin's view of the session on show reads, and the place the terminal area holds for one view at a time (docs/plugins.md § A session view).
+// What a plugin's view of the session on show reads, and the place the terminal area holds for one view at a time (docs/plugins.md § A transcript reader).
 
 /** The viewer fixture plugin as main tells the window of it: window code alone, loaded as the window starts. */
 const VIEWER: PluginWindow = { name: 'acme/viewer', title: 'Viewer', requires: [], revision: 'r1', base: fixturePluginBase('acme/viewer'), window: { entry: 'window.js', styles: [], api: 1, start: true }, opens: null, bundled: false, panelTypes: [], main: false, tokens: {}, marks: [] };
@@ -21,7 +21,7 @@ interface Told {
 }
 const told = (page: Page): Promise<Told> => page.evaluate(() => (window as unknown as { acmeViewer: Told }).acmeViewer);
 
-test("with the history switched off, a plugin's session view takes its place: followed with the tab on show, and opened over a cold tab's pane under its sentence", async ({ app, page }) => {
+test("with the history switched off, a plugin's transcript reader takes its place: followed with the tab on show, and opened over a cold tab's pane under its sentence", async ({ app, page }) => {
   await app.boot({ sessions: [split], openSessions: [split.id], activeSession: split.id, history: { [split.id]: [] }, pluginWindows: [VIEWER], pluginsOff: ['claude-ui/history'] });
   await expect.poll(async () => (await told(page)).following).toBe(split.id);
   await expect(page.locator('.history-bar')).toHaveCount(0);
@@ -30,9 +30,9 @@ test("with the history switched off, a plugin's session view takes its place: fo
   await expect(page.locator('.acme-viewer')).toBeVisible();
 });
 
-test('a second session view is refused while one holds the place', async ({ app, page }) => {
+test('a second transcript reader is refused while one holds the place', async ({ app, page }) => {
   await app.boot({ sessions: [split], pluginWindows: [VIEWER], pluginsOff: ['claude-ui/history'] });
-  await expect.poll(async () => (await told(page)).refused).toBe('A session view is registered already.');
+  await expect.poll(async () => (await told(page)).refused).toBe('A transcript reader is registered already.');
 });
 
 test("a plugin reads a session's older copies with the session", async ({ app, page }) => {

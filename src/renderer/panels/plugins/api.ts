@@ -4,7 +4,7 @@ import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
-import type { Asks, DrawerEntry, MakeSessionView, SessionSurface, SessionView } from '../contract';
+import type { Asks, DrawerEntry, MakeTranscriptReader, SessionSurface, TranscriptReader } from '../contract';
 import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow, SessionsApi } from './app-api';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
@@ -20,8 +20,8 @@ import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
-/** The terminal area as a plugin uses it: its drawer's asks, its session view and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
-export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerSessionView' | 'showSessionTab'> & { bringIntoView(): void; openLink(link: string, folder: string): void };
+/** The terminal area as a plugin uses it: its drawer's asks, its transcript reader and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
+export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab'> & { bringIntoView(): void; openLink(link: string, folder: string): void };
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
@@ -92,20 +92,20 @@ function registerMark(plugin: PluginWindow, place: WindowPlace, mark: SessionMar
 }
 
 /**
- * Register plugin `plugin`'s session view, held for the plugin: every call the terminal area makes of it guarded, a throw answering as nothing was there.
+ * Register plugin `plugin`'s transcript reader, held for the plugin: every call the terminal area makes of it guarded, a throw answering as nothing was there.
  */
-function registerView(plugin: PluginWindow, place: WindowPlace, area: TerminalArea, make: MakeSessionView): () => void {
+function registerView(plugin: PluginWindow, place: WindowPlace, area: TerminalArea, make: MakeTranscriptReader): () => void {
   const { name } = plugin;
-  if (place.self !== 'main') throw new Error(`${name} registers a session view in a window of its own, which has no terminal area.`);
+  if (place.self !== 'main') throw new Error(`${name} registers a transcript reader in a window of its own, which has no terminal area.`);
   return hold(
     name,
-    area.registerSessionView((offered) => guardedView(name, make(offered))),
+    area.registerTranscriptReader((offered) => guardedView(name, make(offered))),
   );
 }
 
 /** Plugin `plugin`'s session `view`, each call into it guarded. */
-function guardedView(name: string, view: SessionView): SessionView {
-  const where = 'its session view';
+function guardedView(name: string, view: TranscriptReader): TranscriptReader {
+  const where = 'its transcript reader';
   const run = (fn: () => void): void => {
     guarded(name, where, fn);
   };
@@ -168,7 +168,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     minor: WINDOW_API_MINOR,
     plugin: { name },
     sessions: sessionsOf(name, area),
-    sessionView: { register: (make) => registerView(plugin, loader.place, area, make) },
+    transcriptReader: { register: (make) => registerView(plugin, loader.place, area, make) },
     open: {
       // A press in a plugin's window of its own opens what the main window opens, as a press there would.
       open: loader.place.self === 'main' ? open : (thing) => window.claudeUi.openInMainWindow(thing),

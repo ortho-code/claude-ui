@@ -132,28 +132,28 @@ export interface DrawerEntry {
  * What one surface asks another for, through the host every panel is given (docs/architecture/panels.md § The app's own surfaces are panels): each ask is answered by the built-in that owns it, so no surface reaches into another's code.
  * By session id or project folder, never a tab's token, which is the terminal area's own.
  */
-/** Where a session view stands: closed, in the drawer over the tab's terminal, or over the whole pane of a tab with no claude behind it. */
-export type SessionViewWhere = 'closed' | 'drawer' | 'whole';
+/** Where a transcript reader stands: closed, in the drawer over the tab's terminal, or over the whole pane of a tab with no claude behind it. */
+export type TranscriptReaderWhere = 'closed' | 'drawer' | 'whole';
 
 /** What comes with where it stands: over a cold tab's pane, the sentence the pane says and the button that starts the tab; closed, `taken` when something else took the drawer, so its next opening comes back where it was. */
-export type SessionViewHow = { sentence: string; start: HTMLElement } | { taken: true };
+export type TranscriptReaderHow = { sentence: string; start: HTMLElement } | { taken: true };
 
 /**
  * A view of the session on show that the terminal area places: in its drawer over the tab's terminal, or standing over the pane of a tab with no claude, with a bar beside the terminals and Ctrl+Shift+↑ and ↓ to step through it.
- * One is registered at a time; the terminal area's pane decides where it stands, tells it (`placed`), and hands the keys back to the terminal when it leaves, so a view keeps none of that itself; it asks to be opened or to leave through the place it is offered (`SessionViewPlace`).
+ * One is registered at a time; the terminal area's pane decides where it stands, tells it (`placed`), and hands the keys back to the terminal when it leaves, so a view keeps none of that itself; it asks to be opened or to leave through the place it is offered (`TranscriptReaderPlace`).
  */
-export interface SessionView {
+export interface TranscriptReader {
   readonly el: HTMLElement;
   /** Drawn beside the terminals, null for none. */
   readonly bar: HTMLElement | null;
   /** How the drawer's rail lists it, and whether it does now; also what a cold tab's button to open it is labelled by. */
   readonly entry: { icon: DrawerEntry['icon']; label: string; listed(): boolean };
-  /** The session on show changed, null for none; a view open on the session it leaves asks to leave first (`SessionViewPlace.leave`). */
+  /** The session on show changed, null for none; a view open on the session it leaves asks to leave first (`TranscriptReaderPlace.leave`). */
   follow(session: string | null): void;
   /** Session `session`'s tab has gone. */
   forget(session: string): void;
   /** Where it now stands, the pane having put its element there. */
-  placed(where: SessionViewWhere, how?: SessionViewHow): void;
+  placed(where: TranscriptReaderWhere, how?: TranscriptReaderHow): void;
   /** Ctrl+Shift+↑ (-1) or ↓ (1) while it is shown; says whether there was anywhere to go. */
   step(by: -1 | 1): boolean;
   /** Ctrl+Shift+↑ from live: open it at the last place worth going to. */
@@ -163,7 +163,7 @@ export interface SessionView {
 }
 
 /** What the terminal area offers the view it places. */
-export interface SessionViewPlace {
+export interface TranscriptReaderPlace {
   /** Open the view on the tab on show, over its terminal or standing for it: every way in. */
   open(): void;
   /** Close it: over a live tab the keys go back to the terminal, over a cold tab's pane the pane's sentence comes back. */
@@ -174,8 +174,8 @@ export interface SessionViewPlace {
   readonly fullScreenButton: HTMLButtonElement;
 }
 
-/** What builds a session view, handed the place the terminal area offers it. */
-export type MakeSessionView = (place: SessionViewPlace) => SessionView;
+/** What builds a transcript reader, handed the place the terminal area offers it. */
+export type MakeTranscriptReader = (place: TranscriptReaderPlace) => TranscriptReader;
 
 export interface Asks {
   // Answered by the terminal area.
@@ -223,10 +223,10 @@ export interface Asks {
   /** A full-screen button of the drawer's own, for the head of what it shows: a press puts the drawer's content over the whole window, and the same button, or the drawer closing, puts it back; drawn by the drawer as it stands. */
   drawerFullScreenButton(): HTMLButtonElement;
   /**
-   * Register the session view `make` builds, placed by the terminal area; what it answers takes it off.
+   * Register the transcript reader `make` builds, placed by the terminal area; what it answers takes it off.
    * It throws while another is registered.
    */
-  registerSessionView(make: MakeSessionView): () => void;
+  registerTranscriptReader(make: MakeTranscriptReader): () => void;
   /** Show session `id`'s tab, opening one without starting claude when it has none, as a session restored at launch is. */
   showSessionTab(id: string): void;
   // Answered by the session list.

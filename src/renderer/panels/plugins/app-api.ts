@@ -3,7 +3,7 @@ import type { PanelCode } from '../contract';
 import type { PageFrame } from '../../../shared/editor/pages';
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
 import type { Openable, ShownFile } from '../../../shared/opening';
-import type { DrawerEntry, MakeSessionView, SessionSurface } from '../contract';
+import type { DrawerEntry, MakeTranscriptReader, SessionSurface } from '../contract';
 import type { SessionActionPlace } from '../../rules/session-actions';
 import type { LookKit } from './look';
 import type { ChangesRead } from '../../../shared/checkouts/checkout-reads';
@@ -208,12 +208,12 @@ export interface ActionsApi {
 }
 
 /** A view of the session on show of the plugin's own, which the terminal area places in its drawer or over a cold tab's pane, with its bar beside the terminals and Ctrl+Shift+↑ and ↓ to step through it: since 1.6. */
-export interface SessionViewApi {
+export interface TranscriptReaderApi {
   /**
    * Register the view `make` builds, handed the place the terminal area offers it; what it answers takes it off, and the app takes it off as the plugin goes.
    * It throws while another view is registered, the app's own history or another plugin's, and in a window of the plugin's own, which has no terminal area.
    */
-  register(make: MakeSessionView): () => void;
+  register(make: MakeTranscriptReader): () => void;
 }
 
 /** Calling the plugin's own main-side code, and hearing what it sends. */
@@ -249,7 +249,7 @@ export interface AppApi {
   /** Marks of its own on a session, and lines in its tooltip and menu's header: since 1.4. */
   marks: MarksApi;
   /** A view of the session on show of its own: since 1.6. */
-  sessionView: SessionViewApi;
+  transcriptReader: TranscriptReaderApi;
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;

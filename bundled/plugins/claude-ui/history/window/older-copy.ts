@@ -1,5 +1,5 @@
 import type { AppApi, SessionInfo, SessionMark } from '@claude-ui/plugin-kit/app';
-import { showOlderCopy } from './session-view';
+import { showOlderCopy } from './transcript-reader';
 import './older-copy.css';
 
 /** What a session's older copies say, a line each, or null for none: the mark's tooltip and the row's say the same. */

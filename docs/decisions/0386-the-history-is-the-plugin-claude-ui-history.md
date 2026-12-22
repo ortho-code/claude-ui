@@ -6,7 +6,7 @@
 ## Decision
 
 The history of a session is the plugin `claude-ui/history`, which the app ships, loaded as the window starts and switched off by its name in `plugins`.
-Its window code registers the terminal area's session view (`app.sessionView`), which the pane places in the drawer or over a cold tab's pane, with its bar beside the terminals and Ctrl+Shift+↑ and ↓; its main code reads a session's transcript, and an older copy of it, with the app's own fold through the plugin kit (`readHistory`, `readCopy`), and keeps the pins in its data folder, `pins.json`.
+Its window code registers the terminal area's transcript reader (`app.transcriptReader`), which the pane places in the drawer or over a cold tab's pane, with its bar beside the terminals and Ctrl+Shift+↑ and ↓; its main code reads a session's transcript, and an older copy of it, with the app's own fold through the plugin kit (`readHistory`, `readCopy`), and keeps the pins in its data folder, `pins.json`.
 The mark of a session with an older copy of its transcript is the plugin's, `claude-ui/history/older-copy`, on the session's row alone, as before; a press on it shows the session's tab without starting claude (`app.sessions.showTab`) and reads the newest copy, and on a finished session it only informs, read from `SessionInfo.finished`.
 A reply's link opens as a link claude prints in its terminal does (`app.open.link`).
 What the app kept moves once at the first launch: the pins in `meta.json`, `historyPins` or the older `requestPins`, into `pins.json`, left in `meta.json` as they were; `superseded` in a section's `hides` renamed to `claude-ui/history/older-copy` where the app keeps it, a view file of yours naming the bare name a problem whose message lists the marks there are.
@@ -14,7 +14,7 @@ With the history switched off, the terminal area has no bar, a cold tab offers o
 
 ## Why
 
-The app keeps what the agent says of a session, its transcript among it, and a way of reading that transcript is one of the things a person may want to draw otherwise; the history as a plugin on the same handles as anyone's proves those handles carry a whole session view, and a viewer of your own takes its place by switching it off.
+The app keeps what the agent says of a session, its transcript among it, and a way of reading that transcript is one of the things a person may want to draw otherwise; the history as a plugin on the same handles as anyone's proves those handles carry a whole transcript reader, and a viewer of your own takes its place by switching it off.
 The fold that turns a transcript into requests and replies stays the app's, since the session list counts an older copy's requests with it, so the history and any other viewer read the same requests.
 
 ## Turned down

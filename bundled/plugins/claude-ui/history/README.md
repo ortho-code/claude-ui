@@ -15,7 +15,7 @@ Switched off, the terminal area has no bar beside it, a tab with no claude offer
 
 ## How it works
 
-Its window code loads as the window starts (`"start": true` in its manifest) and registers the terminal area's session view through `app.sessionView` ([A session view](../../../../docs/plugins.md#a-session-view)): the terminal area places it, opens and closes it, and hands it Ctrl+Shift+↑ and ↓, and the history draws the conversation.
+Its window code loads as the window starts (`"start": true` in its manifest) and registers the terminal area's transcript reader through `app.transcriptReader` ([A transcript reader](../../../../docs/plugins.md#a-transcript-reader)): the terminal area places it, opens and closes it, and hands it Ctrl+Shift+↑ and ↓, and the history draws the conversation.
 Its main code reads a transcript, and an older copy of one, with the app's own reads through the plugin kit, `readHistory` and `readCopy`, which hand back only what was appended since the last read, and keeps the pins in its data folder, `pins.json`.
 The older-copy mark is its mark `older-copy`, through `app.marks`; its press shows the session's tab through `app.sessions.showTab`, and a link in a reply opens through `app.open.link`, as one claude prints in its terminal does.
 The pins the app kept itself before it shipped this plugin moved into it at the first launch of that release.
