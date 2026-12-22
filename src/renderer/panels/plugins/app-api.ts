@@ -216,6 +216,8 @@ export interface SessionMarkSaid {
   tooltipLine?: string;
   /** A line of the session menu's header, after the app's own and before why the session cannot run, on every surface the menu opens on. */
   headerLine?: string;
+  /** A line among the row's states, after the app's own, where a view's section lists each state a session is in (`"lines": "state"`); asked on `row` alone: since 1.8. */
+  stateLine?: string;
 }
 
 /** A mark a plugin draws on a session wherever a list or a tab bar draws the session, and the lines it adds to the session row's tooltip and its menu's header. */

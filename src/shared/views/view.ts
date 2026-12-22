@@ -3,7 +3,8 @@ import { linkKinds } from '../links/registry';
 import { markNames } from '../plugins/marks';
 import type { FieldRegistry } from '../query/field';
 import { parseQuery } from '../query/parse';
-import { SORTS, type SortName } from '../query/sorts';
+import { knownSort, SORTS } from '../query/sorts';
+import { sessionSorts } from '../plugins/session-sorts';
 import { ID_PATTERN } from '../panels';
 import { APP_VENDOR } from '../plugins/manifest';
 import { outOfForce } from '../plugins/settings';
@@ -45,7 +46,8 @@ export interface ViewSection {
   id: string;
   name: string;
   query: string;
-  sort: SortName;
+  /** The app's sort by its name, or a plugin's by its full name (decision 0392). */
+  sort: string;
   lines: RowLines;
   empty?: string;
   inProject?: boolean;
@@ -59,7 +61,7 @@ export interface ViewSection {
  * A view: its id and name, the query every row it holds meets, and how it lays them out; where it shows among the views is the panel's that lists it.
  * With `sections`, a session goes in the first whose query holds, each section in its own order; without, its rows are in `sort`'s order, grouped by `groupBy`, which a view with sections has no use for, and the rows `floats` holds of come first in each group, or in the whole list where it is flat.
  */
-export type ViewDef = { id: string; name: string; query: string } & ({ groupBy: GroupBy; sort: SortName; nestUnderParents?: boolean; floats?: string; sections?: undefined } | { sections: readonly ViewSection[]; groupBy?: undefined; sort?: undefined; floats?: undefined });
+export type ViewDef = { id: string; name: string; query: string } & ({ groupBy: GroupBy; sort: string; nestUnderParents?: boolean; floats?: string; sections?: undefined } | { sections: readonly ViewSection[]; groupBy?: undefined; sort?: undefined; floats?: undefined });
 
 /** One file's object, by its path in the config folder, for the mistakes to name it; `plugin` names the plugin that lists it, for a plugin's view. */
 export interface ViewFile {
@@ -101,7 +103,13 @@ const oneOf =
 
 const text: FieldCheck = (value) => (isText(value) ? null : 'is not text');
 const flag: FieldCheck = (value) => (typeof value === 'boolean' ? null : 'is not true or false');
-const sort = oneOf(Object.keys(SORTS));
+/** A sort's check: the app's own, a plugin's in force, or one of a plugin not in force, which sorts by activity and says so (decision 0392), as a query's name of one holds of nothing (decision 0379). */
+const sortCheck =
+  (fields: FieldRegistry): FieldCheck =>
+  (value) =>
+    typeof value === 'string' && (knownSort(value) || outOfForce(value, fields.out) !== null)
+      ? null
+      : `is ${JSON.stringify(value)}, not one of ${[...Object.keys(SORTS), ...sessionSorts().map((one) => one.name)].map((one) => `"${one}"`).join(', ')}`;
 
 /** A query's check, by the fields it may name: what is wrong with it, said after the field's name, or null for one that reads. */
 const queryCheck =
@@ -120,7 +128,7 @@ function sectionChecks(fields: FieldRegistry): Record<string, FieldCheck> {
   return {
     name: text,
     query: queryCheck(fields),
-    sort,
+    sort: sortCheck(fields),
     lines: oneOf(ROW_LINES),
     empty: text,
     inProject: flag,
@@ -140,7 +148,7 @@ function viewChecks(fields: FieldRegistry): Record<string, FieldCheck> {
     name: text,
     query: queryCheck(fields),
     groupBy: oneOf(GROUP_BYS),
-    sort,
+    sort: sortCheck(fields),
     nestUnderParents: flag,
     floats: queryCheck(fields),
   };

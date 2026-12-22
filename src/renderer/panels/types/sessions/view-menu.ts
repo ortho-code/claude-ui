@@ -13,6 +13,7 @@ import { goingNote, movedViewNote } from '../../deprecated';
 import { movedViewId } from '../../../../shared/views/moved';
 import { hostOf } from '../builtin';
 import { parseQuery } from '../../../../shared/query/parse';
+import { idleSortLine } from '../../../../shared/query/sorts';
 import { queryFields } from '../../../state/query-facts';
 import './view-menu.css';
 
@@ -95,7 +96,9 @@ function idleLines(view: View<'views' | 'listedViews' | 'settings' | 'listView' 
   const shown = listViewOf(view);
   if (shown === null || shown.sections !== undefined) return [];
   const fields = queryFields(view);
-  return parseQuery(shown.query, fields.fields, fields.formerly, fields.out).idle.map((idle) => `The ${shown.name} view: ${idle.message}`);
+  // A view grouped by project applies no sort of its own, so only a flat one says its sort gave way.
+  const sortIdle = shown.groupBy === 'project' ? null : idleSortLine(shown.sort, fields.out);
+  return [...parseQuery(shown.query, fields.fields, fields.formerly, fields.out).idle.map((idle) => idle.message), ...(sortIdle === null ? [] : [sortIdle])].map((line) => `The ${shown.name} view: ${line}`);
 }
 
 /** The panel's notes of its views: those the option or its ids give, the views read from `views/`, and what the view on show names of a plugin not in force; the option's own check is among the notes the built-in says already. */
@@ -166,6 +169,6 @@ export function watchViewMenu(): void {
     { reads: ['listView', 'needsYouTypes'] },
   );
   // The view on show, and the fields its query reads, for what it names of a plugin not in force.
-  store.watch(['listView', 'needsYouTypes', 'pluginKinds', 'pluginSessionFields'], (view) => host?.note(panelNotes(view)), { reads: ['views', 'listedViews', 'settings'] });
+  store.watch(['listView', 'needsYouTypes', 'pluginKinds', 'pluginSessionFields', 'pluginSessionSorts'], (view) => host?.note(panelNotes(view)), { reads: ['views', 'listedViews', 'settings'] });
   showViewMenu(store.get());
 }

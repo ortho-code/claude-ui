@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { QueryFacts } from '../../../../src/shared/query/facts';
-import { SORTS } from '../../../../src/shared/query/sorts';
+import { idleSortLine, SORTS, sortNamed } from '../../../../src/shared/query/sorts';
+import { registerSessionSorts } from '../../../../src/shared/plugins/session-sorts';
 import type { NeedsYou, SessionSummary } from '../../../../src/shared/types';
 import { session } from '../../renderer/fixtures';
 import { facts } from './facts';
@@ -29,9 +30,10 @@ describe('SORTS', () => {
 
 const reason = (at: number): NeedsYou => ({ type: 'app.reminder', at });
 const byId = <T>(table: Record<string, T>) => (s: SessionSummary): T | undefined => table[s.id];
-const sorted = (name: keyof typeof SORTS, ids: string[], known: Partial<QueryFacts>): string[] => {
+const sorted = (name: string, ids: string[], known: Partial<QueryFacts>): string[] => {
   const given = facts(known);
-  return ids.map((id) => session({ id, title: id })).sort((a, b) => SORTS[name](a, b, given)).map((s) => s.id);
+  const order = sortNamed(name);
+  return ids.map((id) => session({ id, title: id })).sort((a, b) => order(a, b, given)).map((s) => s.id);
 };
 
 describe('strength', () => {
@@ -62,6 +64,26 @@ describe('due', () => {
     const reasons = byId({ 'news-old': [reason(1)], 'news-new': [reason(9)] });
     const order = sorted('due', ['news-old', 'whenever', 'news-new', 'later', 'soon'], { setAside: aside, reasons: (s) => reasons(s) ?? [] });
     expect(order).toEqual(['soon', 'later', 'whenever', 'news-new', 'news-old']);
+  });
+});
+
+describe("a plugin's sort", () => {
+  afterEach(() => registerSessionSorts([]));
+  // The plugin keeps `{ due, later }` beside a session: `later` puts it among the first, `due` orders those; the same order as the app's `due`, read from the part.
+  const parts = byId<unknown>({ later: { later: true, due: 20 }, soon: { later: true, due: '1970-01-01T00:00:00.010Z' }, whenever: { later: true }, 'news-old': {}, 'news-new': {} });
+  const reasons = byId({ 'news-old': [reason(1)], 'news-new': [reason(9)] });
+  const known: Partial<QueryFacts> = { sessionData: (plugin, s) => (plugin === 'acme/later' ? parts(s) : undefined), reasons: (s) => reasons(s) ?? [] };
+  const ids = ['news-old', 'whenever', 'news-new', 'later', 'soon'];
+
+  it('orders as declared, by its moment within its field, a moment in milliseconds or as ISO 8601 writes it', () => {
+    registerSessionSorts([{ name: 'acme/later/due', plugin: 'acme/later', words: 'Soonest first', by: '/due', within: '/later' }]);
+    expect(sorted('acme/later/due', ids, known)).toEqual(['soon', 'later', 'whenever', 'news-new', 'news-old']);
+  });
+
+  it('sorts by activity, and says so, while its plugin is not in force', () => {
+    expect(sortNamed('acme/later/due')).toBe(SORTS.activity);
+    expect(idleSortLine('acme/later/due', [{ name: 'acme/later', why: 'it is switched off in the settings' }])).toBe('sorted by when each was last worked on: the sort acme/later/due is acme/later, which is not in force: it is switched off in the settings.');
+    expect(idleSortLine('due', [])).toBeNull();
   });
 });
 

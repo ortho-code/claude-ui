@@ -3,5 +3,12 @@
   "title": "Later",
   "window": { "entry": "window.js", "api": "1.8", "start": true },
   "needsYou": ["needs-you/nudge.jsonc"],
-  "holds": "/holds"
+  "holds": "/holds",
+  "views": ["views/later.jsonc"],
+  "marks": ["later"],
+  "sessionFields": [
+    { "id": "later", "kind": "is", "words": "put off for later", "from": "/later" },
+    { "id": "due", "kind": "moment", "words": "when it comes back", "from": "/due" }
+  ],
+  "sorts": [{ "id": "due", "words": "Soonest back first", "by": "due", "within": "later" }]
 }

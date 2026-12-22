@@ -1,4 +1,7 @@
 import type { SessionSummary } from '../types';
+import { atPointer, isThere, momentAt } from '../plugins/session-fields';
+import { sessionSorts, type SessionSort } from '../plugins/session-sorts';
+import { notInForceWords, outOfForce, type PluginLeftOut } from '../plugins/settings';
 import type { QueryFacts } from './facts';
 
 /** An order of sessions: negative when `a` goes before `b`. */
@@ -18,7 +21,6 @@ function reasonsAt(session: SessionSummary, facts: QueryFacts): { newest: number
 
 const newestReasonFirst = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => (reasonsAt(b, facts).newest ?? -Infinity) - (reasonsAt(a, facts).newest ?? -Infinity);
 const oldestReasonFirst = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => (reasonsAt(a, facts).oldest ?? Infinity) - (reasonsAt(b, facts).oldest ?? Infinity);
-const setAsideLast = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => Number(facts.setAside(a) !== undefined) - Number(facts.setAside(b) !== undefined);
 const heldLast = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => Number(facts.held(a)) - Number(facts.held(b));
 const claudeAsksFirst = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => Number(facts.claudeAsks(b) !== null) - Number(facts.claudeAsks(a) !== null);
 
@@ -35,9 +37,16 @@ const strength: Sort = (a, b, facts) =>
 /** By project folder, then what its row is called, then the id. */
 const project: Sort = (a, b, facts) => byText(a.repoRoot, b.repoRoot) || byText(facts.label(a), facts.label(b)) || byText(a.id, b.id);
 
+/** The sessions `within` holds of first, then the rest, within each by `at`, the soonest first and those without a moment after; then the newest reason first; the id last: `due`, and a plugin's sort (decision 0392). */
+function momentSort(within: (session: SessionSummary, facts: QueryFacts) => boolean, at: (session: SessionSummary, facts: QueryFacts) => number | null | undefined): Sort {
+  return (a, b, facts) => Number(within(b, facts)) - Number(within(a, facts)) || (at(a, facts) ?? Infinity) - (at(b, facts) ?? Infinity) || newestReasonFirst(a, b, facts) || byText(a.id, b.id);
+}
+
 /** When it comes back: the set-aside ones first, the soonest first and the undated last; then the newest reason first; the id last. */
-const due: Sort = (a, b, facts) =>
-  -setAsideLast(a, b, facts) || (facts.setAside(a)?.due ?? Infinity) - (facts.setAside(b)?.due ?? Infinity) || newestReasonFirst(a, b, facts) || byText(a.id, b.id);
+const due = momentSort(
+  (s, facts) => facts.setAside(s) !== undefined,
+  (s, facts) => facts.setAside(s)?.due,
+);
 
 /**
  * The orders a view's section can be sorted in, by name.
@@ -54,3 +63,33 @@ export const SORTS = {
 } satisfies Record<string, Sort>;
 
 export type SortName = keyof typeof SORTS;
+
+/** Whether `name` is one of the app's own sorts. */
+const isAppSort = (name: string): name is SortName => Object.hasOwn(SORTS, name);
+
+/** Plugin sort `sort` as an order: what its `within` field holds of first, by its `by` moment, both read from the plugin's part. */
+const pluginSort = (sort: SessionSort): Sort =>
+  momentSort(
+    (s, facts) => sort.within === null || isThere(atPointer(facts.sessionData(sort.plugin, s), sort.within)),
+    (s, facts) => momentAt(atPointer(facts.sessionData(sort.plugin, s), sort.by)),
+  );
+
+/** The order a section's `sort` names: the app's own, a plugin's in force by its full name, or, for one of a plugin not in force, `activity`, which the section says. */
+export function sortNamed(name: string): Sort {
+  if (isAppSort(name)) return SORTS[name];
+  const sort = sessionSorts().find((one) => one.name === name);
+  return sort === undefined ? SORTS.activity : pluginSort(sort);
+}
+
+/** What a section, or a view without sections, says where its `sort` is a plugin's not in force, which then sorts by activity; null otherwise. */
+export function idleSortLine(name: string, out: readonly PluginLeftOut[]): string | null {
+  if (knownSort(name)) return null;
+  const plugin = outOfForce(name, out);
+  return plugin === null ? null : `sorted by when each was last worked on: the sort ${name} is ${notInForceWords(plugin)}.`;
+}
+
+/** Whether a section may name `name` as its sort: the app's own, or a plugin's in force. */
+export const knownSort = (name: string): boolean => isAppSort(name) || sessionSorts().some((sort) => sort.name === name);
+
+/** What a sort reads as in a view's card: the app's own by `words`, a plugin's by what it declares; undefined for one of a plugin not in force. */
+export const sortWords = (name: string, words: Readonly<Record<SortName, string>>): string | undefined => (isAppSort(name) ? words[name] : sessionSorts().find((sort) => sort.name === name)?.words);

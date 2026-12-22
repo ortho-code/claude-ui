@@ -1,8 +1,7 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
-import { ID_PATTERN } from '../panels';
 import { SESSION_FIELD_FIELDS, SESSION_FIELD_KINDS, type SessionFieldManifest } from './contract';
 import { fullName } from './full-names';
-import { checkIcon, checkList, checkPill, FALLBACK_ICON, isObject, requiredText, type Said } from './manifest-fields';
+import { checkIcon, checkList, checkPill, FALLBACK_ICON, isObject, ownId, requiredText, type Said } from './manifest-fields';
 
 /**
  * A PLUGIN'S FIELDS OF THE QUERY OVER ITS PART BESIDE EACH SESSION: declared in its manifest, so a view's query is checked by them before any of its code loads, and read by a pointer into the part, so they hold from the window's first draw.
@@ -28,9 +27,7 @@ function checkSessionField(raw: unknown, at: string, taken: Set<string>, said: S
     return null;
   }
   const field = fieldsOf(raw, SESSION_FIELD_FIELDS);
-  const id = requiredText(field('id'), `${at}.id`, said);
-  if (id !== null && !ID_PATTERN.test(id)) said.problems.push(`${at}.id ${JSON.stringify(id)} is not lowercase letters, digits, hyphens and underscores.`);
-  else if (id !== null && taken.has(id)) said.problems.push(`${at}.id ${id} is another session field's of the plugin.`);
+  const id = ownId(field('id'), at, taken, 'session field', said);
   const kind = field('kind');
   const kindOk = (SESSION_FIELD_KINDS as readonly unknown[]).includes(kind);
   if (!kindOk) said.problems.push(`${at}.kind ${JSON.stringify(kind)} is not one this build has (it has ${SESSION_FIELD_KINDS.join(', ')}).`);
@@ -41,9 +38,11 @@ function checkSessionField(raw: unknown, at: string, taken: Set<string>, said: S
   const search = field('search') ?? false;
   if (typeof search !== 'boolean') said.problems.push(`${at}.search is not true or false.`);
   const pill = checkPill(field('pill'), at, said);
+  // A pill writes `is:` or `has:` with the field's name, which a moment field has no value of.
+  if (kind === 'moment' && pill !== null) said.problems.push(`${at}.pill is for an "is" or "has" field; a "moment" field has none.`);
   const icon = field('icon') === undefined ? FALLBACK_ICON : checkIcon(field('icon'), at, said);
   for (const other of unknownFields(raw, SESSION_FIELD_FIELDS)) said.notes.push(`${at}: ${other} is not a field this build reads; it is ignored.`);
-  if (id === null || !ID_PATTERN.test(id) || taken.has(id) || !kindOk || words === null || !fromOk || typeof search !== 'boolean') return null;
+  if (id === null || !kindOk || words === null || !fromOk || typeof search !== 'boolean' || (kind === 'moment' && pill !== null)) return null;
   taken.add(id);
   return { id, kind: kind as SessionFieldManifest['kind'], words, from, search, pill, icon };
 }
@@ -66,6 +65,14 @@ export function atPointer(data: unknown, pointer: string): unknown {
     else return undefined;
   }
   return at;
+}
+
+/** A moment read by a session field of kind `moment`: milliseconds since the epoch, or a date and time ISO 8601 writes; undefined for anything else, a session that has none. */
+export function momentAt(value: unknown): number | undefined {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== 'string') return undefined;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? undefined : parsed;
 }
 
 /** Whether a value read by a session field counts as there: anything but nothing, null, false and the empty text. */

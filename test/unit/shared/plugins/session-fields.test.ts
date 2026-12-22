@@ -28,7 +28,7 @@ describe("a plugin's sessionFields", () => {
   it('names each mistake, and a field with one is not read', () => {
     expect(check([{ ...JOT, id: 'Bad Id' }]).problems).toEqual([`${AT}sessionFields[0].id "Bad Id" is not lowercase letters, digits, hyphens and underscores.`]);
     expect(check([JOT, JOT]).problems).toEqual([`${AT}sessionFields[1].id jot is another session field's of the plugin.`]);
-    expect(check([{ ...JOT, kind: 'text' }]).problems).toEqual([`${AT}sessionFields[0].kind "text" is not one this build has (it has is, has).`]);
+    expect(check([{ ...JOT, kind: 'text' }]).problems).toEqual([`${AT}sessionFields[0].kind "text" is not one this build has (it has is, has, moment).`]);
     expect(check([{ ...JOT, words: undefined }]).problems).toEqual([`${AT}sessionFields[0].words is missing.`]);
     expect(check([{ ...JOT, from: 'text' }]).problems).toEqual([`${AT}sessionFields[0].from "text" is not a JSON Pointer into the session's part, such as "/text", or "" for the whole part.`]);
     expect(check([{ ...JOT, search: 'yes' }]).problems).toEqual([`${AT}sessionFields[0].search is not true or false.`]);
@@ -89,6 +89,20 @@ describe('a session field in a query', () => {
     registerSessionFields([sessionFieldOf('acme/jotter', { ...JOT, id: 'noted', kind: 'is', search: false, pill: null })]);
     expect(found('is:acme/jotter/noted')).toEqual(['a']);
     expect(found('design')).toEqual([]);
+  });
+
+  it('a moment field is a field of its own by its full name, read as active: reads a moment', () => {
+    const due = { a: { due: known.now + 86_400_000 }, b: { due: new Date(known.now - 86_400_000).toISOString() }, c: { due: 'soon' } };
+    const momentKnown = facts({ sessionData: (plugin, s) => (plugin === 'acme/jotter' ? due[s.id as keyof typeof due] : undefined) });
+    registerSessionFields([sessionFieldOf('acme/jotter', { ...JOT, id: 'due', kind: 'moment', from: '/due', search: false, pill: null })]);
+    const fields = coreFields(ticketsNeedsYou());
+    const query = (text: string): string[] => [a, b, c].filter((each) => matches(each, parseQuery(text, fields.fields, fields.formerly), fields, momentKnown)).map((each) => each.id);
+    expect(query('acme/jotter/due:>today')).toEqual(['a']);
+    expect(query('acme/jotter/due:<today')).toEqual(['b']);
+  });
+
+  it('a moment field takes no pill', () => {
+    expect(check([{ ...JOT, kind: 'moment' }]).problems).toEqual([`${AT}sessionFields[0].pill is for an "is" or "has" field; a "moment" field has none.`]);
   });
 
   it("is read by a view's query, as main and the kit check one", () => {

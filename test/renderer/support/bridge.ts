@@ -308,7 +308,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onViews: on('onViews'),
     getPluginLinks: () => answer(fixture.pluginLinks),
     onPluginLinks: on('onPluginLinks'),
-    getPluginSessions: () => answer({ parts: fixture.sessionData, fields: fixture.sessionFields, holds: fixture.pluginHolds }),
+    getPluginSessions: () => answer({ parts: fixture.sessionData, fields: fixture.sessionFields, holds: fixture.pluginHolds, sorts: fixture.sessionSorts }),
     keepPluginSession: (plugin, session, data) => {
       const parts = (fixture.sessionData[plugin] ??= {});
       if (data === null) delete parts[session];

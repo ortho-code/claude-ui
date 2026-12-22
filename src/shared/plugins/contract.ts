@@ -20,8 +20,9 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'recommends', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens', 'sessionFields', 'marks', 'holds'] as const;
+export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'recommends', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens', 'sessionFields', 'sorts', 'marks', 'holds'] as const;
 export const SESSION_FIELD_FIELDS = ['id', 'kind', 'words', 'from', 'search', 'pill', 'icon'] as const;
+export const SESSION_SORT_FIELDS = ['id', 'words', 'by', 'within'] as const;
 export const WINDOW_FIELDS = ['entry', 'styles', 'api', 'start'] as const;
 export const MANIFEST_OPENS_FIELDS = ['file', 'page'] as const;
 export const MAIN_FIELDS = ['entry'] as const;
@@ -76,6 +77,8 @@ export interface PluginManifest {
   tokens: Record<string, string>;
   /** Its fields of the query over its part beside each session; none where left out. */
   sessionFields: SessionFieldManifest[];
+  /** Its orders of sessions over those fields, which a view's section names by full name (decision 0392); none where left out. */
+  sorts: SessionSortManifest[];
   /** The ids of the marks its window code draws on a session, which a section's `hides` names by full name; none where left out. */
   marks: string[];
   /** Where in its part beside each session the hold on the session's needs-you reasons is, a JSON Pointer (decision 0391); null for none. */
@@ -119,8 +122,8 @@ export interface LinksPart {
   focus: number | null;
 }
 
-/** What a session field asks of the session's part: `is` and `has` add a value of the app's field of that name. */
-export const SESSION_FIELD_KINDS = ['is', 'has'] as const;
+/** What a session field asks of the session's part: `is` and `has` add a value of the app's field of that name; `moment` is a field of its own, `<full name>:`, read as `active:` is. */
+export const SESSION_FIELD_KINDS = ['is', 'has', 'moment'] as const;
 
 /** A field of the query a plugin declares over its part beside each session, as its manifest gives it. */
 export interface SessionFieldManifest {
@@ -136,6 +139,18 @@ export interface SessionFieldManifest {
   pill: { words: string; tooltip: string } | null;
   /** Its pill's icon, by name from the app's set. */
   icon: string;
+}
+
+/** An order of sessions a plugin declares, as its manifest gives it: by one of its `moment` session fields, those its `within` field (`is` or `has`) holds of first. */
+export interface SessionSortManifest {
+  /** Its own id in the plugin; its full name, `<vendor>/<name>/<id>`, is what a section's `sort` names. */
+  id: string;
+  /** What it orders by, in a view's card. */
+  words: string;
+  /** The id of the session field of kind `moment` it sorts by, the soonest first. */
+  by: string;
+  /** The id of the session field of kind `is` or `has` whose sessions come first; null for none. */
+  within: string | null;
 }
 
 /** What the window draws a kind by, and what `has:` says of it. */

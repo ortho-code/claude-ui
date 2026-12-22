@@ -18,6 +18,7 @@ import { defaultFixture, type BridgeFixture } from '../../../../test/renderer/su
 import { servePluginFolder, test as appTest, type App } from '../../../../test/renderer/support/harness';
 import { pluginToken } from '../../../../src/shared/plugins/manifest-window';
 import { sessionFieldOf } from '../../../../src/shared/plugins/session-fields';
+import { sessionSortOf } from '../../../../src/shared/plugins/session-sorts';
 import type { PluginWindow } from '../../../../src/shared/plugins/window';
 import { PLUGIN_VERSION } from '@claude-ui/plugin-kit';
 import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugins/delivery';
@@ -116,6 +117,7 @@ export const test = appTest.extend<{ app: PluginApp }>({
           pluginWindows: [...windows.map(({ window }) => window), ...(fixture.pluginWindows ?? [])],
           sessionFields: [...plugins.flatMap((plugin) => (plugin.manifest?.sessionFields ?? []).map((field) => sessionFieldOf(plugin.name, field))), ...(fixture.sessionFields ?? [])],
           pluginHolds: [...plugins.flatMap((plugin) => (plugin.manifest?.holds == null ? [] : [{ plugin: plugin.name, from: plugin.manifest.holds }])), ...(fixture.pluginHolds ?? [])],
+          sessionSorts: [...plugins.flatMap((plugin) => (plugin.manifest?.sorts ?? []).map((sort) => sessionSortOf(plugin.name, sort, plugin.manifest?.sessionFields ?? []))), ...(fixture.sessionSorts ?? [])],
           pluginMains: { ...Object.fromEntries(windows.flatMap(({ window, main }) => (main === null ? [] : [[window.name, main]]))), ...fixture.pluginMains },
         });
       },

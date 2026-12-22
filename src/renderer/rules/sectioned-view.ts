@@ -2,7 +2,7 @@ import { matches } from '../../shared/query/evaluate';
 import type { QueryFacts } from '../../shared/query/facts';
 import type { FieldRegistry } from '../../shared/query/field';
 import { parseQuery, type Query } from '../../shared/query/parse';
-import { SORTS } from '../../shared/query/sorts';
+import { idleSortLine, sortNamed } from '../../shared/query/sorts';
 import type { SessionSummary } from '../../shared/types';
 import type { ViewDef, ViewSection } from '../../shared/views/view';
 import { entityKey } from './sessions';
@@ -60,10 +60,11 @@ export function sectionsOf(view: SectionedView, sessions: readonly SessionSummar
   const viewIdle = viewQuery(view, view.query, fields).idle;
   return view.sections.map((section) => {
     const query = viewQuery(view, section.query, fields);
-    const rows = offered.filter((session) => !shown.has(entityKey(session)) && matches(session, query, fields, facts)).sort((a, b) => SORTS[section.sort](a, b, facts));
+    const order = sortNamed(section.sort);
+    const rows = offered.filter((session) => !shown.has(entityKey(session)) && matches(session, query, fields, facts)).sort((a, b) => order(a, b, facts));
     for (const session of rows) shown.add(entityKey(session));
     // What its query, or the view's, names of a plugin not in force comes first, since it is why the section may be missing rows at all.
-    const idle = [...viewIdle, ...query.idle][0]?.message ?? null;
+    const idle = [...viewIdle, ...query.idle][0]?.message ?? idleSortLine(section.sort, fields.out);
     const note = idle ?? (notes === null ? null : statesRead(query, fields).reduce<string | null>((said, kind) => said ?? notes(kind, offered), null));
     return { id: section.id, name: section.name, lines: section.lines, empty: section.empty, inProject: section.inProject, folds: section.folds, hides: section.hides, rows, note };
   });

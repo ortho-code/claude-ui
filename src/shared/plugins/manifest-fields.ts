@@ -1,5 +1,6 @@
 import { escapes, isFixedPath } from '../helpers/path-check';
 import { fieldsOf, unknownFields } from '../helpers/fields';
+import { ID_PATTERN } from '../panels';
 import { PILL_FIELDS, type KindManifest } from './contract';
 import { ICON_NAMES, isIconName, type IconName } from '../helpers/icons';
 
@@ -29,6 +30,16 @@ export function requiredText(value: unknown, name: string, said: Said): string |
   else if (typeof value !== 'string') said.problems.push(`${name} is not a string.`);
   else if (value.trim() === '') said.problems.push(`${name} is empty.`);
   else return value;
+  return null;
+}
+
+/** An entry's own `id` at `at`: lowercase letters, digits, hyphens and underscores, one no other `what` of the plugin in `taken` has; null with the problem said. */
+export function ownId(value: unknown, at: string, taken: ReadonlySet<string>, what: string, said: Said): string | null {
+  const id = requiredText(value, `${at}.id`, said);
+  if (id === null) return null;
+  if (!ID_PATTERN.test(id)) said.problems.push(`${at}.id ${JSON.stringify(id)} is not lowercase letters, digits, hyphens and underscores.`);
+  else if (taken.has(id)) said.problems.push(`${at}.id ${id} is another ${what}'s of the plugin.`);
+  else return id;
   return null;
 }
 

@@ -16,7 +16,7 @@ import { tabWith } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
 import { ackOnClick, applyStatus, rowStateLines } from '../../../status/status-dot';
 import { isCoreRowMark, type CoreRowMark, type RowLines, type RowMark } from '../../../../shared/views/view';
-import { clearMarks, marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
+import { clearMarks, marksSlot, showMarks, stateLines, type MarksSlot } from '../../plugins/marks-drawn';
 import { SIBLING_ICON, strokeIcon, WORKTREE_ICON } from '../../../ui/svg';
 import { showToast } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
@@ -309,7 +309,7 @@ export interface FlatLine {
  * The first goes on the line under the title, beside the marks, where a row's time goes elsewhere, so it is handed back for that line; the rest go under it, a line each.
  */
 function showStateLines(el: HTMLElement, id: string, view: RowView, lines: RowLines): { text: string; read: boolean } | null {
-  const [first = null, ...rest] = lines === 'state' ? rowStateLines(id, view) : [];
+  const [first = null, ...rest] = lines === 'state' ? [...rowStateLines(id, view), ...stateLines(id).map((text) => ({ text, read: false }))] : [];
   el.hidden = rest.length === 0;
   el.replaceChildren(
     ...rest.map(({ text, read }) => {

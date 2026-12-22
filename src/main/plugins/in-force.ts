@@ -5,6 +5,7 @@ import { tempOf } from '../files/atomic';
 import { log } from '../logs/log';
 import type { KindManifest } from '../../shared/plugins/contract';
 import { registerSessionFields, sessionFieldOf } from '../../shared/plugins/session-fields';
+import { registerSessionSorts, sessionSortOf } from '../../shared/plugins/session-sorts';
 import { registerMarkNames } from '../../shared/plugins/marks';
 import { fullName } from '../../shared/plugins/full-names';
 import { pluginsDir, settingsFile } from '../paths';
@@ -127,6 +128,7 @@ async function apply(): Promise<boolean> {
   const linking = inForce.filter(addsLinks);
   start.register(linking.flatMap((plugin) => plugin.manifest.links.kinds));
   registerSessionFields(inForce.flatMap((plugin) => plugin.manifest.sessionFields.map((field) => sessionFieldOf(plugin.name, field))));
+  registerSessionSorts(inForce.flatMap((plugin) => plugin.manifest.sorts.map((sort) => sessionSortOf(plugin.name, sort, plugin.manifest.sessionFields))));
   registerMarkNames(inForce.flatMap((plugin) => plugin.manifest.marks.map((id) => fullName(plugin.name, id))));
   startPlugins(linking);
   return true;

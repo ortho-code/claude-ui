@@ -70,6 +70,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - Settings › Plugins draws a plugin's options that are one of a few, a text or a list of texts, beside its switches, and a plugin's window code reads its own options through `app.options`: window API 1.8.
 - A plugin's window code hears a prompt you typed in a session and a finish, whose Undo calls back what it answered, and a plugin can name in `recommends` the plugins it uses while they are in force, reading what they offer with `app.recommended`: window API 1.8.
 - A plugin with window code can declare needs-you types of its own that no link marks, mark and settle them through `app.needsYou`, and hold a session's needs-you reasons back by a moment or wholly, as setting a session aside does, through `holds` in its manifest: window API 1.8.
+- A plugin can declare a session field of kind `moment`, a field of the query of its own read as `active:` is, and a sort over its fields, which a view's section names by its full name and which sorts by activity while the plugin is switched off, saying so; a plugin's mark can add a line among a row's states: window API 1.8.
 
 ### Changed
 

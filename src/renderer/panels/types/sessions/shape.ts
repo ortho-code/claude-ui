@@ -1,4 +1,4 @@
-import { SORTS } from '../../../../shared/query/sorts';
+import { SORTS, sortNamed } from '../../../../shared/query/sorts';
 import type { SessionSummary } from '../../../../shared/types';
 import { floatsOf, offeredBy, sectionsOf, type ShownSection } from '../../../rules/sectioned-view';
 import { buildProjectTree, floatedFirst, withFinishedChildren, type ProjectTree } from '../../../rules/session-list';
@@ -54,7 +54,7 @@ export function listShape(view: ShapeView): ListShape {
     // Nothing to list, and no filter: every session in scope is finished, the project on show's or in All every project's, which a flat list says in place of its rows, as one by project says it under each such project's heading.
     const finished = scoped.length === 0 && finishedOnly.size > 0 ? [...finishedOnly.values()].reduce((count, sessions) => count + sessions.length, 0) : null;
     const facts = queryFacts(view);
-    const order = SORTS[shown?.sort ?? 'activity'];
+    const order = sortNamed(shown?.sort ?? 'activity');
     const sorted = scoped.sort((a, b) => order(a, b, facts));
     return { recent: shown === null ? sorted : floatedFirst(sorted, floatsOf(shown, queryFields(view), facts)), finished: finished === null ? null : allFinishedLine(finished), all, matches: scoped.length, total };
   }

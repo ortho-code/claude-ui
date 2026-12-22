@@ -7,6 +7,7 @@ import { linkKinds, registerKinds } from '../../../../src/shared/links/registry'
 import { pluginKind } from '../../../../src/shared/plugins/kinds';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
 import { registerSessionFields, sessionFieldOf, sessionFields, type SessionField } from '../../../../src/shared/plugins/session-fields';
+import { registerSessionSorts, sessionSortOf, sessionSorts, type SessionSort } from '../../../../src/shared/plugins/session-sorts';
 import { markNames, registerMarkNames } from '../../../../src/shared/plugins/marks';
 import { fullName } from '../../../../src/shared/plugins/full-names';
 import type { PluginTypeReport } from '../../../../src/shared/panels';
@@ -80,9 +81,13 @@ export async function readPlugin(dir: string, beside: readonly PluginRead[] = []
   const own = pluginsNeedsYou(others, [{ name, files: listed.files, kinds, marksItself: (checked.manifest?.window ?? null) !== null }]);
   const placed = withPlaced(others, own.categories, []);
   // Its types' and views' queries read its own session fields too, and those of the plugins beside it, as they will once they are in force.
-  const namesOf = (plugin: string, manifest: typeof checked.manifest): { fields: SessionField[]; marks: string[] } => ({ fields: (manifest?.sessionFields ?? []).map((field) => sessionFieldOf(plugin, field)), marks: (manifest?.marks ?? []).map((id) => fullName(plugin, id)) });
+  const namesOf = (plugin: string, manifest: typeof checked.manifest): { fields: SessionField[]; sorts: SessionSort[]; marks: string[] } => ({
+    fields: (manifest?.sessionFields ?? []).map((field) => sessionFieldOf(plugin, field)),
+    sorts: (manifest?.sorts ?? []).map((sort) => sessionSortOf(plugin, sort, manifest?.sessionFields ?? [])),
+    marks: (manifest?.marks ?? []).map((id) => fullName(plugin, id)),
+  });
   const each = [namesOf(name, checked.manifest), ...beside.map((other) => namesOf(other.name, other.manifest))];
-  const names = { fields: each.flatMap((one) => one.fields), marks: each.flatMap((one) => one.marks) };
+  const names = { fields: each.flatMap((one) => one.fields), sorts: each.flatMap((one) => one.sorts), marks: each.flatMap((one) => one.marks) };
   const { queried, registry, views } = await withOwn(names, async () => {
     const queried = queriesChecked(own.types, placed, kinds);
     const registry = withPlaced(placed, [], queried.types);
@@ -115,15 +120,17 @@ async function viewsChecked(name: string, dir: string, listed: readonly string[]
   return { views: checked.views, files: read.files, problems: [...files.unread, ...checked.problems] };
 }
 
-/** What `check` settles to while the plugin's own session fields and marks are registered, since a query's fields and a section's `hides` come from those the process has registered; what was registered before is put back. */
-async function withOwn<T>(own: { fields: readonly SessionField[]; marks: readonly string[] }, check: () => Promise<T>): Promise<T> {
-  const before = { fields: sessionFields(), marks: markNames() };
+/** What `check` settles to while the plugin's own session fields, sorts and marks are registered, since a query's fields, a section's `sort` and its `hides` come from those the process has registered; what was registered before is put back. */
+async function withOwn<T>(own: { fields: readonly SessionField[]; sorts: readonly SessionSort[]; marks: readonly string[] }, check: () => Promise<T>): Promise<T> {
+  const before = { fields: sessionFields(), sorts: sessionSorts(), marks: markNames() };
   registerSessionFields(own.fields);
+  registerSessionSorts(own.sorts);
   registerMarkNames(own.marks);
   try {
     return await check();
   } finally {
     registerSessionFields(before.fields);
+    registerSessionSorts(before.sorts);
     registerMarkNames(before.marks);
   }
 }

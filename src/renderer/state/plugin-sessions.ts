@@ -1,5 +1,6 @@
 import type { PluginSessionParts, PluginSessions } from '../../shared/plugins/session-data';
 import { registerSessionFields } from '../../shared/plugins/session-fields';
+import { registerSessionSorts } from '../../shared/plugins/session-sorts';
 import { store, type AppState } from './app';
 
 type Parts = ReadonlyMap<string, unknown>;
@@ -21,13 +22,14 @@ function pluginSessionsOf(parts: Readonly<Record<string, PluginSessionParts>>, b
 }
 
 /**
- * What main told of the plugins in force, as the store holds it, laid over what it holds: the parts, and the session fields, registered for the query again where they changed, before the store says so, so whatever draws on hearing of it (the pills, the list's queries) reads the new fields.
+ * What main told of the plugins in force, as the store holds it, laid over what it holds: the parts, and the session fields and sorts, registered for the query and the views again, before the store says so, so whatever draws on hearing of it (the pills, the list's queries and orders) reads the new ones.
  */
-export function pluginSessionsState(told: PluginSessions): Pick<AppState, 'pluginSessionData' | 'pluginSessionFields' | 'pluginHolds'> {
+export function pluginSessionsState(told: PluginSessions): Pick<AppState, 'pluginSessionData' | 'pluginSessionFields' | 'pluginHolds' | 'pluginSessionSorts'> {
   const { pluginSessionData, pluginSessionFields } = store.get();
   const sameFields = JSON.stringify(told.fields) === JSON.stringify(pluginSessionFields);
   if (!sameFields) registerSessionFields(told.fields);
-  return { pluginSessionData: pluginSessionsOf(told.parts, pluginSessionData), pluginSessionFields: sameFields ? pluginSessionFields : told.fields, pluginHolds: told.holds };
+  registerSessionSorts(told.sorts);
+  return { pluginSessionData: pluginSessionsOf(told.parts, pluginSessionData), pluginSessionFields: sameFields ? pluginSessionFields : told.fields, pluginHolds: told.holds, pluginSessionSorts: told.sorts };
 }
 
 /** What main told, laid over what the store holds. */

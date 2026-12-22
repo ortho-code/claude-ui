@@ -1,0 +1,7 @@
+// What is put off, the soonest back first, each with the states it is in.
+{
+  "id": "later",
+  "name": "Later",
+  "query": "",
+  "sections": [{ "id": "later", "name": "Later", "query": "is:acme/later/later", "sort": "acme/later/due", "lines": "state", "empty": "Nothing later." }]
+}

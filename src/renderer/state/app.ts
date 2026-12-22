@@ -5,6 +5,7 @@ import type { SettingsView } from '../../shared/config/settings';
 import type { KindManifest } from '../../shared/plugins/contract';
 import type { SessionField } from '../../shared/plugins/session-fields';
 import type { PluginHold } from '../../shared/plugins/holds';
+import type { SessionSort } from '../../shared/plugins/session-sorts';
 import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
 import type { GroupState, SetAside, NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
@@ -52,6 +53,8 @@ export interface AppState {
   pluginSessionFields: readonly SessionField[];
   /** The plugins in force that hold sessions' needs-you reasons back, each with where its hold is in its part (`pluginHoldsOf`). */
   pluginHolds: readonly PluginHold[];
+  /** The sorts the plugins in force declare, as registered for the views (`sessionSorts`); told so a list sorted by one sorts again when one changes. */
+  pluginSessionSorts: readonly SessionSort[];
   /** The marks plugins draw on a session, by full name, as their window code registered them; told so every surface drawing them draws again as one comes or goes. */
   sessionMarks: readonly string[];
   /**
@@ -351,6 +354,7 @@ export const store = createStore<AppState>(
     pluginSessionData: new Map(),
     pluginSessionFields: [],
     pluginHolds: [],
+    pluginSessionSorts: [],
     sessionMarks: [],
     pendingDeletes: new Set(),
     groupState: { groups: [], groupOf: {}, parents: [], parentOf: {} },
@@ -387,6 +391,7 @@ export const store = createStore<AppState>(
     pluginSessionData: sameEntries,
     pluginSessionFields: sameData,
     pluginHolds: sameData,
+    pluginSessionSorts: sameData,
     sessionMarks: sameOrder,
     pendingDeletes: sameMembers,
     groupState: sameData,

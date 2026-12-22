@@ -1,7 +1,7 @@
 import type { LinkKind } from '../links/link';
 import { formerlyOf } from '../plugins/full-names';
 import { linkKinds } from '../links/registry';
-import { atPointer, isThere, sessionFields, type SessionField } from '../plugins/session-fields';
+import { atPointer, isThere, momentAt, sessionFields, type SessionField } from '../plugins/session-fields';
 import { categoryOf, type NeedsYouRegistry } from '../status/needs-you';
 import type { SessionSummary } from '../types';
 import { containsIgnoringCase } from './contains';
@@ -161,6 +161,8 @@ export function coreFields(needsYou: NeedsYouRegistry, out: OutOfForce = []): Fi
     momentField('active', 'when it was last active', (s) => Date.parse(s.lastActivity)),
     momentField('due', 'when it comes back from being set aside', (s, f) => f.setAside(s)?.due),
     ...kinds.flatMap((kind) => kind.fields),
+    // A plugin's moment fields, each a field of its own by its full name, read from its part as `active:` reads the last activity.
+    ...session.filter((field) => field.kind === 'moment').map((field) => momentField(field.name, field.words, (s, f) => momentAt(atPointer(f.sessionData(field.plugin, s), field.from)))),
   ];
   const named = [...fields.map((field) => field.name), ...fields.flatMap((field) => (field.kind === 'word' ? (field.values ?? []).map((value) => value.value) : []))];
   return { fields: new Map(fields.map((field) => [field.name, field])), words: wordsOf(kinds, session), formerly: formerlyOf(named), out };

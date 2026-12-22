@@ -8,6 +8,7 @@ import { readVersioned } from '../files/versioned';
 import { goneOf } from '../sessions/gone';
 import { unkeepable, type PluginSessionParts, type PluginSessions } from '../../shared/plugins/session-data';
 import type { SessionField } from '../../shared/plugins/session-fields';
+import type { SessionSort } from '../../shared/plugins/session-sorts';
 
 /**
  * WHAT THE APP KEEPS BESIDE EACH SESSION FOR A PLUGIN, a file per plugin: a part per session, which the app keeps without reading it, so its shape is the plugin's.
@@ -104,17 +105,23 @@ export async function forgetPluginSessions(ids: string[]): Promise<boolean> {
   return changed.some(Boolean);
 }
 
-/** A plugin in force, by its name, with the session fields its manifest declares and where its hold is in its part, null for none. */
+/** A plugin in force, by its name, with the session fields and sorts its manifest declares and where its hold is in its part, null for none. */
 export interface InForce {
   name: string;
   fields: SessionField[];
   holds: string | null;
+  sorts: SessionSort[];
 }
 
-/** What the window is told of `plugins`: each one's parts, read in turn with the writes, their session fields and their holds. */
+/** What the window is told of `plugins`: each one's parts, read in turn with the writes, their session fields, their sorts and their holds. */
 async function toldOf(plugins: readonly InForce[]): Promise<PluginSessions> {
   const read = await Promise.all(plugins.map(({ name }) => inTurn(fileOf(name), () => readParts(name))));
-  return { parts: Object.fromEntries(plugins.map(({ name }, at) => [name, read[at]!])), fields: plugins.flatMap((plugin) => plugin.fields), holds: plugins.flatMap(({ name, holds }) => (holds === null ? [] : [{ plugin: name, from: holds }])) };
+  return {
+    parts: Object.fromEntries(plugins.map(({ name }, at) => [name, read[at]!])),
+    fields: plugins.flatMap((plugin) => plugin.fields),
+    holds: plugins.flatMap(({ name, holds }) => (holds === null ? [] : [{ plugin: name, from: holds }])),
+    sorts: plugins.flatMap((plugin) => plugin.sorts),
+  };
 }
 
 /** Tells the window every plugin in force's parts and fields, as they stand; set once the window is known. */

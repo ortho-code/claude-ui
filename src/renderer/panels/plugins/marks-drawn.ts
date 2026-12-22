@@ -77,5 +77,8 @@ export function clearMarks(slot: MarksSlot): void {
 /** The lines the plugins' marks add to session `session`'s row tooltip, by full name. */
 export const tooltipLines = (session: string): string[] => marksOf(session, 'row').flatMap(({ said }) => (said.tooltipLine ? [said.tooltipLine] : []));
 
+/** The lines the plugins' marks add to session `session`'s states on its row, by full name. */
+export const stateLines = (session: string): string[] => marksOf(session, 'row').flatMap(({ said }) => (said.stateLine ? [said.stateLine] : []));
+
 /** The lines the plugins' marks add to session `session`'s menu header on `surface`, by full name. */
 export const headerLines = (session: string, surface: SessionSurface): string[] => marksOf(session, surface).flatMap(({ said }) => (said.headerLine ? [said.headerLine] : []));

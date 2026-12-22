@@ -48,6 +48,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `opens` | What its window code opens when it is pressed anywhere (below); it needs `window`; without it, nothing. |
 | `main` | Its main-side code, which its window code calls (below); it needs `window`; without it, none. |
 | `sessionFields` | Its fields of the query over what its window code keeps beside each session, each a session field ([A session field](#a-session-field)); it needs `window`; without it, none. |
+| `sorts` | Its orders of sessions over its session fields, each a sort ([A sort](#a-sort)); without it, none. Since window API 1.8. |
 | `marks` | The ids of the marks its window code draws on a session ([Marks on a session](#marks-on-a-session)), each lowercase letters, digits, hyphens and underscores, named `<vendor>/<name>/<id>` in a section's `hides`; it needs `window`; without it, none. |
 | `holds` | Where in its part beside each session its hold on the session's needs-you reasons is, a JSON Pointer such as `"/holds"` ([Needs-you types](#needs-you-types)); it needs `window`; without it, none. Since window API 1.8. |
 | `tokens` | Its own tokens, which its stylesheets draw with beside [the app's](#the-apps-tokens), by their names, lowercase letters and digits in words joined by single dashes, each a CSS value whose `var(…)` names the app's tokens or its own but not itself, such as `{ "note": "var(--accent)" }`; set on the window's root as `--<vendor>--<plugin>--<name>`, `--acme--notepad--note`, while its window code is loaded, and set afresh when they change; it needs `window`; without it, none. |
@@ -97,11 +98,11 @@ The manifest declares it by its own `id`, and a query names it by the plugin's f
 | Field | Meaning |
 |---|---|
 | `id` | Required: its own id, lowercase letters, digits, hyphens and underscores, one no other session field of the plugin has. |
-| `kind` | Required: `has` for a value of `has:`, or `is` for a value of `is:`. |
+| `kind` | Required: `has` for a value of `has:`, `is` for a value of `is:`, or `moment` for a field of its own, named by its full name, which reads a moment as `active:` does, such as `acme/later/due:<tomorrow`, where the part holds milliseconds since the epoch or a date and time ISO 8601 writes; since window API 1.8. |
 | `words` | Required: what it asks, in the query's help. |
 | `from` | Where in the part it reads, a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) such as `/text`; without it, `""`, the whole part. It holds where what it names is there and is not `null`, `false` or `""`. |
 | `search` | `true` for free words to search the text there, or each text of a list there; `false` without it. |
-| `pill` | A pill under Marks that writes its term, after the app's own, the plugins' by full name (a pill as [A pill](#a-pill) gives it); without it, none. |
+| `pill` | A pill under Marks that writes its term, after the app's own, the plugins' by full name (a pill as [A pill](#a-pill) gives it), for an `is` or `has` field; without it, none. |
 | `icon` | Its pill's icon, by name from the app's set; `list` without one or in place of one this version does not have, which is noted. |
 
 ```json
@@ -109,6 +110,23 @@ The manifest declares it by its own `id`, and a query names it by the plugin's f
 ```
 
 A session whose part is `{ "text": "waiting on review" }` holds `has:acme/jotter/jot`, and the free word `review` finds it; while its plugin is not in force, its part is not read.
+
+### A sort
+
+An order of sessions a plugin declares in `sorts`, over its own session fields, which a view's section names by the plugin's full name and the sort's own id in its `sort`, such as `"sort": "acme/later/due"` ([decided 2026-12-22](decisions/0392-a-plugin-declares-a-sort-and-a-moment-field.md)).
+It puts the sessions its `within` field holds of first, then the rest; within each, by its `by` moment, the soonest first and those without one after, ties by the newest reason they need you for, then the id.
+While its plugin is not in force, a section naming it sorts by when each session was last worked on, and says so under its heading; so does a view without sections that is not grouped by project, on the session list's note line.
+
+| Field | Meaning |
+|---|---|
+| `id` | Required: its own id, lowercase letters, digits, hyphens and underscores, one no other sort of the plugin has. |
+| `words` | Required: what it orders by, in a view's card. |
+| `by` | Required: the id of one of the plugin's session fields of kind `moment`. |
+| `within` | The id of one of its session fields of kind `is` or `has`, whose sessions come first; without it, every session is ordered by its moment. |
+
+```json
+{ "sorts": [{ "id": "due", "words": "Soonest first", "by": "due", "within": "later" }] }
+```
 
 ### The app’s tokens
 
@@ -543,7 +561,7 @@ What each minor of the window API added, so a plugin names the one it needs:
 | `1.5` | In `marks`, a mark's `at` and the `icon` of what it says. |
 | `1.6` | `transcriptReader`; in `sessions`, `showTab`, the `transcripts` slice of `watch` and a session's `supersededCopies`; in `look`, `relativeTime`, `momentInLanguage`, `showMoment`, `routeLinks`, `pill`, and the icons `strokeIcon`, `PIN_ICON`, `PINNED_ICON` and `COPY_ICON`. |
 | `1.7` | In `open`, `link`; a session's `finished`; the icon `copy` in the app's set. |
-| `1.8` | `options`, `recommended`, `needsYou`; in `sessions`, `onPrompt` and `onFinish`; `recommends` and `holds` in the manifest, and a needs-you type without `of`. |
+| `1.8` | `options`, `recommended`, `needsYou`; in `sessions`, `onPrompt` and `onFinish`; `recommends`, `holds` and `sorts` in the manifest, a session field of kind `moment`, and a needs-you type without `of`; in what a mark says, `stateLine`. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.
@@ -627,7 +645,7 @@ A section's `hides` takes a mark off its rows by its full name, which the manife
 | `id` | Required: one of the ids its manifest's `marks` lists; its full name is `<vendor>/<name>/<id>`. |
 | `icon` | Its icon, by name from the app's set; `list` in place of one this version does not have. |
 | `at` | `end` to draw it on the session list's row as a button at the row's end, before the row's menu, on every row but a finished session's, whose end holds Reopen and Delete, where a mark you toggle on any session, such as a star, has room and a full button's box; `line` or left out, at the end of the line under the title. A tab and a panel's row draw it among their marks either way. Since 1.5. |
-| `of(session, { surface })` | Asked each time a surface draws the session, `row`, `tab` or `panel`, the plugin's parts beside each session changing among them: answers `{ mark, tooltipLine, headerLine }`, or null for nothing there. `mark` is `{ tooltip, press, icon }`, `press` left out for a mark that only informs and `icon`, since 1.5, for one other than the mark's own `icon`, such as `star-filled` for a session starred and `star` for one not, or null for no mark on this surface; `tooltipLine` is a line of the row's tooltip, after the app's own, and `headerLine` a line of the menu's header, after the app's own and before why the session cannot run. |
+| `of(session, { surface })` | Asked each time a surface draws the session, `row`, `tab` or `panel`, the plugin's parts beside each session changing among them: answers `{ mark, tooltipLine, headerLine, stateLine }`, or null for nothing there. `mark` is `{ tooltip, press, icon }`, `press` left out for a mark that only informs and `icon`, since 1.5, for one other than the mark's own `icon`, such as `star-filled` for a session starred and `star` for one not, or null for no mark on this surface; `tooltipLine` is a line of the row's tooltip, after the app's own, and `headerLine` a line of the menu's header, after the app's own and before why the session cannot run; `stateLine`, since 1.8, is a line among the row's states, after the app's own, where a view's section lists each state a session is in (`"lines": "state"`), the first under the title where the app has none, and kept where the section's `hides` takes the mark off, since it says the mark in words. |
 
 `register` throws for an id the manifest does not list, one the plugin registered already, an `at` that is neither `line` nor `end`, and in a window of its own, which draws no sessions.
 A throw from `of` leaves the mark out of that draw, and is named with the plugin as any throw through `app` is, as is one from a press.

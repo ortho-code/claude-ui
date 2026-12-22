@@ -1,4 +1,4 @@
-import type { SortName } from '../../../../shared/query/sorts';
+import { sortWords, type SortName } from '../../../../shared/query/sorts';
 import { isCoreRowMark, type CoreRowMark, type GroupBy, type RowLines, type RowMark, type ViewDef, type ViewSection } from '../../../../shared/views/view';
 import { linkReadings } from '../../../links/reading';
 import { store, type View } from '../../../state/app';
@@ -19,7 +19,7 @@ const GROUP_WORDS = { project: 'By project and group', none: 'One flat list' } s
 const SORT_WORDS = {
   activity: 'Last worked on first',
   'activity-oldest': 'Oldest activity first',
-  strength: 'Set aside last, then by the strength order',
+  strength: 'Set aside or held by a plugin last, then by the strength order',
   project: 'By project, then name',
   due: 'Set aside soonest first, then the newest reason',
   'asking-then-project': 'What asks for you first, then by project',
@@ -66,7 +66,7 @@ function sectionBlock(section: ViewSection): HTMLElement {
   const block = element('div', 'view-card-section');
   const name = element('div', 'view-card-section-name');
   name.textContent = section.name;
-  block.append(name, line('Query', section.query, true), line('Sort', SORT_WORDS[section.sort]), line('Lines', LINE_WORDS[section.lines]));
+  block.append(name, line('Query', section.query, true), line('Sort', sortWords(section.sort, SORT_WORDS) ?? section.sort), line('Lines', LINE_WORDS[section.lines]));
   if (section.hides !== undefined && section.hides.length > 0) block.append(line('Leaves out', section.hides.map(markWords).join(', ')));
   if (section.inProject === true) block.append(line('Shows', 'Only while one project is on show'));
   if (section.folds === true) block.append(line('Folds', 'From its heading'));
@@ -89,7 +89,7 @@ function drawCard(state: View<'views' | 'listView' | 'listedViews' | 'filter' | 
   heading.append(name, where);
   const parts: HTMLElement[] = [heading, line('Query', view.query, true)];
   if (view.sections === undefined) {
-    parts.push(line('Group by', GROUP_WORDS[view.groupBy]), line('Sort', SORT_WORDS[view.sort]));
+    parts.push(line('Group by', GROUP_WORDS[view.groupBy]), line('Sort', sortWords(view.sort, SORT_WORDS) ?? view.sort));
     if (view.groupBy === 'project') parts.push(line('Nesting', view.nestUnderParents === true ? "Each parent's children under it" : 'None'));
     if (view.floats !== undefined) parts.push(line('First', view.floats, true));
   } else {
@@ -118,7 +118,7 @@ export function watchViewCard(): void {
     setUnavailable(viewCardToggle, view.showingTicked !== null ? TICKED_REFUSAL : null, 'Show this view');
     if (view.showingTicked !== null) popover.close();
   });
-  store.watch(['views', 'listView', 'listedViews', 'filter', 'settings'], (view) => {
+  store.watch(['views', 'listView', 'listedViews', 'filter', 'settings', 'pluginSessionSorts'], (view) => {
     if (open) drawCard(view);
   });
 }
