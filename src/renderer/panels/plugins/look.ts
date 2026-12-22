@@ -24,6 +24,10 @@ import type { PanelTabs, PanelView } from '../contract';
 import { actionButton, tabsHeader } from '../headers';
 import { HeaderTabs } from '../tabs';
 import { viewButton } from '../view-switch';
+import { drawTabMarks, tabMarks, type TabMarks } from '../tab-marks';
+import { store } from '../../state/app';
+import { runWith, sessionById } from '../../state/views';
+import { ackOnClick, applyStatus } from '../../status/status-dot';
 
 /** Elements kept by key across draws, `Keyed` of `look`: each drawn by its key once and the same after that, and those not drawn since the last sweep taken off the page. */
 export interface LookKeyed<E> {
@@ -115,6 +119,10 @@ export interface LookKit {
   routeLinks: (root: HTMLElement, open: (url: string) => void, other?: (link: string) => void) => void;
   /** A button drawn as the app's pills, as the session filter's: since 1.6. */
   pill: () => HTMLButtonElement;
+  /** Make `el` a session's status dot, by the app's one rule for every dot: a press on it marks the session `id` names at the press read, where there is something to mark; answers the draw, which paints it for a session as it is now: since 1.10. */
+  sessionDot: (el: HTMLElement, id: () => string | null) => (id: string) => void;
+  /** Draw in `slot` the marks session `id` carries on `surface`, the app's own and the plugins', as its tab in the app's tab bar carries them; answers whether any shows: since 1.10. */
+  sessionMarks: (slot: HTMLElement, id: string, surface: 'tab') => boolean;
   icons: {
     chevronIcon: (direction: Direction, size: number) => string;
     closeIcon: (size: number) => string;
@@ -130,6 +138,9 @@ export interface LookKit {
     COPY_ICON: string;
   };
 }
+
+/** The marks each slot a plugin handed `look.sessionMarks` holds, built in it at its first draw. */
+const slotMarks = new WeakMap<HTMLElement, TabMarks>();
 
 /** What an element says of a moment, `Moment` of `look.showMoment`: its words, the moment as an ISO time or null when it is not known, what the moment is, which leads its tooltip, and the whole tooltip in place of that line where given. */
 export type LookMoment = Moment;
@@ -170,6 +181,25 @@ export const look: LookKit = {
     const button = element('button', 'pill');
     button.type = 'button';
     return button;
+  },
+  sessionDot: (el, id) => {
+    ackOnClick(el, id);
+    return (shown) => applyStatus(el, shown, store.get());
+  },
+  sessionMarks: (slot, id) => {
+    const session = sessionById(id);
+    if (!session) {
+      placeChildren(slot, []);
+      return false;
+    }
+    let marks = slotMarks.get(slot);
+    if (!marks) {
+      // Laid out as a tab's cluster of marks is.
+      slot.classList.add('tab-marks');
+      marks = tabMarks(slot);
+      slotMarks.set(slot, marks);
+    }
+    return drawTabMarks(marks, session, runWith(id), store.get());
   },
   icons: { chevronIcon, closeIcon, outsideIcon, layersIcon, RETURN_ICON, WORKTREE_ICON, strokeIcon: (size, path) => strokeIcon(size, path), PIN_ICON, PINNED_ICON, COPY_ICON },
 };

@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "title": "Strip",
+  "window": { "entry": "window.js", "api": "1.10", "start": true }
+}

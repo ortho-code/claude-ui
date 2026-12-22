@@ -44,14 +44,65 @@ export interface SessionInfo {
   nestedUnder: string | null;
   /** Why it cannot be started or resumed here because its folder or worktree is gone, as its menu says it; null otherwise, which does not promise a start succeeds: since 1.9. */
   unstartable: string | null;
+  /** What its dot shows, by the app's one rule: claude's status, `stopping`, or the look of the strongest needs-you reason; null for nothing: since 1.10. */
+  status: string | null;
+  /** Whether its dot shows it read, dimmed, as a session marked read is while its dot shows something other than a stop: since 1.10. */
+  read: boolean;
+  /** Its project's name, as you named it or its folder's: since 1.10. */
+  project: string;
+  /** How many other sessions of its family there are, 0 for none: since 1.10. */
+  siblings: number;
+  /** Its worktree mark, muted where the worktree is gone or merged, with what its tooltip says; null outside a worktree: since 1.10. */
+  worktree: { muted: boolean; tooltip: string } | null;
+}
+
+/** A session held in the terminal area, its claude running or not: since 1.10. */
+export interface SessionRunInfo {
+  id: string;
+  /** No claude behind it. */
+  cold: boolean;
+  /** Its claude is starting. */
+  starting: boolean;
+  /** Its claude was asked to leave and has not gone. */
+  stopping: boolean;
+  /** What a tab says beside its name of a stop claude has not left, "hasn't left"; null otherwise. */
+  notLeft: string | null;
+}
+
+/** The projects, `app.projects`: since 1.10. */
+export interface ProjectsApi {
+  /** Every project's folder in the order you set. */
+  order(): readonly string[];
+  /** The project on show, by its folder, null in All. */
+  onShow(): string | null;
+  /** A project's name, as you named it or its folder's. */
+  name(root: string): string;
+  /** Why the project's folder is gone, as the app says it everywhere; null while it is there. */
+  gone(root: string): string | null;
+  /** Call `listener` whenever the projects, their order, their names or the one on show may have changed, until the function it answers is called. */
+  watch(listener: () => void): () => void;
+}
+
+/** The groups drawn, by the grouping in force, `app.structure`: since 1.10. */
+export interface StructureApi {
+  /** The group session `id` is drawn in, its head's for a session nested under another; null for none. */
+  groupOf(id: string): string | null;
+  /** Project `project`'s groups, in the order they are drawn. */
+  groups(project: string): readonly { id: string; name: string }[];
+  /** Call `listener` whenever the groups drawn may have changed, until the function it answers is called. */
+  watch(listener: () => void): () => void;
 }
 
 /** What a plugin reads of the sessions: read only, each slice told of by a subscription. */
 export interface SessionsApi {
   onShow(): SessionOnShow | null;
   byId(id: string): SessionInfo | null;
-  /** Call `listener` whenever one of `slices` changes, until the function it answers is called; `transcripts`, since 1.6, whenever the transcript of the session on show may have grown. */
-  watch(slices: readonly ('onShow' | 'sessions' | 'transcripts')[], listener: () => void): () => void;
+  /** Call `listener` whenever one of `slices` changes, until the function it answers is called; `transcripts`, since 1.6, whenever the transcript of the session on show may have grown; `runs`, `statuses` and `marks`, since 1.10, whenever the sessions held in the terminal area, what any session's dot shows, or the marks `look.sessionMarks` draws may have changed; a session's project name is heard by `projects.watch`. */
+  watch(slices: readonly ('onShow' | 'sessions' | 'transcripts' | 'runs' | 'statuses' | 'marks')[], listener: () => void): () => void;
+  /** The sessions held in the terminal area, running or cold, in the order they are held: since 1.10. */
+  runs(): readonly SessionRunInfo[];
+  /** The strongest of sessions `ids` that asks for you, as the tab bar's fold reads the tabs it hides, by the strength order: its state's name (`waiting`, `ready`, or `needs:` and a needs-you type), and the words the fold says it with; null where none asks: since 1.10. */
+  asking(ids: readonly string[]): { nudge: string; words: string } | null;
   /**
    * Show session `id`'s tab, opening one without starting claude when it has none, as a session restored at launch is: since 1.6.
    * It throws in a window of the plugin's own.
@@ -387,6 +438,10 @@ export interface AppApi {
   readonly minor: number;
   readonly plugin: { name: string };
   sessions: SessionsApi;
+  /** The projects, their order, names and the one on show: since 1.10. */
+  projects: ProjectsApi;
+  /** The groups drawn, and which a session is drawn in: since 1.10. */
+  structure: StructureApi;
   open: OpenApi;
   drawer: DrawerApi;
   /**

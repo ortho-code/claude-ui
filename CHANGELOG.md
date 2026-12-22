@@ -79,6 +79,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin can declare a grouping of sessions, which the session list and the tab bar draw in place of your own groups while the setting `grouping` names it: window API 1.9.
 - A plugin can declare a nesting of sessions under a head, which a view that nests draws in place of your pieces of work while the setting `nesting` names it, and a view says it nests with `nest`: window API 1.9.
 - A plugin can widen a finish by more sessions, with a question of its own, and an unfinish by the sessions it brings back: window API 1.9.
+- A plugin's window code can read the sessions held in the terminal area, each session's status, whether its dot shows it read, its project, siblings and worktree, the strongest of several sessions that asks for you, the projects and the groups drawn, hear when they change, and draw a session's dot and the marks its tab carries as the app draws them: window API 1.10.
 
 ### Changed
 

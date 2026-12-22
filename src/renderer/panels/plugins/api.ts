@@ -1,13 +1,13 @@
 import { WINDOW_API, WINDOW_API_MINOR } from '../../../shared/plugins/contract';
-import { entityKey, sessionLabel, unstartableReason } from '../../rules/sessions';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
-import { groupingInForce, nestingInForce, shownNesting } from '../../state/structure';
-import { sessionById } from '../../state/views';
+import { groupingInForce, nestingInForce } from '../../state/structure';
+import { STATUS_SLICES } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, DrawerEntry, MakeTranscriptReader, TranscriptReader } from '../contract';
 import type { MenuItem } from '../../ui/menu';
-import type { AppApi, DrawerApi, HeadingAction, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
+import type { AppApi, DrawerApi, HeadingAction, SessionAction, SessionActionItem, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
+import { askingOf, projectsOf, sessionInfo, sessionRuns, structureOf } from './session-reads';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
@@ -40,11 +40,6 @@ interface Loader {
   /** The window the code runs in. */
   place: WindowPlace;
 }
-
-const sessionInfo = (id: string): SessionInfo | null => {
-  const session = sessionById(id);
-  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })), supersededCopies: session.supersededCopies.map(({ stamp, at, missing }) => ({ stamp, at, missing })), finished: store.get().finished.has(entityKey(session)), nestedUnder: shownNesting(store.get()).parentOf[entityKey(session)] ?? null, unstartable: unstartableReason(session) } : null;
-};
 
 /**
  * The full name of plugin `name`'s `action`, a `what` such as a session action, once it is checked: registered in the main window, its id written as one, its place one of `places`, and not registered already (`taken`).
@@ -186,7 +181,7 @@ function registerHeading(plugin: PluginWindow, place: WindowPlace, action: Headi
 }
 
 /** The slices of the app's store each slice of `sessions.watch` is told by. */
-const SLICES = { onShow: ['sessionRuns', 'onShow'], sessions: ['sessions'], transcripts: ['transcriptsGrew'] } as const;
+const SLICES = { onShow: ['sessionRuns', 'onShow'], sessions: ['sessions'], transcripts: ['transcriptsGrew'], runs: ['sessionRuns'], statuses: [...STATUS_SLICES, 'sessionRuns', 'finished'], marks: ['sessionMarks', 'sessions', 'sessionRuns', 'pluginData', 'pluginSessionData', 'scheduledTasks', 'pluginNestings', 'settings'] } as const;
 
 /** What plugin `name` reads of the sessions, `app.sessions`: each watch held for the plugin, its listener guarded. */
 function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): SessionsApi {
@@ -199,6 +194,8 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
       return tab ? { id: tab.session.id, cwd: tab.session.cwd, repoRoot: tab.session.repoRoot } : null;
     },
     byId: sessionInfo,
+    runs: sessionRuns,
+    asking: askingOf,
     watch: (slices, listener) => hold(name, store.watch([...new Set(slices.flatMap((slice) => SLICES[slice]))], () => guarded(name, 'a sessions watch', listener))),
     // The tab is brought into view as every ask that opens a session does (`leavingFullScreen` in tree.ts).
     showTab: (id) => {
@@ -309,6 +306,8 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     minor: WINDOW_API_MINOR,
     plugin: { name },
     sessions: sessionsOf(name, area, loader.place),
+    projects: projectsOf((release) => hold(name, release), call),
+    structure: structureOf((release) => hold(name, release), call),
     transcriptReader: { register: (make) => registerView(plugin, loader.place, area, make) },
     open: {
       // A press in a plugin's window of its own opens what the main window opens, as a press there would.
