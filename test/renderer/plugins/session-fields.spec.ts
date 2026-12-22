@@ -45,7 +45,7 @@ test("the field's pill sits under Marks and writes its term, and the list follow
   await pill.click();
   await expect(page.locator('#search')).toHaveValue('has:acme/jotter/jot');
   await expect.poll(() => sortedTitles(page)).toEqual(sorted(jotted));
-  await app.emit('onPluginSessions', { parts: { 'acme/jotter': { [jotted.id]: { text: 'waiting on the design review' }, [plain.id]: { text: 'now this one' } } }, fields: JOTTER_FIELDS, holds: [], sorts: [], own: {} });
+  await app.emit('onPluginSessions', { parts: { 'acme/jotter': { [jotted.id]: { text: 'waiting on the design review' }, [plain.id]: { text: 'now this one' } } }, fields: JOTTER_FIELDS, holds: [], sorts: [], own: {}, groupings: [] });
   await expect.poll(() => sortedTitles(page)).toEqual(sorted(jotted, plain));
   await expect(row(page, plain.title)).toBeVisible();
 });

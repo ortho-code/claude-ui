@@ -49,10 +49,10 @@ test("its watch hears its own keeps and main's word, such as a deleted session's
   await (await jotItem(page, other.title)).click();
   await expect.poll(() => heard(page)).toBe(1);
   // As main says them after `fixing` was deleted: `other`'s part, which the plugin kept, and no other.
-  await app.emit('onPluginSessions', { parts: { 'acme/jotter': { [other.id]: { text: 'jotted' } } }, fields: [], holds: [], sorts: [], own: {} });
+  await app.emit('onPluginSessions', { parts: { 'acme/jotter': { [other.id]: { text: 'jotted' } } }, fields: [], holds: [], sorts: [], own: {}, groupings: [] });
   await expect.poll(() => heard(page)).toBe(2);
   await expect(await jotItem(page, fixing.title)).toHaveText('Jot');
-  await app.emit('onPluginSessions', { parts: { 'acme/jotter': { [other.id]: { text: 'jotted' } }, 'acme/else': { [fixing.id]: 1 } }, fields: [], holds: [], sorts: [], own: {} });
+  await app.emit('onPluginSessions', { parts: { 'acme/jotter': { [other.id]: { text: 'jotted' } }, 'acme/else': { [fixing.id]: 1 } }, fields: [], holds: [], sorts: [], own: {}, groupings: [] });
   await expect(await jotItem(page, other.title)).toHaveText('Unjot jotted');
   expect(await heard(page)).toBe(2);
 });

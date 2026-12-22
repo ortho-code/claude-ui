@@ -11,6 +11,7 @@ import { statusLabel } from '../../../status/state-lines';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { markProjectGone } from '../../../status/project-gone';
 import { store, type TabState, type View } from '../../../state/app';
+import { shownGroups } from '../../../state/structure';
 import { projName, projectGone, sessionById, projectGroups, sessionNudge, statusChanges, strengthNow, tabButtonOf, visibleTabs, type StatusView } from '../../../state/views';
 import { childMark, labelFrom, parentMark, showChild, showParent } from '../../../status/parent-mark';
 import { marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
@@ -52,14 +53,14 @@ fold.addEventListener('click', () => store.set({ tabBarExpanded: !store.get().ta
 
 // The key a tab is grouped and dragged within: its project, plus its group when it has one.
 // A drag stays inside its own cluster because each cluster is its own Sortable container.
-function tabClusterKey(tab: TabState, groupOf: Record<string, string> = store.get().groupState.groupOf): string {
+function tabClusterKey(tab: TabState, groupOf: Readonly<Record<string, string>> = shownGroups(store.get()).groupOf): string {
   return `${tab.session.repoRoot}\0${groupOf[tab.session.id] ?? ''}`;
 }
 
 // One row per cluster: a project's ungrouped tabs share the project's own row, and each of its groups gets an indented row beneath it behind the same rail the sidebar uses.
 // A project view drops the project label (everything shown belongs to it) but keeps the group rows.
 /** What the tab bar draws from the store. */
-type TabBarView = View<'sessions' | 'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'groupState' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'activeTab' | 'tabBarExpanded' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
+type TabBarView = View<'sessions' | 'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'groupState' | 'pluginData' | 'pluginGroupings' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'activeTab' | 'tabBarExpanded' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
 export function renderTabBar(view: TabBarView): void {
   // The library owns the bar's tabs while one is dragged — it moves them, and puts its copy of the dragged one in its row — so a redraw then would undo the drag under the pointer; the drop draws what was held (`sortableFor`).
@@ -69,7 +70,7 @@ export function renderTabBar(view: TabBarView): void {
   }
   const { activeProject, tabBarExpanded } = view;
   const shown = visibleTabs(view);
-  const { groupOf } = view.groupState;
+  const { groupOf } = shownGroups(view);
   // Your project order, the same one the sidebar uses — so both agree about where a project sits.
   // The bar used to order projects by whichever it met first, which nobody chose and which moved on its own: closing a project's last tab and opening another sent that project to the end.
   const clustered = orderAsTabs(

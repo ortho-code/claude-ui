@@ -17,6 +17,7 @@ import { confirmAndDelete, moveToGroupItems } from './actions';
 import { container, drawnKeys, sidebarRows } from './drawn';
 import { drawPluginActs } from './bulk-plugins';
 import { tellFinish } from '../../plugins/session-life';
+import { appGroupsDrawn } from '../../../state/structure';
 import './bulk.css';
 
 /**
@@ -115,7 +116,7 @@ const sessionsOf = (keys: readonly string[]): SessionSummary[] => keys.flatMap((
  * Bulk mode as the store has it, drawn over the list as drawn: the mode's class on the list, every box, the line's count and which acts can do something now, each act that cannot saying why (`setUnavailable`).
  * Called by its watcher and by every draw of the list, which may have drawn rows the boxes do not know yet.
  */
-export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDeletes' | 'showingTicked' | 'finished'>): void {
+export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDeletes' | 'showingTicked' | 'finished' | 'pluginGroupings' | 'settings'>): void {
   const on = view.bulk !== null;
   const showingTicked = view.showingTicked !== null;
   document.getElementById('sidebar')?.classList.toggle('filter-aside', showingTicked);
@@ -128,6 +129,8 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   // Finished sessions are put away: for them the bar makes them unfinished or deletes them, and offers nothing that works a session, as their rows do not.
   const putAway = finishedBar(keys, view);
   for (const button of bulkBar.querySelectorAll<HTMLButtonElement>(':scope > button')) button.hidden = (button.dataset.in === 'finished') !== putAway;
+  // Move to group writes your own groups, so it goes while a plugin's grouping is drawn, which offers its own.
+  if (!appGroupsDrawn(view)) act('move').hidden = true;
   for (const row of container.querySelectorAll<HTMLElement>('.session')) drawBox(row.querySelector(':scope > .tick'), set.has(row.dataset.key ?? '') ? 'all' : 'none');
   for (const section of container.querySelectorAll<HTMLElement>('section.project, section.group, section.flat-section')) drawBox(section.querySelector(':scope > .section-heading > .tick'), headingTick(drawnKeys(section), set));
   // How many are ticked, those not on show among them, which the bar leaves alone.

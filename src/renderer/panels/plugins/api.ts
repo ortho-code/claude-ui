@@ -19,7 +19,7 @@ import { hold } from './registry';
 import { sessionDataOf } from './session-data';
 import { pluginOptionsOf } from './plugin-options';
 import { pluginNeedsYouOf } from './plugin-needs-you';
-import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor, startFor } from './session-life';
+import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor, onStartedFor, startFor } from './session-life';
 import { pluginDataOf } from './plugin-data';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
@@ -225,6 +225,10 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
     onDelete: (listener) => {
       inMain('a delete');
       return onDeleteFor(name, listener);
+    },
+    onStarted: (listener) => {
+      inMain('a session started in a group');
+      return onStartedFor(name, listener);
     },
   };
 }

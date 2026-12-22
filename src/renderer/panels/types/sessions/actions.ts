@@ -26,6 +26,7 @@ import { arrangedPlaces, emptyPlaces, type ActionPlaces, type AppItem, type Name
 import { defaultSettings } from '../../../../shared/config/defaults';
 import { fullRead } from './read';
 import { revealGroup, revealSession } from './reveal';
+import { appGroupsDrawn } from '../../../state/structure';
 import '../../../ui/tone.css';
 
 /**
@@ -292,7 +293,9 @@ function organisePlace(session: SessionSummary): AppItem[] {
     item: state.needsYou.has(key) ? { label: 'Clear needs you', onSelect: () => clearNeedsYou(key, 'cleared') } : { label: 'Clear needs you', disabled: 'Not marked as needing you' },
   };
   // Setting it aside is a mark on the session, with a tab or without, running or not, and leaves the tab as it is (decided 2026-10-29).
-  return [markRead, clearNeeds, { name: 'move-to-group', item: { label: 'Move to group', submenu: moveToGroupItems([session]) } }, ...parentItems(session)];
+  // Move to group writes your own groups, so it goes while a plugin's grouping is drawn, which offers its own.
+  const move: AppItem[] = appGroupsDrawn(state) ? [{ name: 'move-to-group', item: { label: 'Move to group', submenu: moveToGroupItems([session]) } }] : [];
+  return [markRead, clearNeeds, ...move, ...parentItems(session)];
 }
 
 /**

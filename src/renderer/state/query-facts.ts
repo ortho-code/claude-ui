@@ -12,9 +12,10 @@ import type { StateNote } from '../rules/sectioned-view';
 import { entityKey, sessionLabel, unstartableReason, worktreeMarkState } from '../rules/sessions';
 import type { View } from './app';
 import { heldSessions, projName, sessionAsks, sessionRank } from './views';
+import { shownGroups, type GroupingView } from './structure';
 
 /** What a query's facts read of the store. */
-export type QueryView = View<'tabs' | 'finished' | 'statuses' | 'acked' | 'pluginSessionData' | 'pluginHolds'   | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'>;
+export type QueryView = View<'tabs' | 'finished' | 'statuses' | 'acked' | 'pluginSessionData' | 'pluginHolds' | 'groupState' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'> & GroupingView;
 
 /** Why a section reading a kind of link's state cannot answer, as that kind's reading says it from the store (`LinkReading.cannotAnswer`). */
 export function stateNotes(view: ReadingView): StateNote {
@@ -23,7 +24,8 @@ export function stateNotes(view: ReadingView): StateNote {
 }
 
 /** Session key -> its group's name. */
-function groupNameByKey({ groupState }: View<'groupState'>): Map<string, string> {
+function groupNameByKey(view: GroupingView): Map<string, string> {
+  const groupState = shownGroups(view);
   const byId = new Map(groupState.groups.map((g) => [g.id, g.name]));
   const out = new Map<string, string>();
   for (const [key, id] of Object.entries(groupState.groupOf)) {

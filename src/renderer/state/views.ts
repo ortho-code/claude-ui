@@ -1,4 +1,5 @@
 import { DEFAULT_STRENGTH, expandedStrength } from '../../shared/status/looks';
+import { shownGroups, type GroupingView } from './structure';
 import { categoryOf, isLinkReason, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import { heldBack, type Hold } from '../../shared/status/session-marks';
 import { pluginHoldsOf } from '../../shared/plugins/holds';
@@ -17,13 +18,14 @@ import { sameOrder, store, type AppState, type TabState, type View } from './app
 export const projName = (repoRoot: string, view: View<'projectNames'>): string => displayName(repoRoot, view.projectNames);
 
 /** The groups belonging to one project, in registry order. */
-export function projectGroups(repoRoot: string, { groupState }: View<'groupState'>): SessionGroup[] {
-  return groupState.groups.filter((g) => g.repoRoot === repoRoot);
+export function projectGroups(repoRoot: string, view: GroupingView): SessionGroup[] {
+  return shownGroups(view).groups.filter((g) => g.repoRoot === repoRoot);
 }
 
 /** The name of the group a session is filed in; undefined when it is in none, in one the registry no longer has, or in one with no name. */
-export function groupNameOf(session: SessionSummary, { groupState }: View<'groupState'>): string | undefined {
-  return groupState.groups.find((g) => g.id === groupState.groupOf[entityKey(session)])?.name || undefined;
+export function groupNameOf(session: SessionSummary, view: GroupingView): string | undefined {
+  const shown = shownGroups(view);
+  return shown.groups.find((g) => g.id === shown.groupOf[entityKey(session)])?.name || undefined;
 }
 
 /** The tab a session is open in, if any. */

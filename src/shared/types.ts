@@ -359,6 +359,8 @@ export interface Settings {
   plugins: PluginChanges;
   /** Which plugin opens what is pressed, over the app's own, by its kind, `file` or `page`: the plugin's name; a kind not named opens with the app's own (shared/plugins/openers.ts). */
   openers: Openers;
+  /** Which grouping the session list and the tab bar draw between a project and its sessions, by its full name, such as a plugin's; one of a plugin not in force draws none (shared/plugins/groupings.ts). */
+  grouping: string;
   /** What a menu does with an item that cannot be taken now: leaves it out, or shows it dimmed with why on its hover. */
   unavailableItems: UnavailableItems;
   /** How a session's actions are reshaped, as its menu shows them: their places in your order, places of your own, items moved into them, and items hidden, by their names (shared/config/session-actions.ts). */

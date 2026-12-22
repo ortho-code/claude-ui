@@ -5,6 +5,7 @@ import { store } from '../../../state/app';
 import { listViewOf } from '../../../state/list-view';
 import { container, groupSections, projectSections, sidebarRows } from './drawn';
 import { unfold } from './folding';
+import { shownGroups } from '../../../state/structure';
 
 /**
  * BRINGING SOMETHING IN THE SESSION LIST INTO VIEW: a session's row, a project's heading or a group's, unfolding on the way — the sidebar's answers to the asks (asks.ts), which the tab bar and the panels make, and what a heading's jump menu and a new group do.
@@ -17,7 +18,7 @@ export function revealSession(session: SessionSummary): boolean {
   // Its group can be collapsed too, and then the row is hidden even with the project open, and so can its parent's children.
   // A view not by project folds nothing, so it leaves the folds as they are for one that is.
   const state = store.get();
-  const groupId = state.groupState.groupOf[entityKey(session)];
+  const groupId = shownGroups(state).groupOf[entityKey(session)];
   const parentId = state.groupState.parentOf[entityKey(session)];
   if (listViewOf(state)?.groupBy === 'project') {
     if (parentId) unfold('parents', parentId);
@@ -126,7 +127,7 @@ function syncStickyOffset(): void {
 // Expands the target if it is folded — otherwise the jump lands on a heading with nothing under it — and lands it just below the project heading, whose height is MEASURED rather than assumed: it changes with the type scale, and a stale constant would tuck the target under the sticky heading.
 export function revealGroup(repoRoot: string, groupId: string | null): void {
   following = null;
-  const { groupOf } = store.get().groupState;
+  const { groupOf } = shownGroups(store.get());
   if (revealInRecent((session) => session.repoRoot === repoRoot && (groupOf[entityKey(session)] ?? null) === groupId)) return;
   const els = projectSections.find(repoRoot);
   if (!els) return;

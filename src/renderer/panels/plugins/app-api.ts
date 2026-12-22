@@ -83,6 +83,11 @@ export interface SessionsApi {
    * It throws in a window of the plugin's own.
    */
   onDelete(listener: (ids: readonly string[]) => void): () => void;
+  /**
+   * Call `listener` with each session you start in a group of the plugin's own grouping, from the group's heading or New session in group, with the grouping's full name and the group's id, before the session's tab is made, so a part it keeps for the session at once, not awaited, files it there from its first draw: since 1.9.
+   * It throws in a window of the plugin's own.
+   */
+  onStarted(listener: (id: string, where: { grouping: string; group: string }) => void): () => void;
 }
 
 /** Opening what is pressed: anything, by whoever opens it, and what this plugin opens, of the kinds its manifest declares in `opens`. */
@@ -188,11 +193,8 @@ export interface SessionActionItem {
   submenu?: readonly SessionActionItem[];
 }
 
-/** A heading of the session list whose menu a plugin adds to: a project's, by its folder, the root its sessions group under: since 1.9. */
-export interface SessionHeading {
-  kind: 'project';
-  project: string;
-}
+/** A heading of the session list whose menu a plugin adds to: a project's, by its folder, the root its sessions group under, or a group's, by the grouping drawn, its full name, and the group's id in it: since 1.9. */
+export type SessionHeading = { kind: 'project'; project: string } | { kind: 'group'; project: string; grouping: string; group: string };
 
 /** Where on a heading's menu a plugin's item goes: `create`, after the ways to start or make something there; `own`, after the heading's own items, such as Rename… and Copy path. */
 export type HeadingActionPlace = 'create' | 'own';

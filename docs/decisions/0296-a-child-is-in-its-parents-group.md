@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-02
 - **Area:** [Parents](../architecture/session-list.md#parents)
+- **Partly replaced** by [0400](0400-a-plugin-declares-a-grouping-the-list-and-the-tab-bar-draw.md) on 2026-12-22: a child is drawn in its parent's group whichever grouping is drawn, rather than only kept there in the data of your own groups.
 
 ## Decision
 

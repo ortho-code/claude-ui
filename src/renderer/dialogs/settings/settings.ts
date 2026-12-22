@@ -35,6 +35,7 @@ const settingsNotesList = document.getElementById('settings-notes-list')!;
 const settingsDotsProblems = document.getElementById('settings-dots-problems')!;
 const settingsPluginsProblems = document.getElementById('settings-plugins-problems')!;
 const settingsOpenersProblems = document.getElementById('settings-openers-problems')!;
+const settingsGroupingProblems = document.getElementById('settings-grouping-problems')!;
 const settingsNeedsYouProblems = document.getElementById('settings-needs-you-problems')!;
 const settingsViewsProblems = document.getElementById('settings-views-problems')!;
 const settingsStrengthProblems = document.getElementById('settings-strength-problems')!;
@@ -269,6 +270,7 @@ function render(view: SettingsView): void {
     ...view.pluginsLeftOut.map(leftOutLine),
   ]);
   lines(settingsOpenersProblems, 'dialog-error', view.openers.problem === null ? [] : [`What openers in ${view.file.name} names is not used, so it names no plugin: ${view.openers.problem}`]);
+  lines(settingsGroupingProblems, 'dialog-error', view.grouping.problem === null ? [] : [`What grouping in ${view.file.name} names is not used, so the list draws your own groups: ${view.grouping.problem}`]);
   lines(settingsSessionActionsProblems, 'dialog-error', [
     ...(view.sessionActions.problem === null ? [] : [`What sessionActions in ${view.file.name} changes is not used, so a session's menu is as the app ships it: ${view.sessionActions.problem}`]),
     ...unmatched.map((name) => `Not used, in sessionActions in ${view.file.name}: "${name}" names no item there is now, such as an action of a plugin switched off, or of one whose code has not loaded yet.`),

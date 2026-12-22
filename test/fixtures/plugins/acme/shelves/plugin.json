@@ -1,5 +1,6 @@
 {
   "version": 1,
   "title": "Shelves",
-  "window": { "entry": "window.js", "api": "1.9", "start": true }
+  "window": { "entry": "window.js", "api": "1.9", "start": true },
+  "groupings": [{ "id": "shelf", "words": "a shelf of acme's", "of": "/shelf", "groups": "/shelves" }]
 }

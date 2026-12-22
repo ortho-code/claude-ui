@@ -12,11 +12,18 @@ type FinishHeard = (ids: readonly string[]) => unknown;
 export type ContinuedHow = 'fork' | 'clear' | 'start';
 type ContinuedHeard = (from: string, to: string, how: ContinuedHow) => void;
 type DeleteHeard = (ids: readonly string[]) => void;
+/** Where a session was started: in a group of the grouping drawn, by the grouping's full name and the group's id. */
+export interface StartedIn {
+  grouping: string;
+  group: string;
+}
+type StartedHeard = (id: string, where: StartedIn) => void;
 
 const promptListeners: { plugin: string; heard: PromptHeard }[] = [];
 const finishListeners: { plugin: string; heard: FinishHeard }[] = [];
 const continuedListeners: { plugin: string; heard: ContinuedHeard }[] = [];
 const deleteListeners: { plugin: string; heard: DeleteHeard }[] = [];
+const startedListeners: { plugin: string; heard: StartedHeard }[] = [];
 
 /** Add `entry` to `list` until the plugin goes or calls what this answers. */
 function listen<T>(list: T[], plugin: string, entry: T): () => void {
@@ -31,6 +38,12 @@ export const onPromptFor = (plugin: string, heard: PromptHeard): (() => void) =>
 export const onFinishFor = (plugin: string, heard: FinishHeard): (() => void) => listen(finishListeners, plugin, { plugin, heard });
 export const onContinuedFor = (plugin: string, heard: ContinuedHeard): (() => void) => listen(continuedListeners, plugin, { plugin, heard });
 export const onDeleteFor = (plugin: string, heard: DeleteHeard): (() => void) => listen(deleteListeners, plugin, { plugin, heard });
+export const onStartedFor = (plugin: string, heard: StartedHeard): (() => void) => listen(startedListeners, plugin, { plugin, heard });
+
+/** Tell the plugin of the grouping `where` names that session `id` was started in its group, before the session's tab is made. */
+export function tellStarted(id: string, where: StartedIn): void {
+  for (const { plugin, heard } of [...startedListeners]) if (where.grouping.startsWith(`${plugin}/`)) guarded(plugin, 'a started listener', () => heard(id, where));
+}
 
 /** Tell every plugin listening that session `to` goes on from `from`. */
 export function tellContinued(from: string, to: string, how: ContinuedHow): void {

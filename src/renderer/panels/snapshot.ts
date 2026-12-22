@@ -7,6 +7,7 @@ import { sessionLabel } from '../rules/sessions';
 import { rankedReasons } from '../status/shown';
 import { store, type AppState, type View } from '../state/app';
 import { mutedNeedsYou, sessionAsks, sessionRank, sessionRunning, strengthNow, switcherPool, tabWith } from '../state/views';
+import { shownGroups } from '../state/structure';
 
 /**
  * THE SESSIONS SNAPSHOT: the sessions the app has, as a list panel's script is given them in a file of its run's own (`CLAUDE_UI_SESSIONS`), so it can choose its rows from them; the live values keep the rows it chose current between runs.
@@ -111,11 +112,12 @@ export interface SessionsSnapshot {
 }
 
 /** The slices the snapshot is made of: what a panel that watches sessions is told about. */
-export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'pluginSessionData', 'pluginHolds', 'groupState', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
+export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'pluginSessionData', 'pluginHolds', 'groupState', 'pluginData', 'pluginGroupings', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
 
 /** Every session not finished, as the switcher counts them, each once, by id, so the same sessions in a new order are the same snapshot. */
 function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.get()): SessionsSnapshot {
-  const groups = new Map(view.groupState.groups.map((group) => [group.id, group]));
+  const shown = shownGroups(view);
+  const groups = new Map(shown.groups.map((group) => [group.id, group]));
   const strength = strengthNow(view);
   const muted = mutedNeedsYou(view);
   // Two tabs can hold one session the listing does not have yet, and the pool has it once for each.
@@ -125,7 +127,7 @@ function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.g
       const { id } = listed;
       // A tab holds the newer copy, as a live value reads it.
       const session = tabWith(id, view)?.session ?? listed;
-      const group = groups.get(view.groupState.groupOf[id] ?? '');
+      const group = groups.get(shown.groupOf[id] ?? '');
       const status = view.statuses.get(id);
       const reasons = view.needsYou.get(id) ?? [];
       return {

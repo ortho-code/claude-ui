@@ -187,6 +187,8 @@ void (async () => {
   const { scrollTop, view } = await restoreUiState();
   // Before the rows and the tabs too: placing the layout moves the sidebar and the terminal area into it, and a move is cheapest, and invisible, while they are still empty.
   await loadLayout();
+  // After the settings, which name the grouping the list is drawn by, so the first draw is never regrouped.
+  await settingsRead.catch(() => undefined);
   // With the project you were in and the view you left, which scope and filter the first draw.
   await fullRead({ startUp: view });
   forgetDeletedGroupFolds(store.get());

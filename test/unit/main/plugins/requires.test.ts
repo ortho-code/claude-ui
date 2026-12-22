@@ -6,7 +6,7 @@ import { kindManifest } from '../../../plugins';
 
 /** A plugin called `name`, declaring `kinds`, requiring `requires` and adding links to `adds`. */
 function plugin(name: string, { kinds = [], requires = [], adds = [] }: { kinds?: KindManifest[]; requires?: string[]; adds?: string[] } = {}): LoadedPlugin {
-  return { name, dir: `/plugins/${name}`, revision: 'r1', windowRevision: null, added: [], needsYou: [], views: { files: [], unread: [] }, options: {}, manifest: { name, title: name, requires, recommends: [], needsYou: [], panels: [], views: [], links: { kinds, adds, records: [], run: adds.length > 0 ? 'links.js' : null, interval: null, focus: null }, options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], sorts: [], marks: [], holds: null } };
+  return { name, dir: `/plugins/${name}`, revision: 'r1', windowRevision: null, added: [], needsYou: [], views: { files: [], unread: [] }, options: {}, manifest: { name, title: name, requires, recommends: [], needsYou: [], panels: [], views: [], links: { kinds, adds, records: [], run: adds.length > 0 ? 'links.js' : null, interval: null, focus: null }, options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], sorts: [], marks: [], holds: null, groupings: [] } };
 }
 
 const ticket = kindManifest('ticket');

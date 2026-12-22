@@ -6,6 +6,7 @@ import { relativeTime } from '../../../ui/time-words';
 import type { HeaderLine, MenuItem } from '../../../ui/menu';
 import { momentLine, type Moment } from '../../../ui/moments';
 import type { View } from '../../../state/app';
+import type { GroupingView } from '../../../state/structure';
 import { groupNameOf, projName, tabWith } from '../../../state/views';
 import { notLeftSentence } from '../../../rules/claude';
 import { statusLines, type LinesView } from '../../../status/status-dot';
@@ -38,7 +39,7 @@ export function finishedMoment(session: SessionSummary, view: View<'finished'>):
 }
 
 /** Where a row drawn flat sits, where no heading says it: its project in All, and its group, ahead of the rest of its line; null where the scope says it all. */
-export function whereOf(session: SessionSummary, view: View<'activeProject' | 'projectNames' | 'groupState'>): string | null {
+export function whereOf(session: SessionSummary, view: View<'activeProject' | 'projectNames'> & GroupingView): string | null {
   const group = groupNameOf(session, view);
   const parts = [...(view.activeProject === null ? [projName(session.repoRoot, view)] : []), ...(group ? [group] : [])];
   return parts.length > 0 ? parts.join(' › ') : null;
@@ -78,7 +79,7 @@ function exactMoment({ label, at }: Moment): string {
  */
 export function sessionHeader(
   session: SessionSummary,
-  view: View<'projectNames' | 'groupState' | 'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'tabs' | 'switchedModel' | 'finished' | 'settings' | 'needsYouTypes' | 'pluginLinks'>,
+  view: View<'projectNames' | 'groupState' | 'pluginData' | 'pluginGroupings' | 'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'tabs' | 'switchedModel' | 'finished' | 'settings' | 'needsYouTypes' | 'pluginLinks'>,
   surface: SessionSurface = 'row',
 ): MenuItem {
   const where = [projName(session.repoRoot, view), groupNameOf(session, view)].filter(Boolean).join(' · ');

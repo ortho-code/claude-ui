@@ -8,13 +8,14 @@ import { passesQuery } from '../../../state/filter-query';
 import { listViewOf } from '../../../state/list-view';
 import { queryFacts, queryFields, stateNotes, type QueryView } from '../../../state/query-facts';
 import { finishedOnlyProjects, isFiltering, viewableSessions, visibleSessions } from '../../../state/views';
+import { shownGroups, type GroupingView } from '../../../state/structure';
 
 /**
  * THE LIST'S SHAPE (docs/architecture/session-list.md): what the sidebar's list draws, worked out from the store and the clock and nothing else, so a draw and the minute's look at whether the order moved cannot disagree about it.
  */
 
 /** What the shape reads of the store. */
-export type ShapeView = QueryView & Parameters<typeof passesQuery>[0] & View<'sessions' | 'activeProject' | 'needsYouTypes' | 'showingTicked' | 'listView' | 'listedViews' | 'filter' | 'finished' | 'pendingDeletes' | 'groupState' | 'projectOrder' | 'views'>;
+export type ShapeView = QueryView & Parameters<typeof passesQuery>[0] & View<'sessions' | 'activeProject' | 'needsYouTypes' | 'showingTicked' | 'listView' | 'listedViews' | 'filter' | 'finished' | 'pendingDeletes' | 'projectOrder' | 'views'> & GroupingView;
 
 /**
  * What is ticked while it is on show, else the sessions in scope that the view shown holds (`listViewOf`) and that meet what is typed, with what the filter's count says, by project and group or flat in the view's order, what the view floats first in each (`floatsOf`), or under the view's sections, by the view's id for their folds.
@@ -62,7 +63,7 @@ export function listShape(view: ShapeView): ListShape {
   // One section per repo, each holding its groups and then the sessions in no group.
   // Every ordering rule (groups first, what the view floats first inside its own section) lives in the pure builder.
   // While filtering, groups whose sessions all fell out are dropped rather than left as empty headings.
-  const tree = buildProjectTree(scoped, view.groupState, floatsOf(shown, queryFields(view), queryFacts(view)), isFiltering(view), view.projectOrder, finishedOnly, all, shown.nestUnderParents === true);
+  const tree = buildProjectTree(scoped, shownGroups(view), floatsOf(shown, queryFields(view), queryFacts(view)), isFiltering(view), view.projectOrder, finishedOnly, all, shown.nestUnderParents === true);
   if (shown.nestUnderParents !== true) return { tree, all, matches: scoped.length, total };
   // A parent's finished children the view's own query leaves out, for the line under it that says how many and shows them (decided 2026-12-02); a view that holds them leaves them to its rows and the filter, as any of its sessions.
   const inView = new Set(held.map(entityKey));

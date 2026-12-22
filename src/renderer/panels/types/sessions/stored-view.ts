@@ -4,6 +4,7 @@ import { forgetLastQuery } from '../../../state/filter-query';
 import { isFiltering } from '../../../state/views';
 import { restoreFilter } from './filter';
 import { container } from './drawn';
+import { shownGroups, type GroupingView } from '../../../state/structure';
 
 /**
  * The sidebar's part of the view kept for the next launch — the filter, the folds, the help's fold and the list's scroll — in the shape `UiState` stores it, and putting it back.
@@ -66,7 +67,9 @@ export function followListScroll(persist: () => void): void {
  * A project keeps its fold even while it has no sessions to show (same reasoning as the project order), but a DELETED group is gone for good, and so is the fold of a session no longer a parent, both dropped at the next start-up.
  * The folds come back with the groups' first read, so the list's first draw is already the one you left; a fold of a group that is gone draws nothing meanwhile.
  */
-export function forgetDeletedGroupFolds({ groupState, folds }: View<'groupState' | 'folds'>): void {
+export function forgetDeletedGroupFolds(view: View<'folds'> & GroupingView): void {
+  const { folds } = view;
+  const groupState = shownGroups(view);
   const live = new Set(groupState.groups.map((g) => g.id));
   const alive = (ids: ReadonlySet<string>): ReadonlySet<string> => new Set([...ids].filter((id) => live.has(id)));
   const parents = new Set(groupState.parents);

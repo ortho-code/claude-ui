@@ -301,7 +301,7 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0293](0293-the-explorer-lists-what-the-session-touched.md) | 2026-12-02 | The Explorer lists what the session touched — **Partly replaced** by [0300](0300-the-explorer-looks-per-session.md): the scope and Files only read are kept per session, the panel keeping the last pick a session starts from | [The `explorer` type](../architecture/panels.md#the-explorer-type) |
 | [0294](0294-a-slowed-live-update-is-measured-not-held.md) | 2026-12-02 | A slowed live update is measured, not held | [The performance checks](../architecture/build-and-checks.md#the-performance-checks) |
 | [0295](0295-a-piece-of-work-hangs-from-a-parent.md) | 2026-12-02 | A piece of work hangs from a parent | [Parents](../architecture/session-list.md#parents) |
-| [0296](0296-a-child-is-in-its-parents-group.md) | 2026-12-02 | A child is in its parent's group | [Parents](../architecture/session-list.md#parents) |
+| [0296](0296-a-child-is-in-its-parents-group.md) | 2026-12-02 | A child is in its parent's group — **Partly replaced** by [0400](0400-a-plugin-declares-a-grouping-the-list-and-the-tab-bar-draw.md): a child is drawn in its parent's group whichever grouping is drawn | [Parents](../architecture/session-list.md#parents) |
 | [0297](0297-a-parents-children-nest-under-it.md) | 2026-12-02 | A parent's children nest under it | [Parents](../architecture/session-list.md#parents) |
 | [0298](0298-new-session-from-here-starts-a-child.md) | 2026-12-02 | New session from here starts a child | [Parents](../architecture/session-list.md#parents) |
 | [0299](0299-finishing-a-parent-finishes-its-work.md) | 2026-12-02 | Finishing a parent finishes its work | [Parents](../architecture/session-list.md#parents) |
@@ -405,3 +405,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0397](0397-needs-you-and-the-dot-stay-the-apps-own.md) | 2026-12-22 | Needs-you and the dot stay the app's own | [Principles](../principles.md#the-app-is-the-sessions-the-agents-terminal-and-the-handles) |
 | [0398](0398-a-plugin-keeps-data-of-its-own-and-hears-a-session-go-on-from-another.md) | 2026-12-22 | A plugin keeps data of its own, and hears a session go on from another | [Data per session](../plugins.md#data-per-session) |
 | [0399](0399-a-plugins-item-opens-a-submenu-and-sits-on-a-headings-menu.md) | 2026-12-22 | A plugin's item opens a submenu, and sits on a heading's menu | [Items on a heading](../plugins.md#items-on-a-heading) |
+| [0400](0400-a-plugin-declares-a-grouping-the-list-and-the-tab-bar-draw.md) | 2026-12-22 | A plugin declares a grouping the list and the tab bar draw | [The groups drawn](../architecture/session-list.md#the-groups-drawn) |

@@ -7,6 +7,12 @@ What the project's folder allows, a git repository for a worktree and a folder s
 While the folder is gone, + New says why and its ▾ still offers another folder.
 A `session-view` panel has no + New: starting a session is the session list's.
 
+## The groups drawn
+
+The list and the tab bar draw one grouping between a project and its sessions, the one the setting `grouping` names, worked out in one place (`shownGroups`, `src/renderer/state/structure.ts`) that every surface drawing groups reads: the headings, the tab bar's rows, Jump to group, a row's "project · group", `group:`, Show in list and the sessions file ([decided 2026-12-22](../decisions/0400-a-plugin-declares-a-grouping-the-list-and-the-tab-bar-draw.md)).
+It is your own groups, which the app keeps in `meta.json`, or a grouping a plugin declares over its own data and its parts (`groupedBy`, `src/shared/plugins/groupings.ts`); the app's items that write your own groups (Move to group, New group…, a group's Rename…, Delete group and moves) are offered only while those are drawn, and a session started in a plugin's group is told to its plugin (`fileInGroup`, `claude/asks.ts`).
+A child is drawn in its parent's group, whichever grouping is drawn.
+
 ## Parents
 
 A piece of work is a parent, the session it hangs from, and its children ([decided 2026-12-02](../decisions/0295-a-piece-of-work-hangs-from-a-parent.md)).

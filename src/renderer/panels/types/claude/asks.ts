@@ -5,7 +5,7 @@ import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessi
 import { newSession } from '../../../dialogs/new-session';
 import { store } from '../../../state/app';
 import { carryOver, moveSessionToGroup } from '../../../state/groups';
-import { tellContinued } from '../../plugins/session-life';
+import { tellContinued, tellStarted } from '../../plugins/session-life';
 import { projName, sessionById, tabWith } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
 import { showToast } from '../../../ui/toast';
@@ -17,6 +17,7 @@ import { registerTranscriptReader } from './transcript-reader';
 import { activateTab, buildTab, createTab, startTab, switchWorkspaceTerminal } from './terminals';
 import { persistOpenTabs } from './open-tabs';
 import { terminalOf, type TabLaunch } from './tab-state';
+import { groupingInForce } from '../../../state/structure';
 
 /**
  * The terminal area's answers to the asks every panel can make (`Asks`): open a session, start a new one, a worktree one or a fork, stop one, finish one with its tabs, and follow the project chosen.
@@ -67,13 +68,20 @@ function showSessionTab(session: SessionSummary): void {
   persistOpenTabs();
 }
 
+/** File a new session in group `groupId` of the grouping drawn: your own groups the app writes, a plugin's grouping its plugin files, told before the tab is made; one drawing no groups files nothing. */
+async function fileInGroup(session: SessionSummary, groupId: string): Promise<void> {
+  const grouping = groupingInForce(store.get());
+  if (grouping === 'app') await moveSessionToGroup(session, groupId);
+  else if (grouping !== null) tellStarted(entityKey(session), { grouping: grouping.name, group: groupId });
+}
+
 /**
  * What every new session does once it is made — a fresh one, a worktree one and a fork alike: filed in its group, when it has one; its project on show (`showProjectOf`); and its tab.
  * Filed BEFORE the tab exists, so the row's first paint is already inside the group.
  * An ordinary membership write: the id is the session's real one, so there is nothing to correct afterwards.
  */
 async function startNew(session: SessionSummary, groupId: string | undefined, launch: TabLaunch): Promise<void> {
-  if (groupId) await moveSessionToGroup(session, groupId);
+  if (groupId) await fileInGroup(session, groupId);
   showProjectOf(session.repoRoot);
   await createTab(session, launch);
 }

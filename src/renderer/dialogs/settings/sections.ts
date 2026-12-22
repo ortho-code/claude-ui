@@ -46,6 +46,7 @@ const SETTING_LABELS: Record<SettingKey, string> = {
   views: 'Views',
   plugins: 'Plugins switched off',
   openers: 'Which plugin opens what',
+  grouping: 'Which grouping the list draws',
   unavailableItems: 'Menu items that cannot be done now',
   sessionActions: "A session's actions",
 };
@@ -173,7 +174,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'plugins',
     label: 'Plugins',
-    keys: ['plugins', 'openers'],
+    keys: ['plugins', 'openers', 'grouping'],
     body: `
       <div class="dialog-group" data-setting="plugins">
         <span class="dialog-label">${SETTING_LABELS.plugins}</span>
@@ -187,6 +188,11 @@ export const SECTIONS: Section[] = [
         <span class="dialog-label">${SETTING_LABELS.openers}</span>
         <p class="dialog-detail">Where more than one plugin opens a file or a link's page, <code>openers</code> in settings.json names the one a press uses, by the kind, such as <code>"file": "acme/notepad"</code>, set there by hand; a kind it does not name opens with the app's own.</p>
         <div id="settings-openers-problems"></div>
+      </div>
+      <div class="dialog-group" data-setting="grouping">
+        <span class="dialog-label">${SETTING_LABELS.grouping}</span>
+        <p class="dialog-detail">The session list and the tab bar draw one grouping between a project and its sessions, your own groups as the app ships, or another a plugin declares; <code>grouping</code> in settings.json names it by its full name, such as <code>"acme/shelves/shelf"</code>, set there by hand. One that no plugin in force declares draws no groups.</p>
+        <div id="settings-grouping-problems"></div>
       </div>`,
   },
   {
