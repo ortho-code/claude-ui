@@ -8,6 +8,9 @@ import type { SessionActionPlace } from '../../rules/session-actions';
 import type { LookKit } from './look';
 import type { ChangesRead } from '../../../shared/checkouts/checkout-reads';
 import type { DiffQuestion } from '../../../shared/diff/types';
+import type { LeaveButton } from '../../../shared/config/settings';
+import type { TabButtonMark } from '../../rules/claude';
+import type { MenuItem } from '../../ui/menu';
 
 /**
  * THE WINDOW API, version 1: what a plugin's window module is handed as `activate(app)`, and the shape that module has.
@@ -69,8 +72,19 @@ export interface SessionRunInfo {
   notLeft: string | null;
 }
 
+/** What the button of a session's tab does and draws: what it leaves for, its mark, its words, its tooltip, and whether it can act now: since 1.10. */
+export interface LeaveShortcut {
+  action: 'stop' | 'close' | 'finish';
+  mark: TabButtonMark;
+  label: string;
+  tooltip: string;
+  disabled: boolean;
+}
+
 /** The projects, `app.projects`: since 1.10. */
 export interface ProjectsApi {
+  /** Bring the session list into view and the project's heading in it, unfolded, as the tab bar's project name does; it throws in a window of the plugin's own. */
+  reveal(root: string): void;
   /** Every project's folder in the order you set. */
   order(): readonly string[];
   /** The project on show, by its folder, null in All. */
@@ -101,6 +115,28 @@ export interface SessionsApi {
   watch(slices: readonly ('onShow' | 'sessions' | 'transcripts' | 'runs' | 'statuses' | 'marks')[], listener: () => void): () => void;
   /** The sessions held in the terminal area, running or cold, in the order they are held: since 1.10. */
   runs(): readonly SessionRunInfo[];
+  /**
+   * Open session `id`: one held in the terminal area as a press on its tab does, showing it in the pane and starting its claude where it is cold; any other as its menu's Open does, its project brought on show, a finished one reopened, one whose folder is gone only said in a toast: since 1.10.
+   * It throws in a window of the plugin's own.
+   */
+  open(id: string): void;
+  /** What the button of session `id`'s tab does and draws for `choice`, a value of the setting `leaveButton`, by the rule the app's tab bar and the menu's leave items follow; null for a session not held, or for no button: since 1.10. */
+  leaveFor(id: string, choice: LeaveButton): LeaveShortcut | null;
+  /**
+   * Press the button of session `id`'s tab as `choice` draws it, doing what `leaveFor` says, nothing while it is unavailable: since 1.10.
+   * It throws in a window of the plugin's own.
+   */
+  pressLeave(id: string, choice: LeaveButton): void;
+  /**
+   * Session `id`'s menu, as its tab's kebab lists it, for `look.openMenu`; null for a session the app no longer has: since 1.10.
+   * It throws in a window of the plugin's own.
+   */
+  menuItems(id: string, surface: 'tab'): MenuItem[] | null;
+  /**
+   * Bring the session list into view and session `id`'s row in it, as a press on the name of the tab on show does: since 1.10.
+   * It throws in a window of the plugin's own.
+   */
+  showInList(id: string): void;
   /** The strongest of sessions `ids` that asks for you, as the tab bar's fold reads the tabs it hides, by the strength order: its state's name (`waiting`, `ready`, or `needs:` and a needs-you type), and the words the fold says it with; null where none asks: since 1.10. */
   asking(ids: readonly string[]): { nudge: string; words: string } | null;
   /**
@@ -442,6 +478,11 @@ export interface AppApi {
   projects: ProjectsApi;
   /** The groups drawn, and which a session is drawn in: since 1.10. */
   structure: StructureApi;
+  /**
+   * The strip above the terminal area's pane: `setBar` puts a bar of the plugin's and the line under it there in place of the app's tab bar, and null gives the strip back to the app's while the plugin's own bar is the one in it, as the plugin going does: since 1.10.
+   * It throws in a window of the plugin's own.
+   */
+  terminalArea: { setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void };
   open: OpenApi;
   drawer: DrawerApi;
   /**

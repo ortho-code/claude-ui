@@ -24,7 +24,7 @@ void askPlatform();
 const noArea = (): never => {
   throw new Error("a plugin's window of its own has no terminal area");
 };
-const NO_TERMINAL_AREA: TerminalArea = { holdInDrawer: noArea, showInDrawer: noArea, hideFromDrawer: noArea, releaseFromDrawer: noArea, drawerFullScreenButton: noArea, bringIntoView: noArea, registerTranscriptReader: noArea, showSessionTab: noArea, stopTabs: noArea, openNewSession: noArea, revealGroup: noArea, openLink: noArea };
+const NO_TERMINAL_AREA: TerminalArea = { holdInDrawer: noArea, showInDrawer: noArea, hideFromDrawer: noArea, releaseFromDrawer: noArea, drawerFullScreenButton: noArea, bringIntoView: noArea, registerTranscriptReader: noArea, showSessionTab: noArea, stopTabs: noArea, openNewSession: noArea, revealGroup: noArea, openLink: noArea, openSession: noArea, showInList: noArea, revealProject: noArea, sessionMenu: noArea, pressLeaveButton: noArea, setBar: noArea };
 
 /** The line at the window's foot that says what went wrong with the plugin's code here, as the main window says it under its panels. */
 const notes = element('div', 'plugin-window-notes');

@@ -1,11 +1,12 @@
 import type { NeedsYou, SessionSummary } from '../../../../shared/types';
-import { leaveAction, leaveLabel, type LeaveAction, type TabButtonMark } from '../../../rules/claude';
+import { leaveAction, leaveLabel, type LeaveAction, type TabButton, type TabButtonMark } from '../../../rules/claude';
+import type { LeaveButton } from '../../../../shared/config/settings';
 import { defaultSettings } from '../../../../shared/config/defaults';
 import { confirmDanger } from '../../../dialogs/dialogs';
 import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { store, type SessionRun } from '../../../state/app';
 import { clearNeedsYou, restoreNeedsYou } from '../../../state/needs-you';
-import { leaveTab, sessionById, tabButtonOf } from '../../../state/views';
+import { leaveTab, runWith, sessionById, tabButtonFor, tabButtonOf } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
 import { isQuitting } from '../../../window/quitting';
 import { tellFinish } from '../../plugins/session-life';
@@ -47,9 +48,17 @@ export function pressLeave(token: string, action: LeaveAction, mark?: TabButtonM
  */
 export function pressTabButton(token: string): void {
   const tab = runOf(token);
-  if (!tab) return;
-  const button = tabButtonOf(tab);
-  if (button && !button.disabled) pressLeave(token, button.action, button.mark);
+  if (tab) pressButtonOf(tab, tabButtonOf(tab));
+}
+
+/** A press on the button of session `id`'s tab as `choice` draws it, a plugin's bar's: the same steps as the app's own (`pressTabButton`), for nothing where the session is not held. */
+export function pressLeaveButton(id: string, choice: LeaveButton): void {
+  const tab = runWith(id);
+  if (tab) pressButtonOf(tab, tabButtonFor(tab, choice));
+}
+
+function pressButtonOf(tab: SessionRun, button: TabButton | null): void {
+  if (button && !button.disabled) pressLeave(tab.token, button.action, button.mark);
 }
 
 /** A tab you removed, as it was, so Undo can put it back: its session, where it stood among the tabs, and what it kept of its session's crons. */

@@ -5,6 +5,7 @@ import { heldBack, type Hold } from '../../shared/status/session-marks';
 import { pluginHoldsOf } from '../../shared/plugins/holds';
 import type { NeedsYou, SessionGroup, SessionSummary } from '../../shared/types';
 import { tabButton, type TabButton, type TabButtonTab } from '../rules/claude';
+import type { LeaveButton } from '../../shared/config/settings';
 import { inView } from '../rules/session-filter';
 import { projectsForSwitcher, type SwitcherModel } from '../rules/switcher';
 import { displayName, entityKey, projectRootExists, sessionsByKey } from '../rules/sessions';
@@ -50,7 +51,12 @@ export function sessionStarting(key: string, view: View<'sessionRuns'> = store.g
 
 /** A tab's button (`tabButton`), as the settings say (`Settings.leaveButton`), stop then close until they are read; null for none. */
 export function tabButtonOf(tab: SessionRun, view: View<'settings' | 'sessionRuns'> = store.get()): TabButton | null {
-  return tabButton(leaveTab(tab, view), view.settings?.leaveButton.value ?? 'stop-close');
+  return tabButtonFor(tab, view.settings?.leaveButton.value ?? 'stop-close', view);
+}
+
+/** What the button of `tab` does and draws for `choice`, as the setting `leaveButton` names one. */
+export function tabButtonFor(tab: SessionRun, choice: LeaveButton, view: View<'sessionRuns'> = store.get()): TabButton | null {
+  return tabButton(leaveTab(tab, view), choice);
 }
 
 let ranking: { list: readonly string[]; registry: NeedsYouRegistry; strength: Strength } | null = null;

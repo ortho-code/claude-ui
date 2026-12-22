@@ -27,7 +27,12 @@ import { viewButton } from '../view-switch';
 import { drawTabMarks, tabMarks, type TabMarks } from '../tab-marks';
 import { store } from '../../state/app';
 import { runWith, sessionById } from '../../state/views';
-import { ackOnClick, applyStatus } from '../../status/status-dot';
+import { ackOnClick, applyStatus, badgeClass } from '../../status/status-dot';
+import type { NudgeStatus } from '../../status/rollup';
+import { markProjectGone } from '../../status/project-gone';
+import { buildTab, drawTab, dropSortable, sortableTabs, type TabActions, type TabEls, type TabLook } from '../../ui/tab';
+import { drawFoldChevron, foldChevron, offerRowFold } from '../../ui/fold-chevron';
+import type Sortable from 'sortablejs';
 
 /** Elements kept by key across draws, `Keyed` of `look`: each drawn by its key once and the same after that, and those not drawn since the last sweep taken off the page. */
 export interface LookKeyed<E> {
@@ -123,6 +128,20 @@ export interface LookKit {
   sessionDot: (el: HTMLElement, id: () => string | null) => (id: string) => void;
   /** Draw in `slot` the marks session `id` carries on `surface`, the app's own and the plugins', as its tab in the app's tab bar carries them; answers whether any shows: since 1.10. */
   sessionMarks: (slot: HTMLElement, id: string, surface: 'tab') => boolean;
+  /** A session's tab, as the app's tab bar builds one, doing what `actions` says for whatever the tab holds at the press; `drawSessionTab` draws it as it is now: since 1.10. */
+  sessionTab: (actions: TabActions) => TabEls;
+  drawSessionTab: (els: TabEls, look: TabLook) => void;
+  /** Make a row of tabs draggable to reorder, told as a drag starts and ends, as the app's tab bar's rows are; `dropSortable` lets go of one whose row goes: since 1.10. */
+  sortableTabs: (row: HTMLElement, on: LookDragEnds) => LookSortable;
+  dropSortable: (sortable: LookSortable) => void;
+  /** The fold chevron a bar folds from, on a line under it, as the app's tab bar's: `drawFoldChevron` points and words it, `offerRowFold` offers it only while there is more than one row to fold: since 1.10. */
+  foldChevron: (line: 'vertical' | 'horizontal') => HTMLButtonElement;
+  drawFoldChevron: (chevron: HTMLButtonElement, direction: Direction, label: string) => void;
+  offerRowFold: (chevron: HTMLButtonElement, openRows: number) => void;
+  /** Mark a project's `name` muted, and `mark` beside it the gone folder's, saying `projects.gone`'s reason, while its folder is gone, as the tab bar marks a project's label; `tip`'s tooltip says the project's folder while it is there, and the reason once it is gone: since 1.10. */
+  markProjectGone: (root: string, gone: boolean, name: HTMLElement, mark: HTMLElement, size: number, tip?: HTMLElement) => void;
+  /** The class of a dot for what `sessions.asking` answers, as the tab bar's fold draws the strongest tab it hides; `nudge` alone for none: since 1.10. */
+  nudgeClass: (nudge: string | null) => string;
   icons: {
     chevronIcon: (direction: Direction, size: number) => string;
     closeIcon: (size: number) => string;
@@ -138,6 +157,15 @@ export interface LookKit {
     COPY_ICON: string;
   };
 }
+
+/** What a drag of a row of tabs tells its owner, `look.sortableTabs`: as it starts, and as it ends, with the tab dragged and the row it was dropped in. */
+export interface LookDragEnds {
+  start: () => void;
+  end: (event: { item: HTMLElement; to: HTMLElement }) => void;
+}
+
+/** A row's drag, `look.sortableTabs`, which only `dropSortable` takes. */
+export type LookSortable = Sortable;
 
 /** The marks each slot a plugin handed `look.sessionMarks` holds, built in it at its first draw. */
 const slotMarks = new WeakMap<HTMLElement, TabMarks>();
@@ -201,5 +229,14 @@ export const look: LookKit = {
     }
     return drawTabMarks(marks, session, runWith(id), store.get());
   },
+  sessionTab: buildTab,
+  drawSessionTab: drawTab,
+  sortableTabs: (row, on) => sortableTabs(row, { start: () => on.start(), end: (event) => on.end({ item: event.item, to: event.to }) }),
+  dropSortable,
+  foldChevron,
+  drawFoldChevron,
+  offerRowFold,
+  markProjectGone: (root, gone, name, mark, size, tip) => markProjectGone(root, gone, name, mark, size, tip),
+  nudgeClass: (nudge) => badgeClass(nudge as NudgeStatus),
   icons: { chevronIcon, closeIcon, outsideIcon, layersIcon, RETURN_ICON, WORKTREE_ICON, strokeIcon: (size, path) => strokeIcon(size, path), PIN_ICON, PINNED_ICON, COPY_ICON },
 };

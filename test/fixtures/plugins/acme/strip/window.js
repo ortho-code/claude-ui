@@ -1,4 +1,4 @@
-/* global document -- a plugin's window code runs in the window, where it is given */
+/* global window, document -- a plugin's window code runs in the window, where both are given */
 // A plugin with window code only, loaded as the window starts, that draws a strip of its own of the sessions held in the terminal area, with what a tab bar draws a tab with, read through the window API alone: each entry its session's dot, its marks, its title, its project's name and the group it is drawn in, and the strip what the strongest of them that asks for you is.
 // It draws into `#acme-strip`, at the end of the page, and again whenever what it reads may have changed.
 
@@ -56,5 +56,46 @@ export function activate(app) {
   app.projects.watch(draw);
   app.structure.watch(draw);
   draw();
+  // Asked for by a check, as `window.acmeStripBar` before the window loads: a bar of its own in the terminal area's strip, in place of the app's, a tab per held session built with the app's tab.
+  if (window.acmeStripBar) barOf(app);
   return null;
+}
+
+/** A bar of the plugin's own in the terminal area's strip: a tab per session held, its dot, its name, its menu and its button, which leaves as `window.acmeStripChoice` names it, by default as the setting's default, stop then close. */
+function barOf(app) {
+  const choice = window.acmeStripChoice ?? 'stop-close';
+  const bar = document.createElement('div');
+  bar.id = 'acme-bar';
+  const edge = document.createElement('div');
+  edge.id = 'acme-bar-edge';
+  app.terminalArea.setBar({ el: bar, edge });
+  const tabs = new Map();
+  const tabOf = (id) => {
+    if (!tabs.has(id)) {
+      const els = app.look.sessionTab({
+        select: () => app.sessions.open(id),
+        press: () => app.sessions.pressLeave(id, choice),
+        menu: () => app.sessions.menuItems(id, 'tab'),
+        kebabLabel: 'Session options',
+      });
+      els.el.dataset.id = id;
+      const dot = document.createElement('span');
+      tabs.set(id, { els, dot, drawDot: app.look.sessionDot(dot, () => id) });
+    }
+    return tabs.get(id);
+  };
+  const draw = () => {
+    const onShow = app.sessions.onShow()?.id ?? null;
+    bar.replaceChildren(
+      ...app.sessions.runs().map((run) => {
+        const { els, dot, drawDot } = tabOf(run.id);
+        drawDot(run.id);
+        const button = app.sessions.leaveFor(run.id, choice);
+        app.look.drawSessionTab(els, { active: run.id === onShow, cold: run.cold, text: app.sessions.byId(run.id)?.title ?? run.id, tooltip: null, button: button && { mark: button.mark, tooltip: button.tooltip, disabled: button.disabled }, lead: [dot] });
+        return els.el;
+      }),
+    );
+  };
+  app.sessions.watch(['runs', 'statuses', 'sessions', 'onShow'], draw);
+  draw();
 }

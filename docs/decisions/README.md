@@ -413,3 +413,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0405](0405-the-session-list-stays-the-apps-own.md) | 2026-12-22 | The session list stays the app's own | [Principles](../principles.md#the-app-is-the-sessions-the-agents-terminal-and-the-handles) |
 | [0406](0406-what-is-said-of-a-sessions-run-stays-the-apps.md) | 2026-12-22 | What is said of a session's run stays the app's | [Tab lifecycle](../architecture/claude.md#tab-lifecycle-a-tab-can-exist-without-a-process) |
 | [0407](0407-a-plugin-reads-the-sessions-held-in-the-terminal-area.md) | 2026-12-22 | A plugin reads the sessions held in the terminal area | [The sessions held in the terminal area](../plugins.md#the-sessions-held-in-the-terminal-area) |
+| [0408](0408-a-plugins-bar-takes-the-terminal-areas-strip.md) | 2026-12-22 | A plugin's bar takes the terminal area's strip | [The sessions held in the terminal area](../plugins.md#the-sessions-held-in-the-terminal-area) |

@@ -91,6 +91,14 @@ async function openNewSession(cwd: string, joinGroupId?: string, launch: Pick<Ta
   await startNew(session, joinGroupId, { name: launch.name || undefined, prompt: launch.prompt || undefined });
 }
 
+/** A press on the tab of session `id`, held in the terminal area, as a press on its name in the tab bar is (`activateTab`), starting a cold one; false for a session not held, which has no tab to press. */
+export function pressHeldTab(id: string): boolean {
+  const run = runWith(id);
+  if (!run) return false;
+  activateTab(run.token);
+  return true;
+}
+
 /** Go to a session by its id (`jumpToSession`), as `openAsked` opens it; an id the app has no session for, which a panel's row may name, says so instead. */
 function openLinkedSession(id: string, launch: Pick<TabLaunch, 'prompt'> = {}): void {
   const session = sessionById(id);

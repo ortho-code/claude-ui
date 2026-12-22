@@ -2,11 +2,12 @@ import { entityKey, projectGoneReason, sessionLabel, unstartableReason, worktree
 import { notLeftWords } from '../../rules/claude';
 import { store } from '../../state/app';
 import { shownGroups, shownNesting } from '../../state/structure';
-import { dotStatus, projName, projectGone, projectGroups, sessionById, sessionNudge, shownRead, strengthNow } from '../../state/views';
+import { dotStatus, projName, projectGone, projectGroups, runWith, sessionById, sessionNudge, shownRead, strengthNow, tabButtonFor } from '../../state/views';
+import type { LeaveButton } from '../../../shared/config/settings';
 import { asksForYou, strongestNudge } from '../../status/rollup';
 import { isNeeds, showsRead } from '../../status/shown';
 import { statusLabel } from '../../status/state-lines';
-import type { ProjectsApi, SessionInfo, SessionRunInfo, StructureApi } from './app-api';
+import type { LeaveShortcut, ProjectsApi, SessionInfo, SessionRunInfo, StructureApi } from './app-api';
 
 /** Session `id` as a plugin reads it, null for a session the app does not have. */
 export function sessionInfo(id: string): SessionInfo | null {
@@ -52,9 +53,17 @@ export function askingOf(ids: readonly string[]): { nudge: string; words: string
   return { nudge, words: isNeeds(nudge) ? 'needs you' : `is ${statusLabel(nudge).toLowerCase()}` };
 }
 
-/** The projects as a plugin reads them, `app.projects`; `watch` held for the plugin by `held`, its listener guarded by `call`. */
-export function projectsOf(held: (release: () => void) => () => void, call: (where: string, fn: () => void) => () => void): ProjectsApi {
+/** What the button of session `id`'s tab does and draws for `choice`, by the rule the app's own tab bar and the menu's leave items follow; null for a session not held or no button. */
+export function leaveShortcut(id: string, choice: LeaveButton): LeaveShortcut | null {
+  const run = runWith(id);
+  const button = run ? tabButtonFor(run, choice) : null;
+  return button && { action: button.action, mark: button.mark, label: button.label, tooltip: button.tooltip, disabled: button.disabled };
+}
+
+/** The projects as a plugin reads them, `app.projects`; `watch` held for the plugin by `held`, its listener guarded by `call`; `reveal` the session list's. */
+export function projectsOf(held: (release: () => void) => () => void, call: (where: string, fn: () => void) => () => void, reveal: (root: string) => void): ProjectsApi {
   return {
+    reveal,
     order: () => store.get().projectOrder,
     onShow: () => store.get().activeProject,
     name: (root) => projName(root, store.get()),

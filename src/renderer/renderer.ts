@@ -24,7 +24,10 @@ import { claudeWatch } from './panels/types/claude/watch';
 import { sessionsWatch } from './panels/types/sessions/watch';
 import { fullRead, orderForListing } from './panels/types/sessions/read';
 import { forgetDeletedGroupFolds, restoreListScroll } from './panels/types/sessions/stored-view';
-import { claudeAnswers } from './panels/types/claude/asks';
+import { claudeAnswers, pressHeldTab } from './panels/types/claude/asks';
+import { pressLeaveButton } from './panels/types/claude/closing';
+import { setBar } from './panels/types/claude/index';
+import type { SessionSurface } from './panels/contract';
 import { sessionsAnswers } from './panels/types/sessions/asks';
 import { persistUi, restoreUiState, startSavingUi } from './window/view-saving';
 import { store, withEntry } from './state/app';
@@ -148,7 +151,21 @@ installTooltips();
 registerOpener('url', ({ url }) => window.claudeUi.openExternal(url));
 // What a press in a plugin's window of its own opens, opened here, as a press here would.
 window.claudeUi.onOpenInMainWindow((thing) => open(thing));
-const terminalArea = { ...claudeAnswers, revealGroup: (repoRoot: string, groupId: string | null) => hostOf('sessions').revealGroup(repoRoot, groupId), bringIntoView: () => hostOf('claude').bringIntoView(), openLink: (link: string, folder: string) => openLink(link, folder, (url) => open({ kind: 'url', url })) };
+const terminalArea = {
+  ...claudeAnswers,
+  revealGroup: (repoRoot: string, groupId: string | null) => hostOf('sessions').revealGroup(repoRoot, groupId),
+  revealProject: (repoRoot: string) => hostOf('sessions').revealProject(repoRoot),
+  // A held session as a press on its tab opens it; any other as its menu's Open does, through the host, which brings the terminal area into view.
+  openSession: (id: string) => {
+    if (!pressHeldTab(id)) hostOf('sessions').openSession(id);
+  },
+  showInList: (id: string) => hostOf('sessions').showInList(id),
+  sessionMenu: (id: string, from: SessionSurface) => hostOf('sessions').sessionMenu(id, from),
+  bringIntoView: () => hostOf('claude').bringIntoView(),
+  openLink: (link: string, folder: string) => openLink(link, folder, (url) => open({ kind: 'url', url })),
+  pressLeaveButton,
+  setBar,
+};
 // The plugins with window code, loaded when first needed, an open of what one opens or a panel of one of its types, or as the window starts where one asks to.
 // Asked here, ahead of the sessions' full read that asks again, since a plugin loaded as the window starts may read its parts and its options in its `activate`.
 const partsHeld = window.claudeUi.getPluginSessions().then(usePluginSessions, (error: unknown) => window.claudeUi.log('error', 'plugin', `the plugins' parts beside each session could not be read as the window started: ${String(error)}`));

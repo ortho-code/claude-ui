@@ -4,10 +4,11 @@ import { store } from '../../state/app';
 import { groupingInForce, nestingInForce } from '../../state/structure';
 import { STATUS_SLICES } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
-import type { Asks, DrawerEntry, MakeTranscriptReader, TranscriptReader } from '../contract';
+import type { Asks, DrawerEntry, MakeTranscriptReader, SessionSurface, TranscriptReader } from '../contract';
+import type { LeaveButton } from '../../../shared/config/settings';
 import type { MenuItem } from '../../ui/menu';
 import type { AppApi, DrawerApi, HeadingAction, SessionAction, SessionActionItem, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
-import { askingOf, projectsOf, sessionInfo, sessionRuns, structureOf } from './session-reads';
+import { askingOf, leaveShortcut, projectsOf, sessionInfo, sessionRuns, structureOf } from './session-reads';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
@@ -29,7 +30,16 @@ import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
 /** The terminal area as a plugin uses it: its drawer's asks, its transcript reader and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
-export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession' | 'revealGroup'> & { bringIntoView(): void; openLink(link: string, folder: string): void };
+export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession' | 'openSession' | 'revealGroup' | 'revealProject' | 'showInList'> & {
+  bringIntoView(): void;
+  openLink(link: string, folder: string): void;
+  /** A session's menu as its tab's kebab lists it. */
+  sessionMenu(id: string, from: SessionSurface): MenuItem[] | null;
+  /** A press on the button of a session's tab as `choice` draws it. */
+  pressLeaveButton(id: string, choice: LeaveButton): void;
+  /** A plugin's bar in the strip above the pane, in place of the app's, or the app's back for null. */
+  setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void;
+};
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
@@ -237,6 +247,23 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
     byId: sessionInfo,
     runs: sessionRuns,
     asking: askingOf,
+    open: (id) => {
+      inMain('a session opened');
+      area.openSession(id);
+    },
+    leaveFor: (id, choice) => leaveShortcut(id, choice),
+    pressLeave: (id, choice) => {
+      inMain('a leave pressed');
+      area.pressLeaveButton(id, choice);
+    },
+    menuItems: (id, surface) => {
+      inMain('a session menu');
+      return area.sessionMenu(id, surface);
+    },
+    showInList: (id) => {
+      inMain('a session shown in the list');
+      area.showInList(id);
+    },
     watch: (slices, listener) => hold(name, store.watch([...new Set(slices.flatMap((slice) => SLICES[slice]))], () => guarded(name, 'a sessions watch', listener))),
     // The tab is brought into view as every ask that opens a session does (`leavingFullScreen` in tree.ts).
     showTab: (id) => {
@@ -262,6 +289,33 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
       area.revealGroup(project, group);
     },
   };
+}
+
+/** The plugin whose bar is in the terminal area's strip, null while the app's own is. */
+let barOwner: string | null = null;
+/** The plugins holding a give-back of the strip, one each, for as long as they are loaded. */
+const barHeld = new Set<string>();
+
+/**
+ * Put plugin `name`'s `bar` in the terminal area's strip, or give the strip back to the app's bar with null, where the bar shown is its own: a plugin's null never takes down another plugin's bar.
+ * The plugin going gives it back the same way, held once however often it sets a bar.
+ */
+function setBarFor(name: string, place: WindowPlace, area: TerminalArea, bar: { el: HTMLElement; edge: HTMLElement } | null): void {
+  if (place.self !== 'main') throw new Error(`${name} puts a bar in a window of its own, which has no terminal area.`);
+  const giveBack = (): void => {
+    if (barOwner !== name) return;
+    barOwner = null;
+    area.setBar(null);
+  };
+  if (bar === null) return giveBack();
+  barOwner = name;
+  area.setBar(bar);
+  if (barHeld.has(name)) return;
+  barHeld.add(name);
+  hold(name, () => {
+    barHeld.delete(name);
+    giveBack();
+  });
 }
 
 /** Whether plugin `plugin`'s manifest says it opens things of `kind`. */
@@ -319,7 +373,8 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     minor: WINDOW_API_MINOR,
     plugin: { name },
     sessions: sessionsOf(name, area, loader.place),
-    projects: projectsOf((release) => hold(name, release), call),
+    projects: projectsOf((release) => hold(name, release), call, (root) => area.revealProject(root)),
+    terminalArea: { setBar: (bar) => setBarFor(name, loader.place, area, bar) },
     structure: structureOf((release) => hold(name, release), call),
     transcriptReader: { register: (make) => registerView(plugin, loader.place, area, make) },
     open: {

@@ -20,6 +20,17 @@ const tabbarEnd = element('div', 'tabbar-end');
 const tabbarRow = element('div', 'tabbar-row');
 tabbarRow.append(tabbar, tabbarEnd);
 terminalPane.append(tabbarRow, tabbarEdge, paneEl);
+
+/** The bar and its edge on show in the terminal area's strip: the app's own unless a plugin put one in their place. */
+let barShown: { el: HTMLElement; edge: HTMLElement } = { el: tabbar, edge: tabbarEdge };
+
+/** Put a plugin's bar and its edge in the strip above the pane, in place of the app's own, or give the strip back to it with null; the full-screen button stays at the strip's end. */
+export function setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void {
+  const next = bar ?? { el: tabbar, edge: tabbarEdge };
+  tabbarRow.replaceChildren(next.el, tabbarEnd);
+  barShown.edge.replaceWith(next.edge);
+  barShown = next;
+}
 document.getElementById('parked')!.append(terminalPane);
 drawer.coverWhenFull(terminalPane);
 
