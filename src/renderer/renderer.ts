@@ -28,7 +28,7 @@ import { claudeAnswers } from './panels/types/claude/asks';
 import { sessionsAnswers } from './panels/types/sessions/asks';
 import { persistUi, restoreUiState, startSavingUi } from './window/view-saving';
 import { store, withEntry } from './state/app';
-import { tabWith } from './state/views';
+import { runWith } from './state/views';
 import { startedByClaude } from '../shared/status/scheduled';
 import { usePluginSessions } from './state/plugin-sessions';
 import { clearNeedsYou, watchSwitchedOff } from './state/needs-you';
@@ -83,7 +83,7 @@ store.watch(['filter', 'folds', 'queryHelpOpen', 'tabBarExpanded'], () => persis
 store.watch(WHERE_SLICES, treeContextChanged);
 
 // A panel's rows mark the sessions they started or name — each one's title, status dot and the work behind it, mark read, whether it runs and the plugins' marks, such as its note's, with the parts they read — so the panels hear of every change to those, to the strength order and the categories that decide what a dot shows, and to which sessions a panel's rows started (its data, panels/links.ts).
-store.watch(['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'tabs', 'panelData', 'settings', 'needsYouTypes', 'sessionMarks', 'pluginSessionData'], treeSessionsChanged, { frame: true });
+store.watch(['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'sessionRuns', 'panelData', 'settings', 'needsYouTypes', 'sessionMarks', 'pluginSessionData'], treeSessionsChanged, { frame: true });
 
 startLooks((slices, fn) => store.watch(slices, fn), store.get());
 
@@ -95,20 +95,20 @@ window.claudeUi.onSessionStatus((id, status, tabToken, event, background, prompt
   if (status === 'start') return;
   // An end reported from another tab than the one holding the session is not the session's: a claude that resumed a session another tab runs is asked to leave for it (`adoptResumed`), and reports the session's end on its way out while it runs on.
   // Only an end: one the app reads from a transcript carries the tab the status file last named, which after a restart is not the tab running the session now, and is the session's all the same.
-  const holder = tabWith(id);
+  const holder = runWith(id);
   if (event === 'SessionEnd' && tabToken && holder && holder.token !== tabToken) return;
   setStatus(id, status, background);
   // A prompt you submitted is you acting on the session, which settles what it needed you for and is told to the plugins (`tellPrompt`), such as set aside's, which takes its mark off; a turn claude started itself is not (`startedByClaude`), against what the session has scheduled: what its last Stop listed, and the crons its tab kept from the claude before, which come back with a resume and can fire before any Stop lists them.
   // Without the prompt, as from a script older than this window, it is taken as yours.
   if (event === 'UserPromptSubmit') {
-    const scheduled = [...(store.get().scheduledTasks.get(id) ?? []), ...(tabWith(id)?.scheduledWhenStopped ?? [])].map((task) => task.prompt);
+    const scheduled = [...(store.get().scheduledTasks.get(id) ?? []), ...(runWith(id)?.scheduledWhenStopped ?? [])].map((task) => task.prompt);
     if (prompt === undefined || !startedByClaude(prompt, scheduled, source)) {
       clearNeedsYou(id, 'prompt');
       tellPrompt(id);
     }
   }
   // A new session's title isn't on disk immediately; re-read on its status events until it is (this also replaces the tab's own stand-in row with the real one).
-  if (tabWith(id) && !store.get().sessions.some((s) => s.id === id)) void refreshFromDisk();
+  if (runWith(id) && !store.get().sessions.some((s) => s.id === id)) void refreshFromDisk();
 });
 
 // A claude starting on a session: a tab whose claude went on in another, by `/clear` or its own `/resume`, takes that one over.

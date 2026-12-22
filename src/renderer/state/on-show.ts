@@ -1,5 +1,5 @@
 import type { SessionSummary } from '../../shared/types';
-import type { TabState, View } from './app';
+import type { SessionRun, View } from './app';
 
 /**
  * WHAT THE PANELS SERVE, read from a view handed in rather than from the store, so the run gate a plugin bundles carries no store of its own: the tab on show, and where the panels look for a session.
@@ -7,8 +7,8 @@ import type { TabState, View } from './app';
  */
 
 /** The tab on show, from the token the store keeps. */
-export function tabOnShow(view: View<'tabs' | 'activeTab'>): TabState | null {
-  return view.activeTab === null ? null : (view.tabs.find((t) => t.token === view.activeTab) ?? null);
+export function tabOnShow(view: View<'sessionRuns' | 'onShow'>): SessionRun | null {
+  return view.onShow === null ? null : (view.sessionRuns.find((t) => t.token === view.onShow) ?? null);
 }
 
 /** The checkout picked from a session's worktree list for its panels (`AppState.picks`), while its list still holds it and it is not gone; '' while the panels follow the session. */

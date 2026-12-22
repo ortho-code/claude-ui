@@ -1,7 +1,7 @@
 import type { SessionSummary } from '../../../../shared/types';
 import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { newSession } from '../../../dialogs/new-session';
-import { store, type TabState } from '../../../state/app';
+import { store, type SessionRun } from '../../../state/app';
 import { tellContinued } from '../../plugins/session-life';
 import { unfinishWork } from '../../plugins/finish-widening';
 import { clearNeedsYou } from '../../../state/needs-you';
@@ -9,7 +9,7 @@ import { setScheduled } from '../../../state/statuses';
 import { sessionById } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
 import { persistOpenTabs } from './open-tabs';
-import { setTab, tabOf } from './tab-state';
+import { runOf, setRun } from './session-runs';
 import { forceOutAtOnce, stopCalledOff } from './leave';
 import { removeTab } from './terminals';
 
@@ -18,10 +18,10 @@ import { removeTab } from './terminals';
  * `source` is why, as claude's SessionStart says: only `clear` makes it a new session, and '' (a status event, which does not say) is taken as an existing one, since a clear's part done to one would move it out of its group.
  * Answers the tab already running that session when the take-over was undone for it (`adoptResumed`), for the caller to bring on show; else null.
  */
-export function adoptReplacement(tabToken: string, id: string, source: string): TabState | null {
+export function adoptReplacement(tabToken: string, id: string, source: string): SessionRun | null {
   // A tab's session can be REPLACED under it: `/clear` ends the session and starts a fresh one in the same terminal, under an id Claude Code chooses rather than one the app passed as `--session-id`, and claude's own `/resume` goes on in another session that already exists, under that session's id.
   // The token is what ties the two together — without this the tab would keep pointing at the session that just ended, and resuming it later would reopen the wrong history.
-  const owner = tabOf(tabToken);
+  const owner = runOf(tabToken);
   if (!owner || owner.session.id === id) return null;
   // A claude forced out asks nothing more of the tab while it goes, a report still on its way included: the tab keeps the session it ran, whatever that claude went on in.
   if (owner.forced) return null;
@@ -35,7 +35,7 @@ export function adoptReplacement(tabToken: string, id: string, source: string): 
   // A clear while claude was asked to leave is going on working, as a prompt is: the leave is off.
   stopCalledOff(owner.token);
   // What the tab kept from its claude's last stop was the cleared session's, so it goes with it.
-  setTab(owner.token, { session: blankAfter(previous, id), scheduledWhenStopped: null });
+  setRun(owner.token, { session: blankAfter(previous, id), scheduledWhenStopped: null });
   // No claude of the app's runs the cleared session now, so what it had scheduled is not shown for it, though nothing will say its list emptied.
   setScheduled(replaced, []);
   // Nor does a tab hold it, which settles what it needed you for, as a close does; the new session needs nothing yet.
@@ -56,10 +56,10 @@ export function adoptReplacement(tabToken: string, id: string, source: string): 
  * Finishing is this app's and claude cannot see it, so the session can be a finished one: it is made unfinished, since the app runs no finished session, and a toast says so, since nobody pressed Unfinished.
  * Another tab can hold the session too: one with no claude behind it goes, since this tab is the session's now; one running it is left alone and the take-over undone, this tab's claude forced out and the tab kept on the session it ran before, and that tab is answered.
  */
-function adoptResumed(owner: TabState, id: string): TabState | null {
+function adoptResumed(owner: SessionRun, id: string): SessionRun | null {
   // claude lets a second claude resume a session another runs, and the two then branch its transcript, each turn hanging off the same message, so a later resume drops one of them (measured on claude 2.1.302).
   // No hook can refuse a `/resume` (SessionStart cannot block, and neither UserPromptSubmit nor UserPromptExpansion fires for it, measured), so this is the closest to refusing it: the claude that switched is forced out as soon as the app hears of it, before any turn of its own unless one was submitted first.
-  const other = store.get().tabs.find((t) => t.token !== owner.token && t.session.id === id);
+  const other = store.get().sessionRuns.find((t) => t.token !== owner.token && t.session.id === id);
   if (other && (other.terminalId !== null || other.starting)) {
     // Forced, not asked: in the app such a claude was seen to ignore the Ctrl-C an ask sends (three times out of three, 2026-10-20, cause unknown), and the two of those forced went within a second; it has nothing of its own to finish.
     // Once: a report from it while it goes asks nothing more (`forced`, above).
@@ -73,7 +73,7 @@ function adoptResumed(owner: TabState, id: string): TabState | null {
   // A resume while claude was asked to leave is going on working, as after a clear.
   stopCalledOff(owner.token);
   // What the tab kept from its claude's last stop was the session it left, as after a clear.
-  setTab(owner.token, { session, scheduledWhenStopped: null });
+  setRun(owner.token, { session, scheduledWhenStopped: null });
   // The session it left runs in no claude of the app's now, as after a clear, and no tab holds it, which settles what it needed you for.
   setScheduled(owner.session.id, []);
   clearNeedsYou(entityKey(owner.session), 'moved');

@@ -3,7 +3,7 @@ import { leaveAction, leaveLabel, type LeaveAction, type TabButtonMark } from '.
 import { defaultSettings } from '../../../../shared/config/defaults';
 import { confirmDanger } from '../../../dialogs/dialogs';
 import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessions';
-import { store, type TabState } from '../../../state/app';
+import { store, type SessionRun } from '../../../state/app';
 import { clearNeedsYou, restoreNeedsYou } from '../../../state/needs-you';
 import { leaveTab, sessionById, tabButtonOf } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
@@ -15,7 +15,7 @@ import { severalItems } from '../../plugins/session-actions';
 import { finishBatches } from './finish-batch';
 import { askToLeave, forceStop, stopSession } from './leave';
 import { persistOpenTabs } from './open-tabs';
-import { isOnShow, keptWhenGone, setTab, tabOf } from './tab-state';
+import { isOnShow, keptWhenGone, runOf, setRun } from './session-runs';
 import { activateTab, buildTab, removeTab, startTab } from './terminals';
 
 /**
@@ -27,7 +27,7 @@ import { activateTab, buildTab, removeTab, startTab } from './terminals';
  * It acts only while the item would still do the same, and, given the mark it was drawn with, still draws it, since a press can land on an item drawn before the tab moved on — a Force stop pressed once claude has gone would otherwise close the tab (decided 2026-10-21).
  */
 export function pressLeave(token: string, action: LeaveAction, mark?: TabButtonMark): void {
-  const tab = tabOf(token);
+  const tab = runOf(token);
   if (!tab) return;
   const now = leaveAction(tab, action);
   if (now.disabled || (mark !== undefined && now.mark !== mark)) return;
@@ -46,7 +46,7 @@ export function pressLeave(token: string, action: LeaveAction, mark?: TabButtonM
  * Checked here too, since a middle click reaches this without going through the button.
  */
 export function pressTabButton(token: string): void {
-  const tab = tabOf(token);
+  const tab = runOf(token);
   if (!tab) return;
   const button = tabButtonOf(tab);
   if (button && !button.disabled) pressLeave(token, button.action, button.mark);
@@ -56,7 +56,7 @@ export function pressTabButton(token: string): void {
 interface RemovedTab {
   session: SessionSummary;
   at: number;
-  scheduledWhenStopped: TabState['scheduledWhenStopped'];
+  scheduledWhenStopped: SessionRun['scheduledWhenStopped'];
   /** Every reason its session needed you for, which its going settled. */
   needsYou: readonly NeedsYou[] | null;
   /** Whether its claude was running when the close or the finish began, so that close or finish asked it to leave, rather than a stop before it. */
@@ -66,10 +66,10 @@ interface RemovedTab {
 }
 
 /** What Undo needs of a tab about to be removed, read before it goes; `running` for one whose claude the close or the finish asked to leave. */
-function removedTab(tab: TabState, running = false): RemovedTab {
+function removedTab(tab: SessionRun, running = false): RemovedTab {
   return {
     session: tab.session,
-    at: store.get().tabs.findIndex((t) => t.token === tab.token),
+    at: store.get().sessionRuns.findIndex((t) => t.token === tab.token),
     scheduledWhenStopped: keptWhenGone(tab),
     needsYou: store.get().needsYou.get(entityKey(tab.session)) ?? null,
     running,
@@ -87,15 +87,15 @@ function putBack(removed: readonly RemovedTab[]): void {
   const toStart: string[] = [];
   let shown: string | null = null;
   for (const { session, at, scheduledWhenStopped, needsYou, running, onShow } of [...removed].reverse()) {
-    if (store.get().tabs.some((t) => t.session.id === session.id) || store.get().finished.has(entityKey(session))) continue;
+    if (store.get().sessionRuns.some((t) => t.session.id === session.id) || store.get().finished.has(entityKey(session))) continue;
     // As it was, from when it was marked, so a hold that muted it mutes it again.
     if (needsYou) restoreNeedsYou(entityKey(session), needsYou);
     // Built at the end, as every tab is, then moved to where it stood.
     const token = buildTab(session, scheduledWhenStopped);
-    const tabs = [...store.get().tabs];
+    const tabs = [...store.get().sessionRuns];
     const built = tabs.pop()!;
     tabs.splice(Math.min(Math.max(at, 0), tabs.length), 0, built);
-    store.set({ tabs });
+    store.set({ sessionRuns: tabs });
     if (running && restartsOnUndo(session)) toStart.push(token);
     if (onShow) shown = token;
   }
@@ -147,7 +147,7 @@ const restartAtExit = new Set<string>();
 /** A tab's leave called off, by a prompt, a `/resume` or a `/clear`: what was noted for its exit goes with it, so the tab's next exit is its own. */
 export function leaveCalledOff(token: string): void {
   // A finish called off leaves its parent's batch, whose toast then waits for the rest only; a session in no batch is left alone.
-  const session = tabOf(token)?.session;
+  const session = runOf(token)?.session;
   if (session) workBatches.leave(entityKey(session));
   leavingForStop.delete(token);
   restartAtExit.delete(token);
@@ -161,7 +161,7 @@ export function leaveCalledOff(token: string): void {
 export function stopTabs(keys: readonly string[], close: boolean, toast: { said: string; undo: () => void }): void {
   const act: StopAct = { said: toast.said, undoMarks: toast.undo, removed: [], stopped: [] };
   const wanted = new Set(keys);
-  for (const tab of store.get().tabs) {
+  for (const tab of store.get().sessionRuns) {
     if (!wanted.has(entityKey(tab.session)) || tab.terminalId === null || tab.starting || tab.stopping) continue;
     leavingForStop.set(tab.token, act);
     stoppedFirst.delete(tab.token);
@@ -179,7 +179,7 @@ function undoStop(act: StopAct): void {
   for (const [token, leaving] of leavingForStop) {
     if (leaving !== act) continue;
     leavingForStop.delete(token);
-    setTab(token, { onExit: 'cool' });
+    setRun(token, { onExit: 'cool' });
     restartAtExit.add(token);
   }
   act.undoMarks();
@@ -189,7 +189,7 @@ function undoStop(act: StopAct): void {
 
 /** Start claude again in a cold tab an Undo kept, where `undoRunning` says to and its folder is still there, and bring it back on show where it was. */
 function restartCold(token: string, onShow: boolean): void {
-  const tab = tabOf(token);
+  const tab = runOf(token);
   if (!tab) return;
   if (onShow) activateTab(token, false);
   if (tab.terminalId === null && restartsOnUndo(tab.session)) void startTab(token);
@@ -212,7 +212,7 @@ function stopLeft(token: string): StopAct | undefined {
 export function closeTabs(keys: readonly string[]): void {
   const wanted = new Set(keys);
   const removed: RemovedTab[] = [];
-  for (const tab of store.get().tabs.filter((t) => wanted.has(entityKey(t.session)))) {
+  for (const tab of store.get().sessionRuns.filter((t) => wanted.has(entityKey(t.session)))) {
     const item = leaveAction(leaveTab(tab), 'close');
     if (item.disabled || item.mark !== 'close') continue;
     if (tab.terminalId === null) {
@@ -230,7 +230,7 @@ export function closeTabs(keys: readonly string[]): void {
  * `undoable` is a close you pressed of a cold tab, whose going offers Undo at once; a live tab's close offers it at its exit (`leftAtExit`), unless a finish closed it, whose own toast is its Undo.
  */
 function closeTab(token: string, undoable = false): void {
-  const tab = tabOf(token);
+  const tab = runOf(token);
   if (!tab) return;
   if (tab.terminalId === null) {
     const removed = removedTab(tab);
@@ -243,7 +243,7 @@ function closeTab(token: string, undoable = false): void {
     if (tab.onExit === 'cool') stoppedFirst.add(token);
     // A close you press takes the exit over from a plugin's stop under way, with the close's own toast.
     leavingForStop.delete(token);
-    setTab(token, { onExit: 'close' });
+    setRun(token, { onExit: 'close' });
     return;
   }
   stoppedFirst.delete(token);
@@ -266,9 +266,9 @@ export function finishSessions(keys: readonly string[], closed: readonly Removed
   for (const key of keys) finishingAct.set(key, keys);
   const now: string[] = [];
   // A tab still starting has no claude to ask yet, so it is left out, of a batch too.
-  if (asOne) workBatches.start(keys.filter((key) => !store.get().tabs.some((t) => entityKey(t.session) === key && t.starting)));
+  if (asOne) workBatches.start(keys.filter((key) => !store.get().sessionRuns.some((t) => entityKey(t.session) === key && t.starting)));
   for (const key of keys) {
-    const held = store.get().tabs.filter((t) => entityKey(t.session) === key);
+    const held = store.get().sessionRuns.filter((t) => entityKey(t.session) === key);
     if (held.some((t) => t.starting)) continue;
     // A fresh finish starts its list afresh, so what a finish called off had removed is not put back by this one's Undo.
     if (!held.some((t) => t.stopping && t.onExit === 'finish')) finishRemoved.delete(key);
@@ -284,7 +284,7 @@ export function finishSessions(keys: readonly string[], closed: readonly Removed
       } else if (tab.stopping) {
         if (tab.onExit === 'cool') stoppedFirst.add(tab.token);
         leavingForStop.delete(tab.token);
-        setTab(tab.token, { onExit: 'finish' });
+        setRun(tab.token, { onExit: 'finish' });
       } else {
         stoppedFirst.delete(tab.token);
         askToLeave(tab.token, tab.terminalId, 'finish');
@@ -375,7 +375,7 @@ async function finishNow(keys: readonly string[]): Promise<void> {
   const wanted = new Set(keys);
   store.batch(() => {
     store.set({ finished });
-    for (const tab of store.get().tabs) {
+    for (const tab of store.get().sessionRuns) {
       if (!wanted.has(entityKey(tab.session))) continue;
       if (tab.terminalId === null) removed.push(removedTab(tab));
       closeTab(tab.token);
@@ -394,7 +394,7 @@ async function finishNow(keys: readonly string[]): Promise<void> {
  */
 function finishAtExit(key: string): void {
   if (isQuitting()) return;
-  if (store.get().tabs.some((t) => entityKey(t.session) === key)) return;
+  if (store.get().sessionRuns.some((t) => entityKey(t.session) === key)) return;
   void finishNow([key]);
 }
 
@@ -402,7 +402,7 @@ function finishAtExit(key: string): void {
  * The exit of a claude asked to leave: for a stop, its tab cold by now, claude started again where an Undo asked for it, and a plugin's stop's toast raised again with this tab among those it stopped.
  * For a close or a finish, the tab goes now that claude has gone, and the session is marked finished for the finish; a close for a plugin's stop raises that stop's toast rather than its own.
  */
-export function leftAtExit(token: string, tab: TabState, onShow = false): void {
+export function leftAtExit(token: string, tab: SessionRun, onShow = false): void {
   const key = entityKey(tab.session);
   const aside = stopLeft(token);
   if (tab.onExit === 'cool') {
@@ -449,7 +449,7 @@ export async function finishWork(keys: readonly string[], ticked?: ReadonlySet<s
 /** The one question a widened finish asks: one ask's title, or how many sessions it finishes for several; every ask's lines; then how many of what goes have a tab, which close, or a claude working. */
 function askToFinish(all: readonly string[], asks: readonly FinishAsk[]): Promise<boolean> {
   // A tab still starting is left out of a finish (`finishSessions`), so it is not counted as closing.
-  const held = store.get().tabs.filter((tab) => all.includes(entityKey(tab.session)) && !tab.starting);
+  const held = store.get().sessionRuns.filter((tab) => all.includes(entityKey(tab.session)) && !tab.starting);
   const tabbed = new Set(held.map((tab) => entityKey(tab.session))).size;
   const working = new Set(held.filter((tab) => tab.terminalId !== null).map((tab) => entityKey(tab.session))).size;
   const detail = [...asks.flatMap((ask) => ask.lines), ...(tabbed === 0 ? [] : [`${tabbed === 1 ? '1 has a tab, which closes' : `${tabbed} have tabs, which close`}${working === 0 ? '' : `; claude is asked to leave in ${working}`}.`])];

@@ -1,7 +1,7 @@
 import type { LeaveButton } from '../../shared/config/settings';
 
 /**
- * Enough of a tab to know what its button should say: whether it has a process, four of the flags a tab's data carries (`TabState`, in state/app.ts), and nothing of its terminal.
+ * Enough of a tab to know what its button should say: whether it has a process, four of the flags its session run carries (`SessionRun`, in state/app.ts), and nothing of its terminal.
  * The flags are optional, so a caller can name only the one it is about: absent means "not in that transition", which is the same thing as false and is why every check on them is a truthiness test.
  */
 export interface TabButtonTab {

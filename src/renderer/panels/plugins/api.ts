@@ -186,7 +186,7 @@ function registerHeading(plugin: PluginWindow, place: WindowPlace, action: Headi
 }
 
 /** The slices of the app's store each slice of `sessions.watch` is told by. */
-const SLICES = { onShow: ['tabs', 'activeTab'], sessions: ['sessions'], transcripts: ['transcriptsGrew'] } as const;
+const SLICES = { onShow: ['sessionRuns', 'onShow'], sessions: ['sessions'], transcripts: ['transcriptsGrew'] } as const;
 
 /** What plugin `name` reads of the sessions, `app.sessions`: each watch held for the plugin, its listener guarded. */
 function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): SessionsApi {

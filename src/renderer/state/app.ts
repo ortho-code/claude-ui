@@ -95,10 +95,10 @@ export interface AppState {
    * Written through to main by whoever changes it.
    */
   activeProject: string | null;
-  /** The open tabs, in the bar's order, which is yours: the tab bar, the rows' marks, the open and live filters and the pane all draw them. */
-  tabs: readonly TabState[];
-  /** The tab on show, by its token, or null for none: the tab bar, the rows, the pane, the history and the panels' context all follow it. */
-  activeTab: string | null;
+  /** The sessions held in the terminal area, running or cold, in the tab bar's order, which is yours: the tab bar, the rows' marks, the open and live filters and the pane all draw them. */
+  sessionRuns: readonly SessionRun[];
+  /** The session run on show in the pane, by its token, or null for none: the tab bar, the rows, the pane, the history and the panels' context all follow it. */
+  onShow: string | null;
   /**
    * Session id -> the root of the checkout picked from its worktree list for the panels to look in while it is on show, instead of where it works (`pickedFor`).
    * The session's rather than its tab's, so a pick is made the same from every surface its list is on, a tab or none; in memory only, so a restart follows every session again.
@@ -177,8 +177,8 @@ export function noFilter(): FilterState {
 /** What the start-up read puts back in the store, in its own change beside the listing: the view as it was left. */
 export type StoredView = Pick<AppState, 'filter' | 'folds' | 'queryHelpOpen' | 'tabBarExpanded'>;
 
-/** A tab's data, as the surfaces draw it; its terminal — the xterm and its element — is the terminal area's own, under the same token. */
-export interface TabState {
+/** A session held in the terminal area, its claude running, starting, stopping or none (cold), as the surfaces draw it; its terminal, the xterm and its element, is the terminal area's own, under the same token. */
+export interface SessionRun {
   /**
    * Names this TAB for the status hook, which echoes it back.
    * The tab's session id would not do: `/clear` ends the session and starts another in the same terminal, and this is what says the two belong to the same tab.
@@ -324,12 +324,12 @@ function sameFolds(a: Folds, b: Folds): boolean {
  * Whether two lists draw the same tabs: the same tabs in the same order, each in the same state, with a session that draws the same row (`sameRow`, which a tab shows less of).
  * Every field of a tab but its session is compared as it is, so one added later cannot be missed; a fresh read adopted into every open tab tells nobody unless something a tab shows moved.
  */
-function sameTabs(a: readonly TabState[], b: readonly TabState[]): boolean {
+function sameTabs(a: readonly SessionRun[], b: readonly SessionRun[]): boolean {
   if (a === b) return true;
   if (a.length !== b.length) return false;
   return a.every((tab, i) => {
     const other = b[i]!;
-    return tab === other || (Object.keys(tab) as (keyof TabState)[]).every((key) => (key === 'session' ? sameRow(tab.session, other.session) : tab[key] === other[key]));
+    return tab === other || (Object.keys(tab) as (keyof SessionRun)[]).every((key) => (key === 'session' ? sameRow(tab.session, other.session) : tab[key] === other[key]));
   });
 }
 
@@ -360,8 +360,8 @@ export const store = createStore<AppState>(
     projectNames: new Map(),
     projectOrder: [],
     activeProject: null,
-    tabs: [],
-    activeTab: null,
+    sessionRuns: [],
+    onShow: null,
     picks: new Map(),
     panelData: new Map(),
     filter: noFilter(),
@@ -398,7 +398,7 @@ export const store = createStore<AppState>(
     pendingDeletes: sameMembers,
     projectNames: sameEntries,
     projectOrder: sameOrder,
-    tabs: sameTabs,
+    sessionRuns: sameTabs,
     picks: sameEntries,
     panelData: sameEntries,
     filter: sameData,

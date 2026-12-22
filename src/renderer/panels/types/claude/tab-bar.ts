@@ -10,9 +10,9 @@ import { isNeeds } from '../../../status/shown';
 import { statusLabel } from '../../../status/state-lines';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { markProjectGone } from '../../../status/project-gone';
-import { store, type TabState, type View } from '../../../state/app';
+import { store, type SessionRun, type View } from '../../../state/app';
 import { shownGroups, shownNesting } from '../../../state/structure';
-import { projName, projectGone, projectGroups, sessionNudge, statusChanges, strengthNow, tabButtonOf, visibleTabs, type StatusView } from '../../../state/views';
+import { projName, projectGone, projectGroups, sessionNudge, statusChanges, strengthNow, tabButtonOf, visibleRuns, type StatusView } from '../../../state/views';
 import { parentMark, showParent } from '../../../status/parent-mark';
 import { marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
 import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
@@ -24,7 +24,7 @@ import { hostOf } from '../builtin';
 import { pressTabButton } from './closing';
 import { activateTab } from './terminals';
 import { persistOpenTabs } from './open-tabs';
-import { tabOf, terminalOf } from './tab-state';
+import { runOf, terminalOf } from './session-runs';
 import './tab-bar.css';
 
 /**
@@ -53,14 +53,14 @@ fold.addEventListener('click', () => store.set({ tabBarExpanded: !store.get().ta
 
 // The key a tab is grouped and dragged within: its project, plus its group when it has one.
 // A drag stays inside its own cluster because each cluster is its own Sortable container.
-function tabClusterKey(tab: TabState, groupOf: Readonly<Record<string, string>> = shownGroups(store.get()).groupOf): string {
+function tabClusterKey(tab: SessionRun, groupOf: Readonly<Record<string, string>> = shownGroups(store.get()).groupOf): string {
   return `${tab.session.repoRoot}\0${groupOf[tab.session.id] ?? ''}`;
 }
 
 // One row per cluster: a project's ungrouped tabs share the project's own row, and each of its groups gets an indented row beneath it behind the same rail the sidebar uses.
 // A project view drops the project label (everything shown belongs to it) but keeps the group rows.
 /** What the tab bar draws from the store. */
-type TabBarView = View<'sessions' | 'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'pluginData' | 'pluginGroupings' | 'pluginNestings' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'activeTab' | 'tabBarExpanded' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
+type TabBarView = View<'sessions' | 'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'pluginData' | 'pluginGroupings' | 'pluginNestings' | 'projectNames' | 'projectOrder' | 'activeProject' | 'sessionRuns' | 'onShow' | 'tabBarExpanded' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
 export function renderTabBar(view: TabBarView): void {
   // The library owns the bar's tabs while one is dragged — it moves them, and puts its copy of the dragged one in its row — so a redraw then would undo the drag under the pointer; the drop draws what was held (`sortableFor`).
@@ -69,7 +69,7 @@ export function renderTabBar(view: TabBarView): void {
     return;
   }
   const { activeProject, tabBarExpanded } = view;
-  const shown = visibleTabs(view);
+  const shown = visibleRuns(view);
   const { groupOf } = shownGroups(view);
   // Your project order, the same one the sidebar uses — so both agree about where a project sits.
   // The bar used to order projects by whichever it met first, which nobody chose and which moved on its own: closing a project's last tab and opening another sent that project to the end.
@@ -82,7 +82,7 @@ export function renderTabBar(view: TabBarView): void {
   const roots = [...new Set(clustered.map((c) => c.repoRoot))];
   // Folded, the bar keeps one row: the one holding the tab on show, or with none on show the first that holds a tab, so the pane's "Pick a tab above" always has one above it.
   // A cluster rather than the tab's own group, since a tab filed in another project's group sits in its project's own row (`orderAsTabs`).
-  const kept = tabBarExpanded ? null : (clustered.find((c) => c.items.some((tab) => tab.token === view.activeTab)) ?? clustered[0]);
+  const kept = tabBarExpanded ? null : (clustered.find((c) => c.items.some((tab) => tab.token === view.onShow)) ?? clustered[0]);
   const keptKey = kept ? `${kept.repoRoot}\0${kept.groupId}` : null;
   const drawn = (key: string): boolean => tabBarExpanded || key === keptKey;
 
@@ -129,7 +129,7 @@ export function renderTabBar(view: TabBarView): void {
  * Only what asks for you (`asksForYou`): a tab at work asks nothing, and with a few at work out of sight, a chevron that turned for them would hardly ever be a chevron.
  * It always folds the bar to one row, whatever is on show, so that is what it says.
  */
-function drawFold(expanded: boolean, hidden: readonly TabState[], view: View<'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): void {
+function drawFold(expanded: boolean, hidden: readonly SessionRun[], view: View<'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): void {
   const asking = strongestNudge(hidden.map((tab) => sessionNudge(tab.session.id, view)).filter(asksForYou), strengthNow(view));
   const why = asking === null || isNeeds(asking) ? 'needs you' : `is ${statusLabel(asking).toLowerCase()}`;
   const label = expanded ? 'Fold the tab bar to one row' : asking ? `Unfold the tab bar: a tab out of sight ${why}` : 'Unfold the tab bar';
@@ -146,7 +146,7 @@ function drawFold(expanded: boolean, hidden: readonly TabState[], view: View<'st
  */
 export function tabBarFollowsStatuses(view: TabBarView, before: StatusView): void {
   const ids = statusChanges(before, view);
-  if (view.tabs.some((t) => ids.has(t.session.id))) renderTabBar(view);
+  if (view.sessionRuns.some((t) => ids.has(t.session.id))) renderTabBar(view);
 }
 
 /** A row of the bar and its Sortable, which lives as long as the row does. */
@@ -221,7 +221,7 @@ function buildProjectLabel(root: string): ProjectLabel {
 }
 
 /** Draw a project's name as it is now: what you called it, and whether its folder is gone. */
-function drawProjectLabel({ label, name, mark }: ProjectLabel, root: string, view: View<'sessions' | 'tabs' | 'projectNames'>): void {
+function drawProjectLabel({ label, name, mark }: ProjectLabel, root: string, view: View<'sessions' | 'sessionRuns' | 'projectNames'>): void {
   name.textContent = projName(root, view);
   markProjectGone(root, projectGone(root, view), name, mark, 11, label);
 }
@@ -260,7 +260,7 @@ function buildSessionTab(token: string): SessionTabEls {
     select: () => {
       const asked = typingHere;
       activateTab(token);
-      const shown = tabOf(token);
+      const shown = runOf(token);
       if (asked && shown) hostOf('claude').showInList(shown.session.id);
     },
     // Two presses, and which one this is shows in the mark: stop a running session, then close the tab it leaves behind, or mark its session finished; or one, or no button at all, as the settings say.
@@ -270,17 +270,17 @@ function buildSessionTab(token: string): SessionTabEls {
     // The session's own menu, from the builder its row in the list uses, the press of the button beside it among its items, so the button is a shortcut to one of them.
     // The session list answers it (`sessionMenu`), for the session the tab holds at the click.
     menu: () => {
-      const held = tabOf(token);
+      const held = runOf(token);
       return held ? hostOf('claude').sessionMenu(held.session.id, 'tab') : null;
     },
     kebabLabel: 'Session options',
   });
   tab.el.addEventListener('mousedown', (event) => {
-    typingHere = event.button === 0 && event.detail === 1 && store.get().activeTab === token && terminalOf(token).el.contains(document.activeElement);
+    typingHere = event.button === 0 && event.detail === 1 && store.get().onShow === token && terminalOf(token).el.contains(document.activeElement);
   });
   const dot = document.createElement('span');
   // Toggle "read" from the tab too, rather than only from the sidebar row; the session as it is at the click, since `/clear` can hand the tab to another.
-  ackOnClick(dot, () => tabOf(token)?.session.id ?? null);
+  ackOnClick(dot, () => runOf(token)?.session.id ?? null);
   // The marks ride in their own tight cluster rather than sitting at the tab's full gap, so the leading glyphs read as one group.
   const markGroup = document.createElement('span');
   markGroup.className = 'tab-marks';
@@ -293,7 +293,7 @@ function buildSessionTab(token: string): SessionTabEls {
 }
 
 /** Draw a session's tab as it is now: its state, its dot, its marks, its name, and its button's step. */
-function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'projectNames' | 'tabs' | 'activeTab' | 'settings' | 'needsYouTypes' | 'pluginLinks' | 'pluginNestings' | 'sessions'>): HTMLElement {
+function drawSessionTab(tab: SessionRun, view: View<'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'projectNames' | 'sessionRuns' | 'onShow' | 'settings' | 'needsYouTypes' | 'pluginLinks' | 'pluginNestings' | 'sessions'>): HTMLElement {
   const { tab: els, dot, markGroup, siblingMark, worktreeMark, clock, parent, notLeft, pluginMarks } = tabEls.draw(tab.token, buildSessionTab);
   // 'unstartable' is the broken one — its folder is gone — and it is dimmed the way its row is, with the row's reason as its tooltip.
   const unstartable = unstartableReason(tab.session);
@@ -317,7 +317,7 @@ function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks'
   const parentShown = showParent(parent, entityKey(tab.session), shownNesting(view));
 
   const text = sessionLabel(tab.session);
-  const active = tab.token === view.activeTab;
+  const active = tab.token === view.onShow;
   // The plugins' marks, as its row shows them, after the tab's own (marks-drawn.ts).
   const pluginShown = showMarks(pluginMarks, tab.session.id, 'tab');
   const marks = [...(tab.session.isSibling ? [siblingMark] : []), ...(worktree ? [worktreeMark] : []), ...(scheduled ? [clock] : []), ...(parentShown ? [parent] : []), ...(pluginShown ? [pluginMarks.el] : [])];
@@ -358,14 +358,14 @@ function sortableFor(container: HTMLElement): Sortable {
       tabDragActive = false;
       tabbar.classList.remove('dragging');
       const el = evt.item;
-      const { tabs } = store.get();
+      const { sessionRuns: tabs } = store.get();
       const moved = tabs.find((t) => t.session.id === el.dataset.sid);
       // Index among the destination's tabs (ignores the project label), mapped onto the tabs array.
       const newIndex = [...evt.to.querySelectorAll<HTMLElement>('.tab')].indexOf(el);
       // After the drop has finished: the new order redraws the bar, and a draw held during the drag is owed now either way.
       queueMicrotask(() => {
         if (moved && newIndex >= 0) {
-          store.set({ tabs: reorderWithinGroup(store.get().tabs, tabClusterKey, moved, newIndex) });
+          store.set({ sessionRuns: reorderWithinGroup(store.get().sessionRuns, tabClusterKey, moved, newIndex) });
           persistOpenTabs();
         }
         if (drawHeld) {

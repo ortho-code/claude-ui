@@ -6,13 +6,13 @@ import { entityKey, folderName, sessionLabel, unstartableReason } from '../../..
 import { clockLines, clockOf } from '../../../status/clock';
 import { relativeTime } from '../../../ui/time-words';
 import { openMenu, type MenuItem } from '../../../ui/menu';
-import { store, type TabState } from '../../../state/app';
+import { store, type SessionRun } from '../../../state/app';
 import { startBulk } from '../../../state/bulk';
 import { pickCheckout } from '../../../state/picks';
 import { pickedFor } from '../../../state/on-show';
 import { clearNeedsYou } from '../../../state/needs-you';
 import { canMarkRead, toggleAck } from '../../../state/statuses';
-import { isFiltering, leaveTab, projName, sessionStarting, tabWith } from '../../../state/views';
+import { isFiltering, leaveTab, projName, sessionStarting, runWith } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
 import type { SessionSurface } from '../../contract';
 import { withPluginActions } from '../../plugins/session-actions';
@@ -192,7 +192,7 @@ function openPlace(session: SessionSummary, from: SessionSurface): AppItem[] {
   const items: AppItem[] = [];
   // What a press on the row or a panel's row does.
   // On the tab only while nothing runs behind it and nothing is starting, cold, where selecting it is what starts it; a running tab is already the session, a press away.
-  const tab = tabWith(session.id);
+  const tab = runWith(session.id);
   if (from !== 'tab' || (tab?.terminalId === null && !tab.starting)) items.push(openItem('open', 'Open', session, () => hostOf('sessions').openSession(session.id)));
   // Not on the row, which is what it shows.
   if (from !== 'row') items.push({ name: 'show-in-list', item: { label: 'Show in list', onSelect: () => showInList(session) } });
@@ -223,7 +223,7 @@ function organisePlace(session: SessionSummary): AppItem[] {
  * Finished is the session's rather than a tab's (`finishSessions`): a session with no tab finishes at once, and one with a tab starting is unavailable, whichever tab it is, since there is no claude yet to ask to leave (`leaveAction`, as the tab's button says it).
  */
 function leavePlace(session: SessionSummary): AppItem[] {
-  const tab = tabWith(session.id);
+  const tab = runWith(session.id);
   const key = entityKey(session);
   const finish: MenuItem = tab
     ? leaveItem(session, tab, 'finish')
@@ -239,7 +239,7 @@ function leavePlace(session: SessionSummary): AppItem[] {
 
 // A leave item of the session's menu, by the rule its tab's button follows (`leaveAction`): what it says is what it does, or nothing, once the tab has moved on (`pressLeave`).
 // Unavailable without a tab, since there is then nothing to stop or close.
-function leaveItem(session: SessionSummary, tab: TabState | undefined, action: LeaveAction): MenuItem {
+function leaveItem(session: SessionSummary, tab: SessionRun | undefined, action: LeaveAction): MenuItem {
   if (!tab) return { label: leaveLabel(action), disabled: 'Not open in a tab' };
   const item = leaveAction(leaveTab(tab), action);
   return item.disabled ? { label: item.label, disabled: item.tooltip } : { label: item.label, onSelect: () => hostOf('sessions').pressLeave(session.id, action, item.mark) };
@@ -252,7 +252,7 @@ function linkedItems(session: SessionSummary): NamedItem[] {
   const before: AppItem[] = siblings.length > 0 ? [{ name: 'siblings', item: { label: `Siblings (${siblings.length})`, submenu: siblingMenuItems(siblings) } }] : [];
   const after: AppItem[] = session.checkouts.length > 0 ? [{ name: 'worktrees', item: { label: `Worktrees (${session.checkouts.length})`, submenu: worktreeItems(session) } }] : [];
   // The clock opens nothing, so its tasks are lines to read in its own words (`header`), not items to press.
-  const clock = clockLines(clockOf(store.get().scheduledTasks.get(session.id), tabWith(session.id)));
+  const clock = clockLines(clockOf(store.get().scheduledTasks.get(session.id), runWith(session.id)));
   if (clock) {
     const [heading, ...tasks] = clock;
     after.push({ name: 'scheduled', item: { label: `Scheduled (${tasks.length})`, submenu: [{ label: heading!, header: tasks }] } });

@@ -3,6 +3,7 @@
 - **Date:** 2026-12-22
 - **Area:** [Principles](../principles.md#the-app-is-the-sessions-the-agents-terminal-and-the-handles)
 - **Replaces in part** [0369](0369-the-app-is-the-sessions-the-agents-terminal-and-the-handles.md): the dot, needs-you and the roll-ups are not plugins; they are part of the sessions, beside the agent's status they draw.
+- **Partly replaced** by [0406](0406-what-is-said-of-a-sessions-run-stays-the-apps.md) on 2026-12-22: `app.was-running`, the running list and the attention toasts stay the app's, rather than going with the tabs.
 
 ## Decision
 

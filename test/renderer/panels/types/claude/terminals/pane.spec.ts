@@ -8,7 +8,7 @@ import { goLive } from '../../../../support/live';
 import { chooseProject, historyAtTop, row, tab, tabs } from '../../../../support/window';
 
 // The empty terminal pane names the next action, and there are four (docs/architecture/ui-conventions.md § UI conventions): no sessions at all, no tabs on show in this project, tabs but none selected, and a selected tab that is not running, which the lifecycle's checks cover.
-// It counts the tabs ON SHOW (`visibleTabs`), not every open tab: "pick a tab above" beside an empty bar was the bug that rule fixed.
+// It counts the tabs ON SHOW (`visibleRuns`), not every open tab: "pick a tab above" beside an empty bar was the bug that rule fixed.
 const OTHER = `${HOME}/projects/other`;
 const here = session();
 const there = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Over there', cwd: OTHER, repoRoot: OTHER });

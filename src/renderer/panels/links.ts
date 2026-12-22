@@ -6,7 +6,7 @@ import { showToast } from '../ui/toast';
 import { store, withEntry } from '../state/app';
 import { canMarkRead } from '../state/statuses';
 import { statusText } from '../status/status-dot';
-import { dotStatus, projName, projectGroups, sessionRunning, shownRead, switcherModel, tabWith } from '../state/views';
+import { dotStatus, projName, projectGroups, sessionRunning, shownRead, switcherModel, runWith } from '../state/views';
 import type { Asks, LinkedSession, SessionRequest } from './contract';
 import { noteOf } from './plugins/notes-api';
 
@@ -57,7 +57,7 @@ export function linkedSessions(entryKey: string, itemKey: string): LinkedSession
 /** A session the app has, by its full id, as the session list would draw it; null when it has none. */
 export function sessionNamed(id: string): LinkedSession | null {
   const view = store.get();
-  const tab = tabWith(id);
+  const tab = runWith(id);
   const session = tab?.session ?? view.sessions.find((s) => s.id === id);
   if (!session) return null;
   return {

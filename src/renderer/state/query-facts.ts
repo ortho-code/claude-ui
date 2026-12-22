@@ -16,7 +16,7 @@ import { groupsBy, type GroupingView } from './structure';
 import { sessionGroupings, type SessionGrouping } from '../../shared/plugins/groupings';
 
 /** What a query's facts read of the store. */
-export type QueryView = View<'tabs' | 'finished' | 'statuses' | 'acked' | 'pluginSessionData' | 'pluginHolds' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'> & GroupingView;
+export type QueryView = View<'sessionRuns' | 'finished' | 'statuses' | 'acked' | 'pluginSessionData' | 'pluginHolds' | 'projectNames' | 'needsYou' | 'needsYouTypes' | 'pluginLinks' | 'settings' | 'activeProject'> & GroupingView;
 
 /** Why a section reading a kind of link's state cannot answer, as that kind's reading says it from the store (`LinkReading.cannotAnswer`). */
 export function stateNotes(view: ReadingView): StateNote {
@@ -48,8 +48,8 @@ function claudeAskOf(status: string | undefined, read: boolean): ClaudeAsk | nul
  * Built once per evaluation over every session, so the sets every session asks about are made once here rather than per session.
  */
 export function queryFacts(view: QueryView, now = Date.now(), current: string | null = view.activeProject): QueryFacts {
-  const tabbed = new Set(view.tabs.map((t) => entityKey(t.session)));
-  const running = new Set(view.tabs.filter((t) => t.terminalId !== null).map((t) => entityKey(t.session)));
+  const tabbed = new Set(view.sessionRuns.map((t) => entityKey(t.session)));
+  const running = new Set(view.sessionRuns.filter((t) => t.terminalId !== null).map((t) => entityKey(t.session)));
   // Each grouping's names worked out once per evaluation, as the first session asks of it.
   const groups = new Map<string, Map<string, string>>();
   const namesBy = (name: string): Map<string, string> | undefined => {

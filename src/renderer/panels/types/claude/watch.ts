@@ -32,24 +32,24 @@ export const claudeWatch = {
     // A leave called off takes with it what was noted for its exit.
     whenCalledOff(leaveCalledOff);
     // The listing moved: the open tabs adopt their sessions' fresh summaries.
-    store.watch(['sessions'], reconcileOpenTabs, { reads: ['tabs'] });
+    store.watch(['sessions'], reconcileOpenTabs, { reads: ['sessionRuns'] });
   },
 
   repaints(): void {
     // A tab not on show turned waiting or finished: a toast says so.
-    store.watch(['statuses'], toastAttention, { reads: ['tabs', 'activeTab', 'projectNames'] });
+    store.watch(['statuses'], toastAttention, { reads: ['sessionRuns', 'onShow', 'projectNames'] });
     // And one whose claude has not left a stop, until it has or the stop is off.
-    store.watch(['tabs', 'activeTab'], toastNotLeft, { reads: ['scheduledTasks', 'projectNames'] });
+    store.watch(['sessionRuns', 'onShow'], toastNotLeft, { reads: ['scheduledTasks', 'projectNames'] });
     // The tab bar clusters its tabs by group, places its projects by the order under their names, and shows the project on show's tabs, as the list does: it follows the same changes, every change to a tab or to which one is on show, and its fold.
     // A task claude scheduled for a tab's session, or one gone, draws its clock: it changes at most once a turn.
     // And the setting for a stopped tab's button.
-    store.watch(['pluginData', 'pluginGroupings', 'pluginNestings', 'projectNames', 'projectOrder', 'activeProject', 'tabs', 'activeTab', 'tabBarExpanded', 'scheduledTasks', 'pluginSessionData', 'pluginHolds', 'settings', 'sessionMarks', 'pluginSessionData'], renderTabBar, { reads: ['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'finished', 'needsYouTypes', 'pluginLinks'] });
+    store.watch(['pluginData', 'pluginGroupings', 'pluginNestings', 'projectNames', 'projectOrder', 'activeProject', 'sessionRuns', 'onShow', 'tabBarExpanded', 'scheduledTasks', 'pluginSessionData', 'pluginHolds', 'settings', 'sessionMarks', 'pluginSessionData'], renderTabBar, { reads: ['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'finished', 'needsYouTypes', 'pluginLinks'] });
     // And a status, the work behind one, or a mark read of one of its tabs' sessions, which its fold's dot follows too, a plugin's hold, which can mute what its dot shows, the needs-you categories, which place a reason in the strength order, and the PRs' titles, which a dot's tooltip names.
-    store.watch(STATUS_SLICES, tabBarFollowsStatuses, { reads: ['sessions', 'scheduledTasks', 'finished', 'pluginData', 'pluginGroupings', 'pluginNestings', 'projectNames', 'projectOrder', 'activeProject', 'tabs', 'activeTab', 'tabBarExpanded'] });
+    store.watch(STATUS_SLICES, tabBarFollowsStatuses, { reads: ['sessions', 'scheduledTasks', 'finished', 'pluginData', 'pluginGroupings', 'pluginNestings', 'projectNames', 'projectOrder', 'activeProject', 'sessionRuns', 'onShow', 'tabBarExpanded'] });
     // The terminal area's rail icon waits while a tab on show waits for you, by the strength order.
-    store.watch(['activeProject', 'tabs', 'statuses', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'settings', 'needsYouTypes'], railStatusFollowsTabs, { frame: true });
+    store.watch(['activeProject', 'sessionRuns', 'statuses', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'settings', 'needsYouTypes'], railStatusFollowsTabs, { frame: true });
     // The pane shows the tab on show, or says why there is none, which turns on the listing and the project on show too.
-    store.watch(['sessions', 'sessionsRead', 'activeProject', 'tabs', 'activeTab'], paneFollows);
+    store.watch(['sessions', 'sessionsRead', 'activeProject', 'sessionRuns', 'onShow'], paneFollows);
   },
 
   /** A claude starting on a session in a tab: the session the tab runs from now, and why. */

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { resolveContext, endLabel, folderOf, runFailed, RunGate, placement, PANEL_NEXT, runKey, runContext, whereOf } from '../../../../src/renderer/panels/run';
 import { newSession } from '../../../../src/renderer/dialogs/new-session';
 import type { SessionSummary } from '../../../../src/shared/types';
-import type { TabState } from '../../../../src/renderer/state/app';
+import type { SessionRun } from '../../../../src/renderer/state/app';
 
 describe('RunGate', () => {
   /** A gate over a context the test moves by hand, counting the runs it lets through. */
@@ -306,7 +306,7 @@ describe('placement', () => {
 
 describe('whereOf', () => {
   /** The view with one tab on show, holding `session`. */
-  const showing = (session: SessionSummary, picked = ''): Parameters<typeof whereOf>[0] => ({ activeProject: '/repo', activeTab: 't', tabs: [{ token: 't', session } as TabState], picks: new Map(picked ? [[session.id, picked]] : []) });
+  const showing = (session: SessionSummary, picked = ''): Parameters<typeof whereOf>[0] => ({ activeProject: '/repo', onShow: 't', sessionRuns: [{ token: 't', session } as SessionRun], picks: new Map(picked ? [[session.id, picked]] : []) });
   const listing = (...roots: string[]): Pick<SessionSummary, 'checkouts'> => ({ checkouts: roots.map((root) => ({ root, at: '2026-10-26T10:00:00.000Z', gone: false, own: false })) });
   const at = (over: Partial<SessionSummary>): SessionSummary => newSession('s1', { cwd: '/repo', repoRoot: '/repo', ...over });
 

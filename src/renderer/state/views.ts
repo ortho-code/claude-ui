@@ -10,7 +10,7 @@ import { projectsForSwitcher, type SwitcherModel } from '../rules/switcher';
 import { displayName, entityKey, projectRootExists, sessionsByKey } from '../rules/sessions';
 import { asksForYou, sessionPart, type NudgeStatus } from '../status/rollup';
 import { isNeeds, rankOf, shownState, type Strength } from '../status/shown';
-import { sameOrder, store, type AppState, type TabState, type View } from './app';
+import { sameOrder, store, type AppState, type SessionRun, type View } from './app';
 
 /** What more than one surface reads out of the store: each takes the view it reads, so a repaint that calls one names those slices too. */
 
@@ -29,27 +29,27 @@ export function groupNameOf(session: SessionSummary, view: GroupingView): string
 }
 
 /** The tab a session is open in, if any. */
-export function tabWith(sessionId: string, view: View<'tabs'> = store.get()): TabState | undefined {
-  return view.tabs.find((t) => t.session.id === sessionId);
+export function runWith(sessionId: string, view: View<'sessionRuns'> = store.get()): SessionRun | undefined {
+  return view.sessionRuns.find((t) => t.session.id === sessionId);
 }
 
 /** Whether a tab holds the session with its claude started and not yet gone: set once the start resolves, cleared when the window handles the exit. */
-export function sessionRunning(sessionId: string, view: View<'tabs'> = store.get()): boolean {
-  return (tabWith(sessionId, view)?.terminalId ?? null) !== null;
+export function sessionRunning(sessionId: string, view: View<'sessionRuns'> = store.get()): boolean {
+  return (runWith(sessionId, view)?.terminalId ?? null) !== null;
 }
 
 /** A tab as its button and its menu's leave items read it (`TabButtonTab`): its own flags, and whether a tab of its session is starting. */
-export function leaveTab(tab: TabState, view: View<'tabs'> = store.get()): TabButtonTab {
+export function leaveTab(tab: SessionRun, view: View<'sessionRuns'> = store.get()): TabButtonTab {
   return { ...tab, sessionStarting: sessionStarting(entityKey(tab.session), view) };
 }
 
 /** Whether a tab of the session is starting, which leaves no claude yet to ask to leave for a finish (`finishSessions`). */
-export function sessionStarting(key: string, view: View<'tabs'> = store.get()): boolean {
-  return view.tabs.some((t) => entityKey(t.session) === key && t.starting);
+export function sessionStarting(key: string, view: View<'sessionRuns'> = store.get()): boolean {
+  return view.sessionRuns.some((t) => entityKey(t.session) === key && t.starting);
 }
 
 /** A tab's button (`tabButton`), as the settings say (`Settings.leaveButton`), stop then close until they are read; null for none. */
-export function tabButtonOf(tab: TabState, view: View<'settings' | 'tabs'> = store.get()): TabButton | null {
+export function tabButtonOf(tab: SessionRun, view: View<'settings' | 'sessionRuns'> = store.get()): TabButton | null {
   return tabButton(leaveTab(tab, view), view.settings?.leaveButton.value ?? 'stop-close');
 }
 
@@ -72,8 +72,8 @@ export function strengthNow(view: View<'settings' | 'needsYouTypes'>): Strength 
  * What a session's own dot shows, wherever one stands for one session: what its tab says (`tabDot`), where it says anything, since the last report then describes a claude that has gone or is going; otherwise the first in the strength order of its status as its hooks last reported it and its needs-you reasons (`shownState`).
  * A roll-up reads the status and the reasons itself (`sessionNudge`).
  */
-export function dotStatus(id: string, view: View<'statuses' | 'tabs' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): string | undefined {
-  const tab = tabWith(id, view);
+export function dotStatus(id: string, view: View<'statuses' | 'sessionRuns' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): string | undefined {
+  const tab = runWith(id, view);
   return (tab && tabDot(tab)) ?? shownState(view.statuses.get(id), view.needsYou.get(id) ?? [], strengthNow(view), mutedNeedsYou(view).has(id));
 }
 
@@ -81,25 +81,25 @@ export function dotStatus(id: string, view: View<'statuses' | 'tabs' | 'needsYou
  * What a tab says in its session's dot: `stopping` while its claude has been asked to leave and has not, however long that takes; otherwise nothing.
  * The ask can go unanswered, and only this says so, since the tab's button turns into a force after its first moment, until the force is pressed.
  */
-export function tabDot(tab: TabState): 'stopping' | undefined {
+export function tabDot(tab: SessionRun): 'stopping' | undefined {
   return tab.stopping && tab.terminalId !== null ? 'stopping' : undefined;
 }
 
 /** The session behind an id, from its tab or the list; null for one the app no longer has. */
-export function sessionById(id: string, view: View<'sessions' | 'tabs'> = store.get()): SessionSummary | null {
-  return tabWith(id, view)?.session ?? view.sessions.find((s) => s.id === id) ?? null;
+export function sessionById(id: string, view: View<'sessions' | 'sessionRuns'> = store.get()): SessionSummary | null {
+  return runWith(id, view)?.session ?? view.sessions.find((s) => s.id === id) ?? null;
 }
 
 /**
  * The sessions the sidebar can show: every session on disk, plus the open tabs whose session has not written a transcript yet (so a fresh session appears in its project immediately).
  * A tab's id is the session's real id from the moment it is created, so this adds a row that the transcript later fills in — never a second row beside it.
  */
-export function visibleSessions(view: View<'sessions' | 'tabs'>): readonly SessionSummary[] {
-  return visibleFrom(view.sessions, view.tabs);
+export function visibleSessions(view: View<'sessions' | 'sessionRuns'>): readonly SessionSummary[] {
+  return visibleFrom(view.sessions, view.sessionRuns);
 }
 
 /** What a view's query is asked over: every session the sidebar can show but one on its way to the trash, finished ones included, so the view's own query decides about them. */
-export function viewableSessions(view: View<'sessions' | 'tabs' | 'pendingDeletes'>): SessionSummary[] {
+export function viewableSessions(view: View<'sessions' | 'sessionRuns' | 'pendingDeletes'>): SessionSummary[] {
   return visibleSessions(view).filter((session) => !view.pendingDeletes.has(entityKey(session)));
 }
 
@@ -117,7 +117,7 @@ function lastAnswer<A extends readonly unknown[], R>(compute: (...inputs: A) => 
   };
 }
 
-const visibleFrom = lastAnswer((sessions: SessionSummary[], tabs: readonly TabState[]): readonly SessionSummary[] => {
+const visibleFrom = lastAnswer((sessions: SessionSummary[], tabs: readonly SessionRun[]): readonly SessionSummary[] => {
   const tips = sessionsByKey(sessions);
   const knownIds = new Set(sessions.map((s) => s.id));
   const pending = tabs.filter((t) => !knownIds.has(t.session.id)).map((t) => t.session);
@@ -125,7 +125,7 @@ const visibleFrom = lastAnswer((sessions: SessionSummary[], tabs: readonly TabSt
 });
 
 /** The switcher's project pool: every project's tips minus finished/pending-delete, independent of the search text and active project so you can always navigate to any project. */
-export function switcherPool(view: View<'sessions' | 'tabs' | 'finished' | 'pendingDeletes'>): readonly SessionSummary[] {
+export function switcherPool(view: View<'sessions' | 'sessionRuns' | 'finished' | 'pendingDeletes'>): readonly SessionSummary[] {
   return switcherPoolFrom(visibleSessions(view), view.finished, view.pendingDeletes);
 }
 
@@ -137,13 +137,13 @@ const switcherPoolFrom = lastAnswer((visible: readonly SessionSummary[], finishe
  * The projects whose sessions on disk are all finished, each with those sessions: such a project stays listed, empty and saying so, until its sessions are deleted.
  * One rule for the session list, the switcher and the fall back to All, so no surface lists a project another has dropped.
  */
-export function finishedOnlyProjects(view: View<'sessions' | 'tabs' | 'finished' | 'pendingDeletes'>): ReadonlyMap<string, SessionSummary[]> {
-  return finishedOnlyFrom(view.sessions, view.tabs, view.finished, view.pendingDeletes);
+export function finishedOnlyProjects(view: View<'sessions' | 'sessionRuns' | 'finished' | 'pendingDeletes'>): ReadonlyMap<string, SessionSummary[]> {
+  return finishedOnlyFrom(view.sessions, view.sessionRuns, view.finished, view.pendingDeletes);
 }
 
 const finishedOnlyFrom = lastAnswer(
-  (sessions: SessionSummary[], tabs: readonly TabState[], finished: AppState['finished'], pendingDeletes: AppState['pendingDeletes']): ReadonlyMap<string, SessionSummary[]> => {
-    const view = { sessions, tabs, finished, pendingDeletes };
+  (sessions: SessionSummary[], tabs: readonly SessionRun[], finished: AppState['finished'], pendingDeletes: AppState['pendingDeletes']): ReadonlyMap<string, SessionSummary[]> => {
+    const view = { sessions, sessionRuns: tabs, finished, pendingDeletes };
     const all = visibleSessions(view);
     const shown = new Set(viewPool(all, false, view).map((s) => s.repoRoot));
     const kept = new Map<string, SessionSummary[]>();
@@ -155,7 +155,7 @@ const finishedOnlyFrom = lastAnswer(
 );
 
 /** Every project the switcher lists: one with a session in view, or one whose sessions are all finished. */
-export function listedProjects(view: View<'sessions' | 'tabs' | 'finished' | 'pendingDeletes'>): Set<string> {
+export function listedProjects(view: View<'sessions' | 'sessionRuns' | 'finished' | 'pendingDeletes'>): Set<string> {
   return new Set([...switcherPool(view).map((s) => s.repoRoot), ...finishedOnlyProjects(view).keys()]);
 }
 
@@ -163,7 +163,7 @@ export function listedProjects(view: View<'sessions' | 'tabs' | 'finished' | 'pe
  * Every project in the switcher's pool, counted and rolled up in the list's order, with those whose sessions are all finished counted at none, and all of them together: the one roll-up the switcher, the sidebar's rail icon and a panel's session dialog read.
  * Answered again while what it is worked out from is the same, since its readers ask in the same frame after every status event, and at a thousand sessions each count walks all of them.
  */
-export function switcherModel(view: View<'sessions' | 'tabs' | 'finished' | 'pendingDeletes' | 'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'projectNames' | 'projectOrder' | 'settings' | 'needsYouTypes'>): SwitcherModel {
+export function switcherModel(view: View<'sessions' | 'sessionRuns' | 'finished' | 'pendingDeletes' | 'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'projectNames' | 'projectOrder' | 'settings' | 'needsYouTypes'>): SwitcherModel {
   return switcherModelFrom(switcherPool(view), view.statuses, view.acked, view.needsYou, view.projectNames, view.projectOrder, finishedOnlyProjects(view), mutedNeedsYou(view), strengthNow(view));
 }
 
@@ -175,7 +175,7 @@ function viewPool(all: readonly SessionSummary[], finishedView: boolean, view: V
 }
 
 /** The tabs actually on screen: a project view shows only its own. */
-export function visibleTabs({ activeProject, tabs }: View<'activeProject' | 'tabs'>): readonly TabState[] {
+export function visibleRuns({ activeProject, sessionRuns: tabs }: View<'activeProject' | 'sessionRuns'>): readonly SessionRun[] {
   return activeProject ? tabs.filter((t) => t.session.repoRoot === activeProject) : tabs;
 }
 
@@ -183,7 +183,7 @@ export function visibleTabs({ activeProject, tabs }: View<'activeProject' | 'tab
  * Whether a project is dead, by the rule the session list and the switcher use, for the surfaces that hold only a repo root: the tab bar and the empty pane.
  * A root with no sessions to ask is not called dead.
  */
-export function projectGone(repoRoot: string, view: View<'sessions' | 'tabs'>): boolean {
+export function projectGone(repoRoot: string, view: View<'sessions' | 'sessionRuns'>): boolean {
   const sessions = visibleSessions(view).filter((s) => s.repoRoot === repoRoot);
   return sessions.length > 0 && !projectRootExists(sessions);
 }
@@ -228,8 +228,8 @@ function sameReasons(a: readonly NeedsYou[], b: readonly NeedsYou[]): boolean {
 }
 
 /** The sessions whose tab says something else in their dot between two readings of the tabs (`tabDot`), such as one whose claude was asked to leave: what a change of the tabs asks a session's dot to repaint (`dotStatus`). */
-export function tabDotChanges(before: View<'tabs'>, after: View<'tabs'>): Set<string> {
-  const dots = (view: View<'tabs'>): Map<string, string | undefined> => new Map(view.tabs.map((t) => [t.session.id, tabDot(t)]));
+export function tabDotChanges(before: View<'sessionRuns'>, after: View<'sessionRuns'>): Set<string> {
+  const dots = (view: View<'sessionRuns'>): Map<string, string | undefined> => new Map(view.sessionRuns.map((t) => [t.session.id, tabDot(t)]));
   const was = dots(before);
   const is = dots(after);
   return new Set([...was.keys(), ...is.keys()].filter((id) => was.get(id) !== is.get(id)));

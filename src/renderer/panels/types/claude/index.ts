@@ -1,6 +1,6 @@
 import { element } from '../../../ui/dom';
 import { store, type View } from '../../../state/app';
-import { sessionNudge, strengthNow, visibleTabs } from '../../../state/views';
+import { sessionNudge, strengthNow, visibleRuns } from '../../../state/views';
 import { strongestNudge, type NudgeStatus } from '../../../status/rollup';
 import { builtinType, hostOf, tellRail } from '../builtin';
 import './index.css';
@@ -11,7 +11,7 @@ import { transcriptReader } from './transcript-reader';
 /**
  * THE TERMINAL AREA as a panel type: the tab bar over the terminals, on a line that folds it, with the transcript reader's bar beside them.
  * One pane for the run: built once, parked until the layout places it, and put back by every mount (`builtinType`), so a layout change that remounts its entry — a new id, an option — keeps a running session and its terminal as they were.
- * Each part builds its own markup as it loads — the tab bar and its line (tab-bar.ts), the pane with the terminals and the transcript reader's bar (pane.ts, tab-state.ts) — and this module puts them together.
+ * Each part builds its own markup as it loads — the tab bar and its line (tab-bar.ts), the pane with the terminals and the transcript reader's bar (pane.ts, session-runs.ts) — and this module puts them together.
  */
 const terminalPane = element('section');
 terminalPane.id = 'terminal-pane';
@@ -34,7 +34,7 @@ window.addEventListener(
     const up = event.key === 'ArrowUp';
     if ((!up && event.key !== 'ArrowDown') || !event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return;
     const view = transcriptReader();
-    if (!view || store.get().activeTab === null || !terminalPane.contains(document.activeElement)) return;
+    if (!view || store.get().onShow === null || !terminalPane.contains(document.activeElement)) return;
     event.preventDefault();
     event.stopPropagation();
     stepReader(view, up);
@@ -43,14 +43,14 @@ window.addEventListener(
 );
 
 /** What the terminal area's rail icon says while it is folded or behind another panel: waiting while a tab on show waits for you, else needs while one is marked as needing you, by the roll-up's rule, so a tab marked read counts as nothing. */
-function railStatus(view: View<'activeProject' | 'tabs' | 'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): NudgeStatus {
+function railStatus(view: View<'activeProject' | 'sessionRuns' | 'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): NudgeStatus {
   return strongestNudge(
-    visibleTabs(view).map((tab) => sessionNudge(tab.session.id, view)),
+    visibleRuns(view).map((tab) => sessionNudge(tab.session.id, view)),
     strengthNow(view),
   );
 }
 
 /** The rail icon follows the tabs and their statuses: a watcher the terminal area registers (watch.ts). */
-export function railStatusFollowsTabs(view: View<'activeProject' | 'tabs' | 'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): void {
+export function railStatusFollowsTabs(view: View<'activeProject' | 'sessionRuns' | 'statuses' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'settings' | 'needsYouTypes'>): void {
   tellRail(hostOf('claude'), railStatus(view));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { store, type TabState } from '../../../../src/renderer/state/app';
+import { store, type SessionRun } from '../../../../src/renderer/state/app';
 import { queryFacts, queryFields, type QueryView } from '../../../../src/renderer/state/query-facts';
 import { indexPluginLinks } from '../../../../src/renderer/links/plugin-index';
 import { PAGE, TICKET, ticketsNeedsYou, ticketsReport } from '../../../tickets';
@@ -8,12 +8,12 @@ import { APP_NESTING } from '../../../../src/shared/plugins/nestings';
 
 const a = session({ id: 'a', repoRoot: '/work/claude-ui' });
 const b = session({ id: 'b', repoRoot: '/work/other' });
-const tab = (s: typeof a, terminalId: string | null): TabState => ({ token: `t-${s.id}`, session: s, terminalId }) as TabState;
+const tab = (s: typeof a, terminalId: string | null): SessionRun => ({ token: `t-${s.id}`, session: s, terminalId }) as SessionRun;
 const view = (over: Partial<QueryView>): QueryView => ({ ...store.get(), ...over });
 
 describe('queryFacts', () => {
   it('tells a session with a tab from one whose tab runs claude', () => {
-    const facts = queryFacts(view({ tabs: [tab(a, 'term-1'), tab(b, null)] }));
+    const facts = queryFacts(view({ sessionRuns: [tab(a, 'term-1'), tab(b, null)] }));
     expect([facts.tabbed(a), facts.tabbed(b)]).toEqual([true, true]);
     expect([facts.running(a), facts.running(b)]).toEqual([true, false]);
   });

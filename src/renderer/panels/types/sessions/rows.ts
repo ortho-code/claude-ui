@@ -11,7 +11,7 @@ import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { parentMark, showParent } from '../../../status/parent-mark';
 import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
 import { store, type View } from '../../../state/app';
-import { tabWith } from '../../../state/views';
+import { runWith } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
 import { shownNesting } from '../../../state/structure';
 import { ackOnClick, applyStatus, rowStateLines } from '../../../status/status-dot';
@@ -40,14 +40,14 @@ import './rows.css';
  * Mark `drawn`'s rows whose session has a tab, open or cold, and the one on show: only those rows and the ones marked before, rather than every row drawn, since few sessions have a tab.
  * "Has a tab" and "is running" stopped being the same thing once tabs restore cold, so the row says which: an accent bar for a live session, a muted one for a tab waiting to be resumed.
  */
-export function markTabs(drawn: DrawnRows, view: View<'tabs' | 'activeTab'>): void {
+export function markTabs(drawn: DrawnRows, view: View<'sessionRuns' | 'onShow'>): void {
   const shown = tabOnShow(view);
-  const withTab = new Set(view.tabs.flatMap((tab) => drawn.rows.find(tab.session.id) ?? []));
+  const withTab = new Set(view.sessionRuns.flatMap((tab) => drawn.rows.find(tab.session.id) ?? []));
   const touched = new Set([...drawn.markedTabs, ...withTab]);
   drawn.markedTabs = withTab;
   for (const row of touched) {
     const id = row.dataset.sid ?? '';
-    const tab = tabWith(id, view);
+    const tab = runWith(id, view);
     row.classList.toggle('open', tab !== undefined);
     row.classList.toggle('cold', tab?.terminalId === null);
     row.classList.toggle('active-session', shown?.session.id === id);
@@ -242,7 +242,7 @@ function newest(session: SessionSummary): SessionSummary {
 }
 
 /** What a row draws from the store besides the session it shows. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'switchedModel', 'finished', 'tabs', 'settings', 'needsYouTypes', 'pluginNestings', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'switchedModel', 'finished', 'sessionRuns', 'settings', 'needsYouTypes', 'pluginNestings', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
 /** What a row draws from besides `ROW_SLICES`: the plugins' links, which each row compares for its own session alone (`updateRow`), so a change to one session's redraws only its row. */
 export type RowView = View<(typeof ROW_SLICES)[number] | 'pluginLinks'>;
 
@@ -278,8 +278,8 @@ function followSight(row: HTMLElement): void {
 }
 
 /** Show what a row has from the tab running its session: its clock (`clockOf`), and the words for a stop claude has not left (not-left.ts), in place of its time and model while they show. */
-export function showTabMarks(marks: RowTabMarks, id: string, view: View<'scheduledTasks' | 'tabs'>): void {
-  const tab = tabWith(id, view);
+export function showTabMarks(marks: RowTabMarks, id: string, view: View<'scheduledTasks' | 'sessionRuns'>): void {
+  const tab = runWith(id, view);
   showScheduled(marks.clock, clockOf(view.scheduledTasks.get(id), tab));
   const notLeft = showNotLeft(marks.notLeft, tab);
   if (marks.metaText.hidden === notLeft) return;
@@ -408,7 +408,7 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
     const own = (finished ? finishedMoment(shown, as) : null) ?? activityMoment(shown, as);
     const lead = flat?.lead(shown) ?? null;
     const full = lead ? `${lead} · ${own.text}` : own.text;
-    const tab = tabWith(shown.id, as);
+    const tab = runWith(shown.id, as);
     const text = timeShown ? full : [lead, firstState?.text].filter((part) => part).join(' · ');
     return { ...own, text, tooltip: rowTooltip(shown, as, (tab && notLeftWords(tab)) ?? full, own) };
   };

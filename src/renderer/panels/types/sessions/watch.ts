@@ -15,7 +15,7 @@ export const sessionsWatch = {
   rules(): void {
     // What the switcher's projects are made of changed, and the project on show may have none left.
     // The tabs are among them: a session with no transcript yet is in its project only through its tab.
-    store.watch(['sessions', 'finished', 'pendingDeletes', 'tabs'], fallBackIfEmptied, { reads: ['activeProject'] });
+    store.watch(['sessions', 'finished', 'pendingDeletes', 'sessionRuns'], fallBackIfEmptied, { reads: ['activeProject'] });
     // What GitHub says of the PRs the listing links, asked as they change and on a timer after.
     // The plugins' kinds marking sessions as needing you, as their links or what is known of them change.
     watchLinkMarking();
@@ -41,10 +41,10 @@ export const sessionsWatch = {
     // The switcher counts every project's sessions, rolls up their statuses and names the project on show.
     // A session with no transcript yet is in its project only through its tab, so the tabs are among what it counts.
     // The strength order, and the categories that place a reason in it, decide which state each roll-up shows.
-    store.watch(['sessions', 'sessionsRead', 'statuses', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'finished', 'pendingDeletes', 'projectNames', 'projectOrder', 'activeProject', 'tabs', 'settings', 'needsYouTypes'], refreshSwitcher, { frame: true });
+    store.watch(['sessions', 'sessionsRead', 'statuses', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'finished', 'pendingDeletes', 'projectNames', 'projectOrder', 'activeProject', 'sessionRuns', 'settings', 'needsYouTypes'], refreshSwitcher, { frame: true });
     // + New names the project on show and says when its folder is gone, from the switcher's projects, which a project's name and the sessions make.
-    store.watch(['sessions', 'finished', 'pendingDeletes', 'tabs', 'projectNames', 'activeProject'], newButtonFollows, { reads: ['statuses', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'projectOrder', 'settings', 'needsYouTypes'] });
+    store.watch(['sessions', 'finished', 'pendingDeletes', 'sessionRuns', 'projectNames', 'activeProject'], newButtonFollows, { reads: ['statuses', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'projectOrder', 'settings', 'needsYouTypes'] });
     // The sidebar's rail icon waits while any session anywhere waits for you: the switcher's roll-up, from the same sessions.
-    store.watch(['sessions', 'statuses', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'finished', 'pendingDeletes', 'tabs', 'settings', 'needsYouTypes'], railStatusFollowsSessions, { reads: ['projectNames', 'projectOrder'], frame: true });
+    store.watch(['sessions', 'statuses', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'finished', 'pendingDeletes', 'sessionRuns', 'settings', 'needsYouTypes'], railStatusFollowsSessions, { reads: ['projectNames', 'projectOrder'], frame: true });
   },
 };

@@ -24,7 +24,7 @@ export interface ClockShown {
 }
 
 /**
- * What a session's clock shows, ONE rule for its tab and its row: what its claude last reported scheduled (`live`), or else, muted, what its tab kept from when its claude went (`TabState.scheduledWhenStopped`); null for neither.
+ * What a session's clock shows, ONE rule for its tab and its row: what its claude last reported scheduled (`live`), or else, muted, what its tab kept from when its claude went (`SessionRun.scheduledWhenStopped`); null for neither.
  * A tab keeps those through a start of its claude until that claude reports, since a start says nothing of what it brought back, and a `/loop` wakeup among them may not come back.
  */
 export function clockOf(live: readonly ScheduledTask[] | undefined, tab: { scheduledWhenStopped: readonly ScheduledTask[] | null } | undefined): ClockShown | null {

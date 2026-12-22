@@ -7,7 +7,7 @@ import type { HeaderLine, MenuItem } from '../../../ui/menu';
 import { momentLine, type Moment } from '../../../ui/moments';
 import type { View } from '../../../state/app';
 import type { GroupingView } from '../../../state/structure';
-import { groupNameOf, projName, tabWith } from '../../../state/views';
+import { groupNameOf, projName, runWith } from '../../../state/views';
 import { notLeftSentence } from '../../../rules/claude';
 import { statusLines, type LinesView } from '../../../status/status-dot';
 import type { SessionSurface } from '../../contract';
@@ -79,11 +79,11 @@ function exactMoment({ label, at }: Moment): string {
  */
 export function sessionHeader(
   session: SessionSummary,
-  view: View<'projectNames' | 'pluginData' | 'pluginGroupings' | 'pluginNestings' | 'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'tabs' | 'switchedModel' | 'finished' | 'settings' | 'needsYouTypes' | 'pluginLinks'>,
+  view: View<'projectNames' | 'pluginData' | 'pluginGroupings' | 'pluginNestings' | 'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'sessionRuns' | 'switchedModel' | 'finished' | 'settings' | 'needsYouTypes' | 'pluginLinks'>,
   surface: SessionSurface = 'row',
 ): MenuItem {
   const where = [projName(session.repoRoot, view), groupNameOf(session, view)].filter(Boolean).join(' · ');
-  const tab = tabWith(session.id, view);
+  const tab = runWith(session.id, view);
   const model = modelLabel(modelOf(session, view));
   const finished = finishedMoment(session, view);
   const after = [

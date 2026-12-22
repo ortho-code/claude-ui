@@ -6,7 +6,7 @@ import { SET_ASIDE } from '../../shared/plugins/set-aside';
 import { sessionLabel } from '../rules/sessions';
 import { rankedReasons } from '../status/shown';
 import { store, type AppState, type View } from '../state/app';
-import { mutedNeedsYou, sessionAsks, sessionRank, sessionRunning, strengthNow, switcherPool, tabWith } from '../state/views';
+import { mutedNeedsYou, sessionAsks, sessionRank, sessionRunning, strengthNow, switcherPool, runWith } from '../state/views';
 import { shownGroups } from '../state/structure';
 
 /**
@@ -112,7 +112,7 @@ export interface SessionsSnapshot {
 }
 
 /** The slices the snapshot is made of: what a panel that watches sessions is told about. */
-export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'pluginSessionData', 'pluginHolds', 'pluginData', 'pluginGroupings', 'pluginNestings', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
+export const SNAPSHOT_SLICES = ['sessions', 'sessionRuns', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'pluginSessionData', 'pluginHolds', 'pluginData', 'pluginGroupings', 'pluginNestings', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
 
 /** Every session not finished, as the switcher counts them, each once, by id, so the same sessions in a new order are the same snapshot. */
 function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.get()): SessionsSnapshot {
@@ -126,7 +126,7 @@ function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.g
     .map((listed): SnapshotSession => {
       const { id } = listed;
       // A tab holds the newer copy, as a live value reads it.
-      const session = tabWith(id, view)?.session ?? listed;
+      const session = runWith(id, view)?.session ?? listed;
       const group = groups.get(shown.groupOf[id] ?? '');
       const status = view.statuses.get(id);
       const reasons = view.needsYou.get(id) ?? [];

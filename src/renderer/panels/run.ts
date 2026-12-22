@@ -18,7 +18,7 @@ import type { Watched } from '../../shared/checkouts/tree-watch';
 export const NO_CONTEXT = 'Pick a project to run this in.';
 
 /** The slices the panels' context is read from, named once: `whereOf` can read only these, and the tree is told of a change to any of them. */
-export const WHERE_SLICES = ['activeProject', 'activeTab', 'tabs', 'picks'] as const;
+export const WHERE_SLICES = ['activeProject', 'onShow', 'sessionRuns', 'picks'] as const;
 
 /**
  * Where the panels are: the tab on show's session, or without one the project chosen.

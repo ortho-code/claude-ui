@@ -1,6 +1,6 @@
 import type { Terminal } from '@xterm/xterm';
 import type { FitAddon } from '@xterm/addon-fit';
-import { store, type TabState } from '../../../state/app';
+import { store, type SessionRun } from '../../../state/app';
 import { fromMarkup } from '../../../ui/dom';
 
 /** Where the tabs' terminals go: built here, and placed by the pane (pane.ts) under the tab bar. */
@@ -8,7 +8,7 @@ export const terminalsEl = fromMarkup(`<div id="terminals"></div>`);
 
 /**
  * A tab's terminal, under its token: the xterm and its element, and what only the tab's own lifecycle reads.
- * The tab's data is the store's (`TabState`); a tab is addressed by its token, and each step reads the data as it is at that moment.
+ * The session run's data is the store's (`SessionRun`); a run is addressed by its token, and each step reads the data as it is at that moment.
  */
 interface TabTerminal {
   term: Terminal;
@@ -51,18 +51,18 @@ export function terminalOf(token: string): TabTerminal {
 }
 
 /** A tab's data as it is now, or undefined once it has been closed — which a step that awaited has to ask again. */
-export function tabOf(token: string): TabState | undefined {
-  return store.get().tabs.find((t) => t.token === token);
+export function runOf(token: string): SessionRun | undefined {
+  return store.get().sessionRuns.find((t) => t.token === token);
 }
 
 /** Change one tab's data: a new entry in place of the old, so everyone who draws it is told. */
-export function setTab(token: string, patch: Partial<Omit<TabState, 'token'>>): void {
-  store.set({ tabs: store.get().tabs.map((t) => (t.token === token ? { ...t, ...patch } : t)) });
+export function setRun(token: string, patch: Partial<Omit<SessionRun, 'token'>>): void {
+  store.set({ sessionRuns: store.get().sessionRuns.map((t) => (t.token === token ? { ...t, ...patch } : t)) });
 }
 
 /** Whether the tab is the one on show, as a handler asks it. */
 export function isOnShow(token: string): boolean {
-  return token === store.get().activeTab;
+  return token === store.get().onShow;
 }
 
 /**
@@ -83,7 +83,7 @@ export function clearStopTimers(token: string): void {
  * What a tab keeps of its session's tasks once its claude has gone, by a stop or a quit: what comes back when the session is opened again, its crons, since a `/loop` wakeup ends with the session (`afterStop`); null for none.
  * A claude that went before it reported at all leaves what the tab already kept from the stop before, which is still all that is known.
  */
-export function keptWhenGone(tab: TabState): TabState['scheduledWhenStopped'] {
+export function keptWhenGone(tab: SessionRun): SessionRun['scheduledWhenStopped'] {
   const live = store.get().scheduledTasks.get(tab.session.id);
   const kept = live ? live.filter((task) => task.cron !== null) : tab.scheduledWhenStopped;
   return kept && kept.length > 0 ? kept : null;

@@ -1,6 +1,6 @@
 import { projectGoneReason, READING_SESSIONS, sessionLabel, unstartableReason } from '../../../rules/sessions';
-import { store, type TabState, type View } from '../../../state/app';
-import { projectGone, visibleTabs } from '../../../state/views';
+import { store, type SessionRun, type View } from '../../../state/app';
+import { projectGone, visibleRuns } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { element, fromMarkup } from '../../../ui/dom';
@@ -9,7 +9,7 @@ import type { TranscriptReader, TranscriptReaderHow, TranscriptReaderWhere } fro
 import { offerPlace, transcriptReader } from './transcript-reader';
 import { hostOf } from '../builtin';
 import { activateTab, fitRunningTerminals, startTab } from './terminals';
-import { isOnShow, terminalOf, terminalsEl } from './tab-state';
+import { isOnShow, terminalOf, terminalsEl } from './session-runs';
 // Its Resume, in its own actions and in the transcript reader's note.
 import '../../../ui/decisive-button.css';
 import './pane.css';
@@ -108,10 +108,10 @@ function leaveReader(): void {
 }
 
 /** What the pane draws from the store. */
-type PaneView = View<'sessions' | 'sessionsRead' | 'activeProject' | 'tabs' | 'activeTab'>;
+type PaneView = View<'sessions' | 'sessionsRead' | 'activeProject' | 'sessionRuns' | 'onShow'>;
 
 /** The tab on show, and whether it is cold (no claude behind it) or booting (claude on its way, nothing printed yet). */
-function shownTab(view: PaneView): { activeTab: TabState | null; cold: boolean; booting: boolean } {
+function shownTab(view: PaneView): { activeTab: SessionRun | null; cold: boolean; booting: boolean } {
   const activeTab = tabOnShow(view);
   return { activeTab, cold: activeTab !== null && activeTab.terminalId === null, booting: activeTab?.booting === true };
 }
@@ -120,12 +120,12 @@ function shownTab(view: PaneView): { activeTab: TabState | null; cold: boolean; 
  * A tab whose pane stands in for its terminal: cold, not on its way, and not a failed start, whose terminal holds what claude said before it went.
  * Such a tab offers Resume and its transcript reader under the pane's sentence; any other tab's transcript reader opens over its terminal.
  */
-function standsAlone(tab: TabState): boolean {
+function standsAlone(tab: SessionRun): boolean {
   return tab.terminalId === null && !tab.booting && !tab.startFailed;
 }
 
 /** What the pane last drew: the tab on show as it was, and the sentence it said. */
-let drawnTab: TabState | null = null;
+let drawnTab: SessionRun | null = null;
 let drawnSentence: string | null = null;
 
 function updatePlaceholder(view: PaneView): void {
@@ -175,7 +175,7 @@ export function drawerStanding(): 'over' | 'whole' {
  * What starts the tab on show, first the one to press: Resume, or, for a session another claude runs, a copy of it, and the start regardless.
  * The copy is a fork, which only reads the session, so it splits nothing.
  */
-function startButtons(tab: TabState): HTMLButtonElement[] {
+function startButtons(tab: SessionRun): HTMLButtonElement[] {
   if (!tab.elsewhere) return [resumeButton(tab)];
   const { token } = tab;
   const copy = paneButton('Start a copy', 'Start a new session that goes on from this one, and leave this one to the claude that runs it');
@@ -208,14 +208,14 @@ let paneSessions: ReadonlyMap<string, string> = new Map();
  */
 export function paneFollows(view: PaneView): void {
   const before = paneSessions;
-  paneSessions = new Map(view.tabs.map((t) => [t.token, t.session.id]));
+  paneSessions = new Map(view.sessionRuns.map((t) => [t.token, t.session.id]));
   if (tabOnShow(view) !== drawnTab || paneSentence(view) !== drawnSentence) updatePlaceholder(view);
   const readerNow = transcriptReader();
   for (const [token, id] of before) if (!paneSessions.has(token)) readerNow?.forget(id);
 }
 
 /** Resume the tab on show, as a click on it does; unavailable, with the reason, when its folder has gone. */
-function resumeButton(tab: TabState): HTMLButtonElement {
+function resumeButton(tab: SessionRun): HTMLButtonElement {
   const { token } = tab;
   const button = document.createElement('button');
   button.type = 'button';
@@ -268,8 +268,8 @@ function paneSentence(view: PaneView): string {
       : // Nothing in a dead project can be opened or resumed, so pointing at its sessions or tabs would send you to a click that is refused.
         activeProject !== null && projectGone(activeProject, view)
         ? projectGoneReason(activeProject)
-        : // visibleTabs, not tabs: a project view shows only its own, so "pick a tab above" was being offered next to an empty bar whenever the open tabs all belonged to other projects.
-          visibleTabs(view).length === 0
+        : // visibleRuns, not every run: a project view shows only its own, so "pick a tab above" was being offered next to an empty bar whenever the open tabs all belonged to other projects.
+          visibleRuns(view).length === 0
           ? 'Pick a session in the sidebar to open it.'
           : 'Pick a tab above, or a session in the sidebar, to resume it.';
 }

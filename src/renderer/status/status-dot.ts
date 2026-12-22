@@ -5,7 +5,7 @@ import { linkReadings } from '../links/reading';
 import { lookClass, lookOf } from './looks';
 import type { View } from '../state/app';
 import { canMarkRead, toggleAck } from '../state/statuses';
-import { dotStatus, mutedNeedsYou, shownRead, strengthNow, tabDot, tabWith } from '../state/views';
+import { dotStatus, mutedNeedsYou, shownRead, strengthNow, tabDot, runWith } from '../state/views';
 import { setTooltip } from '../ui/tooltip';
 
 /** The status dots: a session's own, as the sidebar row, the tab and a list panel's row draw it, and a roll-up's, which stands for many; their shape is base.css's `.nudge`, and each state's look is a class the looks' stylesheet draws (looks.ts). */
@@ -40,7 +40,7 @@ export function applyStatus(dot: HTMLElement, id: string, view: LinesView & View
 }
 
 /** What a session's state lines are read from: its dot's states and the labels of the plugins' links. */
-export type LinesView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'tabs' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
+export type LinesView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'sessionRuns' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
 /** What a reason's line names its link and its change by, from `view`: what a kind calls one link as its reading draws it, a link's label as the store holds it, and what a type says. */
 function linkWordsOf(view: LinesView): LinkWords {
@@ -62,7 +62,7 @@ function linkWordsOf(view: LinesView): LinkWords {
 
 /** Every state a session's dot can show, a line each, in the strength order (`stateLines`), each reason led with "Needs you — " where `reasonsLed`. */
 function linesOf(id: string, view: LinesView, reasonsLed = true): (StateLine & { read: boolean })[] {
-  const tab = tabWith(id, view);
+  const tab = runWith(id, view);
   return stateLines(
     {
       tab: tab && tabDot(tab),

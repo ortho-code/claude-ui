@@ -4,7 +4,7 @@ import { groupJumpTargets, type ProjectTree } from '../../../rules/session-list'
 import { entityKey, projectGoneReason, READING_SESSIONS, structuralSignature } from '../../../rules/sessions';
 import { markProjectGone } from '../../../status/project-gone';
 import { onMinute } from '../../../ui/moments';
-import { sameOrder, store, type TabState, type View } from '../../../state/app';
+import { sameOrder, store, type SessionRun, type View } from '../../../state/app';
 import { mutedNeedsYou, projName, STATUS_SLICES, statusChanges, strengthNow, tabDotChanges, visibleSessions, type StatusView } from '../../../state/views';
 import { applyStatus } from '../../../status/status-dot';
 import { folderIcon } from '../../../ui/svg';
@@ -29,7 +29,7 @@ import './list.css';
  */
 
 /** Mark the sidebar's rows whose session has a tab (`markTabs`). */
-function updateSidebarHighlight(view: View<'tabs' | 'activeTab'>): void {
+function updateSidebarHighlight(view: View<'sessionRuns' | 'onShow'>): void {
   markTabs(sidebarRows, view);
 }
 
@@ -37,32 +37,32 @@ function updateSidebarHighlight(view: View<'tabs' | 'activeTab'>): void {
  * A tab opened, started, stopped, closed or came on show: the rows' marks follow, and the list itself is drawn again only when what it draws from the tabs moved since it last followed them (`before`).
  * The open and live filters ask which sessions have a tab and which of those run, and a session with no transcript yet is in the list only through its tab's stand-in row.
  */
-function listFollowsTabs(view: ListView, { tabs: before }: View<'tabs'>): void {
+function listFollowsTabs(view: ListView, { sessionRuns: before }: View<'sessionRuns'>): void {
   const onDisk = new Set(view.sessions.map((s) => s.id));
-  const keys = (tabs: readonly TabState[], running: boolean): string =>
+  const keys = (tabs: readonly SessionRun[], running: boolean): string =>
     tabs
       .filter((t) => !running || t.terminalId !== null)
       .map((t) => entityKey(t.session))
       .sort()
       .join('\n');
-  const standIns = (tabs: readonly TabState[]): string => structuralSignature(tabs.filter((t) => !onDisk.has(t.session.id)).map((t) => t.session));
+  const standIns = (tabs: readonly SessionRun[]): string => structuralSignature(tabs.filter((t) => !onDisk.has(t.session.id)).map((t) => t.session));
   const reads = queryReads(view);
   const moved =
-    (reads.tabs && keys(before, false) !== keys(view.tabs, false)) ||
-    (reads.running && keys(before, true) !== keys(view.tabs, true)) ||
-    standIns(before) !== standIns(view.tabs);
+    (reads.tabs && keys(before, false) !== keys(view.sessionRuns, false)) ||
+    (reads.running && keys(before, true) !== keys(view.sessionRuns, true)) ||
+    standIns(before) !== standIns(view.sessionRuns);
   if (moved) renderList(view);
   else {
     updateSidebarHighlight(view);
     // A tab whose claude was asked to leave, or went, changes what its session's dot shows (`dotStatus`).
-    repaintDots(tabDotChanges({ tabs: before }, view), view);
+    repaintDots(tabDotChanges({ sessionRuns: before }, view), view);
     // And one whose claude went, or reported again, what its clock shows (`clockOf`); and one whose stop has gone on, whether it says claude has not left.
     for (const [id, marks] of sidebarRows.tabMarks) showTabMarks(marks, id, view);
   }
 }
 
 /** Repaint the dots of these sessions' rows, those drawn, from what each shows now. */
-function repaintDots(ids: Set<string>, view: StatusView & View<'tabs' | 'finished'>): void {
+function repaintDots(ids: Set<string>, view: StatusView & View<'sessionRuns' | 'finished'>): void {
   for (const id of ids) {
     const dot = sidebarRows.dots.get(id);
     if (dot) applyStatus(dot, id, view);
@@ -73,7 +73,7 @@ function repaintDots(ids: Set<string>, view: StatusView & View<'tabs' | 'finishe
  * A status, the work behind one, a mark read, a needs-you mark or a plugin's hold, which can mute it, changed, or the strength order or the categories that place a reason in it: repaint the rows' dots that differ from what they were last painted from (`before`).
  * Not the list: it paints every dot it draws itself, and this is what keeps them current between its renders.
  */
-function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filter' | 'views' | 'listView' | 'listedViews'>, before: StatusView): void {
+function dotsFollowStatuses(view: StatusView & View<'sessionRuns' | 'finished' | 'filter' | 'views' | 'listView' | 'listedViews'>, before: StatusView): void {
   const changed = statusChanges(before, view);
   // A query that asks what claude is doing, or what needs you, can take a row in or out with any of these.
   if (changed.size > 0 && queryReads(view).statuses) renderList(store.get());
@@ -83,7 +83,7 @@ function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filte
 /** What draws the list again: the listing, a model switch, a pin, the finished marks, a plugin's part beside a session, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, a keep stamp, what is ticked shown or put away, the settings, which say whether GitHub is asked, and the plugins' kinds of link and their links. */
 const LIST_TOLD = ['sessions', 'sessionsRead', 'switchedModel', 'finished', 'pluginSessionData', 'pluginSessionSorts', 'pluginHolds', 'pendingDeletes', 'pluginData', 'pluginGroupings', 'pluginNestings', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'showingTicked', 'settings', 'views', 'pluginKinds', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'sessionMarks'] as const;
 /** The tabs, which have a watcher of their own (`listFollowsTabs`), since most of a tab's changes move only the rows' marks. */
-const LIST_TABS = ['tabs', 'activeTab'] as const;
+const LIST_TABS = ['sessionRuns', 'onShow'] as const;
 /**
  * What the list reads and is never told of: a status change repaints only the dots (`dotsFollowStatuses`); a fold only folds what is drawn (`foldsFollow`); and whether the filter panel is open.
  */
@@ -98,11 +98,11 @@ type RowSlice = (typeof ROW_SLICES)[number];
 export function watchList(): void {
   store.watch(LIST_TOLD, listChanged, { reads: [...LIST_TABS, ...LIST_QUIET] });
   store.watch(LIST_TABS, listFollowsTabs, { reads: [...LIST_TOLD, ...LIST_QUIET] });
-  store.watch(STATUS_SLICES, dotsFollowStatuses, { reads: ['tabs', 'finished', 'filter', 'views', 'listView', 'listedViews'] });
+  store.watch(STATUS_SLICES, dotsFollowStatuses, { reads: ['sessionRuns', 'finished', 'filter', 'views', 'listView', 'listedViews'] });
   store.watch(['folds'], foldsFollow, { reads: ['filter', 'activeProject', 'listView', 'listedViews', 'views'] });
   // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do.
   // A new search or another view picked keeps it and its ticks: a ticked row the list no longer draws stays ticked, and nothing acts on it meanwhile; the list's draw shows the bar again over its new rows.
-  store.watch(['bulk', 'tabs'], showBulk, { reads: ['sessions', 'pendingDeletes', 'showingTicked', 'activeProject', 'projectNames', 'finished'] });
+  store.watch(['bulk', 'sessionRuns'], showBulk, { reads: ['sessions', 'pendingDeletes', 'showingTicked', 'activeProject', 'projectNames', 'finished'] });
   // The order catching up with the sessions' activity, and a view's sessions crossing their days, both with nothing in the store moving.
   onMinute(catchUp);
 }

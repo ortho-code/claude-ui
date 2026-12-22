@@ -1,9 +1,9 @@
 import { sessionLabel } from '../../../rules/sessions';
-import { store, type TabState } from '../../../state/app';
+import { store, type SessionRun } from '../../../state/app';
 import { clearNudge } from '../../../state/statuses';
 import { showToast } from '../../../ui/toast';
 import { persistOpenTabs } from './open-tabs';
-import { clearStopTimers, isOnShow, keptWhenGone, setTab, stopTimers, tabOf, terminalOf } from './tab-state';
+import { clearStopTimers, isOnShow, keptWhenGone, runOf, setRun, stopTimers, terminalOf } from './session-runs';
 
 /**
  * Asking a tab's claude to leave, forcing one that does not, calling a leave off, and the cold tab one leaves behind.
@@ -31,20 +31,20 @@ const NOT_LEFT_AFTER_MS = 3000;
  * The list is the last Stop's, so it can still name a wakeup cancelled since by an Esc at claude's prompt; the third press then lands on whatever claude asks on its way out, where one press only arms "press again" too (measured at the worktree question).
  * Nothing asks first: claude asks its own question for a cron, and a second one before it was too much (decided 2026-10-24); the clock's tooltip says what becomes of each task (`afterStop`).
  */
-export function askToLeave(token: string, terminalId: number, onExit: TabState['onExit']): void {
-  const tab = tabOf(token);
+export function askToLeave(token: string, terminalId: number, onExit: SessionRun['onExit']): void {
+  const tab = runOf(token);
   if (!tab) return;
   // At once, so the button shows the leave under way for as long as the exit takes rather than after it.
-  setTab(token, { stopping: true, onExit, forceable: false, notLeft: false });
+  setRun(token, { stopping: true, onExit, forceable: false, notLeft: false });
   const { statuses, scheduledTasks } = store.get();
   const status = statuses.get(tab.session.id);
   window.claudeUi.closeTerminal(terminalId, status === 'busy' || status === 'waiting' || scheduledTasks.has(tab.session.id));
   clearStopTimers(token);
   // Each step only for the ask it was set for, still under way.
-  const step = (patch: Partial<TabState>, after: number): ReturnType<typeof setTimeout> =>
+  const step = (patch: Partial<SessionRun>, after: number): ReturnType<typeof setTimeout> =>
     setTimeout(() => {
-      const now = tabOf(token);
-      if (now?.stopping && now.terminalId === terminalId) setTab(token, patch);
+      const now = runOf(token);
+      if (now?.stopping && now.terminalId === terminalId) setRun(token, patch);
     }, after);
   stopTimers.set(token, [step({ forceable: true }, FORCE_AFTER_MS), step({ notLeft: true }, NOT_LEFT_AFTER_MS)]);
 }
@@ -55,11 +55,11 @@ export function askToLeave(token: string, terminalId: number, onExit: TabState['
  * The control goes back to unavailable until the exit lands, which the escalation in main makes sure of.
  */
 export function forceStop(token: string): void {
-  const tab = tabOf(token);
+  const tab = runOf(token);
   if (!tab?.forceable || tab.terminalId === null) return;
   // Nothing is asked any more, so nothing is said of it either.
   clearStopTimers(token);
-  setTab(token, { forceable: false, forced: true, notLeft: false });
+  setRun(token, { forceable: false, forced: true, notLeft: false });
   window.claudeUi.killTerminal(tab.terminalId);
 }
 
@@ -68,10 +68,10 @@ export function forceStop(token: string): void {
  * The tab says it is stopping until the exit lands, as any stop does, and the exit cools it.
  */
 export function forceOutAtOnce(token: string): void {
-  if (tabOf(token)?.terminalId == null) return;
+  if (runOf(token)?.terminalId == null) return;
   clearStopTimers(token);
   // A stop already past its ask, so the force is the one every stop ends in.
-  setTab(token, { stopping: true, onExit: 'cool', forceable: true, notLeft: false });
+  setRun(token, { stopping: true, onExit: 'cool', forceable: true, notLeft: false });
   forceStop(token);
 }
 
@@ -82,11 +82,11 @@ export function forceOutAtOnce(token: string): void {
  * A claude already leaving, for a close or a finish, is asked nothing more: its exit keeps the tab instead (decided 2026-10-28), as a close changes a stop.
  */
 export function stopSession(token: string): void {
-  const tab = tabOf(token);
+  const tab = runOf(token);
   if (!tab) return;
   if (tab.terminalId === null || tab.starting) return;
   if (tab.stopping) {
-    setTab(token, { onExit: 'cool' });
+    setRun(token, { onExit: 'cool' });
     return;
   }
   askToLeave(token, tab.terminalId, 'cool');
@@ -99,11 +99,11 @@ export function stopSession(token: string): void {
  * Not once its claude has been forced out (`forced`): that claude is being ended whatever it reports.
  * Answers the tab as it was when its leave was called off, or null when there was none to call off.
  */
-export function stopCalledOff(token: string): TabState | null {
-  const tab = tabOf(token);
+export function stopCalledOff(token: string): SessionRun | null {
+  const tab = runOf(token);
   if (!tab?.stopping || tab.forced) return null;
   clearStopTimers(token);
-  setTab(token, { stopping: false, onExit: 'cool', forceable: false, notLeft: false });
+  setRun(token, { stopping: false, onExit: 'cool', forceable: false, notLeft: false });
   calledOff(token);
   return tab;
 }
@@ -133,7 +133,7 @@ export function coolTab(token: string): void {
   terminal.term.reset();
   terminal.el.classList.remove('active');
   // What the cold tab goes on showing, read before its claude's report is forgotten with the rest.
-  const tab = tabOf(token)!;
+  const tab = runOf(token)!;
   const id = tab.session.id;
   const scheduledWhenStopped = keptWhenGone(tab);
   // Its claude has gone, so its last report is forgotten, as closing a tab forgets it: a claude forced out may never report that it ended, and its busy or waiting would go on nudging from every roll-up.
@@ -142,9 +142,9 @@ export function coolTab(token: string): void {
   // One change, which also stops it counting as running now rather than when its SessionEnd lands.
   store.batch(() => {
     // A stopped tab is not a slow one: the loader must not outlive the process.
-    setTab(token, { terminalId: null, stopping: false, onExit: 'cool', forceable: false, forced: false, notLeft: false, booting: false, scheduledWhenStopped });
+    setRun(token, { terminalId: null, stopping: false, onExit: 'cool', forceable: false, forced: false, notLeft: false, booting: false, scheduledWhenStopped });
     // Stopping what you were looking at drops you to the empty screen rather than leaving a selected tab with nothing behind it; the panels lose their tab too, and fall back to the project.
-    if (isOnShow(token)) store.set({ activeTab: null });
+    if (isOnShow(token)) store.set({ onShow: null });
   });
   persistOpenTabs();
 }

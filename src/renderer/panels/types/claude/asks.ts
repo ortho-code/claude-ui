@@ -4,7 +4,7 @@ import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessi
 import { newSession } from '../../../dialogs/new-session';
 import { store } from '../../../state/app';
 import { tellContinued, tellStarted } from '../../plugins/session-life';
-import { projName, sessionById, tabWith } from '../../../state/views';
+import { projName, sessionById, runWith } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
 import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';
@@ -15,7 +15,7 @@ import { drawer, drawerStanding } from './pane';
 import { registerTranscriptReader } from './transcript-reader';
 import { activateTab, buildTab, createTab, startTab, switchWorkspaceTerminal } from './terminals';
 import { persistOpenTabs } from './open-tabs';
-import { terminalOf, type TabLaunch } from './tab-state';
+import { terminalOf, type TabLaunch } from './session-runs';
 import { groupingInForce } from '../../../state/structure';
 
 /**
@@ -44,7 +44,7 @@ export function jumpToSession(session: SessionSummary, launch: Pick<TabLaunch, '
  * Settles once a start it made has ended; a cold tab whose folder is gone is selected, saying why, and not started.
  */
 async function openSession(session: SessionSummary, launch: Pick<TabLaunch, 'prompt'> = {}): Promise<void> {
-  const existing = tabWith(session.id);
+  const existing = runWith(session.id);
   if (existing) {
     if (existing.terminalId === null && (launch.prompt || unstartableReason(existing.session) === null)) {
       activateTab(existing.token, false);
@@ -62,7 +62,7 @@ async function openSession(session: SessionSummary, launch: Pick<TabLaunch, 'pro
  */
 function showSessionTab(session: SessionSummary): void {
   showProjectOf(session.repoRoot);
-  const token = tabWith(session.id)?.token ?? buildTab(session);
+  const token = runWith(session.id)?.token ?? buildTab(session);
   activateTab(token, false);
   persistOpenTabs();
 }
@@ -204,7 +204,7 @@ export const claudeAnswers: Pick<Asks, 'openSession' | 'registerTranscriptReader
     if (session) await forkSession(session);
   },
   pressLeave: (id, action, mark) => {
-    const tab = tabWith(id);
+    const tab = runWith(id);
     if (tab) pressLeave(tab.token, action, mark);
   },
   finishSessions: (ids, ticked) => finishWork(ids, ticked),

@@ -4,7 +4,7 @@ import { leaveAction } from '../../../rules/claude';
 import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { store, type View } from '../../../state/app';
 import { endBulk, showTicked, tickAll, tickRun, toggleTick } from '../../../state/bulk';
-import { leaveTab, tabWith, visibleSessions } from '../../../state/views';
+import { leaveTab, runWith, visibleSessions } from '../../../state/views';
 import { strokeIcon } from '../../../ui/svg';
 import { headingTick, tickedOnShow } from '../../../ui/ticks';
 import { showToast } from '../../../ui/toast';
@@ -95,7 +95,7 @@ function drawBox(box: Element | null, state: 'all' | 'some' | 'none'): void {
 }
 
 /** The ticked sessions the list does not draw now, in the order they were ticked, whatever hides them: a search, the view picked, the project picked; a session no longer listed, or on its way to the trash, counts for nothing. */
-function tickedNotOnShow(onShow: readonly string[], view: View<'bulk' | 'sessions' | 'tabs' | 'pendingDeletes'>): SessionSummary[] {
+function tickedNotOnShow(onShow: readonly string[], view: View<'bulk' | 'sessions' | 'sessionRuns' | 'pendingDeletes'>): SessionSummary[] {
   const shown = new Set([...onShow, ...view.pendingDeletes]);
   const listed = new Map(visibleSessions(view).map((s) => [entityKey(s), s]));
   return [...(view.bulk?.ticked ?? [])].flatMap((key) => (shown.has(key) ? [] : (listed.get(key) ?? [])));
@@ -113,7 +113,7 @@ const sessionsOf = (keys: readonly string[]): SessionSummary[] => keys.flatMap((
  * Bulk mode as the store has it, drawn over the list as drawn: the mode's class on the list, every box, the line's count and which acts can do something now, each act that cannot saying why (`setUnavailable`).
  * Called by its watcher and by every draw of the list, which may have drawn rows the boxes do not know yet.
  */
-export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDeletes' | 'showingTicked' | 'finished'>): void {
+export function showBulk(view: View<'bulk' | 'sessionRuns' | 'sessions' | 'pendingDeletes' | 'showingTicked' | 'finished'>): void {
   const on = view.bulk !== null;
   const showingTicked = view.showingTicked !== null;
   document.getElementById('sidebar')?.classList.toggle('filter-aside', showingTicked);
@@ -140,7 +140,7 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   setUnavailable(act('unfinish'), none, 'Make every ticked session unfinished');
   setUnavailable(act('delete'), none, 'Delete every ticked session, moving its files to the trash, once you confirm');
   setUnavailable(act('stop'), none ?? (keys.some((key) => stoppable(key, view)) ? null : 'None of the ticked sessions runs, or each is stopping already'), 'Stop every ticked session that runs');
-  const close = keys.some((key) => tabWith(key, view)) ? 'None of the ticked sessions has a tab to close now' : 'None of the ticked sessions has a tab';
+  const close = keys.some((key) => runWith(key, view)) ? 'None of the ticked sessions has a tab to close now' : 'None of the ticked sessions has a tab';
   setUnavailable(act('close'), none ?? (keys.some((key) => closable(key, view)) ? null : close), 'Close the tab of every ticked session');
   drawPluginActs(bulkBar, sessionsOf(keys), putAway, () => tickAll(keys, false));
 }
@@ -154,15 +154,15 @@ function finishedBar(ticked: readonly string[], view: View<'finished'>): boolean
 }
 
 /** Whether a session's tab offers a leave item as itself, not as a force, nor unavailable: what the bar presses, so it never forces one already leaving for it (docs/architecture/session-list.md § Selecting several). */
-function offers(key: string, action: 'stop' | 'close', view: View<'tabs'>): boolean {
-  return view.tabs.some((tab) => tab.session.id === key && ((item) => !item.disabled && item.mark === action)(leaveAction(leaveTab(tab, view), action)));
+function offers(key: string, action: 'stop' | 'close', view: View<'sessionRuns'>): boolean {
+  return view.sessionRuns.some((tab) => tab.session.id === key && ((item) => !item.disabled && item.mark === action)(leaveAction(leaveTab(tab, view), action)));
 }
 
-const stoppable = (key: string, view: View<'tabs'> = store.get()): boolean => offers(key, 'stop', view);
-const closable = (key: string, view: View<'tabs'>): boolean => offers(key, 'close', view);
+const stoppable = (key: string, view: View<'sessionRuns'> = store.get()): boolean => offers(key, 'stop', view);
+const closable = (key: string, view: View<'sessionRuns'>): boolean => offers(key, 'close', view);
 
 /** Whether Finished can act on a session: not while a tab of it is starting, which has no claude yet to ask to leave (`finishSessions`). */
-const finishable = (key: string, view: View<'tabs'>): boolean => !view.tabs.some((tab) => tab.session.id === key && tab.starting);
+const finishable = (key: string, view: View<'sessionRuns'>): boolean => !view.sessionRuns.some((tab) => tab.session.id === key && tab.starting);
 
 /** What a toast calls the ticked sessions: the one by its title, or how many. */
 function named(keys: readonly string[]): string {
