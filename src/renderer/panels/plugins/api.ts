@@ -16,6 +16,7 @@ import { open, registerPluginOpener, showing, shownNow, unsay, watchShown, type 
 import { hold } from './registry';
 import { sessionDataOf } from './session-data';
 import { pluginOptionsOf } from './plugin-options';
+import { pluginNeedsYouOf } from './plugin-needs-you';
 import { onFinishFor, onPromptFor } from './session-life';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
@@ -227,6 +228,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     actions: { register: (action) => registerAction(plugin, loader.place, action) },
     sessionData: sessionDataOf(name, loader.place, call),
     options: pluginOptionsOf(name, loader.place, call),
+    needsYou: pluginNeedsYouOf(name, loader.place),
     marks: { register: (mark) => registerMark(plugin, loader.place, mark) },
     look: loader.look,
     windows: windowsOf(name, loader.place, call),

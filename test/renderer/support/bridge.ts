@@ -6,7 +6,7 @@ import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
 import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState, type WorkingTree } from '../../../src/shared/panels';
 import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/helpers/path-check';
 import { withHeldLink } from '../../../src/shared/links/held';
-import { finishedFrom, cameDue, clearedSetAside, markedSetAside, purgedSession, clearedFinished, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, markedSetAsideAnew, settledNeedsYou, settledTypes } from '../../../src/shared/status/session-marks';
+import { finishedFrom, cameDue, clearedSetAside, markedSetAside, purgedSession, clearedFinished, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, markedSetAsideAnew, settledNeedsYou, settledOfType, settledTypes } from '../../../src/shared/status/session-marks';
 import { fileChanges, saveRefusal, SETTING_KEYS, settingProblem, settingsView, type SettingsView } from '../../../src/shared/config/settings';
 import type { PluginsForSettings } from '../../../src/shared/plugins/settings';
 import { pluginViewFiles } from '../../../src/shared/views/view';
@@ -308,7 +308,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onViews: on('onViews'),
     getPluginLinks: () => answer(fixture.pluginLinks),
     onPluginLinks: on('onPluginLinks'),
-    getPluginSessions: () => answer({ parts: fixture.sessionData, fields: fixture.sessionFields }),
+    getPluginSessions: () => answer({ parts: fixture.sessionData, fields: fixture.sessionFields, holds: fixture.pluginHolds }),
     keepPluginSession: (plugin, session, data) => {
       const parts = (fixture.sessionData[plugin] ??= {});
       if (data === null) delete parts[session];
@@ -361,6 +361,9 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     },
     resolveNeedsYou: (resolved) => {
       Object.assign(fixture, resolvedNeedsYou(fixture, resolved, Date.now()));
+    },
+    settleNeedsYouOf: (ids, type, by) => {
+      Object.assign(fixture, settledOfType(fixture, ids, type, by, Date.now()));
     },
     markNeedsYou: (ids, reasons) => {
       Object.assign(fixture, markedWithHistory(fixture, ids, reasons, Date.now()));

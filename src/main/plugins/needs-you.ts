@@ -15,7 +15,7 @@ let lastSaid = '';
 export function withPluginTypes(app: NeedsYouRegistry, plugins: readonly LoadedPlugin[]): NeedsYouRegistry {
   const read = pluginsNeedsYou(
     app,
-    plugins.map((plugin) => ({ name: plugin.name, files: plugin.needsYou, kinds: plugin.manifest.links.kinds })),
+    plugins.map((plugin) => ({ name: plugin.name, files: plugin.needsYou, kinds: plugin.manifest.links.kinds, marksItself: plugin.manifest.window !== null })),
   );
   const placed = withPlaced(app, read.categories, []);
   // Their queries read by the kinds and fields there are now, as the app's own are when read (`needsYouFromFiles`).

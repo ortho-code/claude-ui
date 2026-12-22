@@ -40,7 +40,7 @@ export function applyStatus(dot: HTMLElement, id: string, view: LinesView & View
 }
 
 /** What a session's state lines are read from: its dot's states and the labels of the plugins' links. */
-export type LinesView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'tabs' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
+export type LinesView = View<'statuses' | 'backgroundTasks' | 'acked' | 'needsYou' | 'setAside' | 'pluginSessionData' | 'pluginHolds' | 'tabs' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
 /** What a reason's line names its link and its change by, from `view`: what a kind calls one link as its reading draws it, a link's label as the store holds it, and what a type says. */
 function linkWordsOf(view: LinesView): LinkWords {
@@ -81,7 +81,7 @@ function linesOf(id: string, view: LinesView, reasonsLed = true): (StateLine & {
 /**
  * Every state a session is in, a line each, for a row that lists them under its title in a section whose heading says why it is there: its dot's lines without "Needs you — " before a reason, then its set-aside mark; a line is read where the tooltip marks it so.
  */
-export function rowStateLines(id: string, view: LinesView & View<'setAside'>): { text: string; read: boolean }[] {
+export function rowStateLines(id: string, view: LinesView & View<'setAside' | 'pluginSessionData' | 'pluginHolds'>): { text: string; read: boolean }[] {
   const setAside = view.setAside.get(id);
   return [...linesOf(id, view, false).map(({ text, read }) => ({ text, read })), ...(setAside ? [{ text: setAsideLabel(setAside), read: false }] : [])];
 }

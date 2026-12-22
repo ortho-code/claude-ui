@@ -19,13 +19,14 @@ function reasonsAt(session: SessionSummary, facts: QueryFacts): { newest: number
 const newestReasonFirst = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => (reasonsAt(b, facts).newest ?? -Infinity) - (reasonsAt(a, facts).newest ?? -Infinity);
 const oldestReasonFirst = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => (reasonsAt(a, facts).oldest ?? Infinity) - (reasonsAt(b, facts).oldest ?? Infinity);
 const setAsideLast = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => Number(facts.setAside(a) !== undefined) - Number(facts.setAside(b) !== undefined);
+const heldLast = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => Number(facts.held(a)) - Number(facts.held(b));
 const claudeAsksFirst = (a: SessionSummary, b: SessionSummary, facts: QueryFacts): number => Number(facts.claudeAsks(b) !== null) - Number(facts.claudeAsks(a) !== null);
 
 /**
- * What asks for you, in the order it does: what is not set aside first, then by where its dot stands in the strength order, so the list and the dots follow one order; within that, those claude asks of first, each by its newest reason, then those of reasons only, the one that has waited longest first; the id last, so the order holds.
+ * What asks for you, in the order it does: what no hold is on first, a set-aside mark's or a plugin's, then by where its dot stands in the strength order, so the list and the dots follow one order; within that, those claude asks of first, each by its newest reason, then those of reasons only, the one that has waited longest first; the id last, so the order holds.
  */
 const strength: Sort = (a, b, facts) =>
-  setAsideLast(a, b, facts) ||
+  heldLast(a, b, facts) ||
   (facts.rank(a) ?? Infinity) - (facts.rank(b) ?? Infinity) ||
   claudeAsksFirst(a, b, facts) ||
   (facts.claudeAsks(a) !== null ? newestReasonFirst(a, b, facts) : oldestReasonFirst(a, b, facts)) ||

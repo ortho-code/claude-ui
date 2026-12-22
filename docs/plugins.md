@@ -49,6 +49,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `main` | Its main-side code, which its window code calls (below); it needs `window`; without it, none. |
 | `sessionFields` | Its fields of the query over what its window code keeps beside each session, each a session field ([A session field](#a-session-field)); it needs `window`; without it, none. |
 | `marks` | The ids of the marks its window code draws on a session ([Marks on a session](#marks-on-a-session)), each lowercase letters, digits, hyphens and underscores, named `<vendor>/<name>/<id>` in a section's `hides`; it needs `window`; without it, none. |
+| `holds` | Where in its part beside each session its hold on the session's needs-you reasons is, a JSON Pointer such as `"/holds"` ([Needs-you types](#needs-you-types)); it needs `window`; without it, none. Since window API 1.8. |
 | `tokens` | Its own tokens, which its stylesheets draw with beside [the app's](#the-apps-tokens), by their names, lowercase letters and digits in words joined by single dashes, each a CSS value whose `var(…)` names the app's tokens or its own but not itself, such as `{ "note": "var(--accent)" }`; set on the window's root as `--<vendor>--<plugin>--<name>`, `--acme--notepad--note`, while its window code is loaded, and set afresh when they change; it needs `window`; without it, none. |
 
 ### `links`
@@ -400,7 +401,7 @@ The file declares the type by its own id, and everything else names it by the pl
 | `label` | Required: what Settings calls the type. |
 | `category` | Required: a category in force: the app's by its id, such as `back-to-work`, or a plugin's by its full name, such as `acme/tickets/to-review`. |
 | `enabled` | `false` ships the type switched off. |
-| `of` | Required: one of the plugin's own kinds. |
+| `of` | One of the plugin's own kinds; required, but for a type a plugin with window code marks itself ([A plugin's own reasons](#a-plugins-own-reasons)), which leaves it out and every field below with it. |
 | `when` | Required: the query a link of that kind starts to match when the type marks, read of that one link alone. |
 | `from` | A query the link must have matched the last time it was seen. |
 | `roles` | The roles of the link it marks for, among those its kind declares where it declares any; without it, any. |
@@ -408,9 +409,19 @@ The file declares the type by its own id, and everything else names it by the pl
 | `says` | What a session's line says after the link; without it, the type's label. |
 
 A type with a mistake is left out, the plugin's other types kept, and the log says why; a query that does not read is a mistake too.
-Its plugin's links mark only once the plugin says what it knows of them (`known`); when they are first known, what already matches a type without `from` marks the sessions with a tab or set aside, once.
+Its plugin's links mark only once the plugin says what it knows of them (`known`); when they are first known, what already matches a type without `from` marks the sessions with a tab or a hold on their reasons, a set-aside mark's or a plugin's, once.
 While the plugin says it cannot tell (`problem`), its links are not looked at and what its types saw of them is kept, so a change made meanwhile marks once it can tell again.
 Several types starting on one link in one run lead in the order the kind's standing names them (`type` in a rule), then by id, and a session's line names them in that order.
+
+### A plugin's own reasons
+
+A plugin with window code may declare a type without `of`, which no link marks: its code marks it with `app.needsYou.mark(ids, type, at)`, by the type's own id, and takes it off with `settle(ids, type)`, which answers what it took off for `restore` to put back ([decided 2026-12-22](decisions/0391-a-plugin-marks-needs-you-itself-and-holds-it-back.md)).
+A session's line says the type's `says`, else its label; a finished session is never marked, nor any while the type is switched off, and a reason it settles goes to the session's history as settled by the plugin, by its full name.
+
+A plugin may also hold a session's reasons back, as setting a session aside does: its manifest's `holds` points into its part beside each session, where a moment (milliseconds since the epoch) holds back every reason marked at or before it and `true` holds back every one.
+A session whose every reason is held back reads as read on its dot and every count, and gives way to what claude reports, while a reason newer than a moment shows on its dot and counts as any other.
+A session held at all, whatever its reasons, sorts after the others where what asks for you comes first, and a plugin's first look still marks it, as one waiting for news.
+Since the hold is read from the part, it holds from the window's first draw, before the plugin's code has loaded; while the plugin is not in force, it holds nothing.
 
 ### A needs-you category
 
@@ -507,7 +518,8 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `drawer` | The drawer over the terminal area: `hold(el, entry)` keeps an element there, listed on the drawer's rail, and `show`, `hide`, `fullScreenButton()` and `bringIntoView()`. |
 | `main` | `call(method, ...args)` calls its main code and answers what it answers, rejecting when that code stops; `on(event, fn)` hears what it sends; `onRestart(fn)` is told each time it started again after it stopped and its `activate` is done, having lost what it held, such as a watch, so the plugin can ask for it again. |
 | `checkouts` | A checkout's changes, as git says them for a question (`since`, `unpushed` or `uncommitted`), read by the app once for every plugin and window following that checkout, whoever asked: `follow(root, question, heard)` hears every read of them, unless one says what the last it was told did about the same working tree, the working tree watched while anyone follows it, and answers what stops it; `read(dir, question)` reads them now, joining a read of the same under way, its checkout's followers hearing it first; `followedQuestion(root)` gives the question the first follower in this window, of any plugin, follows, such as a list showing it. A read is a `summary` of the changed files, or git's own words where it `failed`. A base kept for the project, as the Explorer's base picker keeps one, reads every followed checkout again. |
-| `options` | Its own options, as `plugins` in the settings gives them ([Options](#options)): `get()` answers each option its manifest declares, else at its default, left out where it has neither, and `watch(listener)` hears each change of what `get` answers, answering what stops it; both throw in a window of its own, which holds no settings. |
+| `options` | Its own options, as `plugins` in the settings gives them ([Options](#options)): `get()` answers each option its manifest declares, else at its default, left out where it has neither, and `watch(listener)` hears each change of what `get` answers, answering what stops it; `get` answers nothing until the window has read the settings, which can come after a plugin loaded at start is activated, and `watch` then hears them; both throw in a window of its own, which holds no settings. |
+| `needsYou` | Its own needs-you types, those without `of` ([A plugin's own reasons](#a-plugins-own-reasons)): `mark(ids, type, at, { ifNone })` marks sessions, with `ifNone` only those that need you for nothing yet; `settle(ids, type)` takes its reasons off and answers what it took, which `restore(settled)` puts back; each throws in a window of its own. |
 | `sessionData` | Its own part beside each session, which the app keeps without reading it ([Data per session](#data-per-session)): `get(id)` answers session `id`'s part at once, `keep(id, data)` keeps it, null forgetting it, and `watch(listener)` hears each change of its parts, answering what stops it. |
 | `marks` | `register(mark)` draws a mark of its own on every session it says something of, on the session's row, its tab and a panel's row naming it, with lines in its row's tooltip and its menu's header, and answers what takes it off ([Marks on a session](#marks-on-a-session)); it throws in a window of its own. |
 | `actions` | `register(action)` adds an item to every session's menu, in one of its places, and answers what takes it out again ([Actions on a session](#actions-on-a-session)); it throws in a window of its own, which has no session menus. |
@@ -531,7 +543,7 @@ What each minor of the window API added, so a plugin names the one it needs:
 | `1.5` | In `marks`, a mark's `at` and the `icon` of what it says. |
 | `1.6` | `transcriptReader`; in `sessions`, `showTab`, the `transcripts` slice of `watch` and a session's `supersededCopies`; in `look`, `relativeTime`, `momentInLanguage`, `showMoment`, `routeLinks`, `pill`, and the icons `strokeIcon`, `PIN_ICON`, `PINNED_ICON` and `COPY_ICON`. |
 | `1.7` | In `open`, `link`; a session's `finished`; the icon `copy` in the app's set. |
-| `1.8` | `options`, `recommended`; in `sessions`, `onPrompt` and `onFinish`; `recommends` in the manifest. |
+| `1.8` | `options`, `recommended`, `needsYou`; in `sessions`, `onPrompt` and `onFinish`; `recommends` and `holds` in the manifest, and a needs-you type without `of`. |
 
 Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until the next start.
 A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.

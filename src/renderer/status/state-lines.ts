@@ -75,7 +75,8 @@ export function needsYouLines(reasons: readonly NeedsYou[], strength: Strength, 
     if (answer) return { text: answerLine(answer, words), state };
     if ('how' in reason) return { text: WAS_RUNNING[reason.how], state };
     if (reason.type === 'app.reminder') return { text: `Reminder for ${momentInLanguage(reason.at)}`, state };
-    return { text: reason.type, state };
+    // A plugin's own reason, marked by its code with no link: what its type says, else its label.
+    return { text: words.says(reason.type), state };
   });
 }
 
@@ -94,7 +95,7 @@ export interface DotStates {
   reasons: readonly NeedsYou[];
   /** Marked read. */
   acked: boolean;
-  /** Its reasons muted by its set-aside mark (`mutedBySetAside`), which read as read. */
+  /** Its reasons a hold holds back (`mutedNeedsYou`), a set-aside mark's or a plugin's, which read as read. */
   muted: boolean;
 }
 

@@ -32,6 +32,7 @@ import { checkDeclarations, DECLARABLE, type Declarations } from '../options';
 import { checkIcon, checkInside, checkList, checkNames, checkPill, isObject, optionalText, requiredText, type Said } from './manifest-fields';
 import { checkMain, checkMarks, checkOpens, checkTokens, checkWindow } from './manifest-window';
 import { checkSessionFields } from './session-fields';
+import { checkHolds } from './holds';
 
 /**
  * A plugin's `plugin.json`, checked the way a panel type's manifest is: every mistake named, and nothing dropped.
@@ -365,11 +366,12 @@ export function checkPluginManifest(name: string, dir: string, json: unknown): C
   const tokens = checkTokens(field('tokens'), name, field('window') !== undefined, said);
   const sessionFields = checkSessionFields(field('sessionFields'), field('window') !== undefined, said);
   const marks = checkMarks(field('marks'), field('window') !== undefined, said);
+  const holds = checkHolds(field('holds'), field('window') !== undefined, said);
   if (field('links') === undefined && panels.length === 0 && views.length === 0 && field('window') === undefined) said.problems.push('it adds nothing: give links, panels, views or window.');
   const options = checkDeclarations(field('options'), PLUGIN_OPTIONS);
   said.problems.push(...options.problems);
   said.notes.push(...options.notes);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
   const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, requires, recommends, links, needsYou, panels, views, options: options.declared, window, opens, main, tokens, sessionFields, marks } : null, problems: named(said.problems), notes: named(said.notes) };
+  return { name, dir, manifest: sound ? { name, title, requires, recommends, links, needsYou, panels, views, options: options.declared, window, opens, main, tokens, sessionFields, marks, holds } : null, problems: named(said.problems), notes: named(said.notes) };
 }

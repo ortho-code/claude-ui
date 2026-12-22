@@ -23,11 +23,11 @@ function pluginSessionsOf(parts: Readonly<Record<string, PluginSessionParts>>, b
 /**
  * What main told of the plugins in force, as the store holds it, laid over what it holds: the parts, and the session fields, registered for the query again where they changed, before the store says so, so whatever draws on hearing of it (the pills, the list's queries) reads the new fields.
  */
-export function pluginSessionsState(told: PluginSessions): Pick<AppState, 'pluginSessionData' | 'pluginSessionFields'> {
+export function pluginSessionsState(told: PluginSessions): Pick<AppState, 'pluginSessionData' | 'pluginSessionFields' | 'pluginHolds'> {
   const { pluginSessionData, pluginSessionFields } = store.get();
   const sameFields = JSON.stringify(told.fields) === JSON.stringify(pluginSessionFields);
   if (!sameFields) registerSessionFields(told.fields);
-  return { pluginSessionData: pluginSessionsOf(told.parts, pluginSessionData), pluginSessionFields: sameFields ? pluginSessionFields : told.fields };
+  return { pluginSessionData: pluginSessionsOf(told.parts, pluginSessionData), pluginSessionFields: sameFields ? pluginSessionFields : told.fields, pluginHolds: told.holds };
 }
 
 /** What main told, laid over what the store holds. */

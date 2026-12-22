@@ -19,7 +19,7 @@ const WINDOW = { entry: 'window.js', styles: [], api: 1 as const, start: false }
 
 /** Plugin `name` read from its folder under `root`, with window code or without. */
 function loaded(name: string, window: boolean): LoadedPlugin {
-  const manifest = { name, title: name, requires: [], recommends: [], needsYou: [], panels: [], views: [], options: [], window: window ? WINDOW : null, opens: window ? { file: ['*.txt'], page: false } : null, main: null, tokens: window ? ({ note: 'var(--accent)' } as Record<string, string>) : {}, sessionFields: [], marks: [], links: { kinds: [], adds: [], records: [], run: null, interval: null, focus: null } };
+  const manifest = { name, title: name, requires: [], recommends: [], needsYou: [], panels: [], views: [], options: [], window: window ? WINDOW : null, opens: window ? { file: ['*.txt'], page: false } : null, main: null, tokens: window ? ({ note: 'var(--accent)' } as Record<string, string>) : {}, sessionFields: [], marks: [], holds: null, links: { kinds: [], adds: [], records: [], run: null, interval: null, focus: null } };
   return { name, dir: path.join(root, name), manifest, revision: 'r1', windowRevision: window ? 'w1' : null, added: [], needsYou: [], views: { files: [], unread: [] }, options: {} };
 }
 

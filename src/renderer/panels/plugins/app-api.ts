@@ -158,6 +158,29 @@ export interface SessionActionItem {
   run(): void;
 }
 
+/** What a plugin's `settle` took off, by session, to hand back to `restore`; the plugin reads nothing in it. */
+export type NeedsYouSettled = Readonly<Record<string, readonly unknown[]>>;
+
+/** Marking sessions as needing you for the plugin's own types, those its manifest's `needsYou` declares without `of`, which only its code marks: since 1.8. */
+export interface NeedsYouApi {
+  /**
+   * Mark sessions `ids` as needing you for the plugin's type `type`, by its own id, from `at` (ms since the epoch); with `ifNone`, only those that need you for nothing yet.
+   * A finished session is never marked, nor any while the type is switched off or is not one of the plugin's own without `of`; a session marked loses its read mark, as for any new reason.
+   * It throws for an id that is not lowercase letters, digits, hyphens and underscores, and in a window of the plugin's own.
+   */
+  mark(ids: readonly string[], type: string, at: number, options?: { ifNone?: boolean }): void;
+  /**
+   * Take the plugin's reasons of `type` off sessions `ids`, each into its history as settled by the plugin; answers what it took off, for `restore`.
+   * It throws as `mark` does.
+   */
+  settle(ids: readonly string[], type: string): NeedsYouSettled;
+  /**
+   * Put back what `settle` took off, as it was.
+   * It throws in a window of the plugin's own.
+   */
+  restore(settled: NeedsYouSettled): void;
+}
+
 /** The plugin's own options, as `plugins` in the settings gives them by its name: since 1.8. */
 export interface PluginOptionsApi {
   /**
@@ -273,6 +296,8 @@ export interface AppApi {
   transcriptReader: TranscriptReaderApi;
   /** Its own options, as the settings give them: since 1.8. */
   options: PluginOptionsApi;
+  /** Sessions marked as needing you for its own types: since 1.8. */
+  needsYou: NeedsYouApi;
   /** The app's own components, drawn from its tokens: its menus, tooltips, tabs, header buttons and icons, as the app draws with them. */
   look: LookKit;
   windows: WindowsApi;

@@ -210,7 +210,7 @@ void app.whenReady().then(async () => {
   });
   knowWhichSessionsExist(sessionsOnDisk);
   registerPanelData(currentWindow);
-  registerPluginSessionData(currentWindow, () => pluginsInForceNow().map((plugin) => ({ name: plugin.name, fields: plugin.manifest.sessionFields.map((field) => sessionFieldOf(plugin.name, field)) })));
+  registerPluginSessionData(currentWindow, () => pluginsInForceNow().map((plugin) => ({ name: plugin.name, fields: plugin.manifest.sessionFields.map((field) => sessionFieldOf(plugin.name, field)), holds: plugin.manifest.holds })));
   registerFolders();
   ipcMain.handle('plugins:links', () => pluginLinksNow());
   // A window not up yet when they change asks for them as it starts.

@@ -97,6 +97,12 @@ function settledWhere(marks: NeedsYouMarks, settles: (id: string, reason: NeedsY
   return { needsYou, needsYouHistory };
 }
 
+/** The reasons of `type` on `ids` taken off, the others left, each into its session's history as settled by `by` at `now`: a plugin settling its own reasons (decision 0391). */
+export function settledOfType(marks: NeedsYouMarks, ids: readonly string[], type: string, by: SettledBy, now: number): NeedsYouMarks {
+  const chosen = new Set(ids);
+  return settledWhere(marks, (id, reason) => chosen.has(id) && reason.type === type, by, now);
+}
+
 /** Every session's reasons of `types` taken off, the others left, each into its session's history as settled `off` at `now`: what switching a type off does to the marks it already made (decided 2026-11-06). */
 export function settledTypes(marks: NeedsYouMarks, types: readonly string[], now: number): NeedsYouMarks {
   const off = new Set(types);
@@ -180,9 +186,23 @@ export function cameDue(marks: { needsYou: Readonly<Record<string, readonly Need
  * A reason that came after it is news the set-aside mark did not know of: with `news` at `show` none is muted, and at `wait` it is muted with the rest until the day comes (decided 2026-11-12).
  */
 export function mutedBySetAside(needsYou: readonly NeedsYou[] | undefined, setAside: SetAside | undefined, news: SetAsideNews): boolean {
-  if (needsYou === undefined || needsYou.length === 0 || setAside === undefined) return false;
-  return news === 'wait' || newestAt(needsYou) <= setAside.at;
+  return heldBack(needsYou, setAsideHold(setAside, news));
 }
+
+/** How far a hold holds a session's needs-you reasons back: every one marked at or before a moment (epoch ms), or every one at all. */
+export type Hold = number | true;
+
+/** The hold a set-aside mark puts on a session's reasons: those from before it was set aside, or every one while `news` says to wait. */
+export const setAsideHold = (setAside: SetAside | undefined, news: SetAsideNews): Hold | undefined => (setAside === undefined ? undefined : news === 'wait' ? true : setAside.at);
+
+/** Whether `hold` holds back a session's whole needs-you mark: it has reasons, and the hold covers the newest of them. */
+export function heldBack(needsYou: readonly NeedsYou[] | undefined, hold: Hold | undefined): boolean {
+  if (needsYou === undefined || needsYou.length === 0 || hold === undefined) return false;
+  return hold === true || newestAt(needsYou) <= hold;
+}
+
+/** The farther of two holds on one session, so two plugins holding it hold back what either would. */
+export const fartherHold = (a: Hold | undefined, b: Hold | undefined): Hold | undefined => (a === undefined ? b : b === undefined ? a : a === true || b === true ? true : Math.max(a, b));
 
 /** A finished entry gone, whether or not it was there. */
 export function clearedFinished(finished: Readonly<Record<string, number>>, id: string): Record<string, number> {

@@ -41,7 +41,7 @@ beforeEach(async () => {
   knowWhichSessionsExist((ids) => (alive ? alive(ids) : Promise.resolve(new Set(ids))));
   registerPluginSessionData(
     () => null,
-    () => inForce.map((name) => ({ name, fields: name === 'acme/notes' ? [NOTE_FIELD] : [] })),
+    () => inForce.map((name) => ({ name, fields: name === 'acme/notes' ? [NOTE_FIELD] : [], holds: name === 'acme/notes' ? '/held' : null })),
   );
 });
 afterAll(() => rmSync(dataDir, { recursive: true, force: true }));
@@ -91,7 +91,7 @@ describe("what the app keeps beside each session for a plugin", () => {
   it('hands the window the parts of the plugins in force alone, with their session fields, and keeps what their code says, refusing a plugin not in force and a part JSON cannot write', async () => {
     await keepPart('acme/notes', 's1', 'a');
     await keepPart('acme/pins', 's1', true);
-    expect(await handlers.get('pluginSessions:all')!()).toEqual({ parts: { 'acme/notes': { s1: 'a' } }, fields: [NOTE_FIELD] });
+    expect(await handlers.get('pluginSessions:all')!()).toEqual({ parts: { 'acme/notes': { s1: 'a' } }, fields: [NOTE_FIELD], holds: [{ plugin: 'acme/notes', from: '/held' }] });
     await handlers.get('pluginSessions:keep')!({}, 'acme/notes', 's2', 'b');
     expect(await readParts('acme/notes')).toEqual({ s1: 'a', s2: 'b' });
     await expect(handlers.get('pluginSessions:keep')!({}, 'acme/pins', 's2', true)).rejects.toThrow('acme/pins is not in force, so nothing is kept for it.');

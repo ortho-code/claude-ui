@@ -1,4 +1,4 @@
-import type { ClosedHow, NeedsYou, ReasonLink, ScheduledTask, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
+import type { ClosedHow, NeedsYou, PluginName, ReasonLink, ScheduledTask, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
 import { scheduledTasksOf } from '../../shared/status/scheduled';
 import { HISTORY_KEPT } from '../../shared/status/session-marks';
 
@@ -55,7 +55,9 @@ function reasonsOf(item: unknown): NeedsYou[] {
     if (type === 'app.reminder') return [{ type, at }];
     if (type === 'app.was-running') return CLOSED_HOWS.includes(how as ClosedHow) ? [{ type, at, how: how as ClosedHow }] : [];
     // A link's reason is kept whatever its type, since a plugin's types come and go with it; the form before reasons named a link was a PR's alone.
-    return typeof type === 'string' && link !== null && (named !== undefined || isPrType(type)) ? [{ type, at, link }] : [];
+    if (typeof type === 'string' && link !== null && (named !== undefined || isPrType(type))) return [{ type, at, link }];
+    // A plugin's own reason, which its code marks, has no link; kept by its type's full name as a link's is.
+    return isPluginName(type) && named === undefined && pr === undefined ? [{ type, at }] : [];
   }
   if (CLOSED_HOWS.includes(reason as ClosedHow)) return [{ type: 'app.was-running', at, how: reason as ClosedHow }];
   if (reason === 'reminder') return [{ type: 'app.reminder', at }];
@@ -80,6 +82,12 @@ export function needsYouOf(raw: unknown): Record<string, NeedsYou[]> {
 
 const SETTLED_BY: readonly SettledBy[] = ['prompt', 'cleared', 'closed', 'moved', 'finished', 'replaced', 'off', 'resolved', 'set-aside'];
 
+/** Whether `value` names a plugin or a thing of one, `<vendor>/<name>` or more, as a plugin's own type does and a plugin settling its reasons does. */
+const isPluginName = (value: unknown): value is PluginName => typeof value === 'string' && /^[^/\s]+\/[^/\s]+(\/[^\s]+)?$/.test(value);
+
+/** Whether `by` says what settled a reason: one of the app's, or a plugin by its full name. */
+const isSettledBy = (by: unknown): by is SettledBy => SETTLED_BY.includes(by as SettledBy) || isPluginName(by);
+
 /** Session -> its settled reasons, from whatever was stored: an entry whose reason does not read (`reasonsOf`), or without a moment it was settled or what settled it, left out, the newest `HISTORY_KEPT` kept, and a session left with none dropped. */
 export function needsYouHistoryOf(raw: unknown): Record<string, SettledNeedsYou[]> {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
@@ -89,7 +97,7 @@ export function needsYouHistoryOf(raw: unknown): Record<string, SettledNeedsYou[
         const reasons = reasonsOf(item);
         if (reasons.length !== 1) return [];
         const { settled: at, by } = item as Record<string, unknown>;
-        return typeof at === 'number' && SETTLED_BY.includes(by as SettledBy) ? [{ ...reasons[0]!, settled: at, by: by as SettledBy }] : [];
+        return typeof at === 'number' && isSettledBy(by) ? [{ ...reasons[0]!, settled: at, by }] : [];
       });
       return settled.length > 0 ? [[id, settled.slice(0, HISTORY_KEPT)]] : [];
     }),

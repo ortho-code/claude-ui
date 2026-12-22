@@ -104,16 +104,17 @@ export async function forgetPluginSessions(ids: string[]): Promise<boolean> {
   return changed.some(Boolean);
 }
 
-/** A plugin in force, by its name, with the session fields its manifest declares. */
+/** A plugin in force, by its name, with the session fields its manifest declares and where its hold is in its part, null for none. */
 export interface InForce {
   name: string;
   fields: SessionField[];
+  holds: string | null;
 }
 
-/** What the window is told of `plugins`: each one's parts, read in turn with the writes, and their session fields. */
+/** What the window is told of `plugins`: each one's parts, read in turn with the writes, their session fields and their holds. */
 async function toldOf(plugins: readonly InForce[]): Promise<PluginSessions> {
   const read = await Promise.all(plugins.map(({ name }) => inTurn(fileOf(name), () => readParts(name))));
-  return { parts: Object.fromEntries(plugins.map(({ name }, at) => [name, read[at]!])), fields: plugins.flatMap((plugin) => plugin.fields) };
+  return { parts: Object.fromEntries(plugins.map(({ name }, at) => [name, read[at]!])), fields: plugins.flatMap((plugin) => plugin.fields), holds: plugins.flatMap(({ name, holds }) => (holds === null ? [] : [{ plugin: name, from: holds }])) };
 }
 
 /** Tells the window every plugin in force's parts and fields, as they stand; set once the window is known. */

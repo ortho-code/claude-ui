@@ -18,6 +18,8 @@ export interface QueryFacts {
   finished(session: SessionSummary): boolean;
   status(session: SessionSummary): string | undefined;
   setAside(session: SessionSummary): SetAside | undefined;
+  /** A hold is on its needs-you reasons: the app's set-aside mark's or a plugin's (decision 0391), whether or not it holds back what is there now. */
+  held(session: SessionSummary): boolean;
   /** Plugin `plugin`'s part beside the session, as the app keeps it; undefined for none. */
   sessionData(plugin: string, session: SessionSummary): unknown;
   groupName(session: SessionSummary): string | undefined;

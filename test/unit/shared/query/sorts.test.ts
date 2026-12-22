@@ -35,8 +35,8 @@ const sorted = (name: keyof typeof SORTS, ids: string[], known: Partial<QueryFac
 };
 
 describe('strength', () => {
-  it('puts what is not set aside first, then the stronger dot, then the id', () => {
-    const order = sorted('strength', ['z-aside', 'y-weak', 'x-strong', 'w-strong'], { setAside: (s) => (s.id === 'z-aside' ? { due: null, at: 0 } : undefined), rank: (s) => (s.id.endsWith('strong') ? 1 : s.id === 'y-weak' ? 2 : 0) });
+  it('puts what no hold is on first, then the stronger dot, then the id', () => {
+    const order = sorted('strength', ['z-aside', 'y-weak', 'x-strong', 'w-strong'], { held: (s) => s.id === 'z-aside', rank: (s) => (s.id.endsWith('strong') ? 1 : s.id === 'y-weak' ? 2 : 0) });
     expect(order).toEqual(['w-strong', 'x-strong', 'y-weak', 'z-aside']);
   });
 

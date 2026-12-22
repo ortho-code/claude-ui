@@ -27,7 +27,12 @@ export type NeedsYou =
   /** The moment it was set aside until has come. */
   | { type: 'app.reminder'; at: number }
   /** A link of the session started to match its type's query: which, by its kind and key; several types starting in one look are a reason each, at the same moment. */
-  | { type: string; at: number; link: ReasonLink };
+  | { type: string; at: number; link: ReasonLink }
+  /** A plugin's own type, which its window code marks rather than a link (decision 0391), named by the plugin's full name, such as `acme/later/reminder`. */
+  | { type: PluginName; at: number };
+
+/** A name that holds a plugin's full name, `<vendor>/<name>`, or one of its things, `<vendor>/<name>/<id>`. */
+export type PluginName = `${string}/${string}`;
 
 /** The link a reason was marked for, by its kind and its key as the session spells it, so a line naming it reads as the session's own links do. */
 export interface ReasonLink {
@@ -36,10 +41,10 @@ export interface ReasonLink {
 }
 
 /**
- * What settled a reason: your prompt there, Clear needs you, its tab removed by you or your leaving claude, `/clear` or claude's own `/resume` taking the tab on to another session, a finish, its successor coming (the next close of the app, the same PR's next change), its type switched off, GitHub taking back the state it was marked for, or, for a reminder an earlier set-aside mark left, setting the session aside again.
+ * What settled a reason: your prompt there, Clear needs you, its tab removed by you or your leaving claude, `/clear` or claude's own `/resume` taking the tab on to another session, a finish, its successor coming (the next close of the app, the same PR's next change), its type switched off, GitHub taking back the state it was marked for, for a reminder an earlier set-aside mark left, setting the session aside again, or a plugin settling its own reasons, by the plugin's full name.
  * A delete settles nothing: the session's history goes with it.
  */
-export type SettledBy = 'prompt' | 'cleared' | 'closed' | 'moved' | 'finished' | 'replaced' | 'off' | 'resolved' | 'set-aside';
+export type SettledBy = 'prompt' | 'cleared' | 'closed' | 'moved' | 'finished' | 'replaced' | 'off' | 'resolved' | 'set-aside' | PluginName;
 
 /** A reason as it stood, with when it was settled (epoch ms) and by what: one entry of a session's needs-you history. */
 export type SettledNeedsYou = NeedsYou & { settled: number; by: SettledBy };
@@ -502,6 +507,8 @@ export interface ClaudeUiApi {
   settleNeedsYouTypes(types: string[]): void;
   /** Take each session's `resolved` reasons off, each into its history as settled `resolved`: GitHub took back what they were marked for. */
   resolveNeedsYou(resolved: Record<string, NeedsYou[]>): void;
+  /** Take the reasons of `type` off `ids`, each into its history as settled by `by`: a plugin settling its own reasons (`settledOfType`). */
+  settleNeedsYouOf(ids: string[], type: string, by: SettledBy): void;
   /** Mark sessions as needing you for `reasons`; each is added beside a session's other reasons, replacing one of its kind, which goes to the session's history (`markedWithHistory`). */
   markNeedsYou(ids: string[], reasons: NeedsYou[]): void;
   /** Take a session's needs-you mark off, whether or not it had one, its reasons going to its history as settled by `by`. */

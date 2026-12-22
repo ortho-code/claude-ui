@@ -84,7 +84,7 @@ store.watch(['filter', 'folds', 'queryHelpOpen', 'tabBarExpanded'], () => persis
 store.watch(WHERE_SLICES, treeContextChanged);
 
 // A panel's rows mark the sessions they started or name — each one's title, status dot and the work behind it, mark read, whether it runs and the plugins' marks, such as its note's, with the parts they read — so the panels hear of every change to those, to the strength order and the categories that decide what a dot shows, and to which sessions a panel's rows started (its data, panels/links.ts).
-store.watch(['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'setAside', 'tabs', 'panelData', 'settings', 'needsYouTypes', 'sessionMarks', 'pluginSessionData'], treeSessionsChanged, { frame: true });
+store.watch(['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'setAside', 'pluginSessionData', 'pluginHolds', 'tabs', 'panelData', 'settings', 'needsYouTypes', 'sessionMarks', 'pluginSessionData'], treeSessionsChanged, { frame: true });
 
 startLooks((slices, fn) => store.watch(slices, fn), store.get());
 

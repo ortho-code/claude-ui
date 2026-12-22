@@ -164,6 +164,8 @@ export interface PluginTypesScope {
   kinds: readonly string[];
   rolesOf: RolesOf;
   categories: ReadonlySet<string>;
+  /** Whether the plugin has window code, which marks a type of its own that names no kind (`of`), through `app.needsYou` (decision 0391). */
+  marksItself?: boolean;
 }
 
 /** Whether `json`, a needs-you file, says it is a category, which a plugin's types are read without (`pluginCategories`). */
@@ -225,7 +227,8 @@ export function pluginTypes(files: readonly NeedsYouFile[], scope: PluginTypesSc
     let problem: string | null;
     if ('problem' in one) problem = one.problem;
     else if (!('type' in one)) continue;
-    else if (one.type.of === null || !scope.kinds.includes(one.type.of)) problem = `"of" is ${JSON.stringify(one.type.of)}, which is no kind of this plugin's own${fullOf(one.type.of, scope.kinds)}`;
+    else if (one.type.of === null && scope.marksItself !== true) problem = '"of" is missing, which only a plugin with window code may leave out, since its code marks such a type';
+    else if (one.type.of !== null && !scope.kinds.includes(one.type.of)) problem = `"of" is ${JSON.stringify(one.type.of)}, which is no kind of this plugin's own${fullOf(one.type.of, scope.kinds)}`;
     else if (!scope.categories.has(one.type.category)) problem = `no category has the id "${one.type.category}"${fullOf(one.type.category, scope.categories)}`;
     else problem = ownIdProblem(one.type.id) ?? (ids.has(one.type.id) ? `the id "${one.type.id}" is taken already` : null);
     if (problem !== null || !('type' in one)) {
@@ -341,6 +344,8 @@ export interface PluginNeedsYou {
   name: string;
   files: readonly NeedsYouFile[];
   kinds: readonly { id: string; roles: readonly { value: string }[] }[];
+  /** Whether it has window code, which may mark types of its own that name no kind. */
+  marksItself?: boolean;
 }
 
 /**
@@ -362,7 +367,7 @@ export function pluginsNeedsYou(app: NeedsYouRegistry, plugins: readonly PluginN
       const roles = plugin.kinds.find((kind) => kind.id === of)?.roles ?? [];
       return roles.length === 0 ? null : roles.map((role) => role.value);
     };
-    const read = pluginTypes(plugin.files, { plugin: plugin.name, kinds: plugin.kinds.map((kind) => kind.id), rolesOf, categories: inForce });
+    const read = pluginTypes(plugin.files, { plugin: plugin.name, kinds: plugin.kinds.map((kind) => kind.id), rolesOf, categories: inForce, marksItself: plugin.marksItself === true });
     types.push(...read.types);
     problems.push(...read.problems.map((problem) => `plugins/${plugin.name}/${problem}`));
   }

@@ -8,7 +8,7 @@ import { isNeeds, rankOf, shownState, type NeedsShown, type Strength } from './s
 export type NudgeStatus = 'waiting' | NeedsShown | 'ready' | 'busy' | null;
 
 /**
- * One session's part in a roll-up: what it shows (`shownState`), muted to nothing once read, and a reason also once its set-aside mark mutes it (`muted`); closed, unknown or not reported yet is nothing too.
+ * One session's part in a roll-up: what it shows (`shownState`), muted to nothing once read, and a reason also once a hold holds it back (`muted`); closed, unknown or not reported yet is nothing too.
  * Only waiting, a reason and ready can be read (`toggleAck`), and a new status clears the mark, so the mark mutes only those.
  * Work still running after the turn ended (`background`) is working, so it rolls up as busy: a roll-up must not carry a "ready" that is not true yet.
  */
@@ -38,7 +38,7 @@ export function asksForYou(nudge: NudgeStatus): boolean {
 }
 
 /**
- * A session's part in a roll-up, by the rule its dot follows: what it shows (`shownState`), muted to nothing once read, and a needs-you mark its set-aside mark mutes (`mutedBySetAside`) is read wherever the dot shows it, so it rolls up as nothing too (decided 2026-10-29).
+ * A session's part in a roll-up, by the rule its dot follows: what it shows (`shownState`), muted to nothing once read, and a needs-you mark a hold holds back (`mutedNeedsYou`), a set-aside mark's or a plugin's, is read wherever the dot shows it, so it rolls up as nothing too (decided 2026-10-29).
  * Claude's status shows over a muted mark (`mutedGivesWay`), and so still counts.
  */
 export function sessionPart(status: string | undefined, reasons: readonly NeedsYou[], muted: boolean, acked: boolean, strength: Strength): NudgeStatus {

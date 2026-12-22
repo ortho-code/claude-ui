@@ -49,7 +49,7 @@ test("its lines join the row's tooltip and the menu's header, a mark showing now
 
 test('the marks follow the parts they read, coming as a jot is kept', async ({ app, page }) => {
   await app.boot(setup);
-  await app.emit('onPluginSessions', { parts: { 'acme/jotter': { [jotted.id]: { text: 'waiting on review' }, [plain.id]: { text: 'now this' } } }, fields: JOTTER_FIELDS });
+  await app.emit('onPluginSessions', { parts: { 'acme/jotter': { [jotted.id]: { text: 'waiting on review' }, [plain.id]: { text: 'now this' } } }, fields: JOTTER_FIELDS, holds: [] });
   await expect(row(page, plain.title).locator(MARK)).toHaveAttribute('data-tooltip', 'Jotted on row: now this');
 });
 

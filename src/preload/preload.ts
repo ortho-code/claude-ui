@@ -52,6 +52,7 @@ const api: ClaudeUiApi = {
   onPluginMainStopped: (callback) => ipcRenderer.on('plugins:main-stopped', (_event, name: string, reason: string) => callback(name, reason)),
   settleNeedsYouTypes: (types) => ipcRenderer.send('meta:settleNeedsYouTypes', types),
   resolveNeedsYou: (resolved) => ipcRenderer.send('meta:resolveNeedsYou', resolved),
+  settleNeedsYouOf: (ids, type, by) => ipcRenderer.send('meta:settleNeedsYouOf', ids, type, by),
   markNeedsYou: (ids, reasons) => ipcRenderer.send('meta:markNeedsYou', ids, reasons),
   clearNeedsYou: (id, by) => ipcRenderer.send('meta:clearNeedsYou', id, by),
   restoreNeedsYou: (id, reasons) => ipcRenderer.send('meta:restoreNeedsYou', id, reasons),

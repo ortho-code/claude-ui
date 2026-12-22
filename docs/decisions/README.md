@@ -396,3 +396,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0388](0388-keep-and-the-review-view-are-gone.md) | 2026-12-22 | Keep and the Review view are gone | [The review](../architecture/session-list.md#the-review) |
 | [0389](0389-settings-draws-a-plugins-options-and-its-window-code-reads-them.md) | 2026-12-22 | Settings draws a plugin's options, and its window code reads them | [Options](../plugins.md#options) |
 | [0390](0390-a-plugin-hears-a-prompt-and-a-finish-and-recommends-another.md) | 2026-12-22 | A plugin hears a prompt and a finish, and recommends another | [A plugin that requires another](../plugins.md#a-plugin-that-requires-another) |
+| [0391](0391-a-plugin-marks-needs-you-itself-and-holds-it-back.md) | 2026-12-22 | A plugin marks needs-you itself and holds it back | [Needs-you types](../plugins.md#needs-you-types) |

@@ -77,7 +77,7 @@ export async function readPlugin(dir: string, beside: readonly PluginRead[] = []
   const listed = await readJsoncFiles(dir, checked.manifest?.needsYou ?? []);
   // The app's own types of the plugin's kinds give way to the plugin's, as they will once it is in force.
   const others: NeedsYouRegistry = { ...app, types: app.types.filter((type) => type.of === null || !ownKinds.has(type.of)) };
-  const own = pluginsNeedsYou(others, [{ name, files: listed.files, kinds }]);
+  const own = pluginsNeedsYou(others, [{ name, files: listed.files, kinds, marksItself: (checked.manifest?.window ?? null) !== null }]);
   const placed = withPlaced(others, own.categories, []);
   // Its types' and views' queries read its own session fields too, and those of the plugins beside it, as they will once they are in force.
   const namesOf = (plugin: string, manifest: typeof checked.manifest): { fields: SessionField[]; marks: string[] } => ({ fields: (manifest?.sessionFields ?? []).map((field) => sessionFieldOf(plugin, field)), marks: (manifest?.marks ?? []).map((id) => fullName(plugin, id)) });

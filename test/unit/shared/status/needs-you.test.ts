@@ -223,12 +223,18 @@ describe("a plugin's needs-you types", () => {
     expect(types.map((one) => one.id)).toEqual(['acme/tickets/ticket.twice']);
     expect(problems).toEqual([
       'ticket.of-story.jsonc: "of" is "story", which is no kind of this plugin\'s own',
-      'ticket.event.jsonc: "of" is null, which is no kind of this plugin\'s own',
+      'ticket.event.jsonc: "of" is missing, which only a plugin with window code may leave out, since its code marks such a type',
       'ticket.nowhere.jsonc: no category has the id "never"',
       'ticket.twice.jsonc: the id "ticket.twice" is taken already',
       'a/b.jsonc: the id "a/b" holds a "/", which a plugin\'s own id may not',
       'ticket.boss.jsonc: "roles" names "boss", which is not one of "owner", "watcher"',
     ]);
+  });
+
+  it('takes a type that names no kind from a plugin with window code, which marks it itself', () => {
+    const { types, problems } = pluginTypes([type('ticket.event', 'soon')], { ...scope, marksItself: true });
+    expect(problems).toEqual([]);
+    expect(types.map((one) => [one.id, one.of])).toEqual([['acme/tickets/ticket.event', null]]);
   });
 
   it('names the full name to write where "category" names another plugin’s category bare', () => {

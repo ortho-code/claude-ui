@@ -5,7 +5,7 @@ import { auditLines, metaDir, useMetaDir, writeMetaFile } from '../sessions/meta
 
 vi.mock('electron', async () => (await import('../sessions/meta-fixture')).electronStub);
 
-import { clearNeedsYou, clearSetAside, getNeedsYou, getNeedsYouHistory, getSetAside, markNeedsYou, markSetAside, restoreNeedsYou, setAsideAnew, setAsideCameDue } from '../../../../src/main/status/marks';
+import { clearNeedsYou, clearSetAside, getNeedsYou, getNeedsYouHistory, getSetAside, markNeedsYou, markSetAside, restoreNeedsYou, setAsideAnew, setAsideCameDue, settleNeedsYouOf } from '../../../../src/main/status/marks';
 import { finish, getRunningSessions, purgeSession, setOpenSessions } from '../../../../src/main/sessions/meta';
 
 useMetaDir();
@@ -102,6 +102,15 @@ describe('sessions that need you', () => {
       b: [{ type: 'pr.merged', at: 6, link: { kind: 'ticket', key: 'T-1' } }],
       d: [{ type: 'ticket.blocked', at: 8, link: { kind: 'ticket', key: 'T-2' } }],
     });
+  });
+
+  // A plugin's own type, which its code marks, has no link and is named by its full name (decision 0391).
+  it("keep a plugin's own reason without a link, settle it as the plugin, and read that back from its history", async () => {
+    await writeMetaFile({ version: 3, needsYou: { a: [{ type: 'acme/later/nudge', at: 3 }], b: [{ type: 'nudge', at: 3 }] } });
+    expect(await getNeedsYou()).toEqual({ a: [{ type: 'acme/later/nudge', at: 3 }] });
+    await settleNeedsYouOf(['a'], 'acme/later/nudge', 'acme/later');
+    expect(await getNeedsYou()).toEqual({});
+    expect((await getNeedsYouHistory()).a).toEqual([{ type: 'acme/later/nudge', at: 3, settled: expect.any(Number) as number, by: 'acme/later' }]);
   });
 
   // A file from before a session kept every reason holds one reason per session.

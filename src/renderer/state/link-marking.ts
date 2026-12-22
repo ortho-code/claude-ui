@@ -2,6 +2,7 @@ import type { MatchSeen } from '../../shared/query/match-changes';
 import { linksChangeMarks, type LinksChangeMarks } from '../status/links-marking';
 import { store } from './app';
 import { markNeedsYou, resolveNeedsYou } from './needs-you';
+import { heldSessions } from './views';
 
 /**
  * Marking sessions as needing you by every kind's types, as one runner, since what the types last saw is one record for every kind (`needsYouSeen` in main): after each change to the plugins' links or to what they know of them (`watchLinkMarking`).
@@ -38,7 +39,7 @@ function keepMatchSeen(next: MatchSeen): void {
 
 /**
  * Carry out what a look does to the marks: settle what stopped matching, keep what is seen now, and mark what started.
- * A first look narrows its marks to the sessions with a tab or a set-aside mark; the open tabs are main's, since a first look can come before the tabs are restored.
+ * A first look narrows its marks to the sessions with a tab or a hold on their reasons, a set-aside mark's or a plugin's, as sessions waiting for news; the open tabs are main's, since a first look can come before the tabs are restored.
  */
 function carryOut(done: LinksChangeMarks): void {
   resolveNeedsYou(done.resolved);
@@ -46,8 +47,8 @@ function carryOut(done: LinksChangeMarks): void {
   for (const { ids, reasons } of done.marks) markNeedsYou(ids, reasons);
   if (done.firstRun.length === 0) return;
   void window.claudeUi.getOpenSessions().then((open) => {
-    const setAside = new Set([...open, ...store.get().setAside.keys()]);
-    for (const { ids, reasons } of done.firstRun) markNeedsYou(ids.filter((key) => setAside.has(key)), reasons);
+    const waiting = new Set([...open, ...heldSessions(store.get()).keys()]);
+    for (const { ids, reasons } of done.firstRun) markNeedsYou(ids.filter((key) => waiting.has(key)), reasons);
   });
 }
 

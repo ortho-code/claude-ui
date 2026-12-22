@@ -37,6 +37,8 @@ function shown(given: Given[], current: string | null = HERE): Record<string, st
     asking: (s) => of(s).asking === true,
     running: (s) => of(s).running === true,
     setAside: (s) => of(s).setAside,
+    // A set-aside mark is a hold on the session's reasons, as the window reads it.
+    held: (s) => of(s).setAside !== undefined,
     reasons: (s) => of(s).reasons ?? [],
     claudeAsks: (s) => of(s).ask ?? null,
     rank: (s) => (of(s).rank === undefined ? 1 : of(s).rank!),

@@ -115,6 +115,7 @@ export const test = appTest.extend<{ app: PluginApp }>({
           pluginViews: { ...pluginViews, ...fixture.pluginViews },
           pluginWindows: [...windows.map(({ window }) => window), ...(fixture.pluginWindows ?? [])],
           sessionFields: [...plugins.flatMap((plugin) => (plugin.manifest?.sessionFields ?? []).map((field) => sessionFieldOf(plugin.name, field))), ...(fixture.sessionFields ?? [])],
+          pluginHolds: [...plugins.flatMap((plugin) => (plugin.manifest?.holds == null ? [] : [{ plugin: plugin.name, from: plugin.manifest.holds }])), ...(fixture.pluginHolds ?? [])],
           pluginMains: { ...Object.fromEntries(windows.flatMap(({ window, main }) => (main === null ? [] : [[window.name, main]]))), ...fixture.pluginMains },
         });
       },

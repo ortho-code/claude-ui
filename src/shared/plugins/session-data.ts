@@ -1,12 +1,14 @@
 import type { SessionField } from './session-fields';
+import type { PluginHold } from './holds';
 
 /** What the app keeps beside each session for one plugin, by session id: each part the plugin's own, which the app keeps without reading it. */
 export type PluginSessionParts = Record<string, unknown>;
 
-/** What main tells the window of the plugins in force: each one's parts, by plugin, and the session fields that read them, whether or not their window code loads. */
+/** What main tells the window of the plugins in force: each one's parts, by plugin, the session fields that read them, and the holds they put on needs-you, whether or not their window code loads. */
 export interface PluginSessions {
   parts: Record<string, PluginSessionParts>;
   fields: SessionField[];
+  holds: PluginHold[];
 }
 
 /** Why `data` cannot be kept as a session's part, which is written as JSON; null where it can. */

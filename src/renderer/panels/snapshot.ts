@@ -51,7 +51,7 @@ export interface SnapshotSession {
    * The numbers only order: they move whenever the order does.
    */
   rank: number | null;
-  /** Its set-aside mark holds back its needs-you reasons, by the app's rule and `setAsideNews` (`mutedBySetAside`). */
+  /** A hold on it holds back its needs-you reasons, its set-aside mark's by `setAsideNews` or a plugin's (`mutedNeedsYou`). */
   muted: boolean;
   /** Why it is marked as needing you, every reason, strongest first, as the app ranks them (`rankedReasons`); empty when it is not. */
   needsYou: readonly SnapshotReason[];
@@ -100,7 +100,7 @@ export interface SessionsSnapshot {
 }
 
 /** The slices the snapshot is made of: what a panel that watches sessions is told about. */
-export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'setAside', 'groupState', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
+export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'setAside', 'pluginSessionData', 'pluginHolds', 'groupState', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
 
 /** Every session not finished, as the switcher counts them, each once, by id, so the same sessions in a new order are the same snapshot. */
 function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.get()): SessionsSnapshot {

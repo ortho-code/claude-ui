@@ -1,5 +1,5 @@
 import { typeIsOn } from '../../shared/status/needs-you';
-import { clearedNeedsYou, markedNeedsYou, resolvedNeedsYou, settledTypes } from '../../shared/status/session-marks';
+import { clearedNeedsYou, markedNeedsYou, resolvedNeedsYou, settledOfType, settledTypes } from '../../shared/status/session-marks';
 import type { NeedsYou, SettledBy } from '../../shared/types';
 import { store, withMember, type View } from './app';
 
@@ -56,6 +56,25 @@ export function watchSwitchedOff(): void {
 /** Whether a type marks a session now, by the types as main last said them (`typeIsOn`). */
 export function marks(type: NeedsYou['type']): boolean {
   return typeIsOn(store.get().needsYouTypes, type);
+}
+
+/**
+ * Take the reasons of `type` off `ids`, main recording each as settled by `by`, a plugin settling its own (decision 0391); answers what it took off, by session, for `restoreNeedsYou` to put back.
+ * Nothing is sent where there is none.
+ */
+export function settleNeedsYouOf(ids: readonly string[], type: string, by: SettledBy): Record<string, NeedsYou[]> {
+  const { needsYou } = store.get();
+  const settled = Object.fromEntries(
+    ids.flatMap((id) => {
+      const reasons = (needsYou.get(id) ?? []).filter((reason) => reason.type === type);
+      return reasons.length > 0 ? [[id, reasons]] : [];
+    }),
+  );
+  if (Object.keys(settled).length === 0) return settled;
+  const next = settledOfType({ needsYou: Object.fromEntries([...needsYou].map(([id, reasons]) => [id, [...reasons]])), needsYouHistory: {} }, ids, type, by, Date.now());
+  store.set({ needsYou: new Map(Object.entries(next.needsYou)) });
+  window.claudeUi.settleNeedsYouOf([...ids], type, by);
+  return settled;
 }
 
 /** Put a session's reasons back as they were, from when each was marked, as Undo of a close or a finish does; main takes them back off its history. */

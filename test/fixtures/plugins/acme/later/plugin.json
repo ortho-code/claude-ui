@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "title": "Later",
+  "window": { "entry": "window.js", "api": "1.8", "start": true },
+  "needsYou": ["needs-you/nudge.jsonc"],
+  "holds": "/holds"
+}

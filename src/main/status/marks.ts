@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron';
 import type { NeedsYou, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
-import { cameDue, clearedSetAside, markedSetAside, markedWithHistory, resolvedNeedsYou, markedSetAsideAnew, restoredNeedsYou, settledNeedsYou, settledTypes } from '../../shared/status/session-marks';
+import { cameDue, clearedSetAside, markedSetAside, markedWithHistory, resolvedNeedsYou, markedSetAsideAnew, restoredNeedsYou, settledNeedsYou, settledOfType, settledTypes } from '../../shared/status/session-marks';
 import { needsYouUsage } from '../logs/usage';
 import { decided, readMeta, serialize, update } from '../sessions/meta-store';
 
@@ -51,6 +51,15 @@ export function resolveNeedsYou(resolved: Record<string, NeedsYou[]>): Promise<v
     const before = meta.needsYou;
     Object.assign(meta, resolvedNeedsYou(meta, resolved, Date.now()));
     usage.push(...needsYouUsage(before, meta.needsYou, { by: 'resolved' }));
+  });
+}
+
+/** Take the reasons of `type` off `ids`, each into its history as settled by `by` (`settledOfType`): a plugin settling its own reasons. */
+export function settleNeedsYouOf(ids: string[], type: string, by: SettledBy): Promise<void> {
+  return update('settleNeedsYouOf', (meta, usage) => {
+    const before = meta.needsYou;
+    Object.assign(meta, settledOfType(meta, ids, type, by, Date.now()));
+    usage.push(...needsYouUsage(before, meta.needsYou, { by }));
   });
 }
 
@@ -107,6 +116,9 @@ export function registerMarksIpc(): void {
   });
   ipcMain.on('meta:resolveNeedsYou', (_event, resolved: Record<string, NeedsYou[]>) => {
     void resolveNeedsYou(resolved);
+  });
+  ipcMain.on('meta:settleNeedsYouOf', (_event, ids: string[], type: string, by: SettledBy) => {
+    void settleNeedsYouOf(ids, type, by);
   });
   ipcMain.on('meta:markNeedsYou', (_event, ids: string[], reasons: NeedsYou[]) => {
     void markNeedsYou(ids, reasons);

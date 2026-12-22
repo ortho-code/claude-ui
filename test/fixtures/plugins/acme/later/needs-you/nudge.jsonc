@@ -1,0 +1,2 @@
+// A nudge the plugin's own code marks, naming no kind of link.
+{ "kind": "type", "id": "nudge", "label": "Later nudged you", "category": "reminders" }
