@@ -13,7 +13,7 @@ import { appendStamped } from '../files/stamp';
  */
 
 /** A decision on sessions, as main writes it to meta.json. */
-export type DecideAct = 'finish' | 'unfinish' | 'setAside' | 'clearSetAside' | 'keep' | 'unkeep';
+export type DecideAct = 'finish' | 'unfinish' | 'setAside' | 'clearSetAside';
 
 /** What wrote a decision that you did not take: a prompt there clearing its set-aside mark, or a session resumed in claude making it unfinished. */
 export type DecidedBy = 'prompt' | 'resume';

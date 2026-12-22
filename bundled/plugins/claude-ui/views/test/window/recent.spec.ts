@@ -28,7 +28,7 @@ const fixture = {
 /** This plugin in force, with `fixture` and `more`. */
 const withViews = (more: Partial<PluginBoot> = {}): PluginBoot => ({ plugins: [views, pins], ...fixture, ...more });
 /** The ids of the views the session list offers with this plugin in force, in its order, as a note lists them. */
-const OFFERED = 'claude-ui/views/unfinished, claude-ui/views/recent, claude-ui/views/finished, claude-ui/views/review, claude-ui/views/now, everything';
+const OFFERED = 'claude-ui/views/unfinished, claude-ui/views/recent, claude-ui/views/finished, claude-ui/views/now, everything';
 
 const order = (page: Page): Promise<string[]> => rows(page).locator('.card-title').allTextContents();
 const meta = (page: Page, title: string): Locator => row(page, title).locator('.meta-text');

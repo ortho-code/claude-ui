@@ -49,7 +49,7 @@ describe('recordUsage', () => {
 
   it('logs a failed append and resolves, rather than failing the write it records', async () => {
     await fs.mkdir(file());
-    await expect(recordUsage([{ kind: 'decide', act: 'keep', ids: ['a'] }])).resolves.toBeUndefined();
+    await expect(recordUsage([{ kind: 'decide', act: 'finish', ids: ['a'] }])).resolves.toBeUndefined();
     expect(logged).toEqual([expect.stringMatching(/^warn usage .*usage\.log not written: /)]);
   });
 });

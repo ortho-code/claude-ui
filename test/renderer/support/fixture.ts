@@ -78,8 +78,6 @@ export interface BridgeFixture {
   needsYouSeen: MatchSeen | null;
   /** Session -> the day it comes back and when it was set aside, as meta keeps it; marked, cleared and come due by main's own rules. */
   setAside: Record<string, SetAside>;
-  /** Session -> when it was last kept out of the review, as meta keeps it; stamped and taken off by main's own rules. */
-  kept: Record<string, number>;
   /** Session -> the links of plugins' kinds the app held it to, as meta keeps them; added by main's own rule. */
   heldLinks: HeldLinksById;
   /** How the app closed before this window, as main's log says. */
@@ -295,7 +293,6 @@ export function defaultFixture(): BridgeFixture {
     goneFolders: [],
     needsYouSeen: null,
     setAside: {},
-    kept: {},
     heldLinks: {},
     pluginLinks: [],
     pluginWindows: [],

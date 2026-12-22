@@ -248,7 +248,7 @@ describe('a new settings.json', () => {
         '  "sessionActions": {},',
         '  // What you change of the needs-you categories and types, by id, such as "finish-up": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a type of a kind of link its "roles", of the roles that kind has',
         '  "needsYou": {},',
-        '  // What you change of the views the app and its plugins ship, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "review": { "sections": { "untouched": { "query": "active:<today-14d" } } }',
+        '  // What you change of the views the app and its plugins ship, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "claude-ui/views/now": { "sections": { "not-now": { "name": "Later" } } }',
         '  "views": {},',
         '  // What you change of the plugins, the app\'s and those in plugins/<vendor>/ in this folder, by the plugin\'s name, its vendor\'s and its own, such as "<vendor>/<name>": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
         '  "plugins": {},',
@@ -327,10 +327,10 @@ describe('the move from meta.json', () => {
 
 describe("the move of the views' bare ids to the views plugin's", () => {
   it('renames an entry of views naming a view the app shipped by its bare id, once, leaving any other entry as it is', async () => {
-    writeFileSync(settingsFile, '{ "views": { "review": { "name": "Look back" }, "everything": { "name": "All" } } }\n');
+    writeFileSync(settingsFile, '{ "views": { "recent": { "name": "Lately" }, "everything": { "name": "All" } } }\n');
     const settings = await launch();
     await settings.readSettings();
-    expect(await jsonc(settingsFile)).toEqual({ views: { everything: { name: 'All' }, 'claude-ui/views/review': { name: 'Look back' } } });
+    expect(await jsonc(settingsFile)).toEqual({ views: { everything: { name: 'All' }, 'claude-ui/views/recent': { name: 'Lately' } } });
     expect(await moves()).toContain('viewIds');
   });
 

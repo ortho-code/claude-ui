@@ -32,7 +32,7 @@ A word starting with `-` means not, a word whose part before a colon is letters 
 
 ## Days
 
-`active:`, `kept:` and `due:` take a day:
+`active:` and `due:` take a day:
 
 | Value | The day |
 |---|---|
@@ -75,7 +75,6 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | `group:` | text | is in a group whose name holds it |
 | `title:` | text | has a title that holds it |
 | `active:` | a day | was last active then |
-| `kept:` | a day | was last kept out of the review then |
 | `due:` | a day | comes back from being set aside then |
 | `<kind>:` | a role of the kind, or a link's key or name | has a link of that kind you have that role on, or one with that key or a name its plugin gives it; a field per kind of link that has roles, named by the kind's full name, such as `claude-ui/pull-requests/pr:own` |
 | `<kind>.<field>:` | the field's values | has a link of that kind holding that value, as its plugin says it, such as `claude-ui/pull-requests/pr.state:merged` |

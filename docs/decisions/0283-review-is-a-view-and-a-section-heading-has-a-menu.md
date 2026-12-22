@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-29
 - **Area:** [The review](../architecture/session-list.md#the-review)
+- **Partly replaced** by [0388](0388-keep-and-the-review-view-are-gone.md) on 2026-12-22: Review is no longer a view the app ships; a section's heading keeps its menu.
 
 ## Decision
 

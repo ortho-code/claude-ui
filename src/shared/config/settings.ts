@@ -176,7 +176,7 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
   views: (value) =>
     isObject(value)
       ? { ok: true, value: structuredClone(value) as Record<string, ViewChange> }
-      : { ok: false, why: 'It has to be an object of view ids, each an object of the fields it changes, such as { "review": { "enabled": false } }.' },
+      : { ok: false, why: 'It has to be an object of view ids, each an object of the fields it changes, such as { "recent": { "enabled": false } }.' },
   // Only its shape: a name no plugin has is listed with the plugins left out by the plugins' read, since which plugins there are is the folders'.
   plugins: (value) => {
     const why = pluginsProblem(value);

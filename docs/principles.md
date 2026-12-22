@@ -76,7 +76,7 @@ The app offers ways of working and prescribes none.
 - The config folder is yours: the app writes only `settings.json`, at the moments [the config folder](guide/layout.md#the-config-folder) lists, and the `.local.json` files beside your own; it never writes your layout or any other file there.
 - A plugin runs as you, its scripts and main code on the app's Node and its window code in the window, so read it before you add it: what a panel's script prints is something the app shows, and acting on it, such as opening a link or starting a session, is something you press, but a plugin's own code can act by itself.
 - The log records what the app did, not your prompts or conversations, apart from the last few lines a session printed when it failed to start.
-- The usage record notes when sessions were finished, set aside or kept, and what marked a session as needing you, as moments, session ids, types and counts, and stays on this machine.
+- The usage record notes when sessions were finished or set aside, and what marked a session as needing you, as moments, session ids, types and counts, and stays on this machine.
 - What the app read from each transcript is kept in its cache folder, so a launch need not read again a transcript that did not change; it is rebuilt from the transcripts, and deleting it loses nothing ([decided 2026-12-03](decisions/0309-what-each-transcript-says-is-kept-across-restarts.md)).
 
 ## Failures show

@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-04
 - **Area:** [The review](../architecture/session-list.md#the-review)
+- **Replaced** by [0388](0388-keep-and-the-review-view-are-gone.md) on 2026-12-22: the app ships no review.
 
 ## Decision
 

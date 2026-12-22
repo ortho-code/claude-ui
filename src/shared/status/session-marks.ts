@@ -1,5 +1,5 @@
 /**
- * Main's rules for the marks a session carries in meta — its finished entry, its needs-you and set-aside marks, and when it was kept out of the review — pure, so that the window's checks answer them the way main does, and the window keeps its own copy of the needs-you, set-aside and keep marks by them.
+ * Main's rules for the marks a session carries in meta — its finished entry and its needs-you and set-aside marks — pure, so that the window's checks answer them the way main does, and the window keeps its own copy of the needs-you and set-aside marks by them.
  * Main (src/main/sessions/meta.ts, src/main/status/marks.ts) applies them inside its serialised writes of `meta.json`.
  */
 import { isLinkReason } from './needs-you';
@@ -14,22 +14,8 @@ export interface SessionMarks {
   /** Each session's settled reasons, newest first, the newest `HISTORY_KEPT` kept. */
   needsYouHistory: Record<string, SettledNeedsYou[]>;
   setAside: Record<string, SetAside>;
-  /** When each session was last kept out of the review, epoch ms; how long that holds is the review's own term (`-kept:>=today-30d`), not the mark's. */
-  kept: Record<string, number>;
   /** The links of plugins' kinds each session is held to, such as the one a panel's row started it for, in the order held. */
   heldLinks: HeldLinksById;
-}
-
-/** Sessions kept out of the review from `at`: a stamp already there is replaced, so Keep again starts its days afresh. */
-export function keptFrom(kept: Readonly<Record<string, number>>, ids: readonly string[], at: number): Record<string, number> {
-  return { ...kept, ...Object.fromEntries(ids.map((id) => [id, at])) };
-}
-
-/** Sessions' keep stamps gone, whether or not each had one. */
-export function unkept(kept: Readonly<Record<string, number>>, ids: readonly string[]): Record<string, number> {
-  const next = { ...kept };
-  for (const id of ids) delete next[id];
-  return next;
 }
 
 /** A finished entry there, from `now`, or from when it was finished before, so finishing it again is no change. */
@@ -205,14 +191,14 @@ export function clearedFinished(finished: Readonly<Record<string, number>>, id: 
   return next;
 }
 
-/** A deleted session's marks forgotten: its finished entry, its needs-you mark and its history, its set-aside mark, its keep stamp and its held links (`purgedSession` forgets the rest of what meta holds about it). */
+/** A deleted session's marks forgotten: its finished entry, its needs-you mark and its history, its set-aside mark and its held links (`purgedSession` forgets the rest of what meta holds about it). */
 export function withoutSession(marks: Readonly<SessionMarks>, id: string): SessionMarks {
   const finished = clearedFinished(marks.finished, id);
   const needsYouHistory = copied(marks.needsYouHistory);
   delete needsYouHistory[id];
   const heldLinks = { ...marks.heldLinks };
   delete heldLinks[id];
-  return { finished, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, setAside: clearedSetAside(marks.setAside, id), kept: unkept(marks.kept, [id]), heldLinks };
+  return { finished, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, setAside: clearedSetAside(marks.setAside, id), heldLinks };
 }
 
 /** What else meta holds about a session, as `meta.json` holds it: the tabs open and which of them run, the one on show overall and per project, who is in which group, and who is whose parent. */

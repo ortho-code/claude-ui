@@ -6,7 +6,6 @@ import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { openMenu } from '../../../ui/menu';
 import { store, type View } from '../../../state/app';
 import { endBulk, showTicked, tickAll, tickRun, toggleTick } from '../../../state/bulk';
-import { keepSessions, unkeepSessions } from '../../../state/keep';
 import { leaveTab, tabWith, visibleSessions } from '../../../state/views';
 import { strokeIcon } from '../../../ui/svg';
 import { headingTick, tickedOnShow } from '../../../ui/ticks';
@@ -36,7 +35,6 @@ export const bulkBar = fromMarkup(`
   <div id="bulk-bar" hidden>
     <button type="button" data-act="finish">Finished</button>
     <button type="button" data-act="set-aside">Set aside…</button>
-    <button type="button" data-act="keep">Keep</button>
     <button type="button" data-act="move">Move to group</button>
     <button type="button" data-act="stop">Stop</button>
     <button type="button" data-act="close">Close tab</button>
@@ -141,7 +139,6 @@ export function showBulk(view: View<'bulk' | 'tabs' | 'sessions' | 'pendingDelet
   const none = keys.length === 0 ? 'Nothing is ticked' : null;
   setUnavailable(act('finish'), none ?? (keys.some((key) => finishable(key, view)) ? null : 'Every ticked session is starting'), 'Mark every ticked session finished');
   setUnavailable(act('set-aside'), none, 'Set every ticked session aside');
-  setUnavailable(act('keep'), none, 'Keep every ticked session out of the review');
   setUnavailable(act('unfinish'), none, 'Make every ticked session unfinished');
   setUnavailable(act('delete'), none, 'Delete every ticked session, moving its files to the trash, once you confirm');
   const projects = new Set(sessionsOf(keys).map((s) => s.repoRoot));
@@ -178,24 +175,6 @@ function named(keys: readonly string[]): string {
 }
 
 /**
- * Keep from the bar: every ticked session kept out of the review, for as long as the Review view's query says, in one write, and one toast whose Undo puts each stamp back as it was, or none (docs/architecture/session-list.md § The review).
- * Offered wherever the ticked rows on show are not all finished, to hold a session out of the review before it would come up.
- */
-function keep(keys: readonly string[]): void {
-  const before = new Map(keys.map((key) => [key, store.get().kept.get(key)]));
-  keepSessions(keys);
-  showToast(`Kept ${named(keys)} out of the review`, false, [
-    {
-      label: 'Undo',
-      run: () => {
-        unkeepSessions(keys.filter((key) => before.get(key) === undefined));
-        for (const [key, at] of before) if (at !== undefined) keepSessions([key], at);
-      },
-    },
-  ]);
-}
-
-/**
  * Run an act of the bar on the ticked rows on show, unless it is unavailable now, and untick them once it is under way, whether their rows leave the list or stay, and whether or not the act had something to do for each, as Stop for one not running; `run` calls `done` once the act goes ahead, and never when a question it asks is called off.
  * Every act unticks what it acted on, so what stays ticked is only ever what you ticked and have not acted on yet (decided 2026-11-27).
  */
@@ -211,10 +190,6 @@ function onAct(name: string, run: (keys: string[], done: () => void, button: HTM
 onAct('finish', (keys, done) => void hostOf('sessions').finishSessions(keys, new Set(keys)).then((acted) => acted && done()));
 // The dialog for every ticked session, one with its note, several without (decided 2026-11-05), each marked in one write, and the toast whose Undo puts it all back.
 onAct('set-aside', (keys, done) => void setAsideFromList(keys).then((acted) => acted && done()));
-onAct('keep', (keys, done) => {
-  keep(keys);
-  done();
-});
 onAct('move', (keys, done, button) => openMenu(button, moveToGroupItems(sessionsOf(keys), done)));
 onAct('stop', (keys, done) => {
   for (const key of keys) if (stoppable(key)) hostOf('sessions').pressLeave(key, 'stop', 'stop');

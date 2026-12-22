@@ -6,7 +6,6 @@ const MOVED: Readonly<Record<string, string>> = {
   unfinished: 'claude-ui/views/unfinished',
   recent: 'claude-ui/views/recent',
   finished: 'claude-ui/views/finished',
-  review: 'claude-ui/views/review',
   now: 'claude-ui/views/now',
   grouped: 'claude-ui/views/unfinished',
 };

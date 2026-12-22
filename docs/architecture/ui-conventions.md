@@ -70,7 +70,7 @@ A menu is written when it opens and is not on the clock, so an open kebab menu's
 The list orders a section's rows by last activity, which on its own tells the list nothing, for the reason above.
 Each minute's tick (`onMinute`, `moments.ts`) compares the keys the list would draw now, from the one function every draw takes them from (`listShape`, `sessions/shape.ts`), with the keys of the rows the last draw left on screen, and draws the list again where they differ ([decided 2026-11-04](../decisions/0158-list-order-catches-up-each-minute.md)).
 It holds while the pointer is over the list, the focus is in it, or a menu opened from it is up, found by the mark its trigger wears (`.menu-open`), since the menu sits on the page's body; the next tick tries again, so nothing waits on the pointer leaving.
-The same look covers a view whose sections gain or lose a session as it crosses their days, such as Review.
+The same look covers a view whose sections gain or lose a session as it crosses their days, such as one by `active:`.
 
 **A module's stylesheet sits beside it, and the module imports it.**
 esbuild bundles every stylesheet a module imports into one `renderer.css`, in import order, each file once, so `index.html` links only that: `xterm.css` and `air-datepicker.css` are imports of the modules that use them too.

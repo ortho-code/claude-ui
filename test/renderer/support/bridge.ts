@@ -6,7 +6,7 @@ import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
 import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState, type WorkingTree } from '../../../src/shared/panels';
 import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/helpers/path-check';
 import { withHeldLink } from '../../../src/shared/links/held';
-import { finishedFrom, cameDue, clearedSetAside, keptFrom, markedSetAside, purgedSession, clearedFinished, unkept, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, markedSetAsideAnew, settledNeedsYou, settledTypes } from '../../../src/shared/status/session-marks';
+import { finishedFrom, cameDue, clearedSetAside, markedSetAside, purgedSession, clearedFinished, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, markedSetAsideAnew, settledNeedsYou, settledTypes } from '../../../src/shared/status/session-marks';
 import { fileChanges, saveRefusal, SETTING_KEYS, settingProblem, settingsView, type SettingsView } from '../../../src/shared/config/settings';
 import type { PluginsForSettings } from '../../../src/shared/plugins/settings';
 import { pluginViewFiles } from '../../../src/shared/views/view';
@@ -384,13 +384,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     },
     clearSetAside: (ids) => {
       for (const id of ids) fixture.setAside = clearedSetAside(fixture.setAside, id);
-    },
-    getKept: () => answer(fixture.kept),
-    keep: (ids, at) => {
-      fixture.kept = keptFrom(fixture.kept, ids, at ?? Date.now());
-    },
-    unkeep: (ids) => {
-      fixture.kept = unkept(fixture.kept, ids);
     },
     holdSessionLink: (id, kind, url) => {
       fixture.heldLinks = withHeldLink(fixture.heldLinks, id, { kind, url });

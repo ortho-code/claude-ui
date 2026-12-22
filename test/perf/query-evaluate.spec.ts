@@ -19,7 +19,7 @@ const DAY = 86_400_000;
 const QUERY = [
   `-is:working -is:finished -is:running has:${TICKET} status:busy`,
   'needs:any project:app group:shelf title:fix',
-  'active:<today-30d kept:>=today-30d due:tomorrow',
+  'active:<today-30d due:tomorrow',
   `${TICKET}:owner ${TICKET}.state:done,dropped is:worktree -is:gone`,
   'fix login',
 ].join(' OR ');

@@ -18,7 +18,7 @@ import { finish, getFinished, getOpenSessions, setActiveProject, setOpenSessions
 
 /** The sessions finished, by id: what the tests below write and read back, one finish at a time. */
 const finishedIds = async (): Promise<string[]> => Object.keys(await getFinished());
-import { clearNeedsYou, clearSetAside, keep, markNeedsYou, markSetAside, resolveNeedsYou, restoreNeedsYou, setAsideCameDue, settleNeedsYouTypes, unkeep } from '../../../../src/main/status/marks';
+import { clearNeedsYou, clearSetAside, markNeedsYou, markSetAside, resolveNeedsYou, restoreNeedsYou, setAsideCameDue, settleNeedsYouTypes } from '../../../../src/main/status/marks';
 
 useMetaDir();
 
@@ -258,19 +258,14 @@ describe('the usage record', () => {
     await unfinish(['b', 'x']);
     await markSetAside(['d'], null, 1);
     await clearSetAside(['d', 'x']);
-    await keep(['e'], 1);
-    await unkeep(['e', 'x']);
     await unfinish(['x']);
     await clearSetAside(['x']);
-    await unkeep(['x']);
     expect(await usage()).toEqual([
       { kind: 'decide', act: 'finish', ids: ['a', 'b'] },
       { kind: 'decide', act: 'finish', ids: ['c'] },
       { kind: 'decide', act: 'unfinish', ids: ['b'] },
       { kind: 'decide', act: 'setAside', ids: ['d'] },
       { kind: 'decide', act: 'clearSetAside', ids: ['d'] },
-      { kind: 'decide', act: 'keep', ids: ['e'] },
-      { kind: 'decide', act: 'unkeep', ids: ['e'] },
     ]);
   });
 

@@ -81,7 +81,7 @@ function dotsFollowStatuses(view: StatusView & View<'tabs' | 'finished' | 'filte
 }
 
 /** What draws the list again: the listing, a model switch, a pin, the finished marks, a note, a set-aside mark, a delete in flight, the groups, a project's name or place, the project on show, the filter, what GitHub says of the PRs and what they are called, which search matches, the needs-you types, whose roles say whose turn a PR is, a task claude scheduled, the view picked and the views in force, a keep stamp, what is ticked shown or put away, the settings, which say whether GitHub is asked, and the plugins' kinds of link and their links. */
-const LIST_TOLD = ['sessions', 'sessionsRead', 'switchedModel', 'finished', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'kept', 'showingTicked', 'settings', 'views', 'pluginKinds', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'sessionMarks'] as const;
+const LIST_TOLD = ['sessions', 'sessionsRead', 'switchedModel', 'finished', 'setAside', 'pendingDeletes', 'groupState', 'projectNames', 'projectOrder', 'activeProject', 'filter', 'needsYouTypes', 'scheduledTasks', 'listView', 'listedViews', 'showingTicked', 'settings', 'views', 'pluginKinds', 'pluginLinks', 'pluginSessionData', 'pluginSessionFields', 'sessionMarks'] as const;
 /** The tabs, which have a watcher of their own (`listFollowsTabs`), since most of a tab's changes move only the rows' marks. */
 const LIST_TABS = ['tabs', 'activeTab'] as const;
 /**
@@ -103,7 +103,7 @@ export function watchList(): void {
   // Bulk mode draws its boxes, its count and its acts over the rows as drawn, without drawing the list again; the tabs say what Stop and Close can do.
   // A new search or another view picked keeps it and its ticks: a ticked row the list no longer draws stays ticked, and nothing acts on it meanwhile; the list's draw shows the bar again over its new rows.
   store.watch(['bulk', 'tabs'], showBulk, { reads: ['sessions', 'pendingDeletes', 'showingTicked', 'activeProject', 'projectNames', 'finished'] });
-  // The order catching up with the sessions' activity, and a view's sessions crossing their days or a keep stamp running out, all with nothing in the store moving.
+  // The order catching up with the sessions' activity, and a view's sessions crossing their days, both with nothing in the store moving.
   onMinute(catchUp);
 }
 

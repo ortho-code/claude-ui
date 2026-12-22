@@ -128,8 +128,7 @@ describe('moments', () => {
     expect(found('active:<today-30d', { now: NOW + 86_400_000 }, [edge])).toEqual(['edge']);
   });
 
-  it('holds kept: and due: only for a session that has that moment', () => {
-    expect(found('kept:>=today-30d', { kept: (s) => (s.id === 'a' ? NOW - 86_400_000 : undefined) })).toEqual(['a']);
+  it('holds due: only for a session that has that moment', () => {
     expect(found('due:tomorrow', { setAside: (s) => (s.id === 'a' ? { due: NOW + 86_400_000, at: 1 } : { due: null, at: 1 }) })).toEqual(['a']);
   });
 });

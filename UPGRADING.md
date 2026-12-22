@@ -71,6 +71,23 @@ The Explorer is a plugin the app ships now; this release still reads `explorer` 
 Only if a panel type of yours reads the sessions file's `prs`, or a reason's `pr`: read a session's PRs from `links` instead, its links of kind `pr`, and a reason's PR from its `link`, whose `key` is now `github.com/owner/name#7` in lower case.
 The sessions file no longer holds `prs`, and a reason no longer holds `pr`.
 
+Keep and the Review view are gone, and so is `kept:` in a query.
+Only if a view of yours, your layout or `settings.json` names `claude-ui/views/review` or `review`, or a query of yours names `kept:`: take it out, or write a Review of your own, a plugin of your own with this view in its `views`, such as `plugins/acme/mine/views/review.jsonc`.
+
+```jsonc
+{
+  "id": "review",
+  "name": "Review",
+  "query": "-is:working -is:finished -is:set-aside",
+  "sections": [
+    { "id": "ready", "name": "Ready to finish", "query": "is:ready-to-finish", "sort": "activity-oldest", "lines": "time" },
+    { "id": "untouched", "name": "Untouched 30+ days", "query": "active:<today-30d", "sort": "activity-oldest", "lines": "time" }
+  ]
+}
+```
+
+Until you do, the app says where it is named that no view has that id, and a query naming `kept:` says there is no such field.
+
 ## To 0.2.0, on macOS only
 
 Delete the old Claude UI from Applications before installing this one.

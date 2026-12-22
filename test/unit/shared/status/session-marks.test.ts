@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { finishedFrom, cameDue, clearedSetAside, clearedNeedsYou, keptFrom, markedSetAside, markedSetAsideAnew, markedNeedsYou, markedWithHistory, mutedBySetAside, purgedSession, resolvedNeedsYou, restoredNeedsYou, settledNeedsYou, settledTypes, HISTORY_KEPT, clearedFinished, unkept, withoutSession, type SessionMarks } from '../../../../src/shared/status/session-marks';
+import { finishedFrom, cameDue, clearedSetAside, clearedNeedsYou, markedSetAside, markedSetAsideAnew, markedNeedsYou, markedWithHistory, mutedBySetAside, purgedSession, resolvedNeedsYou, restoredNeedsYou, settledNeedsYou, settledTypes, HISTORY_KEPT, clearedFinished, withoutSession, type SessionMarks } from '../../../../src/shared/status/session-marks';
 
 // Main's own tests (test/unit/main/sessions/meta.test.ts and status/marks.test.ts) hold what meta.json ends up with; these hold what the window's checks rely on too: a new value every time, the given one untouched.
 
@@ -278,25 +278,15 @@ describe('mutedBySetAside', () => {
   });
 });
 
-describe('keep stamps', () => {
-  it('stamp sessions from a moment, a second Keep starting afresh, and are taken off, the rest left as they were', () => {
-    const kept = keptFrom({ a: 1 }, ['a', 'b'], 5);
-    expect(kept).toEqual({ a: 5, b: 5 });
-    expect(unkept(kept, ['a', 'gone'])).toEqual({ b: 5 });
-    expect(kept).toEqual({ a: 5, b: 5 });
-  });
-});
-
 const ticket = { kind: 'ticket', url: 'https://tracker.example/T-1' };
 
 describe('withoutSession', () => {
-  it('forgets the session\'s pin, finished entry, needs-you mark and its history, set-aside mark, keep stamp and held links, and keeps everyone else\'s', () => {
+  it('forgets the session\'s pin, finished entry, needs-you mark and its history, set-aside mark and held links, and keeps everyone else\'s', () => {
     const marks: SessionMarks = {
       finished: { a: 1, b: 2 },
       needsYou: { a: [{ type: 'app.was-running', at: 1, how: 'quit' }], b: [{ type: 'app.was-running', at: 2, how: 'ended' }] },
       needsYouHistory: { a: [{ type: 'app.reminder', at: 0, settled: 1, by: 'prompt' }], b: [{ type: 'app.reminder', at: 0, settled: 1, by: 'cleared' }] },
       setAside: { a: { due: null, at: 1 }, b: { due: 9, at: 2 } },
-      kept: { a: 3, b: 4 },
       heldLinks: { a: [ticket], b: [ticket] },
     };
     expect(withoutSession(marks, 'a')).toEqual({
@@ -304,7 +294,6 @@ describe('withoutSession', () => {
       needsYou: { b: [{ type: 'app.was-running', at: 2, how: 'ended' }] },
       needsYouHistory: { b: [{ type: 'app.reminder', at: 0, settled: 1, by: 'cleared' }] },
       setAside: { b: { due: 9, at: 2 } },
-      kept: { b: 4 },
       heldLinks: { b: [ticket] },
     });
     expect(marks.needsYou).toEqual({ a: [{ type: 'app.was-running', at: 1, how: 'quit' }], b: [{ type: 'app.was-running', at: 2, how: 'ended' }] });
@@ -319,7 +308,6 @@ describe('purgedSession', () => {
       needsYou: { a: [{ type: 'app.was-running' as const, at: 1, how: 'quit' as const }] },
       needsYouHistory: { a: [{ type: 'app.reminder' as const, at: 0, settled: 1, by: 'prompt' as const }] },
       setAside: { a: { due: null, at: 1 } },
-      kept: { a: 2 },
       heldLinks: { a: [ticket] },
       openSessions: ['a', 'b'],
       runningSessions: ['a', 'b'],
@@ -336,7 +324,6 @@ describe('purgedSession', () => {
       needsYou: {},
       needsYouHistory: {},
       setAside: {},
-      kept: {},
       heldLinks: {},
       openSessions: ['b'],
       runningSessions: ['b'],

@@ -39,8 +39,9 @@ The one exception is a failed start's last five lines, which for a resume that d
 
 `usage.log` in `app.getPath('userData')`, beside `meta.json`, is how the app's use is counted over weeks: how many sessions were decided and how noisy needs-you is ([decided 2026-11-08](../decisions/0200-the-apps-use-is-recorded-in-a-usage-log.md)); since Review became a view, picking it is not recorded ([decided 2026-11-29](../decisions/0283-review-is-a-view-and-a-section-heading-has-a-menu.md)).
 `src/main/logs/usage.ts` owns it; each line is a moment as the log writes one (`appendStamped`) and a JSON event:
-- `decide`: one per write of `finish`, `unfinish`, `markSetAside`, `clearSetAside`, `keep` or `unkeep`, named after the write, with the ids it changed (`setAside` and `keep` every id given, since each restamps its moment); `finish`, `unfinish`, `clearSetAside` and `unkeep` that changed nothing give no line.
-  The act is the write's, not what you meant: an Undo writes whatever puts things back, so it can show as `finish`, `setAside` or `keep`.
+- `decide`: one per write of `finish`, `unfinish`, `setAside` or `clearSetAside`, named after the write, with the ids it changed (`setAside` every id given, since it restamps its moment); `finish`, `unfinish` and `clearSetAside` that changed nothing give no line.
+  Builds before 2026-12-22 also wrote `keep` and `unkeep`, for Keep, which is gone ([decided 2026-12-22](../decisions/0388-keep-and-the-review-view-are-gone.md)); a file can still hold them until they are a year old.
+  The act is the write's, not what you meant: an Undo writes whatever puts things back, so it can show as `finish` or `setAside`.
   The two writes nobody decides carry `by`: `"by":"prompt"` on the `clearSetAside` each prompt you send makes, and `"by":"resume"` on the `unfinish` of a finished session resumed in claude.
 - `review`: written by builds before Review became a view, the review's `start` or `end`, with its scope (`project` or `all`) and how many sessions it offered to decide; a file can still hold them until they are a year old.
 - `needsYou`: per session, the reasons a write `marked`, `settled` with what settled them (`SettledBy`), or `restored` by Undo, by type.

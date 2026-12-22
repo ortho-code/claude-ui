@@ -12,13 +12,7 @@ describe('the views plugin', () => {
   it('reads without a mistake, its views in the order its manifest lists them, each named after the plugin', () => {
     expect(plugin.problems).toEqual([]);
     expect(plugin.notes).toEqual([]);
-    expect(plugin.views.map((view) => view.id)).toEqual(['claude-ui/views/unfinished', 'claude-ui/views/recent', 'claude-ui/views/finished', 'claude-ui/views/review', 'claude-ui/views/now']);
-  });
-
-  it('holds the review both of its numbers of days, 30', () => {
-    const review = plugin.views.find((view) => view.id === 'claude-ui/views/review')!;
-    expect(review.query).toBe('-is:working -is:finished -is:set-aside -kept:>=today-30d');
-    expect(review.sections?.map((section) => section.query)).toEqual(['is:ready-to-finish', 'active:<today-30d']);
+    expect(plugin.views.map((view) => view.id)).toEqual(['claude-ui/views/unfinished', 'claude-ui/views/recent', 'claude-ui/views/finished', 'claude-ui/views/now']);
   });
 
   it('counts Now by its Needs you section', () => {

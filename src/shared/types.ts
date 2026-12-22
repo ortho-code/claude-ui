@@ -520,12 +520,6 @@ export interface ClaudeUiApi {
   setAsideAnew(ids: string[], due: number | null): void;
   /** Take sessions' set-aside marks off in one write, whether or not each had one; `by` says a prompt there did, rather than you. */
   clearSetAside(ids: string[], by?: 'prompt'): void;
-  /** When each session was last kept out of the review, by session id (epoch ms). */
-  getKept(): Promise<Record<string, number>>;
-  /** Keep sessions out of the review from `at` or now, in one write; a stamp already there is replaced. */
-  keep(ids: string[], at?: number): void;
-  /** Take sessions' keep stamps off, in one write, as Keep's Undo does. */
-  unkeep(ids: string[]): void;
   /** Hold a session to the link of a plugin's `kind` at `url`, unless it is held to it already; the plugins of that kind are handed it and print it among the session's links. */
   holdSessionLink(id: string, kind: string, url: string): void;
   /** Settle the set-aside marks that have come due by `now` (`cameDue`): each goes, and, while `remind` says the reminder's type is on, a session not marked as needing you is marked with a reminder. */

@@ -5,7 +5,7 @@ import { auditLines, metaDir, useMetaDir, writeMetaFile } from '../sessions/meta
 
 vi.mock('electron', async () => (await import('../sessions/meta-fixture')).electronStub);
 
-import { clearNeedsYou, clearSetAside, getKept, getNeedsYou, getNeedsYouHistory, getSetAside, keep, markNeedsYou, markSetAside, restoreNeedsYou, setAsideAnew, setAsideCameDue, unkeep } from '../../../../src/main/status/marks';
+import { clearNeedsYou, clearSetAside, getNeedsYou, getNeedsYouHistory, getSetAside, markNeedsYou, markSetAside, restoreNeedsYou, setAsideAnew, setAsideCameDue } from '../../../../src/main/status/marks';
 import { finish, getRunningSessions, purgeSession, setOpenSessions } from '../../../../src/main/sessions/meta';
 
 useMetaDir();
@@ -167,28 +167,6 @@ describe('sessions that need you', () => {
     const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8'));
     expect(written.needsYou).toEqual({ a: reasons });
     expect(written.needsYouHistory.b).toEqual(reasons.map((reason) => ({ ...reason, settled: expect.any(Number), by: 'cleared' })));
-  });
-});
-
-describe('the keep stamps', () => {
-  it('stamp several sessions in one write, are taken off, stay through a finish and go with a delete', async () => {
-    const before = await auditLines();
-    await keep(['a', 'b'], 5);
-    expect(await getKept()).toEqual({ a: 5, b: 5 });
-    await unkeep(['b']);
-    expect(await getKept()).toEqual({ a: 5 });
-    expect((await auditLines()).slice(before.length).map((line) => / (\w+) open=/.exec(line)?.[1])).toEqual(['keep', 'unkeep']);
-    await finish(['a']);
-    expect(await getKept()).toEqual({ a: 5 });
-    await purgeSession('a');
-    expect(await getKept()).toEqual({});
-  });
-
-  it('are none in a file written before they were kept, and a stamp that is no moment is dropped', async () => {
-    await writeMetaFile({ version: 3 });
-    expect(await getKept()).toEqual({});
-    await writeMetaFile({ version: 3, kept: { a: 5, b: 'monday', c: null } });
-    expect(await getKept()).toEqual({ a: 5 });
   });
 });
 

@@ -136,6 +136,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The history no longer docks beside claude: Dock and Undock are gone from its head, and it opens as a drawer over the terminal, or over the pane of a tab that is not running.
 - The history comes with a plugin the app ships, `claude-ui/history`, which `plugins` in `settings.json` can switch off; your history pins move into it at the first launch ([its changelog](bundled/plugins/claude-ui/history/CHANGELOG.md)).
   The older-copy mark on a session's row is the plugin's, among the plugins' marks on the line under the session's title, and `claude-ui/history/older-copy` in a section's `hides`, see [UPGRADING.md](UPGRADING.md).
+- Keep is gone from the bar of selecting several, and `kept:` from the query; the Review view is gone from the views plugin ([its changelog](bundled/plugins/claude-ui/views/CHANGELOG.md)), and [UPGRADING.md](UPGRADING.md) gives it as a view of your own.
 
 ### Fixed
 

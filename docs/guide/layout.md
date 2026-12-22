@@ -71,7 +71,7 @@ A panel that cannot run wears `alert` whatever it names, so a broken one stands 
 ## The panel types
 
 - `sessions` is the sidebar and `claude` is the terminal area with its tabs.
-  The sidebar's `views` lists the ids of the views its view menu offers, in that order, such as `{ "id": "sessions", "type": "sessions", "options": { "views": ["now", "everything", "review"] } }`; without it, it offers every view, those of the plugins the app ships and the app's first, then yours, each plugin's in the order it lists them, and what is wrong with it, such as an id no view has, is greyed in that menu with why, and said on its group's note line too.
+  The sidebar's `views` lists the ids of the views its view menu offers, in that order, such as `{ "id": "sessions", "type": "sessions", "options": { "views": ["now", "everything", "recent"] } }`; without it, it offers every view, those of the plugins the app ships and the app's first, then yours, each plugin's in the order it lists them, and what is wrong with it, such as an id no view has, is greyed in that menu with why, and said on its group's note line too.
   Each belongs in the file exactly once: one left out is added back, and a second copy says where the first one is, so no file can leave you without the terminal.
 - `command` runs a command line and shows what it printed: `command` in its `options`, run by your login shell as you typed it.
   A script of your own that a panel runs goes in a plugin of your own as a panel type of kind `command`, which shows what it prints the same way ([Panel types of your own](../panel-types.md#a-command-type)).

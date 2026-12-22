@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron';
 import type { NeedsYou, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
-import { cameDue, clearedSetAside, keptFrom, markedSetAside, markedWithHistory, resolvedNeedsYou, markedSetAsideAnew, restoredNeedsYou, settledNeedsYou, settledTypes, unkept } from '../../shared/status/session-marks';
+import { cameDue, clearedSetAside, markedSetAside, markedWithHistory, resolvedNeedsYou, markedSetAsideAnew, restoredNeedsYou, settledNeedsYou, settledTypes } from '../../shared/status/session-marks';
 import { needsYouUsage } from '../logs/usage';
 import { decided, readMeta, serialize, update } from '../sessions/meta-store';
 
@@ -99,28 +99,7 @@ export function setAsideCameDue(now: number, remind = true): Promise<void> {
   });
 }
 
-/** When each session was last kept out of the review; see `kept`. */
-export function getKept(): Promise<Record<string, number>> {
-  return serialize(async () => (await readMeta()).kept);
-}
-
-/** Keep sessions out of the review from `at`, in one write (`keptFrom`). */
-export function keep(ids: string[], at = Date.now()): Promise<void> {
-  return update('keep', (meta, usage) => {
-    usage.push(...decided('keep', ids));
-    meta.kept = keptFrom(meta.kept, ids, at);
-  });
-}
-
-/** Take sessions' keep stamps off, in one write, as Keep's Undo does. */
-export function unkeep(ids: string[]): Promise<void> {
-  return update('unkeep', (meta, usage) => {
-    usage.push(...decided('unkeep', ids.filter((id) => id in meta.kept)));
-    meta.kept = unkept(meta.kept, ids);
-  });
-}
-
-/** The window's reads and writes of the needs-you, set-aside and keep marks. */
+/** The window's reads and writes of the needs-you and set-aside marks. */
 export function registerMarksIpc(): void {
   ipcMain.handle('meta:getNeedsYou', () => getNeedsYou());
   ipcMain.on('meta:settleNeedsYouTypes', (_event, types: string[]) => {
@@ -139,13 +118,6 @@ export function registerMarksIpc(): void {
     void restoreNeedsYou(id, reasons);
   });
   ipcMain.handle('meta:getSetAside', () => getSetAside());
-  ipcMain.handle('meta:getKept', () => getKept());
-  ipcMain.on('meta:keep', (_event, ids: string[], at?: number) => {
-    void keep(ids, at);
-  });
-  ipcMain.on('meta:unkeep', (_event, ids: string[]) => {
-    void unkeep(ids);
-  });
   ipcMain.on('meta:markSetAside', (_event, ids: string[], due: number | null, at?: number) => {
     void markSetAside(ids, due, at);
   });

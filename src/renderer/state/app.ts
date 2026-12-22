@@ -65,8 +65,6 @@ export interface AppState {
    * Mutes a needs-you mark it came after (`mutedBySetAside`).
    */
   setAside: ReadonlyMap<string, SetAside>;
-  /** Entity key -> when it was last kept out of the review (epoch ms): what main keeps in `meta.json`, kept here by the same rules (`keptFrom`, `unkept`), each change sent to main as it is made (state/keep.ts). */
-  kept: ReadonlyMap<string, number>;
   /**
    * The id of the view the session list shows (docs/architecture/session-list.md § Views with sections), picked from its view menu.
    * The sessions panel's view, kept as a panel's picked view is, in the app's file beside the layout, and set here from it at each mount and each pick (sessions/view-menu.ts).
@@ -345,7 +343,6 @@ export const store = createStore<AppState>(
     needsYouTypes: NO_NEEDS_YOU_TYPES,
     views: [],
     setAside: new Map(),
-    kept: new Map(),
     listView: FIRST_VIEW,
     listedViews: null,
     pluginSessionData: new Map(),
@@ -382,7 +379,6 @@ export const store = createStore<AppState>(
     finished: sameEntries,
     needsYou: (a, b) => sameEntries(a, b, sameData),
     setAside: (a, b) => sameEntries(a, b, sameData),
-    kept: sameEntries,
     // A plugin's parts as main handed them unchanged keep their map (`pluginSessionsOf`).
     pluginSessionData: sameEntries,
     pluginSessionFields: sameData,

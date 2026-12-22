@@ -159,7 +159,6 @@ export function coreFields(needsYou: NeedsYouRegistry, out: OutOfForce = []): Fi
     textField('group', "its group's name", (s, f) => f.groupName(s)),
     textField('title', 'its title', (s) => s.title),
     momentField('active', 'when it was last active', (s) => Date.parse(s.lastActivity)),
-    momentField('kept', 'when Keep last kept it out of the review', (s, f) => f.kept(s)),
     momentField('due', 'when it comes back from being set aside', (s, f) => f.setAside(s)?.due),
     ...kinds.flatMap((kind) => kind.fields),
   ];
