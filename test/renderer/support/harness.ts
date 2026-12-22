@@ -1,7 +1,6 @@
 import type { PluginWindowSelf } from '../../../src/shared/plugins/windows';
 import { GROUPS, GROUPS_GROUP } from '../../../src/shared/plugins/groups';
 import { PARENTS } from '../../../src/shared/plugins/parents';
-import { cssName } from '../../../src/shared/plugins/full-names';
 import { sessionNestingOf } from '../../../src/shared/plugins/nestings';
 import { sessionFieldOf } from '../../../src/shared/plugins/session-fields';
 import { checkPluginManifest } from '../../../src/shared/plugins/manifest';
@@ -120,15 +119,10 @@ const HISTORY_WINDOW: PluginWindow = {
   marks: ['older-copy'],
 };
 
-/** The groups plugin's names, which the window's checks of the session list's groups name: its Move to group, by full name, and its field of the query. */
-export const GROUP_MOVE = `${GROUPS}/move`;
+/** The groups plugin's field of the query, which the window's checks of the session list's groups name. */
 export const GROUP_FIELD = GROUPS_GROUP;
-
-/** What the groups plugin kept beside the sessions, as main was asked to keep it, in order. */
-export const groupKeeps = async (app: App): Promise<unknown[][]> => (await app.calls('keepPluginSession')).filter(([plugin]) => plugin === GROUPS);
-
-/** A keep of the groups plugin's filing session `id` in group `group`, null for none; `id` as a launch names it, which a check reads off a start. */
-export const filedIn = (id: string | undefined, group: string | null): unknown[] => [GROUPS, id, group === null ? null : { group }];
+export { filedIn, GROUP_MOVE, groupKeeps } from '../../../bundled/plugins/claude-ui/groups/test/window/groups';
+export { CHILD_MARK, parentKeeps } from '../../../bundled/plugins/claude-ui/parents/test/window/parents';
 
 /** The groups plugin, as main tells the window of it, served from its built folder in every check, loaded as the window starts, as it ships. */
 const GROUPS_WINDOW: PluginWindow = {
@@ -145,12 +139,6 @@ const GROUPS_WINDOW: PluginWindow = {
   tokens: {},
   marks: [],
 };
-
-/** What the parents plugin kept beside the sessions, as main was asked to keep it, in order. */
-export const parentKeeps = async (app: App): Promise<unknown[][]> => (await app.calls('keepPluginSession')).filter(([plugin]) => plugin === PARENTS);
-
-/** The parents plugin's child mark, by the class a plugin's mark is drawn with. */
-export const CHILD_MARK = `.${cssName(`${PARENTS}/child`)}-badge`;
 
 /** The parents plugin, as main tells the window of it, served from its built folder in every check, loaded as the window starts, as it ships. */
 const PARENTS_WINDOW: PluginWindow = { ...GROUPS_WINDOW, name: PARENTS, title: 'Parents', base: servePluginFolder(PARENTS, path.resolve(__dirname, '../../../dist/plugins/claude-ui/parents')), marks: ['child'] };

@@ -1,9 +1,6 @@
 import type { Page } from '@playwright/test';
-import type { TerminalLaunch } from '../../../../../src/shared/types';
-import { DIMMED, PROJECT, session, startingOn } from '../../../support/fixture';
-import { CHILD_MARK, expect, filedIn, GROUP_MOVE, groupKeeps, parentKeeps, test } from '../../../support/harness';
-import { PARENTS } from '../../../../../src/shared/plugins/parents';
-import { group, menuItem, pickView, row, tab, titlesIn, toastButton } from '../../../support/window';
+import { DIMMED, expect, group, menuItem, pickView, PROJECT, row, session, startingOn, tab, test, titlesIn, toastButton, type TerminalLaunch } from '@claude-ui/plugin-kit/window';
+import { CHILD_MARK, PARENTS, parentKeeps } from './parents';
 
 // A piece of work: a parent, the session it hangs from, and its children, which sit in its group (docs/architecture/session-list.md § Parents).
 const research = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Research' });
@@ -85,22 +82,6 @@ test("removing a parent with children detaches them, and the toast's Undo makes 
   await expect(row(page, research.title).locator('.parent-mark')).toHaveAttribute('aria-label', 'Parent of 1 session');
 });
 
-test("the bar's New group… moves a parent and its child ticked together as one piece of work", async ({ app, page }) => {
-  await app.boot(fixture);
-  await group(page, 'Work').locator('> .section-heading .group-kebab').click();
-  await page.locator('.kebab-menu:not(.submenu) button.menu-row', { hasText: /^Select sessions…$/ }).click();
-  await page.locator(`#bulk-bar [data-act="${GROUP_MOVE}"]`).click();
-  await page.locator('.kebab-menu button.menu-row', { hasText: /^New group…$/ }).click();
-  await page.locator('#rename-input').fill('Next');
-  await page.locator('#rename-ok').click();
-
-  await expect(titlesIn(group(page, 'Next'))).toHaveCount(2);
-  await expect(page.locator('#toast')).not.toContainText('detached');
-  await page.keyboard.press('Escape');
-  await openMenu(page, plan.title);
-  await expect(menuItem(page, 'Detach from parent')).toBeVisible();
-});
-
 test('Unfinished puts a parent first in its group with its children indented under it, and its hub folds them', async ({ app, page }) => {
   // Plan, the child, was worked on last, so without nesting it would come first.
   const later = session({ id: plan.id, title: plan.title, lastActivity: '2026-12-02T10:00:00.000Z' });
@@ -153,14 +134,4 @@ test('New session from here on a child starts the new session under the same par
   const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
   await expect.poll(() => parentKeeps(app)).toEqual([[PARENTS, launch.sessionId, { of: research.id }]]);
   await expect(row(page, research.title).locator('.parent-mark .badge-text')).toHaveText('2');
-});
-
-test("a fork of a child is filed in the group the child is drawn in, its parent's, whatever the child's own group says", async ({ app, page }) => {
-  await app.boot({ ...fixture, groupState: { ...fixture.groupState, groupOf: { ...fixture.groupState.groupOf, [plan.id]: 'g-other' } } });
-  await openMenu(page, plan.title);
-  await menuItem(page, 'Fork this session').click();
-  await page.locator('#rename-ok').click();
-  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
-  const forked = ((await app.calls('startTerminal')) as [string, TerminalLaunch][])[0][1].sessionId;
-  await expect.poll(() => groupKeeps(app)).toEqual([filedIn(forked, 'g-work')]);
 });

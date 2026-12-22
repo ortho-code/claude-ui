@@ -6,11 +6,13 @@ import * as path from 'node:path';
 import { needsYouRegistry, withPlaced, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
 import type { PluginInSettings } from '../../../../src/shared/plugins/settings';
 import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
-import type { Exchange as appExchange, SessionSummary as appSessionSummary } from '../../../../src/shared/types';
+import type { Exchange as appExchange, SessionSummary as appSessionSummary, TerminalLaunch as appTerminalLaunch, UiState as appUiState } from '../../../../src/shared/types';
 
 // A type of the app's a check boots with is a binding of the kit's own, so the check of the app's layers sees a plugin's tests reach the kit, not the app's modules behind it.
 export type Exchange = appExchange;
 export type SessionSummary = appSessionSummary;
+export type TerminalLaunch = appTerminalLaunch;
+export type UiState = appUiState;
 export type { BridgeFixture } from '../../../../test/renderer/support/fixture';
 import type { Openable } from '../../../../src/shared/opening';
 import { bundledFiles } from '../../../../test/renderer/support/bundled';
@@ -25,11 +27,11 @@ import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugin
 import { readPlugin, type PluginRead, type RunResult } from '../testing';
 
 export { expect } from '@playwright/test';
-export { HOME, PROJECT, session, settingsFileWith, startingOn } from '../../../../test/renderer/support/fixture';
+export { DIMMED, HOME, PROJECT, session, settingsFileWith, startingOn } from '../../../../test/renderer/support/fixture';
 import { defaultUi as appDefaultUi } from '../../../../src/shared/config/defaults';
 /** What the window keeps of its view on a first run, which a check's fixture starts from; a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin's tests reach the kit, not the app's module behind it. */
 export const defaultUi = appDefaultUi;
-export { chooseProject, historyAtTop, historyFold, menuItem, pickView, row, rowMark, rows, tab, tabBarGroup, tabBarProject, tabs, toastButton, viewMenu } from '../../../../test/renderer/support/window';
+export { chooseProject, group, groupHeading, groupHeadings, historyAtTop, historyFold, menuItem, pickView, project, projectHeading, row, rowMark, rows, tab, tabBarGroup, tabBarGroupRow, tabBarGroups, tabBarProject, tabBarProjectRow, tabLabelsIn, tabs, titlesIn, toastButton, viewMenu } from '../../../../test/renderer/support/window';
 export { here, keptChanges, OTHER, railItem, withLayout } from '../../../../test/renderer/panels/layout/layout';
 export { file, fileDiff, sessionFile, summary } from '../../../../test/renderer/support/diffs';
 export { lookOf, token } from '../../../../test/renderer/support/looks';

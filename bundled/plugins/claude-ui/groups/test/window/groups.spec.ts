@@ -1,9 +1,6 @@
 import type { Page } from '@playwright/test';
-import { defaultUi } from '../../../../../../src/shared/config/defaults';
-import type { UiState } from '../../../../../../src/shared/types';
-import { HOME, PROJECT, session } from '../../../../support/fixture';
-import { expect, filedIn, groupKeeps, test } from '../../../../support/harness';
-import { group, groupHeading, groupHeadings, project, projectHeading, row, rows, tabBarGroupRow, tabBarGroups, tabBarProjectRow, tabLabelsIn, titlesIn } from '../../../../support/window';
+import { defaultUi, expect, group, groupHeading, groupHeadings, HOME, project, projectHeading, PROJECT, row, rows, session, tabBarGroupRow, tabBarGroups, tabBarProjectRow, tabLabelsIn, test, titlesIn, type UiState } from '@claude-ui/plugin-kit/window';
+import { filedIn, groupKeeps } from './groups';
 
 // A group is made, renamed, moved and deleted from the list, and the tab bar, which clusters tabs by group, follows every change at once (the one-behaviour rule in CLAUDE.md).
 const OTHER = `${HOME}/projects/other`;
