@@ -1,6 +1,6 @@
 import { APP_GROUPING, groupedBy, type SessionGrouping } from '../../shared/plugins/groupings';
 import { APP_NESTING, nestedBy, type Nested, type SessionNesting } from '../../shared/plugins/nestings';
-import type { GroupState } from '../../shared/types';
+import type { DrawnStructure } from '../../shared/types';
 import type { View } from './app';
 
 /**
@@ -60,23 +60,23 @@ function withChildrenUnderParents(groupOf: Readonly<Record<string, string>>, par
 }
 
 /** What `groupsBy` last worked out for each grouping, by its full name, with what it read. */
-const last = new Map<string, { inputs: readonly unknown[]; groups: GroupState }>();
+const last = new Map<string, { inputs: readonly unknown[]; groups: DrawnStructure }>();
 
 /**
- * The group state by `grouping`: its groups and each session's group, a nested session in its head's, and the heads and their sessions of the nesting in force; no groups for none.
+ * The structure drawn by `grouping`: its groups and each session's group, a nested session in its head's, and the heads and their sessions of the nesting in force; no groups for none.
  * Worked out again only when what it reads changed, since every row and tab asks.
  */
-export function groupsBy(view: GroupingView, grouping: SessionGrouping | null): GroupState {
+export function groupsBy(view: GroupingView, grouping: SessionGrouping | null): DrawnStructure {
   const key = grouping?.name ?? '';
   const nested = shownNesting(view);
   const inputs = [nested, grouping, grouping === null ? null : view.pluginData.get(grouping.plugin), grouping === null ? null : view.pluginSessionData.get(grouping.plugin)];
   const held = last.get(key);
   if (held?.inputs.every((input, at) => input === inputs[at])) return held.groups;
   const grouped = grouping === null ? { groups: [], groupOf: {} } : groupedBy(grouping, view.pluginData.get(grouping.plugin), view.pluginSessionData.get(grouping.plugin));
-  const groups: GroupState = { groups: grouped.groups, groupOf: withChildrenUnderParents(grouped.groupOf, nested.parentOf), parents: nested.parents, parentOf: nested.parentOf };
+  const groups: DrawnStructure = { groups: grouped.groups, groupOf: withChildrenUnderParents(grouped.groupOf, nested.parentOf), parents: nested.parents, parentOf: nested.parentOf };
   last.set(key, { inputs, groups });
   return groups;
 }
 
-/** The group state as the list and the tab bar draw it, by the grouping and the nesting in force. */
-export const shownGroups = (view: GroupingView): GroupState => groupsBy(view, groupingInForce(view));
+/** The structure the list and the tab bar draw, by the grouping and the nesting in force. */
+export const shownGroups = (view: GroupingView): DrawnStructure => groupsBy(view, groupingInForce(view));

@@ -19,14 +19,14 @@ import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { PluginLinks } from '../../../src/shared/plugins/stored-link';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import type { MatchSeen } from '../../../src/shared/query/match-changes';
-import type { ClaudeUiApi, ClosedHow, Exchange, GroupState, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
+import type { ClaudeUiApi, ClosedHow, Exchange, DrawnStructure, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.
  * One field per thing main keeps, named after the call that reads it.
  */
 /** The groups and the pieces of work a check arranges, which the harness hands the groups and the parents plugins as their data and parts (`withGroupsPlugin`, `withParentsPlugin` in harness.ts), each part left out for none. */
-export type GroupsGiven = Partial<GroupState>;
+export type GroupsGiven = Partial<DrawnStructure>;
 
 export interface BridgeFixture {
   /** The folders the Explorer's main code finds gone, so the picks of a checkout there are forgotten. */

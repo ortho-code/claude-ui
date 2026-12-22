@@ -1,4 +1,4 @@
-import type { GroupState, NeedsYou, SessionGroup, SessionSummary } from '../../shared/types';
+import type { DrawnStructure, NeedsYou, SessionGroup, SessionSummary } from '../../shared/types';
 import { rollUp, type NudgeStatus } from '../status/rollup';
 import { DEFAULT_RANKING, type Strength } from '../status/shown';
 import { entityKey, projectRootExists } from './sessions';
@@ -104,7 +104,7 @@ export function floatedFirst(sessions: readonly SessionSummary[], floats: (sessi
  */
 export function buildProjectTree(
   sessions: SessionSummary[],
-  state: GroupState,
+  state: DrawnStructure,
   floats: (session: SessionSummary) => boolean,
   hideEmptyGroups = false,
   projectOrder: readonly string[] = [],
@@ -154,7 +154,7 @@ export function buildProjectTree(
  * One group's or the loose sessions' rows with each parent among them first, its children among them right under it, then every other session in the order given, so a piece of work sits together at the top of its group.
  * A child whose parent is not among them, as when a search leaves the parent out, stays where it was, with nothing to nest under.
  */
-export function underParents(sessions: readonly SessionSummary[], state: GroupState): { sessions: SessionSummary[]; children: Map<string, string[]> } {
+export function underParents(sessions: readonly SessionSummary[], state: DrawnStructure): { sessions: SessionSummary[]; children: Map<string, string[]> } {
   const shown = new Set(sessions.map(entityKey));
   const parents = new Set(state.parents);
   const children = new Map<string, SessionSummary[]>();
@@ -174,7 +174,7 @@ export function underParents(sessions: readonly SessionSummary[], state: GroupSt
 /**
  * The tree with each parent it draws given its finished children that it does not draw, from `finished`, those of every session the app can show that are finished, last finished first, so a nesting view can say how many there are under the parent.
  */
-export function withFinishedChildren(tree: readonly ProjectTree[], state: GroupState, finished: readonly SessionSummary[], when: (session: SessionSummary) => number): ProjectTree[] {
+export function withFinishedChildren(tree: readonly ProjectTree[], state: DrawnStructure, finished: readonly SessionSummary[], when: (session: SessionSummary) => number): ProjectTree[] {
   return tree.map((project) => {
     const drawn = new Set([...project.groups.flatMap((g) => g.sessions), ...project.loose].map(entityKey));
     const byParent = new Map<string, SessionSummary[]>();

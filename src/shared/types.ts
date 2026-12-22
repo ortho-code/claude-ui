@@ -280,7 +280,7 @@ export type OrderMove = 'top' | 'up' | 'down' | 'bottom';
 /**
  * The groups and the nesting the session list and the tab bar draw, by the grouping and the nesting in force (`shownGroups`, src/renderer/state/structure.ts), worked out whole, so the halves can never disagree: a nested session is in its head's group, or in none with it.
  */
-export interface GroupState {
+export interface DrawnStructure {
   /** The grouping's groups, in the order they are drawn. */
   groups: SessionGroup[];
   /** Session id -> the id of the group it is drawn in, at most one. */
