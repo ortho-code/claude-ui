@@ -1,10 +1,12 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { inTurn, log, writeFileAtomic } from '@claude-ui/plugin-kit/main';
+import { inTurn } from '../../../../src/main/files/queue';
+import { log } from '../../../../src/main/logs/log';
+import { writeFileAtomic } from '../../../../src/main/files/atomic';
 
 /**
- * A FILE OF THE EDITOR'S OWN in its data folder, as JSON: read as `parse` reads it, and written whole, one write at a time.
- * A file that cannot be read, as one not there yet, reads as `parse(undefined)`; one that does not parse is said in the app's log and read the same way, so the Editor goes on with its defaults.
+ * A FILE OF A PLUGIN'S OWN in its data folder, as JSON: read as `parse` reads it, and written whole, one write at a time.
+ * A file that cannot be read, as one not there yet, reads as `parse(undefined)`; one that does not parse is said in the app's log under `scope` and read the same way, so the plugin goes on with its defaults.
  */
 export class DataFile<T> {
   private file = '';
@@ -12,6 +14,7 @@ export class DataFile<T> {
   constructor(
     private readonly name: string,
     private readonly parse: (raw: unknown) => T,
+    private readonly scope: string,
   ) {}
 
   /** Keep it in the data folder `dir`. */
@@ -44,7 +47,7 @@ export class DataFile<T> {
     try {
       return this.parse(JSON.parse(text));
     } catch (error) {
-      log('warn', 'editor', `${this.file} does not parse, so its defaults are used: ${error instanceof Error ? error.message : String(error)}`);
+      log('warn', this.scope, `${this.file} does not parse, so its defaults are used: ${error instanceof Error ? error.message : String(error)}`);
       return this.parse(undefined);
     }
   }
