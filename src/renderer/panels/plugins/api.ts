@@ -6,7 +6,7 @@ import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, DrawerEntry, MakeTranscriptReader, TranscriptReader } from '../contract';
 import type { MenuItem } from '../../ui/menu';
-import type { AppApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
+import type { AppApi, DrawerApi, SessionAction, SessionActionItem, SessionInfo, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
@@ -198,6 +198,32 @@ function usageOf(name: string): UsageApi {
   };
 }
 
+/** The drawer over the terminal area as plugin `name` holds its elements there, `app.drawer`: each entry's callbacks guarded, and each element released as the plugin goes. */
+function drawerOf(name: string, area: TerminalArea): DrawerApi {
+  return {
+    hold: (el, entry) => {
+      const guardedEntry: DrawerEntry = {
+        icon: entry.icon,
+        label: entry.label,
+        count: () => guarded(name, 'its drawer entry', () => entry.count()) ?? null,
+        ...(entry.listed ? { listed: () => guarded(name, 'its drawer entry', () => entry.listed?.() ?? true) ?? false } : {}),
+        open: () => {
+          guarded(name, 'its drawer entry', () => entry.open());
+        },
+        close: (taken: boolean) => {
+          guarded(name, 'its drawer entry', () => entry.close(taken));
+        },
+      };
+      area.holdInDrawer(el, guardedEntry);
+      return hold(name, () => area.releaseFromDrawer(el));
+    },
+    show: (el) => area.showInDrawer(el),
+    hide: (el) => area.hideFromDrawer(el),
+    fullScreenButton: () => area.drawerFullScreenButton(),
+    bringIntoView: () => area.bringIntoView(),
+  };
+}
+
 /**
  * The window API, the version this build has (`WINDOW_API`), for plugin `plugin`: every callback it is handed runs guarded, and every registration is held for the plugin, so the app takes it back when the plugin goes.
  */
@@ -232,24 +258,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
       shown: shownNow,
       watchShown: (fn) => hold(name, watchShown(call('a shown watch', fn))),
     },
-    drawer: {
-      hold: (el, entry) => {
-        const guardedEntry: DrawerEntry = {
-          icon: entry.icon,
-          label: entry.label,
-          count: () => guarded(name, 'its drawer entry', () => entry.count()) ?? null,
-          ...(entry.listed ? { listed: () => guarded(name, 'its drawer entry', () => entry.listed?.() ?? true) ?? false } : {}),
-          open: call('its drawer entry', () => entry.open()),
-          close: call('its drawer entry', (taken: boolean) => entry.close(taken)),
-        };
-        area.holdInDrawer(el, guardedEntry);
-        return hold(name, () => area.releaseFromDrawer(el));
-      },
-      show: (el) => area.showInDrawer(el),
-      hide: (el) => area.hideFromDrawer(el),
-      fullScreenButton: () => area.drawerFullScreenButton(),
-      bringIntoView: () => area.bringIntoView(),
-    },
+    drawer: drawerOf(name, area),
     main: mainOf(plugin, call),
     checkouts: {
       follow: (root, question, heard) => hold(name, followCheckout(root, question, call('a checkout follower', heard))),
