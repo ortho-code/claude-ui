@@ -40,7 +40,7 @@ export interface SessionInfo {
   supersededCopies: readonly { stamp: string; at: number; missing: number }[];
   /** Whether it is finished, which a press on its row does nothing for: since 1.7. */
   finished: boolean;
-  /** The session it is drawn under, its parent's id, so it sits in that one's group whatever its own data says; null for none: since 1.9. */
+  /** The session it is drawn under by the nesting drawn, its head's id, so it sits in that one's group whatever its own data says; null for none: since 1.9. */
   nestedUnder: string | null;
 }
 
@@ -62,9 +62,21 @@ export interface SessionsApi {
   onPrompt(listener: (id: string) => void): () => void;
   /**
    * Call `listener` with the sessions each write of a finish finished, once it is written, so a parent finished with its children may come as several calls, until the function it answers is called; what it answers, where it answers a function, is called by the finish's Undo once the sessions are unfinished again: since 1.8.
+   * Since 1.9 it is also given `act`, every session the finish was asked to take, widened, one later left out or called off included, so each call can tell what went with what.
    * It throws in a window of the plugin's own.
    */
-  onFinish(listener: (ids: readonly string[]) => unknown): () => void;
+  onFinish(listener: (ids: readonly string[], act: readonly string[]) => unknown): () => void;
+  /**
+   * Widen every finish a press asks for, of `ids`, by `rule`, until the function it answers is called: it answers more sessions the finish takes, and a question to ask first, or null; `ticked` says `ids` are the rows the bar of selecting several acts on: since 1.9.
+   * The app asks every rule once, leaves out what is finished already, asks one question, joining every rule's, and, where that takes sessions beyond `ids`, finishes it all as one act, with one toast and one Undo; a throw or an answer of another shape is named with the plugin, and the finish goes on without it.
+   * It throws in a window of the plugin's own.
+   */
+  widenFinish(rule: (ids: readonly string[], context: { ticked: boolean }) => { more: readonly string[]; ask?: { title: string; lines: readonly string[] } } | null): () => void;
+  /**
+   * Widen every unfinish of `ids`, a finish's Undo and a resume in claude included, by the sessions `rule` answers, until the function it answers is called; the app brings back those that are finished: since 1.9.
+   * It throws in a window of the plugin's own.
+   */
+  widenUnfinish(rule: (ids: readonly string[]) => readonly string[]): () => void;
   /**
    * Stop the claude running in each tab of `ids`, as Stop does, closing the tab too with `close`, and say `toast.said` in one toast, at once and again as each claude goes, whose Undo calls `toast.undo` and starts claude again where it stopped it, as `undoRunning` says, reopening what it closed: since 1.8.
    * A tab with no claude running, one starting and one already leaving are left as they are, and the toast comes all the same; it throws in a window of the plugin's own.
@@ -97,6 +109,8 @@ export interface SessionsApi {
   showGroup(project: string, group: string): void;
   /** The full name of the grouping the session list and the tab bar draw, as the setting `grouping` names one a plugin in force declares; null where none is drawn: since 1.9. */
   groupingDrawn(): string | null;
+  /** The full name of the nesting the session list nests by, as the setting `nesting` names one a plugin in force declares, or the app's own pieces of work; null where none is: since 1.9. */
+  nestingDrawn(): string | null;
 }
 
 /** Opening what is pressed: anything, by whoever opens it, and what this plugin opens, of the kinds its manifest declares in `opens`. */

@@ -18,8 +18,9 @@ export function revealSession(session: SessionSummary): boolean {
   // Its group can be collapsed too, and then the row is hidden even with the project open, and so can its parent's children.
   // A view not by project folds nothing, so it leaves the folds as they are for one that is.
   const state = store.get();
-  const groupId = shownGroups(state).groupOf[entityKey(session)];
-  const parentId = state.groupState.parentOf[entityKey(session)];
+  const shown = shownGroups(state);
+  const groupId = shown.groupOf[entityKey(session)];
+  const parentId = shown.parentOf[entityKey(session)];
   if (listViewOf(state)?.groupBy === 'project') {
     if (parentId) unfold('parents', parentId);
     if (groupId) unfold('groups', groupId);

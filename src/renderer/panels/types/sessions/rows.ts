@@ -13,6 +13,7 @@ import { scheduledMark, showScheduled } from '../../../status/scheduled-mark';
 import { store, type View } from '../../../state/app';
 import { tabWith } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
+import { shownNesting } from '../../../state/structure';
 import { ackOnClick, applyStatus, rowStateLines } from '../../../status/status-dot';
 import { isCoreRowMark, type CoreRowMark, type RowLines, type RowMark } from '../../../../shared/views/view';
 import { clearMarks, marksSlot, showMarks, stateLines, type MarksSlot } from '../../plugins/marks-drawn';
@@ -242,7 +243,7 @@ function newest(session: SessionSummary): SessionSummary {
 }
 
 /** What a row draws from the store besides the session it shows. */
-export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'switchedModel', 'finished', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
+export const ROW_SLICES = ['statuses', 'backgroundTasks', 'scheduledTasks', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'switchedModel', 'finished', 'tabs', 'settings', 'needsYouTypes', 'groupState', 'pluginNestings', 'pluginKinds', 'sessionMarks', 'pluginSessionData'] as const;
 /** What a row draws from besides `ROW_SLICES`: the plugins' links, which each row compares for its own session alone (`updateRow`), so a change to one session's redraws only its row. */
 export type RowView = View<(typeof ROW_SLICES)[number] | 'pluginLinks'>;
 
@@ -378,7 +379,7 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
 
   showTabMarks(els, session.id, view);
   drawn.tabMarks.set(session.id, els);
-  showParent(els.parent, entityKey(session), view.groupState);
+  showParent(els.parent, entityKey(session), shownNesting(view));
   showChild(els.child, entityKey(session), view.groupState, labelFrom((id) => drawn.current.get(id) ?? null));
 
 

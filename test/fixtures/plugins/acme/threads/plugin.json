@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "title": "Threads",
+  "window": { "entry": "window.js", "api": "1.9", "start": true },
+  "nestings": [{ "id": "thread", "words": "a thread of acme's", "head": "/head", "under": "/in", "headName": "Thread" }]
+}

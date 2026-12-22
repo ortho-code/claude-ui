@@ -7,7 +7,7 @@ import { hold } from './registry';
  */
 
 type PromptHeard = (id: string) => void;
-type FinishHeard = (ids: readonly string[]) => unknown;
+type FinishHeard = (ids: readonly string[], act: readonly string[]) => unknown;
 /** How a session went on from another: a fork, the session a `/clear` moved a tab to, or one started from it. */
 export type ContinuedHow = 'fork' | 'clear' | 'start';
 type ContinuedHeard = (from: string, to: string, how: ContinuedHow) => void;
@@ -26,7 +26,7 @@ const deleteListeners: { plugin: string; heard: DeleteHeard }[] = [];
 const startedListeners: { plugin: string; heard: StartedHeard }[] = [];
 
 /** Add `entry` to `list` until the plugin goes or calls what this answers. */
-function listen<T>(list: T[], plugin: string, entry: T): () => void {
+export function listen<T>(list: T[], plugin: string, entry: T): () => void {
   list.push(entry);
   return hold(plugin, () => {
     const at = list.indexOf(entry);
@@ -74,10 +74,10 @@ export function tellPrompt(id: string): void {
   for (const { plugin, heard } of [...promptListeners]) guarded(plugin, 'a prompt listener', () => heard(id));
 }
 
-/** Tell every plugin listening that `ids` were finished, once written; answers what each answered for the finish's Undo, each guarded. */
-export function tellFinish(ids: readonly string[]): (() => void)[] {
+/** Tell every plugin listening that `ids` were finished, once written, with `act`, every session the finish was asked to take, since one finish may be written in several calls; answers what each answered for the finish's Undo, each guarded. */
+export function tellFinish(ids: readonly string[], act: readonly string[] = ids): (() => void)[] {
   return [...finishListeners].flatMap(({ plugin, heard }) => {
-    const answer = guarded(plugin, 'a finish listener', () => heard(ids));
+    const answer = guarded(plugin, 'a finish listener', () => heard(ids, act));
     if (typeof answer !== 'function') return [];
     // Called with no arguments, as the window API promises its undo is.
     const undo = answer as () => void;

@@ -12,6 +12,7 @@ import { showToast } from '../../../ui/toast';
 import { hostOf } from '../builtin';
 import type { Asks } from '../../contract';
 import { closeTabs, finishSessions, finishWork, pressLeave, stopTabs } from './closing';
+import { unfinishWork } from '../../plugins/finish-widening';
 import { drawer, drawerStanding } from './pane';
 import { registerTranscriptReader } from './transcript-reader';
 import { activateTab, buildTab, createTab, startTab, switchWorkspaceTerminal } from './terminals';
@@ -120,12 +121,13 @@ function openAsked(session: SessionSummary, open: () => Promise<void>): void {
 async function reopen(session: SessionSummary, open: () => Promise<void>): Promise<void> {
   const key = entityKey(session);
   const before = store.get().finished;
-  store.set({ finished: new Map(Object.entries(await window.claudeUi.unfinish([key]))) });
-  // A parent brings back the children finished with it, and the Undo finishes them with it again.
+  store.set({ finished: await unfinishWork([key]) });
+  // A parent brings back the children finished with it, and a plugin's rule what it names, and the Undo finishes them with it again.
   const back = cameBack([key], before, store.get().finished);
+  const { parentOf } = store.get().groupState;
   const started = open();
   showToast(`Reopened "${sessionLabel(session)}"; it is no longer finished`, false, [
-    { label: 'Undo', run: () => void started.then(() => finishSessions([key, ...back], [], Object.fromEntries(back.map((child) => [child, key])))) },
+    { label: 'Undo', run: () => void started.then(() => finishSessions([key, ...back], [], Object.fromEntries(back.filter((child) => parentOf[child] === key).map((child) => [child, key])))) },
   ]);
 }
 

@@ -1,4 +1,5 @@
 import { SORTS, sortNamed } from '../../../../shared/query/sorts';
+import { nests } from '../../../../shared/views/view';
 import type { SessionSummary } from '../../../../shared/types';
 import { floatsOf, offeredBy, sectionsOf, type ShownSection } from '../../../rules/sectioned-view';
 import { buildProjectTree, floatedFirst, withFinishedChildren, type ProjectTree } from '../../../rules/session-list';
@@ -63,12 +64,12 @@ export function listShape(view: ShapeView): ListShape {
   // One section per repo, each holding its groups and then the sessions in no group.
   // Every ordering rule (groups first, what the view floats first inside its own section) lives in the pure builder.
   // While filtering, groups whose sessions all fell out are dropped rather than left as empty headings.
-  const tree = buildProjectTree(scoped, shownGroups(view), floatsOf(shown, queryFields(view), queryFacts(view)), isFiltering(view), view.projectOrder, finishedOnly, all, shown.nestUnderParents === true);
-  if (shown.nestUnderParents !== true) return { tree, all, matches: scoped.length, total };
+  const tree = buildProjectTree(scoped, shownGroups(view), floatsOf(shown, queryFields(view), queryFacts(view)), isFiltering(view), view.projectOrder, finishedOnly, all, nests(shown));
+  if (!nests(shown)) return { tree, all, matches: scoped.length, total };
   // A parent's finished children the view's own query leaves out, for the line under it that says how many and shows them (decided 2026-12-02); a view that holds them leaves them to its rows and the filter, as any of its sessions.
   const inView = new Set(held.map(entityKey));
   const finishedChildren = viewableSessions(view).filter((s) => view.finished.has(entityKey(s)) && !inView.has(entityKey(s)));
-  return { tree: withFinishedChildren(tree, view.groupState, finishedChildren, (s) => view.finished.get(entityKey(s)) ?? 0), all, matches: scoped.length, total };
+  return { tree: withFinishedChildren(tree, shownGroups(view), finishedChildren, (s) => view.finished.get(entityKey(s)) ?? 0), all, matches: scoped.length, total };
 }
 
 /** The keys of the rows a shape draws, in the order it draws them: a project's groups' rows, then its loose rows (`reconcileProjectSections`), each set's or section's rows in turn, or a flat list's. */

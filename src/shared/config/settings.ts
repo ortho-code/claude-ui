@@ -30,7 +30,7 @@ export const ENTRY_KEYS = [...BY_ID_KEYS, 'looks', 'strength'] as const satisfie
 export type EntryKey = (typeof ENTRY_KEYS)[number];
 export const isEntryKey = (key: SettingKey): key is EntryKey => (ENTRY_KEYS as readonly SettingKey[]).includes(key);
 
-export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'locale', 'strength', 'looks', 'unavailableItems', 'sessionActions', 'needsYou', 'views', 'plugins', 'openers', 'grouping'];
+export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'askBeforeFinishingParent', 'leaveButton', 'undoRunning', 'locale', 'strength', 'looks', 'unavailableItems', 'sessionActions', 'needsYou', 'views', 'plugins', 'openers', 'grouping', 'nesting'];
 
 /**
  * The choices for the sessions that were running when the app closed (`Settings.runningSessionsAtLaunch`), in the order Settings offers them: start them again, or bring their tabs back cold.
@@ -54,8 +54,14 @@ export type UndoRunning = (typeof UNDO_RUNNING)[number];
 export const UNAVAILABLE_ITEMS = ['hide', 'dim'] as const;
 export type UnavailableItems = (typeof UNAVAILABLE_ITEMS)[number];
 
-/** A grouping's full name, its plugin's two parts and its own id, each as a plugin's folder is named. */
-const GROUPING_NAME = /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*$/;
+/** The full name of something a plugin declares, its plugin's two parts and its own id, each as a plugin's folder is named. */
+const FULL_NAME = /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*$/;
+
+/** The check of a setting that names a `what` a plugin declares by its full name, such as `example`. */
+const fullNameOf =
+  (what: string, example: string): Check<string> =>
+  (value) =>
+    typeof value === 'string' && FULL_NAME.test(value) ? { ok: true, value } : { ok: false, why: `It has to be the full name of a ${what}, <vendor>/<plugin>/<id>, such as "${example}".` };
 
 /** The check of a setting that is one of a fixed list of words. */
 const oneOf =
@@ -179,7 +185,9 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
     return why === null ? { ok: true, value: { ...(value as Openers) } } : { ok: false, why };
   },
   // Only its shape: a grouping no plugin in force declares draws none.
-  grouping: (value) => (typeof value === 'string' && GROUPING_NAME.test(value) ? { ok: true, value } : { ok: false, why: 'It has to be the full name of a grouping, <vendor>/<plugin>/<id>, such as "acme/shelves/shelf".' }),
+  grouping: fullNameOf('grouping', 'acme/shelves/shelf'),
+  // Only its shape: a nesting no plugin in force declares nests nothing.
+  nesting: fullNameOf('nesting', 'acme/threads/thread'),
 };
 
 /** `value` as the one language tag it spells, in its usual case (`"en-gb"` reads as `"en-GB"`), `""` for the system's language, or null for anything else, such as the `C` a machine's `LANG` may hold. */
@@ -292,6 +300,7 @@ export function settingsView(
     plugins: viewOf('plugins'),
     openers: viewOf('openers'),
     grouping: viewOf('grouping'),
+    nesting: viewOf('nesting'),
     unavailableItems: viewOf('unavailableItems'),
     sessionActions: viewOf('sessionActions'),
     read,
@@ -328,7 +337,7 @@ function changedFields(changes: Readonly<Record<string, object>>, shipped: (id: 
 
 /** The settings in force, as a session is started with them. */
 export function settingsInForce(view: SettingsView): Settings {
-  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, plugins: view.plugins.value, openers: view.openers.value, grouping: view.grouping.value, unavailableItems: view.unavailableItems.value, sessionActions: view.sessionActions.value };
+  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, askBeforeFinishingParent: view.askBeforeFinishingParent.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, plugins: view.plugins.value, openers: view.openers.value, grouping: view.grouping.value, nesting: view.nesting.value, unavailableItems: view.unavailableItems.value, sessionActions: view.sessionActions.value };
 }
 
 /**

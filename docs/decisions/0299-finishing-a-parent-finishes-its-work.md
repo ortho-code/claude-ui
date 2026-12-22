@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-02
 - **Area:** [Parents](../architecture/session-list.md#parents)
+- **Partly replaced** by [0403](0403-a-plugin-widens-a-finish-and-an-unfinish.md) on 2026-12-22: finishing a parent takes its children only while your pieces of work are the nesting drawn, and a plugin's rule widens a finish beside it.
 
 ## Decision
 

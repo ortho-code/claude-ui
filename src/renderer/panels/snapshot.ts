@@ -112,7 +112,7 @@ export interface SessionsSnapshot {
 }
 
 /** The slices the snapshot is made of: what a panel that watches sessions is told about. */
-export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'pluginSessionData', 'pluginHolds', 'groupState', 'pluginData', 'pluginGroupings', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
+export const SNAPSHOT_SLICES = ['sessions', 'tabs', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'pluginSessionData', 'pluginHolds', 'groupState', 'pluginData', 'pluginGroupings', 'pluginNestings', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
 
 /** Every session not finished, as the switcher counts them, each once, by id, so the same sessions in a new order are the same snapshot. */
 function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.get()): SessionsSnapshot {

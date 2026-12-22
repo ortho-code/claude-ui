@@ -4,6 +4,7 @@ import { newSession } from '../../../dialogs/new-session';
 import { store, type TabState } from '../../../state/app';
 import { carryOver } from '../../../state/groups';
 import { tellContinued } from '../../plugins/session-life';
+import { unfinishWork } from '../../plugins/finish-widening';
 import { clearNeedsYou } from '../../../state/needs-you';
 import { setScheduled } from '../../../state/statuses';
 import { sessionById } from '../../../state/views';
@@ -85,8 +86,8 @@ function adoptResumed(owner: TabState, id: string): TabState | null {
   persistOpenTabs();
   const key = entityKey(session);
   if (!store.get().finished.has(key)) return null;
-  void window.claudeUi.unfinish([key], 'resume').then((finished) => {
-    store.set({ finished: new Map(Object.entries(finished)) });
+  void unfinishWork([key], 'resume').then((finished) => {
+    store.set({ finished });
     showToast(`"${sessionLabel(session)}" was finished; resuming it in claude made it unfinished`);
   }, () => showToast(`"${sessionLabel(session)}" is finished and running; make it unfinished from the finished sessions`));
   return null;

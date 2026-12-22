@@ -11,7 +11,7 @@ import { statusLabel } from '../../../status/state-lines';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { markProjectGone } from '../../../status/project-gone';
 import { store, type TabState, type View } from '../../../state/app';
-import { shownGroups } from '../../../state/structure';
+import { shownGroups, shownNesting } from '../../../state/structure';
 import { projName, projectGone, sessionById, projectGroups, sessionNudge, statusChanges, strengthNow, tabButtonOf, visibleTabs, type StatusView } from '../../../state/views';
 import { childMark, labelFrom, parentMark, showChild, showParent } from '../../../status/parent-mark';
 import { marksSlot, showMarks, type MarksSlot } from '../../plugins/marks-drawn';
@@ -60,7 +60,7 @@ function tabClusterKey(tab: TabState, groupOf: Readonly<Record<string, string>> 
 // One row per cluster: a project's ungrouped tabs share the project's own row, and each of its groups gets an indented row beneath it behind the same rail the sidebar uses.
 // A project view drops the project label (everything shown belongs to it) but keeps the group rows.
 /** What the tab bar draws from the store. */
-type TabBarView = View<'sessions' | 'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'groupState' | 'pluginData' | 'pluginGroupings' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'activeTab' | 'tabBarExpanded' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
+type TabBarView = View<'sessions' | 'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'groupState' | 'pluginData' | 'pluginGroupings' | 'pluginNestings' | 'projectNames' | 'projectOrder' | 'activeProject' | 'tabs' | 'activeTab' | 'tabBarExpanded' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
 export function renderTabBar(view: TabBarView): void {
   // The library owns the bar's tabs while one is dragged — it moves them, and puts its copy of the dragged one in its row — so a redraw then would undo the drag under the pointer; the drop draws what was held (`sortableFor`).
@@ -294,7 +294,7 @@ function buildSessionTab(token: string): SessionTabEls {
 }
 
 /** Draw a session's tab as it is now: its state, its dot, its marks, its name, and its button's step. */
-function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'projectNames' | 'tabs' | 'activeTab' | 'settings' | 'needsYouTypes' | 'pluginLinks' | 'groupState' | 'sessions'>): HTMLElement {
+function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'projectNames' | 'tabs' | 'activeTab' | 'settings' | 'needsYouTypes' | 'pluginLinks' | 'groupState' | 'pluginNestings' | 'sessions'>): HTMLElement {
   const { tab: els, dot, markGroup, siblingMark, worktreeMark, clock, parent, child, notLeft, pluginMarks } = tabEls.draw(tab.token, buildSessionTab);
   // 'unstartable' is the broken one — its folder is gone — and it is dimmed the way its row is, with the row's reason as its tooltip.
   const unstartable = unstartableReason(tab.session);
@@ -315,7 +315,7 @@ function drawSessionTab(tab: TabState, view: View<'statuses' | 'backgroundTasks'
   // A task claude has scheduled, as its row shows it (scheduled-mark.ts).
   const scheduled = showScheduled(clock, clockOf(view.scheduledTasks.get(tab.session.id), tab));
   // A parent, as its row shows it (parent-mark.ts).
-  const parentShown = showParent(parent, entityKey(tab.session), view.groupState);
+  const parentShown = showParent(parent, entityKey(tab.session), shownNesting(view));
   const childShown = showChild(child, entityKey(tab.session), view.groupState, labelFrom((id) => sessionById(id, view)));
 
   const text = sessionLabel(tab.session);

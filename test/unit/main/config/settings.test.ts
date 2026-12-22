@@ -34,7 +34,7 @@ const jsonc = async (file: string): Promise<unknown> => {
   const read = readJsonc(await fs.readFile(file, 'utf8'));
   return read.ok ? read.json : read.error;
 };
-const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: 'claude-ui/groups/group', unavailableItems: 'hide', sessionActions: {} };
+const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: 'claude-ui/groups/group', nesting: 'claude-ui/parents/work', unavailableItems: 'hide', sessionActions: {} };
 const text = (file: string): Promise<string> => fs.readFile(file, 'utf8');
 const gone = (file: string): Promise<void> => expect(fs.access(file)).rejects.toThrow();
 const moves = async (): Promise<unknown> => ((await json(metaFile)) as { moved: unknown }).moved;
@@ -234,7 +234,9 @@ describe('a new settings.json', () => {
         '  // Which plugin opens what is pressed, over the app\'s own, by the kind, "file" or "page", such as "file": "acme/notepad"; a kind not named opens with the app\'s own',
         '  "openers": {},',
         '  // Which grouping the session list and the tab bar draw between a project and its sessions, by its full name, such as "claude-ui/groups/group"; one no plugin in force declares draws none',
-        '  "grouping": "claude-ui/groups/group"',
+        '  "grouping": "claude-ui/groups/group",',
+        '  // Which nesting the session list draws sessions under their heads by, in a view that nests, by its full name, such as "claude-ui/parents/work"; one no plugin in force declares nests nothing',
+        '  "nesting": "claude-ui/parents/work"',
         '}',
         '',
       ].join('\n'),

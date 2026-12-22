@@ -16,6 +16,7 @@ import { confirmAndDelete } from './actions';
 import { container, drawnKeys, sidebarRows } from './drawn';
 import { drawPluginActs } from './bulk-plugins';
 import { tellFinish } from '../../plugins/session-life';
+import { unfinishWork } from '../../plugins/finish-widening';
 import './bulk.css';
 
 /**
@@ -203,8 +204,8 @@ onAct('delete', (keys, done) => void confirmAndDelete(keys, done));
 async function unfinishSessions(keys: readonly string[]): Promise<void> {
   const what = named(keys);
   const before = store.get().finished;
-  store.set({ finished: new Map(Object.entries(await window.claudeUi.unfinish([...keys]))) });
-  // A parent brings back the children finished with it, and the Undo finishes them with it again.
+  store.set({ finished: await unfinishWork(keys) });
+  // A parent brings back the children finished with it, and a plugin's rule what it names, and the Undo finishes them with it again.
   const back = cameBack(keys, before, store.get().finished);
   const { parentOf } = store.get().groupState;
   const withParent = Object.fromEntries(back.flatMap((child) => (parentOf[child] === undefined ? [] : [[child, parentOf[child]]])));

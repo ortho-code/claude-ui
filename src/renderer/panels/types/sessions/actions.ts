@@ -17,6 +17,7 @@ import { showToast } from '../../../ui/toast';
 import type { SessionSurface } from '../../contract';
 import { withPluginActions } from '../../plugins/session-actions';
 import { tellDelete } from '../../plugins/session-life';
+import { unfinishWork } from '../../plugins/finish-widening';
 import { hostOf } from '../builtin';
 import { sessionHeader } from './describe';
 import { renderedSections, sidebarRows } from './drawn';
@@ -94,7 +95,7 @@ function orderMoveItems(at: number, count: number, move: (move: OrderMove) => Pr
 
 // Make one session unfinished, leaving tabs alone: from the finished session's menu.
 async function unfinishFor(key: string): Promise<void> {
-  store.set({ finished: new Map(Object.entries(await window.claudeUi.unfinish([key]))) });
+  store.set({ finished: await unfinishWork([key]) });
 }
 
 /**
@@ -197,7 +198,8 @@ function openPlace(session: SessionSummary, from: SessionSurface): AppItem[] {
   // Not on the row, which is what it shows.
   if (from !== 'row') items.push({ name: 'show-in-list', item: { label: 'Show in list', onSelect: () => showInList(session) } });
   items.push(openItem('fork', 'Fork this session', session, () => void hostOf('sessions').forkSession(session.id)));
-  items.push({ name: 'new-from-here', item: newSessionFromHereItem(session, unstartableReason(session)) });
+  const fromHere = newSessionFromHereItem(session, unstartableReason(session));
+  if (fromHere) items.push({ name: 'new-from-here', item: fromHere });
   return items;
 }
 

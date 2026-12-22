@@ -1,5 +1,6 @@
 import { sortWords, type SortName } from '../../../../shared/query/sorts';
-import { isCoreRowMark, type CoreRowMark, type GroupBy, type RowLines, type RowMark, type ViewDef, type ViewSection } from '../../../../shared/views/view';
+import { isCoreRowMark, nests, type CoreRowMark, type GroupBy, type RowLines, type RowMark, type ViewDef, type ViewSection } from '../../../../shared/views/view';
+import { nestingInForce } from '../../../state/structure';
 import { linkReadings } from '../../../links/reading';
 import { store, type View } from '../../../state/app';
 import { listViewOf } from '../../../state/list-view';
@@ -74,7 +75,13 @@ function sectionBlock(section: ViewSection): HTMLElement {
 }
 
 /** The card for the view on show, as it stands. */
-function drawCard(state: View<'views' | 'listView' | 'listedViews' | 'filter' | 'settings'>): void {
+/** What a view that nests nests by: your pieces of work, the words of a plugin's nesting, or none while no plugin in force declares the one the setting names. */
+function nestingWords(state: View<'pluginNestings' | 'settings'>): string {
+  const nesting = nestingInForce(state);
+  return nesting === 'app' ? "Each parent's children under it" : nesting === null ? 'None in force' : `Under their heads, by ${nesting.words}`;
+}
+
+function drawCard(state: View<'views' | 'listView' | 'listedViews' | 'filter' | 'settings' | 'pluginNestings'>): void {
   const view = listViewOf(state);
   if (view === null) {
     card.replaceChildren();
@@ -89,7 +96,7 @@ function drawCard(state: View<'views' | 'listView' | 'listedViews' | 'filter' | 
   const parts: HTMLElement[] = [heading, line('Query', view.query, true)];
   if (view.sections === undefined) {
     parts.push(line('Group by', GROUP_WORDS[view.groupBy]), line('Sort', sortWords(view.sort, SORT_WORDS) ?? view.sort));
-    if (view.groupBy === 'project') parts.push(line('Nesting', view.nestUnderParents === true ? "Each parent's children under it" : 'None'));
+    if (view.groupBy === 'project') parts.push(line('Nesting', nests(view) ? nestingWords(state) : 'None'));
     if (view.floats !== undefined) parts.push(line('First', view.floats, true));
   } else {
     parts.push(...view.sections.map(sectionBlock));
@@ -117,7 +124,7 @@ export function watchViewCard(): void {
     setUnavailable(viewCardToggle, view.showingTicked !== null ? TICKED_REFUSAL : null, 'Show this view');
     if (view.showingTicked !== null) popover.close();
   });
-  store.watch(['views', 'listView', 'listedViews', 'filter', 'settings', 'pluginSessionSorts'], (view) => {
+  store.watch(['views', 'listView', 'listedViews', 'filter', 'settings', 'pluginSessionSorts', 'pluginNestings'], (view) => {
     if (open) drawCard(view);
   });
 }

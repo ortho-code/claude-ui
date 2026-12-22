@@ -1,5 +1,6 @@
 import { DEFAULT_STRENGTH } from '../status/looks';
 import { APP_GROUPING } from '../plugins/groupings';
+import { APP_NESTING } from '../plugins/nestings';
 import type { Settings, UiState } from '../types';
 
 /**
@@ -7,7 +8,7 @@ import type { Settings, UiState } from '../types';
  * Under the settings file (shared/config/settings.ts); meta's `settings` falls back to the launch flags here.
  */
 export function defaultSettings(): Settings {
-  return { launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: [...DEFAULT_STRENGTH], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: APP_GROUPING, unavailableItems: 'hide', sessionActions: {} };
+  return { launchFlags: '', runningSessionsAtLaunch: 'cold', askBeforeFinishingParent: true, leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: [...DEFAULT_STRENGTH], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: APP_GROUPING, nesting: APP_NESTING, unavailableItems: 'hide', sessionActions: {} };
 }
 
 /**

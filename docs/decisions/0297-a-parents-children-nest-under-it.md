@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-02
 - **Area:** [Parents](../architecture/session-list.md#parents)
+- **Partly replaced** by [0402](0402-a-plugin-declares-a-nesting-the-list-draws.md) on 2026-12-22: a view nests with `nest`, by the nesting the setting `nesting` names, and `nestUnderParents` is read as `nest`.
 
 ## Decision
 

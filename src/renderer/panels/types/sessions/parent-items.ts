@@ -2,6 +2,7 @@ import { childrenOf } from '../../../../shared/sessions/parents';
 import type { SessionSummary } from '../../../../shared/types';
 import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { store } from '../../../state/app';
+import { appNestingDrawn } from '../../../state/structure';
 import { attachToParent, carryOver, detachFromParent, makeParent, removeAsParent } from '../../../state/groups';
 import type { AppItem } from '../../../rules/session-actions';
 import type { MenuItem } from '../../../ui/menu';
@@ -12,9 +13,11 @@ import { tellContinued } from '../../plugins/session-life';
 /**
  * A session's items for its piece of work: making it the parent the work hangs from, or attaching it to one, and the way back out of either.
  * A parent's children sit in its group, which Attach to a parent moves them into.
+ * Offered only while your pieces of work are the nesting drawn, as New session from here is (`appNestingDrawn`).
  */
 export function parentItems(session: SessionSummary): AppItem[] {
   const key = entityKey(session);
+  if (!appNestingDrawn(store.get())) return [];
   const { groupState } = store.get();
   if (groupState.parents.includes(key)) return [{ name: 'remove-parent', item: { label: 'Remove as parent', onSelect: () => void removeAsParentFor(session) } }];
   if (key in groupState.parentOf) {
@@ -62,7 +65,8 @@ async function removeAsParentFor(session: SessionSummary): Promise<void> {
  * New session from here: a session started in the session's project, in its piece of work: a child of it when it is a parent, of its parent when it is a child, and of it made a parent first when it is neither, so a piece of work starts from any session in one press.
  * Filed before its tab is made, as a fork is, so it shows under its parent at once; unavailable where the session's folder is gone, `cannotRun` saying why.
  */
-export function newSessionFromHereItem(session: SessionSummary, cannotRun: string | null): MenuItem {
+export function newSessionFromHereItem(session: SessionSummary, cannotRun: string | null): MenuItem | null {
+  if (!appNestingDrawn(store.get())) return null;
   if (cannotRun) return { label: 'New session from here', disabled: cannotRun };
   return { label: 'New session from here', onSelect: () => void newSessionFromHere(session) };
 }

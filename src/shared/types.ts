@@ -361,6 +361,8 @@ export interface Settings {
   openers: Openers;
   /** Which grouping the session list and the tab bar draw between a project and its sessions, by its full name, such as a plugin's; one of a plugin not in force draws none (shared/plugins/groupings.ts). */
   grouping: string;
+  /** Which nesting the session list draws sessions under their heads by, by its full name, such as a plugin's; one of a plugin not in force nests nothing (shared/plugins/nestings.ts). */
+  nesting: string;
   /** What a menu does with an item that cannot be taken now: leaves it out, or shows it dimmed with why on its hover. */
   unavailableItems: UnavailableItems;
   /** How a session's actions are reshaped, as its menu shows them: their places in your order, places of your own, items moved into them, and items hidden, by their names (shared/config/session-actions.ts). */

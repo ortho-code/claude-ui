@@ -30,13 +30,13 @@ function pluginDataOf(own: Readonly<Record<string, unknown>>, before: ReadonlyMa
 /**
  * What main told of the plugins in force, as the store holds it, laid over what it holds: the parts, each plugin's own data, and the session fields and sorts, registered for the query and the views again, before the store says so, so whatever draws on hearing of it (the pills, the list's queries and orders) reads the new ones.
  */
-export function pluginSessionsState(told: PluginSessions): Pick<AppState, 'pluginSessionData' | 'pluginData' | 'pluginSessionFields' | 'pluginHolds' | 'pluginSessionSorts' | 'pluginGroupings'> {
+export function pluginSessionsState(told: PluginSessions): Pick<AppState, 'pluginSessionData' | 'pluginData' | 'pluginSessionFields' | 'pluginHolds' | 'pluginSessionSorts' | 'pluginGroupings' | 'pluginNestings'> {
   const { pluginSessionData, pluginData, pluginSessionFields } = store.get();
   const sameFields = JSON.stringify(told.fields) === JSON.stringify(pluginSessionFields);
   if (!sameFields) registerSessionFields(told.fields);
   registerSessionSorts(told.sorts);
   registerSessionGroupings(told.groupings);
-  return { pluginSessionData: pluginSessionsOf(told.parts, pluginSessionData), pluginData: pluginDataOf(told.own, pluginData), pluginSessionFields: sameFields ? pluginSessionFields : told.fields, pluginHolds: told.holds, pluginSessionSorts: told.sorts, pluginGroupings: told.groupings };
+  return { pluginSessionData: pluginSessionsOf(told.parts, pluginSessionData), pluginData: pluginDataOf(told.own, pluginData), pluginSessionFields: sameFields ? pluginSessionFields : told.fields, pluginHolds: told.holds, pluginSessionSorts: told.sorts, pluginGroupings: told.groupings, pluginNestings: told.nestings };
 }
 
 /** What main told, laid over what the store holds. */

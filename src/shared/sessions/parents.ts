@@ -6,7 +6,7 @@ import type { GroupState } from '../types';
  * Each hands back the whole state and never changes the one it was given; what would break the state (a parent under a parent, a session its own parent) is refused by handing back the one given.
  */
 
-export function childrenOf(state: GroupState, parentId: string): string[] {
+export function childrenOf(state: Pick<GroupState, 'parentOf'>, parentId: string): string[] {
   return Object.entries(state.parentOf)
     .filter(([, parent]) => parent === parentId)
     .map(([child]) => child);

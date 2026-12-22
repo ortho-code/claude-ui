@@ -10,6 +10,7 @@ import { unkeepable, type PluginSessionParts, type PluginSessions } from '../../
 import type { SessionField } from '../../shared/plugins/session-fields';
 import type { SessionSort } from '../../shared/plugins/session-sorts';
 import type { SessionGrouping } from '../../shared/plugins/groupings';
+import type { SessionNesting } from '../../shared/plugins/nestings';
 
 /**
  * WHAT THE APP KEEPS BESIDE EACH SESSION FOR A PLUGIN, a file per plugin: a part per session, and one part of the plugin's own that is no session's (`data`), each kept without reading it, so its shape is the plugin's.
@@ -167,6 +168,7 @@ export interface InForce {
   holds: string | null;
   sorts: SessionSort[];
   groupings: SessionGrouping[];
+  nestings: SessionNesting[];
 }
 
 /** What the window is told of `plugins`: each one's parts, read in turn with the writes, their session fields, their sorts and their holds. */
@@ -179,6 +181,7 @@ async function toldOf(plugins: readonly InForce[]): Promise<PluginSessions> {
     holds: plugins.flatMap(({ name, holds }) => (holds === null ? [] : [{ plugin: name, from: holds }])),
     sorts: plugins.flatMap((plugin) => plugin.sorts),
     groupings: plugins.flatMap((plugin) => plugin.groupings),
+    nestings: plugins.flatMap((plugin) => plugin.nestings),
   };
 }
 

@@ -9,6 +9,7 @@ import type { SessionField } from '../../../src/shared/plugins/session-fields';
 import type { PluginHold } from '../../../src/shared/plugins/holds';
 import type { SessionSort } from '../../../src/shared/plugins/session-sorts';
 import type { SessionGrouping } from '../../../src/shared/plugins/groupings';
+import type { SessionNesting } from '../../../src/shared/plugins/nestings';
 import type { HeldLinksById } from '../../../src/shared/links/held';
 import type { LayoutReport, LocalLayoutRead, NodeState, PanelData } from '../../../src/shared/panels';
 import type { Found } from '../../../src/shared/helpers/path-check';
@@ -45,6 +46,8 @@ export interface BridgeFixture {
   pluginData: Record<string, unknown>;
   /** The groupings the plugins in force declare, as main tells them with the parts. */
   groupings: SessionGrouping[];
+  /** The nestings the plugins in force declare, as main tells them with the parts. */
+  nestings: SessionNesting[];
   /** The session fields of the plugins in force, by their full names, as main tells them with the parts. */
   sessionFields: SessionField[];
   /** The holds the plugins in force put on needs-you, each with where it is in the plugin's parts, as main tells them with the parts. */
@@ -253,7 +256,7 @@ export const LISTS = 'acme/lists';
 /** The views of `LISTS`: the sessions not finished, by project with each parent's children under it; the finished ones, by project; the ones not finished, flat; each last worked on first; and every session in two sections, those asking for you, which a panel showing it counts, and the rest. */
 export const listsViews = (): BridgeFixture['pluginViews'] => ({
   [LISTS]: [
-    { name: 'views/open.jsonc', json: { id: 'open', name: 'Open', query: '-is:finished', groupBy: 'project', sort: 'activity', nestUnderParents: true } },
+    { name: 'views/open.jsonc', json: { id: 'open', name: 'Open', query: '-is:finished', groupBy: 'project', sort: 'activity', nest: true } },
     { name: 'views/done.jsonc', json: { id: 'done', name: 'Done', query: 'is:finished', groupBy: 'project', sort: 'activity' } },
     { name: 'views/flat.jsonc', json: { id: 'flat', name: 'Flat', query: '-is:finished', groupBy: 'none', sort: 'activity' } },
     {
@@ -297,6 +300,7 @@ export function defaultFixture(): BridgeFixture {
     deleteFails: [],
     pluginData: {},
     groupings: [],
+    nestings: [],
     sessionFields: [],
     pluginHolds: [],
     sessionSorts: [],

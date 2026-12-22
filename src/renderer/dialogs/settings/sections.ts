@@ -47,6 +47,7 @@ const SETTING_LABELS: Record<SettingKey, string> = {
   plugins: 'Plugins switched off',
   openers: 'Which plugin opens what',
   grouping: 'Which grouping the list draws',
+  nesting: 'Which nesting the list draws',
   unavailableItems: 'Menu items that cannot be done now',
   sessionActions: "A session's actions",
 };
@@ -174,7 +175,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'plugins',
     label: 'Plugins',
-    keys: ['plugins', 'openers', 'grouping'],
+    keys: ['plugins', 'openers', 'grouping', 'nesting'],
     body: `
       <div class="dialog-group" data-setting="plugins">
         <span class="dialog-label">${SETTING_LABELS.plugins}</span>
@@ -193,6 +194,11 @@ export const SECTIONS: Section[] = [
         <span class="dialog-label">${SETTING_LABELS.grouping}</span>
         <p class="dialog-detail">The session list and the tab bar draw one grouping between a project and its sessions, your own groups as the app ships, or another a plugin declares; <code>grouping</code> in settings.json names it by its full name, such as <code>"acme/shelves/shelf"</code>, set there by hand. One that no plugin in force declares draws no groups.</p>
         <div id="settings-grouping-problems"></div>
+      </div>
+      <div class="dialog-group" data-setting="nesting">
+        <span class="dialog-label">${SETTING_LABELS.nesting}</span>
+        <p class="dialog-detail">A view that nests draws sessions under their heads by one nesting, your pieces of work as the app ships, or another a plugin declares; <code>nesting</code> in settings.json names it by its full name, such as <code>"acme/threads/thread"</code>, set there by hand. One that no plugin in force declares nests nothing.</p>
+        <div id="settings-nesting-problems"></div>
       </div>`,
   },
   {

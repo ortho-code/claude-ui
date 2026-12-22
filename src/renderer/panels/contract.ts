@@ -197,7 +197,7 @@ export interface Asks {
   pressLeave(id: string, action: LeaveAction, mark: TabButtonMark): void;
   /**
    * Mark sessions finished and close every tab each is open in: a claude running in one is asked to leave first, and its session is finished once it has gone; the rest in one write, with one toast.
-   * A parent among them takes its unfinished children with it, asking first as `askBeforeFinishingParent` says, and whatever it says where `ticked`, the rows the bar of selecting several acts on, leaves out a child it would finish; answers whether it went ahead.
+   * It takes what the plugins' rules widen it by, and a parent among them its unfinished children while your pieces of work are the nesting drawn, asking first where a rule asks, and as `askBeforeFinishingParent` says, and whatever it says where `ticked`, the rows the bar of selecting several acts on, leaves out a child it would finish; answers whether it went ahead.
    */
   finishSessions(ids: readonly string[], ticked?: ReadonlySet<string>): Promise<boolean>;
   /** Close the tabs of sessions, as each one's Close tab would, never forcing one already closing; the cold ones at once, with one toast. */

@@ -1,6 +1,7 @@
 import { childrenOf } from '../../shared/sessions/parents';
 import type { GroupState } from '../../shared/types';
 import { sessionLabel } from '../rules/sessions';
+import type { ShownNesting } from '../state/structure';
 import { iconMark, showIconMark } from '../ui/icon-mark';
 import { CHILD_ICON, PARENT_ICON } from '../ui/svg';
 
@@ -11,11 +12,11 @@ export function parentMark(className: string, pill = false): HTMLElement {
   return iconMark(`parent-mark ${className}`, PARENT_ICON, pill);
 }
 
-/** Show the hub for a parent, or hide it for any other session; says whether it shows. */
-export function showParent(mark: HTMLElement, key: string, groupState: GroupState): boolean {
-  if (!groupState.parents.includes(key)) return showIconMark(mark, null);
-  const count = childrenOf(groupState, key).length;
-  return showIconMark(mark, count === 0 ? 'Parent, with no sessions under it yet' : `Parent of ${count === 1 ? '1 session' : `${count} sessions`}`);
+/** Show the hub for a head of the nesting drawn, named by the nesting's word for one, or hide it for any other session; says whether it shows. */
+export function showParent(mark: HTMLElement, key: string, nesting: ShownNesting): boolean {
+  if (!nesting.parents.includes(key)) return showIconMark(mark, null);
+  const count = childrenOf(nesting, key).length;
+  return showIconMark(mark, count === 0 ? `${nesting.headName}, with no sessions under it yet` : `${nesting.headName} of ${count === 1 ? '1 session' : `${count} sessions`}`);
 }
 
 export function childMark(className: string, pill = false): HTMLElement {

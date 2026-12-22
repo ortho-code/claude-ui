@@ -2,7 +2,7 @@ import { WINDOW_API, WINDOW_API_MINOR } from '../../../shared/plugins/contract';
 import { entityKey, sessionLabel } from '../../rules/sessions';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
-import { groupingInForce } from '../../state/structure';
+import { groupingInForce, nestingInForce, shownNesting } from '../../state/structure';
 import { sessionById } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, DrawerEntry, MakeTranscriptReader, TranscriptReader } from '../contract';
@@ -22,6 +22,8 @@ import { pluginOptionsOf } from './plugin-options';
 import { pluginNeedsYouOf } from './plugin-needs-you';
 import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor, onStartedFor, startFor } from './session-life';
 import { pluginDataOf } from './plugin-data';
+import { widenFinishFor, widenUnfinishFor } from './finish-widening';
+import { APP_NESTING } from '../../../shared/plugins/nestings';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
@@ -42,7 +44,7 @@ interface Loader {
 
 const sessionInfo = (id: string): SessionInfo | null => {
   const session = sessionById(id);
-  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })), supersededCopies: session.supersededCopies.map(({ stamp, at, missing }) => ({ stamp, at, missing })), finished: store.get().finished.has(entityKey(session)), nestedUnder: store.get().groupState.parentOf[entityKey(session)] ?? null } : null;
+  return session ? { id: session.id, title: sessionLabel(session), transcript: session.transcript, cwd: session.cwd, repoRoot: session.repoRoot, isRepo: session.isRepo, checkouts: session.checkouts.map(({ root, gone, at }) => ({ root, gone, at })), supersededCopies: session.supersededCopies.map(({ stamp, at, missing }) => ({ stamp, at, missing })), finished: store.get().finished.has(entityKey(session)), nestedUnder: shownNesting(store.get()).parentOf[entityKey(session)] ?? null } : null;
 };
 
 /**
@@ -233,6 +235,18 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
       return onDeleteFor(name, listener);
     },
     groupingDrawn: () => groupingInForce(store.get())?.name ?? null,
+    nestingDrawn: () => {
+      const nesting = nestingInForce(store.get());
+      return nesting === 'app' ? APP_NESTING : (nesting?.name ?? null);
+    },
+    widenFinish: (rule) => {
+      inMain('a finish widened');
+      return widenFinishFor(name, rule);
+    },
+    widenUnfinish: (rule) => {
+      inMain('an unfinish widened');
+      return widenUnfinishFor(name, rule);
+    },
     showGroup: (project, group) => {
       inMain('a group shown');
       area.revealGroup(project, group);
