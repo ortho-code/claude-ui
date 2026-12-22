@@ -8,11 +8,11 @@ The last section lists where the app falls short of them today.
 
 The app's own part is three things ([decided 2026-12-17](decisions/0369-the-app-is-the-sessions-the-agents-terminal-and-the-handles.md)):
 
-- **The sessions**: reading an agent's sessions from its own store, starting, resuming, stopping, finishing and deleting them ([finishing decided 2026-12-22](decisions/0387-finishing-stays-the-apps-own.md)), and what the agent says of each, its transcript and its status from its hooks, such as busy, waiting, ready or working in the background; and whether a session needs you, which the app and its plugins mark and the dot shows beside that status ([decided 2026-12-22](decisions/0397-needs-you-and-the-dot-stay-the-apps-own.md)).
+- **The sessions**: reading an agent's sessions from its own store, starting, resuming, stopping, finishing and deleting them ([finishing decided 2026-12-22](decisions/0387-finishing-stays-the-apps-own.md)), and what the agent says of each, its transcript and its status from its hooks, such as busy, waiting, ready or working in the background; and whether a session needs you, which the app and its plugins mark and the dot shows beside that status ([decided 2026-12-22](decisions/0397-needs-you-and-the-dot-stay-the-apps-own.md)); and the session list where they are seen, with its views, the switcher and the projects ([decided 2026-12-22](decisions/0405-the-session-list-stays-the-apps-own.md)).
 - **The agent's terminal**: the agent's real CLI, running in a terminal for a session.
 - **The handles**: what everything else is built on, the plugin API and its loading, the layout and its panels, the config folder and the settings, the openers, the query and the fields it reads, and the window's boundary, which never navigates and lets only web addresses leave, to the browser.
 
-Everything else is a plugin: every way of drawing, organising, marking and acting on sessions, the session list and the tabs among them.
+Everything else is a plugin: every way of organising, marking and acting on sessions, and of drawing them beyond the session list, the tabs among them.
 The app ships the plugins most users want, written against what any plugin is handed, so each can be switched off, copied, or replaced by one that does something else entirely, as the Editor and the Explorer already are.
 What belongs to one tool, service or team habit, such as an issue tracker, a review queue or a team's conventions, is a plugin a user adds, and the app does not ship it.
 Claude Code is the only agent today: these principles speak of an agent, and the code stays Claude Code's until a second one is real.
@@ -89,7 +89,6 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 ## Where the app falls short today
 
-- Most of what is not the sessions, the agent's terminal or the handles is still the app's own rather than a plugin it ships: the session list and its views, and the tabs; each moves once a plugin can do what it does.
+- The tabs are still the app's own rather than a plugin it ships; they move once a plugin can do what they do.
 - The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
 - A reason of your own to mark a session as needing you comes only with a plugin: `needsYou` in your settings switches off or changes any type, a plugin's type's query included, but adds none; and claude asking or being ready always shows on its dot, its types switched off or not.
-- The app keeps one view of its own, Everything, so a session list always has one to show; the others it ships are a plugin's.
