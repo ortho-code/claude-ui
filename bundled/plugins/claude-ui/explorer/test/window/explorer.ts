@@ -101,8 +101,8 @@ export function listing(names: string[], over: Record<string, Partial<FolderEntr
 /** A file the session on show touched, changed in place and on disk unless a check says otherwise. */
 export const touched = (path: string, over: Partial<TouchedFile> = {}): TouchedFile => ({ path, wrote: 'edited', read: false, gone: false, ...over });
 
-/** What the stand-in opener was asked to open, in order. */
-export const opened = (page: Page): Promise<Extract<Openable, { kind: 'file' }>[]> => page.evaluate(() => (window as unknown as { __opened: Extract<Openable, { kind: 'file' }>[] }).__opened);
+/** What the stand-in opener was asked to open, in order; nothing while its window code is still loading, which the app does once a file is first opened if it has not before. */
+export const opened = (page: Page): Promise<Extract<Openable, { kind: 'file' }>[]> => page.evaluate(() => (window as unknown as { __opened?: Extract<Openable, { kind: 'file' }>[] }).__opened ?? []);
 
 /** The stand-in opener shows the file at `file` within the checkout at `root`, as an opener stepping to another file says it. */
 export const showing = (page: Page, file: string, root: string | null = PROJECT): Promise<void> =>
