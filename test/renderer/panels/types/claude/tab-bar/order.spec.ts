@@ -1,7 +1,8 @@
+import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { token } from '../../../../support/looks';
-import { tabBarGroups, tabBarProjects, tabBarRows, tabLabelsIn } from '../../../../support/window';
+import { tabBarGroups, tabBarProjects, tabBarRows, tab, tabLabel, tabLabels, tabLabelsIn } from '../../../../support/window';
 
 const OTHER = `${HOME}/projects/other`;
 const loose = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Loose in demo' });
@@ -36,4 +37,29 @@ test('the tab bar sits projects in the order you set and groups in their registr
   // A live project's label is in the text colour, like its heading in the sidebar; a group's icon is muted beside its name (lost once to a renamed class, 5c7afd7).
   await expect(tabBarProjects(page).first()).toHaveCSS('color', await token(page, '--text'));
   await expect(tabBarGroups(page).first().locator('.heading-icon')).toHaveCSS('color', await token(page, '--muted'));
+});
+
+// A tab's place is its run's, which claude's own `/resume` keeps while it moves the run to a session that already exists and no other tab runs.
+test('a tab whose claude resumes another session keeps its place in the bar, and in what is kept', async ({ app, page }) => {
+  const [first, middle, last] = [loose, inFirst, inSecond];
+  const resumed = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Resumed one' });
+  await app.boot({ sessions: [first, middle, last, resumed], history: { [first.id]: [], [resumed.id]: [] }, openSessions: [first.id, middle.id, last.id] });
+  // Dragged first, so the bar's order is no longer the order the sessions were taken up in.
+  const from = (await tab(page, last.title).boundingBox())!;
+  const to = (await tab(page, first.title).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect(tabLabels(page)).toHaveText([last.title, first.title, middle.title]);
+  await tabLabel(page, first.title).click();
+  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
+  const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
+  expect(await app.emit('onTerminalData', 1, 'claude is here')).toBe(1);
+
+  await app.emit('onSessionStatus', first.id, 'closed', launch.tabToken ?? '', 'SessionEnd');
+  expect(await app.emit('onSessionStart', resumed.id, launch.tabToken ?? '', 'resume')).toBe(1);
+
+  await expect(tabLabels(page)).toHaveText([last.title, resumed.title, middle.title]);
+  await expect.poll(async () => (await app.calls('setOpenSessions')).at(-1)?.[0]).toEqual([last.id, resumed.id, middle.id]);
 });

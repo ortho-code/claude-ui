@@ -6,7 +6,7 @@ import { confirmDanger } from '../../../dialogs/dialogs';
 import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { store, type SessionRun } from '../../../state/app';
 import { clearNeedsYou, restoreNeedsYou } from '../../../state/needs-you';
-import { leaveTab, runWith, sessionById, tabButtonFor, tabButtonOf } from '../../../state/views';
+import { leaveTab, runWith, sessionById, tabButtonFor } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
 import { isQuitting } from '../../../window/quitting';
 import { tellFinish } from '../../plugins/session-life';
@@ -17,7 +17,7 @@ import { finishBatches } from './finish-batch';
 import { askToLeave, forceStop, stopSession } from './leave';
 import { persistOpenTabs } from './open-tabs';
 import { isOnShow, keptWhenGone, runOf, setRun } from './session-runs';
-import { placeTab, tabIndex } from './tabs';
+import { placeTab, tabIndex } from './tabs/order';
 import { activateTab, buildTab, removeTab, startTab } from './terminals';
 
 /**
@@ -46,13 +46,8 @@ export function pressLeave(token: string, action: LeaveAction, mark?: TabButtonM
  * The first press stops (claude gets its normal exit path and flushes), the tab stays and goes cold; the second removes it, unless the settings make it one press, or no button, for which a press does nothing.
  * While a session is arriving, or in the first moment of leaving, the button does nothing at all, and a session that is slow to leave is forced: see tabButton.
  * Checked here too, since a middle click reaches this without going through the button.
+ * For session `id`'s tab, its button as `choice` draws it, whichever bar it is in; nothing where the session is not held.
  */
-export function pressTabButton(token: string): void {
-  const tab = runOf(token);
-  if (tab) pressButtonOf(tab, tabButtonOf(tab));
-}
-
-/** A press on the button of session `id`'s tab as `choice` draws it, a plugin's bar's: the same steps as the app's own (`pressTabButton`), for nothing where the session is not held. */
 export function pressLeaveButton(id: string, choice: LeaveButton): void {
   const tab = runWith(id);
   if (tab) pressButtonOf(tab, tabButtonFor(tab, choice));
@@ -79,7 +74,7 @@ interface RemovedTab {
 function removedTab(tab: SessionRun, running = false): RemovedTab {
   return {
     session: tab.session,
-    at: tabIndex(tab.token),
+    at: tabIndex(tab.token, store.get().sessionRuns.map((t) => t.token)),
     scheduledWhenStopped: keptWhenGone(tab),
     needsYou: store.get().needsYou.get(entityKey(tab.session)) ?? null,
     running,
@@ -102,7 +97,7 @@ function putBack(removed: readonly RemovedTab[]): void {
     if (needsYou) restoreNeedsYou(entityKey(session), needsYou);
     // Built at the end, as every tab is, then moved to where it stood.
     const token = buildTab(session, scheduledWhenStopped);
-    placeTab(token, at);
+    placeTab(token, at, store.get().sessionRuns.map((t) => t.token));
     if (running && restartsOnUndo(session)) toStart.push(token);
     if (onShow) shown = token;
   }

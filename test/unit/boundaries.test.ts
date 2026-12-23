@@ -76,6 +76,15 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['src/renderer/panels/types/sessions/x.ts', '../claude', 'sessions → claude'],
   ['src/renderer/panels/types/sessions/x.ts', '../../types/claude/asks', 'sessions → claude'],
   ['src/renderer/panels/types/sessions/x.ts', '../../contract', null],
+
+  // The tabs reach what a plugin is handed and their own folder, and nothing else of the app, while the terminal area reaches them.
+  ['src/renderer/panels/types/claude/tabs/x.ts', '../../../../../../packages/plugin-kit/src/app/index', null],
+  ['src/renderer/panels/types/claude/tabs/x.ts', '../../../../../../packages/plugin-kit/src/app/helpers/index', null],
+  ['src/renderer/panels/types/claude/tabs/x.ts', './order', null],
+  ['src/renderer/panels/types/claude/tabs/x.ts', '../session-runs', 'tabs → claude'],
+  ['src/renderer/panels/types/claude/tabs/x.ts', '../../../../state/app', 'tabs → state'],
+  ['src/renderer/panels/types/claude/tabs/x.ts', '../../../../rules/tab-order', 'tabs → services'],
+  ['src/renderer/panels/types/claude/x.ts', './tabs/order', null],
   ['src/renderer/panels/types/sessions/x.ts', '../../../state/claude', null],
   ['src/renderer/panels/types/sessions/x.ts', '../../../rules/claude', null],
 

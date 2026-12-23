@@ -1,4 +1,4 @@
-// The app's own helpers a plugin's window code bundles, so it runs the same code as the app rather than a copy: the gate a panel runs by and what readies a run from its options, a store, where in a file a link points, the questions a checkout's changes answer, and the holder of its API and the typed calls to its main code.
+// The app's own helpers a plugin's window code bundles, so it runs the same code as the app rather than a copy: the gate a panel runs by and what readies a run from its options, a store, a tab bar's order, where in a file a link points, the questions a checkout's changes answer, and the holder of its API and the typed calls to its main code.
 // They hold no state of the app's, and the build of a shipped plugin's window code refuses the app's store and its components: whatever of the app's state a plugin reads comes through `app` (`@claude-ui/plugin-kit/app` gives its types).
 // Each name is a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin reach the kit, not the app's modules behind it.
 import { CWD_OPTION as appCWD_OPTION, optionsOf as appOptionsOf } from '../../../../../src/renderer/panels/options';
@@ -10,6 +10,7 @@ import { lineOfSpot as appLineOfSpot } from '../../../../../src/shared/spots';
 import { DIFF_QUESTIONS as appDIFF_QUESTIONS } from '../../../../../src/shared/diff/types';
 import { apiHolder as appApiHolder } from '../../../../../src/renderer/panels/plugins/api-holder';
 import { moveTarget as appMoveTarget } from '../../../../../src/shared/sessions/grouping';
+import { orderAsTabs as appOrderAsTabs, reorderWithinGroup as appReorderWithinGroup, type TabCluster as appTabCluster } from '../../../../../src/renderer/rules/tab-order';
 import { callsTo as appCallsTo, eventsFrom as appEventsFrom, type Named as appNamed } from '../../../../../src/shared/plugins/main-protocol';
 
 // The API `activate` was handed, kept for the plugin's modules, and its main code called and heard by the names its own declaration of them gives.
@@ -40,3 +41,7 @@ export const lineOfSpot = appLineOfSpot;
 export const DIFF_QUESTIONS = appDIFF_QUESTIONS;
 // Where an ordering move lands, as the app's own moves of its projects step.
 export const moveTarget = appMoveTarget;
+// A tab bar's order, as the app's own: its tabs clustered by project and group in the order the list uses, and a tab moved inside its own cluster.
+export const orderAsTabs = appOrderAsTabs;
+export const reorderWithinGroup = appReorderWithinGroup;
+export type TabCluster<T> = appTabCluster<T>;

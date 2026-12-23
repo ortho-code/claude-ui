@@ -1,7 +1,8 @@
+import { WINDOW_API } from '../../../shared/plugins/contract';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { apiFor, type TerminalArea } from './api';
-import type { PluginWindowModule } from './app-api';
+import type { AppApi, PluginWindowModule } from './app-api';
 import type { LookKit } from './look';
 import { guarded, tellGuard, threw } from './guard';
 import { chooseOpener, tellOpeners } from './openers';
@@ -61,6 +62,30 @@ export const offeredBy = (name: string): unknown => active.get(name)?.answer;
 const tell = (name: string, loaded: boolean): void => {
   for (const heard of followers.get(name) ?? []) heard(loaded);
 };
+
+/**
+ * The window API for app code that is to become the shipped plugin `name` and is written against what a plugin is handed already, built as for a plugin of that name that the loader does not know: its calls are guarded and their problems said under that name, but it is never loaded, offered, unloaded or switched off; its `overrides` stand in for what it cannot have until it is one, such as an option the app still keeps as a setting.
+ * Asked once the plugins have started (`startPluginWindows`).
+ */
+export function builtinApi(name: string, overrides: Partial<AppApi> = {}): AppApi {
+  if (!area || !kit) throw new Error(`${name} asks for the window API before the plugins have started.`);
+  const plugin: PluginWindow = {
+    name,
+    title: name,
+    requires: [],
+    recommends: [],
+    revision: 'builtin',
+    base: '',
+    window: { entry: '', styles: [], api: WINDOW_API, start: true },
+    opens: null,
+    bundled: true,
+    panelTypes: [],
+    main: false,
+    tokens: {},
+    marks: [],
+  };
+  return { ...apiFor(plugin, area, { problem: sayProblem, offered: (other) => active.get(other)?.answer, look: kit, place }), ...overrides };
+}
 
 /** The plugins' problems as the line under the window says them. */
 export const pluginProblemsNow = (): string[] => [...problems.values()];

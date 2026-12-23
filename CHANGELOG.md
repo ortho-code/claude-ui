@@ -81,6 +81,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin can widen a finish by more sessions, with a question of its own, and an unfinish by the sessions it brings back: window API 1.9.
 - A plugin's window code can read the sessions held in the terminal area, each session's status, whether its dot shows it read, its project, siblings and worktree, the strongest of several sessions that asks for you, the projects and the groups drawn, hear when they change, and draw a session's dot and the marks its tab carries as the app draws them: window API 1.10.
 - A plugin's window code can put a bar of its own in place of the tab bar, drawn with the app's tab, its drag, its fold and its dot and mark for a gone project, open a session, press its tab's button for a choice of its own, list its menu, and show a session or a project in the list, as the tab bar does: window API 1.10.
+- A plugin's bar can keep its own order of the sessions held, by a key of each one's run that `/clear` and claude's own `/resume` keep, tell whether the keyboard is in the terminal of the session on show, and build the mark a stop claude has not left is said in, as the tab bar does: window API 1.10.
 
 ### Changed
 

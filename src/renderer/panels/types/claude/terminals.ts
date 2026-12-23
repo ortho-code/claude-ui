@@ -15,7 +15,7 @@ import { isQuitting } from '../../../window/quitting';
 import { coolTab } from './leave';
 import { persistOpenTabs } from './open-tabs';
 import { clearStopTimers, isOnShow, remembered, runOf, setRun, terminalOf, terminals, terminalsEl, type TabLaunch } from './session-runs';
-import { rememberReturn, returnToOf } from './tabs';
+import { rememberReturn, returnToOf } from './tabs/order';
 import './terminals.css';
 
 /**

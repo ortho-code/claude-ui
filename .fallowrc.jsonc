@@ -42,6 +42,7 @@
       { "name": "shared", "patterns": ["src/shared/**"] },
       // The renderer's start-ups, the main window's and a file's own window's, and the saving of the view, which reads what each panel holds.
       { "name": "start", "patterns": ["src/renderer/renderer.ts", "src/renderer/plugin-window.ts", "src/renderer/window/view-saving.ts"] },
+      { "name": "tabs", "patterns": ["src/renderer/panels/types/claude/tabs/**"] },
       { "name": "claude", "patterns": ["src/renderer/panels/types/claude/**"] },
       { "name": "sessions", "patterns": ["src/renderer/panels/types/sessions/**"] },
       { "name": "types", "patterns": ["src/renderer/panels/types/**"] },
@@ -72,7 +73,7 @@
       { "from": "plugin-test-kit", "allow": ["plugin-test-kit", "plugin-contract", "shared", "main", "services", "state"] },
       // A kind builds on the app's shared code and the window's services and store, and the app never on a kind.
       { "from": "kinds", "allow": ["kinds", "shared", "plugin-contract", "services", "state"] },
-      { "from": "start", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds"] },
+      { "from": "start", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds", "tabs"] },
       // A service sits below the panels, which draw on it, and so does the store, which they read.
       { "from": "services", "allow": ["shared", "plugin-contract", "start", "services", "state"] },
       { "from": "state", "allow": ["shared", "plugin-contract", "start", "services", "state"] },
@@ -80,7 +81,9 @@
       // Only the tree places the panel types; what they share is here.
       { "from": "panels", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels"] },
       // The two built-ins never import each other's modules: they ask through the host (Asks) and share the store.
-      { "from": "claude", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "types"] },
+      // The tabs are written against what a plugin is handed, so they move into the plugin `claude-ui/tabs` as they are; until then the app reads and keeps their order, memory and fold.
+      { "from": "tabs", "allow": ["tabs", "plugin-contract", "plugin-window-kit"] },
+      { "from": "claude", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "types", "tabs"] },
       { "from": "sessions", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "sessions", "types"] },
       { "from": "types", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types"] }
     ],

@@ -45,7 +45,7 @@
   opacity: 1;
 }
 
-/* A tab out of sight that asks for you turns the chevron into its status dot (`.asking`, tab-bar.ts), in the arrow's place, the 9px dot filling the 11px tab inside its border, and at full strength: a chevron with something to say is not faint.
+/* A tab out of sight that asks for you turns the chevron into its status dot (`.asking`, bar.ts), in the arrow's place, the 9px dot filling the 11px tab inside its border, and at full strength: a chevron with something to say is not faint.
    Pointing at the line, or the keyboard's focus on it, turns it back into the arrow, so it says what it does before it is pressed. */
 #tabbar-edge .fold-chev.asking {
   opacity: 1;

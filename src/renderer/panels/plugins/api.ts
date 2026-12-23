@@ -39,6 +39,8 @@ export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFro
   pressLeaveButton(id: string, choice: LeaveButton): void;
   /** A plugin's bar in the strip above the pane, in place of the app's, or the app's back for null. */
   setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void;
+  /** Whether the keyboard is in the terminal of the session on show. */
+  typing(): boolean;
 };
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
@@ -374,7 +376,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     plugin: { name },
     sessions: sessionsOf(name, area, loader.place),
     projects: projectsOf((release) => hold(name, release), call, (root) => area.revealProject(root)),
-    terminalArea: { setBar: (bar) => setBarFor(name, loader.place, area, bar) },
+    terminalArea: { setBar: (bar) => setBarFor(name, loader.place, area, bar), typing: () => area.typing() },
     structure: structureOf((release) => hold(name, release), call),
     transcriptReader: { register: (make) => registerView(plugin, loader.place, area, make) },
     open: {

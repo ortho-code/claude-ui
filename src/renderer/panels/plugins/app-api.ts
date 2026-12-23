@@ -62,6 +62,8 @@ export interface SessionInfo {
 /** A session held in the terminal area, its claude running or not: since 1.10. */
 export interface SessionRunInfo {
   id: string;
+  /** The run itself, a key the same for as long as it is held, while `/clear` or claude's own `/resume` moves it to another session (a resume into one another tab runs leaves it where it was): what a bar keeps its order by. */
+  run: string;
   /** No claude behind it. */
   cold: boolean;
   /** Its claude is starting. */
@@ -480,9 +482,10 @@ export interface AppApi {
   structure: StructureApi;
   /**
    * The strip above the terminal area's pane: `setBar` puts a bar of the plugin's and the line under it there in place of the app's tab bar, and null gives the strip back to the app's while the plugin's own bar is the one in it, as the plugin going does: since 1.10.
-   * It throws in a window of the plugin's own.
+   * `typing` says whether the keyboard is in the terminal of the session on show: since 1.10.
+   * `setBar` throws in a window of the plugin's own.
    */
-  terminalArea: { setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void };
+  terminalArea: { setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void; typing(): boolean };
   open: OpenApi;
   drawer: DrawerApi;
   /**

@@ -11,7 +11,7 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* Its controls stay on the tabs' first line, centred on it, however many lines the tabs wrap onto, as the terminal's tab bar keeps its own buttons (claude/tab-bar.css).
+/* Its controls stay on the tabs' first line, centred on it, however many lines the tabs wrap onto, as the terminal's tab bar keeps its own buttons (claude/tabs/bar.css).
    26px is one line of the header: its 28px less its top padding and bottom border. */
 .panel-header-controls {
   flex: 0 0 auto;

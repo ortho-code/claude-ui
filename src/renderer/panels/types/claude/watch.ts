@@ -1,14 +1,11 @@
 import { sessionLabel } from '../../../rules/sessions';
 import { store } from '../../../state/app';
-import { STATUS_SLICES } from '../../../state/views';
 import { tabOnShow } from '../../../state/on-show';
 import { showToast } from '../../../ui/toast';
 import { jumpToSession } from './asks';
 import { toastAttention, toastNotLeft } from './attention';
 import { railStatusFollowsTabs } from './index';
 import { paneFollows } from './pane';
-import { renderTabBar, tabBarFollowsStatuses } from './tab-bar';
-import { onTabsChanged } from './tabs';
 import { leaveCalledOff, leftAtExit } from './closing';
 import { promptSubmitted, whenCalledOff } from './leave';
 import { reconcileOpenTabs, scheduledReported, whenLeft } from './terminals';
@@ -41,14 +38,6 @@ export const claudeWatch = {
     store.watch(['statuses'], toastAttention, { reads: ['sessionRuns', 'onShow', 'projectNames'] });
     // And one whose claude has not left a stop, until it has or the stop is off.
     store.watch(['sessionRuns', 'onShow'], toastNotLeft, { reads: ['scheduledTasks', 'projectNames'] });
-    // The tab bar clusters its tabs by group, places its projects by the order under their names, and shows the project on show's tabs, as the list does: it follows the same changes, every change to a tab or to which one is on show.
-    // A task claude scheduled for a tab's session, or one gone, draws its clock: it changes at most once a turn.
-    // And the setting for a stopped tab's button.
-    store.watch(['pluginData', 'pluginGroupings', 'pluginNestings', 'projectNames', 'projectOrder', 'activeProject', 'sessionRuns', 'onShow', 'scheduledTasks', 'pluginSessionData', 'pluginHolds', 'settings', 'sessionMarks', 'pluginSessionData'], renderTabBar, { reads: ['sessions', 'statuses', 'backgroundTasks', 'acked', 'needsYou', 'finished', 'needsYouTypes', 'pluginLinks'] });
-    // And the bar's own order and fold, which are the tabs' and not the store's.
-    onTabsChanged(() => renderTabBar(store.get()));
-    // And a status, the work behind one, or a mark read of one of its tabs' sessions, which its fold's dot follows too, a plugin's hold, which can mute what its dot shows, the needs-you categories, which place a reason in the strength order, and the PRs' titles, which a dot's tooltip names.
-    store.watch(STATUS_SLICES, tabBarFollowsStatuses, { reads: ['sessions', 'scheduledTasks', 'finished', 'pluginData', 'pluginGroupings', 'pluginNestings', 'projectNames', 'projectOrder', 'activeProject', 'sessionRuns', 'onShow'] });
     // The terminal area's rail icon waits while a tab on show waits for you, by the strength order.
     store.watch(['activeProject', 'sessionRuns', 'statuses', 'acked', 'needsYou', 'pluginSessionData', 'pluginHolds', 'settings', 'needsYouTypes'], railStatusFollowsTabs, { frame: true });
     // The pane shows the tab on show, or says why there is none, which turns on the listing and the project on show too.

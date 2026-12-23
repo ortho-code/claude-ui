@@ -39,7 +39,7 @@ export function sessionInfo(id: string): SessionInfo | null {
 
 /** The sessions held in the terminal area, running or cold, in the order the terminal area took them up, which a tab bar's drag does not change. */
 export function sessionRuns(): readonly SessionRunInfo[] {
-  return store.get().sessionRuns.map((run) => ({ id: run.session.id, cold: run.terminalId === null, starting: run.starting, stopping: run.stopping, notLeft: notLeftWords(run) }));
+  return store.get().sessionRuns.map((run) => ({ id: run.session.id, run: run.token, cold: run.terminalId === null, starting: run.starting, stopping: run.stopping, notLeft: notLeftWords(run) }));
 }
 
 /** The strongest of sessions `ids` that asks for you, as the tab bar's fold reads them (each one's roll-up part), by the strength order, and the words the fold says it with; null where none asks. */

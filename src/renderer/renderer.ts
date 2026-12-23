@@ -21,18 +21,20 @@ import { paneFollows } from './panels/types/claude/pane';
 import { switchWorkspaceTerminal } from './panels/types/claude/terminals';
 import { restoreOpenTabs } from './panels/types/claude/restore';
 import { claudeWatch } from './panels/types/claude/watch';
-import { onTabsChanged } from './panels/types/claude/tabs';
+import { onFoldChanged } from './panels/types/claude/tabs/order';
+import { activateBar } from './panels/types/claude/tabs/bar';
 import { sessionsWatch } from './panels/types/sessions/watch';
 import { fullRead, orderForListing } from './panels/types/sessions/read';
 import { forgetDeletedGroupFolds, restoreListScroll } from './panels/types/sessions/stored-view';
 import { claudeAnswers, pressHeldTab } from './panels/types/claude/asks';
 import { pressLeaveButton } from './panels/types/claude/closing';
-import { setBar } from './panels/types/claude/index';
+import { setAppBar, setBar } from './panels/types/claude/index';
 import type { SessionSurface } from './panels/contract';
 import { sessionsAnswers } from './panels/types/sessions/asks';
 import { persistUi, restoreUiState, startSavingUi } from './window/view-saving';
 import { store, withEntry } from './state/app';
-import { runWith } from './state/views';
+import { leaveButtonNow, runWith } from './state/views';
+import { typingOnShow } from './panels/types/claude/session-runs';
 import { startedByClaude } from '../shared/status/scheduled';
 import { usePluginSessions } from './state/plugin-sessions';
 import { clearNeedsYou, watchSwitchedOff } from './state/needs-you';
@@ -45,7 +47,7 @@ import { askPlatform } from './ui/platform';
 import { registerOpener, open } from './panels/plugins/openers';
 import { openLink } from './panels/plugins/open-link';
 import { tellPrompt } from './panels/plugins/session-life';
-import { startPluginWindows } from './panels/plugins/loader';
+import { builtinApi, startPluginWindows } from './panels/plugins/loader';
 import { MAIN_WINDOW } from './panels/plugins/windows';
 import { look } from './panels/plugins/look';
 import { hostOf } from './panels/types/builtin';
@@ -81,7 +83,7 @@ claudeWatch.repaints();
 
 // The view you are leaving behind — the filter, the folds, the help's fold, the tab bar's fold — is kept for the next launch; the snapshot is compared before it is written, so a change that ends where it began costs nothing.
 store.watch(['filter', 'folds', 'queryHelpOpen'], () => persistUi());
-onTabsChanged(() => persistUi());
+onFoldChanged(() => persistUi());
 
 // The panels run where you are: in the tab on show's folder, or without one in the project's root, or in nothing in the All view.
 // Told of the slices `whereOf` reads, the tabs among them: a `/clear` or a move into another folder changes the session under the same tab.
@@ -167,11 +169,19 @@ const terminalArea = {
   openLink: (link: string, folder: string) => openLink(link, folder, (url) => open({ kind: 'url', url })),
   pressLeaveButton,
   setBar,
+  typing: typingOnShow,
 };
 // The plugins with window code, loaded when first needed, an open of what one opens or a panel of one of its types, or as the window starts where one asks to.
 // Asked here, ahead of the sessions' full read that asks again, since a plugin loaded as the window starts may read its parts and its options in its `activate`.
 const partsHeld = window.claudeUi.getPluginSessions().then(usePluginSessions, (error: unknown) => window.claudeUi.log('error', 'plugin', `the plugins' parts beside each session could not be read as the window started: ${String(error)}`));
 startPluginWindows(terminalArea, look, MAIN_WINDOW, Promise.all([partsHeld, settingsRead.catch(() => undefined)]).then(() => undefined));
+// The tab bar, on what a plugin is handed, as the plugin `claude-ui/tabs` it becomes: its bar is the strip's own, and its option `button` is the setting `leaveButton` until then.
+activateBar(
+  builtinApi('claude-ui/tabs', {
+    terminalArea: { setBar: setAppBar, typing: typingOnShow },
+    options: { get: () => ({ button: leaveButtonNow() }), watch: (listener) => store.watch(['settings'], listener) },
+  }),
+);
 // Settings names what `sessionActions` gives that matches no item, the plugins' actions among them.
 tellSessionItemNames(itemNamesInForce);
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.

@@ -60,13 +60,19 @@ export function setRun(token: string, patch: Partial<Omit<SessionRun, 'token'>>)
   store.set({ sessionRuns: store.get().sessionRuns.map((t) => (t.token === token ? { ...t, ...patch } : t)) });
 }
 
+/** Whether the keyboard is in the terminal of the tab on show. */
+export function typingOnShow(): boolean {
+  const { onShow } = store.get();
+  return onShow !== null && (terminals.get(onShow)?.el.contains(document.activeElement) ?? false);
+}
+
 /** Whether the tab is the one on show, as a handler asks it. */
 export function isOnShow(token: string): boolean {
   return token === store.get().onShow;
 }
 
 /**
- * The entity key of the session last on show, overall, where a launch opens and the All view returns to; the tab each project returns to is the tabs' (tabs.ts).
+ * The entity key of the session last on show, overall, where a launch opens and the All view returns to; the tab each project returns to is the tabs' (tabs/order.ts).
  * Seeded from meta at restore and kept current as you switch, so it holds across a restart — `activatedSeq` alone cannot do that, since it resets to 0 when tabs are rebuilt.
  */
 export const remembered: { last: string | null } = { last: null };

@@ -28,6 +28,7 @@ import { drawTabMarks, tabMarks, type TabMarks } from '../tab-marks';
 import { store } from '../../state/app';
 import { runWith, sessionById } from '../../state/views';
 import { ackOnClick, applyStatus, badgeClass } from '../../status/status-dot';
+import { notLeftMark } from '../../status/not-left';
 import type { NudgeStatus } from '../../status/rollup';
 import { markProjectGone } from '../../status/project-gone';
 import { buildTab, drawTab, dropSortable, sortableTabs, type TabActions, type TabEls, type TabLook } from '../../ui/tab';
@@ -142,6 +143,8 @@ export interface LookKit {
   markProjectGone: (root: string, gone: boolean, name: HTMLElement, mark: HTMLElement, size: number, tip?: HTMLElement) => void;
   /** The class of a dot for what `sessions.asking` answers, as the tab bar's fold draws the strongest tab it hides; `nudge` alone for none: since 1.10. */
   nudgeClass: (nudge: string | null) => string;
+  /** The mark of a stop claude has not left, as a tab trails its name with it, built hidden: the caller sets its words, `sessions.runs`' `notLeft`, and shows it: since 1.10. */
+  notLeftMark: (className: string) => HTMLElement;
   icons: {
     chevronIcon: (direction: Direction, size: number) => string;
     closeIcon: (size: number) => string;
@@ -238,5 +241,6 @@ export const look: LookKit = {
   offerRowFold,
   markProjectGone: (root, gone, name, mark, size, tip) => markProjectGone(root, gone, name, mark, size, tip),
   nudgeClass: (nudge) => badgeClass(nudge as NudgeStatus),
+  notLeftMark,
   icons: { chevronIcon, closeIcon, outsideIcon, layersIcon, RETURN_ICON, WORKTREE_ICON, strokeIcon: (size, path) => strokeIcon(size, path), PIN_ICON, PINNED_ICON, COPY_ICON },
 };

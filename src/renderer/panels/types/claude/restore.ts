@@ -3,11 +3,11 @@ import { store } from '../../../state/app';
 import { whileRestoring } from './open-tabs';
 import { runsAtLaunch } from './runs-at-launch';
 import { remembered, runOf } from './session-runs';
-import { restoreTabs } from './tabs';
+import { restoreTabs } from './tabs/order';
 import { activateTab, startTab } from './terminals';
 
 /**
- * The launch's restore of the terminal area: the tabs' half, the open tabs held cold in the order kept (tabs.ts), and the app's, what was running held, marked and started as Settings says (runs-at-launch.ts), then the session on show when the app closed.
+ * The launch's restore of the terminal area: the tabs' half, the open tabs held cold in the order kept (tabs/order.ts), and the app's, what was running held, marked and started as Settings says (runs-at-launch.ts), then the session on show when the app closed.
  * The tabs' half goes first, so the runs are held in the open tabs' order.
  */
 export async function restoreOpenTabs(): Promise<void> {
