@@ -248,6 +248,31 @@ function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onP
   };
 }
 
+/** How plugin `name` leaves a session, `app.sessions`: what a tab's button and a menu's leave items do and draw, and their presses, which throw in a window of its own. */
+function sessionLeavesOf(name: string, area: TerminalArea, place: WindowPlace): Pick<SessionsApi, 'leaveFor' | 'leaveItem' | 'pressLeave'> {
+  const inMain = inMainOf(name, place);
+  return {
+    leaveFor: (id, choice) => leaveShortcut(id, choice),
+    leaveItem: (id, action) => {
+      const item = leaveItemOf(id, action);
+      return (
+        item && {
+          label: item.label,
+          unavailable: item.unavailable,
+          press: () => {
+            inMain('a leave item pressed');
+            area.pressLeave(id, action, item.mark);
+          },
+        }
+      );
+    },
+    pressLeave: (id, choice) => {
+      inMain('a leave pressed');
+      area.pressLeaveButton(id, choice);
+    },
+  };
+}
+
 /** What plugin `name` reads of the sessions, `app.sessions`: each watch held for the plugin, its listener guarded. */
 function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): SessionsApi {
   const inMain = inMainOf(name, place);
@@ -275,24 +300,7 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
       inMain('a session opened');
       area.openSession(id);
     },
-    leaveFor: (id, choice) => leaveShortcut(id, choice),
-    leaveItem: (id, action) => {
-      const item = leaveItemOf(id, action);
-      return (
-        item && {
-          label: item.label,
-          unavailable: item.unavailable,
-          press: () => {
-            inMain('a leave item pressed');
-            area.pressLeave(id, action, item.mark);
-          },
-        }
-      );
-    },
-    pressLeave: (id, choice) => {
-      inMain('a leave pressed');
-      area.pressLeaveButton(id, choice);
-    },
+    ...sessionLeavesOf(name, area, place),
     menuItems: (id, surface) => {
       inMain('a session menu');
       return area.sessionMenu(id, surface);
