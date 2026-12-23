@@ -1,9 +1,5 @@
-import type { TerminalLaunch } from '../../../../../../src/shared/types';
-import { HOME, PROJECT, session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
-import { token } from '../../../../support/looks';
-import { tabsKept } from '../../../../support/tabs';
-import { groupHeading, tabBarGroupRow, tabBarGroups, tabBarProjects, tabBarRows, tab, tabLabel, tabLabels, tabLabelsIn, toastButton } from '../../../../support/window';
+import { tabsKept } from './tabs';
+import { HOME, PROJECT, expect, groupHeading, session, tab, tabBarGroupRow, tabBarGroups, tabBarProjects, tabBarRows, tabLabel, tabLabels, tabLabelsIn, test, toastButton, token, type TerminalLaunch } from '@claude-ui/plugin-kit/window';
 
 const OTHER = `${HOME}/projects/other`;
 const loose = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Loose in demo' });

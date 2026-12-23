@@ -1,8 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { defaultUi } from '../../../../../../src/shared/config/defaults';
-import { HOME, PROJECT, session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
-import { group, groupHeading, project, projectHeading, row, tabBarGroup, tabBarProject, tabLabel } from '../../../../support/window';
+import { HOME, PROJECT, defaultUi, expect, group, groupHeading, project, projectHeading, row, session, tabBarGroup, tabBarProject, tabLabel, test } from '@claude-ui/plugin-kit/window';
 
 // A tab-bar label is a jump: a project's to its heading, a group's to the group's heading, unfolding on the way, and both flash where they land (4182dd9, e646936).
 const TARGET = `${HOME}/projects/target`;

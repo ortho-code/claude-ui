@@ -1,9 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { PROJECT, session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
-import { token } from '../../../../support/looks';
-import { clickAcross } from '../../../../support/press';
-import { tab } from '../../../../support/window';
+import { PROJECT, clickAcross, expect, session, tab, test, token } from '@claude-ui/plugin-kit/window';
 
 // What a tab does besides being chosen: its status dot says how its session is, and marks it read; a middle click takes the close button's two steps.
 const one = session({ id: '00000000-0000-4000-8000-0000000000b1', title: 'The one on show' });

@@ -1,8 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { session, settingsFileWith, startingOn } from '../../../../support/fixture';
-import { type App, expect, test } from '../../../../support/harness';
-import { openSettings } from '../../../../support/settings';
-import { row, tab, tabLabel } from '../../../../support/window';
+import { expect, openSettings, row, session, settingsFileWith, startingOn, tab, tabLabel, test, type PluginApp as App } from '@claude-ui/plugin-kit/window';
 
 // What a tab's button does is the tabs' option `button` (`claude-ui/tabs`): stop a running session and then close the tab, as it did before there was a setting, or mark its session finished (decided 2026-10-28); close or finish in one press, claude asked to leave first; or no button, leaving it all to the tab's menu (decided 2026-11-03).
 // The tab's button and its middle-click are one press, so both follow it.

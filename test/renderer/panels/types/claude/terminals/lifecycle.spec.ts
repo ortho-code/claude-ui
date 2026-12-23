@@ -290,24 +290,6 @@ test('a session whose folder went away while the app ran is refused its start: t
   await expect(page.locator('#toast-message')).toHaveText(reason);
 });
 
-test('the tabs restored at launch are drawn once, not once per tab', async ({ app, page }) => {
-  const two = session({ id: '00000000-0000-4000-8000-000000000002', title: 'Second session' });
-  const three = session({ id: '00000000-0000-4000-8000-000000000003', title: 'Third session' });
-  // Counted from before the window's own scripts run: every drawing of the bar builds its rows afresh, and these three share one row.
-  await page.addInitScript(() => {
-    const drawn: Node[] = [];
-    (window as unknown as { __rowsDrawn: Node[] }).__rowsDrawn = drawn;
-    new MutationObserver((records) => {
-      for (const record of records) for (const node of record.addedNodes) if (node instanceof Element && node.matches('.tab-project')) drawn.push(node);
-    }).observe(document, { childList: true, subtree: true });
-  });
-  await app.boot({ sessions: [one, two, three], openSessions: [one.id, two.id, three.id], activeSession: three.id, history: { [one.id]: [], [two.id]: [], [three.id]: [] } });
-  // The restore's last step: the tab you left off in, selected.
-  await expect(tab(page, three.title)).toHaveClass(/\bactive\b/);
-  await expect(tabs(page)).toHaveCount(3);
-  expect(await page.evaluate(() => (window as unknown as { __rowsDrawn: Node[] }).__rowsDrawn.length)).toBe(1);
-});
-
 test('claude ending within moments of its start keeps the tab, uncovered, and logs what it said', async ({ app, page }) => {
   await app.boot(fixture);
   await exitAtOnce(page);

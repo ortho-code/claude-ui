@@ -1,7 +1,4 @@
-import { session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
-import { lookOf } from '../../../../support/looks';
-import { tab } from '../../../../support/window';
+import { expect, lookOf, session, tab, test } from '@claude-ui/plugin-kit/window';
 
 // A tab carries its session's menu, the one its row in the list has, from a kebab beside its button and from a right-click on it, so a session can be finished or filed where its tab is.
 const one = session();

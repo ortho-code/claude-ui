@@ -31,7 +31,10 @@ export { DIMMED, HOME, PROJECT, session, settingsFileWith, startingOn } from '..
 import { defaultUi as appDefaultUi } from '../../../../src/shared/config/defaults';
 /** What the window keeps of its view on a first run, which a check's fixture starts from; a binding of the kit's own rather than a re-export, so the check of the app's layers sees a plugin's tests reach the kit, not the app's module behind it. */
 export const defaultUi = appDefaultUi;
-export { chooseProject, group, groupHeading, groupHeadings, historyAtTop, historyFold, menuItem, pickView, project, projectHeading, row, rowMark, rows, tab, tabBarGroup, tabBarGroupRow, tabBarGroups, tabBarProject, tabBarProjectRow, tabLabelsIn, tabs, titlesIn, toastButton, viewMenu } from '../../../../test/renderer/support/window';
+export { chooseProject, group, groupHeading, groupHeadings, historyAtTop, historyFold, menuItem, pickView, project, projectHeading, row, rowMark, rows, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarGroups, tabBarProject, tabBarProjectRow, tabBarProjects, tabBarRows, tabLabel, tabLabels, tabLabelsIn, tabs, titlesIn, toastButton, viewMenu } from '../../../../test/renderer/support/window';
+export { openSettings } from '../../../../test/renderer/support/settings';
+export { clickAcross } from '../../../../test/renderer/support/press';
+export { exitLater } from '../../../../test/renderer/support/clock';
 export { here, keptChanges, OTHER, railItem, withLayout } from '../../../../test/renderer/panels/layout/layout';
 export { file, fileDiff, sessionFile, summary } from '../../../../test/renderer/support/diffs';
 export { lookOf, token } from '../../../../test/renderer/support/looks';

@@ -1,8 +1,5 @@
-import { defaultUi } from '../../../../../../src/shared/config/defaults';
-import { HOME, PROJECT, session } from '../../../../support/fixture';
-import { expect, test, type App } from '../../../../support/harness';
-import { tabsKept } from '../../../../support/tabs';
-import { row, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarProject, tabBarRows, tabLabels, tabLabelsIn } from '../../../../support/window';
+import { tabsKept } from './tabs';
+import { HOME, PROJECT, defaultUi, expect, row, session, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarProject, tabBarRows, tabLabels, tabLabelsIn, test, type PluginApp as App } from '@claude-ui/plugin-kit/window';
 
 // The tab bar folds to the row of the tab on show, from the fold chevron on the line under it, to give the terminal the room; the fold is kept, and the chevron turns into the dot of a tab it hides that asks for you.
 const OTHER = `${HOME}/projects/other`;

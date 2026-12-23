@@ -28,11 +28,8 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/support/harness.ts': "serves the Editor's, the history's, the groups plugin's, the parents plugin's and the tabs plugin's built folders in every window check, hands the last three the groups, the pieces of work and the open tabs a check arranges, and gives the checks of the session list's groups and pieces of work their names",
   'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
   'test/renderer/plugins/transcript-reader.spec.ts': "switches the history off, so a plugin's transcript reader can take its place",
-  'test/renderer/panels/types/claude/tab-bar/fold.spec.ts': "the tab bar's checks, which give what the tabs plugin keeps, until they move into its own folder",
-  'test/renderer/support/tabs.ts': "reads what the tabs plugin keeps, for the tab bar's checks, until they move into its own folder",
   'test/renderer/panels/types/sessions/reshaped.spec.ts': "hides the tabs plugin's Close tab by its name, as the leave place's items are hidden",
   'test/renderer/plugins/shipped-order.spec.ts': "loads the pins, notes and set-aside plugins beside the groups, parents and tabs plugins, to check their items sit where each names its place among the others' and the app's",
-  'test/renderer/panels/types/claude/tab-bar/leave-button.spec.ts': "the tab bar's checks, which set the tabs plugin's option, until they move into its own folder",
 };
 
 /**
