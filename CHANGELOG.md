@@ -84,6 +84,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's bar can keep its own order of the sessions held, by a key of each one's run that `/clear` and claude's own `/resume` keep, tell whether the keyboard is in the terminal of the session on show, and build the mark a stop claude has not left is said in, as the tab bar does: window API 1.10.
 - A plugin's window code can hold sessions in the terminal area, cold until something starts them, and answer which session a switch to a project selects where none runs there, as the tabs do, and tell whether the app is quitting: window API 1.10.
 - A plugin's window code can read and press a session's leave items as its menu builds them, and hear the sessions an Undo puts back in the terminal area: window API 1.10.
+- A plugin's mark can be drawn as the edge of a session's row in the list, `at: "edge"`: window API 1.10.
 
 ### Changed
 
@@ -171,6 +172,9 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   The setting `leaveButton` is its option `button`, and your open tabs, the tab each project returns to and the fold moved into it at the first launch.
 - Close tab sits after Finished in a session's menu; `sessionActions` can move it back.
 - Every plugin's bar shows in the strip above the terminal, one above the other.
+- `is:working` is the tabs plugin's `is:claude-ui/tabs/open`, renamed in your settings, views and the filter you left typed at the first launch.
+  The muted edge of a session with a cold tab is that plugin's mark, gone with it.
+- The filters' Working pill is the tabs plugin's, among the plugins' pills, gone with it.
 
 ### Fixed
 

@@ -42,7 +42,7 @@ test("the star stands at the end of every row before its menu, and a press pins 
   await star(page, older.title).click();
   await expect(star(page, older.title)).toHaveAttribute('data-tooltip', 'Unpin');
   await expect.poll(() => star(page, older.title).innerHTML()).not.toBe(outline);
-  expect(await app.calls('keepPluginSession')).toEqual([[PINS, older.id, true]]);
+  expect((await app.calls('keepPluginSession')).filter(([plugin]) => plugin === PINS)).toEqual([[PINS, older.id, true]]);
   await star(page, older.title).click();
   await expect(star(page, older.title)).toHaveAttribute('data-tooltip', 'Pin');
   expect((await app.calls('keepPluginSession')).at(-1)).toEqual([PINS, older.id, null]);
@@ -73,7 +73,7 @@ test("Pin in list in a tab's menu pins its row, as the star does", async ({ app,
   await tab(page, newer.title).locator('.tab-kebab').click();
   await menuItems(page).filter({ hasText: 'Pin in list' }).click();
   await expect(star(page, newer.title)).toHaveAttribute('data-tooltip', 'Unpin');
-  expect(await app.calls('keepPluginSession')).toEqual([[PINS, newer.id, true]]);
+  expect((await app.calls('keepPluginSession')).filter(([plugin]) => plugin === PINS)).toEqual([[PINS, newer.id, true]]);
 });
 
 test("a finished session's row has no star, its end being Reopen and Delete", async ({ app, page }) => {

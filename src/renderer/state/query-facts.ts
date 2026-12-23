@@ -48,7 +48,6 @@ function claudeAskOf(status: string | undefined, read: boolean): ClaudeAsk | nul
  * Built once per evaluation over every session, so the sets every session asks about are made once here rather than per session.
  */
 export function queryFacts(view: QueryView, now = Date.now(), current: string | null = view.activeProject): QueryFacts {
-  const tabbed = new Set(view.sessionRuns.map((t) => entityKey(t.session)));
   const running = new Set(view.sessionRuns.filter((t) => t.terminalId !== null).map((t) => entityKey(t.session)));
   // Each grouping's names worked out once per evaluation, as the first session asks of it.
   const groups = new Map<string, Map<string, string>>();
@@ -66,7 +65,6 @@ export function queryFacts(view: QueryView, now = Date.now(), current: string | 
   return {
     now,
     current,
-    tabbed: (s) => tabbed.has(entityKey(s)),
     running: (s) => running.has(entityKey(s)),
     finished: (s) => view.finished.has(entityKey(s)),
     status: (s) => view.statuses.get(entityKey(s)),

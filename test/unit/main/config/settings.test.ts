@@ -427,6 +427,23 @@ describe("the move of the pin's names to the pins plugin's", () => {
   });
 });
 
+describe("the move of the open tabs' field to the tabs plugin's", () => {
+  const OPEN = 'claude-ui/tabs/open';
+
+  it('renames is:working in a query and the filter left typed once, never a free word working or another field, and a second launch changes nothing', async () => {
+    writeFileSync(settingsFile, '{ "views": { "mine": { "query": "is:working working status:working", "floats": "-is:working" } } }\n');
+    writeFileSync(metaFile, JSON.stringify({ version: 3, ui: { query: 'is:working,running fix' } }));
+    await (await fresh()).moveTabOpenNames();
+    expect(await jsonc(settingsFile)).toEqual({ views: { mine: { query: `is:${OPEN} working status:working`, floats: `-is:${OPEN}` } } });
+    const meta = (await json(metaFile)) as { ui: { query: string }; moved: string[] };
+    expect(meta.ui.query).toBe(`is:${OPEN},running fix`);
+    expect(meta.moved).toContain('tabOpenNames');
+    writeFileSync(settingsFile, '{ "views": { "mine": { "query": "is:working" } } }\n');
+    await (await fresh()).moveTabOpenNames();
+    expect(await jsonc(settingsFile)).toEqual({ views: { mine: { query: 'is:working' } } });
+  });
+});
+
 describe("the move of the older-copy mark's name to the history plugin's", () => {
   const OLDER_COPY = 'claude-ui/history/older-copy';
 

@@ -65,7 +65,7 @@ test('register refuses an id its manifest does not list, one it registered alrea
   await app.boot(setup);
   await expect
     .poll(() => win<string[]>(page, 'acmeMarkRefused'))
-    .toEqual(["acme/jotter registers a mark \"unlisted\", which its manifest's marks does not list.", 'acme/jotter registers the mark jot twice.', 'acme/jotter registers the mark misplaced at "middle", which is none of "line", "end".']);
+    .toEqual(["acme/jotter registers a mark \"unlisted\", which its manifest's marks does not list.", 'acme/jotter registers the mark jot twice.', 'acme/jotter registers the mark misplaced at "middle", which is none of "line", "end", "edge".']);
 });
 
 const STAR = '.acme--jotter--star-badge';

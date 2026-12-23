@@ -40,7 +40,6 @@ const filtersContent = fromMarkup(`
     <div class="facets">
       <span class="facet-name">Lifecycle</span>
       <span class="facet-pills">
-        <button id="open-filter" type="button" class="pill" data-tooltip="Show only sessions with a tab open" aria-pressed="false"></button>
         <button id="live-filter" type="button" class="pill" data-tooltip="Show only sessions whose claude runs" aria-pressed="false"></button>
       </span>
       <span class="facet-name">Links</span>
@@ -84,7 +83,6 @@ export const filterStatus = fromMarkup(`
     </span>
   </div>`);
 
-const openFilter = byId(filtersContent, 'open-filter', HTMLButtonElement);
 const liveFilter = byId(filtersContent, 'live-filter', HTMLButtonElement);
 const worktreeFilter = byId(filtersContent, 'worktree-filter', HTMLButtonElement);
 const siblingFilter = byId(filtersContent, 'sibling-filter', HTMLButtonElement);
@@ -133,9 +131,6 @@ const filterClearClose = byId(filterStatus, 'filter-clear-close', HTMLButtonElem
 // A magnifier promises a search box, which clears when it closes; what this opens is filters, which stay on.
 const filterIcon = (size: number): string => strokeIcon(size, '<path d="M2.5 2.5h11L9.2 7.9v4.4l-2.4 1.2V7.9z" />');
 
-// The open filter's mark: a window with a title bar — "this one has a tab".
-// Deliberately a SHAPE where running is a DOT, so the pair reads as two different questions rather than two intensities.
-const OPEN_ICON = strokeIcon(13, '<rect x="2.6" y="3.4" width="10.8" height="9.2" rx="1.4" /><path d="M2.6 6.4h10.8" />');
 
 // The running filter's mark: a filled dot inside a ring — the same "live" language the status dots speak, rather than a play triangle, which would read as "start these".
 const LIVE_ICON = strokeIcon(13, '<circle cx="8" cy="8" r="5.5" /><circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none" />');
@@ -391,7 +386,7 @@ const sessionPillsOf = (): FilterPill[] =>
   );
 
 /** The app's own pills, around the links' place. */
-const BEFORE_LINKS: FilterPill[] = [pillOf(openFilter, OPEN_ICON, 'Working', 'open'), pillOf(liveFilter, LIVE_ICON, 'Running', 'live')];
+const BEFORE_LINKS: FilterPill[] = [pillOf(liveFilter, LIVE_ICON, 'Running', 'live')];
 const AFTER_LINKS: FilterPill[] = [
   pillOf(siblingFilter, SIBLING_ICON, 'Siblings', 'siblings'),
   pillOf(worktreeFilter, WORKTREE_ICON, 'Worktree', 'worktree'),

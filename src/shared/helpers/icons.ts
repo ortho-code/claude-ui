@@ -54,6 +54,8 @@ export const ICONS = {
   child: '<circle cx="4.5" cy="3.5" r="1.5" /><path d="M4.5 5v4.5q0 2 2 2h3" /><circle cx="11.5" cy="11.5" r="2" />',
   /** One page behind another: a copy, such as an older copy of a session's transcript. */
   copy: '<rect x="6" y="6" width="6" height="6" rx="0.8" /><path d="M4 10V4.8Q4 4 4.8 4H10" />',
+  /** A tab, a window with a title bar: the mark of a session with one, a shape where running is a dot, so the two read as two questions rather than two intensities. */
+  tab: '<rect x="2.6" y="3.4" width="10.8" height="9.2" rx="1.4" /><path d="M2.6 6.4h10.8" />',
   /** Not for a type: the mark of an entry that cannot run, so a broken panel stands out on a rail too. */
   alert: '<path d="M8 2.4L14.2 13H1.8z" /><path d="M8 6.6v3M8 11.4h.01" />',
 } as const;

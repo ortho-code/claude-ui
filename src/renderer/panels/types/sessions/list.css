@@ -12,10 +12,10 @@
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
-/* Open, but nothing running behind it.
-   Same bar in --muted rather than a different mark: the bar already means "this one has a tab", and the colour says whether that tab is live.
+/* A plugin's mark drawn as the edge, such as a tab with nothing running behind it, where no claude runs.
+   Same bar in --muted rather than a different mark: the bar already means the session is held, and the colour says whether it is live.
    Three classes, so it also wins over .active-session above — a selected cold tab keeps its fill and loses only the accent edge. */
-.session.open.cold {
+.session.edge-marked:not(.open) {
   box-shadow: inset 3px 0 0 var(--muted);
 }
 

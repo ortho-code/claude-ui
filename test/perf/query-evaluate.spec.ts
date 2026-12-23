@@ -18,7 +18,7 @@ const DAY = 86_400_000;
 
 /** Every field, each OR part a different mix, and free words: the most a query asks per session. */
 const QUERY = [
-  `-is:working -is:finished -is:running has:${TICKET} status:busy`,
+  `-is:worktree -is:finished -is:running has:${TICKET} status:busy`,
   'needs:any project:app group:shelf title:fix',
   'active:<today-30d acme/later/due:tomorrow',
   `${TICKET}:owner ${TICKET}.state:done,dropped is:worktree -is:gone`,

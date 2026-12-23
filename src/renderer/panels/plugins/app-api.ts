@@ -414,8 +414,8 @@ export interface UsageApi {
   decided(act: string, ids: readonly string[], by?: 'prompt'): void;
 }
 
-/** Where the session list's row draws a mark: on the line under its title, or as a button at the row's end. */
-export type MarkPlace = 'line' | 'end';
+/** Where the session list's row draws a mark: on the line under its title, as a button at the row's end, or, since 1.10, as the row's left edge, muted, on every row but a finished session's, the mark itself drawn on no other surface. */
+export type MarkPlace = 'line' | 'end' | 'edge';
 
 /** What a mark says of one session on one surface, when it is asked. */
 export interface SessionMarkSaid {

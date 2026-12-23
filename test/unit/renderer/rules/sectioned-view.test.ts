@@ -18,11 +18,11 @@ const VIEW: SectionedView = {
   query: '-is:finished',
   sections: [
     { id: 'running', name: 'Running', query: 'is:running', sort: 'activity', lines: 'time' },
-    { id: 'tabbed', name: 'Tabbed', query: 'is:working', sort: 'activity-oldest', lines: 'state' },
+    { id: 'tabbed', name: 'Tabbed', query: 'is:worktree', sort: 'activity-oldest', lines: 'state' },
   ],
 };
 
-const given = facts({ running: only('run-old', 'run-new', 'both'), tabbed: only('tab-old', 'tab-new', 'both', 'done'), finished: only('done') });
+const given = facts({ running: only('run-old', 'run-new', 'both'), worktree: only('tab-old', 'tab-new', 'both', 'done'), finished: only('done') });
 const sessions = [session('tab-new', 1), session('run-old', 9), session('both', 5), session('tab-old', 8), session('done', 3), session('run-new', 2), session('neither', 4)];
 
 describe('sectionsOf', () => {

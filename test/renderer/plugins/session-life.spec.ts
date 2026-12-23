@@ -65,7 +65,7 @@ test('a start from another session hands its id to `before` first, is heard as g
   await expect.poll(() => heard(page, 'acmeStarted')).toBeDefined();
   const started = (await heard(page, 'acmeStarted'))!;
   expect(await heard(page, 'acmeLog')).toEqual([['before', started], ['continued', two.id, started, 'start']]);
-  expect(await app.calls('keepPluginSession')).toEqual([['acme/jotter', started, { text: 'started here' }]]);
+  expect((await app.calls('keepPluginSession')).filter(([plugin]) => plugin === 'acme/jotter')).toEqual([['acme/jotter', started, { text: 'started here' }]]);
   await expect(tabLabels(page)).toHaveCount(2);
 });
 

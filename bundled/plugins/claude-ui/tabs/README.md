@@ -12,6 +12,7 @@ Switched off, the app has no tab bar: a press on a session's row shows it in the
 - **Its fold**, from the chevron on the line under it: one row, the row of the tab on show, a hidden tab that asks for you turning the chevron into its dot.
 - **Close tab** in a session's menu, after Finished.
 - **Where each project returns to**: switching to a project where nothing runs selects the tab you were last in there.
+- **`is:claude-ui/tabs/open`** in a query, a session with a tab, which the filters' Working pill writes; and the muted edge of its row in the list while nothing runs behind its tab, a mark drawn as the edge.
 
 ## How it works
 
@@ -19,4 +20,5 @@ Its window code loads as the window starts (`"start": true` in its manifest), si
 It keeps its own data (`app.data`): `{ "open", "returnTo", "expanded" }`, the open sessions' ids in the bar's order, by project the session it returns to, and the fold.
 It holds its open sessions in the terminal area (`app.sessions.holdRuns`), so a cold one stays; it follows the sessions the terminal area holds (`app.sessions.runs`), so a session opened from the list gets a tab and one that ends, closes, finishes or is deleted leaves it; and it answers the project switch (`app.terminalArea.returnTo`).
 Its bar goes in the strip with `app.terminalArea.setBar`, drawn with the app's own tab, dot, marks, drag and fold (`app.look`).
-What the app kept of the tabs before it shipped this plugin, the open tabs, where each project returns to, the fold and the setting `leaveButton`, moved into it at the first launch of that release.
+It keeps a part beside each open session, `{ "open": true }`, which the field reads.
+What the app kept of the tabs before it shipped this plugin, the open tabs, where each project returns to, the fold and the setting `leaveButton`, moved into it at the first launch of that release, and `is:working` became its field.

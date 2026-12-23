@@ -54,15 +54,14 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 
 | Field | Values | Holds for a session that |
 |---|---|---|
-| `is:` | `working` | has a tab |
-| | `running` | runs claude in its tab |
+| `is:` | `running` | runs claude in its tab |
 | | `asking` | asks for you now, as its dot and the switcher's count say it: not marked read, not held back by a plugin's hold, such as a set-aside mark |
 | | `finished` | is finished; of the views the app ships, only Everything and the views plugin's Finished hold finished sessions |
 | | `worktree` | shows the worktree mark |
 | | `gone` | cannot run because its folder is gone |
 | | `sibling` | shares its conversation with other sessions |
 | | `ready-to-finish` | has a link of a kind that settles, and every such link it has is settled, as each kind says |
-| | a plugin's session field, by its full name, such as `claude-ui/pins/pinned`, `claude-ui/set-aside/set-aside`, `claude-ui/parents/parent` or `claude-ui/parents/child` | as its plugin says it, such as pinned, set aside with a day or whenever, a parent, or under one |
+| | a plugin's session field, by its full name, such as `claude-ui/pins/pinned`, `claude-ui/set-aside/set-aside`, `claude-ui/parents/parent`, `claude-ui/parents/child` or `claude-ui/tabs/open` | as its plugin says it, such as pinned, set aside with a day or whenever, a parent, under one, or with a tab |
 | `has:` | a kind of link, by its full name, such as `claude-ui/pull-requests/pr`, or a plugin's session field, by its full name, such as `claude-ui/notes/note` | has a link of that kind, or what the field says, such as a note; each kind and field that gives one, as its plugin says it |
 | `status:` | `busy`, `waiting`, `ready`, `background` | has a claude doing that |
 | `needs:` | `any` | needs you for any reason, read ones included, or whose claude waits for you, or is ready and not marked read |
@@ -83,7 +82,7 @@ A kind and its fields are named by the plugin's full name and the kind's own id,
 
 ## The pills and the date presets
 
-Each pill writes its term into the field: open `is:working`, live `is:running`, worktree `is:worktree`, siblings `is:sibling`, folder gone `is:gone`, and a pill per kind of link and per plugin's session field that gives one, writing its `has:` or `is:` value, such as noted `has:claude-ui/notes/note`, pinned `is:claude-ui/pins/pinned` and set aside `is:claude-ui/set-aside/set-aside`.
+Each pill writes its term into the field: live `is:running`, worktree `is:worktree`, siblings `is:sibling`, folder gone `is:gone`, and a pill per kind of link and per plugin's session field that gives one, writing its `has:` or `is:` value, such as noted `has:claude-ui/notes/note`, pinned `is:claude-ui/pins/pinned`, set aside `is:claude-ui/set-aside/set-aside` and working `is:claude-ui/tabs/open`.
 A pill shows on while its term is in every part of the query, and pressing it adds its term to every part, or takes it out of every part, so on `is:running OR is:gone` the worktree pill gives `is:running is:worktree OR is:gone is:worktree`.
 The date presets write `active:today`, `active:>=today-7d` and `active:>=today-30d`, and Custom writes the days you pick on the calendar.
 There is no Finished pill: the finished sessions are the Finished view, picked from the view menu.

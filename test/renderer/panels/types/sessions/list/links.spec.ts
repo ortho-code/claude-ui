@@ -161,6 +161,6 @@ test("the query's help lists has:'s values and a kind's fields among the fields,
   expect({ fields, has, pills }).toEqual({
     fields: ['is:', 'has:', 'status:', 'needs:', 'project:', `${GROUP_FIELD}:`, 'title:', 'active:', `${TICKET}:`, `${TICKET}.state:`],
     has: [TICKET, PAGE],
-    pills: ['Working', 'Running', 'Ticket', 'Page', 'Siblings', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
+    pills: ['Running', 'Ticket', 'Page', 'Siblings', 'Working', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
   });
 });

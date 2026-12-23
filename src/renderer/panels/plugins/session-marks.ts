@@ -15,7 +15,7 @@ export interface RegisteredMark {
 }
 
 /** Every place the session list's row draws a mark, which `register` checks a mark's `at` against. */
-export const MARK_PLACES: readonly MarkPlace[] = ['line', 'end'];
+export const MARK_PLACES: readonly MarkPlace[] = ['line', 'end', 'edge'];
 
 const marks = new Map<string, RegisteredMark>();
 

@@ -136,7 +136,7 @@ A section can fold (`folds`): a press on its heading folds or unfolds it, kept f
 One section of a view at most can count (`counts`): a `session-view` panel showing the view counts its rows on its icon and beside its title, hidden or folded too, and a view with none has no count; the app's code names no view for it ([decided 2026-12-09](../decisions/0348-a-views-section-says-it-is-counted.md)).
 As shipped, Recent neither folds nor leaves marks off.
 A section whose query reads what a plugin says of its links, a term a field marks as reading a kind of link's state (`readsStateOf`: `<kind>.<field>:`, `is:ready-to-finish`, `<kind>:` with a role), says on its heading why it cannot answer while any session the view looks at links one of that kind: its plugin's problem, such as asking switched off or the failed ask's reason (`cannotAnswer`, `src/renderer/links/plugin-reading.ts`), in the sidebar's list and in a `session-view` panel alike ([decided 2026-11-28](../decisions/0278-a-section-reading-githubs-answer-says-why-it-cannot-answer.md)).
-A row's left edge says it has a tab, on every surface, so a state's colour is its dot's alone ([decided 2026-11-25](../decisions/0268-a-rows-state-colour-is-its-dots-alone.md)).
+A row's left edge says its claude runs, in the accent, or, as the tabs plugin marks it, that it has a tab with nothing running, muted, so a state's colour is its dot's alone ([decided 2026-11-25](../decisions/0268-a-rows-state-colour-is-its-dots-alone.md)).
 
 ## Now
 

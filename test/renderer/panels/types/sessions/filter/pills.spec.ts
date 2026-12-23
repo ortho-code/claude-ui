@@ -1,3 +1,5 @@
+import { cssName } from '../../../../../../src/shared/plugins/full-names';
+import { TABS_OPEN } from '../../../../../../src/shared/plugins/tabs';
 import type { Page } from '@playwright/test';
 import { ticketsReport } from '../../../../../tickets';
 import { session, sorted } from '../../../../support/fixture';
@@ -32,7 +34,7 @@ for (const [pill, name, shows] of [
   ['sibling-filter', 'siblings', sorted(sibling, itsSibling)],
   ['acme--tickets--ticket-filter', 'ticket', sorted(withTicket)],
   ['gone-filter', 'gone', sorted(gone)],
-  ['open-filter', 'open', sorted(tabbed)],
+  [`${cssName(TABS_OPEN)}-filter`, 'open', sorted(tabbed)],
 ] as const) {
   test(`the ${name} pill narrows the list to its sessions, and a second press undoes it`, async ({ app, page }) => {
     await app.boot(fixture);

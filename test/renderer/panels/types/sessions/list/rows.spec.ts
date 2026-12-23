@@ -6,36 +6,34 @@ import { clickAcross } from '../../../../support/press';
 import { project, projectHeading, row, tabLabel, tabs } from '../../../../support/window';
 import { JOTTER, JOTTER_STAR } from '../../../../plugins/jotter';
 
-// A row says what its session's tab is doing (docs/architecture/claude.md § Tab lifecycle): `open` while it has a tab, `cold` while that tab has no claude behind it, and `active-session` for the tab on show.
-// Accent means a live session, nowhere else, so the cold bar is muted where the live one is accent.
+// A row's left edge says what its session is doing (docs/architecture/claude.md § Tab lifecycle): accent while its claude runs, the app's, and muted while it has a tab with nothing behind it, the tabs plugin's mark; `active-session` for the session on show, which keeps the muted edge of a cold tab over its accent.
+// Accent means a live session, nowhere else.
 const one = session();
 const two = session({ id: '00000000-0000-4000-8000-000000000002', title: 'Another session' });
 const fixture = { sessions: [one, two], history: { [one.id]: [], [two.id]: [] } };
+const edge = (row: Locator): Promise<string> => row.evaluate((el) => getComputedStyle(el).boxShadow);
 
-test('a row is marked open, cold and on show as its tab is', async ({ app, page }) => {
+test("a row's edge is muted while its tab is cold, accent while its claude runs, and gone with its tab", async ({ app, page }) => {
   await app.boot({ ...fixture, openSessions: [one.id] });
-  await expect(row(page, one.title)).toHaveClass(/\bopen\b/);
-  await expect(row(page, one.title)).toHaveClass(/\bcold\b/);
+  const [accent, muted] = [await token(page, '--accent'), await token(page, '--muted')];
+  await expect.poll(() => edge(row(page, one.title))).toContain(muted);
   await expect(row(page, one.title)).not.toHaveClass(/\bactive-session\b/);
-  await expect(row(page, two.title)).not.toHaveClass(/\bopen\b/);
+  expect(await edge(row(page, two.title))).toBe('none');
 
   // Selecting it starts it: live, and the one on show.
   await tabLabel(page, one.title).click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
-  await expect(row(page, one.title)).not.toHaveClass(/\bcold\b/);
+  await expect.poll(() => edge(row(page, one.title))).toContain(accent);
   await expect(row(page, one.title)).toHaveClass(/\bactive-session\b/);
 
-  // Stopped: cold again, and no longer on show.
+  // Stopped: cold again, its edge muted.
   await tabs(page).locator('.tab-close').click();
   await app.emit('onTerminalExit', 1, 0);
-  await expect(row(page, one.title)).toHaveClass(/\bcold\b/);
-  await expect(row(page, one.title)).not.toHaveClass(/\bactive-session\b/);
-  await expect(row(page, one.title)).toHaveClass(/\bopen\b/);
+  await expect.poll(() => edge(row(page, one.title))).toContain(muted);
 
-  // Closed: no tab, no marks.
+  // Closed: no tab, no edge.
   await tabs(page).locator('.tab-close').click();
-  await expect(row(page, one.title)).not.toHaveClass(/\bopen\b/);
-  await expect(row(page, one.title)).not.toHaveClass(/\bcold\b/);
+  await expect.poll(() => edge(row(page, one.title))).toBe('none');
 });
 
 test("a row's title with a word longer than its line, such as a link, stays inside the row", async ({ app, page }) => {
@@ -107,7 +105,7 @@ test('a press on a row still counts, and a focused control keeps the focus, when
 
   // The button's icon is its own element, over the middle of the button, where a press lands.
   await clickAcross(page, star, redraw('claude-fable-5', 'Fable 5'));
-  await expect.poll(() => app.calls('keepPluginSession')).toEqual([[JOTTER.name, two.id, { text: 'starred' }]]);
+  await expect.poll(async () => (await app.calls('keepPluginSession')).filter(([plugin]) => plugin === JOTTER.name)).toEqual([[JOTTER.name, two.id, { text: 'starred' }]]);
 
   // The icons the list draws again with it: the folder in front of a project's name, the caret beside it, and collapse-all's.
   const demo = project(page, 'demo');

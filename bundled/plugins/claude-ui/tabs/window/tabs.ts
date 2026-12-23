@@ -71,6 +71,14 @@ export function activateTabs(app: AppApi): void {
     open = next;
     app.sessions.holdRuns(open);
     keep();
+    markOpen();
+  };
+  /** A part beside each open session, `{ open: true }`, which the field `open` reads, kept in step with the open list and taken off one that leaves it. */
+  const markOpen = (): void => {
+    if (app.quitting()) return;
+    const marked = new Set([...app.sessionData.all()].flatMap(([id, part]) => ((part as { open?: unknown } | null)?.open === true ? [id] : [])));
+    for (const id of open) if (!marked.has(id)) void app.sessionData.keep(id, { open: true });
+    for (const id of marked) if (!open.includes(id)) void app.sessionData.keep(id, null);
   };
   /** The session on show is the one its project returns to. */
   const followShown = (): void => {
@@ -94,6 +102,9 @@ export function activateTabs(app: AppApi): void {
   app.sessions.watch(['runs'], followRuns);
   app.sessions.onPutBack(putBack);
   registerCloseTab(app);
+  // The row of a session with a tab carries a muted edge, which the accent of a session whose claude runs draws over.
+  app.marks.register({ id: 'open', icon: 'tab', at: 'edge', of: (session) => (open.includes(session.id) ? { mark: { tooltip: 'Has a tab' } } : null) });
+  markOpen();
   app.sessions.watch(['onShow'], followShown);
   onOrderChanged(followRuns);
   onFoldChanged(keep);

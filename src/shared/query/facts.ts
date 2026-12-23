@@ -12,7 +12,6 @@ export interface QueryFacts {
   now: number;
   /** The project `project:current` names, by its folder: the one on show where the query is asked, or null for every project. */
   current: string | null;
-  tabbed(session: SessionSummary): boolean;
   /** A claude runs in its tab. */
   running(session: SessionSummary): boolean;
   finished(session: SessionSummary): boolean;

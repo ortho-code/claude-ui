@@ -1,7 +1,7 @@
 import { ipcMain, type BrowserWindow } from 'electron';
 import { GROUPS_GROUP, GROUPS_MOVE } from '../../shared/plugins/groups';
 import { PARENTS, PARENTS_CHILD, PARENTS_ITEMS, PARENTS_PARENT } from '../../shared/plugins/parents';
-import { TABS, TABS_CLOSE } from '../../shared/plugins/tabs';
+import { TABS, TABS_CLOSE, TABS_OPEN } from '../../shared/plugins/tabs';
 import * as path from 'node:path';
 import { editAppFile, removeAppFile, startAppFile, type AppFileChange } from './app-files';
 import { tempOf } from '../files/atomic';
@@ -378,6 +378,15 @@ export const moveTabNames = (): Promise<void> => renamedOnce('tabNames', TAB_NAM
 
 /** `close` as a name in `sessionActions`. */
 const TAB_NAMES: Renaming = { formerly: new Map([['close', TABS_CLOSE]]), vocabulary: new Map() };
+
+/**
+ * The move of the field the open tabs had while they were the app's, `is:working`, to the tabs plugin's, `is:claude-ui/tabs/open`, in a query, the filter left typed among them.
+ * A move of its own, since the tabs' first move ran before the field moved.
+ */
+export const moveTabOpenNames = (): Promise<void> => renamedOnce('tabOpenNames', TAB_OPEN_NAMES, 'the open tabs', { settingsNow: namingEdits, metaNow: renameMetaQueries });
+
+/** `working` as a value of `is:`, never a free word or another field's value. */
+const TAB_OPEN_NAMES: Renaming = { formerly: new Map([['working', TABS_OPEN]]), vocabulary: new Map([['is', { kind: 'word', values: [{ value: TABS_OPEN }] }]]) };
 
 /** `leaveButton`, a setting of the app's own until the tabs became the plugin `claude-ui/tabs`, moved into its options as `button`. */
 const moveToTabsPlugin = (): Promise<void> => moveIntoPluginOptions('tabsSettings', TABS, 'leaveButton', ['leaveButton'], (json) => ('leaveButton' in json ? { button: json.leaveButton } : {}));

@@ -45,16 +45,15 @@ const tickets = (bySession: Record<string, TestTicket[]>) => ({ plugins: [ticket
 
 describe('is:', () => {
   it('holds each state for the session in it', () => {
-    expect(found('is:working', { tabbed: only('a') })).toEqual(['a']);
     expect(found('is:running', { running: only('a') })).toEqual(['a']);
     expect(found('is:worktree', { worktree: only('a') })).toEqual(['a']);
     expect(found('is:gone', { gone: only('a') })).toEqual(['a']);
     expect(found('is:sibling', {}, [session({ id: 'a', isSibling: true }), b])).toEqual(['a']);
   });
 
-  it('holds finished for a finished session, with a tab or without', () => {
-    expect(found('is:finished', { tabbed: only('a'), finished: only('b') })).toEqual(['b']);
-    expect(found('-is:working -is:finished', { tabbed: only('a'), finished: only('b') }, [a, b, session({ id: 'c' })])).toEqual(['c']);
+  it('holds finished for a finished session, running or not', () => {
+    expect(found('is:finished', { running: only('a'), finished: only('b') })).toEqual(['b']);
+    expect(found('-is:running -is:finished', { running: only('a'), finished: only('b') }, [a, b, session({ id: 'c' })])).toEqual(['c']);
   });
 
   it('holds ready-to-finish where every link of a kind that settles is settled, and none where one is open, unknown or none is linked', () => {

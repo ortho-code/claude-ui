@@ -82,7 +82,7 @@ test("a session started from a shelf's + is heard by the shelf's plugin, which f
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
   const started = ((await app.calls('startTerminal')) as [string, { sessionId: string }][])[0][1].sessionId;
   expect(await shelved(page)).toEqual([['started', started, 'acme/shelves/shelf', 'empty']]);
-  expect(await app.calls('keepPluginSession')).toEqual([['acme/shelves', started, { shelf: 'empty' }]]);
+  expect((await app.calls('keepPluginSession')).filter(([plugin]) => plugin === 'acme/shelves')).toEqual([['acme/shelves', started, { shelf: 'empty' }]]);
   expect(await groupKeeps(app)).toEqual([]);
 });
 

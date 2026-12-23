@@ -12,9 +12,8 @@ const tab = (s: typeof a, terminalId: string | null): SessionRun => ({ token: `t
 const view = (over: Partial<QueryView>): QueryView => ({ ...store.get(), ...over });
 
 describe('queryFacts', () => {
-  it('tells a session with a tab from one whose tab runs claude', () => {
+  it('tells a session whose claude runs from one held with none', () => {
     const facts = queryFacts(view({ sessionRuns: [tab(a, 'term-1'), tab(b, null)] }));
-    expect([facts.tabbed(a), facts.tabbed(b)]).toEqual([true, true]);
     expect([facts.running(a), facts.running(b)]).toEqual([true, false]);
   });
 

@@ -35,21 +35,20 @@ function updateSidebarHighlight(view: View<'sessionRuns' | 'onShow'>): void {
 
 /**
  * A tab opened, started, stopped, closed or came on show: the rows' marks follow, and the list itself is drawn again only when what it draws from the tabs moved since it last followed them (`before`).
- * The open and live filters ask which sessions have a tab and which of those run, and a session with no transcript yet is in the list only through its tab's stand-in row.
+ * The live filter asks which sessions run their claude, and a session with no transcript yet is in the list only through its tab's stand-in row.
  */
 function listFollowsTabs(view: ListView, { sessionRuns: before }: View<'sessionRuns'>): void {
   const onDisk = new Set(view.sessions.map((s) => s.id));
-  const keys = (tabs: readonly SessionRun[], running: boolean): string =>
+  const keys = (tabs: readonly SessionRun[]): string =>
     tabs
-      .filter((t) => !running || t.terminalId !== null)
+      .filter((t) => t.terminalId !== null)
       .map((t) => entityKey(t.session))
       .sort()
       .join('\n');
   const standIns = (tabs: readonly SessionRun[]): string => structuralSignature(tabs.filter((t) => !onDisk.has(t.session.id)).map((t) => t.session));
   const reads = queryReads(view);
   const moved =
-    (reads.tabs && keys(before, false) !== keys(view.sessionRuns, false)) ||
-    (reads.running && keys(before, true) !== keys(view.sessionRuns, true)) ||
+    (reads.running && keys(before) !== keys(view.sessionRuns)) ||
     standIns(before) !== standIns(view.sessionRuns);
   if (moved) renderList(view);
   else {

@@ -30,7 +30,6 @@ const sessionValues = (fields: readonly SessionField[], kind: SessionField['kind
 
 const isField = (kinds: readonly LinkKind[], fields: readonly SessionField[]): Field =>
   wordField('is', 'where a session stands', {
-    working: { words: 'has a tab', holds: (s, f) => f.tabbed(s) },
     running: { words: 'claude runs in its tab', holds: (s, f) => f.running(s) },
     asking: { words: 'asks for you now, as its dot counts it', holds: (s, f) => f.asking(s) },
     finished: { words: 'finished', holds: (s, f) => f.finished(s) },

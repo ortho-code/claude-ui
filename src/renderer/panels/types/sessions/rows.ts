@@ -16,7 +16,7 @@ import { tabOnShow } from '../../../state/on-show';
 import { shownNesting } from '../../../state/structure';
 import { ackOnClick, applyStatus, rowStateLines } from '../../../status/status-dot';
 import { isCoreRowMark, type CoreRowMark, type RowLines, type RowMark } from '../../../../shared/views/view';
-import { clearMarks, marksSlot, showMarks, stateLines, type MarksSlot } from '../../plugins/marks-drawn';
+import { clearMarks, edgeMarked, marksSlot, showMarks, stateLines, type MarksSlot } from '../../plugins/marks-drawn';
 import { SIBLING_ICON, strokeIcon, WORKTREE_ICON } from '../../../ui/svg';
 import { showToast } from '../../../ui/toast';
 import { setTooltip } from '../../../ui/tooltip';
@@ -38,7 +38,7 @@ import './rows.css';
 
 /**
  * Mark `drawn`'s rows whose session has a tab, open or cold, and the one on show: only those rows and the ones marked before, rather than every row drawn, since few sessions have a tab.
- * "Has a tab" and "is running" stopped being the same thing once tabs restore cold, so the row says which: an accent bar for a live session, a muted one for a tab waiting to be resumed.
+ * The accent bar is the app's, for a session whose claude runs, and the session on show's; the muted one, which wins over the latter where its claude does not run, is a plugin's mark drawn as the edge (`edgeMarked`), as the tabs mark a session with a tab.
  */
 export function markTabs(drawn: DrawnRows, view: View<'sessionRuns' | 'onShow'>): void {
   const shown = tabOnShow(view);
@@ -48,8 +48,7 @@ export function markTabs(drawn: DrawnRows, view: View<'sessionRuns' | 'onShow'>)
   for (const row of touched) {
     const id = row.dataset.sid ?? '';
     const tab = runWith(id, view);
-    row.classList.toggle('open', tab !== undefined);
-    row.classList.toggle('cold', tab?.terminalId === null);
+    row.classList.toggle('open', tab !== undefined && tab.terminalId !== null);
     row.classList.toggle('active-session', shown?.session.id === id);
   }
 }
@@ -415,6 +414,7 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   const shownNow = moment(session, view);
   // A separator before the marks only after words, so a line of marks alone does not start with one.
   els.marksSep.hidden = !showMarks(els.pluginMarks, session.id, 'row', flat?.hides ?? []) || shownNow.text === '';
+  row.classList.toggle('edge-marked', !finished && edgeMarked(session.id, flat?.hides ?? []));
   // A finished row's end is Reopen and Delete, the app's own buttons for a session put away, so the plugins' buttons are left off it.
   if (finished) clearMarks(els.endMarks);
   else showMarks(els.endMarks, session.id, 'row', flat?.hides ?? []);

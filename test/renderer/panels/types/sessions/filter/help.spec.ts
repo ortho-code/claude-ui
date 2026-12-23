@@ -4,6 +4,7 @@ import { TICKET } from '../../../../../tickets';
 import { session } from '../../../../support/fixture';
 import { expect, GROUP_FIELD, test } from '../../../../support/harness';
 import { PARENTS_CHILD, PARENTS_PARENT } from '../../../../../../src/shared/plugins/parents';
+import { TABS_OPEN } from '../../../../../../src/shared/plugins/tabs';
 import { row } from '../../../../support/window';
 
 // The filters open beside the session list from the button at the query field's end, and close only by that button, their × or Esc; folded at their foot, the query's help lists the syntax and every field with its values, from the fields the field reads, a value adding its term, and a link leading to the guide's page.
@@ -35,7 +36,7 @@ test('the help starts folded at the foot of the filters, and unfolds to the synt
   await page.locator(`${help} > summary`).click();
   await expect(page.locator(`${help} h3`)).toHaveText(['Syntax', 'Fields']);
   await expect(page.locator(`${help} section`).first().locator('code')).toHaveText(['fix login', '"fix login"', 'is:running is:asking', 'is:running OR is:asking', '-is:running', 'status:busy,waiting']);
-  await expect(field(page, 'is').locator('.query-help-value')).toHaveText(['working', 'running', 'asking', 'finished', 'worktree', 'gone', 'sibling', 'ready-to-finish', PARENTS_PARENT, PARENTS_CHILD]);
+  await expect(field(page, 'is').locator('.query-help-value')).toHaveText(['running', 'asking', 'finished', 'worktree', 'gone', 'sibling', 'ready-to-finish', PARENTS_PARENT, PARENTS_CHILD, TABS_OPEN]);
   await expect(field(page, 'needs').locator('.query-help-value').filter({ hasText: /^finish-up$/ })).toHaveCount(1);
   await expect(field(page, 'active').locator('.query-help-value')).toHaveText(['today', '>=today-7d', '<today-30d']);
   await expect(field(page, TICKET).locator('.query-help-muted').last()).toHaveText('or a name');

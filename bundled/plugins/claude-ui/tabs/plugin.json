@@ -2,5 +2,7 @@
   "version": 1,
   "title": "Tabs",
   "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.10", "start": true },
+  "sessionFields": [{ "id": "open", "kind": "is", "from": "/open", "words": "has a tab", "icon": "tab", "pill": { "words": "Working", "tooltip": "Show only sessions with a tab open" } }],
+  "marks": ["open"],
   "options": [{ "name": "button", "kind": "choice", "values": ["stop-close", "stop-finish", "close", "finish", "none"], "default": "stop-close", "words": "The tab's button: stop then close, stop then finish, close, finish, or none" }]
 }

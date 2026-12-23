@@ -1,15 +1,17 @@
 import { NOTES_NOTE } from '../plugins/notes';
 import { PINS_PINNED } from '../plugins/pins';
 import { SET_ASIDE_MARK } from '../plugins/set-aside';
+import { TABS_OPEN } from '../plugins/tabs';
 
 /** A filter pill, by the key the stored filter kept it under. */
 export type PillKey = 'pinned' | 'open' | 'live' | 'setAside' | 'worktree' | 'gone' | 'siblings' | 'prs' | 'artifacts' | 'noted';
 
-/** The term each pill writes into the query, and wrote for the stored filter it replaces. */
+/** The term each pill of the stored filter wrote, which a query from before the query field is read as; the app's own pills still write theirs. */
 export const PILL_TERMS: Readonly<Record<PillKey, string>> = {
   // The pins plugin's pinned, which a pill of the app's was before pins were a plugin.
   pinned: `is:${PINS_PINNED}`,
-  open: 'is:working',
+  // The tabs plugin's field, which a pill of the app's was before the tabs were a plugin.
+  open: `is:${TABS_OPEN}`,
   live: 'is:running',
   // The set-aside plugin's field, which a pill of the app's was before set aside was a plugin.
   setAside: `is:${SET_ASIDE_MARK}`,

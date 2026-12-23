@@ -46,7 +46,7 @@ import { registerCheckoutsIpc } from './checkouts/checkouts';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
-import { moveGroupNames, moveParentNames, moveNoteNames, moveOlderCopyNames, movePinNames, moveSetAsideNames, moveTabNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
+import { moveGroupNames, moveParentNames, moveNoteNames, moveOlderCopyNames, movePinNames, moveSetAsideNames, moveTabNames, moveTabOpenNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
 import { renamingFor } from './config/full-names-move';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
@@ -202,6 +202,7 @@ void app.whenReady().then(async () => {
   await moveParentNames().catch((error: unknown) => log('warn', 'settings', `the pieces of work's names in the settings and the app's data were not renamed to the parents plugin's, and will be tried again at the next launch: ${errorText(error)}`));
   await moveTabsData();
   await moveTabNames().catch((error: unknown) => log('warn', 'settings', `the Close tab item's name in the settings was not renamed to the tabs plugin's, and will be tried again at the next launch: ${errorText(error)}`));
+  await moveTabOpenNames().catch((error: unknown) => log('warn', 'settings', `is:working in the settings and the app's data was not renamed to the tabs plugin's field, and will be tried again at the next launch: ${errorText(error)}`));
   // The held links again, as the move may have renamed their kinds since the runs were first handed them.
   pluginsHeld(await getHeldLinks());
   // The app's types with those of the plugins in force, read again with them, so a plugin switched on or off brings or takes its types (`followPluginChanges` below tells the settings again).

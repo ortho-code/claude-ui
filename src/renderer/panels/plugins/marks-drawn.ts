@@ -48,7 +48,7 @@ function markEl(slot: MarksSlot, name: string): HTMLElement {
 
 /** Draw in `slot` what each plugin's mark it takes says of session `session` on `surface`, by full name, but those `hides` names; answers whether any shows. */
 export function showMarks(slot: MarksSlot, session: string, surface: SessionSurface, hides: readonly string[] = []): boolean {
-  const shown = marksOf(session, surface).filter(({ name, at, said }) => said.mark !== null && !hides.includes(name) && (slot.takes === 'all' || slot.takes === at));
+  const shown = marksOf(session, surface).filter(({ name, at, said }) => said.mark !== null && !hides.includes(name) && at !== 'edge' && (slot.takes === 'all' || slot.takes === at));
   const els = shown.map(({ name, icon, said }) => {
     const held = slot.marks.get(name) ?? { el: markEl(slot, name), press: undefined, icon: '' };
     held.press = said.mark?.press;
@@ -66,6 +66,11 @@ export function showMarks(slot: MarksSlot, session: string, surface: SessionSurf
   for (const [name] of slot.marks) if (!shown.some((each) => each.name === name)) slot.marks.delete(name);
   placeChildren(slot.el, els);
   return els.length > 0;
+}
+
+/** Whether a plugin's mark drawn as the edge of session `session`'s row in the list says something of it now, but one `hides` names. */
+export function edgeMarked(session: string, hides: readonly string[] = []): boolean {
+  return marksOf(session, 'row').some(({ name, at, said }) => at === 'edge' && said.mark !== null && !hides.includes(name));
 }
 
 /** Draw no mark in `slot`. */

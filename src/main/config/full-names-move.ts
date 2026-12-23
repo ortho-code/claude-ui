@@ -42,7 +42,7 @@ const needsYouNames = (plugins: readonly LoadedPlugin[]): string[] =>
  * The words the app had when this move was written, in 0.5.0, that it has since given to a plugin it ships, such as `note` and `pinned`, which the notes and pins plugins name in full now.
  * Still the app's to this move, so a user upgrading from 0.5.0 with a plugin of an own id of that name does not have it renamed into that plugin's; a step that takes a word out of the app adds it here.
  */
-const WORDS_SINCE_GIVEN: readonly string[] = ['note', 'pin', 'pinned', 'set-aside', 'due'];
+const WORDS_SINCE_GIVEN: readonly string[] = ['note', 'pin', 'pinned', 'set-aside', 'due', 'working'];
 
 /** The names the app has itself: its own fields and their values, its needs-you types and categories in `app` among them, the row's own marks, the statuses and `needs-you` the strength order and the looks name, and those it has given to a plugin since (`WORDS_SINCE_GIVEN`). */
 export function appWordsOf(app: NeedsYouRegistry): Set<string> {

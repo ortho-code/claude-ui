@@ -59,9 +59,8 @@ export function passesQuery(view: QueryView & View<'filter' | 'needsYouTypes' | 
   return (session) => matches(session, inForce, fields, facts);
 }
 
-/** Which of the slices the list is not told of a query reads, so the list draws again when one of them changes: the tabs, the tabs that run claude, and claude's statuses with the needs-you reasons and read marks. */
+/** Which of the slices the list is not told of a query reads, so the list draws again when one of them changes: the sessions whose claude runs, and claude's statuses with the needs-you reasons and read marks. */
 export interface QueryReads {
-  tabs: boolean;
   running: boolean;
   statuses: boolean;
 }
@@ -73,5 +72,5 @@ export function queryReads(view: View<'filter' | 'needsYouTypes' | 'settings' | 
   const own = shown === null ? [] : [shown.query, ...(shown.sections ?? []).map((section) => section.query)].flatMap((text) => parseQuery(text, fields.fields, fields.formerly, fields.out).parts.flat());
   const terms = [...(filterQuery(view).inForce?.parts.flat() ?? []), ...own];
   const isOne = (...values: string[]): boolean => terms.some((term) => term.field === 'is' && term.values.some((value) => values.includes(value.toLowerCase())));
-  return { tabs: isOne('working'), running: isOne('running'), statuses: isOne('asking') || terms.some((term) => term.field === 'status' || term.field === 'needs') };
+  return { running: isOne('running'), statuses: isOne('asking') || terms.some((term) => term.field === 'status' || term.field === 'needs') };
 }

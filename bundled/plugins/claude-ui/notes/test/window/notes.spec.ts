@@ -47,7 +47,7 @@ test('Add note… asks for the note in the prompt titled by the session, and the
   await save(page, '  waiting on review  ');
   await expect(mark(page, noted.title)).toHaveAttribute('data-tooltip', 'waiting on review');
   await expect(mark(page, bare.title)).toHaveCount(0);
-  expect(await app.calls('keepPluginSession')).toEqual([[NOTE, noted.id, { text: 'waiting on review' }]]);
+  expect((await app.calls('keepPluginSession')).filter(([plugin]) => plugin === NOTE)).toEqual([[NOTE, noted.id, { text: 'waiting on review' }]]);
 });
 
 test("the prompt's title, naming the session, breaks a long word to fit", async ({ app, page }) => {
