@@ -8,7 +8,7 @@ It takes no options; `plugins` in the app's `settings.json` switches it off by i
 
 - **The star**, at the end of a session's row in the session list or a panel showing a view, before its menu, on every session not finished: outlined, and a press pins the session; filled once it is pinned, and a press unpins it.
   A section of a view leaves it out with `claude-ui/pins/pin` in its `hides`.
-- **Pin in list**, or **Unpin** once the session is pinned, in a session's menu, after the parent items.
+- **Pin in list**, or **Unpin** once the session is pinned, in a session's menu, first among the marks you set, before Mark as read.
 - **`is:claude-ui/pins/pinned`**, the pinned sessions, as a pill, **Pinned**; a view floats them first in each group with `"floats": "is:claude-ui/pins/pinned"`, which Unfinished, of the views plugin, has.
 
 ## How it works

@@ -130,7 +130,7 @@ test('picking the Finished view and going back keeps bulk mode and its ticks, th
   await expect(line(page).locator('.bulk-count')).toHaveText('3 ticked');
   await expect(hidden(page)).toHaveText('1 not on show');
   expect(await ticked(page)).toEqual([a.title, b.title]);
-  await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Finished', 'Stop', 'Move to group', 'Close tab']);
+  await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Finished', 'Move to group', 'Stop', 'Close tab']);
 });
 
 const titles = (page: Page): Promise<string[]> => page.locator('#sessions .session .card-title').allTextContents();

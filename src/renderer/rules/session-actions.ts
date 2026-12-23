@@ -32,6 +32,25 @@ export const APP_ITEM_NAMES = [
 export interface NamedItem {
   name: string;
   item: MenuItem;
+  /** The names of the items it goes just before, the first of them that is there; none, or none there, and it stays where it was put. */
+  before?: readonly string[];
+}
+
+/**
+ * `items` with each that has a `before` moved to just before the first item there of the names it gives, in order, so an item placed earlier can be named by one placed later; one none of whose names is there stays where it was.
+ */
+export function placedBefore<T extends { name: string; before?: readonly string[] }>(items: readonly T[]): T[] {
+  const placed = [...items];
+  for (const item of items) {
+    const names = item.before ?? [];
+    if (names.length === 0) continue;
+    const rest = placed.filter((other) => other !== item);
+    const at = names.map((name) => rest.findIndex((other) => other.name === name)).find((index) => index !== -1);
+    if (at === undefined) continue;
+    rest.splice(at, 0, item);
+    placed.splice(0, placed.length, ...rest);
+  }
+  return placed;
 }
 
 /** One of the app's own items, by one of its names. */

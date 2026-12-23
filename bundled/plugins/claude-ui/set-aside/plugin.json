@@ -2,7 +2,7 @@
   "version": 1,
   "title": "Set aside",
   "recommends": ["claude-ui/notes"],
-  "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.8", "start": true },
+  "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.10", "start": true },
   "needsYou": ["needs-you/reminder.jsonc"],
   "holds": "/holds",
   "marks": ["set-aside"],

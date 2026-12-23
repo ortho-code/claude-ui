@@ -17,5 +17,6 @@ export function activate(app: AppApi): void {
     },
   });
   // "in list" on every surface, a tab's too: a pin says where a session sits in the list, which the tab bar does not follow.
-  app.actions.register({ id: 'pin', place: 'organise', item: (session) => ({ label: pinned(session.id) ? 'Unpin' : 'Pin in list', run: () => void toggle(session.id) }) });
+  // First among the marks you set, before the app's Mark as read.
+  app.actions.register({ id: 'pin', place: 'organise', item: (session) => ({ label: pinned(session.id) ? 'Unpin' : 'Pin in list', run: () => void toggle(session.id), before: ['mark-read'] }) });
 }

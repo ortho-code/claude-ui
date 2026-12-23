@@ -13,7 +13,7 @@ import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { hostOf } from '../builtin';
 import { confirmAndDelete } from './actions';
 import { container, drawnKeys, sidebarRows } from './drawn';
-import { drawPluginActs } from './bulk-plugins';
+import { drawPluginActs, PLUGIN_ACT } from './bulk-plugins';
 import { tellFinish } from '../../plugins/session-life';
 import { cameBack, unfinishWork } from '../../plugins/finish-widening';
 import './bulk.css';
@@ -124,7 +124,7 @@ export function showBulk(view: View<'bulk' | 'sessionRuns' | 'sessions' | 'pendi
   const keys = tickedOnShow(drawnKeys(), set);
   // Finished sessions are put away: for them the bar makes them unfinished or deletes them, and offers nothing that works a session, as their rows do not.
   const putAway = finishedBar(keys, view);
-  for (const button of bulkBar.querySelectorAll<HTMLButtonElement>(':scope > button')) button.hidden = (button.dataset.in === 'finished') !== putAway;
+  for (const button of bulkBar.querySelectorAll<HTMLButtonElement>(`:scope > button:not(.${PLUGIN_ACT})`)) button.hidden = (button.dataset.in === 'finished') !== putAway;
   for (const row of container.querySelectorAll<HTMLElement>('.session')) drawBox(row.querySelector(':scope > .tick'), set.has(row.dataset.key ?? '') ? 'all' : 'none');
   for (const section of container.querySelectorAll<HTMLElement>('section.project, section.group, section.flat-section')) drawBox(section.querySelector(':scope > .section-heading > .tick'), headingTick(drawnKeys(section), set));
   // How many are ticked, those not on show among them, which the bar leaves alone.

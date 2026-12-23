@@ -12,7 +12,7 @@ import { askingOf, leaveItemOf, leaveShortcut, projectsOf, sessionInfo, sessionR
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
-import { isRegistered, registerSessionAction } from './session-actions';
+import { isRegistered, registerSessionAction, type PlacedItem } from './session-actions';
 import { HEADING_ACTION_PLACES, isHeadingActionRegistered, registerHeadingAction } from './heading-actions';
 import type { LookKit } from './look';
 import { guarded } from './guard';
@@ -79,7 +79,7 @@ function checkedAction(name: string, place: WindowPlace, what: string, action: {
 function registerAction(plugin: PluginWindow, place: WindowPlace, action: SessionAction): () => void {
   const { name } = plugin;
   const full = checkedAction(name, place, 'session action', action, SESSION_ACTION_PLACES, isRegistered);
-  const menuItem = menuItemOf(name, `its session action ${action.id}`);
+  const placedItem = placedItemOf(name, `its session action ${action.id}`);
   return hold(
     name,
     registerSessionAction({
@@ -88,14 +88,14 @@ function registerAction(plugin: PluginWindow, place: WindowPlace, action: Sessio
       finished: action.finished === true,
       item: (session, surface) => {
         const info = sessionInfo(session.id);
-        return info === null ? null : menuItem(() => action.item(info, { surface }));
+        return info === null ? null : placedItem(() => action.item(info, { surface }));
       },
       ...(action.several === undefined
         ? {}
         : {
             several: (sessions, context) => {
               const infos = sessions.flatMap((session) => sessionInfo(session.id) ?? []);
-              return infos.length === 0 ? null : menuItem(() => action.several?.(infos, context) ?? null);
+              return infos.length === 0 ? null : placedItem(() => action.several?.(infos, context) ?? null);
             },
           }),
     }),
@@ -165,6 +165,8 @@ function checkedItem(given: SessionActionItem | null, inSubmenu = false): Sessio
   if (given === null) return null;
   if (given.unavailable === '') throw new Error('its item is unavailable without a reason');
   if (given.submenu !== undefined && (inSubmenu || given.run !== undefined)) throw new Error(inSubmenu ? 'an item of its submenu has a submenu of its own' : 'its item has both a run and a submenu');
+  const before: unknown = given.before;
+  if (before !== undefined && (inSubmenu || !Array.isArray(before) || before.some((named) => typeof named !== 'string'))) throw new Error(inSubmenu ? 'an item of its submenu has a before, which only an item itself has' : 'its before is not a list of item names');
   // An item that cannot be taken is never pressed, so it needs neither.
   if (given.separator === true) return given;
   if (given.submenu === undefined && given.run === undefined && given.unavailable === undefined) throw new Error('its item has neither a run nor a submenu');
@@ -178,6 +180,12 @@ function checkedItem(given: SessionActionItem | null, inSubmenu = false): Sessio
  * What plugin `name` answers for an item at `where`, asked for guarded, as a menu item whose presses are guarded too, a submenu's each; null where it left it out or threw.
  */
 function menuItemOf(name: string, where: string): (ask: () => SessionActionItem | null) => MenuItem | null {
+  const placed = placedItemOf(name, where);
+  return (ask) => placed(ask)?.item ?? null;
+}
+
+/** What plugin `name` answers for an item at `where`, as `menuItemOf` makes it, with the names of the items it goes before. */
+function placedItemOf(name: string, where: string): (ask: () => SessionActionItem | null) => PlacedItem | null {
   const leaf = (given: SessionActionItem): MenuItem => {
     if (given.separator === true) return { label: '', separator: true };
     const ticked = given.checked === undefined ? {} : { checked: given.checked };
@@ -186,8 +194,9 @@ function menuItemOf(name: string, where: string): (ask: () => SessionActionItem 
   return (ask) => {
     const given = guarded(name, where, () => checkedItem(ask()));
     if (!given) return null;
-    if (given.submenu === undefined || given.unavailable !== undefined) return leaf(given);
-    return { label: given.label, submenu: given.submenu.map(leaf) };
+    const before = given.before ?? [];
+    if (given.submenu === undefined || given.unavailable !== undefined) return { item: leaf(given), before };
+    return { item: { label: given.label, submenu: given.submenu.map(leaf) }, before };
   };
 }
 

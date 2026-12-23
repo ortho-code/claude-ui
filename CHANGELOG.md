@@ -86,6 +86,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's window code can read and press a session's leave items as its menu builds them, and hear the sessions an Undo puts back in the terminal area: window API 1.10.
 - A plugin's mark can be drawn as the edge of a session's row in the list, `at: "edge"`: window API 1.10.
 - A plugin's window code can close the tabs of several sessions at once, as the bar of selecting several does: window API 1.10.
+- A plugin's item in a session's menu or the bar of selecting several can name the items it goes before, `before`: window API 1.10.
 
 ### Changed
 
@@ -148,10 +149,10 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   `needsYou`, `looks` and `strength` in `settings.json`, and the reasons the app keeps, move at the first launch.
 - A query naming something of a plugin that is switched off or not in force reads, finds no session for that term, and says why in a quieter line, where it was a problem that kept a view from being used.
 - Notes come with a plugin the app ships, `claude-ui/notes`, which `plugins` in `settings.json` can switch off; your notes move into it at the first launch ([its changelog](bundled/plugins/claude-ui/notes/CHANGELOG.md)).
-  Add note… sits after the parent items in a session's menu, and `has:note` is `has:claude-ui/notes/note`, see [UPGRADING.md](UPGRADING.md).
+  `has:note` is `has:claude-ui/notes/note`, see [UPGRADING.md](UPGRADING.md).
 - A view by project, of yours or of a plugin, puts pinned sessions first only where it names `"floats": "is:claude-ui/pins/pinned"`, and Everything no longer does, see [UPGRADING.md](UPGRADING.md).
 - Pins come with a plugin the app ships, `claude-ui/pins`, which `plugins` in `settings.json` can switch off; your pins move into it at the first launch ([its changelog](bundled/plugins/claude-ui/pins/CHANGELOG.md)).
-  Pin in list sits after the parent items in a session's menu, and `is:pinned` is `is:claude-ui/pins/pinned`, see [UPGRADING.md](UPGRADING.md).
+  `is:pinned` is `is:claude-ui/pins/pinned`, see [UPGRADING.md](UPGRADING.md).
 - The history no longer docks beside claude: Dock and Undock are gone from its head, and it opens as a drawer over the terminal, or over the pane of a tab that is not running.
 - The history comes with a plugin the app ships, `claude-ui/history`, which `plugins` in `settings.json` can switch off; your history pins move into it at the first launch ([its changelog](bundled/plugins/claude-ui/history/CHANGELOG.md)).
   The older-copy mark on a session's row is the plugin's, among the plugins' marks on the line under the session's title, and `claude-ui/history/older-copy` in a section's `hides`, see [UPGRADING.md](UPGRADING.md).

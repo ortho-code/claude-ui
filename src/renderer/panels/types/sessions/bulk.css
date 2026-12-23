@@ -45,11 +45,6 @@
   font-size: var(--text-meta);
 }
 
-/* The plugins' buttons (`bulk-plugins.ts`) are laid out as the bar's own, the box holding them none of its own. */
-#bulk-bar > .bulk-plugins {
-  display: contents;
-}
-
 #bulk-line {
   border-bottom: 1px solid var(--accent);
 }

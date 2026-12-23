@@ -58,9 +58,10 @@ export function activate(app: AppApi): void {
     item: (session) => (!drawn() ? null : session.nestedUnder !== null ? { label: 'Move to group', unavailable: 'It moves with its parent' } : { label: 'Move to group', submenu: moveItems([session]) }),
     several: (sessions) => {
       if (!drawn()) return null;
-      if (new Set(sessions.map((session) => session.repoRoot)).size > 1) return { label: 'Move to group', unavailable: 'The ticked sessions are in more than one project' };
+      if (new Set(sessions.map((session) => session.repoRoot)).size > 1) return { label: 'Move to group', unavailable: 'The ticked sessions are in more than one project', before: ['stop'] };
       const movable = sessions.filter((session) => session.nestedUnder === null);
-      return movable.length === 0 ? { label: 'Move to group', unavailable: 'Each moves with its parent' } : { label: 'Move to group', submenu: moveItems(movable) };
+      // On the bar of selecting several, before its Stop.
+      return movable.length === 0 ? { label: 'Move to group', unavailable: 'Each moves with its parent', before: ['stop'] } : { label: 'Move to group', submenu: moveItems(movable), before: ['stop'] };
     },
   });
 

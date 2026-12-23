@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrangedPlaces, emptyPlaces, namesMatchingNothing, type ActionPlaces, type ArrangedPlace } from '../../../../src/renderer/rules/session-actions';
+import { arrangedPlaces, emptyPlaces, namesMatchingNothing, placedBefore, type ActionPlaces, type ArrangedPlace } from '../../../../src/renderer/rules/session-actions';
 
 /** Places holding an item per name given, each labelled by its name. */
 function placesWith(names: Partial<Record<keyof ActionPlaces, string[]>>): ActionPlaces {
@@ -60,5 +60,22 @@ describe('a session’s actions as sessionActions reshapes them', () => {
     const setting = { places: [{ id: 'mine', items: ['acme/gone/x', 'fork', '*'] }], hidden: ['acme/gone/x', 'nothing'] };
     expect(shape(arrangedPlaces(places, setting))[0]).toBe('mine: fork');
     expect(namesMatchingNothing(setting, new Set(['fork', 'pin']))).toEqual(['acme/gone/x', 'nothing']);
+  });
+});
+
+describe('placedBefore', () => {
+  const named = (name: string, before?: string[]) => ({ name, ...(before === undefined ? {} : { before }) });
+  const names = (items: readonly { name: string }[]): string[] => items.map((item) => item.name);
+
+  it('moves an item to just before the first of its names that is there', () => {
+    expect(names(placedBefore([named('a'), named('b'), named('c'), named('x', ['gone', 'b', 'a'])]))).toEqual(['a', 'x', 'b', 'c']);
+  });
+
+  it('leaves an item none of whose names is there where it was', () => {
+    expect(names(placedBefore([named('a'), named('x', ['gone']), named('b')]))).toEqual(['a', 'x', 'b']);
+  });
+
+  it('places each against the order as the ones before it left it, so a later one can name one already moved', () => {
+    expect(names(placedBefore([named('a'), named('m'), named('n', ['m']), named('s', ['n'])]))).toEqual(['a', 's', 'n', 'm']);
   });
 });

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Pins",
-  "window": { "entry": "window.js", "api": "1.5", "start": true },
+  "window": { "entry": "window.js", "api": "1.10", "start": true },
   "sessionFields": [{ "id": "pinned", "kind": "is", "words": "pinned", "icon": "star-filled", "pill": { "words": "Pinned", "tooltip": "Show only pinned sessions" } }],
   "marks": ["pin"]
 }

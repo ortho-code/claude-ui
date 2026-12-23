@@ -1,5 +1,8 @@
 import type { AppApi, SessionInfo } from '@claude-ui/plugin-kit/app';
 
+/** The groups' Move to group, which a note goes before in a session's menu. */
+const MOVE_TO_GROUP = 'claude-ui/groups/move';
+
 /** What notes offers whoever reads or writes a session's note beside it, such as Set aside…, which holds the note as where a session stands. */
 export interface NotesApi {
   /** Session `id`'s note, undefined for none. */
@@ -36,8 +39,8 @@ export function activate(app: AppApi): NotesApi {
       return { mark, tooltipLine: `Note: ${note}`, headerLine: note.split('\n')[0] };
     },
   });
-  // In the menu of a finished session too: a note stays with a session that is put away.
-  app.actions.register({ id: 'note', place: 'organise', finished: true, item: (session) => ({ label: noteOf(session.id) === undefined ? 'Add note…' : 'Edit note…', run: () => void editSession(session) }) });
+  // In the menu of a finished session too: a note stays with a session that is put away; before where the session is filed, the groups' Move to group.
+  app.actions.register({ id: 'note', place: 'organise', finished: true, item: (session) => ({ label: noteOf(session.id) === undefined ? 'Add note…' : 'Edit note…', run: () => void editSession(session), before: [MOVE_TO_GROUP] }) });
   return {
     noteOf,
     write,

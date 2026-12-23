@@ -297,7 +297,7 @@ export interface SessionActionContext {
 export interface SessionAction {
   /** Its id in the plugin, lowercase letters, digits, hyphens and underscores; its full name is the plugin's name and its id, `<vendor>/<name>/<id>`. */
   id: string;
-  /** Where in the menu it goes, after the app's own items of that place, the plugins' items by their full names. */
+  /** Where in the menu it goes, after the app's own items of that place, the plugins' items by their full names, unless its item gives `before`. */
   place: SessionActionPlace;
   /** `true` to add it to a finished session's menu too; without it, only to a session not finished. */
   finished?: boolean;
@@ -322,6 +322,11 @@ export interface SessionActionItem {
    * In the bar of selecting several its button opens them as a menu; a close's toast, which holds no menus, leaves such an item out.
    */
   submenu?: readonly SessionActionItem[];
+  /**
+   * The names of the items it goes just before, the first of them that is there, by the names `sessionActions` gives them, such as `finish` or `acme/todo/later`: in a session's menu among the items of its place, in the bar of selecting several among the bar's buttons on show (`finish`, `stop`, `unfinish`, `delete` and the plugins'); none, or none there, and it goes where it would have gone, in the menu where the action's `place` puts it, on the bar after the bar's own: since 1.10.
+   * A close's toast and a submenu keep their order, and a submenu's item has none.
+   */
+  before?: readonly string[];
   /** Ticked, as the item a choice stands at, in a submenu: since 1.9. */
   checked?: boolean;
   /** A rule between items, in place of an item; the menu leaves out one at its start or its end, or beside another: since 1.9. */

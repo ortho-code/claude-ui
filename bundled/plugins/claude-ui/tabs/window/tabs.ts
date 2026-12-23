@@ -119,10 +119,11 @@ function registerCloseTab(app: AppApi): void {
   app.actions.register({
     id: 'close',
     place: 'leave',
+    // In a session's menu between Stop session and Finished, the app's.
     item: (session) => {
       const close = app.sessions.leaveItem(session.id, 'close');
-      if (!close) return { label: 'Close tab', unavailable: 'Not open in a tab' };
-      return close.unavailable === null ? { label: close.label, run: () => close.press() } : { label: close.label, unavailable: close.unavailable };
+      if (!close) return { label: 'Close tab', unavailable: 'Not open in a tab', before: ['finish'] };
+      return close.unavailable === null ? { label: close.label, run: () => close.press(), before: ['finish'] } : { label: close.label, unavailable: close.unavailable, before: ['finish'] };
     },
     // On the bar of selecting several, the tabs of every ticked session at once, with one toast; a close's own toast offers none.
     several: (sessions, { surface }) => {

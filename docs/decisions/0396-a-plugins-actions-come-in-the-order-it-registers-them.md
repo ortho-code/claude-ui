@@ -1,6 +1,7 @@
 # A plugin's actions come in the order it registers them
 
 - **Date:** 2026-12-22
+- **Partly replaced** by [0413](0413-a-plugins-item-names-the-items-it-goes-before.md) on 2026-12-23: an item that names the items it goes before goes there.
 - **Replaces in part** [0371](0371-a-plugin-adds-actions-to-a-sessions-menu-in-named-places.md): a plugin's own items in a place no longer go by their full names.
 - **Area:** [A session's menu holds everything about it](../architecture/claude.md#a-sessions-menu-holds-everything-about-it)
 

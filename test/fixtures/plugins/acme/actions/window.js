@@ -1,6 +1,6 @@
 /* global window -- a plugin's window code runs in the window, where it is given */
 // A plugin with window code only, loaded as the window starts, that adds an item to each place of a session's menu.
-// A press records the item's name in `window.acmePressed`; `window.acmeThrow` set makes the `leave` item throw as it is asked for, and `window.acmeNoReason` makes `no-reason` unavailable without a reason.
+// A press records the item's name in `window.acmePressed`; `window.acmeThrow` set makes the `leave` item throw as it is asked for, `window.acmeNoReason` makes `no-reason` unavailable without a reason, and `window.acmeBadBefore` gives it a `before` that is no list, on a rule between items where it is `'separator'`.
 
 export function activate(app) {
   const pressed = (name) => () => (window.acmePressed = [...(window.acmePressed ?? []), name]);
@@ -18,7 +18,11 @@ export function activate(app) {
       window.acmeRefused = [...(window.acmeRefused ?? []), error.message];
     }
   }
-  app.actions.register({ id: 'no-reason', place: 'organise', item: () => (window.acmeNoReason ? { label: 'Acme no reason', unavailable: '', run: pressed('no-reason') } : null) });
+  app.actions.register({
+    id: 'no-reason',
+    place: 'organise',
+    item: () => (window.acmeNoReason ? { label: 'Acme no reason', unavailable: '', run: pressed('no-reason') } : window.acmeBadBefore === 'separator' ? { label: '', separator: true, before: 'finish' } : window.acmeBadBefore ? { label: 'Acme bad before', run: pressed('no-reason'), before: 'finish' } : null),
+  });
   app.actions.register({
     id: 'leave',
     place: 'leave',

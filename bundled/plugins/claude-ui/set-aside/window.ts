@@ -3,6 +3,10 @@ import { presetsProblem } from './window/choices';
 import { setAsideDialog, type SetAsideTarget } from './window/dialog';
 import { timeOfDay } from './window/time';
 
+/** What its items go before: in a session's menu, the notes' Add note… and else the groups' Move to group; on the bar of selecting several, Move to group and else the bar's Stop. */
+const IN_MENU = ['claude-ui/notes/note', 'claude-ui/groups/move'];
+const ON_BAR = ['claude-ui/groups/move', 'stop'];
+
 /**
  * SET ASIDE: a session put away until a day or whenever, with a bookmark on it, its needs-you reasons held back meanwhile, and a reminder when its day comes.
  * The plugin keeps a part beside each session it sets aside, which its manifest's fields, sort and hold read from the window's first draw.
@@ -134,13 +138,13 @@ function registerMarkAndActions(plugin: Plugin): void {
   app.actions.register({
     id: 'set-aside',
     place: 'organise',
-    item: (session) => ({ label: 'Set aside…', run: () => open([session]) }),
-    several: (sessions, { putBack, again }) => ({ label: 'Set aside…', run: () => open(sessions, putBack, again) }),
+    item: (session) => ({ label: 'Set aside…', run: () => open([session]), before: IN_MENU }),
+    several: (sessions, { putBack, again }) => ({ label: 'Set aside…', run: () => open(sessions, putBack, again), before: ON_BAR }),
   });
   app.actions.register({
     id: 'clear',
     place: 'organise',
-    item: (session) => (part(session.id) === undefined ? { label: 'Clear set aside', unavailable: 'Not set aside', run: () => undefined } : { label: 'Clear set aside', run: () => clear(plugin, [session.id]) }),
+    item: (session) => (part(session.id) === undefined ? { label: 'Clear set aside', unavailable: 'Not set aside', run: () => undefined, before: IN_MENU } : { label: 'Clear set aside', run: () => clear(plugin, [session.id]), before: IN_MENU }),
     // A close's toast offers it for the sessions it closed that are set aside; the bar of selecting several does not.
     several: (sessions, { surface }) => {
       const marked = sessions.filter((session) => part(session.id) !== undefined).map((session) => session.id);

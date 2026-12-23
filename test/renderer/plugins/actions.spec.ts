@@ -34,9 +34,9 @@ const withActions = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Acme copy a',
   ...(surface === 'row' ? ['Select…'] : []),
   'Stop session',
+  'Close tab',
   'Finished',
   'Acme leave',
-  'Close tab',
 ];
 
 test("a plugin loaded as the window starts adds its items to a session's menu on its row, after the app's own of each place, in the order it registered them", async ({ app, page }) => {
@@ -144,6 +144,23 @@ test('an item unavailable without a reason is left out, and the plugin is named 
   await expect(menuItems(page).filter({ hasText: 'Fork this session' })).toHaveCount(1);
   await expect(menuItems(page).filter({ hasText: 'Acme no reason' })).toHaveCount(0);
   await expect(page.locator('.panel-note').getByText(/acme\/actions threw (again )?in its session action no-reason/)).toBeVisible();
+});
+
+test('an item whose before is no list of names is left out, and the plugin is named under the window', async ({ app, page }) => {
+  await app.boot(setup);
+  await page.evaluate(() => ((window as unknown as { acmeBadBefore: boolean }).acmeBadBefore = true));
+  await rowMenu(page, fixing.title);
+  await expect(menuItems(page).filter({ hasText: 'Fork this session' })).toHaveCount(1);
+  await expect(menuItems(page).filter({ hasText: 'Acme bad before' })).toHaveCount(0);
+  await expect(page.locator('.panel-note').getByText(/acme\/actions threw (again )?in its session action no-reason: its before is not a list of item names/)).toBeVisible();
+});
+
+test('a rule between items whose before is no list of names is refused too, the menu still drawn', async ({ app, page }) => {
+  await app.boot(setup);
+  await page.evaluate(() => ((window as unknown as { acmeBadBefore: string }).acmeBadBefore = 'separator'));
+  await rowMenu(page, fixing.title);
+  await expect(menuItems(page).filter({ hasText: 'Fork this session' })).toHaveCount(1);
+  await expect(page.locator('.panel-note').getByText(/acme\/actions threw (again )?in its session action no-reason: its before is not a list of item names/)).toBeVisible();
 });
 
 test("an item that throws is left out of the menu, and the plugin is named under the window, its other items kept", async ({ app, page }) => {

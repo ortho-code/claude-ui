@@ -1,6 +1,7 @@
 # The tabs are the plugin `claude-ui/tabs`
 
 - **Date:** 2026-12-23
+- **Partly replaced** by [0413](0413-a-plugins-item-names-the-items-it-goes-before.md) on 2026-12-23: Close tab sits between Stop session and Finished.
 - **Area:** [Tab lifecycle](../architecture/claude.md#tab-lifecycle-a-tab-can-exist-without-a-process)
 
 ## Decision

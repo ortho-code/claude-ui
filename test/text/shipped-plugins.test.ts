@@ -31,6 +31,7 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/panels/types/claude/tab-bar/fold.spec.ts': "the tab bar's checks, which give what the tabs plugin keeps, until they move into its own folder",
   'test/renderer/support/tabs.ts': "reads what the tabs plugin keeps, for the tab bar's checks, until they move into its own folder",
   'test/renderer/panels/types/sessions/reshaped.spec.ts': "hides the tabs plugin's Close tab by its name, as the leave place's items are hidden",
+  'test/renderer/plugins/shipped-order.spec.ts': "loads the pins, notes and set-aside plugins beside the groups, parents and tabs plugins, to check their items sit where each names its place among the others' and the app's",
   'test/renderer/panels/types/claude/tab-bar/leave-button.spec.ts': "the tab bar's checks, which set the tabs plugin's option, until they move into its own folder",
 };
 

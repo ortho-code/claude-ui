@@ -30,8 +30,8 @@ const items = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Attach to a parent',
   ...(surface === 'row' ? ['Select…'] : []),
   'Stop session',
-  'Finished',
   'Close tab',
+  'Finished',
 ];
 
 test("a session's menu on its row holds every item in order", async ({ app, page }) => {

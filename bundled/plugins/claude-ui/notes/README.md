@@ -6,7 +6,7 @@ It takes no options; `plugins` in the app's `settings.json` switches it off by i
 
 ## What it adds
 
-- **Add note…**, or **Edit note…** once the session has one, in a session's menu, after the parent items, and on a finished session's menu: it opens the app's prompt with the note, and saving it empty removes it.
+- **Add note…**, or **Edit note…** once the session has one, in a session's menu, before Move to group, and on a finished session's menu: it opens the app's prompt with the note, and saving it empty removes it.
 - **The note's mark**, on a session's row and on a panel's row naming it, never on its tab: hovering it shows the note, and a press edits it.
   A section of a view leaves it out with `claude-ui/notes/note` in its `hides`.
 - **The note in a row's tooltip**, in full, and its first line in the header of the session's menu.
