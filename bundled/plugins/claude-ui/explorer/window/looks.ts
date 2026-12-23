@@ -1,4 +1,5 @@
 import type { DiffQuestion, PanelData, PanelHost } from '@claude-ui/plugin-kit/app';
+import { reads } from './reads';
 import { DEFAULT_DIFF_PICKS, type DiffPicks, type ExplorerScope, foldsFor, picksFor, soundDiffPicks, withFolds, withLookOf, withQuestion, withReadHidden, withRootQuestion, withScope } from './picks';
 
 /**
@@ -59,12 +60,24 @@ export class Looks {
   }
 
   /** The checkouts set to a question of their own, by their roots. */
-  ownRoots(): string[] {
+  private ownRoots(): string[] {
     return Object.keys(this.kept.roots ?? {});
   }
 
+  /** Forget the question of each checkout set on its own whose folder is gone, as a removed worktree's, unless `gone` says the panel is by then; a check that fails forgets nothing. */
+  forgetGone(gone: () => boolean): void {
+    const roots = this.ownRoots();
+    if (roots.length === 0) return;
+    reads.folders(roots).then(
+      (present) => {
+        if (!gone()) this.forget(roots.filter((root) => !present.includes(root)));
+      },
+      () => undefined,
+    );
+  }
+
   /** Forget the questions of the checkouts at `gone`, whose folders are gone. */
-  forget(gone: readonly string[]): void {
+  private forget(gone: readonly string[]): void {
     if (gone.length > 0) this.keep(gone.reduce((picks, root) => withRootQuestion(picks, root, null), this.kept));
   }
 

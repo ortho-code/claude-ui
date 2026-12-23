@@ -1,5 +1,4 @@
 import { Looks } from './looks';
-import { reads } from './reads';
 import { FileList, type FilesView, type Placed } from './files';
 import { ChangedScope } from './changed-scope';
 import { AllFiles, filesRoots } from './all-files';
@@ -217,22 +216,10 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     if (this.disposed) return;
     const asked = this.looks.picks;
     this.looks.load(kept);
-    this.forgetGoneCheckouts();
+    this.looks.forgetGone(() => this.disposed);
     this.followSession();
     const picks = this.looks.picks;
     if (scopeOf(picks) !== scopeOf(asked) || (this.roots.length && this.roots.some((root) => questionOf(picks, root.path) !== questionOf(asked, root.path)))) this.gate.refresh();
-  }
-
-  /** Forget the question of each checkout set on its own whose folder is gone, as a removed worktree's; a check that fails forgets nothing. */
-  private forgetGoneCheckouts(): void {
-    const roots = this.looks.ownRoots();
-    if (roots.length === 0) return;
-    reads.folders(roots).then(
-      (present) => {
-        if (!this.disposed) this.looks.forget(roots.filter((root) => !present.includes(root)));
-      },
-      () => undefined,
-    );
   }
 
   /** The toolbar's pick: every checkout that follows the panel answers `question`. */
