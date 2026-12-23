@@ -2,6 +2,7 @@
 
 - **Date:** 2026-11-19
 - **Area:** [The `explorer` type](../architecture/panels.md#the-explorer-type)
+- **Partly replaced** by [0410](0410-the-explorer-finds-repositories-at-any-depth.md) on 2026-12-23: the repositories inside the folder are found at any depth, not up to three folders down.
 
 ## Decision
 

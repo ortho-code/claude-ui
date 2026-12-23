@@ -2,8 +2,11 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { git } from '../git';
 
-/** How far down a repository inside a folder is looked for: deep enough for `wp-content/themes/<theme>` from a WordPress install's own folder, shallow enough to stay quick on a large tree. */
-const DEPTH = 3;
+/**
+ * How many folders the scan reads at once.
+ * Over a development folder of about 56,000 folders, reading each folder once took about 1.2 s 16 at once and 0.7 to 1.1 s 64 at once, where a folder at a time with a second look for its `.git` took 17 to 26 s (measured 2026-12-23).
+ */
+const AT_ONCE = 64;
 
 /** Folders never looked into by name: installed packages, and git's own folder. */
 const SKIPPED = new Set(['node_modules', 'vendor', '.git']);
@@ -12,30 +15,42 @@ const SKIPPED = new Set(['node_modules', 'vendor', '.git']);
 const PATH_CAP = 64 * 1024;
 
 /**
- * The repositories inside `dir`, up to `DEPTH` folders down, by their roots, sorted: each folder holding a `.git` of its own that git takes for a repository, one sharing the repository `dir` is in left out, such as a linked worktree of it, and a repository found looked into further.
+ * The repositories inside `dir`, at any depth, by their roots, sorted: each folder holding a `.git` of its own that git takes for a repository, one sharing the repository `dir` is in left out, such as a linked worktree of it, and a repository found looked into further.
  * The worktrees `claude -w` makes under `.claude/worktrees` are not looked into: they are the repository's own checkouts.
  * A folder link is not followed, so a link back up cannot loop; a folder that cannot be read is passed over.
+ * It reads every folder below `dir` once, a level at a time, `AT_ONCE` folders at once.
  */
 export async function nestedRepositories(dir: string): Promise<string[]> {
   const own = await repositoryOf(dir);
   const found: string[] = [];
   let level = [dir];
-  for (let depth = 1; depth <= DEPTH && level.length; depth++) {
+  while (level.length) {
     const next: string[] = [];
-    for (const parent of level) {
-      for (const entry of await entriesOf(parent)) {
-        if (!entry.isDirectory() || SKIPPED.has(entry.name)) continue;
-        const child = path.join(parent, entry.name);
-        if (child.endsWith(`${path.sep}.claude${path.sep}worktrees`)) continue;
-        next.push(child);
-        if (!(await holdsGit(child))) continue;
-        const repository = await repositoryOf(child);
-        if (repository !== null && repository !== own) found.push(child);
-      }
-    }
+    await eachAtMost(AT_ONCE, level, async (folder) => {
+      const entries = await entriesOf(folder);
+      if (folder !== dir && entries.some((entry) => entry.name === '.git') && ((await repositoryOf(folder)) ?? own) !== own) found.push(folder);
+      next.push(...childFolders(folder, entries));
+    });
     level = next;
   }
   return found.sort();
+}
+
+/** The folders of `entries`, read from `folder`, the scan looks into. */
+function childFolders(folder: string, entries: readonly import('node:fs').Dirent[]): string[] {
+  return entries
+    .filter((entry) => entry.isDirectory() && !SKIPPED.has(entry.name))
+    .map((entry) => path.join(folder, entry.name))
+    .filter((child) => !child.endsWith(`${path.sep}.claude${path.sep}worktrees`));
+}
+
+/** Run `job` on each of `items`, at most `limit` at once. */
+async function eachAtMost<T>(limit: number, items: readonly T[], job: (item: T) => Promise<void>): Promise<void> {
+  let at = 0;
+  const worker = async (): Promise<void> => {
+    while (at < items.length) await job(items[at++]!);
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
 /** The repository `dir` is in, as git's own folder for it, which a linked worktree shares with the checkout it was made from; null for a folder git takes for none. */
@@ -52,15 +67,5 @@ async function entriesOf(dir: string): Promise<import('node:fs').Dirent[]> {
     return await fs.readdir(dir, { withFileTypes: true });
   } catch {
     return [];
-  }
-}
-
-/** Whether `dir` has a `.git` of its own: a folder for a clone, a file for a linked worktree or a submodule. */
-async function holdsGit(dir: string): Promise<boolean> {
-  try {
-    await fs.lstat(path.join(dir, '.git'));
-    return true;
-  } catch {
-    return false;
   }
 }

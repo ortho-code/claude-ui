@@ -190,7 +190,7 @@ An Explorer panel, of the type `claude-ui/explorer/explorer` from the plugin the
 
 It looks where a `command` panel would run, follows the session into a worktree the same way, and takes a `cwd` the same way.
 Each checkout is a row of its own, with its branch where that is not the folder's name and how many files changed there, its files under it along a line, as a group's sessions are in the session list: the one it looks in first, then the other checkouts the session changed files in, then the main checkout when the session changed nothing there, folded, so others' changes there stay out of the way until you open it.
-Repositories inside the folder it looks in, up to three folders down, are rows of their own too, named by their path from it and folded while nothing changed there; a folder that is no repository itself, such as a WordPress install, shows the repositories inside it.
+Repositories inside the folder it looks in, however deep, are rows of their own too, named by their path from it and folded while nothing changed there; a folder that is no repository itself, such as a WordPress install, shows the repositories inside it.
 It looks for them when it first reads a folder, again every hour while it is shown, and when you pick **Find repositories again** at the end of the menu that says what it lists, so a repository cloned in between shows up then.
 With more than one checkout, the layers button at the end of the row over the list jumps to one of them.
 The double chevron at the end of that row collapses every checkout and, in the tree, every folder, and expands them all again, as the session list's does.

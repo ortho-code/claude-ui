@@ -36,12 +36,20 @@ afterEach(() => {
 });
 
 describe('nestedRepositories', () => {
-  it('finds the repositories in a folder that is none, down to three folders and not four', async () => {
-    mkdirSync(at('site'));
-    repoAt('site/wp-content/themes/theme');
-    repoAt('site/plugin');
-    repoAt('site/a/b/c/too-deep');
-    expect(await nestedRepositories(at('site'))).toEqual([at('site/plugin'), at('site/wp-content/themes/theme')]);
+  it('finds the repositories in a folder that is none, at any depth', async () => {
+    mkdirSync(at('wordpress'));
+    repoAt('wordpress/site/wp-content/themes/theme');
+    repoAt('wordpress/build');
+    repoAt('wordpress/a/b/c/d/deep');
+    expect(await nestedRepositories(at('wordpress'))).toEqual([at('wordpress/a/b/c/d/deep'), at('wordpress/build'), at('wordpress/site/wp-content/themes/theme')]);
+  });
+
+  it('finds every repository of a level wider than the folders it reads at once', async () => {
+    mkdirSync(at('wide'));
+    const clones = Array.from({ length: 70 }, (_, n) => `wide/folder-${String(n).padStart(2, '0')}/clone`);
+    for (const clone of clones) mkdirSync(at(clone), { recursive: true });
+    for (const clone of clones) git(at(clone), 'init', '-q');
+    expect(await nestedRepositories(at('wide'))).toEqual(clones.map(at));
   });
 
   it('finds a clone inside a repository, and leaves out the repository’s own worktrees, under .claude/worktrees or elsewhere', async () => {
