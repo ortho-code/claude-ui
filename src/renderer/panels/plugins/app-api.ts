@@ -140,10 +140,12 @@ export interface SessionsApi {
    */
   pressLeave(id: string, choice: LeaveButton): void;
   /**
-   * Session `id`'s leave item `action`, Stop session, Close tab or Finished, as its menu builds it, by the menu's rule, which while claude is leaving for another offers the item that takes that leave over: its words, why it is unavailable, null where it is not, and its press; null for a session not held in the terminal area: since 1.10.
+   * Session `id`'s leave item `action`, Stop session, Close tab or Finished, as its menu builds it, by the menu's rule, which while claude is leaving for another offers the item that takes that leave over: its words, why it is unavailable, null where it is not, whether it is the force of the leave under way, once forceable, and its press; null for a session not held in the terminal area: since 1.10.
    * The press throws in a window of the plugin's own.
    */
-  leaveItem(id: string, action: 'stop' | 'close' | 'finish'): { label: string; unavailable: string | null; press(): void } | null;
+  leaveItem(id: string, action: 'stop' | 'close' | 'finish'): { label: string; unavailable: string | null; forces: boolean; press(): void } | null;
+  /** Close sessions `ids`' tabs together, as a session's Close tab closes one, each by its menu's rule, never forcing one already closing and leaving one starting as it is: the cold ones at once with one toast whose Undo puts them all back, a running one once its claude has gone, with its own; it throws in a window of the plugin's own: since 1.10. */
+  closeSeveral(ids: readonly string[]): void;
   /**
    * Session `id`'s menu, as its tab's kebab lists it, for `look.openMenu`; null for a session the app no longer has: since 1.10.
    * It throws in a window of the plugin's own.

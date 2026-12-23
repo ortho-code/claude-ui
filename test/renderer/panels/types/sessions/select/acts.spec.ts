@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { TABS_CLOSE } from '../../../../../../src/shared/plugins/tabs';
 import { HOME, PROJECT, session, startingOn } from '../../../../support/fixture';
 import { expect, filedIn, GROUP_MOVE, groupKeeps, test, type App } from '../../../../support/harness';
 import { hoveredAndOpen } from '../../../../support/looks';
@@ -105,7 +106,7 @@ test('Close tab closes every ticked tab, and one Undo brings the cold ones back'
   await app.boot({ ...fixture, openSessions: [a.id, b.id, c.id] });
   await expect(tabs(page)).toHaveCount(3);
   await selectGroup(page, 'Work');
-  await act(page, 'close').click();
+  await act(page, TABS_CLOSE).click();
   await expect(toast(page)).toHaveText('Closed 2 tabs');
   await expect(tabs(page)).toHaveCount(1);
   await expect(tab(page, c.title)).toHaveCount(1);
@@ -139,14 +140,14 @@ test('Finished and Close tab are unavailable while every ticked session has a ta
   await row(page, c.title).locator('.session-kebab').click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Select…$/ }).click();
   await expect(act(page, 'finish')).toHaveAttribute('data-tooltip', 'Every ticked session is starting');
-  await expect(act(page, 'close')).toHaveAttribute('data-tooltip', 'None of the ticked sessions has a tab to close now');
+  await expect(act(page, TABS_CLOSE)).toHaveAttribute('data-tooltip', 'None of the ticked sessions has a tab to close now');
 });
 
 test('an act with nothing to act on is unavailable and says why', async ({ app, page }) => {
   await app.boot(fixture);
   await selectGroup(page, 'Work');
   await expect(act(page, 'stop')).toHaveAttribute('data-tooltip', 'None of the ticked sessions runs, or each is stopping already');
-  await expect(act(page, 'close')).toHaveAttribute('data-tooltip', 'None of the ticked sessions has a tab');
+  await expect(act(page, TABS_CLOSE)).toHaveAttribute('data-tooltip', 'None of the ticked sessions has a tab');
   await row(page, a.title).click();
   await row(page, b.title).click();
   await expect(act(page, 'finish')).toHaveAttribute('data-tooltip', 'Nothing is ticked');

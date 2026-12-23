@@ -53,12 +53,12 @@ export function askingOf(ids: readonly string[]): { nudge: string; words: string
   return { nudge, words: isNeeds(nudge) ? 'needs you' : `is ${statusLabel(nudge).toLowerCase()}` };
 }
 
-/** Session `id`'s leave item `action` as its menu builds it, by the menu's rule (`leaveAction`): its words, why it is unavailable, null where it is not, and the mark its press takes; null for a session not held. */
-export function leaveItemOf(id: string, action: LeaveAction): { label: string; unavailable: string | null; mark: TabButtonMark } | null {
+/** Session `id`'s leave item `action` as its menu builds it, by the menu's rule (`leaveAction`): its words, why it is unavailable, null where it is not, the mark its press takes, and whether it is the force of the leave under way, once forceable; null for a session not held. */
+export function leaveItemOf(id: string, action: LeaveAction): { label: string; unavailable: string | null; mark: TabButtonMark; forces: boolean } | null {
   const run = runWith(id);
   if (!run) return null;
   const item = leaveAction(leaveTab(run), action);
-  return { label: item.label, unavailable: item.disabled ? item.tooltip : null, mark: item.mark };
+  return { label: item.label, unavailable: item.disabled ? item.tooltip : null, mark: item.mark, forces: item.mark !== action };
 }
 
 /** What the button of session `id`'s tab does and draws for `choice`, by the rule a tab's button follows; null for a session not held or no button. */

@@ -38,7 +38,7 @@ import './rows.css';
 
 /**
  * Mark `drawn`'s rows whose session has a tab, open or cold, and the one on show: only those rows and the ones marked before, rather than every row drawn, since few sessions have a tab.
- * The accent bar is the app's, for a session whose claude runs, and the session on show's; the muted one, which wins over the latter where its claude does not run, is a plugin's mark drawn as the edge (`edgeMarked`), as the tabs mark a session with a tab.
+ * The accent bar is the app's, for a session whose claude runs or is stopping; the muted one, where no claude runs, is a plugin's mark drawn as the edge (`edgeMarked`), as the tabs mark a session with a tab; the session on show has its fill either way.
  */
 export function markTabs(drawn: DrawnRows, view: View<'sessionRuns' | 'onShow'>): void {
   const shown = tabOnShow(view);

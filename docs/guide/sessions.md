@@ -49,6 +49,9 @@ The rest of the row, and a mark that only shows something, such as the scheduled
 
 ## Claude tabs
 
+The tabs are the plugin [`claude-ui/tabs`](../../bundled/plugins/claude-ui/tabs/README.md), which `plugins` in [Settings](settings.md) switches off by its name.
+Switched off, there is no tab bar: a press on a session's row shows it in the terminal, the other sessions go on running out of sight, each stopped or finished from its row's menu or the bar of selecting several, a toast still says when one out of sight waits for you or is ready, and a launch puts back no tab, starting the sessions that were running again, out of sight but the one that was on show, only where `runningSessionsAtLaunch` says `start`.
+
 - Each open session has a tab with an embedded terminal running the real `claude` CLI: a click resumes it (`claude --resume`), and new sessions start there too, named when you fork one or create a worktree.
 - Several sessions are open at once; drag a tab to reorder, and open tabs cluster by group in the tab bar, where a group's name takes you to the group in the list.
 - A tab selects from its name, which underlines while the pointer is there; its dot marks the session read, or unread again, while there is something to mark, and otherwise, like the rest of the tab outside its name, its menu and its button, selects nothing, and a mark on it only shows something.
@@ -56,7 +59,7 @@ The rest of the row, and a mark that only shows something, such as the scheduled
 - On Linux, a session that already runs somewhere else, in a terminal, the Claude desktop app, another tab or another copy of the app, is not resumed in its tab, since two claudes on one session each write their own copy of it, and the copies drift apart.
   The tab says where it runs and when that claude started, and offers Start a copy, a new session that goes on from it, or Start anyway.
 - The tabs are restored on the next launch, where the sessions that were running come back marked as needing you, started again too if you choose, and the rest wait.
-- A tab's own button stops the session before a second press removes the tab, or marks the session finished if you choose that in Settings.
+- A tab's own button stops the session before a second press removes the tab, or marks the session finished if you choose that with the tabs plugin's option `button`, under Tabs in Settings › Plugins.
   A session that asks something on its way out, such as whether to keep its worktree, is answered in its tab, which stays until claude has gone, its dot pulsing meanwhile; one that has not gone a second later can be forced.
   A stop, close or finish claude has not left three seconds after the ask says "hasn't left" beside the session's name, and, when its tab is not on show, in a toast that stays until claude leaves and takes you to the tab.
 - A tab you close or a session you mark finished can be put back from the message it leaves, with Undo; a close's message also offers Finished, and what plugins add there, such as Set aside…, for the sessions it closed, each with an Undo back to before the close.

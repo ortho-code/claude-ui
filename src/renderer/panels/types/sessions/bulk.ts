@@ -4,7 +4,7 @@ import { leaveAction } from '../../../rules/claude';
 import { entityKey, sessionLabel } from '../../../rules/sessions';
 import { store, type View } from '../../../state/app';
 import { endBulk, showTicked, tickAll, tickRun, toggleTick } from '../../../state/bulk';
-import { leaveTab, runWith, visibleSessions } from '../../../state/views';
+import { leaveTab, visibleSessions } from '../../../state/views';
 import { strokeIcon } from '../../../ui/svg';
 import { headingTick, tickedOnShow } from '../../../ui/ticks';
 import { showToast } from '../../../ui/toast';
@@ -36,7 +36,6 @@ export const bulkBar = fromMarkup(`
   <div id="bulk-bar" hidden>
     <button type="button" data-act="finish">Finished</button>
     <button type="button" data-act="stop">Stop</button>
-    <button type="button" data-act="close">Close tab</button>
     <button type="button" data-act="unfinish" data-in="finished">Unfinished</button>
     <button type="button" data-act="delete" data-in="finished">Delete…</button>
   </div>`);
@@ -140,8 +139,6 @@ export function showBulk(view: View<'bulk' | 'sessionRuns' | 'sessions' | 'pendi
   setUnavailable(act('unfinish'), none, 'Make every ticked session unfinished');
   setUnavailable(act('delete'), none, 'Delete every ticked session, moving its files to the trash, once you confirm');
   setUnavailable(act('stop'), none ?? (keys.some((key) => stoppable(key, view)) ? null : 'None of the ticked sessions runs, or each is stopping already'), 'Stop every ticked session that runs');
-  const close = keys.some((key) => runWith(key, view)) ? 'None of the ticked sessions has a tab to close now' : 'None of the ticked sessions has a tab';
-  setUnavailable(act('close'), none ?? (keys.some((key) => closable(key, view)) ? null : close), 'Close the tab of every ticked session');
   drawPluginActs(bulkBar, sessionsOf(keys), putAway, () => tickAll(keys, false));
 }
 
@@ -154,12 +151,11 @@ function finishedBar(ticked: readonly string[], view: View<'finished'>): boolean
 }
 
 /** Whether a session's tab offers a leave item as itself, not as a force, nor unavailable: what the bar presses, so it never forces one already leaving for it (docs/architecture/session-list.md § Selecting several). */
-function offers(key: string, action: 'stop' | 'close', view: View<'sessionRuns'>): boolean {
+function offers(key: string, action: 'stop', view: View<'sessionRuns'>): boolean {
   return view.sessionRuns.some((tab) => tab.session.id === key && ((item) => !item.disabled && item.mark === action)(leaveAction(leaveTab(tab, view), action)));
 }
 
 const stoppable = (key: string, view: View<'sessionRuns'> = store.get()): boolean => offers(key, 'stop', view);
-const closable = (key: string, view: View<'sessionRuns'>): boolean => offers(key, 'close', view);
 
 /** Whether Finished can act on a session: not while a tab of it is starting, which has no claude yet to ask to leave (`finishSessions`). */
 const finishable = (key: string, view: View<'sessionRuns'>): boolean => !view.sessionRuns.some((tab) => tab.session.id === key && tab.starting);
@@ -187,10 +183,6 @@ function onAct(name: string, run: (keys: string[], done: () => void, button: HTM
 onAct('finish', (keys, done) => void hostOf('sessions').finishSessions(keys, new Set(keys)).then((acted) => acted && done()));
 onAct('stop', (keys, done) => {
   for (const key of keys) if (stoppable(key)) hostOf('sessions').pressLeave(key, 'stop', 'stop');
-  done();
-});
-onAct('close', (keys, done) => {
-  hostOf('sessions').closeTabs(keys);
   done();
 });
 onAct('unfinish', (keys, done) => void unfinishSessions(keys).then(done));

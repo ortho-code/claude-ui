@@ -31,7 +31,7 @@ import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
 /** The terminal area as a plugin uses it: its drawer's asks, its transcript reader and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
-export type TerminalArea = Pick<Asks, 'pressLeave' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession' | 'openSession' | 'revealGroup' | 'revealProject' | 'showInList'> & {
+export type TerminalArea = Pick<Asks, 'pressLeave' | 'closeTabs' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession' | 'openSession' | 'revealGroup' | 'revealProject' | 'showInList'> & {
   bringIntoView(): void;
   openLink(link: string, folder: string): void;
   /** A session's menu as its tab's kebab lists it. */
@@ -249,16 +249,21 @@ function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onP
 }
 
 /** How plugin `name` leaves a session, `app.sessions`: what a tab's button and a menu's leave items do and draw, and their presses, which throw in a window of its own. */
-function sessionLeavesOf(name: string, area: TerminalArea, place: WindowPlace): Pick<SessionsApi, 'leaveFor' | 'leaveItem' | 'pressLeave'> {
+function sessionLeavesOf(name: string, area: TerminalArea, place: WindowPlace): Pick<SessionsApi, 'leaveFor' | 'closeSeveral' | 'leaveItem' | 'pressLeave'> {
   const inMain = inMainOf(name, place);
   return {
     leaveFor: (id, choice) => leaveShortcut(id, choice),
+    closeSeveral: (ids) => {
+      inMain('tabs closed');
+      area.closeTabs(ids);
+    },
     leaveItem: (id, action) => {
       const item = leaveItemOf(id, action);
       return (
         item && {
           label: item.label,
           unavailable: item.unavailable,
+          forces: item.forces,
           press: () => {
             inMain('a leave item pressed');
             area.pressLeave(id, action, item.mark);

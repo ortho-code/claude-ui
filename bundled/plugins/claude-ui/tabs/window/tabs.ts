@@ -124,5 +124,13 @@ function registerCloseTab(app: AppApi): void {
       if (!close) return { label: 'Close tab', unavailable: 'Not open in a tab' };
       return close.unavailable === null ? { label: close.label, run: () => close.press() } : { label: close.label, unavailable: close.unavailable };
     },
+    // On the bar of selecting several, the tabs of every ticked session at once, with one toast; a close's own toast offers none.
+    several: (sessions, { surface }) => {
+      if (surface !== 'bar') return null;
+      const items = sessions.map((session) => ({ id: session.id, close: app.sessions.leaveItem(session.id, 'close') }));
+      const closable = items.filter(({ close }) => close !== null && close.unavailable === null && !close.forces).map(({ id }) => id);
+      if (closable.length > 0) return { label: 'Close tab', run: () => app.sessions.closeSeveral(closable) };
+      return { label: 'Close tab', unavailable: items.some(({ close }) => close !== null) ? 'None of the ticked sessions has a tab to close now' : 'None of the ticked sessions has a tab' };
+    },
   });
 }

@@ -85,6 +85,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's window code can hold sessions in the terminal area, cold until something starts them, and answer which session a switch to a project selects where none runs there, as the tabs do, and tell whether the app is quitting: window API 1.10.
 - A plugin's window code can read and press a session's leave items as its menu builds them, and hear the sessions an Undo puts back in the terminal area: window API 1.10.
 - A plugin's mark can be drawn as the edge of a session's row in the list, `at: "edge"`: window API 1.10.
+- A plugin's window code can close the tabs of several sessions at once, as the bar of selecting several does: window API 1.10.
 
 ### Changed
 
@@ -172,9 +173,11 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   The setting `leaveButton` is its option `button`, and your open tabs, the tab each project returns to and the fold moved into it at the first launch.
 - Close tab sits after Finished in a session's menu; `sessionActions` can move it back.
 - Every plugin's bar shows in the strip above the terminal, one above the other.
-- `is:working` is the tabs plugin's `is:claude-ui/tabs/open`, renamed in your settings, views and the filter you left typed at the first launch.
+- `is:working` is the tabs plugin's `is:claude-ui/tabs/open`, renamed in `settings.json`, its `views` among it, and the filter you left typed at the first launch; a view file of yours names it as `UPGRADING.md` says.
   The muted edge of a session with a cold tab is that plugin's mark, gone with it.
 - The filters' Working pill is the tabs plugin's, among the plugins' pills, gone with it.
+- The bar of selecting several's Close tab is the tabs plugin's, after the shipped plugins' other items, gone with it.
+- The session on show draws the accent edge only while its claude runs.
 
 ### Fixed
 

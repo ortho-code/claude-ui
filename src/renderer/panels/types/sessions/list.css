@@ -7,14 +7,14 @@
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
+/* The session on show: its fill; the accent edge is a running claude's (.open), so a cold one on show does not read as live. */
 .session.active-session {
   background: var(--active);
-  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 /* A plugin's mark drawn as the edge, such as a tab with nothing running behind it, where no claude runs.
    Same bar in --muted rather than a different mark: the bar already means the session is held, and the colour says whether it is live.
-   Three classes, so it also wins over .active-session above — a selected cold tab keeps its fill and loses only the accent edge. */
+   Its own edge: a cold tab on show keeps the fill of .active-session above, and the accent stays a running claude's (.open). */
 .session.edge-marked:not(.open) {
   box-shadow: inset 3px 0 0 var(--muted);
 }

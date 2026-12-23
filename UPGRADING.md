@@ -7,6 +7,10 @@ For what actually changed in each release, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Unreleased
 
+The tabs are now the plugin `claude-ui/tabs`: `is:working` is `is:claude-ui/tabs/open`, and the setting `leaveButton` is its option `button`; your open tabs, the tab each project returns to and the bar's fold moved into it, all at the first launch, with the name in `settings.json` and the filter you left typed.
+Only if a view file of yours in `views/`, or a plugin's view, names `is:working` in its `query`: write `is:claude-ui/tabs/open` there.
+Until you do, the view menu and Settings name the view's problem.
+
 Everything a plugin adds is now named by the plugin's full name: `has:pr` is `has:claude-ui/pull-requests/pr`, `pr:own` is `claude-ui/pull-requests/pr:own`, `pr.state:merged` is `claude-ui/pull-requests/pr.state:merged`, `has:artifact` is `has:claude-ui/artifacts/artifact`, the needs-you type `pr.approved` is `claude-ui/pull-requests/pr.approved` and the category `ready-to-merge` is `claude-ui/pull-requests/ready-to-merge`.
 The app's own words stay as they were, such as `is:running` and `needs:back-to-work`.
 What the app keeps itself moves on its own at the first launch: `sessionActions`, `views`, `needsYou`, `looks` and `strength` in `settings.json`, the marks it holds, and the filter you left typed.

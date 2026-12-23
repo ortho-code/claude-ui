@@ -1,3 +1,4 @@
+import { TABS_CLOSE } from '../../../../../../src/shared/plugins/tabs';
 import type { Locator, Page } from '@playwright/test';
 import { exitLater } from '../../../../support/clock';
 import { session, startingOn } from '../../../../support/fixture';
@@ -72,7 +73,7 @@ test("the bar's Close tab with two stopped tabs raises one toast, whose Finished
   await app.boot(fixture);
   await (await menuItem(page, one.title, 'Select…')).click();
   await row(page, two.title).click();
-  await page.locator('#bulk-bar [data-act="close"]').click();
+  await page.locator(`#bulk-bar [data-act="${TABS_CLOSE}"]`).click();
   await expect(message(page)).toHaveText('Closed 2 tabs');
   await toastButton(page, 'Finished').click();
   await expect(message(page)).toHaveText('Finished 2 sessions');
