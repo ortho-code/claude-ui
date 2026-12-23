@@ -14,7 +14,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 }));
 
 import { migrateToSessionKeys, recordClear } from '../../../../src/main/sessions/meta-store';
-import { finish, getFinished, getOpenSessions, setActiveProject, setOpenSessions, unfinish } from '../../../../src/main/sessions/meta';
+import { finish, getFinished, getHeldSessions, setActiveProject, setHeldSessions, unfinish } from '../../../../src/main/sessions/meta';
 
 /** The sessions finished, by id: what the tests below write and read back, one finish at a time. */
 const finishedIds = async (): Promise<string[]> => Object.keys(await getFinished());
@@ -52,17 +52,17 @@ describe('migrateToSessionKeys', () => {
     });
     await migrateToSessionKeys(() => Promise.resolve(new Map([['conv1', 'sess1'], ['conv2', 'sess2']])));
     expect((await readMetaFile()).pinned).toEqual(['sess1']);
-    expect(await getOpenSessions()).toEqual(['sess1', 'sess2']);
+    expect(await getHeldSessions()).toEqual(['sess1', 'sess2']);
     expect(await getFinished()).toEqual({ sess2: 123 });
     // Already at version 3: a second run must not remap again.
     await migrateToSessionKeys(() => Promise.resolve(new Map([['sess1', 'other']])));
-    expect(await getOpenSessions()).toEqual(['sess1', 'sess2']);
+    expect(await getHeldSessions()).toEqual(['sess1', 'sess2']);
   });
 
   it('passes through id keys and keys naming no known session (covers a v1 file too)', async () => {
     await writeMetaFile({ openSessions: ['sess-already-id', 'gone-from-disk'], version: 1 });
     await migrateToSessionKeys(() => Promise.resolve(new Map([['conv1', 'sess1']])));
-    expect(await getOpenSessions()).toEqual(['sess-already-id', 'gone-from-disk']);
+    expect(await getHeldSessions()).toEqual(['sess-already-id', 'gone-from-disk']);
   });
 
   it('lists no sessions for a meta file already keyed by session', async () => {
@@ -70,7 +70,7 @@ describe('migrateToSessionKeys', () => {
     const listing = vi.fn(() => Promise.resolve(new Map<string, string>()));
     await migrateToSessionKeys(listing);
     expect(listing).not.toHaveBeenCalled();
-    expect(await getOpenSessions()).toEqual(['sess1']);
+    expect(await getHeldSessions()).toEqual(['sess1']);
   });
 });
 
@@ -148,17 +148,17 @@ describe('write serialization', () => {
   it('serializes concurrent writes so the last logical change wins (no stale overwrite)', async () => {
     // Fired together, these race in readMeta/writeMeta; without serialization a stale write can win.
     await Promise.all([
-      setOpenSessions(['a'], []),
-      setOpenSessions(['a', 'b'], []),
-      setOpenSessions(['a', 'b', 'c'], []),
+      setHeldSessions(['a'], []),
+      setHeldSessions(['a', 'b'], []),
+      setHeldSessions(['a', 'b', 'c'], []),
     ]);
-    expect(await getOpenSessions()).toEqual(['a', 'b', 'c']);
+    expect(await getHeldSessions()).toEqual(['a', 'b', 'c']);
   });
 
   it('does not lose one field when different ops race (read-modify-write stays atomic)', async () => {
-    await Promise.all([finish(['p1']), setOpenSessions(['o1'], [])]);
+    await Promise.all([finish(['p1']), setHeldSessions(['o1'], [])]);
     expect(await finishedIds()).toEqual(['p1']);
-    expect(await getOpenSessions()).toEqual(['o1']);
+    expect(await getHeldSessions()).toEqual(['o1']);
   });
 });
 

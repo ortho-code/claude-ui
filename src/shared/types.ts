@@ -435,9 +435,9 @@ export interface ClaudeUiApi {
    */
   deleteSession(id: string): Promise<void>;
   /** Session ids open as tabs, in order, persisted for restore on next launch. */
-  getOpenSessions(): Promise<string[]>;
+  getHeldSessions(): Promise<string[]>;
   /** The open tabs and which of them run, written together. */
-  setOpenSessions(ids: string[], running: string[]): void;
+  setHeldSessions(ids: string[], running: string[]): void;
   /** The open sessions that were running when the open tabs were last written. */
   getRunningSessions(): Promise<string[]>;
   /** The sessions marked as needing you, by session id, each with every reason it was marked for. */
@@ -515,7 +515,7 @@ export interface ClaudeUiApi {
   getLastClosed(): Promise<ClosedHow>;
   /** Open session -> the crons claude had scheduled for it when its claude went, as the open tabs were last written. */
   getScheduledWhenStopped(): Promise<Record<string, ScheduledTask[]>>;
-  /** The crons the open tabs whose claude went had scheduled, by session, written beside the open tabs (`setOpenSessions`); a session not open is dropped. */
+  /** The crons the open tabs whose claude went had scheduled, by session, written beside the open tabs (`setHeldSessions`); a session not open is dropped. */
   setScheduledWhenStopped(bySession: Record<string, ScheduledTask[]>): void;
   /** Which open session to reopen on; null means open on no tab. */
   getActiveSession(): Promise<string | null>;

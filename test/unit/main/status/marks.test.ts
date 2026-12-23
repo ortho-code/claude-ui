@@ -6,7 +6,7 @@ import { metaDir, useMetaDir, writeMetaFile } from '../sessions/meta-fixture';
 vi.mock('electron', async () => (await import('../sessions/meta-fixture')).electronStub);
 
 import { clearNeedsYou, getNeedsYou, getNeedsYouHistory, markNeedsYou, restoreNeedsYou, settleNeedsYouOf } from '../../../../src/main/status/marks';
-import { finish, purgeSession, setOpenSessions } from '../../../../src/main/sessions/meta';
+import { finish, purgeSession, setHeldSessions } from '../../../../src/main/sessions/meta';
 
 useMetaDir();
 
@@ -30,7 +30,7 @@ describe('sessions that need you', () => {
   // Kept per session, not per tab: a mark outlives the tabs being written again, as every launch writes them.
   it('stay through the open tabs being written', async () => {
     await markNeedsYou(['a'], [{ type: 'app.was-running', at: 1, how: 'quit' }]);
-    await setOpenSessions(['b'], []);
+    await setHeldSessions(['b'], []);
     expect(Object.keys(await getNeedsYou())).toEqual(['a']);
   });
 

@@ -34,9 +34,9 @@ test('by default the sessions that were running come back marked as needing you,
   await app.boot(fixture);
   await expect(tab(page, one.title)).toHaveClass(/\bactive\b/);
   // The restore's last write, after which a start would already have been asked for.
-  await expect.poll(() => app.calls('setOpenSessions')).toHaveLength(1);
+  await expect.poll(() => app.calls('setHeldSessions')).toHaveLength(1);
   expect(await app.calls('startTerminal')).toEqual([]);
-  expect((await app.calls('setOpenSessions')).at(-1)).toEqual([all.map((s) => s.id), []]);
+  expect((await app.calls('setHeldSessions')).at(-1)).toEqual([all.map((s) => s.id), []]);
   // From the time the window marked them with, so main's copy and the window's agree.
   expect(await app.calls('markNeedsYou')).toEqual([[[one.id, two.id, gone.id], [{ type: 'app.was-running', at: expect.any(Number), how: 'quit' }]]]);
   for (const s of [one, two, gone]) await expect(tab(page, s.title).locator('.nudge')).toHaveClass(/\bneeds\b/);
@@ -103,7 +103,7 @@ test('chosen to start, the sessions that were running start again, the one on sh
   // Started, they keep the mark until a prompt there.
   expect(await app.calls('markNeedsYou')).toEqual([[[one.id, two.id, gone.id], [{ type: 'app.was-running', at: expect.any(Number), how: 'quit' }]]]);
   await expect(tab(page, two.title).locator('.nudge')).toHaveClass(/\bneeds\b/);
-  await expect.poll(async () => (await app.calls('setOpenSessions')).at(-1)).toEqual([all.map((s) => s.id), [one.id, two.id]]);
+  await expect.poll(async () => (await app.calls('setHeldSessions')).at(-1)).toEqual([all.map((s) => s.id), [one.id, two.id]]);
 
   // Out of sight, the second is sized to the terminal area as the one on show is, not left at xterm's 80 columns.
   const sizeOf = async (id: number): Promise<number[] | undefined> => (await sizes(app)).filter(([pty]) => pty === id).at(-1)?.slice(1);
@@ -117,9 +117,9 @@ test('chosen to start, the sessions that were running start again, the one on sh
 test('with the type that marks them switched off, the sessions that were running come back cold with the other tabs, unmarked, and nothing starts', async ({ app, page }) => {
   await app.boot({ ...fixture, settings: needsYouFile(switchedOff('app.was-running')) });
   await expect(tab(page, one.title)).toHaveClass(/\bactive\b/);
-  await expect.poll(() => app.calls('setOpenSessions')).toHaveLength(1);
+  await expect.poll(() => app.calls('setHeldSessions')).toHaveLength(1);
   expect(await app.calls('startTerminal')).toEqual([]);
-  expect((await app.calls('setOpenSessions')).at(-1)).toEqual([all.map((s) => s.id), []]);
+  expect((await app.calls('setHeldSessions')).at(-1)).toEqual([all.map((s) => s.id), []]);
   expect(await app.calls('markNeedsYou')).toEqual([]);
 });
 
@@ -151,7 +151,7 @@ test('a finished session kept among the open tabs does not come back, and is dro
   await expect(tab(page, two.title)).toHaveCount(0);
   const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
   expect(launch.resumeSessionId).toBe(one.id);
-  await expect.poll(async () => ((await app.calls('setOpenSessions')).at(-1) as string[][])[0]).not.toContain(two.id);
+  await expect.poll(async () => ((await app.calls('setHeldSessions')).at(-1) as string[][])[0]).not.toContain(two.id);
 });
 
 // The launch waits for the plugins that start with the window, the tabs among them, but not for long on one that does not finish starting.

@@ -25,15 +25,16 @@ export type MetaSettings = Pick<Settings, 'launchFlags'>;
  * Session ids are immutable, unlike the conversation keys of v2, which stopped matching their session the moment it gained a sibling (the row then keys by its own id) — silently losing tabs and pins.
  */
 export interface Meta {
+  /** The sessions held in the terminal area, in the order held, a tab each while the tabs are on: kept under this key, which a build from before reads as its open tabs. */
   openSessions: string[];
   /**
-   * The open sessions that were running when the window last wrote the open tabs: a session is in it from its tab's start until its process has gone, so one still being stopped counts.
-   * The window stops writing the open tabs once the app quits, so the quit's own exits leave it as it was, and a launch reads what was running when the app closed before its restore writes the open tabs again.
+   * The sessions held that were running when the window last wrote them: a session is in it from its tab's start until its process has gone, so one still being stopped counts.
+   * The window stops writing the sessions held once the app quits, so the quit's own exits leave it as it was, and a launch reads what was running when the app closed before its restore writes the open tabs again.
    */
   runningSessions: string[];
   /**
    * Open session -> the crons claude had scheduled for it when its claude went, which come back when it is opened again, so its stopped tab still says so at the next launch.
-   * Written beside the open tabs, in a write of its own (`setScheduledWhenStopped`); a session that is not open is dropped.
+   * Written beside the sessions held, in a write of its own (`setScheduledWhenStopped`); a session not held is dropped.
    */
   scheduledWhenStopped: Record<string, ScheduledTask[]>;
   /**

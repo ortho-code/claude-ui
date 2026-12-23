@@ -1,7 +1,7 @@
 import { sessionsByKey, unstartableReason } from '../../../rules/sessions';
 import { store } from '../../../state/app';
 import { runWith } from '../../../state/views';
-import { whileRestoring } from './open-tabs';
+import { whileRestoring } from './held-sessions';
 import { runsAtLaunch } from './runs-at-launch';
 import { remembered, runOf } from './session-runs';
 import { holdsFromLaunch, launchSettled } from './run-holds';

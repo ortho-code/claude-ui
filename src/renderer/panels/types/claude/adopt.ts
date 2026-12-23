@@ -8,7 +8,7 @@ import { clearNeedsYou } from '../../../state/needs-you';
 import { setScheduled } from '../../../state/statuses';
 import { sessionById } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
-import { persistOpenTabs } from './open-tabs';
+import { persistHeld } from './held-sessions';
 import { runOf, setRun } from './session-runs';
 import { forceOutAtOnce, stopCalledOff } from './leave';
 import { removeTab } from './terminals';
@@ -45,7 +45,7 @@ export function adoptReplacement(tabToken: string, id: string, source: string): 
   // Overriding it would mean this app and the CLI disagreeing about what a session is called.
   // The pairing is recorded because nothing else can observe it: neither transcript points at the other, and the connection exists only in this moment.
   void window.claudeUi.recordClear(replaced, id, previous.title);
-  persistOpenTabs();
+  persistHeld();
   // Clearing a session does not move the work it is part of, so the plugins hear that the replacement goes on from it, to file it where the predecessor is, which keeps its own place.
   tellContinued(replaced, id, 'clear');
   return null;
@@ -79,7 +79,7 @@ function adoptResumed(owner: SessionRun, id: string): SessionRun | null {
   clearNeedsYou(entityKey(owner.session), 'moved');
   // After the take-over, so the session's status, which is this tab's now, stays (`removeTab`).
   if (other) removeTab(other.token);
-  persistOpenTabs();
+  persistHeld();
   const key = entityKey(session);
   if (!store.get().finished.has(key)) return null;
   void unfinishWork([key], 'resume').then((finished) => {

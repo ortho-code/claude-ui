@@ -66,5 +66,5 @@ test('in the finished view the mark only says what the copy holds, and a press o
   await expect(mark).toHaveAttribute('data-tooltip', /^An older copy of this session, replaced .+, has 67 requests the current one lacks\.$/);
   await mark.click();
   await expect(tabs(page)).toHaveCount(0);
-  expect((await app.calls('setOpenSessions')).flat(2)).not.toContain(split.id);
+  expect((await app.calls('setHeldSessions')).flat(2)).not.toContain(split.id);
 });

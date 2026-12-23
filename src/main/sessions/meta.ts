@@ -96,21 +96,21 @@ export function purgeSession(id: string): Promise<void> {
   });
 }
 
-export function getOpenSessions(): Promise<string[]> {
+export function getHeldSessions(): Promise<string[]> {
   return serialize(async () => (await readMeta()).openSessions);
 }
 
-/** The sessions that were running when the open tabs were last written; see `runningSessions`. */
+/** The sessions that were running when the sessions held were last written; see `runningSessions`. */
 export function getRunningSessions(): Promise<string[]> {
   return serialize(async () => (await readMeta()).runningSessions);
 }
 
-/** The crons the open tabs whose claude went had scheduled; see `scheduledWhenStopped`. */
+/** The crons the sessions held whose claude went had scheduled; see `scheduledWhenStopped`. */
 export function getScheduledWhenStopped(): Promise<Record<string, ScheduledTask[]>> {
   return serialize(async () => (await readMeta()).scheduledWhenStopped);
 }
 
-/** Keep the crons the open tabs whose claude went had scheduled, each read as claude's own list is read (`scheduledTasksOf`), for the open sessions only. */
+/** Keep the crons the sessions held whose claude went had scheduled, each read as claude's own list is read (`scheduledTasksOf`), for the sessions held only. */
 export function setScheduledWhenStopped(bySession: Record<string, unknown>): Promise<void> {
   return update('setScheduledWhenStopped', (meta) => {
     meta.scheduledWhenStopped = Object.fromEntries(Object.entries(scheduledBySession(bySession)).filter(([id]) => meta.openSessions.includes(id)));
@@ -152,11 +152,11 @@ export async function addHeldLink(id: string, kind: string, url: string): Promis
   heldListener?.(next);
 }
 
-/** The open tabs and which of them run, in one write, so the two lists are never from different moments. */
-export function setOpenSessions(ids: string[], running: string[]): Promise<void> {
-  return update('setOpenSessions', (meta) => {
+/** The sessions held in the terminal area and which of them run, in one write, so the two lists are never from different moments. */
+export function setHeldSessions(ids: string[], running: string[]): Promise<void> {
+  return update('setHeldSessions', (meta) => {
     meta.openSessions = ids;
-    // Only an open tab runs anything, or keeps what was scheduled when its claude went.
+    // Only a session held runs anything, or keeps what was scheduled when its claude went.
     meta.runningSessions = running.filter((id) => ids.includes(id));
     meta.scheduledWhenStopped = Object.fromEntries(Object.entries(meta.scheduledWhenStopped).filter(([id]) => ids.includes(id)));
     // A tab that is no longer open cannot be the one to reopen on — globally or for its project.
@@ -261,7 +261,7 @@ export function registerMetaIpc(): void {
   ipcMain.handle('meta:getFinished', () => getFinished());
   ipcMain.handle('meta:finish', (_event, ids: string[]) => finish(ids));
   ipcMain.handle('meta:unfinish', (_event, ids: string[], by: unknown) => unfinish(ids, by === 'resume' ? by : undefined));
-  ipcMain.handle('meta:getOpenSessions', () => getOpenSessions());
+  ipcMain.handle('meta:getHeldSessions', () => getHeldSessions());
   ipcMain.handle('meta:getActiveSession', () => getActiveSession());
   ipcMain.handle('meta:getActiveSessionByProject', () => getActiveSessionByProject());
   ipcMain.on('meta:setActiveSession', (_event, id: string | null, repoRoot?: string) => {
@@ -279,8 +279,8 @@ export function registerMetaIpc(): void {
   ipcMain.on('meta:setScheduledWhenStopped', (_event, bySession: Record<string, unknown>) => {
     void setScheduledWhenStopped(bySession);
   });
-  ipcMain.on('meta:setOpenSessions', (_event, ids: string[], running: string[]) => {
-    void setOpenSessions(ids, running);
+  ipcMain.on('meta:setHeldSessions', (_event, ids: string[], running: string[]) => {
+    void setHeldSessions(ids, running);
   });
   ipcMain.handle('meta:getActiveProject', () => getActiveProject());
   ipcMain.on('meta:setActiveProject', (_event, folder: string | null) => {

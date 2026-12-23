@@ -9,7 +9,7 @@ const REMOVED = join(dir, 'removed.jsonl');
 writeFileSync(ON_DISK, '');
 
 vi.mock('electron', () => ({ app: { getPath: () => dir, setPath: () => {} }, ipcMain: { handle: () => {}, on: () => {} } }));
-vi.mock('../../../../src/main/sessions/meta', () => ({ getOpenSessions: () => Promise.resolve(['tabbed']) }));
+vi.mock('../../../../src/main/sessions/meta', () => ({ getHeldSessions: () => Promise.resolve(['tabbed']) }));
 vi.mock('../../../../src/main/sessions/sessions', () => ({
   // `removed` is a transcript the listing still names after Claude Code's retention took its file.
   findTranscript: (id: string) => Promise.resolve(({ 'on-disk': ON_DISK, removed: REMOVED } as Record<string, string>)[id] ?? null),

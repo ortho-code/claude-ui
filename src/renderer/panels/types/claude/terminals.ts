@@ -13,7 +13,7 @@ import { open } from '../../plugins/openers';
 import { showToast } from '../../../ui/toast';
 import { isQuitting } from '../../../window/quitting';
 import { coolTab } from './leave';
-import { persistOpenTabs } from './open-tabs';
+import { persistHeld } from './held-sessions';
 import { clearStopTimers, isOnShow, remembered, runOf, setRun, terminalOf, terminals, terminalsEl, type TabLaunch } from './session-runs';
 import { returnToOf } from './return-to';
 import './terminals.css';
@@ -141,7 +141,7 @@ export async function startTab(token: string, launch: TabLaunch = {}): Promise<v
     }
     // What it had scheduled stays until its claude reports its own (`scheduledReported`), since a start says nothing of what it brought back.
     setRun(token, { terminalId });
-    persistOpenTabs();
+    persistHeld();
     // From here its output and exit are this tab's, until the pty's own exit unbinds it.
     bindTerminal(terminalId, { data: (data) => onTabData(token, data), exit: (exitCode, signal) => onTabExit(token, exitCode, signal) });
     // Reveal it BEFORE fitting: `.term` is display:none until `.active`, and FitAddon sizes from the element's own box, so fitting a hidden pane leaves the terminal at xterm's 80x24 default and claude draws its whole TUI at that width.
@@ -190,7 +190,7 @@ export async function createTab(session: SessionSummary, launch: TabLaunch = {})
   // Select it WITHOUT starting: this call knows the arguments that only apply to a session's FIRST start (--fork-session, --name, -w), and starts the tab itself below.
   // activateTab can only ever resume, and its `starting` flag would then make the real start a no-op.
   activateTab(token, false);
-  persistOpenTabs();
+  persistHeld();
   await startTab(token, launch);
 }
 
@@ -312,7 +312,7 @@ export function removeTab(token: string, settles = true): void {
     // Re-establish the active tab within the current workspace scope (or clear).
     switchWorkspaceTerminal(store.get().activeProject);
   });
-  persistOpenTabs();
+  persistHeld();
 }
 
 /**
@@ -326,7 +326,7 @@ export function scheduledReported(id: string): void {
   store.batch(() => {
     for (const tab of reported) setRun(tab.token, { scheduledWhenStopped: null });
   });
-  persistOpenTabs();
+  persistHeld();
 }
 
 /** What a tab asked to leave does at its claude's exit, set once as the terminal area is wired: for a close or a finish, everything; for a stop, what follows its going cold (`coolTab`), such as a set aside's toast. */
@@ -381,7 +381,7 @@ function onTabExit(token: string, exitCode: number, signal = 0): void {
     // Cold, since its process has gone: the button closes it at once, and selecting it starts it again.
     // Uncovered all the same: this line IS the explanation of the failure, and it is exactly what the loader or the cold pane would otherwise hide.
     setRun(token, { terminalId: null, booting: false, startFailed: true });
-    persistOpenTabs();
+    persistHeld();
     return;
   }
   // You leaving claude, by `/exit`, Ctrl-D or two Ctrl-Cs, exits 0 with no signal, and a signal claude catches exits with a code of its own, SIGTERM 143 and SIGHUP 129 (measured on claude 2.1.310), so only the first settles the session's mark.

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { errorText, log } from '../logs/log';
-import { getOpenSessions } from './meta';
+import { getHeldSessions } from './meta';
 import { findTranscript } from './sessions';
 
 /**
@@ -23,7 +23,7 @@ export function knowWhichSessionsExist(answer: Existing): void {
  * A session exists while a tab holds it (one that has sent nothing yet has no transcript), or while its transcript is on disk: looked at, not taken from the listing's cache, which can still name a file Claude Code's retention has since removed.
  */
 export async function sessionsOnDisk(ids: string[]): Promise<Set<string>> {
-  const open = new Set(await getOpenSessions());
+  const open = new Set(await getHeldSessions());
   const found = await Promise.all(
     ids.map(async (id) => {
       if (open.has(id)) return true;

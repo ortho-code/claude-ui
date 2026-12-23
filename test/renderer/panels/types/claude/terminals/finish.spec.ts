@@ -180,5 +180,5 @@ test('a quit while a finish waits for claude writes no mark, and keeps the tab f
   expect(await app.emit('onQuitting')).toBe(1);
   await app.emit('onTerminalExit', FIRST, 143);
   expect(await app.calls('finish')).toEqual([]);
-  expect((await app.calls('setOpenSessions')).at(-1)).toEqual([[one.id], [one.id]]);
+  expect((await app.calls('setHeldSessions')).at(-1)).toEqual([[one.id], [one.id]]);
 });

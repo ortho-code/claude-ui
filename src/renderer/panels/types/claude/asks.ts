@@ -14,7 +14,7 @@ import { cameBack, unfinishWork } from '../../plugins/finish-widening';
 import { drawer, drawerStanding } from './pane';
 import { registerTranscriptReader } from './transcript-reader';
 import { activateTab, buildTab, createTab, startTab, switchWorkspaceTerminal } from './terminals';
-import { persistOpenTabs } from './open-tabs';
+import { persistHeld } from './held-sessions';
 import { terminalOf, type TabLaunch } from './session-runs';
 import { groupingInForce } from '../../../state/structure';
 
@@ -64,7 +64,7 @@ function showSessionTab(session: SessionSummary): void {
   showProjectOf(session.repoRoot);
   const token = runWith(session.id)?.token ?? buildTab(session);
   activateTab(token, false);
-  persistOpenTabs();
+  persistHeld();
 }
 
 /** File a new session in group `groupId` of the grouping drawn: its plugin files it, told before the tab is made; none drawn files nothing. */

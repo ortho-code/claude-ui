@@ -13,7 +13,7 @@ import {
   finish,
   unfinish,
   purgeSession,
-  getOpenSessions,
+  getHeldSessions,
   getRunningSessions,
   getHeldLinks,
   addHeldLink,
@@ -21,7 +21,7 @@ import {
   getNeedsYouSeen,
   setNeedsYouSeen,
   getScheduledWhenStopped,
-  setOpenSessions,
+  setHeldSessions,
   setScheduledWhenStopped,
   getActiveProject,
   setActiveProject,
@@ -98,10 +98,10 @@ describe('finish', () => {
 describe('purgeSession', () => {
   it('drops the session from open tabs, running tabs and finished', async () => {
     await finish(['conv1']);
-    await setOpenSessions(['conv1', 'conv2'], ['conv1']);
+    await setHeldSessions(['conv1', 'conv2'], ['conv1']);
     await purgeSession('conv1');
     expect(await getFinished()).toEqual({});
-    expect(await getOpenSessions()).toEqual(['conv2']);
+    expect(await getHeldSessions()).toEqual(['conv2']);
     expect(await getRunningSessions()).toEqual([]);
   });
 
@@ -109,10 +109,10 @@ describe('purgeSession', () => {
 
 describe('running sessions', () => {
   it('are written with the open tabs, and only an open one is kept', async () => {
-    await setOpenSessions(['a', 'b'], ['b', 'gone']);
-    expect(await getOpenSessions()).toEqual(['a', 'b']);
+    await setHeldSessions(['a', 'b'], ['b', 'gone']);
+    expect(await getHeldSessions()).toEqual(['a', 'b']);
     expect(await getRunningSessions()).toEqual(['b']);
-    expect(await fs.readFile(path.join(metaDir(), 'meta-audit.log'), 'utf8')).toContain('setOpenSessions open=["a","b"] running=["b"]');
+    expect(await fs.readFile(path.join(metaDir(), 'meta-audit.log'), 'utf8')).toContain('setHeldSessions open=["a","b"] running=["b"]');
   });
 
   it('are none in a file written before they were kept, and a value that is no id is dropped', async () => {
@@ -182,10 +182,10 @@ describe('what was scheduled when a tab stopped', () => {
   const tock = { prompt: 'say the word tock', recurring: true, cron: 'Every 10 minutes' };
 
   it('is kept for an open session only, read as claude lists it, and goes with its tab', async () => {
-    await setOpenSessions(['a', 'b'], []);
+    await setHeldSessions(['a', 'b'], []);
     await setScheduledWhenStopped({ a: [tock, { id: 'x' }, { prompt: 'say tock once' }], b: [], gone: [tock] });
     expect(await getScheduledWhenStopped()).toEqual({ a: [tock, { prompt: 'say tock once', recurring: false, cron: null }] });
-    await setOpenSessions(['b'], []);
+    await setHeldSessions(['b'], []);
     expect(await getScheduledWhenStopped()).toEqual({});
   });
 
@@ -199,7 +199,7 @@ describe('what was scheduled when a tab stopped', () => {
   });
 
   it('goes when its session is deleted', async () => {
-    await setOpenSessions(['a', 'b'], []);
+    await setHeldSessions(['a', 'b'], []);
     await setScheduledWhenStopped({ a: [tock], b: [tock] });
     await purgeSession('a');
     expect(await getScheduledWhenStopped()).toEqual({ b: [tock] });
@@ -233,7 +233,7 @@ describe('active session', () => {
   it('is none at first, and remembers the session to return to, overall and in its own project', async () => {
     expect(await getActiveSession()).toBeNull();
     expect(await getActiveSessionByProject()).toEqual({});
-    await setOpenSessions(['a', 'b'], []);
+    await setHeldSessions(['a', 'b'], []);
     await setActiveSession('a', '/p');
     await setActiveSession('b', '/q');
     expect(await getActiveSession()).toBe('b');
@@ -241,10 +241,10 @@ describe('active session', () => {
   });
 
   it('forgets a session whose tab is no longer open, overall and in its project', async () => {
-    await setOpenSessions(['a', 'b'], []);
+    await setHeldSessions(['a', 'b'], []);
     await setActiveSession('a', '/p');
     await setActiveSession('b', '/q');
-    await setOpenSessions(['a'], []);
+    await setHeldSessions(['a'], []);
     expect(await getActiveSession()).toBeNull();
     expect(await getActiveSessionByProject()).toEqual({ '/p': 'a' });
   });
@@ -370,7 +370,7 @@ describe('the sessions an older build kept as set aside', () => {
   it('stay as they were through a write and a delete, for a build from before to find', async () => {
     const kept = { version: 3, openSessions: ['s1'], setAside: { s1: { due: 9, at: 5 } }, later: { s2: { due: null, at: 4 } }, pausedSessions: ['s3'] };
     await writeMetaFile(kept);
-    await setOpenSessions([], []);
+    await setHeldSessions([], []);
     await purgeSession('s1');
     const written = JSON.parse(await fs.readFile(path.join(metaDir(), 'meta.json'), 'utf8')) as Record<string, unknown>;
     expect([written.setAside, written.later, written.pausedSessions]).toEqual([kept.setAside, kept.later, kept.pausedSessions]);

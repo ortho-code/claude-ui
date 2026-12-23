@@ -13,7 +13,7 @@ const fixture = { history: { [one.id]: [] } };
 const FIRST = 1;
 
 /** The open tabs and the running ones, as the window last wrote them. */
-const lastKept = async (app: App): Promise<unknown> => (await app.calls('setOpenSessions')).at(-1);
+const lastKept = async (app: App): Promise<unknown> => (await app.calls('setHeldSessions')).at(-1);
 
 test('a session is kept as running from its start until its process has gone, a stop claude has not answered included', async ({ app, page }) => {
   await app.boot(fixture);
@@ -47,14 +47,14 @@ test('what runs when the app quits stays kept as running: the exits the quit cau
   await app.boot(fixture);
   await row(page, one.title).click();
   await expect.poll(() => lastKept(app)).toEqual([[one.id], [one.id]]);
-  const writes = (await app.calls('setOpenSessions')).length;
+  const writes = (await app.calls('setHeldSessions')).length;
   // claude ending by itself closes the tab, which would write.
   await exitLater(page);
 
   expect(await app.emit('onQuitting')).toBe(1);
   await app.emit('onTerminalExit', FIRST, 0);
   await expect(tab(page, one.title)).toHaveCount(0);
-  expect(await app.calls('setOpenSessions')).toHaveLength(writes);
+  expect(await app.calls('setHeldSessions')).toHaveLength(writes);
 });
 
 test("the tabs keep their open tabs as they were when the app quits: the exits the quit causes close none of them", async ({ app, page }) => {

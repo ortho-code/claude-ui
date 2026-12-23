@@ -15,7 +15,7 @@ import { shownNesting } from '../../../state/structure';
 import { severalItems } from '../../plugins/session-actions';
 import { finishBatches } from './finish-batch';
 import { askToLeave, forceStop, stopSession } from './leave';
-import { persistOpenTabs } from './open-tabs';
+import { persistHeld } from './held-sessions';
 import { isOnShow, keptWhenGone, runOf, setRun } from './session-runs';
 import { activateTab, buildTab, removeTab, startTab } from './terminals';
 
@@ -99,7 +99,7 @@ function putBack(removed: readonly RemovedTab[]): void {
     if (onShow) shown = token;
   }
   tellPutBack(back);
-  persistOpenTabs();
+  persistHeld();
   // Brought on show without starting it: whether it starts is `toStart`'s, by the same rule as the rest.
   if (shown !== null) activateTab(shown, false);
   for (const token of toStart) void startTab(token);

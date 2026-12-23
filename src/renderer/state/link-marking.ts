@@ -39,14 +39,14 @@ function keepMatchSeen(next: MatchSeen): void {
 
 /**
  * Carry out what a look does to the marks: settle what stopped matching, keep what is seen now, and mark what started.
- * A first look narrows its marks to the sessions with a tab or a plugin's hold on their reasons, such as a set-aside mark's, as sessions waiting for news; the open tabs are main's, since a first look can come before the tabs are restored.
+ * A first look narrows its marks to the sessions with a tab or a plugin's hold on their reasons, such as a set-aside mark's, as sessions waiting for news; the sessions held are main's, since a first look can come before the window holds them again.
  */
 function carryOut(done: LinksChangeMarks): void {
   resolveNeedsYou(done.resolved);
   if (done.matchSeen !== null) keepMatchSeen(done.matchSeen);
   for (const { ids, reasons } of done.marks) markNeedsYou(ids, reasons);
   if (done.firstRun.length === 0) return;
-  void window.claudeUi.getOpenSessions().then((open) => {
+  void window.claudeUi.getHeldSessions().then((open) => {
     const waiting = new Set([...open, ...heldSessions(store.get()).keys()]);
     for (const { ids, reasons } of done.firstRun) markNeedsYou(ids.filter((key) => waiting.has(key)), reasons);
   });

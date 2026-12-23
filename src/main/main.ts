@@ -292,7 +292,7 @@ app.on('before-quit', (event) => {
   if (quitting) return;
   quitting = true;
   event.preventDefault();
-  // Tell the renderer we're shutting down before killing terminals, so the tab-close it triggers for each dying pty doesn't persist an empty open-tabs list over the real one.
+  // Tell the renderer we're shutting down before killing terminals, so the tab-close it triggers for each dying pty doesn't persist an empty list of sessions held over the real one.
   const mainWindow = currentWindow();
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app:quitting');
   // Where each panel's shell is, read before the sweep ends them, and kept as where its next shell starts.

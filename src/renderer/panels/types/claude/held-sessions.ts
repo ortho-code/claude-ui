@@ -10,12 +10,12 @@ let restoring = false;
  * Written when a tab opens, closes or moves, when its process starts, and when its process goes: a stop leaves the tab cold, an exit of its own removes it, and one within its first moments, a failed start, leaves it cold too.
  * A session still being stopped has its process until claude has gone, so it is written as running until then.
  */
-export function persistOpenTabs(): void {
-  // Once the app is quitting, every terminal is ended and each pty's exit closes its tab: those closes must not persist an empty open-tabs list over the real one, which would wipe the tabs to restore next launch.
+export function persistHeld(): void {
+  // Once the app is quitting, every terminal is ended and each pty's exit closes its tab: those closes must not persist an empty list of sessions held over the real one, which would wipe what the next launch puts back.
   if (restoring || isQuitting()) return;
   const { sessionRuns: tabs } = store.get();
   const keyOf = tabKeys();
-  window.claudeUi.setOpenSessions(
+  window.claudeUi.setHeldSessions(
     tabs.map(keyOf),
     tabs.filter((tab) => tab.terminalId !== null).map(keyOf),
   );
@@ -29,7 +29,7 @@ export async function whileRestoring<T>(restore: () => Promise<T>): Promise<T> {
     return await restore();
   } finally {
     restoring = false;
-    persistOpenTabs();
+    persistHeld();
   }
 }
 
@@ -42,13 +42,13 @@ function tabKeys(): (tab: SessionRun) => string {
   return (tab) => idToKey.get(tab.session.id) ?? tab.session.id;
 }
 
-/** What the tabs keep of their sessions' tasks, beside the open tabs, in a write of its own, which main keeps for the open tabs only. */
+/** What the sessions held keep of their tasks, beside them, in a write of its own, which main keeps for the sessions held only. */
 function writeScheduledWhenStopped(): void {
   const keyOf = tabKeys();
   window.claudeUi.setScheduledWhenStopped(Object.fromEntries(store.get().sessionRuns.flatMap((tab) => (tab.scheduledWhenStopped ? [[keyOf(tab), [...tab.scheduledWhenStopped]]] : []))));
 }
 
-// A quit forces every claude out, and the exits it causes write nothing (`persistOpenTabs`), so each tab still running keeps what its stop would have kept, written as the window hears of the quit, which main tells it before it ends any.
+// A quit forces every claude out, and the exits it causes write nothing (`persistHeld`), so each tab still running keeps what its stop would have kept, written as the window hears of the quit, which main tells it before it ends any.
 whenQuitting(() => {
   for (const tab of store.get().sessionRuns) if (tab.terminalId !== null) setRun(tab.token, { scheduledWhenStopped: keptWhenGone(tab) });
   writeScheduledWhenStopped();

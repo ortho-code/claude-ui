@@ -292,8 +292,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       for (const parts of Object.values(fixture.sessionData)) delete parts[id];
       return answer(undefined);
     },
-    getOpenSessions: () => answer(fixture.openSessions),
-    setOpenSessions: sent,
+    getHeldSessions: () => answer(fixture.openSessions),
+    setHeldSessions: sent,
     getRunningSessions: () => answer(fixture.runningSessions),
     getNeedsYou: () => answer(fixture.needsYou),
     // Main's read of the settings, which applies `needsYou` to what the app ships.

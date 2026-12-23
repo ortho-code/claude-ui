@@ -2,7 +2,7 @@ import { sessionLabel } from '../../../rules/sessions';
 import { store, type SessionRun } from '../../../state/app';
 import { clearNudge } from '../../../state/statuses';
 import { showToast } from '../../../ui/toast';
-import { persistOpenTabs } from './open-tabs';
+import { persistHeld } from './held-sessions';
 import { clearStopTimers, isOnShow, keptWhenGone, runOf, setRun, stopTimers, terminalOf } from './session-runs';
 
 /**
@@ -146,5 +146,5 @@ export function coolTab(token: string): void {
     // Stopping what you were looking at drops you to the empty screen rather than leaving a selected tab with nothing behind it; the panels lose their tab too, and fall back to the project.
     if (isOnShow(token)) store.set({ onShow: null });
   });
-  persistOpenTabs();
+  persistHeld();
 }
