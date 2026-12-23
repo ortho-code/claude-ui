@@ -2,7 +2,7 @@ import type Sortable from 'sortablejs';
 import { element, fromMarkup } from '../../../ui/dom';
 import { drawFoldChevron, foldChevron, offerRowFold } from '../../../ui/fold-chevron';
 import { Keyed, placeChildren } from '../../../ui/keyed';
-import { orderAsTabs, reorderWithinGroup } from '../../../rules/tab-order';
+import { orderAsTabs } from '../../../rules/tab-order';
 import { sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { asksForYou, strongestNudge } from '../../../status/rollup';
 import { isNeeds } from '../../../status/shown';
@@ -21,6 +21,7 @@ import { pressTabButton } from './closing';
 import { activateTab } from './terminals';
 import { persistOpenTabs } from './open-tabs';
 import { runOf, terminalOf } from './session-runs';
+import { moveTab, setTabBarExpanded, tabBarExpanded, tabsInOrder } from './tabs';
 import './tab-bar.css';
 
 /**
@@ -35,7 +36,7 @@ export const tabbar = fromMarkup(`<div id="tabbar"></div>`);
 /**
  * The line under the bar, which the tabs sit on, and its fold: the fold chevron a panel group folds from on its divider (fold-chevron.ts), centred on the line and pointing the way the bar's edge moves.
  * A tab it hides that asks for you turns it into that tab's status dot (`drawFold`).
- * Folded is kept for the next launch (`tabBarExpanded`, claude/stored-view.ts).
+ * Folded is kept for the next launch (`tabBarExpanded`, tabs.ts).
  * Placed under the bar by the terminal area (index.ts).
  */
 export const tabbarEdge = fromMarkup(`<div id="tabbar-edge" hidden></div>`);
@@ -45,7 +46,7 @@ const foldDot = element('span', 'nudge');
 foldDot.hidden = true;
 fold.append(foldDot);
 tabbarEdge.append(fold);
-fold.addEventListener('click', () => store.set({ tabBarExpanded: !store.get().tabBarExpanded }));
+fold.addEventListener('click', () => setTabBarExpanded(!tabBarExpanded()));
 
 // The key a tab is grouped and dragged within: its project, plus its group when it has one.
 // A drag stays inside its own cluster because each cluster is its own Sortable container.
@@ -56,7 +57,7 @@ function tabClusterKey(tab: SessionRun, groupOf: Readonly<Record<string, string>
 // One row per cluster: a project's ungrouped tabs share the project's own row, and each of its groups gets an indented row beneath it behind the same rail the sidebar uses.
 // A project view drops the project label (everything shown belongs to it) but keeps the group rows.
 /** What the tab bar draws from the store. */
-type TabBarView = View<'sessions' | 'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'pluginData' | 'pluginGroupings' | 'pluginNestings' | 'projectNames' | 'projectOrder' | 'activeProject' | 'sessionRuns' | 'onShow' | 'tabBarExpanded' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
+type TabBarView = View<'sessions' | 'statuses' | 'backgroundTasks' | 'scheduledTasks' | 'acked' | 'needsYou' | 'pluginSessionData' | 'pluginHolds' | 'finished' | 'pluginData' | 'pluginGroupings' | 'pluginNestings' | 'projectNames' | 'projectOrder' | 'activeProject' | 'sessionRuns' | 'onShow' | 'settings' | 'needsYouTypes' | 'pluginLinks'>;
 
 export function renderTabBar(view: TabBarView): void {
   // The library owns the bar's tabs while one is dragged — it moves them, and puts its copy of the dragged one in its row — so a redraw then would undo the drag under the pointer; the drop draws what was held (`sortableFor`).
@@ -64,8 +65,10 @@ export function renderTabBar(view: TabBarView): void {
     drawHeld = true;
     return;
   }
-  const { activeProject, tabBarExpanded } = view;
-  const shown = visibleRuns(view);
+  const { activeProject } = view;
+  const expanded = tabBarExpanded();
+  // In the bar's order (tabs.ts), which `orderAsTabs` keeps inside each cluster.
+  const shown = tabsInOrder(visibleRuns(view));
   const { groupOf } = shownGroups(view);
   // Your project order, the same one the sidebar uses — so both agree about where a project sits.
   // The bar used to order projects by whichever it met first, which nobody chose and which moved on its own: closing a project's last tab and opening another sent that project to the end.
@@ -78,9 +81,9 @@ export function renderTabBar(view: TabBarView): void {
   const roots = [...new Set(clustered.map((c) => c.repoRoot))];
   // Folded, the bar keeps one row: the one holding the tab on show, or with none on show the first that holds a tab, so the pane's "Pick a tab above" always has one above it.
   // A cluster rather than the tab's own group, since a tab filed in another project's group sits in its project's own row (`orderAsTabs`).
-  const kept = tabBarExpanded ? null : (clustered.find((c) => c.items.some((tab) => tab.token === view.onShow)) ?? clustered[0]);
+  const kept = expanded ? null : (clustered.find((c) => c.items.some((tab) => tab.token === view.onShow)) ?? clustered[0]);
   const keptKey = kept ? `${kept.repoRoot}\0${kept.groupId}` : null;
-  const drawn = (key: string): boolean => tabBarExpanded || key === keptKey;
+  const drawn = (key: string): boolean => expanded || key === keptKey;
 
   const children: HTMLElement[] = [];
   /** How many rows the bar has unfolded: a project's own row where it has loose tabs, or in All its name, and a row per group with tabs. */
@@ -103,7 +106,7 @@ export function renderTabBar(view: TabBarView): void {
       const { row, rail, label, name, project } = groupRows.draw(`${root}\0${group.id}`, buildGroupRow);
       name.data = group.name;
       // Folded in All, the row is the bar's only one, and nothing else on it says which project it is: its project's name goes in front, as the project's own row has it.
-      const named = !activeProject && !tabBarExpanded;
+      const named = !activeProject && !expanded;
       if (named) drawProjectLabel(project, root, view);
       placeChildren(row, [...(named ? [project.label] : []), rail, label, ...groupTabs.map((tab) => drawSessionTab(tab, view))]);
       children.push(row);
@@ -113,7 +116,7 @@ export function renderTabBar(view: TabBarView): void {
   // The line goes with the last tab: an empty bar has nothing to sit on a line.
   tabbarEdge.hidden = shown.length === 0;
   offerRowFold(fold, openRows);
-  if (shown.length > 0) drawFold(tabBarExpanded, kept ? shown.filter((tab) => !kept.items.includes(tab)) : [], view);
+  if (shown.length > 0) drawFold(expanded, kept ? shown.filter((tab) => !kept.items.includes(tab)) : [], view);
   // What this draw did not draw is gone: a tab closed or out of the project on show, or a row with no tab left in it, whose Sortable goes with it.
   projectRows.sweep();
   groupRows.sweep();
@@ -324,14 +327,13 @@ function sortableFor(container: HTMLElement): Sortable {
       tabDragActive = false;
       tabbar.classList.remove('dragging');
       const el = evt.item;
-      const { sessionRuns: tabs } = store.get();
-      const moved = tabs.find((t) => t.session.id === el.dataset.sid);
-      // Index among the destination's tabs (ignores the project label), mapped onto the tabs array.
+      const moved = store.get().sessionRuns.find((t) => t.session.id === el.dataset.sid);
+      // Index among the destination's tabs (ignores the project label), mapped onto the bar's order.
       const newIndex = [...evt.to.querySelectorAll<HTMLElement>('.tab')].indexOf(el);
       // After the drop has finished: the new order redraws the bar, and a draw held during the drag is owed now either way.
       queueMicrotask(() => {
         if (moved && newIndex >= 0) {
-          store.set({ sessionRuns: reorderWithinGroup(store.get().sessionRuns, tabClusterKey, moved, newIndex) });
+          moveTab(moved.token, newIndex, tabClusterKey);
           persistOpenTabs();
         }
         if (drawHeld) {

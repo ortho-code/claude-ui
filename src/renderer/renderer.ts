@@ -21,6 +21,7 @@ import { paneFollows } from './panels/types/claude/pane';
 import { switchWorkspaceTerminal } from './panels/types/claude/terminals';
 import { restoreOpenTabs } from './panels/types/claude/restore';
 import { claudeWatch } from './panels/types/claude/watch';
+import { onTabsChanged } from './panels/types/claude/tabs';
 import { sessionsWatch } from './panels/types/sessions/watch';
 import { fullRead, orderForListing } from './panels/types/sessions/read';
 import { forgetDeletedGroupFolds, restoreListScroll } from './panels/types/sessions/stored-view';
@@ -79,7 +80,8 @@ sessionsWatch.repaints();
 claudeWatch.repaints();
 
 // The view you are leaving behind — the filter, the folds, the help's fold, the tab bar's fold — is kept for the next launch; the snapshot is compared before it is written, so a change that ends where it began costs nothing.
-store.watch(['filter', 'folds', 'queryHelpOpen', 'tabBarExpanded'], () => persistUi());
+store.watch(['filter', 'folds', 'queryHelpOpen'], () => persistUi());
+onTabsChanged(() => persistUi());
 
 // The panels run where you are: in the tab on show's folder, or without one in the project's root, or in nothing in the All view.
 // Told of the slices `whereOf` reads, the tabs among them: a `/clear` or a move into another folder changes the session under the same tab.

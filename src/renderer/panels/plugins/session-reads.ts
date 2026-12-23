@@ -37,7 +37,7 @@ export function sessionInfo(id: string): SessionInfo | null {
   };
 }
 
-/** The sessions held in the terminal area, running or cold, in the order they are held. */
+/** The sessions held in the terminal area, running or cold, in the order the terminal area took them up, which a tab bar's drag does not change. */
 export function sessionRuns(): readonly SessionRunInfo[] {
   return store.get().sessionRuns.map((run) => ({ id: run.session.id, cold: run.terminalId === null, starting: run.starting, stopping: run.stopping, notLeft: notLeftWords(run) }));
 }

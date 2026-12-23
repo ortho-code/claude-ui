@@ -15,6 +15,7 @@ import { isQuitting } from '../../../window/quitting';
 import { coolTab } from './leave';
 import { persistOpenTabs } from './open-tabs';
 import { clearStopTimers, isOnShow, remembered, runOf, setRun, terminalOf, terminals, terminalsEl, type TabLaunch } from './session-runs';
+import { rememberReturn, returnToOf } from './tabs';
 import './terminals.css';
 
 /**
@@ -226,7 +227,7 @@ export function activateTab(token: string, start = true): void {
   terminal.term.focus();
   // Remembered twice: overall (where to reopen at launch) and for this project (where to return to when you switch back to it).
   remembered.last = entityKey(tab.session);
-  remembered.byProject[tab.session.repoRoot] = remembered.last;
+  rememberReturn(tab.session.repoRoot, remembered.last);
   window.claudeUi.setActiveSession(remembered.last, tab.session.repoRoot);
 }
 
@@ -242,7 +243,7 @@ export function switchWorkspaceTerminal(repoRoot: string | null): void {
     // Selecting a cold tab is harmless — it is STARTING one that a workspace switch must never do, or browsing projects in the switcher would spawn a session per project you glanced at.
     // Hence activateTab(..., false) either way: it only suppresses the start, which a running tab does not need anyway.
     const running = scoped.filter((t) => t.terminalId !== null);
-    const rememberedKey = repoRoot ? remembered.byProject[repoRoot] : remembered.last;
+    const rememberedKey = repoRoot ? returnToOf(repoRoot) : remembered.last;
     const seq = (t: SessionRun): number => terminalOf(t.token).activatedSeq;
     const target = running.length
       ? running.reduce((best, t) => (seq(t) > seq(best) ? t : best))

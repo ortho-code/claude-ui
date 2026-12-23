@@ -17,6 +17,7 @@ import { finishBatches } from './finish-batch';
 import { askToLeave, forceStop, stopSession } from './leave';
 import { persistOpenTabs } from './open-tabs';
 import { isOnShow, keptWhenGone, runOf, setRun } from './session-runs';
+import { placeTab, tabIndex } from './tabs';
 import { activateTab, buildTab, removeTab, startTab } from './terminals';
 
 /**
@@ -78,7 +79,7 @@ interface RemovedTab {
 function removedTab(tab: SessionRun, running = false): RemovedTab {
   return {
     session: tab.session,
-    at: store.get().sessionRuns.findIndex((t) => t.token === tab.token),
+    at: tabIndex(tab.token),
     scheduledWhenStopped: keptWhenGone(tab),
     needsYou: store.get().needsYou.get(entityKey(tab.session)) ?? null,
     running,
@@ -101,10 +102,7 @@ function putBack(removed: readonly RemovedTab[]): void {
     if (needsYou) restoreNeedsYou(entityKey(session), needsYou);
     // Built at the end, as every tab is, then moved to where it stood.
     const token = buildTab(session, scheduledWhenStopped);
-    const tabs = [...store.get().sessionRuns];
-    const built = tabs.pop()!;
-    tabs.splice(Math.min(Math.max(at, 0), tabs.length), 0, built);
-    store.set({ sessionRuns: tabs });
+    placeTab(token, at);
     if (running && restartsOnUndo(session)) toStart.push(token);
     if (onShow) shown = token;
   }

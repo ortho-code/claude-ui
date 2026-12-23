@@ -117,8 +117,6 @@ export interface AppState {
   filterPanelOpen: boolean;
   /** Whether the query's help, folded at the foot of the filters, is unfolded, kept for the next launch. */
   queryHelpOpen: boolean;
-  /** Whether the tab bar shows every row of tabs or only one, the row of the tab on show where there is one, kept for the next launch. */
-  tabBarExpanded: boolean;
   /**
    * The session list's bulk mode (docs/architecture/session-list.md § Selecting several): the sessions ticked, by key, and the row a Shift+press ticks a run from; null outside it.
    * In memory only: a launch opens the list without it.
@@ -175,7 +173,7 @@ export function noFilter(): FilterState {
 }
 
 /** What the start-up read puts back in the store, in its own change beside the listing: the view as it was left. */
-export type StoredView = Pick<AppState, 'filter' | 'folds' | 'queryHelpOpen' | 'tabBarExpanded'>;
+export type StoredView = Pick<AppState, 'filter' | 'folds' | 'queryHelpOpen'>;
 
 /** A session held in the terminal area, its claude running, starting, stopping or none (cold), as the surfaces draw it; its terminal, the xterm and its element, is the terminal area's own, under the same token. */
 export interface SessionRun {
@@ -368,7 +366,6 @@ export const store = createStore<AppState>(
     folds: { projects: new Set(), groups: new Set(), parents: new Set(), filterProjects: new Set(), filterGroups: new Set(), filterParents: new Set() },
     filterPanelOpen: false,
     queryHelpOpen: defaultUi().queryHelpOpen,
-    tabBarExpanded: defaultUi().tabBarExpanded,
     bulk: null,
     showingTicked: null,
     pluginKinds: [],

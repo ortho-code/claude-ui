@@ -66,10 +66,10 @@ export function isOnShow(token: string): boolean {
 }
 
 /**
- * Where you were, per project and overall.
- * Seeded from meta at restore and kept current as you switch, so returning to a project lands where you left it even across a restart — `activatedSeq` alone cannot do that, since it resets to 0 when tabs are rebuilt.
+ * The entity key of the session last on show, overall, where a launch opens and the All view returns to; the tab each project returns to is the tabs' (tabs.ts).
+ * Seeded from meta at restore and kept current as you switch, so it holds across a restart — `activatedSeq` alone cannot do that, since it resets to 0 when tabs are rebuilt.
  */
-export const remembered: { byProject: Record<string, string>; last: string | null } = { byProject: {}, last: null };
+export const remembered: { last: string | null } = { last: null };
 
 /** Each stopping tab's pending steps, its control becoming a force and its saying claude has not left, so a stop that ends, is called off or is forced takes them with it. */
 export const stopTimers = new Map<string, ReturnType<typeof setTimeout>[]>();

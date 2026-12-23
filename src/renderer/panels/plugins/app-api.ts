@@ -113,7 +113,7 @@ export interface SessionsApi {
   byId(id: string): SessionInfo | null;
   /** Call `listener` whenever one of `slices` changes, until the function it answers is called; `transcripts`, since 1.6, whenever the transcript of the session on show may have grown; `runs`, `statuses` and `marks`, since 1.10, whenever the sessions held in the terminal area, what any session's dot shows, or the marks `look.sessionMarks` draws may have changed; a session's project name is heard by `projects.watch`. */
   watch(slices: readonly ('onShow' | 'sessions' | 'transcripts' | 'runs' | 'statuses' | 'marks')[], listener: () => void): () => void;
-  /** The sessions held in the terminal area, running or cold, in the order they are held: since 1.10. */
+  /** The sessions held in the terminal area, running or cold, in the order the terminal area took them up, which a tab bar's drag does not change: since 1.10. */
   runs(): readonly SessionRunInfo[];
   /**
    * Open session `id`: one held in the terminal area as a press on its tab does, showing it in the pane and starting its claude where it is cold; any other as its menu's Open does, its project brought on show, a finished one reopened, one whose folder is gone only said in a toast: since 1.10.
