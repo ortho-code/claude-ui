@@ -165,13 +165,12 @@ export function withoutSession(marks: Readonly<SessionMarks>, id: string): Sessi
   return { finished, needsYou: clearedNeedsYou(marks.needsYou, id), needsYouHistory, heldLinks };
 }
 
-/** What else meta holds about a session, as `meta.json` holds it: the tabs open and which of them run, and the one on show overall and per project. */
+/** What else meta holds about a session, as `meta.json` holds it: the sessions held and which of them run, and the one on show. */
 export interface SessionPlaces {
   openSessions: string[];
   runningSessions: string[];
   scheduledWhenStopped: Record<string, ScheduledTask[]>;
   activeSession: string | null;
-  activeSessionByProject: Record<string, string>;
 }
 
 /** Everything meta holds about a deleted session forgotten, its marks with the rest: main's purge (`purgeSession`, src/main/sessions/meta.ts), and the window checks' stand-in's. */
@@ -182,6 +181,5 @@ export function purgedSession(meta: Readonly<SessionMarks & SessionPlaces>, id: 
     runningSessions: meta.runningSessions.filter((key) => key !== id),
     scheduledWhenStopped: Object.fromEntries(Object.entries(meta.scheduledWhenStopped).filter(([key]) => key !== id)),
     activeSession: meta.activeSession === id ? null : meta.activeSession,
-    activeSessionByProject: Object.fromEntries(Object.entries(meta.activeSessionByProject).filter(([, key]) => key !== id)),
   };
 }

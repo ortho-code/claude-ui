@@ -18,7 +18,7 @@ const fixture = {
   activeProject: PROJECT,
   openSessions: all.map((s) => s.id),
   activeSession: reviewOne.id,
-  activeSessionByProject: { [PROJECT]: reviewOne.id },
+  returnTo: { [PROJECT]: reviewOne.id },
   groupState: { groups: [{ id: 'g-review', name: 'Review', repoRoot: PROJECT }], groupOf: { [reviewOne.id]: 'g-review', [reviewTwo.id]: 'g-review' } },
   history: Object.fromEntries(all.map((s) => [s.id, []])),
 };
@@ -89,7 +89,7 @@ test('folded, the bar follows the tab on show to its row, wherever it was chosen
 
 // A group's row says nothing of its project, and in All nothing else on a folded bar would; unfolded, the project's own row carries the name.
 test("folded in All, a group's row carries its project's name in front of the group's", async ({ app, page }) => {
-  await app.boot({ ...fixture, activeProject: null, activeSessionByProject: {} });
+  await app.boot({ ...fixture, activeProject: null, returnTo: {} });
   await expect(tabBarProject(page, 'demo')).toHaveCount(1);
   await expect(tabBarRows(page)).toHaveCount(3);
 
@@ -104,7 +104,7 @@ test("folded in All, a group's row carries its project's name in front of the gr
 // So the pane's "Pick a tab above" always has a tab above it: the first row that holds one, which in All need not be the bar's first row.
 test('folded with no tab on show, the bar keeps the first row that holds a tab', async ({ app, page }) => {
   const grouped = [reviewOne, reviewTwo, elsewhere];
-  await app.boot({ ...fixture, openSessions: grouped.map((s) => s.id), activeProject: null, activeSession: null, activeSessionByProject: {}, uiState: folded });
+  await app.boot({ ...fixture, openSessions: grouped.map((s) => s.id), activeProject: null, activeSession: null, returnTo: {}, uiState: folded });
   await expect(page.locator('#term-placeholder')).toContainText('Pick a tab above');
   await expect(tabBarRows(page)).toHaveCount(1);
   await expect(tabLabels(page)).toHaveText([reviewOne.title, reviewTwo.title]);
@@ -173,7 +173,7 @@ test('folded, the chevron turns into the dot of a tab out of sight that asks for
 
 // A bar of one row has nothing to fold, so the chevron is there only while the open bar has more; the line stays while there is a tab to sit on it, and goes with the bar's last tab.
 test('the chevron is there only while the open bar has more than one row, and the line goes with the last tab', async ({ app, page }) => {
-  const shown = { activeSession: looseOne.id, activeSessionByProject: { [PROJECT]: looseOne.id } };
+  const shown = { activeSession: looseOne.id, returnTo: { [PROJECT]: looseOne.id } };
   await app.boot({ ...fixture, ...shown, openSessions: [looseOne.id, reviewOne.id] });
   await expect(tabBarRows(page)).toHaveCount(2);
   await expect(tabBarFold(page)).toBeVisible();
@@ -191,14 +191,14 @@ test('the chevron is there only while the open bar has more than one row, and th
 
 // In All, a project whose tabs are all in groups draws its name in a row of its own over them: two rows, which folding makes one.
 test('in All, a project name over its group is a row of its own, so the chevron is there', async ({ app, page }) => {
-  await app.boot({ ...fixture, openSessions: [reviewOne.id], activeProject: null, activeSessionByProject: {} });
+  await app.boot({ ...fixture, openSessions: [reviewOne.id], activeProject: null, returnTo: {} });
   await expect(tabBarRows(page)).toHaveCount(2);
   await expect(tabBarFold(page)).toBeVisible();
 });
 
 // Folded is a stance all the same: kept unseen while there is one row, so a second row comes up folded, with the chevron to open it.
 test('folded on a bar of one row, the fold is kept, and a second row comes up folded with the chevron to open it', async ({ app, page }) => {
-  await app.boot({ ...fixture, openSessions: [looseOne.id], activeSession: looseOne.id, activeSessionByProject: { [PROJECT]: looseOne.id }, uiState: folded });
+  await app.boot({ ...fixture, openSessions: [looseOne.id], activeSession: looseOne.id, returnTo: { [PROJECT]: looseOne.id }, uiState: folded });
   await expect(tabBarRows(page)).toHaveCount(1);
   await expect(tabBarFold(page)).toBeHidden();
 

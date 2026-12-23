@@ -1,13 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { auditLines, metaDir, useMetaDir, writeMetaFile } from './meta-fixture';
+import { auditLines, metaDir, readMetaFile, useMetaDir, writeMetaFile } from './meta-fixture';
 
 vi.mock('electron', async () => (await import('./meta-fixture')).electronStub);
 
 import {
   getActiveSession,
-  getActiveSessionByProject,
+  getFormerReturnTo,
   setActiveSession,
   getFinished,
   finish,
@@ -230,32 +230,32 @@ describe('active project', () => {
 });
 
 describe('active session', () => {
-  it('is none at first, and remembers the session to return to, overall and in its own project', async () => {
+  it('is none at first, and remembers the session on show', async () => {
     expect(await getActiveSession()).toBeNull();
-    expect(await getActiveSessionByProject()).toEqual({});
     await setHeldSessions(['a', 'b'], []);
-    await setActiveSession('a', '/p');
-    await setActiveSession('b', '/q');
+    await setActiveSession('a');
+    await setActiveSession('b');
     expect(await getActiveSession()).toBe('b');
-    expect(await getActiveSessionByProject()).toEqual({ '/p': 'a', '/q': 'b' });
   });
 
-  it('forgets a session whose tab is no longer open, overall and in its project', async () => {
+  it('forgets a session no longer held', async () => {
     await setHeldSessions(['a', 'b'], []);
-    await setActiveSession('a', '/p');
-    await setActiveSession('b', '/q');
+    await setActiveSession('b');
     await setHeldSessions(['a'], []);
     expect(await getActiveSession()).toBeNull();
-    expect(await getActiveSessionByProject()).toEqual({ '/p': 'a' });
+  });
+});
+
+describe('the session each project returned to, from a build before the tabs were a plugin', () => {
+  it('is read as that build kept it, an entry that is no id left out, and kept through a write', async () => {
+    await writeMetaFile({ version: 3, activeSessionByProject: { '/p': 'a', '/q': 7 } });
+    expect(await getFormerReturnTo()).toEqual({ '/p': 'a' });
+    await setActiveSession('a');
+    expect((await readMetaFile()).activeSessionByProject).toEqual({ '/p': 'a', '/q': 7 });
   });
 
-  it('keeps a project\'s session when cleared overall, and drops a stored entry that is no id', async () => {
-    await setActiveSession('a', '/p');
-    await setActiveSession(null);
-    expect(await getActiveSession()).toBeNull();
-    expect(await getActiveSessionByProject()).toEqual({ '/p': 'a' });
-    await writeMetaFile({ version: 3, activeSessionByProject: { '/p': 'a', '/q': 7 } });
-    expect(await getActiveSessionByProject()).toEqual({ '/p': 'a' });
+  it('is none where that build kept none', async () => {
+    expect(await getFormerReturnTo()).toEqual({});
   });
 });
 

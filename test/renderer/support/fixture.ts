@@ -103,7 +103,8 @@ export interface BridgeFixture {
   /** Open session -> the tasks claude had scheduled for it when its claude went, as the open tabs were last written. */
   scheduledWhenStopped: Record<string, ScheduledTask[]>;
   activeSession: string | null;
-  activeSessionByProject: Record<string, string>;
+  /** repoRoot -> the session the tabs return to in that project, handed to the tabs plugin as its own data (`withTabsPlugin`). */
+  returnTo: Record<string, string>;
   activeProject: string | null;
   uiState: UiState;
   /** `settings.json` as main reads it (shared/config/settings.ts); a save writes into its `json`. */
@@ -331,7 +332,7 @@ export function defaultFixture(): BridgeFixture {
     runningSessions: [],
     scheduledWhenStopped: {},
     activeSession: null,
-    activeSessionByProject: {},
+    returnTo: {},
     activeProject: one.repoRoot,
     uiState: defaultUi(),
     settings: noSettingsFile('settings.json'),

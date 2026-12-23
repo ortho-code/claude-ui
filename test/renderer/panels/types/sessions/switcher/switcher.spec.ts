@@ -13,7 +13,7 @@ const fixture = {
   projectOrder: [PROJECT, OTHER],
   activeProject: null,
   openSessions: [here.id, there.id],
-  activeSessionByProject: { [OTHER]: there.id },
+  returnTo: { [OTHER]: there.id },
   history: { [here.id]: [], [there.id]: [] },
 };
 

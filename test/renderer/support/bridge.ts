@@ -389,7 +389,6 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     getScheduledWhenStopped: () => answer(fixture.scheduledWhenStopped),
     setScheduledWhenStopped: sent,
     getActiveSession: () => answer(fixture.activeSession),
-    getActiveSessionByProject: () => answer(fixture.activeSessionByProject),
     setActiveSession: sent,
     getActiveProject: () => answer(fixture.activeProject),
     setActiveProject: sent,

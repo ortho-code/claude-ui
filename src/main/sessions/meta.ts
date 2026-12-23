@@ -159,11 +159,8 @@ export function setHeldSessions(ids: string[], running: string[]): Promise<void>
     // Only a session held runs anything, or keeps what was scheduled when its claude went.
     meta.runningSessions = running.filter((id) => ids.includes(id));
     meta.scheduledWhenStopped = Object.fromEntries(Object.entries(meta.scheduledWhenStopped).filter(([id]) => ids.includes(id)));
-    // A tab that is no longer open cannot be the one to reopen on — globally or for its project.
+    // A session no longer held cannot be the one to reopen on.
     if (meta.activeSession && !ids.includes(meta.activeSession)) meta.activeSession = null;
-    meta.activeSessionByProject = Object.fromEntries(
-      Object.entries(meta.activeSessionByProject).filter(([, id]) => ids.includes(id)),
-    );
   });
 }
 
@@ -171,15 +168,19 @@ export function getActiveSession(): Promise<string | null> {
   return serialize(async () => (await readMeta()).activeSession);
 }
 
-export function getActiveSessionByProject(): Promise<Record<string, string>> {
-  return serialize(async () => (await readMeta()).activeSessionByProject);
+/** The session each project returned to, repoRoot -> id, that a build from before the tabs were a plugin kept, as `meta.json` still carries it in `extra`; an entry that is not text is left out. */
+export function getFormerReturnTo(): Promise<Record<string, string>> {
+  return serialize(async () => {
+    const held = (await readMeta()).extra.activeSessionByProject;
+    const entries = typeof held === 'object' && held !== null && !Array.isArray(held) ? Object.entries(held) : [];
+    return Object.fromEntries(entries.filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+  });
 }
 
-/** Remember a session as the one to return to — overall, and within its own project. */
-export function setActiveSession(id: string | null, repoRoot?: string): Promise<void> {
+/** Remember a session as the one on show at the next launch. */
+export function setActiveSession(id: string | null): Promise<void> {
   return update('setActiveSession', (meta) => {
     meta.activeSession = id;
-    if (id && repoRoot) meta.activeSessionByProject[repoRoot] = id;
   });
 }
 
@@ -263,9 +264,8 @@ export function registerMetaIpc(): void {
   ipcMain.handle('meta:unfinish', (_event, ids: string[], by: unknown) => unfinish(ids, by === 'resume' ? by : undefined));
   ipcMain.handle('meta:getHeldSessions', () => getHeldSessions());
   ipcMain.handle('meta:getActiveSession', () => getActiveSession());
-  ipcMain.handle('meta:getActiveSessionByProject', () => getActiveSessionByProject());
-  ipcMain.on('meta:setActiveSession', (_event, id: string | null, repoRoot?: string) => {
-    void setActiveSession(id, repoRoot);
+  ipcMain.on('meta:setActiveSession', (_event, id: string | null) => {
+    void setActiveSession(id);
   });
   ipcMain.handle('meta:getRunningSessions', () => getRunningSessions());
   ipcMain.handle('meta:getNeedsYouSeen', () => getNeedsYouSeen());

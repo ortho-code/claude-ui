@@ -73,7 +73,7 @@ test('over the whole window nothing of the tab bar lies on top of the drawer, it
     activeProject: PROJECT,
     openSessions: [loose.id, grouped.id],
     activeSession: grouped.id,
-    activeSessionByProject: { [PROJECT]: grouped.id },
+    returnTo: { [PROJECT]: grouped.id },
     groupState: { groups: [{ id: 'g-review', name: 'Review', repoRoot: PROJECT }], groupOf: { [grouped.id]: 'g-review' } },
     history: { [loose.id]: [], [grouped.id]: asked },
   });

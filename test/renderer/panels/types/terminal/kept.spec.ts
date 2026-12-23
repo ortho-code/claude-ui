@@ -118,7 +118,7 @@ test("a shell started in All has its own project's variables, not those of the t
     ],
     shown: {},
   };
-  await app.boot({ ...withKept(shells), activeProject: null, openSessions: [here.id], activeSession: here.id, activeSessionByProject: {}, history: { [here.id]: [] } });
+  await app.boot({ ...withKept(shells), activeProject: null, openSessions: [here.id], activeSession: here.id, returnTo: {}, history: { [here.id]: [] } });
   await expect(panelTabLabels(page)).toHaveText(['demo', 'other']);
   await expect.poll(() => contexts(app)).toEqual([{ projectRoot: PROJECT, cwd: PROJECT, sessionId: here.id }]);
 
@@ -140,7 +140,7 @@ test("Restart here in All, with another project's tab on show, starts the shell 
     ],
     shown: {},
   };
-  await app.boot({ ...withKept(shells), paths: { [otherApi]: 'directory' }, activeProject: null, openSessions: [here.id], activeSession: here.id, activeSessionByProject: {}, history: { [here.id]: [] } });
+  await app.boot({ ...withKept(shells), paths: { [otherApi]: 'directory' }, activeProject: null, openSessions: [here.id], activeSession: here.id, returnTo: {}, history: { [here.id]: [] } });
   await panelTab(page, 'api').locator('.tab-label').click();
   await expect.poll(() => contexts(app)).toHaveLength(2);
 
@@ -160,7 +160,7 @@ async function inAllWithSub(app: App, otherFolder: string, onDisk: Record<string
     ],
     shown: {},
   };
-  await app.boot({ ...layoutWith({ cwd: 'sub' }), panelData: { shell: { sessions: {}, lastGroup: {}, shells } }, paths: onDisk, activeProject: null, openSessions: [here.id], activeSession: here.id, activeSessionByProject: {}, history: { [here.id]: [] } });
+  await app.boot({ ...layoutWith({ cwd: 'sub' }), panelData: { shell: { sessions: {}, lastGroup: {}, shells } }, paths: onDisk, activeProject: null, openSessions: [here.id], activeSession: here.id, returnTo: {}, history: { [here.id]: [] } });
 }
 
 // A shell is checked against its own project, so a `cwd` missing there is that shell's to say, as a start main refuses is, and does not stop the panel showing its other shells.

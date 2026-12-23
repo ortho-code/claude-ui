@@ -520,8 +520,7 @@ export interface ClaudeUiApi {
   /** Which open session to reopen on; null means open on no tab. */
   getActiveSession(): Promise<string | null>;
   /** repoRoot -> the session last looked at there, so switching projects returns you where you were. */
-  getActiveSessionByProject(): Promise<Record<string, string>>;
-  setActiveSession(id: string | null, repoRoot?: string): void;
+  setActiveSession(id: string | null): void;
   getActiveProject(): Promise<string | null>;
   setActiveProject(folder: string | null): void;
   /** The sidebar's view state — search, filters, folds, width, scroll — as it was last left. */

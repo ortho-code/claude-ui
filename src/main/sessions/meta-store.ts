@@ -43,11 +43,6 @@ export interface Meta {
    */
   activeSession: string | null;
   /**
-   * repoRoot -> the session last looked at in THAT project, so switching back to a project returns you where you were.
-   * The in-memory `activatedSeq` already does this within one run, but it resets to 0 on restore, which makes "most recent" meaningless exactly when you need it most.
-   */
-  activeSessionByProject: Record<string, string>;
-  /**
    * Finished session ids mapped to when they were finished (epoch ms; 0 = unknown).
    * Stored as `archived` before the act was called Finished, read from there until a write drops it (decided 2026-11-05).
    */
@@ -120,14 +115,13 @@ export interface Meta {
 
 /**
  * Every key `normalize` handles.
- * Anything else is preserved through `extra` rather than dropped, `notes` and `pinned` among them since notes and pins became the plugins `claude-ui/notes` and `claude-ui/pins`, each copied once into its plugin's parts beside each session (`notes-move.ts`, `pins-move.ts`), and `historyPins` and `requestPins` since the history became the plugin `claude-ui/history`, copied once into its data folder (`history-move.ts`); each never written again, so a build from before finds it as it was at the move.
+ * Anything else is preserved through `extra` rather than dropped, `notes` and `pinned` among them since notes and pins became the plugins `claude-ui/notes` and `claude-ui/pins`, each copied once into its plugin's parts beside each session (`notes-move.ts`, `pins-move.ts`), `historyPins` and `requestPins` since the history became the plugin `claude-ui/history`, copied once into its data folder (`history-move.ts`), and `activeSessionByProject` since the tabs became the plugin `claude-ui/tabs`, copied once into its data (`tabs-move.ts`); each never written again, so a build from before finds it as it was at the move.
  */
 const KNOWN_KEYS = new Set([
   'openSessions',
   'runningSessions',
   'scheduledWhenStopped',
   'activeSession',
-  'activeSessionByProject',
   'finished',
   'archived', // the pre-rename spelling of finished; read, never written
   'activeProject',
@@ -168,7 +162,7 @@ function metaPath(): string {
 }
 
 function defaults(): Meta {
-  return { openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, activeSessionByProject: {}, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, heldLinks: {}, needsYouSeen: null, diffBases: {}, version: 3, appVersion: '', extra: {} };
+  return { openSessions: [], runningSessions: [], scheduledWhenStopped: {}, activeSession: null, finished: {}, activeProject: null, projectNames: {}, projectOrder: [], windowBounds: null, ui: defaultUi(), settings: normalizeSettings(undefined), moved: [], needsYou: {}, needsYouHistory: {}, heldLinks: {}, needsYouSeen: null, diffBases: {}, version: 3, appVersion: '', extra: {} };
 }
 
 /**
@@ -209,11 +203,6 @@ function normalize(parsed: Record<string, unknown>): Meta {
     // Same reasoning as projectOrder below: a new defaulted field is not a reinterpretation of what is stored, so no version bump.
     // Absent means "no memory yet" — open on nothing.
     activeSession: typeof parsed.activeSession === 'string' ? parsed.activeSession : null,
-    activeSessionByProject: Object.fromEntries(
-      Object.entries((parsed.activeSessionByProject ?? {}) as Record<string, unknown>).filter(
-        (entry): entry is [string, string] => typeof entry[1] === 'string',
-      ),
-    ),
     finished,
     activeProject: typeof rawActive === 'string' ? rawActive : null,
     projectNames:
@@ -444,9 +433,6 @@ export function migrateToSessionKeys(listing: () => Promise<Map<string, string>>
     if (Array.isArray(meta.extra.pinned)) meta.extra.pinned = [...new Set((meta.extra.pinned as unknown[]).map((key) => (typeof key === 'string' ? remapKey(key) : key)))];
     meta.openSessions = [...new Set(meta.openSessions.map(remapKey))];
     if (meta.activeSession) meta.activeSession = remapKey(meta.activeSession);
-    meta.activeSessionByProject = Object.fromEntries(
-      Object.entries(meta.activeSessionByProject).map(([root, key]) => [root, remapKey(key)]),
-    );
     meta.finished = Object.fromEntries(Object.entries(meta.finished).map(([k, ts]) => [remapKey(k), ts]));
     meta.version = 3;
     await writeAudited('migrate', meta);

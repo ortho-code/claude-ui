@@ -1,5 +1,5 @@
 import { errorText, log } from '../logs/log';
-import { getActiveSessionByProject, getMoved, getHeldSessions, getUiState, markMoved } from '../sessions/meta';
+import { getFormerReturnTo, getMoved, getHeldSessions, getUiState, markMoved } from '../sessions/meta';
 import { TABS } from '../../shared/plugins/tabs';
 import { seedOwn } from './session-data';
 
@@ -11,7 +11,7 @@ import { seedOwn } from './session-data';
 export async function moveTabsData(): Promise<void> {
   if ((await getMoved()).includes('tabs')) return;
   try {
-    const [open, returnTo, ui] = await Promise.all([getHeldSessions(), getActiveSessionByProject(), getUiState()]);
+    const [open, returnTo, ui] = await Promise.all([getHeldSessions(), getFormerReturnTo(), getUiState()]);
     const seeded = await seedOwn(TABS, { open, returnTo, expanded: ui.tabBarExpanded });
     await markMoved('tabs');
     const said = `${open.length} open ${open.length === 1 ? 'tab' : 'tabs'}`;

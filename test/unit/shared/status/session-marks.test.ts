@@ -221,7 +221,6 @@ describe('purgedSession', () => {
       runningSessions: ['a', 'b'],
       scheduledWhenStopped: { a: tock, b: tock },
       activeSession: 'a',
-      activeSessionByProject: { '/p': 'a', '/q': 'b' },
     };
     expect(purgedSession(meta, 'a')).toEqual({
       finished: {},
@@ -232,7 +231,6 @@ describe('purgedSession', () => {
       runningSessions: ['b'],
       scheduledWhenStopped: { b: tock },
       activeSession: null,
-      activeSessionByProject: { '/q': 'b' },
     });
     // Another session on show stays on show.
     expect(purgedSession(meta, 'b').activeSession).toBe('a');
