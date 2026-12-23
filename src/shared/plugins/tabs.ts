@@ -1,7 +1,9 @@
-/** The tabs' full name: the app's own code until they are a shipped plugin, which main keeps data for as for a plugin in force. */
+/**
+ * THE TABS PLUGIN THE APP SHIPS, by name, for the places the app's own code knows it, for a reason that ends: moving what the app kept of the tabs before they were a plugin, once.
+ */
+
+/** The plugin, by its name. */
 export const TABS = 'claude-ui/tabs';
 
-/** The tabs as main counts them among the plugins in force while they are the app's code: data of their own, and nothing their manifest would declare. */
-export function tabsInForce(): { name: string; fields: never[]; holds: null; sorts: never[]; groupings: never[]; nestings: never[] } {
-  return { name: TABS, fields: [], holds: null, sorts: [], groupings: [], nestings: [] };
-}
+/** Close tab, by its full name, which `sessionActions` named `close` while it was the app's item. */
+export const TABS_CLOSE = `${TABS}/close`;

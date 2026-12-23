@@ -143,7 +143,7 @@ test("the window's own title bar and resize edges, where the app draws its chrom
 });
 
 // One state per section of Settings, each with a mistake in the file so the list's mark and the notes under the title are drawn too, and settings that differ from the defaults, so their Default lines are; one more with Only what differs on.
-const SETTINGS_ON_DISK = { looks: { nothing: { colour: 'peach' } }, lanchFlags: '', locale: 'nl-NL', leaveButton: 'none', plugins: { 'acme/tracker': { enabled: false } }, needsYou: { 'app.was-running': { enabled: false } } };
+const SETTINGS_ON_DISK = { looks: { nothing: { colour: 'peach' } }, lanchFlags: '', locale: 'nl-NL', undoRunning: 'cold', plugins: { 'acme/tracker': { enabled: false } }, needsYou: { 'app.was-running': { enabled: false } } };
 for (const [section, name, onlyWhatDiffers] of [
   ['General', 'settings-general', false],
   ['Sessions', 'settings-sessions', false],

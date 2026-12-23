@@ -18,11 +18,12 @@ const defaultOf = (dialog: Locator, key: string): Locator => dialog.locator(`#se
 const needsYouRow = (dialog: Locator, id: string): Locator => dialog.locator(`#settings-needs-you-list [data-id-of="needsYou"][data-id="${id}"]`);
 
 test('a setting that differs from the default says the default under it, and one at its default says nothing', async ({ app, page }) => {
-  await app.boot({ settings: file({ leaveButton: 'none', needsYou: { [DONE]:{ enabled: false } } }) });
+  await app.boot({ settings: file({ undoRunning: 'cold', needsYou: { [DONE]:{ enabled: false } } }) });
   const dialog = await openSettings(page, 'Sessions');
-  await expect(defaultOf(dialog, 'leaveButton')).toBeVisible();
-  await expect(defaultOf(dialog, 'leaveButton').locator('.settings-default-value')).toHaveText('"stop-close"');
-  await expect(defaultOf(dialog, 'undoRunning')).toBeHidden();
+  await expect(defaultOf(dialog, 'undoRunning')).toBeVisible();
+  await expect(defaultOf(dialog, 'undoRunning').locator('.settings-default-value')).toHaveText('"start"');
+  await dialog.getByRole('tab', { name: 'General' }).click();
+  await expect(defaultOf(dialog, 'runningSessionsAtLaunch')).toBeHidden();
   await dialog.getByRole('tab', { name: 'Needs you' }).click();
   await expect(needsYouRow(dialog, DONE).locator('.settings-default-value')).toHaveText('as the app ships it');
   await expect(needsYouRow(dialog, DROPPED).locator('.settings-default')).toBeHidden();
@@ -39,17 +40,17 @@ test('a value the file gives that is not used says the default in force under th
 });
 
 test('Reset on a setting with a field puts the default in the field, and Save writes it', async ({ app, page }) => {
-  await app.boot({ settings: file({ leaveButton: 'none', locale: 'nl-NL' }) });
+  await app.boot({ settings: file({ undoRunning: 'cold', locale: 'nl-NL' }) });
   const dialog = await openSettings(page, 'Sessions');
   const save = dialog.getByRole('button', { name: 'Save' });
   await expect(save).toBeDisabled();
-  await defaultOf(dialog, 'leaveButton').getByRole('button', { name: 'Reset' }).click();
-  await expect(dialog.getByLabel('Leave button')).toHaveValue('stop-close');
-  await expect(defaultOf(dialog, 'leaveButton').getByRole('button')).toHaveText('Reset pending');
-  await expect(defaultOf(dialog, 'leaveButton').getByRole('button')).toBeDisabled();
+  await defaultOf(dialog, 'undoRunning').getByRole('button', { name: 'Reset' }).click();
+  await expect(dialog.getByLabel('When Undo brings back a tab whose claude was running')).toHaveValue('start');
+  await expect(defaultOf(dialog, 'undoRunning').getByRole('button')).toHaveText('Reset pending');
+  await expect(defaultOf(dialog, 'undoRunning').getByRole('button')).toBeDisabled();
   await save.click();
   await expect(dialog).toBeHidden();
-  expect(await onDisk(page)).toEqual({ leaveButton: 'stop-close', locale: 'nl-NL' });
+  expect(await onDisk(page)).toEqual({ undoRunning: 'start', locale: 'nl-NL' });
 });
 
 test('Reset on a setting without a field writes its default with Save, the others left as they were', async ({ app, page }) => {
@@ -113,7 +114,7 @@ test('Cancel after a Reset writes nothing, and the next open offers the Reset ag
 });
 
 test('Only what differs narrows each section to its settings that differ, counts them in the list, and dims a section with none', async ({ app, page }) => {
-  await app.boot({ settings: file({ locale: 'nl-NL', leaveButton: 'none', undoRunning: 'cold', needsYou: { [DONE]:{ enabled: false } } }) });
+  await app.boot({ settings: file({ locale: 'nl-NL', undoRunning: 'cold', needsYou: { [DONE]:{ enabled: false } } }) });
   const dialog = await openSettings(page, 'General');
   const general = dialog.getByRole('tabpanel', { name: 'General' });
   await dialog.getByRole('switch', { name: 'Only what differs' }).check();
@@ -122,7 +123,7 @@ test('Only what differs narrows each section to its settings that differ, counts
   await expect(dialog.getByLabel('Default launch flags')).toBeHidden();
   await expect(general.locator('#settings-folder-config')).toBeHidden();
   await expect(general.locator('.settings-hint')).toHaveText('Showing the setting here that differs from the defaults; switch off Only what differs to see them all.');
-  await expect(dialog.getByRole('tab', { name: 'Sessions' }).locator('.settings-count')).toHaveText('2');
+  await expect(dialog.getByRole('tab', { name: 'Sessions' }).locator('.settings-count')).toHaveText('1');
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bdimmed\b/);
 
   await dialog.getByRole('tab', { name: 'Needs you' }).click();

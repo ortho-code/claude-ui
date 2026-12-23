@@ -30,7 +30,7 @@ export const ENTRY_KEYS = [...BY_ID_KEYS, 'looks', 'strength'] as const satisfie
 export type EntryKey = (typeof ENTRY_KEYS)[number];
 export const isEntryKey = (key: SettingKey): key is EntryKey => (ENTRY_KEYS as readonly SettingKey[]).includes(key);
 
-export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'leaveButton', 'undoRunning', 'locale', 'strength', 'looks', 'unavailableItems', 'sessionActions', 'needsYou', 'views', 'plugins', 'openers', 'grouping', 'nesting'];
+export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaunch', 'undoRunning', 'locale', 'strength', 'looks', 'unavailableItems', 'sessionActions', 'needsYou', 'views', 'plugins', 'openers', 'grouping', 'nesting'];
 
 /**
  * The choices for the sessions that were running when the app closed (`Settings.runningSessionsAtLaunch`), in the order Settings offers them: start them again, or bring their tabs back cold.
@@ -40,11 +40,10 @@ export const RUNNING_AT_LAUNCH = ['start', 'cold'] as const;
 export type RunningAtLaunch = (typeof RUNNING_AT_LAUNCH)[number];
 
 /**
- * The choices for a tab's button (`Settings.leaveButton`), in the order Settings offers them.
+ * The choices for a tab's button, what a press on it leaves for (`leaveFor`), in the order a tab bar offers them.
  * `"stop-archive"` and `"archive"`, their words before the act was called Finished, are not read: no release had them (decided 2026-11-05).
  */
-export const LEAVE_BUTTON = ['stop-close', 'stop-finish', 'close', 'finish', 'none'] as const;
-export type LeaveButton = (typeof LEAVE_BUTTON)[number];
+export type LeaveButton = 'stop-close' | 'stop-finish' | 'close' | 'finish' | 'none';
 
 /** The choices for a tab an Undo brings back whose claude the close or the finish ended (`Settings.undoRunning`), in the order Settings offers them: start claude again, or bring the tab back cold. */
 export const UNDO_RUNNING = ['start', 'cold'] as const;
@@ -142,7 +141,6 @@ const CHECKS: { [K in SettingKey]: Check<Settings[K]> } = {
   },
   // `mark`, `pause` (what `mark` was called while those sessions came back paused) and `leave` were the choices while the setting also said whether they were marked, and read as `cold`, which brings the tabs back as all three did; whether they are marked is now the type's (decided 2026-11-06), and none was released.
   runningSessionsAtLaunch: (value) => oneOf(RUNNING_AT_LAUNCH)(value === 'mark' || value === 'pause' || value === 'leave' ? 'cold' : value),
-  leaveButton: oneOf(LEAVE_BUTTON),
   undoRunning: oneOf(UNDO_RUNNING),
   unavailableItems: oneOf(UNAVAILABLE_ITEMS),
   locale: (value) => {
@@ -288,7 +286,6 @@ export function settingsView(
   return {
     launchFlags: viewOf('launchFlags'),
     runningSessionsAtLaunch: viewOf('runningSessionsAtLaunch'),
-    leaveButton: viewOf('leaveButton'),
     undoRunning: viewOf('undoRunning'),
     locale: viewOf('locale'),
     strength: viewOf('strength'),
@@ -335,7 +332,7 @@ function changedFields(changes: Readonly<Record<string, object>>, shipped: (id: 
 
 /** The settings in force, as a session is started with them. */
 export function settingsInForce(view: SettingsView): Settings {
-  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, leaveButton: view.leaveButton.value, undoRunning: view.undoRunning.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, plugins: view.plugins.value, openers: view.openers.value, grouping: view.grouping.value, nesting: view.nesting.value, unavailableItems: view.unavailableItems.value, sessionActions: view.sessionActions.value };
+  return { launchFlags: view.launchFlags.value, runningSessionsAtLaunch: view.runningSessionsAtLaunch.value, undoRunning: view.undoRunning.value, locale: view.locale.value, strength: view.strength.value, looks: view.looks.value, needsYou: view.needsYou.value, views: view.views.value, plugins: view.plugins.value, openers: view.openers.value, grouping: view.grouping.value, nesting: view.nesting.value, unavailableItems: view.unavailableItems.value, sessionActions: view.sessionActions.value };
 }
 
 /**

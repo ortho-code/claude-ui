@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { PARENTS } from '../../../src/shared/plugins/parents';
+import { TABS } from '../../../src/shared/plugins/tabs';
 import { openSettings } from '../support/settings';
 
 // Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, lists each plugin left out with why, and draws a control for each option of a plugin in force that it can draw.
@@ -42,7 +43,7 @@ const switchOf = (page: Page): Locator => page.getByRole('switch', { name: 'Ask 
 
 test('a plugin in force shows by its title with a switch for each on-off option, at its default until the settings give it', async ({ app, page }) => {
   // The parents plugin, which has a switch of its own, is left out, so only the tracker's shows.
-  await app.boot({ pluginsInForce: [tracker], pluginsOff: [PARENTS] });
+  await app.boot({ pluginsInForce: [tracker], pluginsOff: [PARENTS, TABS] });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.locator('.settings-plugin .dialog-label')).toHaveText(['Tracker']);
   await expect(dialog.locator('.settings-plugin [role="switch"]')).toHaveCount(1);
@@ -99,7 +100,7 @@ const asideOptions = {
 const optionField = (dialog: Locator, words: string): Locator => dialog.getByLabel(words, { exact: true });
 
 test('a choice, a text and a list of texts each get a control at their defaults; a number and a list of objects get none', async ({ app, page }) => {
-  await app.boot({ pluginsInForce: [asideOptions] });
+  await app.boot({ pluginsInForce: [asideOptions], pluginsOff: [TABS] });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.locator('.settings-plugin-option .dialog-detail')).toHaveText(['News while away', 'The choices', 'Time of day']);
   await expect(optionField(dialog, 'News while away')).toHaveValue('show');

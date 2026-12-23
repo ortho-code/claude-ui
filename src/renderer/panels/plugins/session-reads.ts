@@ -1,8 +1,8 @@
 import { entityKey, projectGoneReason, sessionLabel, unstartableReason, worktreeMarkState } from '../../rules/sessions';
-import { notLeftWords } from '../../rules/claude';
+import { leaveAction, notLeftWords, type LeaveAction, type TabButtonMark } from '../../rules/claude';
 import { store } from '../../state/app';
 import { shownGroups, shownNesting } from '../../state/structure';
-import { dotStatus, projName, projectGone, projectGroups, runWith, sessionById, sessionNudge, shownRead, strengthNow, tabButtonFor } from '../../state/views';
+import { dotStatus, leaveTab, projName, projectGone, projectGroups, runWith, sessionById, sessionNudge, shownRead, strengthNow, tabButtonFor } from '../../state/views';
 import type { LeaveButton } from '../../../shared/config/settings';
 import { asksForYou, strongestNudge } from '../../status/rollup';
 import { isNeeds, showsRead } from '../../status/shown';
@@ -53,7 +53,15 @@ export function askingOf(ids: readonly string[]): { nudge: string; words: string
   return { nudge, words: isNeeds(nudge) ? 'needs you' : `is ${statusLabel(nudge).toLowerCase()}` };
 }
 
-/** What the button of session `id`'s tab does and draws for `choice`, by the rule the app's own tab bar and the menu's leave items follow; null for a session not held or no button. */
+/** Session `id`'s leave item `action` as its menu builds it, by the menu's rule (`leaveAction`): its words, why it is unavailable, null where it is not, and the mark its press takes; null for a session not held. */
+export function leaveItemOf(id: string, action: LeaveAction): { label: string; unavailable: string | null; mark: TabButtonMark } | null {
+  const run = runWith(id);
+  if (!run) return null;
+  const item = leaveAction(leaveTab(run), action);
+  return { label: item.label, unavailable: item.disabled ? item.tooltip : null, mark: item.mark };
+}
+
+/** What the button of session `id`'s tab does and draws for `choice`, by the rule a tab's button follows; null for a session not held or no button. */
 export function leaveShortcut(id: string, choice: LeaveButton): LeaveShortcut | null {
   const run = runWith(id);
   const button = run ? tabButtonFor(run, choice) : null;

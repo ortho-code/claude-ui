@@ -1,6 +1,7 @@
 import { defaultUi } from '../../../../../../src/shared/config/defaults';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test, type App } from '../../../../support/harness';
+import { tabsKept } from '../../../../support/tabs';
 import { row, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarProject, tabBarRows, tabLabels, tabLabelsIn } from '../../../../support/window';
 
 // The tab bar folds to the row of the tab on show, from the fold chevron on the line under it, to give the terminal the room; the fold is kept, and the chevron turns into the dot of a tab it hides that asks for you.
@@ -24,10 +25,7 @@ const fixture = {
 const folded = { ...defaultUi(), tabBarExpanded: false };
 
 /** The fold as the tabs last kept it in their own data. */
-async function keptFold(app: App): Promise<unknown> {
-  const kept = (await app.calls('keepPluginData')).filter(([plugin]) => plugin === 'claude-ui/tabs').at(-1)?.[1] as { expanded?: unknown } | undefined;
-  return kept?.expanded;
-}
+const keptFold = async (app: App): Promise<boolean | undefined> => (await tabsKept(app))?.expanded;
 
 test("the chevron folds the bar to the row of the tab on show and opens it again, and the fold is kept", async ({ app, page }) => {
   await app.boot(fixture);

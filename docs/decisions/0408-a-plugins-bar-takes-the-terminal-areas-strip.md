@@ -3,6 +3,7 @@
 - **Date:** 2026-12-22
 - **Area:** [The sessions held in the terminal area](../plugins.md#the-sessions-held-in-the-terminal-area)
 - **Extends** [0407](0407-a-plugin-reads-the-sessions-held-in-the-terminal-area.md): what a plugin reads to draw a bar, with what it does and where it stands.
+- **Partly replaced** by [0411](0411-every-plugins-bar-shows-in-the-strip.md) on 2026-12-23: a plugin's bar goes in the strip beside every other plugin's, rather than in place of the app's tab bar.
 
 ## Decision
 

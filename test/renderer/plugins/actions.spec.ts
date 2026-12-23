@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { ACTIONS } from './actions';
 import { allowClipboard, clipboardText } from '../support/clipboard';
 import { DIMMED, PROJECT, session, settingsFileWith, startingOn } from '../support/fixture';
-import { EDITOR_WINDOW, expect, test } from '../support/harness';
+import { EDITOR_WINDOW, expect, TABS_WINDOW, test } from '../support/harness';
 import { row, tab } from '../support/window';
 import { bootList, row as listRow } from '../panels/types/list/list';
 
@@ -34,9 +34,9 @@ const withActions = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Acme copy a',
   ...(surface === 'row' ? ['Select…'] : []),
   'Stop session',
-  'Close tab',
   'Finished',
   'Acme leave',
+  'Close tab',
 ];
 
 test("a plugin loaded as the window starts adds its items to a session's menu on its row, after the app's own of each place, in the order it registered them", async ({ app, page }) => {
@@ -108,7 +108,7 @@ test('a plugin switched off takes its items out of the next menu', async ({ app,
   await app.boot(setup);
   await rowMenu(page, fixing.title);
   await expect(menuItems(page).filter({ hasText: /^Acme / })).not.toHaveCount(0);
-  await app.emit('onPluginWindows', [EDITOR_WINDOW]);
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW]);
   // Another session's menu, built afresh, where a second press on the same kebab would close the menu up.
   await rowMenu(page, other.title);
   await expect(page.locator('.kebab-menu').first()).toContainText(other.title);

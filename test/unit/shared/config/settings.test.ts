@@ -22,7 +22,7 @@ describe('the settings in force', () => {
     expect(view.launchFlags).toEqual({ value: '', problem: null });
     expect(view.notes).toEqual([]);
     // What was running when the app closed comes back marked as needing you until someone chooses otherwise.
-    expect(settingsInForce(view)).toEqual({ launchFlags: '', runningSessionsAtLaunch: 'cold', leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: APP_GROUPING, nesting: APP_NESTING, unavailableItems: 'hide', sessionActions: {} });
+    expect(settingsInForce(view)).toEqual({ launchFlags: '', runningSessionsAtLaunch: 'cold', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: APP_GROUPING, nesting: APP_NESTING, unavailableItems: 'hide', sessionActions: {} });
   });
 
 
@@ -42,17 +42,6 @@ describe('the settings in force', () => {
     expect(fileChanges(view, { strength: [...mine] })).toEqual([]);
     expect(fileChanges(view, { strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'] })).toEqual([{ key: 'strength', value: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'] }]);
     expect(fileChanges(settingsView(missing), { strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'] })).toEqual([]);
-  });
-
-  it("take a choice of the file for a tab's button, stop then close unless told otherwise, and leave out one that is no choice", () => {
-    expect(settingsView(missing).leaveButton.value).toBe('stop-close');
-    for (const choice of ['stop-close', 'stop-finish', 'close', 'finish', 'none']) {
-      expect(settingsView(holding({ leaveButton: choice })).leaveButton).toEqual({ value: choice, problem: null });
-    }
-    // The values before the act was called Finished are not read: nothing released had them (decided 2026-11-05).
-    for (const wrong of ['stop', 'close-finish', 'stop-archive', 'archive', true, null]) {
-      expect(settingsView(holding({ leaveButton: wrong })).leaveButton).toEqual({ value: 'stop-close', problem: 'It has to be one of "stop-close", "stop-finish", "close", "finish", "none".' });
-    }
   });
 
   it('take a choice of the file for what Undo does with a running tab, starting claude again unless told otherwise, and leave out one that is no choice', () => {
@@ -292,15 +281,15 @@ describe('changedSettings', () => {
   });
 
   it('lists each setting that differs from the default with that default, a value read as the default not among them', () => {
-    expect(changedSettings(settingsView(holding({ locale: 'nl-NL', leaveButton: 'none', runningSessionsAtLaunch: 'pause', plugins: { 'acme/tracker': { enabled: false } } })))).toEqual([
-      { key: 'leaveButton', id: null, value: 'none', fallback: 'stop-close', problem: null },
+    expect(changedSettings(settingsView(holding({ locale: 'nl-NL', undoRunning: 'cold', runningSessionsAtLaunch: 'pause', plugins: { 'acme/tracker': { enabled: false } } })))).toEqual([
+      { key: 'undoRunning', id: null, value: 'cold', fallback: 'start', problem: null },
       { key: 'locale', id: null, value: 'nl-NL', fallback: '', problem: null },
       { key: 'plugins', id: null, value: { 'acme/tracker': { enabled: false } }, fallback: {}, problem: null },
     ]);
   });
 
   it('lists a value the file gives that is not used, with why, the default in force', () => {
-    expect(changedSettings(settingsView(holding({ leaveButton: 'sideways' })))).toEqual([{ key: 'leaveButton', id: null, value: 'stop-close', fallback: 'stop-close', problem: 'It has to be one of "stop-close", "stop-finish", "close", "finish", "none".' }]);
+    expect(changedSettings(settingsView(holding({ undoRunning: 'sideways' })))).toEqual([{ key: 'undoRunning', id: null, value: 'start', fallback: 'start', problem: 'It has to be one of "start", "cold".' }]);
   });
 
   it('lists needsYou once per id it changes', () => {

@@ -15,7 +15,7 @@
     "require-suppression-reason": "error"
   },
   // Follows calls through a type, such as the settings dialog's fields, which the plain analysis took for unused.
-  "typeAware": { "enabled": true, "projects": ["tsconfig.main.json", "tsconfig.renderer.json", "bundled/plugins/claude-ui/artifacts/tsconfig.json", "bundled/plugins/claude-ui/github/tsconfig.json", "bundled/plugins/claude-ui/editor/tsconfig.json", "bundled/plugins/claude-ui/explorer/tsconfig.json", "bundled/plugins/claude-ui/copy-session-id/tsconfig.json", "bundled/plugins/claude-ui/notes/tsconfig.json", "bundled/plugins/claude-ui/pins/tsconfig.json", "bundled/plugins/claude-ui/set-aside/tsconfig.json", "bundled/plugins/claude-ui/groups/tsconfig.json", "bundled/plugins/claude-ui/parents/tsconfig.json","bundled/plugins/claude-ui/history/tsconfig.json", "tsconfig.test.json"] },
+  "typeAware": { "enabled": true, "projects": ["tsconfig.main.json", "tsconfig.renderer.json", "bundled/plugins/claude-ui/artifacts/tsconfig.json", "bundled/plugins/claude-ui/github/tsconfig.json", "bundled/plugins/claude-ui/editor/tsconfig.json", "bundled/plugins/claude-ui/explorer/tsconfig.json", "bundled/plugins/claude-ui/copy-session-id/tsconfig.json", "bundled/plugins/claude-ui/notes/tsconfig.json", "bundled/plugins/claude-ui/pins/tsconfig.json", "bundled/plugins/claude-ui/set-aside/tsconfig.json", "bundled/plugins/claude-ui/groups/tsconfig.json", "bundled/plugins/claude-ui/parents/tsconfig.json","bundled/plugins/claude-ui/history/tsconfig.json", "bundled/plugins/claude-ui/tabs/tsconfig.json", "tsconfig.test.json"] },
   // The layers: which folder of src/ may import which, `import type` included (docs/architecture/processes.md § Processes).
   // A file takes the first zone that matches it, so the zones run from the narrowest to the widest.
   // test/unit/boundaries.test.ts crosses each line on purpose.
@@ -42,7 +42,6 @@
       { "name": "shared", "patterns": ["src/shared/**"] },
       // The renderer's start-ups, the main window's and a file's own window's, and the saving of the view, which reads what each panel holds.
       { "name": "start", "patterns": ["src/renderer/renderer.ts", "src/renderer/plugin-window.ts", "src/renderer/window/view-saving.ts"] },
-      { "name": "tabs", "patterns": ["src/renderer/panels/types/claude/tabs/**"] },
       { "name": "claude", "patterns": ["src/renderer/panels/types/claude/**"] },
       { "name": "sessions", "patterns": ["src/renderer/panels/types/sessions/**"] },
       { "name": "types", "patterns": ["src/renderer/panels/types/**"] },
@@ -73,7 +72,7 @@
       { "from": "plugin-test-kit", "allow": ["plugin-test-kit", "plugin-contract", "shared", "main", "services", "state"] },
       // A kind builds on the app's shared code and the window's services and store, and the app never on a kind.
       { "from": "kinds", "allow": ["kinds", "shared", "plugin-contract", "services", "state"] },
-      { "from": "start", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds", "tabs"] },
+      { "from": "start", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds"] },
       // A service sits below the panels, which draw on it, and so does the store, which they read.
       { "from": "services", "allow": ["shared", "plugin-contract", "start", "services", "state"] },
       { "from": "state", "allow": ["shared", "plugin-contract", "start", "services", "state"] },
@@ -81,9 +80,7 @@
       // Only the tree places the panel types; what they share is here.
       { "from": "panels", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels"] },
       // The two built-ins never import each other's modules: they ask through the host (Asks) and share the store.
-      // The tabs are written against what a plugin is handed, so they move into the plugin `claude-ui/tabs` as they are; until then the app reads and keeps their order, memory and fold.
-      { "from": "tabs", "allow": ["tabs", "plugin-contract", "plugin-window-kit"] },
-      { "from": "claude", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "types", "tabs"] },
+      { "from": "claude", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "types"] },
       { "from": "sessions", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "sessions", "types"] },
       { "from": "types", "allow": ["shared", "plugin-contract", "start", "services", "state", "tree", "panels", "claude", "sessions", "types"] }
     ],

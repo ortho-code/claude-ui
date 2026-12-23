@@ -1,5 +1,6 @@
 import type { PluginWindowSelf } from '../../../src/shared/plugins/windows';
 import { GROUPS, GROUPS_GROUP } from '../../../src/shared/plugins/groups';
+import { TABS } from '../../../src/shared/plugins/tabs';
 import { PARENTS } from '../../../src/shared/plugins/parents';
 import { sessionNestingOf } from '../../../src/shared/plugins/nestings';
 import { sessionFieldOf } from '../../../src/shared/plugins/session-fields';
@@ -143,6 +144,25 @@ const GROUPS_WINDOW: PluginWindow = {
 /** The parents plugin, as main tells the window of it, served from its built folder in every check, loaded as the window starts, as it ships. */
 const PARENTS_WINDOW: PluginWindow = { ...GROUPS_WINDOW, name: PARENTS, title: 'Parents', base: servePluginFolder(PARENTS, path.resolve(__dirname, '../../../dist/plugins/claude-ui/parents')), marks: ['child'] };
 
+/** The tabs plugin, served from its built folder in every check, loaded as the window starts, with its stylesheet, as it ships. */
+export const TABS_WINDOW: PluginWindow = { ...GROUPS_WINDOW, name: TABS, title: 'Tabs', base: servePluginFolder(TABS, path.resolve(__dirname, '../../../dist/plugins/claude-ui/tabs')), window: { ...GROUPS_WINDOW.window, styles: ['window.css'] } };
+
+/** The tabs plugin's manifest, read as main reads it, for its option `button`, which main tells the window of with the settings. */
+const TABS_DIR = path.resolve(__dirname, '../../../bundled/plugins/claude-ui/tabs');
+const TABS_MANIFEST = checkPluginManifest(TABS, TABS_DIR, JSON.parse(readFileSync(path.join(TABS_DIR, 'plugin.json'), 'utf8')) as unknown).manifest!;
+
+/**
+ * The fixture with the tabs plugin in force, as the app ships it, handed the open tabs its `openSessions`, `activeSessionByProject` and `uiState` arrange as its own data, as the move at the first launch hands them: so a check arranges tabs as it did while they were the app's.
+ * What the check gives the plugin itself wins.
+ */
+function withTabsPlugin(fixture: BridgeFixture): BridgeFixture {
+  return {
+    ...fixture,
+    pluginData: { [TABS]: { open: fixture.openSessions, returnTo: fixture.activeSessionByProject, expanded: fixture.uiState.tabBarExpanded }, ...fixture.pluginData },
+    pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== TABS), { name: TABS, title: TABS_MANIFEST.title, options: TABS_MANIFEST.options }],
+  };
+}
+
 /** The parents plugin's own folder, where its manifest is. */
 const PARENTS_DIR = path.resolve(__dirname, '../../../bundled/plugins/claude-ui/parents');
 
@@ -241,10 +261,11 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
       const pluginWindows = overrides.pluginWindows ?? [];
       // The Editor and the Explorer are in force in every check, as the app ships them, unless the check switches one off; the layout knows the Explorer's panel type while it is.
-      const shipped = [EDITOR_WINDOW, EXPLORER_WINDOW, HISTORY_WINDOW, GROUPS_WINDOW, PARENTS_WINDOW].filter((plugin) => !overrides.pluginsOff?.includes(plugin.name) && !pluginWindows.some((each) => each.name === plugin.name));
+      const shipped = [EDITOR_WINDOW, EXPLORER_WINDOW, HISTORY_WINDOW, GROUPS_WINDOW, PARENTS_WINDOW, TABS_WINDOW].filter((plugin) => !overrides.pluginsOff?.includes(plugin.name) && !pluginWindows.some((each) => each.name === plugin.name));
       const given: BridgeFixture = { ...defaultFixture(), bundledNeedsYou: ticketsNeedsYou(), bundledViews: bundledViews(), pluginLinks: [ticketsReport({})], ...overrides, pluginWindows: [...shipped, ...pluginWindows] };
       const grouped = given.pluginWindows.some((each) => each.name === GROUPS) ? withGroupsPlugin(given) : given;
-      const fixture = grouped.pluginWindows.some((each) => each.name === PARENTS) ? withParentsPlugin(grouped) : grouped;
+      const parented = grouped.pluginWindows.some((each) => each.name === PARENTS) ? withParentsPlugin(grouped) : grouped;
+      const fixture = parented.pluginWindows.some((each) => each.name === TABS) ? withTabsPlugin(parented) : parented;
       const explorerIn = fixture.pluginWindows.some((each) => each.name === EXPLORER_PLUGIN) && !fixture.layout.plugins.types.some((type) => type.name === EXPLORER_TYPE.name);
       if (explorerIn) fixture.layout = { ...fixture.layout, plugins: { ...fixture.layout.plugins, types: [...fixture.layout.plugins.types, EXPLORER_TYPE] } };
       await page.addInitScript((given) => (window.__claudeUiFixture = given), fixture);

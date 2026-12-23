@@ -49,12 +49,7 @@ export function sessionStarting(key: string, view: View<'sessionRuns'> = store.g
   return view.sessionRuns.some((t) => entityKey(t.session) === key && t.starting);
 }
 
-/** What the setting `leaveButton` says a tab's button does, stop then close until the settings are read. */
-export function leaveButtonNow(view: View<'settings'> = store.get()): LeaveButton {
-  return view.settings?.leaveButton.value ?? 'stop-close';
-}
-
-/** What the button of `tab` does and draws for `choice`, as the setting `leaveButton` names one. */
+/** What the button of `tab` does and draws for `choice`, a value of the tabs' option `button`. */
 export function tabButtonFor(tab: SessionRun, choice: LeaveButton, view: View<'sessionRuns'> = store.get()): TabButton | null {
   return tabButton(leaveTab(tab, view), choice);
 }

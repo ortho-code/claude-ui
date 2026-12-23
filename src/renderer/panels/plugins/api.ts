@@ -8,7 +8,7 @@ import type { Asks, MakeTranscriptReader, SessionSurface, TranscriptReader } fro
 import type { LeaveButton } from '../../../shared/config/settings';
 import type { MenuItem } from '../../ui/menu';
 import type { AppApi, HeadingAction, SessionAction, SessionActionItem, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
-import { askingOf, leaveShortcut, projectsOf, sessionInfo, sessionRuns, structureOf } from './session-reads';
+import { askingOf, leaveItemOf, leaveShortcut, projectsOf, sessionInfo, sessionRuns, structureOf } from './session-reads';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
@@ -22,7 +22,7 @@ import { drawerOf } from './drawer-api';
 import { sessionDataOf } from './session-data';
 import { pluginOptionsOf } from './plugin-options';
 import { pluginNeedsYouOf } from './plugin-needs-you';
-import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor, onStartedFor, startFor } from './session-life';
+import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor, onPutBackFor, onStartedFor, startFor } from './session-life';
 import { pluginDataOf } from './plugin-data';
 import { widenFinishFor, widenUnfinishFor } from './finish-widening';
 import { registerWindowPanel } from './window-panels';
@@ -31,15 +31,15 @@ import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { windowsOf, type WindowPlace } from './windows';
 
 /** The terminal area as a plugin uses it: its drawer's asks, its transcript reader and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
-export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession' | 'openSession' | 'revealGroup' | 'revealProject' | 'showInList'> & {
+export type TerminalArea = Pick<Asks, 'pressLeave' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession' | 'openSession' | 'revealGroup' | 'revealProject' | 'showInList'> & {
   bringIntoView(): void;
   openLink(link: string, folder: string): void;
   /** A session's menu as its tab's kebab lists it. */
   sessionMenu(id: string, from: SessionSurface): MenuItem[] | null;
   /** A press on the button of a session's tab as `choice` draws it. */
   pressLeaveButton(id: string, choice: LeaveButton): void;
-  /** A plugin's bar in the strip above the pane, in place of the app's, or the app's back for null. */
-  setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void;
+  /** The plugins' bars in the strip above the pane, one above the other in the order given. */
+  setBars(bars: readonly { el: HTMLElement; edge: HTMLElement }[]): void;
   /** Whether the keyboard is in the terminal of the session on show. */
   typing(): boolean;
   /** Whether the app is quitting. */
@@ -210,7 +210,7 @@ function inMainOf(name: string, place: WindowPlace): (what: string) => void {
 }
 
 /** What plugin `name` hears of the sessions' life and how it widens a finish, in `app.sessions`: each listener and rule held for the plugin. */
-function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onPrompt' | 'onFinish' | 'onContinued' | 'onDelete' | 'onStarted' | 'widenFinish' | 'widenUnfinish'> {
+function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onPrompt' | 'onFinish' | 'onContinued' | 'onDelete' | 'onStarted' | 'onPutBack' | 'widenFinish' | 'widenUnfinish'> {
   const inMain = inMainOf(name, place);
   return {
     onPrompt: (listener) => {
@@ -232,6 +232,10 @@ function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onP
     onStarted: (listener) => {
       inMain('a session started in a group');
       return onStartedFor(name, listener);
+    },
+    onPutBack: (listener) => {
+      inMain('sessions put back');
+      return onPutBackFor(name, listener);
     },
     widenFinish: (rule) => {
       inMain('a finish widened');
@@ -272,6 +276,19 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
       area.openSession(id);
     },
     leaveFor: (id, choice) => leaveShortcut(id, choice),
+    leaveItem: (id, action) => {
+      const item = leaveItemOf(id, action);
+      return (
+        item && {
+          label: item.label,
+          unavailable: item.unavailable,
+          press: () => {
+            inMain('a leave item pressed');
+            area.pressLeave(id, action, item.mark);
+          },
+        }
+      );
+    },
     pressLeave: (id, choice) => {
       inMain('a leave pressed');
       area.pressLeaveButton(id, choice);
@@ -314,30 +331,27 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
 /** The plugins holding a let-go of the sessions they hold, one each, for as long as they are loaded. */
 const runsHeld = new Set<string>();
 
-/** The plugin whose bar is in the terminal area's strip, null while the app's own is. */
-let barOwner: string | null = null;
+/** The plugins' bars in the terminal area's strip, by plugin: every one shows, ordered by the plugins' names. */
+const bars = new Map<string, { el: HTMLElement; edge: HTMLElement }>();
 /** The plugins holding a give-back of the strip, one each, for as long as they are loaded. */
 const barHeld = new Set<string>();
 
 /**
- * Put plugin `name`'s `bar` in the terminal area's strip, or give the strip back to the app's bar with null, where the bar shown is its own: a plugin's null never takes down another plugin's bar.
+ * Put plugin `name`'s `bar` in the terminal area's strip, in place of the one it put there before, or take its bar out with null, the other plugins' bars staying.
  * The plugin going gives it back the same way, held once however often it sets a bar.
  */
 function setBarFor(name: string, place: WindowPlace, area: TerminalArea, bar: { el: HTMLElement; edge: HTMLElement } | null): void {
   if (place.self !== 'main') throw new Error(`${name} puts a bar in a window of its own, which has no terminal area.`);
-  const giveBack = (): void => {
-    if (barOwner !== name) return;
-    barOwner = null;
-    area.setBar(null);
-  };
-  if (bar === null) return giveBack();
-  barOwner = name;
-  area.setBar(bar);
-  if (barHeld.has(name)) return;
+  const show = (): void => area.setBars([...bars.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, each]) => each));
+  bars.delete(name);
+  if (bar !== null) bars.set(name, bar);
+  show();
+  if (bar === null || barHeld.has(name)) return;
   barHeld.add(name);
   hold(name, () => {
     barHeld.delete(name);
-    giveBack();
+    bars.delete(name);
+    show();
   });
 }
 

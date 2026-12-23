@@ -38,7 +38,7 @@ import { movePinsData } from './plugins/pins-move';
 import { moveSetAsideData } from './plugins/set-aside-move';
 import { moveGroupsData } from './plugins/groups-move';
 import { moveParentsData } from './plugins/parents-move';
-import { tabsInForce } from '../shared/plugins/tabs';
+import { moveTabsData } from './plugins/tabs-move';
 import { moveHistoryPins } from './plugins/history-move';
 import { pluginWindowsLeftOut, registerPluginWindowsLeftOut } from './plugins/frozen';
 import { registerFilesIpc } from './files/resolve';
@@ -46,7 +46,7 @@ import { registerCheckoutsIpc } from './checkouts/checkouts';
 import { registerMarksIpc } from './status/marks';
 import { readBundledNeedsYou } from './status/needs-you';
 import { readBundledViews } from './views/bundled';
-import { moveGroupNames, moveParentNames, moveNoteNames, moveOlderCopyNames, movePinNames, moveSetAsideNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
+import { moveGroupNames, moveParentNames, moveNoteNames, moveOlderCopyNames, movePinNames, moveSetAsideNames, moveTabNames, moveToFullNames, pluginSettings, registerSettings, tellSettings } from './config/settings';
 import { renamingFor } from './config/full-names-move';
 import { registerLayoutState } from './panels/layout-state';
 import { registerClipboardIpc } from './platform/clipboard';
@@ -200,6 +200,8 @@ void app.whenReady().then(async () => {
   await moveGroupNames().catch((error: unknown) => log('warn', 'settings', `the groups' names in the settings and the app's data were not renamed to the groups plugin's, and will be tried again at the next launch: ${errorText(error)}`));
   await moveParentsData();
   await moveParentNames().catch((error: unknown) => log('warn', 'settings', `the pieces of work's names in the settings and the app's data were not renamed to the parents plugin's, and will be tried again at the next launch: ${errorText(error)}`));
+  await moveTabsData();
+  await moveTabNames().catch((error: unknown) => log('warn', 'settings', `the Close tab item's name in the settings was not renamed to the tabs plugin's, and will be tried again at the next launch: ${errorText(error)}`));
   // The held links again, as the move may have renamed their kinds since the runs were first handed them.
   pluginsHeld(await getHeldLinks());
   // The app's types with those of the plugins in force, read again with them, so a plugin switched on or off brings or takes its types (`followPluginChanges` below tells the settings again).
@@ -224,7 +226,7 @@ void app.whenReady().then(async () => {
   });
   knowWhichSessionsExist(sessionsOnDisk);
   registerPanelData(currentWindow);
-  registerPluginSessionData(currentWindow, () => [tabsInForce(), ...pluginsInForceNow().map((plugin) => ({ name: plugin.name, fields: plugin.manifest.sessionFields.map((field) => sessionFieldOf(plugin.name, field)), holds: plugin.manifest.holds, sorts: plugin.manifest.sorts.map((sort) => sessionSortOf(plugin.name, sort, plugin.manifest.sessionFields)), groupings: plugin.manifest.groupings.map((grouping) => sessionGroupingOf(plugin.name, grouping)), nestings: plugin.manifest.nestings.map((nesting) => sessionNestingOf(plugin.name, nesting)) }))]);
+  registerPluginSessionData(currentWindow, () => pluginsInForceNow().map((plugin) => ({ name: plugin.name, fields: plugin.manifest.sessionFields.map((field) => sessionFieldOf(plugin.name, field)), holds: plugin.manifest.holds, sorts: plugin.manifest.sorts.map((sort) => sessionSortOf(plugin.name, sort, plugin.manifest.sessionFields)), groupings: plugin.manifest.groupings.map((grouping) => sessionGroupingOf(plugin.name, grouping)), nestings: plugin.manifest.nestings.map((nesting) => sessionNestingOf(plugin.name, nesting)) })));
   registerFolders();
   ipcMain.handle('plugins:links', () => pluginLinksNow());
   // A window not up yet when they change asks for them as it starts.

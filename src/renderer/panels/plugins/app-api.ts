@@ -123,17 +123,27 @@ export interface SessionsApi {
    */
   holdRuns(ids: readonly string[]): void;
   /**
+   * Call `listener` with the sessions an Undo of a close or a finish put back in the terminal area, in the order it put them back, each held again: since 1.10.
+   * It throws in a window of the plugin's own.
+   */
+  onPutBack(listener: (ids: readonly string[]) => void): () => void;
+  /**
    * Open session `id`: one held in the terminal area as a press on its tab does, showing it in the pane and starting its claude where it is cold; any other as its menu's Open does, its project brought on show, a finished one reopened, one whose folder is gone only said in a toast: since 1.10.
    * It throws in a window of the plugin's own.
    */
   open(id: string): void;
-  /** What the button of session `id`'s tab does and draws for `choice`, a value of the setting `leaveButton`, by the rule the app's tab bar and the menu's leave items follow; null for a session not held, or for no button: since 1.10. */
+  /** What the button of session `id`'s tab does and draws for `choice`, a value of a tab bar's button choice, as the tabs plugin's option `button` names one, by the rule a tab's button follows, which while claude is leaving offers the force of that leave (`leaveItem` gives the menu's); null for a session not held, or for no button: since 1.10. */
   leaveFor(id: string, choice: LeaveButton): LeaveShortcut | null;
   /**
    * Press the button of session `id`'s tab as `choice` draws it, doing what `leaveFor` says, nothing while it is unavailable: since 1.10.
    * It throws in a window of the plugin's own.
    */
   pressLeave(id: string, choice: LeaveButton): void;
+  /**
+   * Session `id`'s leave item `action`, Stop session, Close tab or Finished, as its menu builds it, by the menu's rule, which while claude is leaving for another offers the item that takes that leave over: its words, why it is unavailable, null where it is not, and its press; null for a session not held in the terminal area: since 1.10.
+   * The press throws in a window of the plugin's own.
+   */
+  leaveItem(id: string, action: 'stop' | 'close' | 'finish'): { label: string; unavailable: string | null; press(): void } | null;
   /**
    * Session `id`'s menu, as its tab's kebab lists it, for `look.openMenu`; null for a session the app no longer has: since 1.10.
    * It throws in a window of the plugin's own.
@@ -486,7 +496,7 @@ export interface AppApi {
   /** The groups drawn, and which a session is drawn in: since 1.10. */
   structure: StructureApi;
   /**
-   * The strip above the terminal area's pane: `setBar` puts a bar of the plugin's and the line under it there in place of the app's tab bar, and null gives the strip back to the app's while the plugin's own bar is the one in it, as the plugin going does: since 1.10.
+   * The strip above the terminal area's pane: `setBar` puts a bar of the plugin's and the line under it there, in place of the one it put there before, and null takes it out again, as the plugin going does; every plugin's bar shows, one above the other, ordered by the plugins' names, the first ending in the full-screen button: since 1.10.
    * `typing` says whether the keyboard is in the terminal of the session on show: since 1.10.
    * `returnTo` answers, for a switch to a project where no session runs, the session to select there, cold, null for none; one plugin's answer at a time, the last given, taken back as the plugin goes: since 1.10.
    * `setBar` and `returnTo` throw in a window of the plugin's own.

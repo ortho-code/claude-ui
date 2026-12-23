@@ -9,7 +9,7 @@ import { clearNeedsYou, restoreNeedsYou } from '../../../state/needs-you';
 import { leaveTab, runWith, sessionById, tabButtonFor } from '../../../state/views';
 import { showToast } from '../../../ui/toast';
 import { isQuitting } from '../../../window/quitting';
-import { tellFinish } from '../../plugins/session-life';
+import { tellFinish, tellPutBack } from '../../plugins/session-life';
 import { pluginsWidenFinish, unfinishWork, type FinishAsk } from '../../plugins/finish-widening';
 import { shownNesting } from '../../../state/structure';
 import { severalItems } from '../../plugins/session-actions';
@@ -17,7 +17,6 @@ import { finishBatches } from './finish-batch';
 import { askToLeave, forceStop, stopSession } from './leave';
 import { persistOpenTabs } from './open-tabs';
 import { isOnShow, keptWhenGone, runOf, setRun } from './session-runs';
-import { placeTab, tabIndex } from './tabs/order';
 import { activateTab, buildTab, removeTab, startTab } from './terminals';
 
 /**
@@ -57,10 +56,9 @@ function pressButtonOf(tab: SessionRun, button: TabButton | null): void {
   if (button && !button.disabled) pressLeave(tab.token, button.action, button.mark);
 }
 
-/** A tab you removed, as it was, so Undo can put it back: its session, where it stood among the tabs, and what it kept of its session's crons. */
+/** A tab you removed, as it was, so Undo can put it back: its session and what it kept of its session's crons. */
 interface RemovedTab {
   session: SessionSummary;
-  at: number;
   scheduledWhenStopped: SessionRun['scheduledWhenStopped'];
   /** Every reason its session needed you for, which its going settled. */
   needsYou: readonly NeedsYou[] | null;
@@ -74,7 +72,6 @@ interface RemovedTab {
 function removedTab(tab: SessionRun, running = false): RemovedTab {
   return {
     session: tab.session,
-    at: tabIndex(tab.token, store.get().sessionRuns.map((t) => t.token)),
     scheduledWhenStopped: keptWhenGone(tab),
     needsYou: store.get().needsYou.get(entityKey(tab.session)) ?? null,
     running,
@@ -83,24 +80,25 @@ function removedTab(tab: SessionRun, running = false): RemovedTab {
 }
 
 /**
- * Undo's put-back: each tab back where it stood, as a tab restored at launch is, and marked as needing you again if it was.
+ * Undo's put-back: each session held again in the terminal area, as one restored at launch is, and marked as needing you again if it was, the plugins told so (`tellPutBack`), as the tabs put each back where it stood.
  * One whose claude the close or the finish ended gets claude started again, unless `undoRunning` says to leave it cold or its folder has gone (decided 2026-11-11); any other comes back cold.
- * `removed` is in the order the tabs went, each `at` counted among the tabs as they were then, so they come back last first.
+ * `removed` is in the order the tabs went, so they come back last first.
  * A session another tab holds by now, opened again meanwhile, keeps that tab rather than gaining a second, and a finished one gets none: the app gives a finished session a tab only by reopening it.
  */
 function putBack(removed: readonly RemovedTab[]): void {
   const toStart: string[] = [];
   let shown: string | null = null;
-  for (const { session, at, scheduledWhenStopped, needsYou, running, onShow } of [...removed].reverse()) {
+  const back: string[] = [];
+  for (const { session, scheduledWhenStopped, needsYou, running, onShow } of [...removed].reverse()) {
     if (store.get().sessionRuns.some((t) => t.session.id === session.id) || store.get().finished.has(entityKey(session))) continue;
     // As it was, from when it was marked, so a hold that muted it mutes it again.
     if (needsYou) restoreNeedsYou(entityKey(session), needsYou);
-    // Built at the end, as every tab is, then moved to where it stood.
     const token = buildTab(session, scheduledWhenStopped);
-    placeTab(token, at, store.get().sessionRuns.map((t) => t.token));
+    back.push(session.id);
     if (running && restartsOnUndo(session)) toStart.push(token);
     if (onShow) shown = token;
   }
+  tellPutBack(back);
   persistOpenTabs();
   // Brought on show without starting it: whether it starts is `toStart`'s, by the same rule as the rest.
   if (shown !== null) activateTab(shown, false);

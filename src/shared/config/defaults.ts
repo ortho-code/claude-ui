@@ -8,7 +8,7 @@ import type { Settings, UiState } from '../types';
  * Under the settings file (shared/config/settings.ts); meta's `settings` falls back to the launch flags here.
  */
 export function defaultSettings(): Settings {
-  return { launchFlags: '', runningSessionsAtLaunch: 'cold', leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: [...DEFAULT_STRENGTH], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: APP_GROUPING, nesting: APP_NESTING, unavailableItems: 'hide', sessionActions: {} };
+  return { launchFlags: '', runningSessionsAtLaunch: 'cold', undoRunning: 'start', locale: '', strength: [...DEFAULT_STRENGTH], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: APP_GROUPING, nesting: APP_NESTING, unavailableItems: 'hide', sessionActions: {} };
 }
 
 /**

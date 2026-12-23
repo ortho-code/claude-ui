@@ -219,7 +219,7 @@ function organisePlace(session: SessionSummary): AppItem[] {
 }
 
 /**
- * Stop session, Close tab and Finished, each one press of its own meaning, whatever the tab is doing (decided 2026-10-28), by the rule the tab's button is a shortcut to (`leaveAction`).
+ * Stop session and Finished, each one press of its own meaning, whatever the tab is doing (decided 2026-10-28), by the rule a tab's button is a shortcut to (`leaveAction`); Close tab is a plugin's.
  * Finished is the session's rather than a tab's (`finishSessions`): a session with no tab finishes at once, and one with a tab starting is unavailable, whichever tab it is, since there is no claude yet to ask to leave (`leaveAction`, as the tab's button says it).
  */
 function leavePlace(session: SessionSummary): AppItem[] {
@@ -232,7 +232,6 @@ function leavePlace(session: SessionSummary): AppItem[] {
       : { label: leaveLabel('finish'), onSelect: () => void hostOf('sessions').finishSessions([key]) };
   return [
     { name: 'stop', item: leaveItem(session, tab, 'stop') },
-    { name: 'close', item: leaveItem(session, tab, 'close') },
     { name: 'finish', item: finish },
   ];
 }

@@ -1,4 +1,4 @@
-import { ENTRY_KEYS, changedSettings, LEAVE_BUTTON, RUNNING_AT_LAUNCH, UNAVAILABLE_ITEMS, UNDO_RUNNING, type LeaveButton, type RunningAtLaunch, type SettingKey, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
+import { ENTRY_KEYS, changedSettings, RUNNING_AT_LAUNCH, UNAVAILABLE_ITEMS, UNDO_RUNNING, type RunningAtLaunch, type SettingKey, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
 import { store } from '../../state/app';
 // The section list's entries are menu rows.
 import '../../ui/menu-row.css';
@@ -9,14 +9,6 @@ const RUNNING_LABELS: Record<RunningAtLaunch, string> = {
   cold: 'Bring their tabs back without starting them',
 };
 
-/** Each choice for a tab's button, in words: the dropdown's options. */
-const LEAVE_BUTTON_LABELS: Record<LeaveButton, string> = {
-  'stop-close': 'Stop, then close the tab',
-  'stop-finish': 'Stop, then mark the session finished',
-  close: 'Close the tab',
-  finish: 'Mark the session finished',
-  none: 'No button, only the menu',
-};
 
 /** Each choice for a running tab an Undo brings back, in words: the dropdown's options. */
 const UNDO_RUNNING_LABELS: Record<UndoRunning, string> = {
@@ -36,7 +28,6 @@ type SectionId = 'general' | 'sessions' | 'needs-you' | 'appearance' | 'plugins'
 const SETTING_LABELS: Record<SettingKey, string> = {
   launchFlags: 'Default launch flags',
   runningSessionsAtLaunch: 'Sessions running when the app closed',
-  leaveButton: 'Leave button',
   undoRunning: 'When Undo brings back a tab whose claude was running',
   locale: 'Language for times and dates',
   strength: 'The order, first wins',
@@ -94,15 +85,8 @@ export const SECTIONS: Section[] = [
   {
     id: 'sessions',
     label: 'Sessions',
-    keys: ['leaveButton', 'undoRunning', 'views'],
+    keys: ['undoRunning', 'views'],
     body: `
-      <div class="dialog-group">
-        <label class="dialog-label" for="settings-leave-button">${SETTING_LABELS.leaveButton}</label>
-        <p class="dialog-detail">The button beside a session's menu on its tab, which a middle-click on the tab presses too. A running session is asked to leave first, whichever it is. Without the button, the session's menu holds it all.</p>
-        <select id="settings-leave-button" class="dialog-field">
-          ${LEAVE_BUTTON.map((choice) => `<option value="${choice}">${LEAVE_BUTTON_LABELS[choice]}</option>`).join('')}
-        </select>
-      </div>
       <div class="dialog-group">
         <label class="dialog-label" for="settings-undo-running">${SETTING_LABELS.undoRunning}</label>
         <p class="dialog-detail">The Undo a close or a finish offers puts its tabs back where they were. This is for a tab whose claude the close or the finish ended; any other comes back cold either way.</p>

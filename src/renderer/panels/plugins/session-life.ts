@@ -2,7 +2,7 @@ import { guarded } from './guard';
 import { hold } from './registry';
 
 /**
- * Steps in a session's life a plugin's window code hears (decisions 0390 and 0398): a prompt you typed there; a finish, whose Undo calls back what each listener answered; a session going on from another; and a delete.
+ * Steps in a session's life a plugin's window code hears (decisions 0390 and 0398): a prompt you typed there; a finish, whose Undo calls back what each listener answered; a session going on from another; a delete; and sessions an Undo put back in the terminal area.
  * The app tells of them where it takes them, in the order the plugins listened; each call is guarded, so a throw is named with its plugin and costs only its own part.
  */
 
@@ -12,6 +12,7 @@ type FinishHeard = (ids: readonly string[], act: readonly string[]) => unknown;
 export type ContinuedHow = 'fork' | 'clear' | 'start';
 type ContinuedHeard = (from: string, to: string, how: ContinuedHow) => void;
 type DeleteHeard = (ids: readonly string[]) => void;
+type PutBackHeard = (ids: readonly string[]) => void;
 /** Where a session was started: in a group of the grouping drawn, by the grouping's full name and the group's id. */
 export interface StartedIn {
   grouping: string;
@@ -24,6 +25,7 @@ const finishListeners: { plugin: string; heard: FinishHeard }[] = [];
 const continuedListeners: { plugin: string; heard: ContinuedHeard }[] = [];
 const deleteListeners: { plugin: string; heard: DeleteHeard }[] = [];
 const startedListeners: { plugin: string; heard: StartedHeard }[] = [];
+const putBackListeners: { plugin: string; heard: PutBackHeard }[] = [];
 
 /** Add `entry` to `list` until the plugin goes or calls what this answers. */
 export function listen<T>(list: T[], plugin: string, entry: T): () => void {
@@ -39,6 +41,7 @@ export const onFinishFor = (plugin: string, heard: FinishHeard): (() => void) =>
 export const onContinuedFor = (plugin: string, heard: ContinuedHeard): (() => void) => listen(continuedListeners, plugin, { plugin, heard });
 export const onDeleteFor = (plugin: string, heard: DeleteHeard): (() => void) => listen(deleteListeners, plugin, { plugin, heard });
 export const onStartedFor = (plugin: string, heard: StartedHeard): (() => void) => listen(startedListeners, plugin, { plugin, heard });
+export const onPutBackFor = (plugin: string, heard: PutBackHeard): (() => void) => listen(putBackListeners, plugin, { plugin, heard });
 
 /** Tell the plugin of the grouping `where` names that session `id` was started in its group, before the session's tab is made. */
 export function tellStarted(id: string, where: StartedIn): void {
@@ -48,6 +51,12 @@ export function tellStarted(id: string, where: StartedIn): void {
 /** Tell every plugin listening that session `to` goes on from `from`. */
 export function tellContinued(from: string, to: string, how: ContinuedHow): void {
   for (const { plugin, heard } of [...continuedListeners]) guarded(plugin, 'a continued listener', () => heard(from, to, how));
+}
+
+/** Tell every plugin listening that an Undo put sessions `ids` back in the terminal area, in the order it put them back; nothing for none. */
+export function tellPutBack(ids: readonly string[]): void {
+  if (ids.length === 0) return;
+  for (const { plugin, heard } of [...putBackListeners]) guarded(plugin, 'a put-back listener', () => heard(ids));
 }
 
 /** Tell every plugin listening that `ids` were deleted; nothing for none. */

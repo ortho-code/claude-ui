@@ -1,5 +1,5 @@
 import { parseLaunchFlags } from '../../../shared/config/flags';
-import { changedSettings, fileChanges, isEntryKey, languageTag, sameValue, type ChangedSetting, type SettingKey, type LeaveButton, type RunningAtLaunch, type SettingsChange, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
+import { changedSettings, fileChanges, isEntryKey, languageTag, sameValue, type ChangedSetting, type SettingKey, type RunningAtLaunch, type SettingsChange, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
 import type { Settings } from '../../../shared/types';
 import { element } from '../../ui/dom';
 import { runModal, listen } from '../../ui/modal';
@@ -18,7 +18,6 @@ import './settings.css';
 const settingsOverlay = document.getElementById('settings-overlay')!;
 const settingsFlags = document.getElementById('settings-flags') as HTMLInputElement;
 const settingsRunning = document.getElementById('settings-running') as HTMLSelectElement;
-const settingsLeaveButton = document.getElementById('settings-leave-button') as HTMLSelectElement;
 const settingsUndoRunning = document.getElementById('settings-undo-running') as HTMLSelectElement;
 const settingsUnavailableItems = document.getElementById('settings-unavailable-items') as HTMLSelectElement;
 const settingsLocale = document.getElementById('settings-locale') as HTMLInputElement;
@@ -80,19 +79,6 @@ const runningField = new SettingField(
   (file, why) => `The choice in ${file} is not used: ${why}`,
 );
 
-const leaveButtonField = new SettingField(
-  'leaveButton',
-  {
-    element: settingsLeaveButton,
-    // Its options are the choices themselves, so what it holds is always one of them.
-    read: () => settingsLeaveButton.value as LeaveButton,
-    write: (value) => {
-      settingsLeaveButton.value = value;
-    },
-  },
-  (file, why) => `The choice in ${file} is not used: ${why}`,
-);
-
 const undoRunningField = new SettingField(
   'undoRunning',
   {
@@ -132,14 +118,13 @@ const localeField = new SettingField(
 );
 
 /** Every setting's field. */
-const fields = [flagsField, runningField, leaveButtonField, undoRunningField, localeField, unavailableItemsField];
+const fields = [flagsField, runningField, undoRunningField, localeField, unavailableItemsField];
 
 /** What a save sends: every field's value as it stands. */
-function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunch' | 'leaveButton' | 'undoRunning' | 'locale' | 'unavailableItems'> {
+function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunch' | 'undoRunning' | 'locale' | 'unavailableItems'> {
   return {
     launchFlags: flagsField.value(),
     runningSessionsAtLaunch: runningField.value(),
-    leaveButton: leaveButtonField.value(),
     undoRunning: undoRunningField.value(),
     locale: localeField.value(),
     unavailableItems: unavailableItemsField.value(),

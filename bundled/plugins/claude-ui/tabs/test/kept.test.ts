@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keptFrom } from '../../../../../../../src/renderer/panels/types/claude/tabs/index';
+import { keptFrom } from '../window/tabs';
 
 describe('keptFrom', () => {
   it('reads what the tabs kept', () => {

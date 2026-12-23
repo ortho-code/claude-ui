@@ -1,6 +1,7 @@
 import { ipcMain, type BrowserWindow } from 'electron';
 import { GROUPS_GROUP, GROUPS_MOVE } from '../../shared/plugins/groups';
 import { PARENTS, PARENTS_CHILD, PARENTS_ITEMS, PARENTS_PARENT } from '../../shared/plugins/parents';
+import { TABS, TABS_CLOSE } from '../../shared/plugins/tabs';
 import * as path from 'node:path';
 import { editAppFile, removeAppFile, startAppFile, type AppFileChange } from './app-files';
 import { tempOf } from '../files/atomic';
@@ -160,7 +161,6 @@ function holds(file: SettingsFileRead, key: string): boolean {
 const STARTER_NOTES: Record<SettingKey, string> = {
   launchFlags: 'Flags added to every session the app starts, as you would type them',
   runningSessionsAtLaunch: 'What a launch does with the sessions that were running when the app closed: "cold" brings their tabs back without starting them, "start" starts them again; either way they are marked as needing you, unless "needsYou" below switches "app.was-running" off',
-  leaveButton: 'What a tab\'s button does: "stop-close" stops a running session and then closes the tab, "stop-finish" stops it and then marks its session finished, "close" and "finish" do so in one press, and "none" leaves it to the tab\'s menu',
   undoRunning: 'What Undo of a close or a finish does with a tab whose claude that close or finish ended: "start" starts claude again in it, "cold" brings it back without starting it; any other tab comes back cold either way',
   locale: 'The language the app formats times and dates in, such as "en-GB" or "nl-NL", or "" for the system\'s; a time field follows it from the next launch',
   strength: 'Which state a session\'s dot shows when several hold, the first that holds: every status once, "needs-you" for every needs-you category not named, and any category, such as "back-to-work", named on its own where it should rank',
@@ -370,6 +370,18 @@ function nestEdits(views: unknown): AppFileChange[] {
 /** `askBeforeFinishingParent`, a setting of the app's own until pieces of work became the parents plugin, moved into its options: `false` as `ask: false`. */
 const moveToParentsPlugin = (): Promise<void> => moveIntoPluginOptions('parentsSettings', PARENTS, 'askBeforeFinishingParent', ['askBeforeFinishingParent'], (json) => (json.askBeforeFinishingParent === false ? { ask: false } : {}));
 
+/**
+ * The move of the name Close tab had while it was the app's item, `close` in `sessionActions`, to the plugin `claude-ui/tabs`'s, `claude-ui/tabs/close`.
+ * It was an item alone, named by no query.
+ */
+export const moveTabNames = (): Promise<void> => renamedOnce('tabNames', TAB_NAMES, 'Close tab', { settingsNow: namingEdits, metaNow: renameMetaQueries });
+
+/** `close` as a name in `sessionActions`. */
+const TAB_NAMES: Renaming = { formerly: new Map([['close', TABS_CLOSE]]), vocabulary: new Map() };
+
+/** `leaveButton`, a setting of the app's own until the tabs became the plugin `claude-ui/tabs`, moved into its options as `button`. */
+const moveToTabsPlugin = (): Promise<void> => moveIntoPluginOptions('tabsSettings', TABS, 'leaveButton', ['leaveButton'], (json) => ('leaveButton' in json ? { button: json.leaveButton } : {}));
+
 /** Where a move renames: the edits to `settings.json`, and `meta.json` renamed in place. */
 interface Renamed {
   settingsNow: (json: Record<string, unknown>, renaming: Renaming) => AppFileChange[];
@@ -396,7 +408,7 @@ async function renamedOnce(move: string, renaming: Renaming, what: string, where
 
 /**
  * What Settings saved into `settings.local.json` before it saved into `settings.json`, moved there: once, each value it holds that can be used written over the file's, since the app's file won, and then the app's file taken away, its text kept in the backups folder.
- * Its `prStatus` and `approvals`, and `setAsideRunning`, `setAsideNews`, `setAside` and `setAsideTime`, no longer settings of the app's, are written as they are, for the moves into the github and set-aside plugins' options that follow (`moveToGithubPlugin`, `moveToSetAsidePlugin`).
+ * Its `prStatus` and `approvals`, `leaveButton`, and `setAsideRunning`, `setAsideNews`, `setAside` and `setAsideTime`, no longer settings of the app's, are written as they are, for the moves into the github, tabs and set-aside plugins' options that follow (`moveToGithubPlugin`, `moveToTabsPlugin`, `moveToSetAsidePlugin`).
  * A `settings.json` that cannot be written, one that does not parse or holds no object, or one that names a setting the move would write more than once, which an edit could not change (`saveRefusal`), leaves the move for a launch where it can be made; until it is, what `settings.local.json` holds is not in force, which the log says.
  */
 async function moveFromLocal(): Promise<void> {
@@ -420,7 +432,7 @@ async function moveFromLocal(): Promise<void> {
   }
   await writeChange(view, change);
   const localJson = isObject(local.json) ? local.json : {};
-  const older = (['prStatus', 'approvals', ...Object.keys(SET_ASIDE_OPTIONS)] as const).filter((key) => key in localJson).map((key) => ({ path: [key], value: localJson[key] }));
+  const older = (['prStatus', 'approvals', 'leaveButton', ...Object.keys(SET_ASIDE_OPTIONS)] as const).filter((key) => key in localJson).map((key) => ({ path: [key], value: localJson[key] }));
   if (older.length > 0) await editAppFile(settingsFile, older);
   await removeAppFile(settingsLocalFile);
   await markMoved('settingsLocal');
@@ -482,6 +494,8 @@ export function registerSettings(getWindow: () => BrowserWindow | null, bundled:
     .catch((error: unknown) => log('warn', 'settings', `the set-aside settings were not moved into the set-aside plugin's options, and will be tried again at the next launch: ${errorText(error)}`))
     .then(moveToParentsPlugin)
     .catch((error: unknown) => log('warn', 'settings', `askBeforeFinishingParent was not moved into the parents plugin's options, and will be tried again at the next launch: ${errorText(error)}`))
+    .then(moveToTabsPlugin)
+    .catch((error: unknown) => log('warn', 'settings', `leaveButton was not moved into the tabs plugin's options, and will be tried again at the next launch: ${errorText(error)}`))
     .then(moveViewIds)
     .catch((error: unknown) => log('warn', 'settings', `the views in ${path.basename(settingsFile)} were not renamed to the views plugin's ids, and will be tried again at the next launch: ${errorText(error)}`));
   ipcMain.handle('settings:get', () => readSettings());

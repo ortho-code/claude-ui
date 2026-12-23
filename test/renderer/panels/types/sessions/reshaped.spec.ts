@@ -29,8 +29,8 @@ const expected = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Fork this session',
   ...(surface === 'row' ? ['Select…'] : []),
   '—',
-  'Close tab',
   'Finished',
+  'Close tab',
   '—',
   'Make parent',
   'Open',
@@ -51,7 +51,7 @@ for (const surface of ['row', 'tab'] as const) {
 }
 
 test("Select… keeps its spot where leave sits when every item of leave is hidden", async ({ app, page }) => {
-  await app.boot({ ...setup, settings: settingsFileWith('settings.json', { sessionActions: { places: [{ id: 'leave' }, { id: 'open' }], hidden: ['stop', 'close', 'finish'] } }) });
+  await app.boot({ ...setup, settings: settingsFileWith('settings.json', { sessionActions: { places: [{ id: 'leave' }, { id: 'open' }], hidden: ['stop', 'claude-ui/tabs/close', 'finish'] } }) });
   await kebabs.row(page).click();
   expect((await drawn(page)).slice(0, 2)).toEqual(['Select…', 'Open']);
 });

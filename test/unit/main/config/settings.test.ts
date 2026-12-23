@@ -34,7 +34,7 @@ const jsonc = async (file: string): Promise<unknown> => {
   const read = readJsonc(await fs.readFile(file, 'utf8'));
   return read.ok ? read.json : read.error;
 };
-const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', leaveButton: 'stop-close', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: 'claude-ui/groups/group', nesting: 'claude-ui/parents/work', unavailableItems: 'hide', sessionActions: {} };
+const defaults = { launchFlags: '', runningSessionsAtLaunch: 'cold', undoRunning: 'start', locale: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, needsYou: {}, views: {}, plugins: {}, openers: {}, grouping: 'claude-ui/groups/group', nesting: 'claude-ui/parents/work', unavailableItems: 'hide', sessionActions: {} };
 const text = (file: string): Promise<string> => fs.readFile(file, 'utf8');
 const gone = (file: string): Promise<void> => expect(fs.access(file)).rejects.toThrow();
 const moves = async (): Promise<unknown> => ((await json(metaFile)) as { moved: unknown }).moved;
@@ -209,8 +209,6 @@ describe('a new settings.json', () => {
         '  "launchFlags": "",',
         '  // What a launch does with the sessions that were running when the app closed: "cold" brings their tabs back without starting them, "start" starts them again; either way they are marked as needing you, unless "needsYou" below switches "app.was-running" off',
         '  "runningSessionsAtLaunch": "cold",',
-        '  // What a tab\'s button does: "stop-close" stops a running session and then closes the tab, "stop-finish" stops it and then marks its session finished, "close" and "finish" do so in one press, and "none" leaves it to the tab\'s menu',
-        '  "leaveButton": "stop-close",',
         '  // What Undo of a close or a finish does with a tab whose claude that close or finish ended: "start" starts claude again in it, "cold" brings it back without starting it; any other tab comes back cold either way',
         '  "undoRunning": "start",',
         '  // The language the app formats times and dates in, such as "en-GB" or "nl-NL", or "" for the system\'s; a time field follows it from the next launch',
@@ -507,6 +505,21 @@ describe("the move of set aside's settings into the set-aside plugin's options",
   });
 });
 
+describe("the move of leaveButton into the tabs plugin's options", () => {
+  it('writes it as the option button, once, and takes the setting out of the file', async () => {
+    writeFileSync(settingsFile, '{ "launchFlags": "--mine", "leaveButton": "finish" }\n');
+    await (await launch()).readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ launchFlags: '--mine', plugins: { 'claude-ui/tabs': { options: { button: 'finish' } } } });
+    expect(await moves()).toContain('tabsSettings');
+  });
+
+  it('leaves an option the plugin was given already, and still takes the setting out', async () => {
+    writeFileSync(settingsFile, '{ "leaveButton": "finish", "plugins": { "claude-ui/tabs": { "options": { "button": "none" } } } }\n');
+    await (await launch()).readSettings();
+    expect(await jsonc(settingsFile)).toEqual({ plugins: { 'claude-ui/tabs': { options: { button: 'none' } } } });
+  });
+});
+
 describe("the move of askBeforeFinishingParent into the parents plugin's options", () => {
   it('writes false as the option ask, once, and takes the setting out of the file', async () => {
     writeFileSync(settingsFile, '{ "launchFlags": "--mine", "askBeforeFinishingParent": false }\n');
@@ -595,7 +608,7 @@ describe('the move from settings.local.json', () => {
     expect(await text(settingsFile)).toContain('// mine');
     await gone(localFile);
     expect(await text(backup)).toBe('{ "launchFlags": "--app", "undoRunning": "cold" }\n');
-    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'setAsideSettings', 'parentsSettings', 'viewIds']);
+    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'setAsideSettings', 'parentsSettings', 'tabsSettings', 'viewIds']);
   });
 
   it('leaves out a value it holds that cannot be used', async () => {
@@ -639,7 +652,7 @@ describe('the move from settings.local.json', () => {
     writeFileSync(localFile, '{ "undoRunning": "cold"');
     let settings = await launch();
     expect((await settings.readSettings()).undoRunning.value).toBe('start');
-    expect(await moves()).toEqual(['launchFlags', 'githubSettings', 'setAsideSettings', 'parentsSettings', 'viewIds']);
+    expect(await moves()).toEqual(['launchFlags', 'githubSettings', 'setAsideSettings', 'parentsSettings', 'tabsSettings', 'viewIds']);
     expect(logged).toContain('warn settings settings.local.json does not parse, so what it holds was not moved into settings.json and is not in force; the move is tried again at the next launch');
 
     writeFileSync(localFile, '{ "undoRunning": "cold" }\n');
@@ -651,7 +664,7 @@ describe('the move from settings.local.json', () => {
   it('is made once: a settings.local.json made after it is not read', async () => {
     let settings = await launch();
     await settings.readSettings();
-    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'setAsideSettings', 'parentsSettings', 'viewIds']);
+    expect(await moves()).toEqual(['launchFlags', 'settingsLocal', 'githubSettings', 'setAsideSettings', 'parentsSettings', 'tabsSettings', 'viewIds']);
     writeFileSync(localFile, '{ "undoRunning": "cold" }\n');
     settings = await launch();
     expect((await settings.readSettings()).undoRunning.value).toBe('start');

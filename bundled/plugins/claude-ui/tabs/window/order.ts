@@ -1,4 +1,4 @@
-import { reorderWithinGroup } from '../../../../../../packages/plugin-kit/src/app/helpers/index';
+import { reorderWithinGroup } from '@claude-ui/plugin-kit/app/helpers';
 
 /**
  * The tabs' order over the sessions held in the terminal area, by each one's run, and the bar's fold.
@@ -48,6 +48,11 @@ export function moveTab<T>(run: string, index: number, items: readonly T[], runO
   const moved = inOrder.find((item) => runOf(item) === run);
   if (moved === undefined) return;
   placed(reorderWithinGroup(inOrder, clusterOf, moved, index).map(runOf));
+}
+
+/** Put runs `runs` first, in that order, the others after them as they stand, as the tabs put back the order they kept. */
+export function placeFirst(runs: readonly string[]): void {
+  placed([...runs, ...order.filter((run) => !runs.includes(run))]);
 }
 
 /** Put run `run` at `at` among `runs`, the runs held, as an Undo puts a tab back where it stood. */

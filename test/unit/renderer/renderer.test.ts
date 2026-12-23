@@ -69,7 +69,6 @@ const ORDER = [
   'src/renderer/status/not-left.css',
   'src/renderer/panels/types/sessions/rows.css',
   'src/renderer/panels/types/session-view/panel.css',
-  'src/renderer/panels/types/claude/tabs/bar.css',
   'src/renderer/panels/types/sessions/list.css',
   'src/renderer/ui/menu-caret.css',
   'src/renderer/ui/muted.css',

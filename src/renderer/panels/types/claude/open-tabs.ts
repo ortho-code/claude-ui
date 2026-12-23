@@ -2,19 +2,18 @@ import { entityKey } from '../../../rules/sessions';
 import { store, type SessionRun } from '../../../state/app';
 import { isQuitting, whenQuitting } from '../../../window/quitting';
 import { keptWhenGone, setRun } from './session-runs';
-import { onOrderChanged, tabsInOrder } from './tabs/order';
 
 let restoring = false;
 
 /**
- * The open tabs and which of them run, both in the bar's order, for the next launch.
+ * The sessions held in the terminal area and which of them run, in the order held, for the next launch, and for main to keep what is said of them by: the running list, the kept tasks and the sessions on show.
  * Written when a tab opens, closes or moves, when its process starts, and when its process goes: a stop leaves the tab cold, an exit of its own removes it, and one within its first moments, a failed start, leaves it cold too.
  * A session still being stopped has its process until claude has gone, so it is written as running until then.
  */
 export function persistOpenTabs(): void {
   // Once the app is quitting, every terminal is ended and each pty's exit closes its tab: those closes must not persist an empty open-tabs list over the real one, which would wipe the tabs to restore next launch.
   if (restoring || isQuitting()) return;
-  const tabs = tabsInOrder(store.get().sessionRuns, (run) => run.token);
+  const { sessionRuns: tabs } = store.get();
   const keyOf = tabKeys();
   window.claudeUi.setOpenSessions(
     tabs.map(keyOf),
@@ -48,9 +47,6 @@ function writeScheduledWhenStopped(): void {
   const keyOf = tabKeys();
   window.claudeUi.setScheduledWhenStopped(Object.fromEntries(store.get().sessionRuns.flatMap((tab) => (tab.scheduledWhenStopped ? [[keyOf(tab), [...tab.scheduledWhenStopped]]] : []))));
 }
-
-// A tab moved, by a drop or an Undo's put-back.
-onOrderChanged(persistOpenTabs);
 
 // A quit forces every claude out, and the exits it causes write nothing (`persistOpenTabs`), so each tab still running keeps what its stop would have kept, written as the window hears of the quit, which main tells it before it ends any.
 whenQuitting(() => {

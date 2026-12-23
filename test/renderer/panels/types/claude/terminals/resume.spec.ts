@@ -2,7 +2,8 @@ import type { RunningAtLaunch } from '../../../../../../src/shared/config/settin
 import type { ClosedHow, TerminalLaunch } from '../../../../../../src/shared/types';
 import { TICKET, TICKETS } from '../../../../../tickets';
 import { type BridgeFixture, session, settingsFileWith } from '../../../../support/fixture';
-import { type App, expect, test } from '../../../../support/harness';
+import { type App, expect, fixturePluginBase, test } from '../../../../support/harness';
+import type { PluginWindow } from '../../../../../../src/shared/plugins/window';
 import { needsYouFile, switchedOff } from '../../../../support/needs-you';
 import { tab } from '../../../../support/window';
 
@@ -151,4 +152,13 @@ test('a finished session kept among the open tabs does not come back, and is dro
   const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
   expect(launch.resumeSessionId).toBe(one.id);
   await expect.poll(async () => ((await app.calls('setOpenSessions')).at(-1) as string[][])[0]).not.toContain(two.id);
+});
+
+// The launch waits for the plugins that start with the window, the tabs among them, but not for long on one that does not finish starting.
+test('a plugin that starts with the window and does not finish starting holds the open tabs back only a few seconds', async ({ app, page }) => {
+  const stalled: PluginWindow = { name: 'acme/quiet', title: 'Quiet', requires: [], recommends: [], revision: 'r1', base: fixturePluginBase('acme/quiet'), window: { entry: 'window.js', styles: [], api: 1, start: true }, opens: null, bundled: false, panelTypes: [], main: false, tokens: {}, marks: [] };
+  await app.boot({ ...fixture, pluginWindows: [stalled] });
+  await expect(page.locator('#tabbar .tab .tab-label')).toHaveText(all.map((s) => s.title), { timeout: 10_000 });
+  await expect(tab(page, one.title)).toHaveClass(/\bactive\b/);
+  await expect.poll(async () => (await app.calls('log')).some(([, , line]) => String(line).includes('acme/quiet is still starting'))).toBe(true);
 });

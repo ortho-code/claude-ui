@@ -4,6 +4,7 @@ import { PROJECT, session, settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { menuItem } from '../support/window';
 import { STRIP } from './strip';
+import { TABS } from '../../../src/shared/plugins/tabs';
 
 // A bar of a plugin's own in the terminal area's strip, in place of the app's tab bar (`acme/strip` with `window.acmeStripBar`): it opens a session, presses its tab's button and lists its menu through the window API, each as the app's own tab bar does (docs/plugins.md § The sessions held in the terminal area).
 
@@ -26,15 +27,25 @@ const boot = async (page: Page, boot: () => Promise<void>): Promise<void> => {
   await boot();
 };
 
-test("the plugin's bar stands in the terminal area's strip in place of the app's, the full-screen button still at its end", async ({ app, page }) => {
+test("every plugin's bar stands in the terminal area's strip, one above the other by the plugins' names, the first ending in the full-screen button", async ({ app, page }) => {
   await boot(page, () => app.boot(setup));
-  await expect(page.locator('.tabbar-row > #acme-bar')).toBeVisible();
-  await expect(page.locator('#tabbar')).toHaveCount(0);
-  await expect(page.locator('#acme-bar-edge')).toHaveCount(1);
-  await expect(page.locator('.tabbar-row > .tabbar-end')).toHaveCount(1);
+  const rows = page.locator('.terminal-strip > .tabbar-row');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0).locator('> #acme-bar')).toBeVisible();
+  await expect(rows.nth(0).locator('> .tabbar-end')).toHaveCount(1);
+  await expect(rows.nth(1).locator('> #tabbar')).toBeVisible();
+  await expect(rows.nth(1).locator('> .tabbar-end')).toHaveCount(0);
+  expect(await page.locator('.terminal-strip').evaluate((strip) => [...strip.children].map((child) => child.id || child.className))).toEqual(['tabbar-row', 'acme-bar-edge', 'tabbar-row', 'tabbar-edge']);
   await expect(page.locator('#acme-bar .tab-label')).toHaveText([running.title, cold.title]);
   await expect(barTab(page, running.id)).toHaveClass(/\bactive\b/);
   await expect(barTab(page, cold.id)).toHaveClass(/\bcold\b/);
+});
+
+test("with the tabs switched off, the plugin's bar is the strip's only one", async ({ app, page }) => {
+  await boot(page, () => app.boot({ ...setup, pluginsOff: [TABS] }));
+  await expect(page.locator('.terminal-strip > .tabbar-row')).toHaveCount(1);
+  await expect(page.locator('.terminal-strip > .tabbar-row > #acme-bar')).toBeVisible();
+  await expect(page.locator('#tabbar')).toHaveCount(0);
 });
 
 test('a press on a cold tab of the bar opens its session in the pane and starts its claude, as a press on its tab does', async ({ app, page }) => {

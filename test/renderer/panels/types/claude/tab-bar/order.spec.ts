@@ -2,7 +2,8 @@ import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { token } from '../../../../support/looks';
-import { tabBarGroups, tabBarProjects, tabBarRows, tab, tabLabel, tabLabels, tabLabelsIn } from '../../../../support/window';
+import { tabsKept } from '../../../../support/tabs';
+import { groupHeading, tabBarGroupRow, tabBarGroups, tabBarProjects, tabBarRows, tab, tabLabel, tabLabels, tabLabelsIn, toastButton } from '../../../../support/window';
 
 const OTHER = `${HOME}/projects/other`;
 const loose = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Loose in demo' });
@@ -61,5 +62,32 @@ test('a tab whose claude resumes another session keeps its place in the bar, and
   expect(await app.emit('onSessionStart', resumed.id, launch.tabToken ?? '', 'resume')).toBe(1);
 
   await expect(tabLabels(page)).toHaveText([last.title, resumed.title, middle.title]);
-  await expect.poll(async () => (await app.calls('setOpenSessions')).at(-1)?.[0]).toEqual([last.id, resumed.id, middle.id]);
+  await expect.poll(async () => (await tabsKept(app))?.open).toEqual([last.id, resumed.id, middle.id]);
+});
+
+// An Undo puts the tabs a finish took together back where each stood, counted in the order they went, as one taken alone is.
+test('an Undo of a finish of several tabs puts each back where it stood in the bar', async ({ app, page }) => {
+  const [first, second] = [inFirst, inSecond];
+  await app.boot({
+    sessions: [first, second, loose],
+    history: { [first.id]: [], [second.id]: [], [loose.id]: [] },
+    openSessions: [first.id, second.id, loose.id],
+    groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [first.id]: 'g-work', [second.id]: 'g-work' } },
+  });
+  // Dragged first, so the bar's order is no longer the order the sessions were taken up in.
+  const from = (await tab(page, second.title).boundingBox())!;
+  const to = (await tab(page, first.title).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect(tabLabelsIn(tabBarGroupRow(page, 'Work'))).toHaveText([second.title, first.title]);
+
+  await groupHeading(page, 'Work').locator('.group-kebab').click();
+  await page.locator('.kebab-menu:not(.submenu) button.menu-row', { hasText: /^Select sessions…$/ }).click();
+  await page.locator('#bulk-bar [data-act="finish"]').click();
+  await expect(tabLabels(page)).toHaveText([loose.title]);
+  await toastButton(page, 'Undo').click();
+
+  await expect(tabLabelsIn(tabBarGroupRow(page, 'Work'))).toHaveText([second.title, first.title]);
 });

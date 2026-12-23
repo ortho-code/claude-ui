@@ -127,15 +127,15 @@ export interface LookKit {
   pill: () => HTMLButtonElement;
   /** Make `el` a session's status dot, by the app's one rule for every dot: a press on it marks the session `id` names at the press read, where there is something to mark; answers the draw, which paints it for a session as it is now: since 1.10. */
   sessionDot: (el: HTMLElement, id: () => string | null) => (id: string) => void;
-  /** Draw in `slot` the marks session `id` carries on `surface`, the app's own and the plugins', as its tab in the app's tab bar carries them; answers whether any shows: since 1.10. */
+  /** Draw in `slot` the marks session `id` carries on `surface`, the app's own and the plugins', as its tab carries them; answers whether any shows: since 1.10. */
   sessionMarks: (slot: HTMLElement, id: string, surface: 'tab') => boolean;
-  /** A session's tab, as the app's tab bar builds one, doing what `actions` says for whatever the tab holds at the press; `drawSessionTab` draws it as it is now: since 1.10. */
+  /** A session's tab, as a tab bar builds one, doing what `actions` says for whatever the tab holds at the press; `drawSessionTab` draws it as it is now: since 1.10. */
   sessionTab: (actions: TabActions) => TabEls;
   drawSessionTab: (els: TabEls, look: TabLook) => void;
-  /** Make a row of tabs draggable to reorder, told as a drag starts and ends, as the app's tab bar's rows are; `dropSortable` lets go of one whose row goes: since 1.10. */
+  /** Make a row of tabs draggable to reorder, told as a drag starts and ends, as the tabs plugin's rows are; `dropSortable` lets go of one whose row goes: since 1.10. */
   sortableTabs: (row: HTMLElement, on: LookDragEnds) => LookSortable;
   dropSortable: (sortable: LookSortable) => void;
-  /** The fold chevron a bar folds from, on a line under it, as the app's tab bar's: `drawFoldChevron` points and words it, `offerRowFold` offers it only while there is more than one row to fold: since 1.10. */
+  /** The fold chevron a bar folds from, on a line under it, as the tabs plugin's bar's: `drawFoldChevron` points and words it, `offerRowFold` offers it only while there is more than one row to fold: since 1.10. */
   foldChevron: (line: 'vertical' | 'horizontal') => HTMLButtonElement;
   drawFoldChevron: (chevron: HTMLButtonElement, direction: Direction, label: string) => void;
   offerRowFold: (chevron: HTMLButtonElement, openRows: number) => void;

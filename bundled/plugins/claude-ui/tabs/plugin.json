@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "title": "Tabs",
+  "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.10", "start": true },
+  "options": [{ "name": "button", "kind": "choice", "values": ["stop-close", "stop-finish", "close", "finish", "none"], "default": "stop-close", "words": "The tab's button: stop then close, stop then finish, close, finish, or none" }]
+}

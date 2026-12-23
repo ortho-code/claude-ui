@@ -39,3 +39,19 @@
   min-height: 0;
   padding: 8px;
 }
+
+/* The strip above the pane holds its rows and lines as the pane's own column does, so each line keeps its height in it. */
+.terminal-strip {
+  display: contents;
+}
+
+/* A row of the strip above the pane, a plugin's bar in each, the first ending in the full-screen button. */
+.tabbar-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.tabbar-end {
+  display: flex;
+  padding: 4px 6px 0 0;
+}

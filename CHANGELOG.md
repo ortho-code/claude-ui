@@ -83,6 +83,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's window code can put a bar of its own in place of the tab bar, drawn with the app's tab, its drag, its fold and its dot and mark for a gone project, open a session, press its tab's button for a choice of its own, list its menu, and show a session or a project in the list, as the tab bar does: window API 1.10.
 - A plugin's bar can keep its own order of the sessions held, by a key of each one's run that `/clear` and claude's own `/resume` keep, tell whether the keyboard is in the terminal of the session on show, and build the mark a stop claude has not left is said in, as the tab bar does: window API 1.10.
 - A plugin's window code can hold sessions in the terminal area, cold until something starts them, and answer which session a switch to a project selects where none runs there, as the tabs do, and tell whether the app is quitting: window API 1.10.
+- A plugin's window code can read and press a session's leave items as its menu builds them, and hear the sessions an Undo puts back in the terminal area: window API 1.10.
 
 ### Changed
 
@@ -166,6 +167,10 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - Move to group sits with the plugins' items in a session's menu, and on a child of a parent it is unavailable, saying the child moves with its parent, where it used to move the child and detach it.
   Detach from parent puts a child in the group it was filed in itself, which can differ from its parent's, rather than leaving it in its parent's.
 - New group… and Rename… name the project by its folder under their title, where they named it as you renamed it.
+- The tabs are the plugin `claude-ui/tabs`, which you can switch off in `plugins`: the tab bar, its order and fold, Close tab and the open tabs put back at launch.
+  The setting `leaveButton` is its option `button`, and your open tabs, the tab each project returns to and the fold moved into it at the first launch.
+- Close tab sits after Finished in a session's menu; `sessionActions` can move it back.
+- Every plugin's bar shows in the strip above the terminal, one above the other.
 
 ### Fixed
 

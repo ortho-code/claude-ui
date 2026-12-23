@@ -335,8 +335,6 @@ export interface Settings {
    * The other tabs come back without starting whichever it is.
    */
   runningSessionsAtLaunch: RunningAtLaunch;
-  /** What a tab's button does: stop a running session and then close the tab or mark its session finished, close or finish in one press, claude asked to leave first, or no button at all, leaving it to the tab's menu. */
-  leaveButton: LeaveButton;
   /** What Undo of a close or a finish does with a tab whose claude that close or finish ended: start claude again in it, or bring it back cold; any other tab comes back cold either way. */
   undoRunning: UndoRunning;
   /** The language the app formats times and dates in, as a BCP 47 tag such as `"en-GB"`, or `""` for the system's; a time field follows it from the next launch, the rest at once. */
@@ -413,7 +411,7 @@ import type { SessionActionsSetting } from './config/session-actions';
 import type { PluginWindow } from './plugins/window';
 import type { LogLevel } from './helpers/log';
 import type { Look } from './status/looks';
-import type { LeaveButton, RunningAtLaunch, SettingsChange, SettingsSaved, SettingsView, UnavailableItems, UndoRunning } from './config/settings';
+import type { RunningAtLaunch, SettingsChange, SettingsSaved, SettingsView, UnavailableItems, UndoRunning } from './config/settings';
 
 export interface ClaudeUiApi {
   listSessions(): Promise<SessionSummary[]>;

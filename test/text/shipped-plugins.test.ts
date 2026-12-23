@@ -25,9 +25,13 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/panels/types/claude/tab-bar/press.spec.ts': "opens files in the Editor as it ships, through its own checks' helpers",
   'test/renderer/panels/types/sessions/list/plugin-links.spec.ts': "checks a link's file opening in the Editor as it ships, with its own checks' locators",
   'test/renderer/styles/snapshot.spec.ts': "captures the Explorer's look among the window's, as it ships",
-  'test/renderer/support/harness.ts': "serves the Editor's, the history's, the groups plugin's and the parents plugin's built folders in every window check, hands those two the groups and the pieces of work a check arranges, and gives the checks of the session list's groups and pieces of work their names",
+  'test/renderer/support/harness.ts': "serves the Editor's, the history's, the groups plugin's, the parents plugin's and the tabs plugin's built folders in every window check, hands the last three the groups, the pieces of work and the open tabs a check arranges, and gives the checks of the session list's groups and pieces of work their names",
   'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
   'test/renderer/plugins/transcript-reader.spec.ts': "switches the history off, so a plugin's transcript reader can take its place",
+  'test/renderer/panels/types/claude/tab-bar/fold.spec.ts': "the tab bar's checks, which give what the tabs plugin keeps, until they move into its own folder",
+  'test/renderer/support/tabs.ts': "reads what the tabs plugin keeps, for the tab bar's checks, until they move into its own folder",
+  'test/renderer/panels/types/sessions/reshaped.spec.ts': "hides the tabs plugin's Close tab by its name, as the leave place's items are hidden",
+  'test/renderer/panels/types/claude/tab-bar/leave-button.spec.ts': "the tab bar's checks, which set the tabs plugin's option, until they move into its own folder",
 };
 
 /**
@@ -35,9 +39,11 @@ const KEPT: Readonly<Record<string, string>> = {
  * A file under `src/` names one, as a test would, only where it is listed below, with why: each reads what an older build wrote, or stands in for a plugin until a feature it serves becomes one.
  */
 const KEPT_IN_APP: Readonly<Record<string, string>> = {
-  'src/main/config/settings.ts': "moves the github plugin's, set aside's and the parents plugin's settings and the names of the note, the pin, the older-copy mark, set aside, the groups and the pieces of work out of where an older build kept them, once, and names the groups plugin's grouping and the parents plugin's nesting in the help of the settings `grouping` and `nesting`, their defaults",
+  'src/main/config/settings.ts': "moves the github plugin's, set aside's, the parents plugin's and the tabs plugin's settings and the names of the note, the pin, the older-copy mark, set aside, the groups, the pieces of work and Close tab out of where an older build kept them, once, and names the groups plugin's grouping and the parents plugin's nesting in the help of the settings `grouping` and `nesting`, their defaults",
   'src/main/plugins/groups-move.ts': 'moves the groups out of meta.json, once',
   'src/main/plugins/parents-move.ts': 'moves the pieces of work out of meta.json, once',
+  'src/main/plugins/tabs-move.ts': 'moves the open tabs, where each project returns to and the fold out of meta.json, once',
+  'src/shared/plugins/tabs.ts': "the tabs plugin's name and its Close tab's, for the moves of what an older build kept",
   'src/shared/plugins/groups.ts': "the groups plugin's name, for the moves of what an older build kept",
   'src/shared/plugins/parents.ts': "the parents plugin's name, for the moves of what an older build kept",
   'src/shared/plugins/groupings.ts': "the groups plugin's grouping, the default of the setting `grouping`, so the list draws your groups without one",

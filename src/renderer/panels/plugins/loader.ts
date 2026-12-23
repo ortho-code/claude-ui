@@ -1,8 +1,7 @@
-import { WINDOW_API } from '../../../shared/plugins/contract';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { apiFor, type TerminalArea } from './api';
-import type { AppApi, PluginWindowModule } from './app-api';
+import type { PluginWindowModule } from './app-api';
 import type { LookKit } from './look';
 import { guarded, tellGuard, threw } from './guard';
 import { chooseOpener, tellOpeners } from './openers';
@@ -36,6 +35,30 @@ let place: WindowPlace = MAIN_WINDOW;
 /** Settled once main has first told the window which plugins have window code, so a panel that mounts before that waits for it. */
 let listed: () => void = () => undefined;
 const firstList = new Promise<void>((resolve) => (listed = resolve));
+/** Settles the start's plugins once, on main's first list: those whose manifest asks to load as the window starts. */
+let startedFirst: (started: Promise<void>) => void = () => undefined;
+const firstStarted = new Promise<void>((resolve) => (startedFirst = (started) => {
+  startedFirst = () => undefined;
+  void started.then(resolve);
+}));
+
+/** Settles on main's first list once each plugin that loads as the window starts has answered its load, loaded or not, or been waited for as long as `START_WAIT_MS`, which the launch's restore waits for, so what they hold is held before it lets go of what nobody holds. */
+export const pluginsStarted = (): Promise<void> => firstStarted;
+
+/** How long the launch waits for one plugin that loads as the window starts, so a plugin whose `activate` never returns holds the restore up no longer. */
+const START_WAIT_MS = 3000;
+
+/** Plugin `name`'s load as the start waits for it: its answer, or after `START_WAIT_MS` none, the log saying it is still starting, while it goes on loading. */
+function startWaitedFor(name: string, load: Promise<boolean>): Promise<unknown> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      window.claudeUi.log('warn', 'plugin', `${name} is still starting after ${START_WAIT_MS / 1000} s, so the launch went on without it`);
+      resolve();
+    }, START_WAIT_MS);
+  });
+  return Promise.race([load.finally(() => clearTimeout(timer)), waited]);
+}
 /** Settled once the window holds the plugins' parts beside each session and has read the settings (`startPluginWindows`). */
 let readyToActivate: Promise<void> = Promise.resolve();
 const active = new Map<string, Active>();
@@ -62,30 +85,6 @@ export const offeredBy = (name: string): unknown => active.get(name)?.answer;
 const tell = (name: string, loaded: boolean): void => {
   for (const heard of followers.get(name) ?? []) heard(loaded);
 };
-
-/**
- * The window API for app code that is to become the shipped plugin `name` and is written against what a plugin is handed already, built as for a plugin of that name that the loader does not know: its calls are guarded and their problems said under that name, but it is never loaded, offered, unloaded or switched off; its `overrides` stand in for what it cannot have until it is one, such as an option the app still keeps as a setting.
- * Asked once the plugins have started (`startPluginWindows`).
- */
-export function builtinApi(name: string, overrides: Partial<AppApi> = {}): AppApi {
-  if (!area || !kit) throw new Error(`${name} asks for the window API before the plugins have started.`);
-  const plugin: PluginWindow = {
-    name,
-    title: name,
-    requires: [],
-    recommends: [],
-    revision: 'builtin',
-    base: '',
-    window: { entry: '', styles: [], api: WINDOW_API, start: true },
-    opens: null,
-    bundled: true,
-    panelTypes: [],
-    main: false,
-    tokens: {},
-    marks: [],
-  };
-  return { ...apiFor(plugin, area, { problem: sayProblem, offered: (other) => active.get(other)?.answer, look: kit, place }), ...overrides };
-}
 
 /** The plugins' problems as the line under the window says them. */
 export const pluginProblemsNow = (): string[] => [...problems.values()];
@@ -140,12 +139,17 @@ export function startPluginWindows(given: TerminalArea, look: LookKit, where: Wi
     // A plugin its panels wait on, its code fixed since it failed to load, say.
     for (const [name, set] of followers) if (set.size > 0 && !active.has(name) && windows.some((plugin) => plugin.name === name)) void loaded(name);
     // A plugin whose manifest asks to load at start, such as one that only adds to menus, which nothing else would load; a window of a plugin's own loads only that plugin's code.
-    if (place.self === 'main') for (const plugin of windows) if (plugin.window.start && !active.has(plugin.name)) void loaded(plugin.name);
+    const starting = place.self === 'main' ? windows.filter((plugin) => plugin.window.start && !active.has(plugin.name)).map((plugin) => startWaitedFor(plugin.name, loaded(plugin.name))) : [];
+    startedFirst(Promise.all(starting).then(() => undefined));
   };
   void window.claudeUi.getPluginWindowsLeftOut().then((names) => {
     if (names.length > 0) sayProblem('', `The plugins' window code is left out for this start, since the window stopped responding: ${names.join(', ')}. It comes back at the next start.`);
   });
-  void window.claudeUi.getPluginWindows().then(heard);
+  // A list that cannot be read is no plugins, so the launch that waits for the start's plugins goes on.
+  void window.claudeUi.getPluginWindows().then(heard, (error: unknown) => {
+    window.claudeUi.log('error', 'plugin', `the plugins with window code could not be read as the window started: ${String(error)}`);
+    heard([]);
+  });
   window.claudeUi.onPluginWindows(heard);
 }
 

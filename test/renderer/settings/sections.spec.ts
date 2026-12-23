@@ -12,11 +12,11 @@ test('each section shows its own settings and hides the others, and the arrow ke
   const dialog = await openSettings(page);
   await expect(dialog.getByRole('tab')).toHaveText(SECTIONS);
   await expect(dialog.getByLabel('Default launch flags')).toBeVisible();
-  await expect(dialog.getByLabel('Leave button')).toBeHidden();
+  await expect(dialog.getByLabel('When Undo brings back a tab whose claude was running')).toBeHidden();
 
   await dialog.getByRole('tab', { name: 'Sessions' }).click();
   await expect(dialog.getByRole('tab', { name: 'Sessions' })).toHaveAttribute('aria-selected', 'true');
-  await expect(dialog.getByLabel('Leave button')).toBeVisible();
+  await expect(dialog.getByLabel('When Undo brings back a tab whose claude was running')).toBeVisible();
   await expect(dialog.getByLabel('Default launch flags')).toBeHidden();
 
   await page.keyboard.press('ArrowDown');

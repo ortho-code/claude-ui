@@ -22,7 +22,6 @@ export const APP_ITEM_NAMES = [
   'mark-read',
   'clear-needs-you',
   'stop',
-  'close',
   'finish',
   'reopen',
   'unfinish',

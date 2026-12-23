@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { moveTab, placeTab, tabIndex, tabsInOrder } from '../../../../../../../src/renderer/panels/types/claude/tabs/order';
+import { moveTab, placeFirst, placeTab, tabIndex, tabsInOrder } from '../window/order';
 
 /** A session held, by its run and the project it is in. */
 interface Held {
@@ -32,5 +32,13 @@ describe('moveTab', () => {
   it("moves a run among its own cluster's tabs and leaves another cluster's tab in its slot", () => {
     moveTab('c', 0, [a, d, b, c], runOf, (h) => h.root);
     expect(inOrder(a, d, b, c)).toEqual(['c', 'd', 'a', 'b']);
+  });
+});
+
+describe('placeFirst', () => {
+  it('puts the runs given first, in their order, and the others after them as they stood', () => {
+    placeTab('d', 0, ['a', 'b', 'c', 'd']);
+    placeFirst(['c', 'a']);
+    expect(inOrder(a, b, c, d)).toEqual(['c', 'a', 'd', 'b']);
   });
 });

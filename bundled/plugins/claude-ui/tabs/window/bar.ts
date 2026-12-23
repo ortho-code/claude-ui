@@ -1,5 +1,5 @@
-import type { AppApi, LookKit, LookKeyed, SessionRunInfo, SessionsApi } from '../../../../../../packages/plugin-kit/src/app/index';
-import { apiHolder, orderAsTabs } from '../../../../../../packages/plugin-kit/src/app/helpers/index';
+import type { AppApi, LookKit, LookKeyed, SessionRunInfo, SessionsApi } from '@claude-ui/plugin-kit/app';
+import { apiHolder, orderAsTabs } from '@claude-ui/plugin-kit/app/helpers';
 import { moveTab, onFoldChanged, onOrderChanged, setTabBarExpanded, tabBarExpanded, tabsInOrder } from './order';
 import './bar.css';
 
@@ -124,7 +124,7 @@ export function activateBar(given: AppApi): void {
   draw();
 }
 
-/** The tab's button, by the option `button`, the setting `leaveButton` until the tabs are a plugin. */
+/** The tab's button, by the option `button`. */
 function choice(): LeaveButton {
   return app().options.get().button as LeaveButton;
 }

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, settingsFileWith } from '../support/fixture';
-import { type App, EDITOR_WINDOW, expect, test } from '../support/harness';
+import { type App, EDITOR_WINDOW, expect, TABS_WINDOW, test } from '../support/harness';
 import { NOTEPAD, NOTES_TYPE } from './notepad';
 import { goLive } from '../support/live';
 import { menuItem, tab } from '../support/window';
@@ -19,7 +19,7 @@ const empty = `${PROJECT}/empty.txt`;
 async function bootNotepad(app: App, page: Page, openers: Record<string, string> = { file: 'acme/notepad' }, more: Partial<BridgeFixture> = {}): Promise<void> {
   await app.boot({ sessions: [here], openSessions: [here.id], activeSession: here.id, history: { [here.id]: [] }, diskFiles: [notes, broken, empty, `${PROJECT}/src/a.ts`], ...more });
   await app.settingsOnDisk(settingsFileWith('settings.json', { openers }));
-  await app.emit('onPluginWindows', [EDITOR_WINDOW, NOTEPAD]);
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW, NOTEPAD]);
   await goLive(page, app, tab(page, here.title));
 }
 
@@ -81,7 +81,7 @@ test('a plugin’s own token is set on the window’s root while its code is loa
     probe.remove();
     return drawn;
   }, accent));
-  await app.emit('onPluginWindows', [EDITOR_WINDOW]);
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW]);
   await expect.poll(() => tokenValue(page, '--acme--notepad--note')).toBe('');
 });
 
@@ -90,7 +90,7 @@ test('a plugin switched off takes back what it registered: its drawer entry goes
   await pressPath(app, page, notes);
   await expect(notepad(page)).toBeVisible();
   await expect(page.locator('link[href*="fixture-plugins/acme/notepad/window.css"]')).toHaveCount(1);
-  await app.emit('onPluginWindows', [EDITOR_WINDOW]);
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW]);
   await expect(notepad(page)).toHaveCount(0);
   await expect(page.locator('link[href*="fixture-plugins/acme/notepad/window.css"]')).toHaveCount(0);
   await pressPath(app, page, notes);
@@ -104,7 +104,7 @@ test('a plugin hears every read of the changes of a checkout it follows, whoever
   await expect(notepad(page)).not.toHaveAttribute('data-changes');
   await page.evaluate((root) => window.claudeUi.readCheckout(root, 'since'), PROJECT);
   await expect(notepad(page)).toHaveAttribute('data-changes', 'src/a.ts');
-  await app.emit('onPluginWindows', [EDITOR_WINDOW]);
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW]);
   await expect.poll(() => app.calls('unfollowCheckout')).toEqual([[1]]);
 });
 
@@ -112,7 +112,7 @@ test('a plugin whose window code changed while it was loaded loads its new code'
   await bootNotepad(app, page);
   await pressPath(app, page, notes);
   await expect(notepad(page)).toBeVisible();
-  await app.emit('onPluginWindows', [EDITOR_WINDOW, { ...NOTEPAD, revision: 'r2' }]);
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW, { ...NOTEPAD, revision: 'r2' }]);
   await expect.poll(() => imports(page)).toBe(2);
   await expect(page.locator('link[href*="window.css?v=r2"]')).toHaveCount(1);
   await expect(page.locator('link[href*="window.css?v=r1"]')).toHaveCount(0);
@@ -150,10 +150,10 @@ test('a panel of a plugin’s window type loads its plugin’s code as it mounts
   await expect(page.locator('.plugin-panel .notes')).toHaveAttribute('data-refreshed', '1');
   await expect(page.locator('.panel-header .panel-title', { hasText: /^Notes$/ })).toHaveCount(1);
   expect(await imports(page)).toBe(1);
-  await app.emit('onPluginWindows', [EDITOR_WINDOW, { ...NOTEPAD, revision: 'r2' }]);
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW, { ...NOTEPAD, revision: 'r2' }]);
   await expect.poll(() => imports(page)).toBe(2);
   await expect(page.locator('.plugin-panel .notes')).toHaveText('Hi from the notes panel');
-  await app.emit('onPluginWindows', [EDITOR_WINDOW]);
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW]);
   await expect(page.locator('.plugin-panel')).toHaveText('');
 });
 

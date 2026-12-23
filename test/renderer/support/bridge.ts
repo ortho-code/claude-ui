@@ -17,7 +17,6 @@ import { editorUiOf } from '../../../bundled/plugins/claude-ui/editor/picks';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
 import { mainEnd, type MainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
 import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
-import { TABS } from '../../../src/shared/plugins/tabs';
 import type { HistoryMainCalls } from '../../../bundled/plugins/claude-ui/history/calls';
 import { CONFIG_ROOT, EDITOR_PLUGIN, EXPLORER_PLUGIN, HISTORY_PLUGIN, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
 import { posix } from './posix';
@@ -96,8 +95,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   let settingsReads = 0;
   // Named and made the plugins' as main's read names them (`readYourViews`, `pluginViewFiles`).
   const pluginViews = Object.entries(fixture.pluginViews).map(([plugin, files]) => pluginViewFiles(plugin, { files, unread: [] }));
-  // Main keeps data only for a plugin in force, which here is one with window code, or the tabs, the app's own code until they are a plugin (`registerPluginSessionData`).
-  const inForce = (plugin: string): boolean => plugin === TABS || fixture.pluginWindows.some((window) => window.name === plugin);
+  // Main keeps data only for a plugin in force, which here is one with window code (`registerPluginSessionData`).
+  const inForce = (plugin: string): boolean => fixture.pluginWindows.some((window) => window.name === plugin);
   const notInForce = (plugin: string): Promise<never> => Promise.reject(new Error(`${plugin} is not in force, so nothing is kept for it.`));
   const plugins: PluginsForSettings = {
     inForce: fixture.pluginsInForce,

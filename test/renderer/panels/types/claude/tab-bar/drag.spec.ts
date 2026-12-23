@@ -1,6 +1,7 @@
 import { session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { tab, tabLabel, tabLabels } from '../../../../support/window';
+import { tabsKept } from '../../../../support/tabs';
 
 // Dragging a tab moves it within its own row, and the order is yours from then on: kept for the next launch (docs/architecture/ui-conventions.md § Traps worth knowing).
 const first = session({ id: '00000000-0000-4000-8000-0000000000b1', title: 'First tab' });
@@ -28,7 +29,7 @@ test('a tab dragged before another moves there, in the bar and in what is kept',
   await page.mouse.up();
 
   await expect(tabLabels(page)).toHaveText([second.title, first.title]);
-  await expect.poll(async () => (await app.calls('setOpenSessions')).at(-1)).toEqual([[second.id, first.id], [second.id, first.id]]);
+  await expect.poll(async () => (await tabsKept(app))?.open).toEqual([second.id, first.id]);
 });
 
 // A hand on a mouse or a trackpad moves a pixel or two during a press, and that is still a click: a drag starts only past a few pixels.
