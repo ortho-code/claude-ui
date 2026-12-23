@@ -4,10 +4,10 @@ import { store } from '../../state/app';
 import { groupingInForce, nestingInForce } from '../../state/structure';
 import { STATUS_SLICES } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
-import type { Asks, DrawerEntry, MakeTranscriptReader, SessionSurface, TranscriptReader } from '../contract';
+import type { Asks, MakeTranscriptReader, SessionSurface, TranscriptReader } from '../contract';
 import type { LeaveButton } from '../../../shared/config/settings';
 import type { MenuItem } from '../../ui/menu';
-import type { AppApi, DrawerApi, HeadingAction, SessionAction, SessionActionItem, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
+import type { AppApi, HeadingAction, SessionAction, SessionActionItem, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
 import { askingOf, leaveShortcut, projectsOf, sessionInfo, sessionRuns, structureOf } from './session-reads';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
@@ -18,6 +18,7 @@ import type { LookKit } from './look';
 import { guarded } from './guard';
 import { open, registerPluginOpener, showing, shownNow, unsay, watchShown, type PluginOpenable } from './openers';
 import { hold } from './registry';
+import { drawerOf } from './drawer-api';
 import { sessionDataOf } from './session-data';
 import { pluginOptionsOf } from './plugin-options';
 import { pluginNeedsYouOf } from './plugin-needs-you';
@@ -350,32 +351,6 @@ function usageOf(name: string): UsageApi {
       if (!ID_PATTERN.test(act)) throw new Error(`${name} notes a decision ${JSON.stringify(act)}, which is not lowercase letters, digits, hyphens and underscores.`);
       window.claudeUi.recordDecided(`${name}/${act}`, [...ids], by);
     },
-  };
-}
-
-/** The drawer over the terminal area as plugin `name` holds its elements there, `app.drawer`: each entry's callbacks guarded, and each element released as the plugin goes. */
-function drawerOf(name: string, area: TerminalArea): DrawerApi {
-  return {
-    hold: (el, entry) => {
-      const guardedEntry: DrawerEntry = {
-        icon: entry.icon,
-        label: entry.label,
-        count: () => guarded(name, 'its drawer entry', () => entry.count()) ?? null,
-        ...(entry.listed ? { listed: () => guarded(name, 'its drawer entry', () => entry.listed?.() ?? true) ?? false } : {}),
-        open: () => {
-          guarded(name, 'its drawer entry', () => entry.open());
-        },
-        close: (taken: boolean) => {
-          guarded(name, 'its drawer entry', () => entry.close(taken));
-        },
-      };
-      area.holdInDrawer(el, guardedEntry);
-      return hold(name, () => area.releaseFromDrawer(el));
-    },
-    show: (el) => area.showInDrawer(el),
-    hide: (el) => area.hideFromDrawer(el),
-    fullScreenButton: () => area.drawerFullScreenButton(),
-    bringIntoView: () => area.bringIntoView(),
   };
 }
 
