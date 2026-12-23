@@ -58,6 +58,8 @@ export function activate(app) {
   draw();
   // Asked for by a check, as `window.acmeStripBar` before the window loads: a bar of its own in the terminal area's strip, in place of the app's, a tab per held session built with the app's tab.
   if (window.acmeStripBar) barOf(app);
+  // Asked for by a check, as `window.acmeStripHold` before the window loads: sessions the plugin holds in the terminal area, cold, as a plugin's tabs would.
+  if (window.acmeStripHold) app.sessions.holdRuns(window.acmeStripHold);
   return null;
 }
 

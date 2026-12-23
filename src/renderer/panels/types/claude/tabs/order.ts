@@ -1,15 +1,13 @@
 import { reorderWithinGroup } from '../../../../../../packages/plugin-kit/src/app/helpers/index';
 
 /**
- * The tabs' own state: the bar's order over the sessions held in the terminal area, by each one's run, the tab each project returns to, and the bar's fold.
- * What a run is and how it lives are the app's; this keeps only what is said of tabs, and is told of no run's build or removal but the launch's holds and an Undo's put-back: a run not yet placed in the order draws after those of its cluster that are, and one gone drops out of the next draw.
+ * The tabs' order over the sessions held in the terminal area, by each one's run, and the bar's fold.
+ * What a run is and how it lives are the app's; this keeps only what is said of tabs, and is told of no run's build or removal but an Undo's put-back: a run not yet placed in the order draws after those of its cluster that are, and one gone drops out of the next draw.
  */
 
 /** The runs' keys in the bar's order, as far as the tabs have placed them. */
 let order: readonly string[] = [];
-/** By repo root, the entity key of the tab last on show in that project, which a switch back to the project selects. */
-let returnTo: Record<string, string> = {};
-/** Whether the bar shows every row of tabs or only one, the row of the tab on show where there is one; the start-up read puts back what was kept before the bar first draws a tab. */
+/** Whether the bar shows every row of tabs or only one, the row of the tab on show where there is one; the tabs put back what they kept as they start (`restoreFold`). */
 let expanded = true;
 
 const orderListeners = new Set<() => void>();
@@ -59,16 +57,6 @@ export function placeTab(run: string, at: number, runs: readonly string[]): void
   placed(others);
 }
 
-/** The entity key of the tab project `root` returns to, if any. */
-export function returnToOf(root: string): string | null {
-  return returnTo[root] ?? null;
-}
-
-/** Remember the tab of session `key` as the one project `root` returns to. */
-export function rememberReturn(root: string, key: string): void {
-  returnTo[root] = key;
-}
-
 export function tabBarExpanded(): boolean {
   return expanded;
 }
@@ -79,16 +67,7 @@ export function setTabBarExpanded(on: boolean): void {
   for (const listener of foldListeners) listener();
 }
 
-/** Put back the bar's fold as it was kept, before the bar first draws, telling nobody. */
+/** Put back the bar's fold as it was kept, telling nobody. */
 export function restoreFold(on: boolean): void {
   expanded = on;
-}
-
-/**
- * The launch's half of the tabs: each of `openKeys`, the open tabs kept, held through `hold`, which answers its run or null for one the app does not hold, in the order kept; and the tab each project returns to.
- * It tells nobody: it runs inside the launch's one change to the store, which draws the bar once.
- */
-export function restoreTabs(openKeys: readonly string[], byProject: Readonly<Record<string, string>>, hold: (key: string) => string | null): void {
-  returnTo = { ...byProject };
-  order = openKeys.flatMap((key) => hold(key) ?? []);
 }

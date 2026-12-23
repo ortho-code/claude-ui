@@ -38,6 +38,7 @@ import { movePinsData } from './plugins/pins-move';
 import { moveSetAsideData } from './plugins/set-aside-move';
 import { moveGroupsData } from './plugins/groups-move';
 import { moveParentsData } from './plugins/parents-move';
+import { tabsInForce } from '../shared/plugins/tabs';
 import { moveHistoryPins } from './plugins/history-move';
 import { pluginWindowsLeftOut, registerPluginWindowsLeftOut } from './plugins/frozen';
 import { registerFilesIpc } from './files/resolve';
@@ -223,7 +224,7 @@ void app.whenReady().then(async () => {
   });
   knowWhichSessionsExist(sessionsOnDisk);
   registerPanelData(currentWindow);
-  registerPluginSessionData(currentWindow, () => pluginsInForceNow().map((plugin) => ({ name: plugin.name, fields: plugin.manifest.sessionFields.map((field) => sessionFieldOf(plugin.name, field)), holds: plugin.manifest.holds, sorts: plugin.manifest.sorts.map((sort) => sessionSortOf(plugin.name, sort, plugin.manifest.sessionFields)), groupings: plugin.manifest.groupings.map((grouping) => sessionGroupingOf(plugin.name, grouping)), nestings: plugin.manifest.nestings.map((nesting) => sessionNestingOf(plugin.name, nesting)) })));
+  registerPluginSessionData(currentWindow, () => [tabsInForce(), ...pluginsInForceNow().map((plugin) => ({ name: plugin.name, fields: plugin.manifest.sessionFields.map((field) => sessionFieldOf(plugin.name, field)), holds: plugin.manifest.holds, sorts: plugin.manifest.sorts.map((sort) => sessionSortOf(plugin.name, sort, plugin.manifest.sessionFields)), groupings: plugin.manifest.groupings.map((grouping) => sessionGroupingOf(plugin.name, grouping)), nestings: plugin.manifest.nestings.map((nesting) => sessionNestingOf(plugin.name, nesting)) }))]);
   registerFolders();
   ipcMain.handle('plugins:links', () => pluginLinksNow());
   // A window not up yet when they change asks for them as it starts.

@@ -86,7 +86,7 @@ test("a plugin's own data is there in its `activate`, and what it keeps is held 
   await expect.poll(() => heard(page, 'acmeOwnAtStart')).toEqual({ last: 'before' });
   await press(page, two.title, 'Keep as its own');
   await expect.poll(() => heard(page, 'acmeOwn')).toEqual({ last: two.title });
-  expect(await app.calls('keepPluginData')).toEqual([['acme/jotter', { last: two.title }]]);
+  expect((await app.calls('keepPluginData')).filter(([plugin]) => plugin === 'acme/jotter')).toEqual([['acme/jotter', { last: two.title }]]);
 });
 
 test('the session a `/clear` moves a tab to is heard as going on from the cleared one', async ({ app, page }) => {

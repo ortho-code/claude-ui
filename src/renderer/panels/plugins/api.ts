@@ -41,6 +41,12 @@ export type TerminalArea = Pick<Asks, 'holdInDrawer' | 'showInDrawer' | 'hideFro
   setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void;
   /** Whether the keyboard is in the terminal of the session on show. */
   typing(): boolean;
+  /** Whether the app is quitting. */
+  quitting(): boolean;
+  /** Hold sessions `ids` for plugin `plugin`, in place of what it held. */
+  holdRuns(plugin: string, ids: readonly string[]): void;
+  /** Take a plugin's answer for the session a project switch selects; answers the call that gives it back. */
+  returnTo(answer: (project: string) => string | null): () => void;
 };
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
@@ -248,6 +254,17 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
     },
     byId: sessionInfo,
     runs: sessionRuns,
+    holdRuns: (ids) => {
+      inMain('sessions held');
+      if (!runsHeld.has(name)) {
+        runsHeld.add(name);
+        hold(name, () => {
+          runsHeld.delete(name);
+          area.holdRuns(name, []);
+        });
+      }
+      area.holdRuns(name, ids);
+    },
     asking: askingOf,
     open: (id) => {
       inMain('a session opened');
@@ -292,6 +309,9 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
     },
   };
 }
+
+/** The plugins holding a let-go of the sessions they hold, one each, for as long as they are loaded. */
+const runsHeld = new Set<string>();
 
 /** The plugin whose bar is in the terminal area's strip, null while the app's own is. */
 let barOwner: string | null = null;
@@ -376,7 +396,14 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     plugin: { name },
     sessions: sessionsOf(name, area, loader.place),
     projects: projectsOf((release) => hold(name, release), call, (root) => area.revealProject(root)),
-    terminalArea: { setBar: (bar) => setBarFor(name, loader.place, area, bar), typing: () => area.typing() },
+    terminalArea: {
+      setBar: (bar) => setBarFor(name, loader.place, area, bar),
+      typing: () => area.typing(),
+      returnTo: (answer) => {
+        if (loader.place.self !== 'main') throw new Error(`${name} answers where a project returns to in a window of its own, which has no terminal area.`);
+        return hold(name, area.returnTo((project) => guarded(name, 'its return-to answer', () => answer(project)) ?? null));
+      },
+    },
     structure: structureOf((release) => hold(name, release), call),
     transcriptReader: { register: (make) => registerView(plugin, loader.place, area, make) },
     open: {
@@ -427,6 +454,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
       if (!plugin.requires.includes(other)) throw new Error(`${name} asks for ${other}, which its manifest does not require.`);
       return loader.offered(other);
     },
+    quitting: () => area.quitting(),
     recommended: (other) => {
       if (!plugin.recommends.includes(other)) throw new Error(`${name} asks for ${other}, which its manifest does not recommend.`);
       return loader.offered(other) ?? null;

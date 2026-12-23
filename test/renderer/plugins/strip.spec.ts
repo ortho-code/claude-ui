@@ -85,3 +85,12 @@ test('an entry whose session carries no mark is told so, as its tab draws no clu
   await expect(stripEntry(page, running.id).locator('.acme-strip-marks')).toBeHidden();
   await expect(tab(page, running.title).locator('.tab-marks')).toHaveCount(0);
 });
+
+// A plugin holds sessions in the terminal area, cold, as a plugin's tabs would (docs/plugins.md § The sessions held in the terminal area).
+test('a session a plugin holds is held in the terminal area, cold, and has a tab', async ({ app, page }) => {
+  await page.addInitScript((id) => ((window as unknown as { acmeStripHold: string[] }).acmeStripHold = [id]), unheld.id);
+  await app.boot(setup);
+  await expect(stripEntry(page, unheld.id)).toHaveAttribute('data-cold', 'true');
+  await expect(tab(page, unheld.title)).toHaveClass(/\bcold\b/);
+  expect(await app.calls('startTerminal')).not.toContainEqual([expect.anything(), expect.objectContaining({ resumeSessionId: unheld.id })]);
+});

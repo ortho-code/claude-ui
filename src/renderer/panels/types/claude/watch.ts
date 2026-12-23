@@ -10,6 +10,7 @@ import { leaveCalledOff, leftAtExit } from './closing';
 import { promptSubmitted, whenCalledOff } from './leave';
 import { reconcileOpenTabs, scheduledReported, whenLeft } from './terminals';
 import { adoptReplacement } from './adopt';
+import { settleSoon } from './run-holds';
 
 /**
  * What the terminal area follows, in the store and from main, registered by renderer.ts beside the sidebar's (docs/architecture/processes.md § The store): its rules, which set state as they are told, before any repaint, then its repaints; and its part of what main sends, which renderer.ts's one handler per event calls ahead of the app's own.
@@ -31,6 +32,8 @@ export const claudeWatch = {
     whenCalledOff(leaveCalledOff);
     // The listing moved: the open tabs adopt their sessions' fresh summaries.
     store.watch(['sessions'], reconcileOpenTabs, { reads: ['sessionRuns'] });
+    // What plugins hold is settled as the runs, the session on show and the listing change: a held session listed later gets its run, and a cold run nobody holds goes once off show.
+    store.watch(['sessions', 'sessionRuns', 'onShow'], settleSoon);
   },
 
   repaints(): void {

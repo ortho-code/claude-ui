@@ -15,7 +15,7 @@ import { isQuitting } from '../../../window/quitting';
 import { coolTab } from './leave';
 import { persistOpenTabs } from './open-tabs';
 import { clearStopTimers, isOnShow, remembered, runOf, setRun, terminalOf, terminals, terminalsEl, type TabLaunch } from './session-runs';
-import { rememberReturn, returnToOf } from './tabs/order';
+import { returnToOf } from './return-to';
 import './terminals.css';
 
 /**
@@ -225,10 +225,9 @@ export function activateTab(token: string, start = true): void {
     }
   } else window.claudeUi.resizeTerminal(tab.terminalId, terminal.term.cols, terminal.term.rows);
   terminal.term.focus();
-  // Remembered twice: overall (where to reopen at launch) and for this project (where to return to when you switch back to it).
+  // Remembered overall, where to reopen at launch; where each project returns to is a plugin's (`returnToOf`).
   remembered.last = entityKey(tab.session);
-  rememberReturn(tab.session.repoRoot, remembered.last);
-  window.claudeUi.setActiveSession(remembered.last, tab.session.repoRoot);
+  window.claudeUi.setActiveSession(remembered.last);
 }
 
 // Full workspace switch: bring the active terminal in line with the current scope (a project, or All).

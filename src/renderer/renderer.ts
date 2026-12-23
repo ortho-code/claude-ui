@@ -21,8 +21,9 @@ import { paneFollows } from './panels/types/claude/pane';
 import { switchWorkspaceTerminal } from './panels/types/claude/terminals';
 import { restoreOpenTabs } from './panels/types/claude/restore';
 import { claudeWatch } from './panels/types/claude/watch';
-import { onFoldChanged } from './panels/types/claude/tabs/order';
-import { activateBar } from './panels/types/claude/tabs/bar';
+import { activateTabs } from './panels/types/claude/tabs/index';
+import { seedTabsData } from './panels/types/claude/tabs-seed';
+import { TABS } from '../shared/plugins/tabs';
 import { sessionsWatch } from './panels/types/sessions/watch';
 import { fullRead, orderForListing } from './panels/types/sessions/read';
 import { forgetDeletedGroupFolds, restoreListScroll } from './panels/types/sessions/stored-view';
@@ -35,6 +36,9 @@ import { persistUi, restoreUiState, startSavingUi } from './window/view-saving';
 import { store, withEntry } from './state/app';
 import { leaveButtonNow, runWith } from './state/views';
 import { typingOnShow } from './panels/types/claude/session-runs';
+import { isQuitting } from './window/quitting';
+import { holdRunsFor } from './panels/types/claude/run-holds';
+import { answerReturnTo } from './panels/types/claude/return-to';
 import { startedByClaude } from '../shared/status/scheduled';
 import { usePluginSessions } from './state/plugin-sessions';
 import { clearNeedsYou, watchSwitchedOff } from './state/needs-you';
@@ -81,9 +85,8 @@ claudeWatch.rules();
 sessionsWatch.repaints();
 claudeWatch.repaints();
 
-// The view you are leaving behind — the filter, the folds, the help's fold, the tab bar's fold — is kept for the next launch; the snapshot is compared before it is written, so a change that ends where it began costs nothing.
+// The view you are leaving behind — the filter, the folds, the help's fold — is kept for the next launch; the snapshot is compared before it is written, so a change that ends where it began costs nothing.
 store.watch(['filter', 'folds', 'queryHelpOpen'], () => persistUi());
-onFoldChanged(() => persistUi());
 
 // The panels run where you are: in the tab on show's folder, or without one in the project's root, or in nothing in the All view.
 // Told of the slices `whereOf` reads, the tabs among them: a `/clear` or a move into another folder changes the session under the same tab.
@@ -170,18 +173,21 @@ const terminalArea = {
   pressLeaveButton,
   setBar,
   typing: typingOnShow,
+  quitting: isQuitting,
+  holdRuns: holdRunsFor,
+  returnTo: answerReturnTo,
 };
 // The plugins with window code, loaded when first needed, an open of what one opens or a panel of one of its types, or as the window starts where one asks to.
 // Asked here, ahead of the sessions' full read that asks again, since a plugin loaded as the window starts may read its parts and its options in its `activate`.
 const partsHeld = window.claudeUi.getPluginSessions().then(usePluginSessions, (error: unknown) => window.claudeUi.log('error', 'plugin', `the plugins' parts beside each session could not be read as the window started: ${String(error)}`));
 startPluginWindows(terminalArea, look, MAIN_WINDOW, Promise.all([partsHeld, settingsRead.catch(() => undefined)]).then(() => undefined));
-// The tab bar, on what a plugin is handed, as the plugin `claude-ui/tabs` it becomes: its bar is the strip's own, and its option `button` is the setting `leaveButton` until then.
-activateBar(
-  builtinApi('claude-ui/tabs', {
-    terminalArea: { setBar: setAppBar, typing: typingOnShow },
-    options: { get: () => ({ button: leaveButtonNow() }), watch: (listener) => store.watch(['settings'], listener) },
-  }),
-);
+// The tabs, on what a plugin is handed, as the plugin `claude-ui/tabs` they become: their bar is the strip's own, and their option `button` is the setting `leaveButton` until then.
+// Started once the plugins' data is in the window, seeded from `meta.json` the first time, and before the launch's restore, which builds the sessions they hold first.
+const tabsApi = builtinApi(TABS, { options: { get: () => ({ button: leaveButtonNow() }), watch: (listener) => store.watch(['settings'], listener) } });
+const tabsStarted = partsHeld
+  .then(() => seedTabsData(tabsApi.data))
+  .catch((error: unknown) => window.claudeUi.log('warn', 'plugin', `the tabs' data could not be seeded from meta.json: ${String(error)}`))
+  .then(() => activateTabs({ ...tabsApi, terminalArea: { ...tabsApi.terminalArea, setBar: setAppBar } }));
 // Settings names what `sessionActions` gives that matches no item, the plugins' actions among them.
 tellSessionItemNames(itemNamesInForce);
 // The window's layout, drawn now so the first paint is already the window: the default layout until the file has been read, which the start-up below does before it draws a single row.
@@ -223,6 +229,7 @@ void (async () => {
   forgetDeletedGroupFolds(store.get());
   startSavingUi();
   // The list follows the tabs as they come (`listFollowsTabs`): drawn again for a restored "open" or "live" filter, which are questions about the tabs, and its rows marked open otherwise.
+  await tabsStarted;
   await restoreOpenTabs();
   // Last, because there is nothing to scroll until the rows are on screen.
   // Later renders carry the offset along themselves.

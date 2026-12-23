@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { defaultUi, expect, group, groupHeading, groupHeadings, HOME, project, projectHeading, PROJECT, row, rows, session, tabBarGroupRow, tabBarGroups, tabBarProjectRow, tabLabelsIn, test, titlesIn, type UiState } from '@claude-ui/plugin-kit/window';
-import { filedIn, groupKeeps } from './groups';
+import { filedIn, GROUPS, groupKeeps } from './groups';
 
 // A group is made, renamed, moved and deleted from the list, and the tab bar, which clusters tabs by group, follows every change at once (the one-behaviour rule in CLAUDE.md).
 const OTHER = `${HOME}/projects/other`;
@@ -48,7 +48,7 @@ test('a group made from a row takes the row, and its tab moves into the group\'s
   await expect(tabBarGroups(page)).toHaveText(['Gamma', 'Beta', 'Alpha']);
   await expect(tabLabelsIn(tabBarGroupRow(page, 'Gamma'))).toHaveText([loose.title]);
   // Kept as the groups plugin's: the group in its own data, and the row's group in its part.
-  const kept = (await app.calls('keepPluginData')).at(-1) as [string, { groups: { id: string; name: string; project: string }[] }];
+  const kept = (await app.calls('keepPluginData')).filter(([plugin]) => plugin === GROUPS).at(-1) as [string, { groups: { id: string; name: string; project: string }[] }];
   expect(kept[0]).toBe(filedIn('', null)[0]);
   expect(kept[1].groups[0]).toMatchObject({ name: 'Gamma', project: PROJECT });
   expect(await groupKeeps(app)).toEqual([filedIn(loose.id, kept[1].groups[0].id)]);
@@ -120,7 +120,7 @@ test('moving, renaming and deleting a group shows in the list and the tab bar to
   await expect(tabBarGroups(page)).toHaveText(['Beta']);
   await expect(tabLabelsIn(tabBarProjectRow(page, 'demo'))).toHaveText([loose.title, inAlpha.title]);
   // Each kept as the groups plugin's own data: moved to the top, renamed, then gone, and its session out of it.
-  expect(((await app.calls('keepPluginData')) as [string, { groups: { name: string }[] }][]).map(([, data]) => data.groups.map((group) => group.name))).toEqual([['Alpha', 'Beta'], ['Delta', 'Beta'], ['Beta']]);
+  expect(((await app.calls('keepPluginData')).filter(([plugin]) => plugin === GROUPS) as [string, { groups: { name: string }[] }][]).map(([, data]) => data.groups.map((group) => group.name))).toEqual([['Alpha', 'Beta'], ['Delta', 'Beta'], ['Beta']]);
   expect(await groupKeeps(app)).toEqual([filedIn(inAlpha.id, null)]);
 });
 

@@ -1,6 +1,6 @@
 import { defaultUi } from '../../../../../../src/shared/config/defaults';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
-import { expect, test } from '../../../../support/harness';
+import { expect, test, type App } from '../../../../support/harness';
 import { row, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarProject, tabBarRows, tabLabels, tabLabelsIn } from '../../../../support/window';
 
 // The tab bar folds to the row of the tab on show, from the fold chevron on the line under it, to give the terminal the room; the fold is kept, and the chevron turns into the dot of a tab it hides that asks for you.
@@ -23,6 +23,12 @@ const fixture = {
 };
 const folded = { ...defaultUi(), tabBarExpanded: false };
 
+/** The fold as the tabs last kept it in their own data. */
+async function keptFold(app: App): Promise<unknown> {
+  const kept = (await app.calls('keepPluginData')).filter(([plugin]) => plugin === 'claude-ui/tabs').at(-1)?.[1] as { expanded?: unknown } | undefined;
+  return kept?.expanded;
+}
+
 test("the chevron folds the bar to the row of the tab on show and opens it again, and the fold is kept", async ({ app, page }) => {
   await app.boot(fixture);
   const fold = tabBarFold(page);
@@ -33,13 +39,13 @@ test("the chevron folds the bar to the row of the tab on show and opens it again
   await expect(tabBarRows(page)).toHaveCount(1);
   await expect(tabLabelsIn(tabBarGroupRow(page, 'Review'))).toHaveText([reviewOne.title, reviewTwo.title]);
   await expect(fold).toHaveAttribute('aria-expanded', 'false');
-  await expect.poll(async () => (await app.saved())?.tabBarExpanded).toBe(false);
+  await expect.poll(() => keptFold(app)).toBe(false);
 
   await fold.click();
   await expect(tabBarRows(page)).toHaveCount(2);
   await expect(tabLabels(page)).toHaveText([looseOne.title, looseTwo.title, reviewOne.title, reviewTwo.title]);
   await expect(fold).toHaveAttribute('aria-expanded', 'true');
-  await expect.poll(async () => (await app.saved())?.tabBarExpanded).toBe(true);
+  await expect.poll(() => keptFold(app)).toBe(true);
 });
 
 // The fold chevron a panel group folds from, on the line the tabs sit on: centred along it and across it, folded or not, faint until the line is pointed at.
@@ -204,4 +210,14 @@ test('folded on a bar of one row, the fold is kept, and a second row comes up fo
   await expect(tabLabels(page)).toHaveText([reviewOne.title]);
   await expect(tabBarFold(page)).toBeVisible();
   await expect(tabBarFold(page)).toHaveAttribute('aria-expanded', 'false');
+});
+
+// What meta.json kept for the tabs seeds their data once; from then on their own data is what comes back.
+test("the tabs come back as their own data kept them, not as meta.json kept them before", async ({ app, page }) => {
+  const own = { open: [reviewTwo.id, looseOne.id], returnTo: {}, expanded: false };
+  await app.boot({ ...fixture, uiState: { ...defaultUi(), tabBarExpanded: true }, pluginData: { 'claude-ui/tabs': own } });
+  await expect(tabBarFold(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(tabBarRows(page)).toHaveCount(1);
+  await tabBarFold(page).click();
+  await expect(tabLabels(page)).toHaveText([looseOne.title, reviewTwo.title]);
 });

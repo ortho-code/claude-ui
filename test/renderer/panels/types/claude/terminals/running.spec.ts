@@ -55,3 +55,17 @@ test('what runs when the app quits stays kept as running: the exits the quit cau
   await expect(tab(page, one.title)).toHaveCount(0);
   expect(await app.calls('setOpenSessions')).toHaveLength(writes);
 });
+
+test("the tabs keep their open tabs as they were when the app quits: the exits the quit causes close none of them", async ({ app, page }) => {
+  await app.boot(fixture);
+  await row(page, one.title).click();
+  const tabsKept = async (): Promise<unknown[]> => (await app.calls('keepPluginData')).filter(([plugin]) => plugin === 'claude-ui/tabs');
+  await expect.poll(async () => ((await tabsKept()).at(-1) as [string, { open: string[] }] | undefined)?.[1].open).toEqual([one.id]);
+  const writes = (await tabsKept()).length;
+  await exitLater(page);
+
+  expect(await app.emit('onQuitting')).toBe(1);
+  await app.emit('onTerminalExit', FIRST, 0);
+  await expect(tab(page, one.title)).toHaveCount(0);
+  expect(await tabsKept()).toHaveLength(writes);
+});

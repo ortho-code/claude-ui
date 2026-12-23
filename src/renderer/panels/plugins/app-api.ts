@@ -118,6 +118,11 @@ export interface SessionsApi {
   /** The sessions held in the terminal area, running or cold, in the order the terminal area took them up, which a tab bar's drag does not change: since 1.10. */
   runs(): readonly SessionRunInfo[];
   /**
+   * Hold sessions `ids` in the terminal area for the plugin, cold where nothing runs them yet, in place of what it held; the plugin going lets them go.
+   * A cold session that no plugin holds and that is not on show is let go, its needs-you mark kept: since 1.10.
+   */
+  holdRuns(ids: readonly string[]): void;
+  /**
    * Open session `id`: one held in the terminal area as a press on its tab does, showing it in the pane and starting its claude where it is cold; any other as its menu's Open does, its project brought on show, a finished one reopened, one whose folder is gone only said in a toast: since 1.10.
    * It throws in a window of the plugin's own.
    */
@@ -483,9 +488,10 @@ export interface AppApi {
   /**
    * The strip above the terminal area's pane: `setBar` puts a bar of the plugin's and the line under it there in place of the app's tab bar, and null gives the strip back to the app's while the plugin's own bar is the one in it, as the plugin going does: since 1.10.
    * `typing` says whether the keyboard is in the terminal of the session on show: since 1.10.
-   * `setBar` throws in a window of the plugin's own.
+   * `returnTo` answers, for a switch to a project where no session runs, the session to select there, cold, null for none; one plugin's answer at a time, the last given, taken back as the plugin goes: since 1.10.
+   * `setBar` and `returnTo` throw in a window of the plugin's own.
    */
-  terminalArea: { setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void; typing(): boolean };
+  terminalArea: { setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void; typing(): boolean; returnTo(answer: (project: string) => string | null): () => void };
   open: OpenApi;
   drawer: DrawerApi;
   /**
@@ -527,6 +533,8 @@ export interface AppApi {
    * It throws for a plugin the manifest does not recommend.
    */
   recommended(name: string): unknown;
+  /** Whether the app is quitting, which ends every claude it runs, each session's run going as its claude does, so what a plugin keeps of them is kept from before the quit; false in a window of the plugin's own, which holds no session: since 1.10. */
+  quitting(): boolean;
 }
 
 /** A plugin's window module: `activate` is handed the API and answers what it offers the plugins requiring it; `deactivate`, where given, is called as it goes, before the app takes back everything it registered. */
