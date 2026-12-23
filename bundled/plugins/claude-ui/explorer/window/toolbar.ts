@@ -12,15 +12,20 @@ import { drawCollapseAll, element, layersIcon, menuCaret, mutedText, openMenu, s
 /** The jump button's label and tooltip. */
 const JUMP = 'Jump to a checkout';
 
+/** The scope menu's item that finds the repositories inside the folder again. */
+const FIND = 'Find repositories again';
+
 /** The scopes' names. */
 const SCOPES: Record<ExplorerScope, string> = { changed: 'Changed', session: 'This session', all: 'All files' };
 
-/** What the scope's menu is told and does: which scope is on show, and, under This session, whether the files only read are listed. */
+/** What the scope's menu is told and does: which scope is on show, under This session whether the files only read are listed, and finding the repositories inside the folder again. */
 export interface ScopePicks {
   current(): ExplorerScope;
   pick(scope: ExplorerScope): void;
   readShown(): boolean;
   toggleRead(): void;
+  /** Find the repositories inside the folder the panel looks in again. */
+  find(): void;
 }
 
 export class Toolbar {
@@ -101,16 +106,18 @@ export class Toolbar {
     drawCollapseAll(this.foldButton, this.folds.all(), this.folds.any() ? null : 'Nothing to collapse.');
   }
 
-  /** The scopes, the one on show ticked; under This session, headed by what it lists and never lists, and then whether the files only read are listed, ticked while they are. */
+  /** The scopes, the one on show ticked; under This session, headed by what it lists and never lists, and then whether the files only read are listed, ticked while they are; last, finding the repositories inside the folder again, which every scope's roots come from. */
   private scopeItems(): MenuItem[] {
     const current = this.scopes.current();
     const scopes = (Object.keys(SCOPES) as ExplorerScope[]).map((scope): MenuItem => ({ label: SCOPES[scope], checked: scope === current, onSelect: () => this.scopes.pick(scope) }));
-    if (current !== 'session') return scopes;
+    const find: MenuItem[] = [{ label: '', separator: true }, { label: FIND, onSelect: () => this.scopes.find() }];
+    if (current !== 'session') return [...scopes, ...find];
     return [
       { label: "What claude's file tools read or changed in the session on show.", header: [SHELL_WRITES] },
       ...scopes,
       { label: '', separator: true },
       { label: 'Files only read', checked: this.scopes.readShown(), onSelect: () => this.scopes.toggleRead() },
+      ...find,
     ];
   }
 

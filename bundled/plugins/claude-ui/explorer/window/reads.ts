@@ -14,7 +14,10 @@ const hear = eventsFrom<ExplorerMainEvents>(() => app().main);
  * A session's files are asked by its id and answered from its transcript.
  */
 export const reads = {
-  nestedRepositories: (dir: string): Promise<string[]> => call('nestedRepositories', dir),
+  knownRepositories: (dir: string): Promise<string[] | null> => call('knownRepositories', dir),
+  // A scan that cannot be asked for is asked again by the next hourly ask while the panel is shown, by the next pick of Find repositories again, or, while nothing is kept for the folder, by the next read.
+  findRepositories: (dir: string): Promise<void> => call('findRepositories', dir).catch(() => undefined),
+  onRepositoriesFound: (heard: (dir: string) => void) => void hear('repositoriesFound', heard),
   listFolder: (dir: string, inIgnored: boolean): Promise<FolderListing> => call('listFolder', dir, inIgnored),
   // A watch that fails leaves main watching the set it had before, until the window asks for a different set.
   watchFolders: (owner: string, dirs: string[]) => void call('watchFolders', owner, dirs).catch(() => undefined),

@@ -20,12 +20,13 @@ export interface RootsRead {
  * Read the Explorer's roots in the folder `dir` for `picks`: the checkout `dir` is in and the repositories inside `dir`, then the other roots the session's record gives (`explorerRoots`), each for its own question, through the app's one set of checkout reads.
  * `session` gives that record as it is when it is asked: at the start, for the checkouts read early, and again once the folder's read has landed.
  * `named` is the checkout git last named for `dir`, so a checkout set on its own is asked its own question at once; a read git refused names no checkout, and the repositories inside the folder are then its only roots.
+ * The repositories inside `dir` are the ones its last scan found; a folder never scanned is read without them while a scan starts, and `repositoriesFound` says when to read again.
  */
 export async function readRoots(dir: string, named: string, picks: DiffPicks, session: () => SessionInfo | null): Promise<RootsRead> {
   const early = new Map(earlyRoots(dir, session()).map((path) => [path, app().checkouts.read(path, questionOf(picks, path))]));
   for (const read of early.values()) void read.catch(() => undefined);
   const ask = (path: string): Promise<ChangesRead> => early.get(path) ?? app().checkouts.read(path, questionOf(picks, path));
-  const [firstRead, inside] = await Promise.all([app().checkouts.read(dir, questionOf(picks, named)), explorerReads.nestedRepositories(dir)]);
+  const [firstRead, inside] = await Promise.all([app().checkouts.read(dir, questionOf(picks, named)), insideOf(dir)]);
   const insideReads = await Promise.all(inside.map(ask));
   const reads = new Map(inside.map((path, at) => [path, insideReads[at]!]));
   const nested = inside.map((path): NestedRepository => ({ path, changed: filesOf(reads.get(path)).length > 0 }));
@@ -48,6 +49,13 @@ function earlyRoots(dir: string, session: SessionInfo | null): string[] {
   const paths = [...new Set([...session.checkouts.filter((each) => !each.gone).map((each) => each.root), session.repoRoot])];
   const holding = paths.filter((path) => within(dir, path)).reduce((deepest, path) => (path.length > deepest.length ? path : deepest), '');
   return paths.filter((path) => path !== holding);
+}
+
+/** The repositories inside `dir` its last scan found, starting one where none has ended; none where the ask fails. */
+async function insideOf(dir: string): Promise<string[]> {
+  const known = await explorerReads.knownRepositories(dir).catch(() => null);
+  if (known === null) void explorerReads.findRepositories(dir);
+  return known ?? [];
 }
 
 /** Whether `path` is the folder `folder` or inside it. */

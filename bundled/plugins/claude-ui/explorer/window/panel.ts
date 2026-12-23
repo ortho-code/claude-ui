@@ -12,6 +12,7 @@ import { rootMenu } from './questions';
 import { READING } from './notes';
 import { Toolbar } from './toolbar';
 import { TurnEnds } from './turn-ends';
+import { RepositorySearch } from './repository-search';
 import { pickBase } from './base-picker';
 import './panel.css';
 import { element } from './look';
@@ -24,7 +25,7 @@ import { questionOf, scopeOf, setOnTheirOwn, type DiffPicks, type ExplorerScope 
  * A press on a file of Changed opens its diff in the Editor, a preview there unless it was a double click, with the list's order to step through; one of the other scopes opens as a path the session names does (`open`); the row of the file the Editor shows is marked.
  * Each scope has a list of its own, so its folds stay as they were left while another is shown.
  *
- * WHEN IT READS, through the gate every panel that runs something goes through (`RunGate`): on first being shown, on Refresh, on a context change once it has read, shown or not, and when the session on show ends a turn, so the list catches up while you work beside it.
+ * WHEN IT READS, through the gate every panel that runs something goes through (`RunGate`): on first being shown, on Refresh, on a context change once it has read, shown or not, when the session on show ends a turn, so the list catches up while you work beside it, and when a scan of its folder found other repositories inside it (`RepositorySearch`), which a read does not scan for but takes from the last scan.
  * It reads through the app's one set of checkout reads (`app.checkouts`), and follows each checkout git answered for there, for that checkout's question: the checkout's working tree changing, or anyone's read of the same checkout and question, such as the Editor's as it opens a file by its path, redraws it too, unasked.
  * Each read checks the panel first (`prepare`), so it reads where the header says it looks.
  */
@@ -106,6 +107,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   private readonly turns = new TurnEnds(() => {
     if (this.runnable === true && this.dir !== null) this.gate.changed();
   });
+  private readonly search = new RepositorySearch(() => this.gate.changed());
 
   constructor(
     private readonly slot: PanelSlot,
@@ -130,6 +132,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
         pick: (scope) => this.pickScope(scope),
         readShown: () => this.looks.picks.readHidden !== true,
         toggleRead: () => this.applyPick(() => this.looks.readHidden(this.looks.picks.readHidden !== true), false),
+        find: () => void this.search.findNow(),
       },
     );
     for (const [scope, list] of Object.entries(this.lists) as [ExplorerScope, FileList][]) {
@@ -165,6 +168,12 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     this.stopWatchingSessions();
     for (const stop of this.stopWatchingEditor) stop();
     this.turns.stop();
+    this.search.stop();
+  }
+
+  override setVisible(visible: boolean): void {
+    super.setVisible(visible);
+    this.search.setVisible(visible);
   }
 
   /** Keep the path over the list and the collapse-all up with `list` as it draws and scrolls. */
@@ -357,6 +366,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     if (scopeOf(picks) !== 'all') this.all.stop();
     const checked = await this.check();
     if (!checked || !this.gate.isLatest(number)) return;
+    this.search.looksIn(checked.dir);
     if (checked.problems.length || checked.dir === null) {
       this.unfollow();
       if (checked.dir === null && !checked.problems.length) this.idle();

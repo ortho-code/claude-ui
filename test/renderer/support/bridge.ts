@@ -194,8 +194,10 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       // Main reads every followed checkout again once a base is kept (`bases.keep` in src/main/plugins/app-asks.ts).
       void checkouts.readAgain();
     },
-    // The repositories inside a folder are the fixture's, by the folder; one left out holds none, as a folder holds in most checkouts.
-    nestedRepositories: (dir: string) => answer(fixture.nested[dir] ?? []),
+    // The repositories inside a folder are the fixture's, by the folder, as main's last scan found them; one left out holds none, as a folder holds in most checkouts, and one not scanned yet has none known.
+    knownRepositories: (dir: string) => answer(fixture.unscanned.includes(dir) ? null : (fixture.nested[dir] ?? [])),
+    // A scan ends at once; what it finds is the fixture's, and a check tells that it found others (`onRepositoriesFound`).
+    findRepositories: () => answer(undefined),
     // A folder's entries are the fixture's, read when asked, so a check can change one mid-run; inside an ignored folder every entry is ignored, as main marks them without asking git.
     listFolder: (dir: string, inIgnored: boolean) => {
       const listing: FolderListing = Object.hasOwn(fixture.listings, dir) ? fixture.listings[dir] : { kind: 'failed', error: `ENOENT: no such file or directory, scandir '${dir}'` };
@@ -252,6 +254,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   /** A folder change a check tells, as the Explorer's main code sends it once its watch sees one. */
   const explorerEnds: MainEnd[] = [];
   listeners.set('onFolderChanged', [(dir: unknown) => explorerEnds.forEach((end) => end.send('folderChanged', dir))]);
+  listeners.set('onRepositoriesFound', [(dir: unknown) => explorerEnds.forEach((end) => end.send('repositoriesFound', dir))]);
   const api: ClaudeUiApi = {
     listSessions: () => answer(fixture.sessions),
     worktreeExists: unmodelled('worktreeExists'),

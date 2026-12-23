@@ -1,4 +1,4 @@
-import { bootDiff, file, fileDiff, opened, picksData, rootRows, rows, showing, shownList, summary } from './explorer';
+import { bootDiff, file, fileDiff, menuRows, opened, pickFromScope, picksData, rootRows, rows, scopeButton, showing, shownList, summary } from './explorer';
 import { expect, PROJECT, session, tab, test } from '@claude-ui/plugin-kit/window';
 import type { Page } from '@playwright/test';
 
@@ -203,6 +203,45 @@ test('a repository inside the checkout comes after it, folded while it lists no 
   });
   await expect(rootRows(page).locator('.card-title')).toHaveText(['demo', 'libs/clone']);
   await expect(rootRows(page).nth(1).locator('.list-fold')).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a scan main tells found other repositories inside the folder reads the roots again, with them, and one of another folder reads nothing', async ({ app, page }) => {
+  const clone = `${PROJECT}/libs/clone`;
+  await bootDiff(app, { since: summary({ files: [file('src/a.ts')] }) }, {
+    checkouts: { [clone]: { diffs: { since: summary({ root: clone, branch: 'main', files: [] }) } } },
+  });
+  await expect(rootRows(page).locator('.card-title')).toHaveText(['demo']);
+  await page.evaluate(([dir, found]) => (window.__claudeUiFixture.nested[dir] = [found]), [PROJECT, clone]);
+  const asked = (await app.calls('knownRepositories')).length;
+  expect(await app.emit('onRepositoriesFound', `${PROJECT}/elsewhere`)).toBe(1);
+  await page.waitForTimeout(300);
+  expect((await app.calls('knownRepositories')).length).toBe(asked);
+  expect(await app.emit('onRepositoriesFound', PROJECT)).toBe(1);
+  await expect(rootRows(page).locator('.card-title')).toHaveText(['demo', 'libs/clone']);
+});
+
+test('a folder main has not scanned is read without the repositories inside it, asks main to scan it, and shows them once the scan found them', async ({ app, page }) => {
+  const clone = `${PROJECT}/libs/clone`;
+  await bootDiff(app, { since: summary({ files: [file('src/a.ts')] }) }, {
+    nested: { [PROJECT]: [clone] },
+    unscanned: [PROJECT],
+    checkouts: { [clone]: { diffs: { since: summary({ root: clone, branch: 'main', files: [] }) } } },
+  });
+  await expect(rootRows(page).locator('.card-title')).toHaveText(['demo']);
+  await expect.poll(async () => (await app.calls('findRepositories')).at(-1)).toEqual([PROJECT]);
+  await page.evaluate(() => (window.__claudeUiFixture.unscanned = []));
+  expect(await app.emit('onRepositoriesFound', PROJECT)).toBe(1);
+  await expect(rootRows(page).locator('.card-title')).toHaveText(['demo', 'libs/clone']);
+});
+
+test('Find repositories again, in the scope menu under every scope, asks main to scan the folder the panel looks in', async ({ app, page }) => {
+  await bootDiff(app, { since: summary({ files: [file('src/a.ts')] }) });
+  await expect(rootRows(page)).toHaveCount(1);
+  await pickFromScope(page, 'Find repositories again');
+  await expect.poll(async () => (await app.calls('findRepositories')).at(-1)).toEqual([PROJECT]);
+  await pickFromScope(page, 'This session');
+  await scopeButton(page).click();
+  await expect(menuRows(page).last()).toHaveText('Find repositories again');
 });
 
 test('collapse all folds every root, and expand all, which it then offers, opens them all', async ({ app, page }) => {

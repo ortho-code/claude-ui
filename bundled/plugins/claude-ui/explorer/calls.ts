@@ -2,7 +2,10 @@ import type { BaseCandidate, BaseLayers, FolderListing, TouchedFile } from '@cla
 
 /** What the Explorer's main code answers its window code, by the name of each call: git's reads of a checkout's bases and the repositories inside it, a folder's listing and its watch, a session's files, and which folders are still there. */
 export interface ExplorerMainCalls {
-  nestedRepositories(dir: string): Promise<string[]>;
+  /** The repositories inside `dir` its last scan found; null while none has ended. */
+  knownRepositories(dir: string): string[] | null;
+  /** Scan `dir` for the repositories inside it, ending once the scan has; `repositoriesFound` tells when they are others than before. */
+  findRepositories(dir: string): Promise<void>;
   listFolder(dir: string, inIgnored: boolean): Promise<FolderListing>;
   /** Watch `dirs` for the panel `owner` names, in place of what it watched; none stops its watches. */
   watchFolders(owner: string, dirs: string[]): void;
@@ -21,4 +24,6 @@ export interface ExplorerMainCalls {
 export interface ExplorerMainEvents {
   /** A folder it watches changed. */
   folderChanged(dir: string): void;
+  /** A scan of `dir` found other repositories inside it than were known. */
+  repositoriesFound(dir: string): void;
 }

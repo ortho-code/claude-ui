@@ -35,12 +35,12 @@ export const picksData = ({ looks, ...entry }: Partial<DiffPicks>): PanelData =>
 
 /**
  * Boot with the project's session on show, the Explorer beside it and the stand-in opener of files in the Editor's place, and main answering each question from `diffs`.
- * `data` is what the Explorer's own file keeps, `tree` the project's working tree's fingerprint, `files` each file's diff by path, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `as` what the session on show has otherwise than the fixture's, `checkouts` the other checkouts main answers for, each with its questions' answers, its files' diffs and its working tree's fingerprint, `nested` the repositories main finds inside a folder, by the folder, `explorerOptions` the Explorer entry's options, `bases` the branches main offers as a base, what each counts, which repository each checkout is in and what is kept, `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `opener` false for no opener of files at all, the stand-in's place left empty, `goneFolders` the folders the Explorer's main code finds gone, `touched` the files main reads the session on show's file tools read or changed, `alsoTouched` those of the second session, and `diskFiles` the files on disk a path a terminal prints resolves to.
+ * `data` is what the Explorer's own file keeps, `tree` the project's working tree's fingerprint, `files` each file's diff by path, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `as` what the session on show has otherwise than the fixture's, `checkouts` the other checkouts main answers for, each with its questions' answers, its files' diffs and its working tree's fingerprint, `nested` the repositories main finds inside a folder, by the folder, `unscanned` the folders main has not scanned yet, `explorerOptions` the Explorer entry's options, `bases` the branches main offers as a base, what each counts, which repository each checkout is in and what is kept, `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `opener` false for no opener of files at all, the stand-in's place left empty, `goneFolders` the folders the Explorer's main code finds gone, `touched` the files main reads the session on show's file tools read or changed, `alsoTouched` those of the second session, and `diskFiles` the files on disk a path a terminal prints resolves to.
  */
 export async function bootDiff(
   app: PluginApp,
   diffs: Partial<Record<DiffQuestion, DiffSummary>>,
-  options: { data?: PanelData; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; wsl?: boolean; listings?: Record<string, FolderListing>; opener?: boolean; goneFolders?: string[] } = {},
+  options: { data?: PanelData; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; unscanned?: string[]; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; wsl?: boolean; listings?: Record<string, FolderListing>; opener?: boolean; goneFolders?: string[] } = {},
 ): Promise<void> {
   const also = options.also ? [options.also] : [];
   const shown = { ...here, ...options.as };
@@ -57,6 +57,7 @@ export async function bootDiff(
     fileDiffs: { [PROJECT]: options.files ?? {}, ...Object.fromEntries(checkouts.map(([root, checkout]) => [root, checkout.files ?? {}])) },
     panelData: options.data ? { changes: options.data } : {},
     nested: options.nested ?? {},
+    unscanned: options.unscanned ?? [],
     sessionFiles: { [shown.id]: options.sessionFiles ?? {} },
     touched: { [shown.id]: options.touched ?? [], ...Object.fromEntries(also.map((each) => [each.id, options.alsoTouched ?? []])) },
     diskFiles: options.diskFiles ?? [],
@@ -83,8 +84,8 @@ export const questionButton = (page: Page): Locator => panel(page).locator('.dif
 export const menuRows = (page: Page): Locator => page.locator('.kebab-menu button.menu-row');
 /** The button over the list naming what it lists, which opens the scope's menu. */
 export const scopeButton = (page: Page): Locator => panel(page).locator('.explorer-scope');
-/** Pick `label` from the scope's menu: a scope, or Files only read, which shows or leaves out the files This session only read. */
-export async function pickFromScope(page: Page, label: 'Changed' | 'This session' | 'All files' | 'Files only read'): Promise<void> {
+/** Pick `label` from the scope's menu: a scope, Files only read, which shows or leaves out the files This session only read, or Find repositories again. */
+export async function pickFromScope(page: Page, label: 'Changed' | 'This session' | 'All files' | 'Files only read' | 'Find repositories again'): Promise<void> {
   await scopeButton(page).click();
   await menuRows(page).filter({ hasText: label }).click();
 }

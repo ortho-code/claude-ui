@@ -160,6 +160,8 @@ export interface BridgeFixture {
   fileDiffs: Record<string, Record<string, FileDiff>>;
   /** The repositories main finds inside a folder, by the folder; one left out holds none. */
   nested: Record<string, string[]>;
+  /** The folders main has not scanned yet, for which it knows no repositories until a check tells that a scan found them. */
+  unscanned: string[];
   /** What main reads of a file's changes since a session first changed it, by session id and then absolute path; a file left out is one the session never changed. */
   sessionFiles: Record<string, Record<string, SessionFileDiff>>;
   /** The files main reads a session's file tools read or changed, by session id; a session left out touched none. */
@@ -200,14 +202,14 @@ export const HISTORY_PLUGIN = 'claude-ui/history';
 
 export interface BridgeCall {
   /** A bridge call, one a shipped plugin's window code makes of its main code, or a look at git main's reads of a checkout make. */
-  name: keyof ClaudeUiApi | keyof EditorMainCalls | keyof HistoryMainCalls | 'picks' | 'keepPicks' | 'diffSummary' | 'workingTree' | 'nestedRepositories' | 'listFolder' | 'watchFolders' | 'touched' | 'diffBaseCandidates' | 'diffBaseCount' | 'diffBaseLayers' | 'setDiffBase' | 'folders';
+  name: keyof ClaudeUiApi | keyof EditorMainCalls | keyof HistoryMainCalls | 'picks' | 'keepPicks' | 'diffSummary' | 'workingTree' | 'knownRepositories' | 'findRepositories' | 'listFolder' | 'watchFolders' | 'touched' | 'diffBaseCandidates' | 'diffBaseCount' | 'diffBaseLayers' | 'setDiffBase' | 'folders';
   args: unknown[];
 }
 
 /** The subscriptions a check can fire, by the name the window subscribes with. */
 /** What a check tells the window, as main would: a bridge event, or a folder the Explorer watches changing, which its main code tells. */
-export type BridgeEvent = Extract<keyof ClaudeUiApi, `on${string}`> | 'onFolderChanged';
-export type BridgeEventArgs<K extends BridgeEvent> = K extends 'onFolderChanged' ? [dir: string] : K extends keyof ClaudeUiApi ? Parameters<Parameters<ClaudeUiApi[K]>[0]> : never;
+export type BridgeEvent = Extract<keyof ClaudeUiApi, `on${string}`> | 'onFolderChanged' | 'onRepositoriesFound';
+export type BridgeEventArgs<K extends BridgeEvent> = K extends 'onFolderChanged' | 'onRepositoriesFound' ? [dir: string] : K extends keyof ClaudeUiApi ? Parameters<Parameters<ClaudeUiApi[K]>[0]> : never;
 
 export const HOME = '/home/tester';
 export const PROJECT = `${HOME}/projects/demo`;
@@ -355,6 +357,7 @@ export function defaultFixture(): BridgeFixture {
     diffs: {},
     fileDiffs: {},
     nested: {},
+    unscanned: [],
     sessionFiles: {},
     touched: {},
     listings: {},

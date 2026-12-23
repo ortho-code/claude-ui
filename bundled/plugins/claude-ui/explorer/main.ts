@@ -1,10 +1,11 @@
 import { answerAll, branchOf, candidates, baseCount, baseLayers, eventsTo, FolderWatches, listFolder, tieToHost, nestedRepositories, resolveRepo, touchedFiles, type HostApi } from '@claude-ui/plugin-kit/main';
 import { statSync } from 'node:fs';
 import type { ExplorerMainCalls, ExplorerMainEvents } from './calls';
+import { FoundRepositories } from './found-repositories';
 
 /**
  * THE EXPLORER'S MAIN CODE: what its window code asks of git, of folders and of a session's transcript, answered here on the app's Node with the app's own reads, the bases they measure from asked of the app and kept through it, and which folders are still there.
- * A folder it watches is told back to its window code as `folderChanged`.
+ * A folder it watches is told back to its window code as `folderChanged`, and a folder whose repositories were found to be others than before as `repositoriesFound`.
  */
 
 /** Whether `dir` is still a folder on disk: one that cannot be read for another reason than being gone counts as there, so its picks are kept. */
@@ -21,8 +22,10 @@ export function activate(host: HostApi): void {
   tieToHost(host);
   const watches = new FolderWatches();
   const tell = eventsTo<ExplorerMainEvents>(host.window);
+  const found = new FoundRepositories(nestedRepositories, (dir) => tell('repositoriesFound', dir));
   const calls: ExplorerMainCalls = {
-    nestedRepositories,
+    knownRepositories: (dir) => found.of(dir),
+    findRepositories: (dir) => found.find(dir),
     listFolder,
     watchFolders: (owner, dirs) => watches.set(owner, dirs, (dir) => tell('folderChanged', dir)),
     touched: (transcript) => (transcript ? touchedFiles(transcript) : Promise.resolve([])),
