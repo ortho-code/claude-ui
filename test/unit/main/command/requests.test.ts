@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -56,6 +56,14 @@ describe('a request of the claude-ui command', () => {
     expect(most).toBe(1);
   });
 
+  it('typed while the app starts is done once it has', async () => {
+    mkdirSync(dir, { recursive: true });
+    const asked = ask(dir, { act: 'status', plugin: 'acme/draft' }, 5000);
+    await expect.poll(() => readdirSync(dir).some((file) => file.endsWith('.request.json'))).toBe(true);
+    stop = await serveCommands(dir, ({ plugin }) => Promise.resolve({ ok: true, lines: [String(plugin)] }));
+    expect(await asked).toEqual({ ok: true, lines: ['acme/draft'] });
+  });
+
   it('is answered with what went wrong where the app fails at it', async () => {
     stop = await serveCommands(dir, () => Promise.reject(new Error('the disk is full')));
     expect(await ask(dir, LIST, 5000)).toEqual({ ok: false, lines: ['claude-ui could not do it: the disk is full'] });
@@ -78,6 +86,9 @@ describe('a request of the claude-ui command', () => {
     (await serveCommands(dir, () => Promise.resolve({ ok: true, lines: [] })))();
     const old = path.join(dir, 'old.request.json');
     writeFileSync(old, JSON.stringify(LIST));
+    // Longer ago than a command waits for its answer.
+    const before = new Date(Date.now() - 11_000);
+    utimesSync(old, before, before);
     const heard: CommandRequest[] = [];
     stop = await serveCommands(dir, (request) => {
       heard.push(request);

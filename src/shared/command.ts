@@ -20,6 +20,9 @@ export interface CommandAnswer {
 export const requestFile = (id: string): string => `${id}.request.json`;
 export const answerFile = (id: string): string => `${id}.answer.json`;
 
+/** How long the command waits for its answer, after which nobody waits for what it asked. */
+export const ANSWER_MS = 10_000;
+
 /** The id of the request in `file`; null for any other file. */
 export const requestId = (file: string): string | null => /^([\w-]+)\.request\.json$/.exec(file)?.[1] ?? null;
 

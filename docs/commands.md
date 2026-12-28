@@ -37,7 +37,7 @@ What was done is printed as output and what was not as an error, and the exit co
 | 2 | What was typed is not a command it has, or its arguments are wrong. |
 | 3 | The app gave no answer: it is not running, or was not done within ten seconds. |
 
-A command the app has taken is still done after those ten seconds, which the message says as "still working on it": this can happen in the first minute after an update, while the app reads all your sessions afresh.
+The app goes on with a command it has taken after those ten seconds, which the message says as "still working on it", so ask `status` later to see how the plugin stands: this can happen in the first minute after an update, while the app reads all your sessions afresh.
 `list` and `status` leave with 0 whatever state a plugin is in; `status` leaves with 1 for a name no plugin has.
 
 ## Outside the app's sessions

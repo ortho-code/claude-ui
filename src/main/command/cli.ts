@@ -1,5 +1,5 @@
 import { CommanderError, type Command } from 'commander';
-import { REQUESTS_VARIABLE } from '../../shared/command';
+import { ANSWER_MS, REQUESTS_VARIABLE } from '../../shared/command';
 import { ask } from './ask';
 import { buildProgram, orHelp } from './program';
 
@@ -7,9 +7,6 @@ import { buildProgram, orHelp } from './program';
  * WHAT RUNS WHEN `claude-ui` IS TYPED: a process of its own on the app's Node, started by the launcher the app writes (launcher.ts), which asks the running app and prints its answer.
  * It leaves with 0 when that was done, 1 when the app says it was not, 2 for what is no command of its own or has the wrong arguments, and 3 when the app gave no answer.
  */
-
-/** How long the app gets to answer. */
-const ANSWER_MS = 10_000;
 
 const NOT_DONE = 1;
 const NOT_A_COMMAND = 2;

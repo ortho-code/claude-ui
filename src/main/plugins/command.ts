@@ -13,7 +13,7 @@ import { NO_SUCH_PLUGIN, pluginsInForceNow, pluginsLeftOutNow, pluginsReadNow, p
 const yes = (...lines: string[]): CommandAnswer => ({ ok: true, lines });
 const no = (...lines: string[]): CommandAnswer => ({ ok: false, lines });
 
-/** How long the window gets to answer, inside the ten seconds the command waits, so a window that does not is said rather than left to run out. */
+/** How long the window gets to answer, inside the ten seconds the command waits, so a window that does not is usually said rather than left to run out. */
 const WINDOW_MS = 8000;
 
 let mainWindow: () => BrowserWindow | null = () => null;
@@ -47,8 +47,8 @@ function askWindow(name: string | null, load: PluginAsk['load']): Promise<Plugin
     const send = (): void => {
       if (waiting.has(id) && !win.isDestroyed()) win.webContents.send('plugins:ask', { id, name, load } satisfies PluginAsk);
     };
-    // Sent before its page listens, it would be lost.
-    if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send);
+    // Sent before its page listens, it would be lost; a frame in it, such as a page the Editor shows, may load meanwhile.
+    if (win.webContents.isLoadingMainFrame()) win.webContents.once('did-finish-load', send);
     else send();
   });
 }

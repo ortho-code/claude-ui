@@ -64,7 +64,7 @@ registerPluginCommand((() => {
     if (app.silent) return;
     queueMicrotask(() => handlers.get('plugins:asked')!({}, id, app.answer));
   };
-  return { isDestroyed: () => false, webContents: { send, isLoading: () => app.loading !== null, once: (_event: string, run: () => void) => app.loading?.push(run) } };
+  return { isDestroyed: () => false, webContents: { send, isLoading: () => true, isLoadingMainFrame: () => app.loading !== null, once: (_event: string, run: () => void) => app.loading?.push(run) } };
 }) as unknown as Parameters<typeof registerPluginCommand>[0]);
 
 const plugin = (act: 'status' | 'reload' | 'on' | 'off', name = 'acme/draft'): ReturnType<typeof answerPluginCommand> => answerPluginCommand({ act, plugin: name });
