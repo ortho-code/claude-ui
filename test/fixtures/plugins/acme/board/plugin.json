@@ -2,5 +2,5 @@
   "format": 1,
   "version": "1.0.0",
   "title": "Board",
-  "window": { "entry": "window.js", "api": "1.11", "start": true }
+  "window": { "entry": "window.js", "api": 1, "start": true }
 }

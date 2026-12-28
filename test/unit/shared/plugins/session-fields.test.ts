@@ -10,7 +10,7 @@ import { session } from '../../renderer/fixtures';
 import { facts } from '../query/facts';
 
 const AT = 'plugins/acme/jotter/plugin.json: ';
-const WINDOW = { entry: 'window.js', api: '1.4' };
+const WINDOW = { entry: 'window.js', api: 1 };
 const JOT = { id: 'jot', kind: 'has' as const, words: 'a jot', from: '/text', search: true, icon: 'book', pill: { words: 'Jotted', tooltip: 'Show only sessions with a jot' } };
 
 const check = (sessionFields: unknown, window: unknown = WINDOW) => checkPluginManifest('acme/jotter', '/plugins/acme/jotter', { format: 1, version: '1.0.0', title: 'Jotter', window, sessionFields });

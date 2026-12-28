@@ -3,6 +3,7 @@
 - **Date:** 2026-12-17
 - **Area:** [Processes](../architecture/processes.md#processes)
 - **Replaces in part** [0362](0362-the-window-api-is-version-1.md): an addition to the window API raises its minor rather than leaving its version as it was, and a manifest names the minor it needs.
+- **Partly replaced** by [0425](0425-the-window-api-starts-at-1-0.md) on 2026-12-28: this build has 1.0, and what a minor added is marked where it is described rather than listed in a table.
 
 ## Decision
 

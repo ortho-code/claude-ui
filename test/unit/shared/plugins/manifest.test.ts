@@ -316,7 +316,7 @@ describe('a plugin’s window code', () => {
   });
 
   it('reads the API as a whole number, its minor 0, or as major.minor, and takes any minor up to this build’s', () => {
-    for (const api of [1, '1', '1.0', '1.1', '1.2', '1.3', '1.4', '1.5']) expect(check(withWindow({ window: { ...WINDOW, api } })).manifest?.window).toMatchObject({ api: 1 });
+    for (const api of [1, '1', '1.0', BUILD]) expect(check(withWindow({ window: { ...WINDOW, api } })).manifest?.window).toMatchObject({ api: 1 });
   });
 
   it('refuses a minor newer than this build’s, another major, and what is no version', () => {

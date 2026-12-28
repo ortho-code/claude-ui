@@ -15,7 +15,7 @@ export const LINKS_FORMAT = 1;
 export const WINDOW_API = 1;
 
 /** The minor of `WINDOW_API` this build has: each addition to the API raises it, so a plugin naming a minor this build lacks is refused rather than failing on a call it does not find. */
-export const WINDOW_API_MINOR = 11;
+export const WINDOW_API_MINOR = 0;
 
 /** The variable naming the file a run is handed its records in (`RecordsFile`). */
 export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
@@ -128,9 +128,9 @@ export interface MainPart {
 export interface WindowPart {
   entry: string;
   styles: string[];
-  /** The major of the window API it names, which the manifest gives as a whole number or as text such as "1.1", its minor no newer than this build's. */
+  /** The major of the window API it names, which the manifest gives as a whole number or as text such as "1.0", its minor no newer than this build's. */
   api: typeof WINDOW_API;
-  /** Whether the main window loads it as it starts, and whenever it comes into force, beside the moments it is first needed; since 1.3. */
+  /** Whether the main window loads it as it starts, and whenever it comes into force, beside the moments it is first needed. */
   start: boolean;
 }
 

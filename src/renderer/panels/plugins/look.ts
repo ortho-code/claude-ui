@@ -81,21 +81,21 @@ export interface TextPrompt {
 
 /** The parts of a tab bar, `look.tabBar`: the app's tab, its rows' drag, its fold, and its marks for a gone project and a stop claude has not left. */
 export interface LookTabBar {
-  /** A session's tab, as a tab bar builds one, doing what `actions` says for whatever the tab holds at the press; `drawSessionTab` draws it as it is now: since 1.10. */
+  /** A session's tab, as a tab bar builds one, doing what `actions` says for whatever the tab holds at the press; `drawSessionTab` draws it as it is now. */
   sessionTab: (actions: TabActions) => TabEls;
   drawSessionTab: (els: TabEls, look: TabLook) => void;
-  /** Make a row of tabs draggable to reorder, told as a drag starts and ends, as the tabs plugin's rows are; `dropSortable` lets go of one whose row goes: since 1.10. */
+  /** Make a row of tabs draggable to reorder, told as a drag starts and ends, as the tabs plugin's rows are; `dropSortable` lets go of one whose row goes. */
   sortableTabs: (row: HTMLElement, on: LookDragEnds) => LookSortable;
   dropSortable: (sortable: LookSortable) => void;
-  /** The fold chevron a bar folds from, on a line under it, as the tabs plugin's bar's: `drawFoldChevron` points and words it, `offerRowFold` offers it only while there is more than one row to fold: since 1.10. */
+  /** The fold chevron a bar folds from, on a line under it, as the tabs plugin's bar's: `drawFoldChevron` points and words it, `offerRowFold` offers it only while there is more than one row to fold. */
   foldChevron: (line: 'vertical' | 'horizontal') => HTMLButtonElement;
   drawFoldChevron: (chevron: HTMLButtonElement, direction: Direction, label: string) => void;
   offerRowFold: (chevron: HTMLButtonElement, openRows: number) => void;
-  /** Mark a project's `name` muted, and `mark` beside it the gone folder's, saying `projects.gone`'s reason, while its folder is gone, as the tab bar marks a project's label; `tip`'s tooltip says the project's folder while it is there, and the reason once it is gone: since 1.10. */
+  /** Mark a project's `name` muted, and `mark` beside it the gone folder's, saying `projects.gone`'s reason, while its folder is gone, as the tab bar marks a project's label; `tip`'s tooltip says the project's folder while it is there, and the reason once it is gone. */
   markProjectGone: (root: string, gone: boolean, name: HTMLElement, mark: HTMLElement, size: number, tip?: HTMLElement) => void;
-  /** The class of a dot for what `sessions.asking` answers, as the tab bar's fold draws the strongest tab it hides; `nudge` alone for none: since 1.10. */
+  /** The class of a dot for what `sessions.asking` answers, as the tab bar's fold draws the strongest tab it hides; `nudge` alone for none. */
   nudgeClass: (nudge: string | null) => string;
-  /** The mark of a stop claude has not left, as a tab trails its name with it, built hidden: the caller sets its words, `terminalArea.runs`' `notLeft`, and shows it: since 1.10. */
+  /** The mark of a stop claude has not left, as a tab trails its name with it, built hidden: the caller sets its words, `terminalArea.runs`' `notLeft`, and shows it. */
   notLeftMark: (className: string) => HTMLElement;
 }
 
@@ -122,34 +122,34 @@ export interface LookKit {
   runModal: <T>(overlay: HTMLElement, escapeValue: T, bind: (finish: (result: T) => void) => (() => void)[]) => Promise<T>;
   listen: <K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, handler: (event: HTMLElementEventMap[K]) => void) => () => void;
   copyPathItems: (path: string) => MenuItem[];
-  /** Copy `text` to the clipboard and say `confirmation` in the toast, as every copy of the app's own does: since 1.3. */
+  /** Copy `text` to the clipboard and say `confirmation` in the toast, as every copy of the app's own does. */
   copyText: (text: string, confirmation: string) => Promise<void>;
-  /** Say `text` in the app's toast, as the app says what it did, with a button for each of `actions`, such as an Undo: since 1.9. */
+  /** Say `text` in the app's toast, as the app says what it did, with a button for each of `actions`, such as an Undo. */
   toast: (text: string, actions?: readonly { label: string; run: () => void }[]) => void;
-  /** The app's text prompt, titled `title` with `line` under it, holding `value`: OK or Enter answers the text, Ctrl+Enter in a field of several lines, Cancel or Esc null; `ok` names its button, Save without it: since 1.4. */
+  /** The app's text prompt, titled `title` with `line` under it, holding `value`: OK or Enter answers the text, Ctrl+Enter in a field of several lines, Cancel or Esc null; `ok` names its button, Save without it. */
   promptText: (prompt: TextPrompt) => Promise<string | null>;
-  /** A calendar of the app's inline in `el`, as the date filter's, telling `onPick` the day picked: since 1.8. */
+  /** A calendar of the app's inline in `el`, as the date filter's, telling `onPick` the day picked. */
   datePicker: (el: HTMLElement, onPick: (day: Date | null) => void) => LookDatePicker;
   installSplitResizer: (handle: HTMLElement, options: SplitResizerOptions) => void;
   actionButton: (label: string) => HTMLButtonElement;
   tabsHeader: (tabs: LookHeaderTabs, controls: HTMLElement[]) => HTMLElement;
   HeaderTabs: new (dragGroup?: string | null) => LookHeaderTabs;
   viewButton: (view: PanelView, shown: boolean, pick: () => void) => HTMLButtonElement;
-  /** How long ago ISO time `iso` was, in the app's words, such as "3m ago": since 1.6. */
+  /** How long ago ISO time `iso` was, in the app's words, such as "3 min ago". */
   relativeTime: (iso: string) => string;
-  /** Moment `at` (ms since the epoch) in the app's language, date and time: since 1.6. */
+  /** Moment `at` (ms since the epoch) in the app's language, date and time. */
   momentInLanguage: (at: number) => string;
-  /** Draw `moment` into `el`, its tooltip leading with its label, and what `later` says each minute while `el` is in the page: since 1.6. */
+  /** Draw `moment` into `el`, its tooltip leading with its label, and what `later` says each minute while `el` is in the page. */
   showMoment: (el: HTMLElement, moment: LookMoment, later: () => LookMoment) => void;
-  /** Open a link pressed inside `root` with `open` where it is a web address, else with `other`, never in the window itself: since 1.6. */
+  /** Open a link pressed inside `root` with `open` where it is a web address, else with `other`, never in the window itself. */
   routeLinks: (root: HTMLElement, open: (url: string) => void, other?: (link: string) => void) => void;
-  /** A button drawn as the app's pills, as the session filter's: since 1.6. */
+  /** A button drawn as the app's pills, as the session filter's. */
   pill: () => HTMLButtonElement;
-  /** Make `el` a session's status dot, by the app's one rule for every dot: a press on it marks the session `id` names at the press read, where there is something to mark; answers the draw, which paints it for a session as it is now: since 1.10. */
+  /** Make `el` a session's status dot, by the app's one rule for every dot: a press on it marks the session `id` names at the press read, where there is something to mark; answers the draw, which paints it for a session as it is now. */
   sessionDot: (el: HTMLElement, id: () => string | null) => (id: string) => void;
-  /** Draw in `slot` the marks session `id` carries on `surface`, the app's own and the plugins', as its tab carries them; answers whether any shows: since 1.10. */
+  /** Draw in `slot` the marks session `id` carries on `surface`, the app's own and the plugins', as its tab carries them; answers whether any shows. */
   sessionMarks: (slot: HTMLElement, id: string, surface: 'tab') => boolean;
-  /** The parts of a tab bar, as the tabs plugin's bar is drawn: since 1.10. */
+  /** The parts of a tab bar, as the tabs plugin's bar is drawn. */
   tabBar: LookTabBar;
   icons: {
     chevron: (direction: Direction, size: number) => string;
@@ -158,9 +158,9 @@ export interface LookKit {
     layers: (size: number) => string;
     return: string;
     worktree: string;
-    /** An icon of `size` drawn from SVG `path` with the app's stroke: since 1.6. */
+    /** An icon of `size` drawn from `path`, its SVG markup, with the app's stroke. */
     stroke: (size: number, path: string) => string;
-    /** A star, outlined and filled, and two pages: since 1.6. */
+    /** A star, outlined and filled, and two pages. */
     star: string;
     starFilled: string;
     copy: string;

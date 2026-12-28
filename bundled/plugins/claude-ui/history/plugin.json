@@ -3,7 +3,7 @@
   "version": "0.5.0",
   "title": "History",
   "description": "A session's history beside claude's terminal: every request and reply from its transcript, with pins, a bar to find them by, and its older copies.",
-  "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.7", "start": true },
+  "window": { "entry": "window.js", "styles": ["window.css"], "api": 1, "start": true },
   "main": { "entry": "main.mjs" },
   "marks": ["older-copy"],
   "tokens": { "bar-hot": "#fff", "band-edge": "#ffffff80", "band": "#ffffff2e", "reply-font": "system-ui, sans-serif" }

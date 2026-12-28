@@ -53,48 +53,48 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   `openers` in `settings.json` names the plugin that opens a file or a page where more than one does.
   Its window code can open windows of its own, and talk to itself across them.
   A window with plugins' window code in it that stops responding offers a restart without it.
-- A plugin's window code can follow a checkout's changes through `app.checkouts`, which the app reads once for every plugin following them, whoever asked: window API 1.2.
-- A plugin's window code can add items to a session's menu, on its row, its tab and a panel's row alike, in the place among the app's items it names, through `app.actions`: window API 1.3.
+- A plugin's window code can follow a checkout's changes through `app.checkouts`, which the app reads once for every plugin following them, whoever asked.
+- A plugin's window code can add items to a session's menu, on its row, its tab and a panel's row alike, in the place among the app's items it names, through `app.actions`.
   Its manifest can ask for its window code to load as the window starts (`"start": true` in `window`), and `app.look.copyText` copies to the clipboard as the app's own copies do.
 - `sessionActions` in `settings.json` reshapes a session's menu on every surface: its places in your order, a place of your own, items moved, reordered and hidden.
   An item you do not name stays where it was, so a plugin's new action still shows, and Settings names a name that matches no item.
-- A plugin's window code can keep data of its own beside each session through `app.sessionData`, which the app keeps for it and hands it at once: window API 1.4.
+- A plugin's window code can keep data of its own beside each session through `app.sessionData`, which the app keeps for it and hands it at once.
   A session's part goes when the app deletes the session, also while the plugin is switched off, and otherwise at the plugin's next write once the session is gone.
 - A plugin can declare `is:` and `has:` values of its own over that data, named by its full name, which free words can search and a pill under Marks can write, in its manifest's `sessionFields`.
 - A plugin's window code can ask for a text in the app's own prompt, `app.look.promptText`, of one line or several.
 - A plugin's window code can mark a session through `app.marks`, on its row, its tab and a panel's row naming it, with a line in its row's tooltip and its menu's header, and a section's `hides` takes the mark off by its full name.
 - A view without sections can name `floats`, a query whose rows come first in each group of the session list, or in the whole list where it is flat, as in a panel showing the view.
-- A plugin's mark can be a button at the end of a session's row, before its menu, with `at: "end"`, and what it says of a session can name its own icon, such as `star-filled` where the mark's own is `star`, two icons new to the app's set: window API 1.5.
-- A plugin's window code can read a session's older copies, hear when the transcript of the session on show may have grown, and show a session's tab without starting claude: window API 1.6.
-  It also adds `app.transcriptReader`, a view of the session on show in the terminal area of a plugin's own, in place of the history where `claude-ui/history` is switched off.
-- A plugin's window code can open a link it draws as a link claude prints in its terminal opens, and read whether a session is finished, and a panel or a mark can wear the `copy` icon: window API 1.7.
-- Settings › Plugins draws a plugin's options that are one of a few, a text or a list of texts, beside its switches, and a plugin's window code reads its own options through `app.options`: window API 1.8.
-- A plugin's window code hears a prompt you typed in a session and a finish, whose Undo calls back what it answered, and a plugin can name in `recommends` the plugins it uses while they are in force, reading what they offer with `app.recommended`: window API 1.8.
-- A plugin with window code can declare needs-you types of its own that no link marks, mark and settle them through `app.needsYou`, and hold a session's needs-you reasons back by a moment or wholly, as setting a session aside does, through `holds` in its manifest: window API 1.8.
-- A plugin can declare a session field of kind `moment`, a field of the query of its own read as `active:` is, and a sort over its fields, which a view's section names by its full name and which sorts by activity while the plugin is switched off, saying so; a plugin's mark can add a line among a row's states: window API 1.8.
-- A plugin's action can act on several sessions at once, as a button in the bar of selecting several and on a close's toast for the sessions it closed, and a plugin's window code can stop sessions under one toast whose Undo starts them again: window API 1.8.
-- A plugin's window code can draw the app's calendar, read every part it keeps beside the sessions at once, and note what it decided of sessions in the usage record, and an item it adds to the bar of selecting several can answer whether it went ahead, so one called off unticks nothing: window API 1.8.
-- A plugin's window code can keep data of its own that belongs to no session, start a session from another, hear a session go on from another (by a fork, a `/clear` or a start), and hear a delete: window API 1.9.
-- A plugin's item in a session's menu or the bar of selecting several can open a submenu, and a plugin can add items to a project heading's menu: window API 1.9.
-- A plugin can declare a grouping of sessions, which the session list and the tab bar draw in place of your own groups while the setting `grouping` names it: window API 1.9.
-- A plugin can declare a nesting of sessions under a head, which a view that nests draws in place of your pieces of work while the setting `nesting` names it, and a view says it nests with `nest`: window API 1.9.
-- A plugin can widen a finish by more sessions, with a question of its own, and an unfinish by the sessions it brings back: window API 1.9.
-- A plugin's window code can read the sessions held in the terminal area, each session's status, whether its dot shows it read, its project, siblings and worktree, the strongest of several sessions that asks for you, the projects and the groups drawn, hear when they change, and draw a session's dot and the marks its tab carries as the app draws them: window API 1.10.
-- A plugin's window code can put a bar of its own in place of the tab bar, drawn with the app's tab, its drag, its fold and its dot and mark for a gone project, open a session, press its tab's button for a choice of its own, list its menu, and show a session or a project in the list, as the tab bar does: window API 1.10.
-- A plugin's bar can keep its own order of the sessions held, by a key of each one's run that `/clear` and claude's own `/resume` keep, tell whether the keyboard is in the terminal of the session on show, and build the mark a stop claude has not left is said in, as the tab bar does: window API 1.10.
-- A plugin's window code can hold sessions in the terminal area, cold until something starts them, and answer which session a switch to a project selects where none runs there, as the tabs do, and tell whether the app is quitting: window API 1.10.
-- A plugin's window code can read and press a session's leave items as its menu builds them, and hear the sessions an Undo puts back in the terminal area: window API 1.10.
-- A plugin's mark can be drawn as the edge of a session's row in the list, `at: "edge"`: window API 1.10.
-- A plugin's window code can close the tabs of several sessions at once, as the bar of selecting several does: window API 1.10.
-- A plugin's item in a session's menu or the bar of selecting several can name the items it goes before, `before`: window API 1.10.
+- A plugin's mark can be a button at the end of a session's row, before its menu, with `at: "end"`, and what it says of a session can name its own icon, such as `star-filled` where the mark's own is `star`, two icons new to the app's set.
+- A plugin's window code can read a session's older copies, hear when the transcript of the session on show may have grown, and show a session's tab without starting claude.
+  It can also give, through `app.transcriptReader`, a view of the session on show in the terminal area of a plugin's own, in place of the history where `claude-ui/history` is switched off.
+- A plugin's window code can open a link it draws as a link claude prints in its terminal opens, and read whether a session is finished, and a panel or a mark can wear the `copy` icon.
+- Settings › Plugins draws a plugin's options that are one of a few, a text or a list of texts, beside its switches, and a plugin's window code reads its own options through `app.options`.
+- A plugin's window code hears a prompt you typed in a session and a finish, whose Undo calls back what it answered, and a plugin can name in `recommends` the plugins it uses while they are in force, reading what they offer with `app.recommended`.
+- A plugin with window code can declare needs-you types of its own that no link marks, mark and settle them through `app.needsYou`, and hold a session's needs-you reasons back by a moment or wholly, as setting a session aside does, through `holds` in its manifest.
+- A plugin can declare a session field of kind `moment`, a field of the query of its own read as `active:` is, and a sort over its fields, which a view's section names by its full name and which sorts by activity while the plugin is switched off, saying so; a plugin's mark can add a line among a row's states.
+- A plugin's action can act on several sessions at once, as a button in the bar of selecting several and on a close's toast for the sessions it closed, and a plugin's window code can stop sessions under one toast whose Undo starts them again.
+- A plugin's window code can draw the app's calendar, read every part it keeps beside the sessions at once, and note what it decided of sessions in the usage record, and an item it adds to the bar of selecting several can answer whether it went ahead, so one called off unticks nothing.
+- A plugin's window code can keep data of its own that belongs to no session, start a session from another, hear a session go on from another (by a fork, a `/clear` or a start), and hear a delete.
+- A plugin's item in a session's menu or the bar of selecting several can open a submenu, and a plugin can add items to a project heading's menu.
+- A plugin can declare a grouping of sessions, which the session list and the tab bar draw in place of your own groups while the setting `grouping` names it.
+- A plugin can declare a nesting of sessions under a head, which a view that nests draws in place of your pieces of work while the setting `nesting` names it, and a view says it nests with `nest`.
+- A plugin can widen a finish by more sessions, with a question of its own, and an unfinish by the sessions it brings back.
+- A plugin's window code can read the sessions held in the terminal area, each session's status, whether its dot shows it read, its project, siblings and worktree, the strongest of several sessions that asks for you, the projects and the groups drawn, hear when they change, and draw a session's dot and the marks its tab carries as the app draws them.
+- A plugin's window code can put a bar of its own in the strip above the terminal, beside the tab bar, drawn with the app's tab, its drag, its fold and its dot and mark for a gone project, open a session, press its tab's button for a choice of its own, list its menu, and show a session or a project in the list, as the tab bar does.
+- A plugin's bar can keep its own order of the sessions held, by a key of each one's run that `/clear` and claude's own `/resume` keep, tell whether the keyboard is in the terminal of the session on show, and build the mark a stop claude has not left is said in, as the tab bar does.
+- A plugin's window code can hold sessions in the terminal area, cold until something starts them, and answer which session a switch to a project selects where none runs there, as the tabs do, and tell whether the app is quitting.
+- A plugin's window code can read and press a session's leave items as its menu builds them, and hear the sessions an Undo puts back in the terminal area.
+- A plugin's mark can be drawn as the edge of a session's row in the list, `at: "edge"`.
+- A plugin's window code can close the tabs of several sessions at once, as the bar of selecting several does.
+- A plugin's item in a session's menu or the bar of selecting several can name the items it goes before, `before`.
 - **Load again**, beside a plugin with window code in Settings › Plugins and on the line saying what went wrong in it, loads a plugin's newest code without a restart, one switched off after throwing twice included.
   Saving its window code no longer loads it by itself.
 - Settings › Plugins shows each plugin in a block of its own, in order of title and with its name, such as `claude-ui/tabs`, and with what is wrong with its window code in red under its name and a dot beside Plugins in the list of sections.
   What `settings.json` holds of the plugins is behind the i beside the section's first line.
-- A plugin's error line goes once the plugin loads well, and a plugin's window code can take back a problem it said: window API 1.11.
+- A plugin's error line goes once the plugin loads well, and a plugin's window code can take back a problem it said.
 - A command, `claude-ui`, works in every session the app starts: `claude-ui plugin list`, `status`, `reload`, `on` and `off`, so claude can load a plugin it is writing again and read what went wrong ([The `claude-ui` command](docs/commands.md)).
-- A plugin's window code can read every session, why each needs you and its links, open one with a first prompt, start one with a name, a first prompt and a group, start one in a worktree, fork and finish one, list a session's menu for a panel's row, and select a project, each as the app does it: window API 1.11.
-- A plugin can write to the app's log: its window code through `app.log`, window API 1.11, and its links script by what it writes on stderr.
+- A plugin's window code can read every session, why each needs you and its links, open one with a first prompt, start one with a name, a first prompt and a group, start one in a worktree, fork and finish one, list a session's menu for a panel's row, and select a project, each as the app does it.
+- A plugin can write to the app's log: its window code through `app.log`, and its links script by what it writes on stderr.
 - A plugin's window code and its stylesheets can show images from the plugin's own folder.
 - A plugin's `plugin.json` gives the plugin's own `version`, and can say what the plugin does (`description`) and who made it (`author`); the number of the file's shape is its `format` (UPGRADING.md).
 

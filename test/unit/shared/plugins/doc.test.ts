@@ -88,13 +88,8 @@ describe('docs/plugins.md', () => {
     expect(lines.find((line) => line.startsWith('| `api` |'))).toContain(`this build has ${WINDOW_API}.${WINDOW_API_MINOR}, so it reads major ${WINDOW_API} with a minor up to ${WINDOW_API_MINOR} and`);
   });
 
-  it('says what each minor of the window API added, up to the one this build has', () => {
-    const start = lines.findIndex((line) => line.startsWith('What each minor of the window API added'));
-    expect(start, 'docs/plugins.md lists no minors of the window API').toBeGreaterThanOrEqual(0);
-    const after = lines.slice(start + 1);
-    const table = after.slice(after.findIndex((line) => line.startsWith('|')));
-    const rows = table.slice(0, table.findIndex((line) => !line.startsWith('|')));
-    const listed = rows.flatMap((line) => /^\| `([^`]+)` \|/.exec(line)?.[1] ?? []);
-    expect(listed).toEqual(Array.from({ length: WINDOW_API_MINOR + 1 }, (_, minor) => `${WINDOW_API}.${minor}`));
+  it('marks what each minor after the first added, for every minor up to the one this build has', () => {
+    const marked = [...doc.matchAll(/\bsince (?:window API )?1\.(\d+)/gi)].map(([, minor]) => Number(minor));
+    expect([...new Set(marked)].sort((one, other) => one - other)).toEqual(Array.from({ length: WINDOW_API_MINOR }, (_, index) => index + 1));
   });
 });

@@ -3,6 +3,6 @@
   "version": "0.5.0",
   "title": "Groups",
   "description": "Your own groups of a project's sessions: a heading each in the session list and a row each in the tab bar, Move to group, and claude-ui/groups/group: in a query.",
-  "window": { "entry": "window.js", "api": "1.10", "start": true },
+  "window": { "entry": "window.js", "api": 1, "start": true },
   "groupings": [{ "id": "group", "words": "your own groups", "of": "/group", "groups": "/groups" }]
 }

@@ -3,7 +3,7 @@
   "version": "0.5.0",
   "title": "Editor",
   "description": "The Editor: a file or a link's page opened from anywhere in the window, in tabs in the drawer over the terminal area or in windows of its own, a checkout's file with its changes.",
-  "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.2" },
+  "window": { "entry": "window.js", "styles": ["window.css"], "api": 1 },
   "main": { "entry": "main.mjs" },
   "opens": { "file": ["*"], "page": true },
   "tokens": { "page-background": "#fff" }

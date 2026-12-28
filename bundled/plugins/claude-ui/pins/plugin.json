@@ -3,7 +3,7 @@
   "version": "0.5.0",
   "title": "Pins",
   "description": "Pinning a session: a star at the end of its row, Pin in list and Unpin in its menu, and is:claude-ui/pins/pinned.",
-  "window": { "entry": "window.js", "api": "1.10", "start": true },
+  "window": { "entry": "window.js", "api": 1, "start": true },
   "sessionFields": [{ "id": "pinned", "kind": "is", "words": "pinned", "icon": "star-filled", "pill": { "words": "Pinned", "tooltip": "Show only pinned sessions" } }],
   "marks": ["pin"]
 }

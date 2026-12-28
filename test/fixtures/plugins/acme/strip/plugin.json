@@ -2,5 +2,5 @@
   "format": 1,
   "version": "1.0.0",
   "title": "Strip",
-  "window": { "entry": "window.js", "api": "1.10", "start": true }
+  "window": { "entry": "window.js", "api": 1, "start": true }
 }

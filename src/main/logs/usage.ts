@@ -12,7 +12,7 @@ import { appendStamped } from '../files/stamp';
  * A line holds moments, session ids, types and counts, never a title, a prompt or a note, and stays on this machine.
  */
 
-/** A decision on sessions: the app's, as main writes it to meta.json, or a plugin's, by its full name (`app.usage.decided`, window API 1.8). */
+/** A decision on sessions: the app's, as main writes it to meta.json, or a plugin's, by its full name (`app.usage.decided`). */
 export type DecideAct = 'finish' | 'unfinish' | PluginName;
 
 /** A plugin's act as the window names it, `<vendor>/<name>/<id>`, each part lowercase letters, digits, hyphens and underscores. */

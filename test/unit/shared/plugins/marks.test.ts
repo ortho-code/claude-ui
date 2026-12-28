@@ -6,7 +6,7 @@ import { viewsOf } from '../../../../src/shared/views/view';
 import { ticketsNeedsYou } from '../../../tickets';
 
 const AT = 'plugins/acme/jotter/plugin.json: ';
-const WINDOW = { entry: 'window.js', api: '1.4' };
+const WINDOW = { entry: 'window.js', api: 1 };
 const check = (marks: unknown, window: unknown = WINDOW) => checkPluginManifest('acme/jotter', '/plugins/acme/jotter', { format: 1, version: '1.0.0', title: 'Jotter', window, marks });
 
 afterEach(() => registerMarkNames([]));

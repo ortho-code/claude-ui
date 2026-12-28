@@ -2,5 +2,5 @@
   "format": 1,
   "version": "1.0.0",
   "title": "Quiet",
-  "window": { "entry": "window.js", "api": "1.2" }
+  "window": { "entry": "window.js", "api": 1 }
 }

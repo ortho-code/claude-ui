@@ -3,7 +3,7 @@
   "version": "0.5.0",
   "title": "Parents",
   "description": "Pieces of work: a parent session with its children nested under it, Make parent and Attach to a parent, a finish that takes a parent's children, and is:claude-ui/parents/parent and is:claude-ui/parents/child in a query.",
-  "window": { "entry": "window.js", "api": "1.9", "start": true },
+  "window": { "entry": "window.js", "api": 1, "start": true },
   "nestings": [{ "id": "work", "words": "pieces of work", "head": "/parent", "under": "/of", "headName": "Parent" }],
   "sessionFields": [
     { "id": "parent", "kind": "is", "from": "/parent", "words": "a parent, the session a piece of work hangs from" },

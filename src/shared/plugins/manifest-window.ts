@@ -35,7 +35,7 @@ export function checkWindow(raw: unknown, said: Said): WindowPart | null {
 /** The window API this build has, as a manifest names it. */
 const HAS = `${WINDOW_API}.${WINDOW_API_MINOR}`;
 
-/** Whether `raw`, the window API a manifest names, is one this build has: a whole number, its minor 0, or text such as "1.1", of this build's major and a minor no newer than its own. */
+/** Whether `raw`, the window API a manifest names, is one this build has: a whole number, its minor 0, or text such as "1.0", of this build's major and a minor no newer than its own. */
 function checkApi(raw: unknown, said: Said): boolean {
   if (raw === undefined) {
     said.problems.push(`window.api is missing (this build has ${HAS}).`);
