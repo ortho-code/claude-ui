@@ -427,3 +427,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0419](0419-a-plugin-reads-every-session-and-acts-on-one-as-the-app-does.md) | 2026-12-28 | A plugin reads every session and acts on one as the app does | [The sessions](../plugins.md#the-sessions) |
 | [0420](0420-a-plugins-panel-has-a-host-of-its-own.md) | 2026-12-28 | A plugin's panel has a host of its own | [One panel contract](../architecture/panels.md#one-panel-contract) |
 | [0421](0421-a-plugin-writes-to-the-apps-log.md) | 2026-12-28 | A plugin writes to the app's log | [The log](../architecture/logs.md#the-log) |
+| [0422](0422-window-code-shows-its-plugins-images.md) | 2026-12-28 | Window code shows its plugin's images | [What window code can load](../plugins.md#what-window-code-can-load) |

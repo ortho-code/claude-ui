@@ -684,6 +684,22 @@ In a window of the plugin's own, which knows no session, `shown`, `byId`, `all`,
 | `siblings` | How many other sessions of its family there are. |
 | `worktree` | Its worktree mark, with its `tooltip`, `muted` where it neither runs nor works in a worktree now; null for one that never ran in a worktree and lists no checkouts. |
 
+### What window code can load
+
+Window code loads what is in its plugin's folder: modules, stylesheets and images, by an address made from the module's own, so it holds after the plugin is loaded again.
+
+```js
+const logo = new Image();
+logo.src = new URL('./logo.svg', import.meta.url).href;
+```
+
+A stylesheet names an image by its path from the stylesheet, `url(./logo.svg)`.
+An image can be SVG, PNG, JPEG, GIF or WebP, and can also be a `data:` address.
+
+The window's policy refuses it a `fetch`, one of a file in its own folder included, a WebSocket, a script, a stylesheet or an image from the web; and a font of its own ([decided 2026-12-28](decisions/0422-window-code-shows-its-plugins-images.md)).
+A plugin's main code runs on Node, which has the network: ask there and hand the answer to the window code through `app.main`, an image as a `data:` address.
+What its links script finds reaches the window code as the facts of its links, `app.sessions.links`.
+
 ### A panel your plugin draws
 
 What a panel's `mount(slot, host)` is handed as `host`: where it looks, its header, its place in the window, what the app keeps for its entry, and the sessions its items started.
