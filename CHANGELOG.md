@@ -93,6 +93,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   What `settings.json` holds of the plugins is behind the i beside the section's first line.
 - A plugin's error line goes once the plugin loads well, and a plugin's window code can take back a problem it said: window API 1.11.
 - A command, `claude-ui`, works in every session the app starts: `claude-ui plugin list`, `status`, `reload`, `on` and `off`, so claude can load a plugin it is writing again and read what went wrong ([The `claude-ui` command](docs/commands.md)).
+- A plugin's window code can read every session, why each needs you and its links, open one with a first prompt, start one with a name, a first prompt and a group, start one in a worktree, fork and finish one, list a session's menu for a panel's row, and select a project, each as the app does it: window API 1.11.
 
 ### Changed
 

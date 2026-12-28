@@ -114,11 +114,18 @@ export interface SessionsSnapshot {
 /** The slices the snapshot is made of: what a panel that watches sessions is told about. */
 export const SNAPSHOT_SLICES = ['sessions', 'sessionRuns', 'finished', 'pendingDeletes', 'statuses', 'acked', 'needsYou', 'needsYouTypes', 'pluginSessionData', 'pluginHolds', 'pluginData', 'pluginGroupings', 'pluginNestings', 'pluginLinks', 'settings'] as const satisfies readonly (keyof AppState)[];
 
+/** Why session `id` is marked as needing you, every reason, strongest first, each with its category. */
+export const reasonsOf = (id: string, view: View<'needsYou' | 'needsYouTypes' | 'settings'>): SnapshotReason[] =>
+  rankedReasons(view.needsYou.get(id) ?? [], strengthNow(view)).map((reason) => ({ ...reason, category: categoryOf(view.needsYouTypes, reason.type) }));
+
+/** Session `id`'s links of the plugins' kinds, kind by kind, in the order the plugins tell of them. */
+export const snapshotLinks = (id: string, view: View<'pluginLinks'>): SnapshotLink[] =>
+  [...view.pluginLinks.byKind].flatMap(([kind, bySession]) => (bySession.get(id) ?? []).map((link) => snapshotLink(link, view.pluginLinks.known.get(kind)?.known(link.key)?.facts)));
+
 /** Every session not finished, as the switcher counts them, each once, by id, so the same sessions in a new order are the same snapshot. */
 function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.get()): SessionsSnapshot {
   const shown = shownGroups(view);
   const groups = new Map(shown.groups.map((group) => [group.id, group]));
-  const strength = strengthNow(view);
   const muted = mutedNeedsYou(view);
   // Two tabs can hold one session the listing does not have yet, and the pool has it once for each.
   const pool = [...new Map(switcherPool(view).map((session) => [session.id, session])).values()];
@@ -129,7 +136,6 @@ function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.g
       const session = runWith(id, view)?.session ?? listed;
       const group = groups.get(shown.groupOf[id] ?? '');
       const status = view.statuses.get(id);
-      const reasons = view.needsYou.get(id) ?? [];
       return {
         id,
         title: sessionLabel(session),
@@ -141,9 +147,9 @@ function sessionsSnapshot(view: View<(typeof SNAPSHOT_SLICES)[number]> = store.g
         running: sessionRunning(id, view),
         rank: sessionRank(id, view),
         muted: muted.has(id),
-        needsYou: rankedReasons(reasons, strength).map((reason): SnapshotReason => ({ ...reason, category: categoryOf(view.needsYouTypes, reason.type) })),
+        needsYou: reasonsOf(id, view),
         setAside: setAsideOf(view.pluginSessionData.get(SET_ASIDE)?.get(id)),
-        links: [...view.pluginLinks.byKind].flatMap(([kind, bySession]) => (bySession.get(id) ?? []).map((link) => snapshotLink(link, view.pluginLinks.known.get(kind)?.known(link.key)?.facts))),
+        links: snapshotLinks(id, view),
       };
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

@@ -7,7 +7,8 @@ import type { Asks, MakeTranscriptReader, SessionSurface, TranscriptReader } fro
 import type { LeaveButton } from '../../../shared/config/settings';
 import type { MenuItem } from '../../ui/menu';
 import type { AppApi, HeadingAction, SessionAction, SessionActionItem, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
-import { askingOf, projectsOf, sessionInfo } from './session-reads';
+import { sessionActsOf } from './session-acts';
+import { allSessions, askingOf, linksOf, needsYouOf, projectsOf, sessionInfo } from './session-reads';
 import { structureOf } from './structure-api';
 import { terminalAreaOf } from './terminal-area-api';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
@@ -23,7 +24,7 @@ import { drawerOf } from './drawer-api';
 import { sessionDataOf } from './session-data';
 import { pluginOptionsOf } from './plugin-options';
 import { pluginNeedsYouOf } from './plugin-needs-you';
-import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor, startFor } from './session-life';
+import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor } from './session-life';
 import { pluginDataOf } from './plugin-data';
 import { widenFinishFor, widenUnfinishFor } from './finish-widening';
 import { registerWindowPanel } from './window-panels';
@@ -32,11 +33,11 @@ import { followCheckout, followedQuestion, readCheckout } from './checkouts';
 import { inMainOf, windowsOf, type WindowPlace } from './windows';
 
 /** The terminal area as a plugin uses it: its drawer's asks, its transcript reader and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
-export type TerminalArea = Pick<Asks, 'pressLeave' | 'closeTabs' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession' | 'openSession' | 'revealGroup' | 'revealProject' | 'showInList'> & {
+export type TerminalArea = Pick<Asks, 'pressLeave' | 'closeTabs' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession' | 'openWorktreeSession' | 'forkSession' | 'finishSessions' | 'openSession' | 'revealGroup' | 'revealProject' | 'selectProject' | 'showInList'> & {
   bringIntoView(): void;
   openLink(link: string, folder: string): void;
-  /** A session's menu as its tab's kebab lists it. */
-  sessionMenu(id: string, from: SessionSurface): MenuItem[] | null;
+  /** A session's menu as the kebab on `from` lists it, with `own` under its header. */
+  sessionMenu(id: string, from: SessionSurface, own?: readonly MenuItem[]): MenuItem[] | null;
   /** A press on the button of a session's tab as `choice` draws it. */
   pressLeaveButton(id: string, choice: LeaveButton): void;
   /** The plugins' bars in the strip above the pane, one above the other in the order given. */
@@ -210,7 +211,7 @@ function registerHeading(plugin: PluginWindow, place: WindowPlace, action: Headi
 }
 
 /** The slices of the app's store each slice of `sessions.watch` is told by. */
-const SLICES = { shown: ['sessionRuns', 'onShow'], sessions: ['sessions'], transcripts: ['transcriptsGrew'], statuses: [...STATUS_SLICES, 'sessionRuns', 'finished'], marks: ['sessionMarks', 'sessions', 'sessionRuns', 'pluginData', 'pluginSessionData', 'scheduledTasks', 'pluginNestings', 'settings'] } as const;
+const SLICES = { shown: ['sessionRuns', 'onShow'], sessions: ['sessions', 'pendingDeletes'], links: ['pluginLinks'], transcripts: ['transcriptsGrew'], statuses: [...STATUS_SLICES, 'sessionRuns', 'finished'], marks: ['sessionMarks', 'sessions', 'sessionRuns', 'pluginData', 'pluginSessionData', 'scheduledTasks', 'pluginNestings', 'settings'] } as const;
 
 /** What plugin `name` hears of the sessions' life and how it widens a finish, in `app.sessions`: each listener and rule held for the plugin. */
 function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onPrompt' | 'onFinish' | 'onContinued' | 'onDelete' | 'widenFinish' | 'widenUnfinish'> {
@@ -244,41 +245,20 @@ function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onP
 }
 
 /** What plugin `name` reads of the sessions, `app.sessions`: each watch held for the plugin, its listener guarded. */
-function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): SessionsApi {
-  const inMain = inMainOf(name, place);
+function sessionsOf(name: string, area: TerminalArea, { place, look }: Loader): SessionsApi {
   return {
     ...sessionLifeOf(name, place),
+    ...sessionActsOf(name, area, place, (text) => look.toast(text)),
     shown: (): SessionOnShow | null => {
       const tab = tabOnShow(store.get());
       return tab ? { id: tab.session.id, cwd: tab.session.cwd, repoRoot: tab.session.repoRoot } : null;
     },
     byId: sessionInfo,
+    all: allSessions,
+    needsYou: needsYouOf,
+    links: linksOf,
     asking: askingOf,
-    open: (id) => {
-      inMain('a session opened');
-      area.openSession(id);
-    },
-    menuItems: (id, surface) => {
-      inMain('a session menu');
-      return area.sessionMenu(id, surface);
-    },
-    reveal: (id) => {
-      inMain('a session shown in the list');
-      area.showInList(id);
-    },
     watch: (slices, listener) => hold(name, store.watch([...new Set(slices.flatMap((slice) => SLICES[slice]))], () => guarded(name, 'a sessions watch', listener))),
-    stop: (ids, { close, toast }) => {
-      area.stopTabs(ids, close, {
-        said: toast.said,
-        undo: () => {
-          guarded(name, 'its stop toast’s undo', () => toast.undo());
-        },
-      });
-    },
-    start: (cwd, options = {}) => {
-      if (place.self !== 'main') throw new Error(`${name} starts a session in a window of its own, which knows no session.`);
-      return startFor(name, cwd, options, (folder, id) => area.openNewSession(folder, undefined, {}, id));
-    },
   };
 }
 
@@ -310,8 +290,8 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     version: WINDOW_API,
     minor: WINDOW_API_MINOR,
     plugin: { name },
-    sessions: sessionsOf(name, area, loader.place),
-    projects: projectsOf((release) => hold(name, release), call, (root) => area.revealProject(root)),
+    sessions: sessionsOf(name, area, loader),
+    projects: projectsOf(name, loader.place, area, call),
     terminalArea: terminalAreaOf(name, area, loader.place),
     structure: structureOf(name, loader.place, area),
     transcriptReader: { register: (make) => registerView(plugin, loader.place, area, make) },

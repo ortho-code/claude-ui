@@ -28,7 +28,8 @@ import { forgetDeletedGroupFolds, restoreListScroll } from './panels/types/sessi
 import { claudeAnswers, pressHeldTab } from './panels/types/claude/asks';
 import { pressLeaveButton } from './panels/types/claude/closing';
 import { setBars } from './panels/types/claude/index';
-import type { SessionSurface } from './panels/contract';
+import type { Asks, SessionSurface } from './panels/contract';
+import type { MenuItem } from './ui/menu';
 import { sessionsAnswers } from './panels/types/sessions/asks';
 import { persistUi, restoreUiState, startSavingUi } from './window/view-saving';
 import { store, withEntry } from './state/app';
@@ -163,11 +164,18 @@ const terminalArea = {
   revealGroup: (repoRoot: string, groupId: string | null) => hostOf('sessions').revealGroup(repoRoot, groupId),
   revealProject: (repoRoot: string) => hostOf('sessions').revealProject(repoRoot),
   // A held session as a press on its tab opens it; any other as its menu's Open does, through the host, which brings the terminal area into view.
-  openSession: (id: string) => {
-    if (!pressHeldTab(id)) hostOf('sessions').openSession(id);
+  openSession: (id: string, prompt?: string) => {
+    // One that a prompt can start goes through the host too, since a press on a tab hands claude none.
+    const startsWithPrompt = Boolean(prompt) && runWith(id)?.terminalId == null;
+    if (startsWithPrompt || !pressHeldTab(id)) hostOf('sessions').openSession(id, prompt);
   },
+  // Through the host, which brings the terminal area into view, where the new session's tab is.
+  openNewSession: (...args: Parameters<Asks['openNewSession']>) => hostOf('sessions').openNewSession(...args),
+  openWorktreeSession: (repoRoot: string, groupId?: string) => hostOf('sessions').openWorktreeSession(repoRoot, groupId),
+  forkSession: (id: string) => hostOf('sessions').forkSession(id),
+  selectProject: (repoRoot: string | null) => hostOf('sessions').selectProject(repoRoot),
   showInList: (id: string) => hostOf('sessions').showInList(id),
-  sessionMenu: (id: string, from: SessionSurface) => hostOf('sessions').sessionMenu(id, from),
+  sessionMenu: (id: string, from: SessionSurface, own?: readonly MenuItem[]) => hostOf('sessions').sessionMenu(id, from, own),
   bringIntoView: () => hostOf('claude').bringIntoView(),
   openLink: (link: string, folder: string) => openLink(link, folder, (url) => open({ kind: 'url', url })),
   pressLeaveButton,

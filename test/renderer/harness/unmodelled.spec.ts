@@ -5,7 +5,8 @@ import { test } from '../support/harness';
 // Should the call it makes ever be modelled, it passes, which is reported as a failure, and wants another call that is not.
 test('a call the stand-in does not model fails the check, even when the window catches its refusal', async ({ app, page }) => {
   test.fail();
-  await app.boot();
+  // A delete of a session a panel keeps something beside, which main would drop too.
+  await app.boot({ panelData: { p1: { sessions: { nothing: { key: 'row', label: 'A row', href: null, startedAt: '2026-01-01T00:00:00.000Z' } }, lastGroup: {} } } });
   // Caught, as the window catches a refusal it turns into a toast: nothing is thrown or logged.
-  await page.evaluate(() => window.claudeUi.worktreeExists('/nowhere', 'nothing').catch(() => undefined));
+  await page.evaluate(() => window.claudeUi.deleteSession('nothing').catch(() => undefined));
 });

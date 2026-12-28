@@ -2,23 +2,49 @@ import { entityKey, projectGoneReason, sessionLabel, unstartableReason, worktree
 import { leaveAction, notLeftWords, type LeaveAction, type TabButtonMark } from '../../rules/claude';
 import { store } from '../../state/app';
 import { shownNesting } from '../../state/structure';
-import { dotStatus, leaveTab, projName, projectGone, runWith, sessionById, sessionNudge, shownRead, strengthNow, tabButtonFor } from '../../state/views';
+import { dotStatus, leaveTab, listedProjects, mutedNeedsYou, projName, projectGone, runWith, sessionById, sessionNudge, shownRead, strengthNow, tabButtonFor, viewableSessions } from '../../state/views';
 import type { LeaveButton } from '../../../shared/config/settings';
 import { asksForYou, strongestNudge } from '../../status/rollup';
 import { isNeeds, showsRead } from '../../status/shown';
 import { statusLabel } from '../../status/state-lines';
-import type { LeaveShortcut, ProjectsApi, SessionInfo, SessionRunInfo } from './app-api';
+import type { SessionSummary } from '../../../shared/types';
+import type { Asks } from '../contract';
+import { reasonsOf, snapshotLinks, type SnapshotLink } from '../snapshot';
+import type { LeaveShortcut, ProjectsApi, SessionInfo, SessionNeedsYou, SessionRunInfo } from './app-api';
+import { hold } from './registry';
+import { inMainOf, type WindowPlace } from './windows';
 
 /** Session `id` as a plugin reads it, null for a session the app does not have. */
 export function sessionInfo(id: string): SessionInfo | null {
   const session = sessionById(id);
-  if (!session) return null;
+  return session && infoOf(session);
+}
+
+/** Every session the app has but one being deleted, finished ones included, each once, as a plugin reads it; a held one by its tab's copy, the newer one. */
+export function allSessions(): SessionInfo[] {
+  const view = store.get();
+  // Two tabs can hold one session the listing does not have yet.
+  const pool = new Map(viewableSessions(view).map((session) => [session.id, session]));
+  return [...pool].map(([id, listed]) => infoOf(runWith(id, view)?.session ?? listed));
+}
+
+/** Why session `id` is marked as needing you, as a panel's sessions file gives it, and whether a plugin's hold holds that back; null for a session the app does not have. */
+export function needsYouOf(id: string): SessionNeedsYou | null {
+  const view = store.get();
+  return sessionById(id, view) && { reasons: reasonsOf(id, view), muted: mutedNeedsYou(view).has(id) };
+}
+
+/** Session `id`'s links of the plugins' kinds, as a panel's sessions file gives them. */
+export const linksOf = (id: string): readonly SnapshotLink[] => snapshotLinks(id, store.get());
+
+function infoOf(session: SessionSummary): SessionInfo {
+  const { id } = session;
   const view = store.get();
   const key = entityKey(session);
   const status = dotStatus(id, view) ?? null;
   const worktree = worktreeMarkState(session);
   return {
-    id: session.id,
+    id,
     title: sessionLabel(session),
     transcript: session.transcript,
     cwd: session.cwd,
@@ -68,14 +94,20 @@ export function leaveShortcut(id: string, choice: LeaveButton): LeaveShortcut | 
   return button && { action: button.action, mark: button.mark, label: button.label, tooltip: button.tooltip, disabled: button.disabled };
 }
 
-/** The projects as a plugin reads them, `app.projects`; `watch` held for the plugin by `held`, its listener guarded by `call`; `reveal` the session list's. */
-export function projectsOf(held: (release: () => void) => () => void, call: (where: string, fn: () => void) => () => void, reveal: (root: string) => void): ProjectsApi {
+/** The projects as plugin `name` reads and selects them, `app.projects`; its watch held for the plugin, its listener guarded by `call`. */
+export function projectsOf(name: string, place: WindowPlace, area: Pick<Asks, 'revealProject' | 'selectProject'>, call: (where: string, fn: () => void) => () => void): ProjectsApi {
   return {
-    reveal,
+    reveal: (root) => area.revealProject(root),
+    select: (root) => {
+      inMainOf(name, place)('a project selected');
+      // A project the switcher does not list would leave every surface on one with nothing in it.
+      if (root !== null && !listedProjects(store.get()).has(root)) throw new Error(`${name} selects the project ${JSON.stringify(root)}, which the app does not list.`);
+      area.selectProject(root);
+    },
     order: () => store.get().projectOrder,
     shown: () => store.get().activeProject,
     name: (root) => projName(root, store.get()),
     gone: (root) => (projectGone(root, store.get()) ? projectGoneReason(root) : null),
-    watch: (fn) => held(store.watch(['projectOrder', 'activeProject', 'projectNames', 'sessions', 'sessionRuns'], call('a projects watch', fn))),
+    watch: (fn) => hold(name, store.watch(['projectOrder', 'activeProject', 'projectNames', 'sessions', 'sessionRuns'], call('a projects watch', fn))),
   };
 }

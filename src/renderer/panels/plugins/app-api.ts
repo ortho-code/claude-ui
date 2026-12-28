@@ -11,6 +11,7 @@ import type { DiffQuestion } from '../../../shared/diff/types';
 import type { LeaveButton } from '../../../shared/config/settings';
 import type { TabButtonMark } from '../../rules/claude';
 import type { MenuItem } from '../../ui/menu';
+import type { SnapshotLink, SnapshotReason } from '../snapshot';
 
 /**
  * THE WINDOW API, version 1: what a plugin's window module is handed as `activate(app)`, and the shape that module has.
@@ -59,6 +60,12 @@ export interface SessionInfo {
   worktree: { muted: boolean; tooltip: string } | null;
 }
 
+/** Why a session is marked as needing you: every reason, strongest first, and whether a plugin's hold, such as a set-aside mark's, holds them back: since 1.11. */
+export interface SessionNeedsYou {
+  reasons: readonly SnapshotReason[];
+  muted: boolean;
+}
+
 /** A session held in the terminal area, its claude running or not: since 1.10. */
 export interface SessionRunInfo {
   id: string;
@@ -87,6 +94,11 @@ export interface LeaveShortcut {
 export interface ProjectsApi {
   /** Bring the session list into view and the project's heading in it, unfolded, as the tab bar's project name does; it throws in a window of the plugin's own. */
   reveal(root: string): void;
+  /**
+   * Select a project by its folder, or All for null, as the project switcher does, the tabs and the session on show following: since 1.11.
+   * It throws for a project the app does not list, and in a window of the plugin's own.
+   */
+  select(root: string | null): void;
   /** Every project's folder in the order you set. */
   order(): readonly string[];
   /** The project on show, by its folder, null in All. */
@@ -176,18 +188,25 @@ export interface TerminalAreaApi {
 export interface SessionsApi {
   shown(): SessionOnShow | null;
   byId(id: string): SessionInfo | null;
-  /** Call `listener` whenever one of `slices` changes, until the function it answers is called; `transcripts`, since 1.6, whenever the transcript of the session on show may have grown; `statuses` and `marks`, since 1.10, whenever what any session's dot shows or the marks `look.sessionMarks` draws may have changed; a session's project name is heard by `projects.watch`, and the sessions held in the terminal area by `terminalArea.watch`. */
-  watch(slices: readonly ('shown' | 'sessions' | 'transcripts' | 'statuses' | 'marks')[], listener: () => void): () => void;
+  /** Every session the app has but one being deleted, finished ones included, in no order to go by: since 1.11. */
+  all(): readonly SessionInfo[];
+  /** Why session `id` is marked as needing you, no reason where it is not; null for one the app does not have; claude asking or ready is its `status`, not a reason; heard by the slice `statuses`, and whether the app has the session by `sessions`: since 1.11. */
+  needsYou(id: string): SessionNeedsYou | null;
+  /** Session `id`'s links of the plugins' kinds, as its row draws them, with what each link's plugin last told of it; empty for none; heard by the slice `links`: since 1.11. */
+  links(id: string): readonly SnapshotLink[];
+  /** Call `listener` whenever one of `slices` changes, until the function it answers is called; `transcripts`, since 1.6, whenever the transcript of the session on show may have grown; `links`, since 1.11, whenever any session's links or what their plugins tell of them may have changed; `statuses` and `marks`, since 1.10, whenever what any session's dot shows or the marks `look.sessionMarks` draws may have changed; a session's project name is heard by `projects.watch`, and the sessions held in the terminal area by `terminalArea.watch`. */
+  watch(slices: readonly ('shown' | 'sessions' | 'links' | 'transcripts' | 'statuses' | 'marks')[], listener: () => void): () => void;
   /**
    * Open session `id`: one held in the terminal area as a press on its tab does, showing it in the pane and starting its claude where it is cold; any other as its menu's Open does, its project brought on show, a finished one reopened, one whose folder is gone only said in a toast: since 1.10.
+   * With `prompt`, since 1.11, a session that is not running starts with it as its first prompt; one that is running or starting is shown and given nothing, since the app never types into a live session.
    * It throws in a window of the plugin's own.
    */
-  open(id: string): void;
+  open(id: string, options?: { prompt?: string }): void;
   /**
-   * Session `id`'s menu, as its tab's kebab lists it, for `look.openMenu`; null for a session the app no longer has: since 1.10.
+   * Session `id`'s menu for `look.openMenu`, as the kebab of `surface` lists it, its tab's or, since 1.11, that of a panel's row, with `own`, items of the plugin's, under its header; null for a session the app no longer has: since 1.10.
    * It throws in a window of the plugin's own.
    */
-  menuItems(id: string, surface: 'tab'): MenuItem[] | null;
+  menuItems(id: string, surface: 'tab' | 'panel', own?: readonly MenuItem[]): MenuItem[] | null;
   /**
    * Bring the session list into view and session `id`'s row in it, as a press on the name of the tab on show does: since 1.10.
    * It throws in a window of the plugin's own.
@@ -229,9 +248,25 @@ export interface SessionsApi {
   onContinued(listener: (from: string, to: string, how: 'fork' | 'clear' | 'start') => void): () => void;
   /**
    * Start a new session in folder `cwd` and open its tab, answering its id once the tab is made: the id is minted first and handed to `before`, which may keep a part for it, and awaited, so the session's first draw already reads it; with `from`, the session goes on from that one, heard through `onContinued`: since 1.9.
+   * Since 1.11, `name` is the session's name, `prompt` its first prompt, and `group` the group of the grouping drawn it is filed in, by its id (`structure.groups`), as New session in group files one.
    * A throw or a rejection from `before` is named with the plugin, and the session starts all the same; it throws in a window of the plugin's own.
    */
-  start(cwd: string, options?: { from?: string; before?: (id: string) => unknown }): Promise<string>;
+  start(cwd: string, options?: { from?: string; before?: (id: string) => unknown; name?: string; prompt?: string; group?: string }): Promise<string>;
+  /**
+   * Ask for a name in the app's own dialog and start a session in a new git worktree of project `project`, in `group` as `start` files one; a cancelled dialog starts nothing, and a project whose folder is gone or that is no git repository is only said in a toast: since 1.11.
+   * It throws in a window of the plugin's own.
+   */
+  startInWorktree(project: string, options?: { group?: string }): Promise<void>;
+  /**
+   * Ask for a name in the app's own dialog and fork session `id`, as Fork this session does; a cancelled dialog starts nothing, one whose folder is gone is only said in a toast, and one the app does not have is left: since 1.11.
+   * It throws in a window of the plugin's own.
+   */
+  fork(id: string): Promise<void>;
+  /**
+   * Finish sessions `ids`, as Finished does, with the plugins' rules that widen it and the question they ask, its toast and its Undo; a claude running in one is asked to leave first, and that one is finished once it has gone: since 1.11.
+   * It answers whether the finish went ahead: false where the question was called off, or none of `ids` is an unfinished session the app has whose claude is not starting; it rejects in a window of the plugin's own.
+   */
+  finish(ids: readonly string[]): Promise<boolean>;
   /**
    * Call `listener` with the sessions a delete you confirmed moved to the trash, once gone, those whose delete failed or took over 30 seconds left out: since 1.9.
    * It throws in a window of the plugin's own.

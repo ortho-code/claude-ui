@@ -260,7 +260,8 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   listeners.set('onRepositoriesFound', [(dir: unknown) => explorerEnds.forEach((end) => end.send('repositoriesFound', dir))]);
   const api: ClaudeUiApi = {
     listSessions: () => answer(fixture.sessions),
-    worktreeExists: unmodelled('worktreeExists'),
+    // Main looks for the folder under the project's `.claude/worktrees`; here a fixture's session in it says it is there.
+    worktreeExists: (repoRoot, name) => answer(fixture.sessions.some((each) => each.repoRoot === repoRoot && each.worktree === name)),
     onSessionsChanged: on('onSessionsChanged'),
     onQuitting: on('onQuitting'),
     onClaudeMissing: on('onClaudeMissing'),
