@@ -29,7 +29,7 @@ export const editorStore = createStore<EditorState>({ tabs: new Map(), drawer: f
 
 /** Whose set of the Editor's tabs is on show: the session of the tab on show, or '' while no tab is. */
 export function editorSetKey(): string {
-  return app().sessions.onShow()?.id ?? '';
+  return app().sessions.shown()?.id ?? '';
 }
 
 /** The Editor's tabs for the tab on show. */

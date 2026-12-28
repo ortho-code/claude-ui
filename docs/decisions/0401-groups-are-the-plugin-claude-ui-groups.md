@@ -4,6 +4,7 @@
 - **Area:** [The groups drawn](../architecture/session-list.md#the-groups-drawn)
 - **Replaces in part** [0296](0296-a-child-is-in-its-parents-group.md): a child moved alone to another group is no longer detached; its Move to group is unavailable, since it is drawn in its parent's group, and Detach from parent puts it back in the group its own data names.
 - **Replaces in part** [0400](0400-a-plugin-declares-a-grouping-the-list-and-the-tab-bar-draw.md): the app keeps no groups of its own to stand in for `claude-ui/groups/group`, and no item of its own for groups.
+- **Partly replaced** by [0417](0417-what-a-tab-bar-needs-stands-apart-in-the-window-api.md) on 2026-12-28: `showGroup` is `app.structure.revealGroup`.
 
 ## Decision
 

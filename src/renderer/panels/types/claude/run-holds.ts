@@ -4,7 +4,7 @@ import { isQuitting } from '../../../window/quitting';
 import { buildTab, removeTab } from './terminals';
 
 /**
- * The sessions plugins hold in the terminal area (`app.sessions.holdRuns`), each plugin's set as it last said it, and what the app does with them: a session held and listed, and not finished, has a run, cold where nothing runs it; a cold run that no plugin holds and that is not on show is let go, its needs-you mark kept, since letting it go is not you acting on it.
+ * The sessions plugins hold in the terminal area (`app.terminalArea.hold`), each plugin's set as it last said it, and what the app does with them: a session held and listed, and not finished, has a run, cold where nothing runs it; a cold run that no plugin holds and that is not on show is let go, its needs-you mark kept, since letting it go is not you acting on it.
  * Nothing is built until the launch has read what each session kept of its tasks (`holdsFromLaunch`), which builds the held ones first, so they are held in the order the plugins hold them; nothing is let go until the launch has started what it starts (`launchSettled`).
  */
 

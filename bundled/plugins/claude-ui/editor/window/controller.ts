@@ -45,11 +45,11 @@ export function startEditor(app: AppApi): void {
   // Opening a file opens the drawer itself (`drawer` in the Editor's store), and the terminal area it stands in is brought into view.
   view = new EditorView(app.drawer.fullScreenButton(), () => app.drawer.bringIntoView());
   stopWatch = editorStore.watch(['drawer', 'tabs'], place);
-  app.sessions.watch(['onShow'], place);
+  app.sessions.watch(['shown'], place);
   // Any change of the session on show, a switch, a close, a new one, closes the drawer, so it never opens on its own on a tab whose files were left closed.
-  let onShow = app.sessions.onShow()?.id ?? null;
-  app.sessions.watch(['onShow'], () => {
-    const now = app.sessions.onShow()?.id ?? null;
+  let onShow = app.sessions.shown()?.id ?? null;
+  app.sessions.watch(['shown'], () => {
+    const now = app.sessions.shown()?.id ?? null;
     if (now !== onShow) editorStore.set({ drawer: false });
     onShow = now;
   });
@@ -60,7 +60,7 @@ export function startEditor(app: AppApi): void {
   // Which file it shows for the tab on show, for a list to mark its row.
   const say = (): void => app.open.showing(shownFileOf(shownTab(editorTabsOnShow())?.ref));
   editorStore.watch(['tabs'], say);
-  app.sessions.watch(['onShow'], say);
+  app.sessions.watch(['shown'], say);
   app.open.register('page', (page) => openInEditor(page, true));
   loadPicks();
   place();

@@ -3,8 +3,8 @@ import { activateBar } from './bar';
 import { onFoldChanged, onOrderChanged, placeFirst, placeTab, restoreFold, tabBarExpanded, tabsInOrder } from './order';
 
 /**
- * The tabs, as they start: which sessions are open, in the bar's order, the tab each project returns to and the bar's fold, kept in their own data and put back, the open sessions held in the terminal area (`holdRuns`), and the bar.
- * A session the terminal area takes up gets a tab, and one it lets go of, by an exit, a close, a finish or a delete, leaves the tabs: the tabs follow `app.sessions.runs()`, with no event of their own for either.
+ * The tabs, as they start: which sessions are open, in the bar's order, the tab each project returns to and the bar's fold, kept in their own data and put back, the open sessions held in the terminal area (`app.terminalArea.hold`), and the bar.
+ * A session the terminal area takes up gets a tab, and one it lets go of, by an exit, a close, a finish or a delete, leaves the tabs: the tabs follow `app.terminalArea.runs()`, with no event of their own for either.
  */
 
 /** What the tabs keep, in their own data. */
@@ -35,7 +35,7 @@ export function activateTabs(app: AppApi): void {
   const keep = (): void => {
     if (!app.quitting()) void app.data.keep({ open, returnTo, expanded: tabBarExpanded() } satisfies TabsKept);
   };
-  app.sessions.holdRuns(open);
+  app.terminalArea.hold(open);
   /** The open sessions kept, in the bar's order, until they are held: the app may hold others first, those that were running, so the order is put back once every one it will hold is. */
   let toPlace: readonly string[] | null = open;
   app.terminalArea.returnTo((project) => returnTo[project] ?? null);
@@ -48,7 +48,7 @@ export function activateTabs(app: AppApi): void {
   const stood = new Map<string, number>();
   /** The open sessions as the terminal area holds them now: those held, in the bar's order, then those not taken up yet that the listing still has unfinished. */
   const followRuns = (): void => {
-    const runs = app.sessions.runs();
+    const runs = app.terminalArea.runs();
     const held = new Set(runs.map((run) => run.id));
     if (toPlace && runs.length > 0 && toPlace.every((id) => held.has(id) || app.sessions.byId(id)?.finished !== false)) {
       const kept = toPlace;
@@ -69,7 +69,7 @@ export function activateTabs(app: AppApi): void {
     seenHeld = runs.map((run) => run.id);
     if (next.length === open.length && next.every((id, i) => id === open[i])) return;
     open = next;
-    app.sessions.holdRuns(open);
+    app.terminalArea.hold(open);
     keep();
     markOpen();
   };
@@ -82,7 +82,7 @@ export function activateTabs(app: AppApi): void {
   };
   /** The session on show is the one its project returns to. */
   const followShown = (): void => {
-    const shown = app.sessions.onShow();
+    const shown = app.sessions.shown();
     if (!shown || returnTo[shown.repoRoot] === shown.id) return;
     returnTo[shown.repoRoot] = shown.id;
     keep();
@@ -92,20 +92,20 @@ export function activateTabs(app: AppApi): void {
     const waitingToPlace = new Set(ids);
     for (const id of ids) {
       waitingToPlace.delete(id);
-      const runs = app.sessions.runs().filter((each) => !waitingToPlace.has(each.id));
+      const runs = app.terminalArea.runs().filter((each) => !waitingToPlace.has(each.id));
       const run = runs.find((each) => each.id === id);
       const at = stood.get(id);
       stood.delete(id);
       if (run && at !== undefined) placeTab(run.run, at, runs.map((each) => each.run));
     }
   };
-  app.sessions.watch(['runs'], followRuns);
-  app.sessions.onPutBack(putBack);
+  app.terminalArea.watch(followRuns);
+  app.terminalArea.onPutBack(putBack);
   registerCloseTab(app);
   // The row of a session with a tab carries a muted edge, which the accent of a session whose claude runs draws over.
   app.marks.register({ id: 'open', icon: 'tab', at: 'edge', of: (session) => (open.includes(session.id) ? { mark: { tooltip: 'Has a tab' } } : null) });
   markOpen();
-  app.sessions.watch(['onShow'], followShown);
+  app.sessions.watch(['shown'], followShown);
   onOrderChanged(followRuns);
   onFoldChanged(keep);
   activateBar(app);
@@ -121,16 +121,16 @@ function registerCloseTab(app: AppApi): void {
     place: 'leave',
     // In a session's menu between Stop session and Finished, the app's.
     item: (session) => {
-      const close = app.sessions.leaveItem(session.id, 'close');
+      const close = app.terminalArea.leaveItem(session.id, 'close');
       if (!close) return { label: 'Close tab', unavailable: 'Not open in a tab', before: ['finish'] };
       return close.unavailable === null ? { label: close.label, run: () => close.press(), before: ['finish'] } : { label: close.label, unavailable: close.unavailable, before: ['finish'] };
     },
     // On the bar of selecting several, the tabs of every ticked session at once, with one toast; a close's own toast offers none.
     several: (sessions, { surface }) => {
       if (surface !== 'bar') return null;
-      const items = sessions.map((session) => ({ id: session.id, close: app.sessions.leaveItem(session.id, 'close') }));
+      const items = sessions.map((session) => ({ id: session.id, close: app.terminalArea.leaveItem(session.id, 'close') }));
       const closable = items.filter(({ close }) => close !== null && close.unavailable === null && !close.forces).map(({ id }) => id);
-      if (closable.length > 0) return { label: 'Close tab', run: () => app.sessions.closeSeveral(closable) };
+      if (closable.length > 0) return { label: 'Close tab', run: () => app.terminalArea.close(closable) };
       return { label: 'Close tab', unavailable: items.some(({ close }) => close !== null) ? 'None of the ticked sessions has a tab to close now' : 'None of the ticked sessions has a tab' };
     },
   });

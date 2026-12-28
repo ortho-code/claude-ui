@@ -19,5 +19,5 @@ It takes one option, `ask`, whether finishing a parent asks first, on until you 
 Its window code loads as the window starts (`"start": true` in its manifest), since a fork or a session started from another is told to it before its tab opens, to be filed in its work.
 A session's part beside it (`app.sessionData`) is `{ "parent": true }` on a parent and `{ "of" }` on a child, the parent's id, with `finishedWith`, that id again, while it was finished with its parent; so a part goes when its session is deleted.
 The manifest declares the nesting `work` over them, which the list draws from the window's first draw, and the two session fields; its items are actions in the `organise` and `open` places, its mark through `app.marks`, and the finish and the unfinish it widens through `app.sessions.widenFinish` and `widenUnfinish`, so the app keeps one question, one toast and one Undo.
-Its items, its mark and its finish's widening hold only while its nesting is the one drawn (`app.sessions.nestingDrawn`).
+Its items, its mark and its finish's widening hold only while its nesting is the one drawn (`app.structure.nesting`).
 Pieces of work the app kept itself before it shipped this plugin moved into it at the first launch of that release, and the app's setting `askBeforeFinishingParent` into its option `ask`.

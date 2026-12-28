@@ -17,7 +17,7 @@ const folderName = (project: string): string => project.split('/').filter(Boolea
 export function activate(app: AppApi): void {
   const groups = (): Group[] => groupsIn(app.data.get());
   // Its items stand for its groups only while they are the ones drawn; while another grouping is, they are left out.
-  const drawn = (): boolean => app.sessions.groupingDrawn() === `${app.plugin.name}/group`;
+  const drawn = (): boolean => app.structure.grouping() === `${app.plugin.name}/group`;
   const keepGroups = (next: Group[]): Promise<void> => app.data.keep({ groups: next });
   const groupOf = (id: string): string | undefined => (app.sessionData.get(id) as { group?: string } | undefined)?.group;
   const file = (ids: readonly string[], group: string | null): Promise<unknown> => Promise.all(ids.map((id) => app.sessionData.keep(id, group === null ? null : { group })));
@@ -31,7 +31,7 @@ export function activate(app: AppApi): void {
     await keepGroups(next);
     await file(ids, id);
     if (filtered && ids.length === 0) app.look.toast(`Group "${next[0]!.name}" created. Empty groups are hidden while a filter is on, so it shows once you clear it.`);
-    else app.sessions.showGroup(project, id);
+    else app.structure.revealGroup(project, id);
     return true;
   };
 
@@ -98,7 +98,7 @@ export function activate(app: AppApi): void {
   };
 
   // A session started in one of its groups, and one that goes on from a session in one, a fork, a `/clear`'s successor or one started from it, is filed there before its first draw.
-  app.sessions.onStarted((id, { group }) => void file([id], group));
+  app.structure.onStartedInGroup((id, { group }) => void file([id], group));
   app.sessions.onContinued((from, to) => {
     // The group the session it goes on from is drawn in: a child's is its parent's.
     const group = groupOf(app.sessions.byId(from)?.nestedUnder ?? from);

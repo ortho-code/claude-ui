@@ -9,7 +9,7 @@ export function activate(app: AppApi): void {
   const parts = (): ReadonlyMap<string, unknown> => app.sessionData.all();
   const keep = (keeps: Keeps): Promise<unknown> => Promise.all(keeps.map(([id, part]) => app.sessionData.keep(id, part)));
   // Its items and its mark stand for its pieces of work only while its nesting is the one drawn, and its finish takes a parent's children only then.
-  const drawn = (): boolean => app.sessions.nestingDrawn() === `${app.plugin.name}/work`;
+  const drawn = (): boolean => app.structure.nesting() === `${app.plugin.name}/work`;
   const titleOf = (id: string): string => `"${app.sessions.byId(id)?.title ?? id.slice(0, 8)}"`;
   const unfinished = (id: string): boolean => app.sessions.byId(id)?.finished === false;
 

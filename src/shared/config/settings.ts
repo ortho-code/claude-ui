@@ -40,7 +40,7 @@ export const RUNNING_AT_LAUNCH = ['start', 'cold'] as const;
 export type RunningAtLaunch = (typeof RUNNING_AT_LAUNCH)[number];
 
 /**
- * The choices for a tab's button, what a press on it leaves for (`leaveFor`), in the order a tab bar offers them.
+ * The choices for a tab's button, what a press on it leaves for (`app.terminalArea.tabButton`), in the order a tab bar offers them.
  * `"stop-archive"` and `"archive"`, their words before the act was called Finished, are not read: no release had them (decided 2026-11-05).
  */
 export type LeaveButton = 'stop-close' | 'stop-finish' | 'close' | 'finish' | 'none';

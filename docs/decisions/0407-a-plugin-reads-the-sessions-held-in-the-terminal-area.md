@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-22
 - **Area:** [The sessions held in the terminal area](../plugins.md#the-sessions-held-in-the-terminal-area)
+- **Partly replaced** by [0417](0417-what-a-tab-bar-needs-stands-apart-in-the-window-api.md) on 2026-12-28: the sessions held are read through `app.terminalArea.runs`.
 
 ## Decision
 

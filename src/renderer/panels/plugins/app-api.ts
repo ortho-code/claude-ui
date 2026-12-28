@@ -55,7 +55,7 @@ export interface SessionInfo {
   project: string;
   /** How many other sessions of its family there are, 0 for none: since 1.10. */
   siblings: number;
-  /** Its worktree mark, muted where the worktree is gone or merged, with what its tooltip says; null outside a worktree: since 1.10. */
+  /** Its worktree mark, muted where it neither runs nor works in a worktree now, with what its tooltip says; null for one that never ran in a worktree and lists no checkouts: since 1.10. */
   worktree: { muted: boolean; tooltip: string } | null;
 }
 
@@ -99,53 +99,90 @@ export interface ProjectsApi {
   watch(listener: () => void): () => void;
 }
 
-/** The groups drawn, by the grouping in force, `app.structure`: since 1.10. */
+/** How the sessions are drawn together: the grouping and the nesting in force, and the groups drawn, `app.structure`: since 1.10. */
 export interface StructureApi {
+  /** The full name of the grouping the session list and the tab bar draw, as the setting `grouping` names one a plugin in force declares; null where none is drawn: since 1.9. */
+  grouping(): string | null;
+  /** The full name of the nesting the session list nests by, as the setting `nesting` names one a plugin in force declares; null where none does: since 1.9. */
+  nesting(): string | null;
   /** The group session `id` is drawn in, its head's for a session nested under another; null for none. */
   groupOf(id: string): string | null;
   /** Project `project`'s groups, in the order they are drawn. */
   groups(project: string): readonly { id: string; name: string }[];
   /** Call `listener` whenever the groups drawn may have changed, until the function it answers is called. */
   watch(listener: () => void): () => void;
+  /**
+   * Bring the session list into view and its group `group` of project `project` in it, unfolded and flashed, as the tab bar's group name does: since 1.9.
+   * It throws in a window of the plugin's own.
+   */
+  revealGroup(project: string, group: string): void;
+  /**
+   * Call `listener` with each session you start in a group of the plugin's own grouping, from the group's heading or New session in group, with the grouping's full name and the group's id, before the session's tab is made, so a part it keeps for the session at once, not awaited, files it there from its first draw: since 1.9.
+   * It throws in a window of the plugin's own.
+   */
+  onStartedInGroup(listener: (id: string, where: { grouping: string; group: string }) => void): () => void;
 }
 
-/** What a plugin reads of the sessions: read only, each slice told of by a subscription. */
-export interface SessionsApi {
-  onShow(): SessionOnShow | null;
-  byId(id: string): SessionInfo | null;
-  /** Call `listener` whenever one of `slices` changes, until the function it answers is called; `transcripts`, since 1.6, whenever the transcript of the session on show may have grown; `runs`, `statuses` and `marks`, since 1.10, whenever the sessions held in the terminal area, what any session's dot shows, or the marks `look.sessionMarks` draws may have changed; a session's project name is heard by `projects.watch`. */
-  watch(slices: readonly ('onShow' | 'sessions' | 'transcripts' | 'runs' | 'statuses' | 'marks')[], listener: () => void): () => void;
+/** The terminal area, `app.terminalArea`: the sessions held there, their tabs, and the strip above its pane, all a tab bar draws and does: since 1.10. */
+export interface TerminalAreaApi {
   /** The sessions held in the terminal area, running or cold, in the order the terminal area took them up, which a tab bar's drag does not change: since 1.10. */
   runs(): readonly SessionRunInfo[];
+  /** Call `listener` whenever the sessions held may have changed, one's start or stop included, until the function it answers is called: since 1.10. */
+  watch(listener: () => void): () => void;
   /**
    * Hold sessions `ids` in the terminal area for the plugin, cold where nothing runs them yet, in place of what it held; the plugin going lets them go.
    * A cold session that no plugin holds and that is not on show is let go, its needs-you mark kept: since 1.10.
    */
-  holdRuns(ids: readonly string[]): void;
+  hold(ids: readonly string[]): void;
   /**
    * Call `listener` with the sessions an Undo of a close or a finish put back in the terminal area, in the order it put them back, each held again: since 1.10.
    * It throws in a window of the plugin's own.
    */
   onPutBack(listener: (ids: readonly string[]) => void): () => void;
   /**
-   * Open session `id`: one held in the terminal area as a press on its tab does, showing it in the pane and starting its claude where it is cold; any other as its menu's Open does, its project brought on show, a finished one reopened, one whose folder is gone only said in a toast: since 1.10.
+   * Show session `id`'s tab, opening one without starting claude when it has none, as a session restored at launch is: since 1.6.
    * It throws in a window of the plugin's own.
    */
-  open(id: string): void;
+  showTab(id: string): void;
   /** What the button of session `id`'s tab does and draws for `choice`, a value of a tab bar's button choice, as the tabs plugin's option `button` names one, by the rule a tab's button follows, which while claude is leaving offers the force of that leave (`leaveItem` gives the menu's); null for a session not held, or for no button: since 1.10. */
-  leaveFor(id: string, choice: LeaveButton): LeaveShortcut | null;
+  tabButton(id: string, choice: LeaveButton): LeaveShortcut | null;
   /**
-   * Press the button of session `id`'s tab as `choice` draws it, doing what `leaveFor` says, nothing while it is unavailable: since 1.10.
+   * Press the button of session `id`'s tab as `choice` draws it, doing what `tabButton` says, nothing while it is unavailable: since 1.10.
    * It throws in a window of the plugin's own.
    */
-  pressLeave(id: string, choice: LeaveButton): void;
+  pressTabButton(id: string, choice: LeaveButton): void;
   /**
    * Session `id`'s leave item `action`, Stop session, Close tab or Finished, as its menu builds it, by the menu's rule, which while claude is leaving for another offers the item that takes that leave over: its words, why it is unavailable, null where it is not, whether it is the force of the leave under way, once forceable, and its press; null for a session not held in the terminal area: since 1.10.
    * The press throws in a window of the plugin's own.
    */
   leaveItem(id: string, action: 'stop' | 'close' | 'finish'): { label: string; unavailable: string | null; forces: boolean; press(): void } | null;
   /** Close sessions `ids`' tabs together, as a session's Close tab closes one, each by its menu's rule, never forcing one already closing and leaving one starting as it is: the cold ones at once with one toast whose Undo puts them all back, a running one once its claude has gone, with its own; it throws in a window of the plugin's own: since 1.10. */
-  closeSeveral(ids: readonly string[]): void;
+  close(ids: readonly string[]): void;
+  /**
+   * Put a bar of the plugin's and the line under it in the strip above the pane, in place of the one it put there before; null takes it out again, as the plugin going does.
+   * Every plugin's bar shows, one above the other, ordered by the plugins' names, the first ending in the full-screen button; it throws in a window of the plugin's own: since 1.10.
+   */
+  setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void;
+  /** Whether the keyboard is in the terminal of the session on show: since 1.10. */
+  typing(): boolean;
+  /**
+   * Answer, for a switch to a project where no session runs, the session to select there, cold, null for none; one plugin's answer at a time, the last given, taken back as the plugin goes: since 1.10.
+   * It throws in a window of the plugin's own.
+   */
+  returnTo(answer: (project: string) => string | null): () => void;
+}
+
+/** The sessions, `app.sessions`: what a plugin reads of them, each slice told of by a subscription, what it hears of them, and what it does with them. */
+export interface SessionsApi {
+  shown(): SessionOnShow | null;
+  byId(id: string): SessionInfo | null;
+  /** Call `listener` whenever one of `slices` changes, until the function it answers is called; `transcripts`, since 1.6, whenever the transcript of the session on show may have grown; `statuses` and `marks`, since 1.10, whenever what any session's dot shows or the marks `look.sessionMarks` draws may have changed; a session's project name is heard by `projects.watch`, and the sessions held in the terminal area by `terminalArea.watch`. */
+  watch(slices: readonly ('shown' | 'sessions' | 'transcripts' | 'statuses' | 'marks')[], listener: () => void): () => void;
+  /**
+   * Open session `id`: one held in the terminal area as a press on its tab does, showing it in the pane and starting its claude where it is cold; any other as its menu's Open does, its project brought on show, a finished one reopened, one whose folder is gone only said in a toast: since 1.10.
+   * It throws in a window of the plugin's own.
+   */
+  open(id: string): void;
   /**
    * Session `id`'s menu, as its tab's kebab lists it, for `look.openMenu`; null for a session the app no longer has: since 1.10.
    * It throws in a window of the plugin's own.
@@ -155,14 +192,9 @@ export interface SessionsApi {
    * Bring the session list into view and session `id`'s row in it, as a press on the name of the tab on show does: since 1.10.
    * It throws in a window of the plugin's own.
    */
-  showInList(id: string): void;
+  reveal(id: string): void;
   /** The strongest of sessions `ids` that asks for you, as the tab bar's fold reads the tabs it hides, by the strength order: its state's name (`waiting`, `ready`, or `needs:` and a needs-you type), and the words the fold says it with; null where none asks: since 1.10. */
   asking(ids: readonly string[]): { nudge: string; words: string } | null;
-  /**
-   * Show session `id`'s tab, opening one without starting claude when it has none, as a session restored at launch is: since 1.6.
-   * It throws in a window of the plugin's own.
-   */
-  showTab(id: string): void;
   /**
    * Call `listener` with the session a prompt you typed went to, not one claude started itself, such as a scheduled task's, until the function it answers is called: since 1.8.
    * It throws in a window of the plugin's own.
@@ -205,20 +237,6 @@ export interface SessionsApi {
    * It throws in a window of the plugin's own.
    */
   onDelete(listener: (ids: readonly string[]) => void): () => void;
-  /**
-   * Call `listener` with each session you start in a group of the plugin's own grouping, from the group's heading or New session in group, with the grouping's full name and the group's id, before the session's tab is made, so a part it keeps for the session at once, not awaited, files it there from its first draw: since 1.9.
-   * It throws in a window of the plugin's own.
-   */
-  onStarted(listener: (id: string, where: { grouping: string; group: string }) => void): () => void;
-  /**
-   * Bring the session list into view and its group `group` of project `project` in it, unfolded and flashed, as the tab bar's group name does: since 1.9.
-   * It throws in a window of the plugin's own.
-   */
-  showGroup(project: string, group: string): void;
-  /** The full name of the grouping the session list and the tab bar draw, as the setting `grouping` names one a plugin in force declares; null where none is drawn: since 1.9. */
-  groupingDrawn(): string | null;
-  /** The full name of the nesting the session list nests by, as the setting `nesting` names one a plugin in force declares; null where none does: since 1.9. */
-  nestingDrawn(): string | null;
 }
 
 /** Opening what is pressed: anything, by whoever opens it, and what this plugin opens, of the kinds its manifest declares in `opens`. */
@@ -500,15 +518,10 @@ export interface AppApi {
   sessions: SessionsApi;
   /** The projects, their order, names and the one on show: since 1.10. */
   projects: ProjectsApi;
-  /** The groups drawn, and which a session is drawn in: since 1.10. */
+  /** The grouping and the nesting in force, the groups drawn, and which a session is drawn in: since 1.10. */
   structure: StructureApi;
-  /**
-   * The strip above the terminal area's pane: `setBar` puts a bar of the plugin's and the line under it there, in place of the one it put there before, and null takes it out again, as the plugin going does; every plugin's bar shows, one above the other, ordered by the plugins' names, the first ending in the full-screen button: since 1.10.
-   * `typing` says whether the keyboard is in the terminal of the session on show: since 1.10.
-   * `returnTo` answers, for a switch to a project where no session runs, the session to select there, cold, null for none; one plugin's answer at a time, the last given, taken back as the plugin goes: since 1.10.
-   * `setBar` and `returnTo` throw in a window of the plugin's own.
-   */
-  terminalArea: { setBar(bar: { el: HTMLElement; edge: HTMLElement } | null): void; typing(): boolean; returnTo(answer: (project: string) => string | null): () => void };
+  /** The terminal area: the sessions held there, their tabs, and the strip above its pane: since 1.10. */
+  terminalArea: TerminalAreaApi;
   open: OpenApi;
   drawer: DrawerApi;
   /**

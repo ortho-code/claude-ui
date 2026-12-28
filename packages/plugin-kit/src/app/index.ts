@@ -10,7 +10,7 @@
 import type { SessionActionPlace as appSessionActionPlace } from '../../../../src/renderer/rules/session-actions';
 import type { MarksApi as appMarksApi, NeedsYouApi as appNeedsYouApi, NeedsYouSettled as appNeedsYouSettled, PluginDataApi as appPluginDataApi, PluginOptionsApi as appPluginOptionsApi, TranscriptReaderApi as appTranscriptReaderApi, SessionDataApi as appSessionDataApi, SessionMark as appSessionMark, SessionMarkSaid as appSessionMarkSaid } from '../../../../src/renderer/panels/plugins/app-api';
 import type { HeadingAction as appHeadingAction, HeadingActionPlace as appHeadingActionPlace, SessionHeading as appSessionHeading } from '../../../../src/renderer/panels/plugins/app-api';
-import type { LeaveShortcut as appLeaveShortcut, ProjectsApi as appProjectsApi, SessionRunInfo as appSessionRunInfo, StructureApi as appStructureApi } from '../../../../src/renderer/panels/plugins/app-api';
+import type { LeaveShortcut as appLeaveShortcut, ProjectsApi as appProjectsApi, SessionRunInfo as appSessionRunInfo, StructureApi as appStructureApi, TerminalAreaApi as appTerminalAreaApi } from '../../../../src/renderer/panels/plugins/app-api';
 import type { LookDragEnds as appLookDragEnds } from '../../../../src/renderer/panels/plugins/look';
 import type { ActionsApi as appActionsApi, SessionAction as appSessionAction, SessionActionContext as appSessionActionContext, SessionActionItem as appSessionActionItem, AppApi as appAppApi, CheckoutsApi as appCheckoutsApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
 import type { LookDatePicker as appLookDatePicker, LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit, LookMoment as appLookMoment, TextPrompt as appTextPrompt } from '../../../../src/renderer/panels/plugins/look';
@@ -40,6 +40,7 @@ export type SessionsApi = appSessionsApi;
 export type SessionRunInfo = appSessionRunInfo;
 export type ProjectsApi = appProjectsApi;
 export type StructureApi = appStructureApi;
+export type TerminalAreaApi = appTerminalAreaApi;
 export type LeaveShortcut = appLeaveShortcut;
 export type LookDragEnds = appLookDragEnds;
 export type WindowsApi = appWindowsApi;

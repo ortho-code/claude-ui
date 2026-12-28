@@ -18,7 +18,7 @@ Switched off, the app has no tab bar: a press on a session's row shows it in the
 
 Its window code loads as the window starts (`"start": true` in its manifest), since the launch puts back its open tabs and the strip draws its bar.
 It keeps its own data (`app.data`): `{ "open", "returnTo", "expanded" }`, the open sessions' ids in the bar's order, by project the session it returns to, and the fold.
-It holds its open sessions in the terminal area (`app.sessions.holdRuns`), so a cold one stays; it follows the sessions the terminal area holds (`app.sessions.runs`), so a session opened from the list gets a tab and one that ends, closes, finishes or is deleted leaves it; and it answers the project switch (`app.terminalArea.returnTo`).
+It holds its open sessions in the terminal area (`app.terminalArea.hold`), so a cold one stays; it follows the sessions the terminal area holds (`app.terminalArea.runs`), so a session opened from the list gets a tab and one that ends, closes, finishes or is deleted leaves it; and it answers the project switch (`app.terminalArea.returnTo`).
 Its bar goes in the strip with `app.terminalArea.setBar`, drawn with the app's own tab, dot, marks, drag and fold (`app.look`).
 It keeps a part beside each open session, `{ "open": true }`, which the field reads.
 What the app kept of the tabs before it shipped this plugin, the open tabs, where each project returns to, the fold and the setting `leaveButton`, moved into it at the first launch of that release, and `is:working` became its field.

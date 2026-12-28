@@ -1,14 +1,15 @@
 import { WINDOW_API, WINDOW_API_MINOR } from '../../../shared/plugins/contract';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
-import { groupingInForce, nestingInForce } from '../../state/structure';
 import { STATUS_SLICES } from '../../state/views';
 import { tabOnShow } from '../../state/on-show';
 import type { Asks, MakeTranscriptReader, SessionSurface, TranscriptReader } from '../contract';
 import type { LeaveButton } from '../../../shared/config/settings';
 import type { MenuItem } from '../../ui/menu';
 import type { AppApi, HeadingAction, SessionAction, SessionActionItem, SessionMark, SessionOnShow, SessionsApi, UsageApi } from './app-api';
-import { askingOf, leaveItemOf, leaveShortcut, projectsOf, sessionInfo, sessionRuns, structureOf } from './session-reads';
+import { askingOf, projectsOf, sessionInfo } from './session-reads';
+import { structureOf } from './structure-api';
+import { terminalAreaOf } from './terminal-area-api';
 import { isMarkRegistered, MARK_PLACES, registerSessionMark } from './session-marks';
 import { SESSION_ACTION_PLACES } from '../../rules/session-actions';
 import { ID_PATTERN } from '../../../shared/panels';
@@ -22,13 +23,13 @@ import { drawerOf } from './drawer-api';
 import { sessionDataOf } from './session-data';
 import { pluginOptionsOf } from './plugin-options';
 import { pluginNeedsYouOf } from './plugin-needs-you';
-import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor, onPutBackFor, onStartedFor, startFor } from './session-life';
+import { onContinuedFor, onDeleteFor, onFinishFor, onPromptFor, startFor } from './session-life';
 import { pluginDataOf } from './plugin-data';
 import { widenFinishFor, widenUnfinishFor } from './finish-widening';
 import { registerWindowPanel } from './window-panels';
 import { mainOf } from './main-port';
 import { followCheckout, followedQuestion, readCheckout } from './checkouts';
-import { windowsOf, type WindowPlace } from './windows';
+import { inMainOf, windowsOf, type WindowPlace } from './windows';
 
 /** The terminal area as a plugin uses it: its drawer's asks, its transcript reader and its tabs, bringing the terminal area into view, and opening a link as its terminal does (`openLink`). */
 export type TerminalArea = Pick<Asks, 'pressLeave' | 'closeTabs' | 'holdInDrawer' | 'showInDrawer' | 'hideFromDrawer' | 'releaseFromDrawer' | 'drawerFullScreenButton' | 'registerTranscriptReader' | 'showSessionTab' | 'stopTabs' | 'openNewSession' | 'openSession' | 'revealGroup' | 'revealProject' | 'showInList'> & {
@@ -209,17 +210,10 @@ function registerHeading(plugin: PluginWindow, place: WindowPlace, action: Headi
 }
 
 /** The slices of the app's store each slice of `sessions.watch` is told by. */
-const SLICES = { onShow: ['sessionRuns', 'onShow'], sessions: ['sessions'], transcripts: ['transcriptsGrew'], runs: ['sessionRuns'], statuses: [...STATUS_SLICES, 'sessionRuns', 'finished'], marks: ['sessionMarks', 'sessions', 'sessionRuns', 'pluginData', 'pluginSessionData', 'scheduledTasks', 'pluginNestings', 'settings'] } as const;
-
-/** A check that plugin `name` asks for `what` in the main window, the one that knows the sessions; it throws in a window of its own. */
-function inMainOf(name: string, place: WindowPlace): (what: string) => void {
-  return (what) => {
-    if (place.self !== 'main') throw new Error(`${name} listens for ${what} in a window of its own, which knows no session.`);
-  };
-}
+const SLICES = { shown: ['sessionRuns', 'onShow'], sessions: ['sessions'], transcripts: ['transcriptsGrew'], statuses: [...STATUS_SLICES, 'sessionRuns', 'finished'], marks: ['sessionMarks', 'sessions', 'sessionRuns', 'pluginData', 'pluginSessionData', 'scheduledTasks', 'pluginNestings', 'settings'] } as const;
 
 /** What plugin `name` hears of the sessions' life and how it widens a finish, in `app.sessions`: each listener and rule held for the plugin. */
-function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onPrompt' | 'onFinish' | 'onContinued' | 'onDelete' | 'onStarted' | 'onPutBack' | 'widenFinish' | 'widenUnfinish'> {
+function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onPrompt' | 'onFinish' | 'onContinued' | 'onDelete' | 'widenFinish' | 'widenUnfinish'> {
   const inMain = inMainOf(name, place);
   return {
     onPrompt: (listener) => {
@@ -238,14 +232,6 @@ function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onP
       inMain('a delete');
       return onDeleteFor(name, listener);
     },
-    onStarted: (listener) => {
-      inMain('a session started in a group');
-      return onStartedFor(name, listener);
-    },
-    onPutBack: (listener) => {
-      inMain('sessions put back');
-      return onPutBackFor(name, listener);
-    },
     widenFinish: (rule) => {
       inMain('a finish widened');
       return widenFinishFor(name, rule);
@@ -257,78 +243,30 @@ function sessionLifeOf(name: string, place: WindowPlace): Pick<SessionsApi, 'onP
   };
 }
 
-/** How plugin `name` leaves a session, `app.sessions`: what a tab's button and a menu's leave items do and draw, and their presses, which throw in a window of its own. */
-function sessionLeavesOf(name: string, area: TerminalArea, place: WindowPlace): Pick<SessionsApi, 'leaveFor' | 'closeSeveral' | 'leaveItem' | 'pressLeave'> {
-  const inMain = inMainOf(name, place);
-  return {
-    leaveFor: (id, choice) => leaveShortcut(id, choice),
-    closeSeveral: (ids) => {
-      inMain('tabs closed');
-      area.closeTabs(ids);
-    },
-    leaveItem: (id, action) => {
-      const item = leaveItemOf(id, action);
-      return (
-        item && {
-          label: item.label,
-          unavailable: item.unavailable,
-          forces: item.forces,
-          press: () => {
-            inMain('a leave item pressed');
-            area.pressLeave(id, action, item.mark);
-          },
-        }
-      );
-    },
-    pressLeave: (id, choice) => {
-      inMain('a leave pressed');
-      area.pressLeaveButton(id, choice);
-    },
-  };
-}
-
 /** What plugin `name` reads of the sessions, `app.sessions`: each watch held for the plugin, its listener guarded. */
 function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): SessionsApi {
   const inMain = inMainOf(name, place);
   return {
     ...sessionLifeOf(name, place),
-    onShow: (): SessionOnShow | null => {
+    shown: (): SessionOnShow | null => {
       const tab = tabOnShow(store.get());
       return tab ? { id: tab.session.id, cwd: tab.session.cwd, repoRoot: tab.session.repoRoot } : null;
     },
     byId: sessionInfo,
-    runs: sessionRuns,
-    holdRuns: (ids) => {
-      inMain('sessions held');
-      if (!runsHeld.has(name)) {
-        runsHeld.add(name);
-        hold(name, () => {
-          runsHeld.delete(name);
-          area.holdRuns(name, []);
-        });
-      }
-      area.holdRuns(name, ids);
-    },
     asking: askingOf,
     open: (id) => {
       inMain('a session opened');
       area.openSession(id);
     },
-    ...sessionLeavesOf(name, area, place),
     menuItems: (id, surface) => {
       inMain('a session menu');
       return area.sessionMenu(id, surface);
     },
-    showInList: (id) => {
+    reveal: (id) => {
       inMain('a session shown in the list');
       area.showInList(id);
     },
     watch: (slices, listener) => hold(name, store.watch([...new Set(slices.flatMap((slice) => SLICES[slice]))], () => guarded(name, 'a sessions watch', listener))),
-    // The tab is brought into view as every ask that opens a session does (`leavingFullScreen` in tree.ts).
-    showTab: (id) => {
-      area.bringIntoView();
-      area.showSessionTab(id);
-    },
     stop: (ids, { close, toast }) => {
       area.stopTabs(ids, close, {
         said: toast.said,
@@ -341,40 +279,7 @@ function sessionsOf(name: string, area: TerminalArea, place: WindowPlace): Sessi
       if (place.self !== 'main') throw new Error(`${name} starts a session in a window of its own, which knows no session.`);
       return startFor(name, cwd, options, (folder, id) => area.openNewSession(folder, undefined, {}, id));
     },
-    groupingDrawn: () => groupingInForce(store.get())?.name ?? null,
-    nestingDrawn: () => nestingInForce(store.get())?.name ?? null,
-    showGroup: (project, group) => {
-      inMain('a group shown');
-      area.revealGroup(project, group);
-    },
   };
-}
-
-/** The plugins holding a let-go of the sessions they hold, one each, for as long as they are loaded. */
-const runsHeld = new Set<string>();
-
-/** The plugins' bars in the terminal area's strip, by plugin: every one shows, ordered by the plugins' names. */
-const bars = new Map<string, { el: HTMLElement; edge: HTMLElement }>();
-/** The plugins holding a give-back of the strip, one each, for as long as they are loaded. */
-const barHeld = new Set<string>();
-
-/**
- * Put plugin `name`'s `bar` in the terminal area's strip, in place of the one it put there before, or take its bar out with null, the other plugins' bars staying.
- * The plugin going gives it back the same way, held once however often it sets a bar.
- */
-function setBarFor(name: string, place: WindowPlace, area: TerminalArea, bar: { el: HTMLElement; edge: HTMLElement } | null): void {
-  if (place.self !== 'main') throw new Error(`${name} puts a bar in a window of its own, which has no terminal area.`);
-  const show = (): void => area.setBars([...bars.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, each]) => each));
-  bars.delete(name);
-  if (bar !== null) bars.set(name, bar);
-  show();
-  if (bar === null || barHeld.has(name)) return;
-  barHeld.add(name);
-  hold(name, () => {
-    barHeld.delete(name);
-    bars.delete(name);
-    show();
-  });
 }
 
 /** Whether plugin `plugin`'s manifest says it opens things of `kind`. */
@@ -407,15 +312,8 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     plugin: { name },
     sessions: sessionsOf(name, area, loader.place),
     projects: projectsOf((release) => hold(name, release), call, (root) => area.revealProject(root)),
-    terminalArea: {
-      setBar: (bar) => setBarFor(name, loader.place, area, bar),
-      typing: () => area.typing(),
-      returnTo: (answer) => {
-        if (loader.place.self !== 'main') throw new Error(`${name} answers where a project returns to in a window of its own, which has no terminal area.`);
-        return hold(name, area.returnTo((project) => guarded(name, 'its return-to answer', () => answer(project)) ?? null));
-      },
-    },
-    structure: structureOf((release) => hold(name, release), call),
+    terminalArea: terminalAreaOf(name, area, loader.place),
+    structure: structureOf(name, loader.place, area),
     transcriptReader: { register: (make) => registerView(plugin, loader.place, area, make) },
     open: {
       // A press in a plugin's window of its own opens what the main window opens, as a press there would.

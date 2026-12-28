@@ -16,7 +16,7 @@ export function activate(app) {
   };
   const shelfItems = (ids) => SHELVES.map((shelf) => ({ label: shelf.name, run: () => shelve(ids, shelf) }));
   // A session started on a shelf, or going on from one on a shelf, is put on it, each heard in `window.acmeShelved` too.
-  app.sessions.onStarted((id, { grouping, group }) => {
+  app.structure.onStartedInGroup((id, { grouping, group }) => {
     did(['started', id, grouping, group]);
     void app.sessionData.keep(id, { shelf: group });
   });

@@ -26,7 +26,7 @@ export function activate(app) {
     held ??= app.drawer.hold(view, { icon: 'file', label: 'Notes', count: () => 1, open: () => app.drawer.show(view), close: () => app.drawer.hide(view) });
     app.drawer.show(view);
     app.drawer.bringIntoView();
-    const root = app.sessions.onShow()?.repoRoot;
+    const root = app.sessions.shown()?.repoRoot;
     if (root && !following) following = app.checkouts.follow(root, 'since', (read) => (view.dataset.changes = read.kind === 'summary' ? read.summary.files.map((changed) => changed.path).join(' ') : read.error));
   });
   app.panels.register('notes', {

@@ -3,6 +3,7 @@
 - **Date:** 2026-12-23
 - **Partly replaced** by [0413](0413-a-plugins-item-names-the-items-it-goes-before.md) on 2026-12-23: Close tab sits between Stop session and Finished.
 - **Area:** [Tab lifecycle](../architecture/claude.md#tab-lifecycle-a-tab-can-exist-without-a-process)
+- **Partly replaced** by [0417](0417-what-a-tab-bar-needs-stands-apart-in-the-window-api.md) on 2026-12-28: `app.sessions.holdRuns` and `runs` are `app.terminalArea.hold` and `runs`.
 
 ## Decision
 

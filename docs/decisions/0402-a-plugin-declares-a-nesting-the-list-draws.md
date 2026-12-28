@@ -3,6 +3,7 @@
 - **Date:** 2026-12-22
 - **Area:** [The nesting drawn](../architecture/session-list.md#the-nesting-drawn)
 - **Replaces in part** [0297](0297-a-parents-children-nest-under-it.md): a view nests with `nest`, by the nesting the setting `nesting` names, rather than with `nestUnderParents` by your pieces of work alone; `nestUnderParents` is still read as `nest`.
+- **Partly replaced** by [0417](0417-what-a-tab-bar-needs-stands-apart-in-the-window-api.md) on 2026-12-28: `app.sessions.nestingDrawn` is `app.structure.nesting`.
 
 ## Decision
 

@@ -87,7 +87,7 @@ export class EditorView {
       this.reveal();
     };
     editorStore.watch(['tabs', 'asked'], redraw);
-    app().sessions.watch(['onShow'], redraw);
+    app().sessions.watch(['shown'], redraw);
     editorStore.watch(['picks'], (view, before) => this.set.redrawDocs(view.picks.ignoreWs !== before.picks.ignoreWs));
     this.set.draw();
   }

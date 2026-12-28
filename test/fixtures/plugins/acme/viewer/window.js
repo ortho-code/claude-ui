@@ -31,7 +31,7 @@ export function activate(app) {
   }
   app.sessions.watch(['transcripts'], () => (told.grew += 1));
   window.acmeCopies = (id) => app.sessions.byId(id)?.supersededCopies ?? null;
-  window.acmeShowTab = (id) => app.sessions.showTab(id);
+  window.acmeShowTab = (id) => app.terminalArea.showTab(id);
   window.acmeFinished = (id) => app.sessions.byId(id)?.finished ?? null;
   window.acmeLink = (link, folder) => app.open.link(link, folder);
   return null;

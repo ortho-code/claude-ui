@@ -1,13 +1,13 @@
 import { entityKey, projectGoneReason, sessionLabel, unstartableReason, worktreeMarkState } from '../../rules/sessions';
 import { leaveAction, notLeftWords, type LeaveAction, type TabButtonMark } from '../../rules/claude';
 import { store } from '../../state/app';
-import { shownGroups, shownNesting } from '../../state/structure';
-import { dotStatus, leaveTab, projName, projectGone, projectGroups, runWith, sessionById, sessionNudge, shownRead, strengthNow, tabButtonFor } from '../../state/views';
+import { shownNesting } from '../../state/structure';
+import { dotStatus, leaveTab, projName, projectGone, runWith, sessionById, sessionNudge, shownRead, strengthNow, tabButtonFor } from '../../state/views';
 import type { LeaveButton } from '../../../shared/config/settings';
 import { asksForYou, strongestNudge } from '../../status/rollup';
 import { isNeeds, showsRead } from '../../status/shown';
 import { statusLabel } from '../../status/state-lines';
-import type { LeaveShortcut, ProjectsApi, SessionInfo, SessionRunInfo, StructureApi } from './app-api';
+import type { LeaveShortcut, ProjectsApi, SessionInfo, SessionRunInfo } from './app-api';
 
 /** Session `id` as a plugin reads it, null for a session the app does not have. */
 export function sessionInfo(id: string): SessionInfo | null {
@@ -77,14 +77,5 @@ export function projectsOf(held: (release: () => void) => () => void, call: (whe
     name: (root) => projName(root, store.get()),
     gone: (root) => (projectGone(root, store.get()) ? projectGoneReason(root) : null),
     watch: (fn) => held(store.watch(['projectOrder', 'activeProject', 'projectNames', 'sessions', 'sessionRuns'], call('a projects watch', fn))),
-  };
-}
-
-/** The groups drawn as a plugin reads them, `app.structure`: those of the grouping in force, and which a session is drawn in, its head's for a nested one. */
-export function structureOf(held: (release: () => void) => () => void, call: (where: string, fn: () => void) => () => void): StructureApi {
-  return {
-    groupOf: (id) => shownGroups(store.get()).groupOf[id] ?? null,
-    groups: (project) => projectGroups(project, store.get()).map(({ id, name }) => ({ id, name })),
-    watch: (fn) => held(store.watch(['pluginData', 'pluginGroupings', 'pluginNestings', 'pluginSessionData', 'settings'], call('a structure watch', fn))),
   };
 }

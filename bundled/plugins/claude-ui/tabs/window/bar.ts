@@ -1,4 +1,4 @@
-import type { AppApi, LookKit, LookKeyed, SessionRunInfo, SessionsApi } from '@claude-ui/plugin-kit/app';
+import type { AppApi, LookKit, LookKeyed, SessionRunInfo, TerminalAreaApi } from '@claude-ui/plugin-kit/app';
 import { apiHolder, orderAsTabs } from '@claude-ui/plugin-kit/app/helpers';
 import { moveTab, onFoldChanged, onOrderChanged, setTabBarExpanded, tabBarExpanded, tabsInOrder } from './order';
 import './bar.css';
@@ -10,7 +10,7 @@ import './bar.css';
  */
 
 type TabEls = ReturnType<LookKit['sessionTab']>;
-type LeaveButton = Parameters<SessionsApi['leaveFor']>[1];
+type LeaveButton = Parameters<TerminalAreaApi['tabButton']>[1];
 type Sortable = ReturnType<LookKit['sortableTabs']>;
 
 const { startedWith, app } = apiHolder('claude-ui/tabs');
@@ -114,7 +114,8 @@ export function activateBar(given: AppApi): void {
     hiddenIds: [],
   };
   given.terminalArea.setBar({ el, edge });
-  given.sessions.watch(['runs', 'onShow', 'sessions', 'marks'], draw);
+  given.terminalArea.watch(draw);
+  given.sessions.watch(['shown', 'sessions', 'marks'], draw);
   given.sessions.watch(['statuses'], statusesChanged);
   given.projects.watch(draw);
   given.structure.watch(draw);
@@ -131,13 +132,13 @@ function choice(): LeaveButton {
 
 /** The session a run holds now, since a `/clear` or claude's own `/resume` can hand the run another. */
 function idOf(run: string): string | null {
-  return app().sessions.runs().find((r) => r.run === run)?.id ?? null;
+  return app().terminalArea.runs().find((r) => r.run === run)?.id ?? null;
 }
 
 /** The sessions held, each with its project, in the bar's order (`tabsInOrder`), which `orderAsTabs` keeps inside each cluster. */
 function placedRuns(): Placed[] {
   return tabsInOrder(
-    app().sessions.runs().map((run) => ({ run, repoRoot: app().sessions.byId(run.id)?.repoRoot ?? '' })),
+    app().terminalArea.runs().map((run) => ({ run, repoRoot: app().sessions.byId(run.id)?.repoRoot ?? '' })),
     (p) => p.run.run,
   );
 }
@@ -216,13 +217,13 @@ function buildGroupRow(cluster: string): GroupRow {
   const name = document.createTextNode('');
   label.append(icon, name);
   // The same jump as the heading's group menu: unfold, scroll the group's heading into view, and flash it.
-  label.addEventListener('click', () => app().sessions.showGroup(root, groupId));
+  label.addEventListener('click', () => app().structure.revealGroup(root, groupId));
   return { ...buildRow(cluster, 'tab-project tab-group-row'), rail, label, name, project: buildProjectLabel(root) };
 }
 
 /** A session's tab, built once: what it does acts on the session its run holds when pressed; what it shows each draw writes (`drawSessionTab`). */
 function buildSessionTab(run: string): SessionTabEls {
-  const { look, sessions } = app();
+  const { look, sessions, terminalArea } = app();
   // A click on the name of the tab on show while the keyboard is in its terminal asks to see the session in the list; any other click on a tab's name selects the tab, which gives its terminal the keyboard once it runs, and leaves the list where it stands.
   // Read at the press, since the press takes the focus out of the terminal before the click; the second press of a double-click is never one, or a double-click on a tab not on show would select it and then show the list.
   let typingHere = false;
@@ -232,13 +233,13 @@ function buildSessionTab(run: string): SessionTabEls {
       const id = idOf(run);
       if (id === null) return;
       sessions.open(id);
-      if (asked) sessions.showInList(id);
+      if (asked) sessions.reveal(id);
     },
     // Two presses, and which one this is shows in the mark: stop a running session, then close the tab it leaves behind, or mark its session finished; or one, or no button at all, as the option says.
     // A middle click does what the button does, and nothing without one: one that killed a running session outright would be the one way left to lose one by accident, and a one-press close asks claude to leave first.
     press: () => {
       const id = idOf(run);
-      if (id !== null) sessions.pressLeave(id, choice());
+      if (id !== null) terminalArea.pressTabButton(id, choice());
     },
     // The session's own menu, from the builder its row in the list uses, the press of the button beside it among its items, so the button is a shortcut to one of them.
     menu: () => {
@@ -249,7 +250,7 @@ function buildSessionTab(run: string): SessionTabEls {
   });
   tab.el.addEventListener('mousedown', (event) => {
     const id = idOf(run);
-    typingHere = event.button === 0 && event.detail === 1 && id !== null && sessions.onShow()?.id === id && app().terminalArea.typing();
+    typingHere = event.button === 0 && event.detail === 1 && id !== null && sessions.shown()?.id === id && terminalArea.typing();
   });
   const dot = document.createElement('span');
   // Toggle "read" from the tab too, rather than only from the sidebar row; the session as it is at the click.
@@ -260,7 +261,7 @@ function buildSessionTab(run: string): SessionTabEls {
 
 /** Draw a session's tab as it is now: its state, its dot, its marks, its name, and its button's step. */
 function drawSessionTab({ run }: Placed, onShow: string | null): HTMLElement {
-  const { look, sessions } = app();
+  const { look, sessions, terminalArea } = app();
   const { tab: els, drawDot, dot, marks, notLeft } = theBar().tabEls.draw(run.run, buildSessionTab);
   const info = sessions.byId(run.id);
   // A session whose folder is gone is the broken one, dimmed the way its row is, with the row's reason as its tooltip.
@@ -269,7 +270,7 @@ function drawSessionTab({ run }: Placed, onShow: string | null): HTMLElement {
   const marked = look.sessionMarks(marks, run.id, 'tab');
   const text = info?.title ?? run.id;
   const active = run.id === onShow;
-  const button = sessions.leaveFor(run.id, choice());
+  const button = terminalArea.tabButton(run.id, choice());
   notLeft.textContent = run.notLeft ?? '';
   notLeft.hidden = run.notLeft === null;
   look.drawSessionTab(els, {
@@ -326,7 +327,7 @@ function draw(): void {
   const b = theBar();
   const activeProject = app().projects.onShow();
   const expanded = tabBarExpanded();
-  const onShow = app().sessions.onShow()?.id ?? null;
+  const onShow = app().sessions.shown()?.id ?? null;
   const clustered = clustersNow(activeProject);
   const byCluster = new Map(clustered.map((c) => [`${c.repoRoot}\0${c.groupId}`, c.items]));
   // Folded, the bar keeps one row: the one holding the tab on show, or with none on show the first that holds a tab, so the pane's "Pick a tab above" always has one above it.
@@ -386,6 +387,6 @@ function statusesChanged(): void {
     return;
   }
   const b = theBar();
-  for (const run of app().sessions.runs()) b.tabEls.find(run.run)?.drawDot(run.id);
+  for (const run of app().terminalArea.runs()) b.tabEls.find(run.run)?.drawDot(run.id);
   if (!b.edge.hidden) drawFold(tabBarExpanded(), b.hiddenIds);
 }

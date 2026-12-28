@@ -25,7 +25,7 @@ export function makeHistory(app: AppApi, place: TranscriptReaderPlace): Transcri
     openExternal: (url) => app.open.open({ kind: 'url', url }),
     // A link to a file reads a relative path from the folder of the session on show, whose history this is, as its terminal's links do.
     openLink: (link) => {
-      const shown = app.sessions.onShow();
+      const shown = app.sessions.shown();
       if (shown) app.open.link(link, shown.cwd);
     },
     leave: () => place.leave(),
@@ -81,7 +81,7 @@ export function makeHistory(app: AppApi, place: TranscriptReaderPlace): Transcri
 
 /** Open the history of session `id`'s tab on its older copy `stamp`, the tab shown first, without starting claude where it has none. */
 export function showOlderCopy(app: AppApi, id: string, stamp: string): void {
-  app.sessions.showTab(id);
+  app.terminalArea.showTab(id);
   built?.place.open();
   built?.history.showCopy(stamp);
 }

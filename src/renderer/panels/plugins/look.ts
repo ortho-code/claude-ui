@@ -143,7 +143,7 @@ export interface LookKit {
   markProjectGone: (root: string, gone: boolean, name: HTMLElement, mark: HTMLElement, size: number, tip?: HTMLElement) => void;
   /** The class of a dot for what `sessions.asking` answers, as the tab bar's fold draws the strongest tab it hides; `nudge` alone for none: since 1.10. */
   nudgeClass: (nudge: string | null) => string;
-  /** The mark of a stop claude has not left, as a tab trails its name with it, built hidden: the caller sets its words, `sessions.runs`' `notLeft`, and shows it: since 1.10. */
+  /** The mark of a stop claude has not left, as a tab trails its name with it, built hidden: the caller sets its words, `terminalArea.runs`' `notLeft`, and shows it: since 1.10. */
   notLeftMark: (className: string) => HTMLElement;
   icons: {
     chevronIcon: (direction: Direction, size: number) => string;

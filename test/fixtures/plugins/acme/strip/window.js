@@ -23,7 +23,7 @@ export function activate(app) {
     return entries.get(id);
   };
   const draw = () => {
-    const runs = app.sessions.runs();
+    const runs = app.terminalArea.runs();
     const drawn = runs.map((run) => {
       const info = app.sessions.byId(run.id);
       const entry = entryOf(run.id);
@@ -52,14 +52,15 @@ export function activate(app) {
       .flatMap((root) => app.structure.groups(root).map((group) => group.name))
       .join(', ');
   };
-  app.sessions.watch(['runs', 'statuses', 'sessions', 'marks'], draw);
+  app.terminalArea.watch(draw);
+  app.sessions.watch(['statuses', 'sessions', 'marks'], draw);
   app.projects.watch(draw);
   app.structure.watch(draw);
   draw();
   // Asked for by a check, as `window.acmeStripBar` before the window loads: a bar of its own in the terminal area's strip, in place of the app's, a tab per held session built with the app's tab.
   if (window.acmeStripBar) barOf(app);
   // Asked for by a check, as `window.acmeStripHold` before the window loads: sessions the plugin holds in the terminal area, cold, as a plugin's tabs would.
-  if (window.acmeStripHold) app.sessions.holdRuns(window.acmeStripHold);
+  if (window.acmeStripHold) app.terminalArea.hold(window.acmeStripHold);
   return null;
 }
 
@@ -76,7 +77,7 @@ function barOf(app) {
     if (!tabs.has(id)) {
       const els = app.look.sessionTab({
         select: () => app.sessions.open(id),
-        press: () => app.sessions.pressLeave(id, choice),
+        press: () => app.terminalArea.pressTabButton(id, choice),
         menu: () => app.sessions.menuItems(id, 'tab'),
         kebabLabel: 'Session options',
       });
@@ -87,17 +88,18 @@ function barOf(app) {
     return tabs.get(id);
   };
   const draw = () => {
-    const onShow = app.sessions.onShow()?.id ?? null;
+    const onShow = app.sessions.shown()?.id ?? null;
     bar.replaceChildren(
-      ...app.sessions.runs().map((run) => {
+      ...app.terminalArea.runs().map((run) => {
         const { els, dot, drawDot } = tabOf(run.id);
         drawDot(run.id);
-        const button = app.sessions.leaveFor(run.id, choice);
+        const button = app.terminalArea.tabButton(run.id, choice);
         app.look.drawSessionTab(els, { active: run.id === onShow, cold: run.cold, text: app.sessions.byId(run.id)?.title ?? run.id, tooltip: null, button: button && { mark: button.mark, tooltip: button.tooltip, disabled: button.disabled }, lead: [dot] });
         return els.el;
       }),
     );
   };
-  app.sessions.watch(['runs', 'statuses', 'sessions', 'onShow'], draw);
+  app.terminalArea.watch(draw);
+  app.sessions.watch(['statuses', 'sessions', 'shown'], draw);
   draw();
 }

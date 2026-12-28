@@ -152,7 +152,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     );
     this.driver = new GateDriver(this.gate, { check: () => this.check(), runnable: () => this.runnable });
     this.stopWatchingSessions = host.watchSessions(() => this.sessionsMoved());
-    this.stopWatchingEditor = [app().open.watchShown(() => this.editorMoved()), app().sessions.watch(['onShow'], () => this.editorMoved())];
+    this.stopWatchingEditor = [app().open.watchShown(() => this.editorMoved()), app().sessions.watch(['shown'], () => this.editorMoved())];
     this.say(READING.changed);
     this.followSession();
     void this.loadPicks();

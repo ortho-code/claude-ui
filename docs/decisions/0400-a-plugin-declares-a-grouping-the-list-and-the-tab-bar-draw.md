@@ -4,6 +4,7 @@
 - **Area:** [The groups drawn](../architecture/session-list.md#the-groups-drawn)
 - **Replaces in part** [0296](0296-a-child-is-in-its-parents-group.md): a child is drawn in its parent's group, whichever grouping is drawn, rather than only kept there in the data of your own groups.
 - **Partly replaced** by [0401](0401-groups-are-the-plugin-claude-ui-groups.md) on 2026-12-22: the app keeps no groups of its own to stand in for `claude-ui/groups/group`, and no item of its own for groups.
+- **Partly replaced** by [0417](0417-what-a-tab-bar-needs-stands-apart-in-the-window-api.md) on 2026-12-28: `app.sessions.onStarted` is `app.structure.onStartedInGroup`.
 
 ## Decision
 

@@ -11,6 +11,13 @@ export interface WindowPlace {
 /** The main window, where no plugin's window was opened with anything. */
 export const MAIN_WINDOW: WindowPlace = { self: 'main', data: null };
 
+/** A check that plugin `name` asks for `what` in the main window, the one that knows the sessions; it throws in a window of its own. */
+export function inMainOf(name: string, place: WindowPlace): (what: string) => void {
+  return (what) => {
+    if (place.self !== 'main') throw new Error(`${name} listens for ${what} in a window of its own, which knows no session.`);
+  };
+}
+
 type Heard = (message: unknown, from: PluginWindowFrom) => void;
 
 /** By plugin: who hears what its code elsewhere sends here, who is told its windows changed, and its windows as last told. */
