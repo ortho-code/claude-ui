@@ -97,7 +97,7 @@ export class HistoryHead {
   /** Say how many requests there are, and how many pins they hold. */
   count(total: number, pinned: number): void {
     this.allButton.textContent = `All ${total}`;
-    this.pinnedButton.innerHTML = `${look().icons.PINNED_ICON} Pinned ${pinned}`;
+    this.pinnedButton.innerHTML = `${look().icons.starFilled} Pinned ${pinned}`;
     this.drawSwitch();
   }
 
@@ -112,7 +112,7 @@ export class HistoryHead {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'icon-btn compact';
-    button.innerHTML = look().icons.chevronIcon(direction, 14);
+    button.innerHTML = look().icons.chevron(direction, 14);
     button.setAttribute('aria-label', label);
     look().setTooltip(button, label);
     button.addEventListener('click', () => this.actions.step(step));

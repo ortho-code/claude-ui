@@ -31,7 +31,7 @@ export function activate(app) {
       entry.el.dataset.cold = String(run.cold);
       entry.el.dataset.status = String(info?.status ?? null);
       entry.el.dataset.read = String(info?.read ?? false);
-      entry.el.dataset.project = info?.project ?? '';
+      entry.el.dataset.project = info?.projectName ?? '';
       entry.el.dataset.projectGone = String(app.projects.gone(info?.repoRoot ?? ''));
       entry.el.dataset.group = String(app.structure.groupOf(run.id));
       entry.el.dataset.siblings = String(info?.siblings ?? 0);
@@ -46,7 +46,7 @@ export function activate(app) {
     const asking = app.sessions.asking(runs.map((run) => run.id));
     strip.dataset.asking = asking ? `${asking.nudge}: ${asking.words}` : '';
     strip.dataset.projects = app.projects.order().map((root) => app.projects.name(root)).join(', ');
-    strip.dataset.onShow = String(app.projects.onShow());
+    strip.dataset.onShow = String(app.projects.shown());
     strip.dataset.groups = app.projects
       .order()
       .flatMap((root) => app.structure.groups(root).map((group) => group.name))
@@ -75,7 +75,7 @@ function barOf(app) {
   const tabs = new Map();
   const tabOf = (id) => {
     if (!tabs.has(id)) {
-      const els = app.look.sessionTab({
+      const els = app.look.tabBar.sessionTab({
         select: () => app.sessions.open(id),
         press: () => app.terminalArea.pressTabButton(id, choice),
         menu: () => app.sessions.menuItems(id, 'tab'),
@@ -94,7 +94,7 @@ function barOf(app) {
         const { els, dot, drawDot } = tabOf(run.id);
         drawDot(run.id);
         const button = app.terminalArea.tabButton(run.id, choice);
-        app.look.drawSessionTab(els, { active: run.id === onShow, cold: run.cold, text: app.sessions.byId(run.id)?.title ?? run.id, tooltip: null, button: button && { mark: button.mark, tooltip: button.tooltip, disabled: button.disabled }, lead: [dot] });
+        app.look.tabBar.drawSessionTab(els, { active: run.id === onShow, cold: run.cold, text: app.sessions.byId(run.id)?.title ?? run.id, tooltip: null, button: button && { mark: button.mark, tooltip: button.tooltip, disabled: button.disabled }, lead: [dot] });
         return els.el;
       }),
     );

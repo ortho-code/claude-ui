@@ -116,7 +116,7 @@ function fold(drawing: ExchangeDrawing, key: string, kind: string, line: string,
     box.classList.toggle('open', opened);
     body.hidden = !opened;
     head.setAttribute('aria-expanded', String(opened));
-    chevron.innerHTML = look().icons.chevronIcon(opened ? 'down' : 'right', 12);
+    chevron.innerHTML = look().icons.chevron(opened ? 'down' : 'right', 12);
     look().setTooltip(head, opened ? open : shut);
   };
   head.addEventListener('click', () => {
@@ -158,14 +158,14 @@ function fileLink(file: string, words: string): HTMLButtonElement {
   const link = look().wordButton('exchange-tool-file');
   link.textContent = words;
   look().setTooltip(link, `Open ${file} in the Editor`);
-  link.addEventListener('click', () => app().open.open({ kind: 'file', path: file, keep: false, spot: null, session: null }));
+  link.addEventListener('click', () => app().openers.open({ kind: 'file', path: file, keep: false, spot: null, session: null }));
   return link;
 }
 
 /** A star, like the session row's told apart by ink alone, filled or outlined; what it pins carries the accent line in the margin. */
 function drawStar(owner: HTMLElement, star: HTMLElement, pinned: boolean, what: 'request' | 'message'): void {
   owner.classList.toggle('pinned', pinned);
-  star.innerHTML = pinned ? look().icons.PINNED_ICON : look().icons.PIN_ICON;
+  star.innerHTML = pinned ? look().icons.starFilled : look().icons.star;
   star.setAttribute('aria-pressed', String(pinned));
   const label = `${pinned ? 'Unpin' : 'Pin'} this ${what}`;
   star.setAttribute('aria-label', label);

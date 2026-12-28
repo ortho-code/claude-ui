@@ -15,4 +15,4 @@ Which files are open is kept for the run only.
 
 ## What it offers another plugin
 
-Nothing of its own: a list of files opens one through the app's openers, with how it compares the file, and marks the file the Editor says it shows (`app.open`).
+Nothing of its own: a list of files opens one through the app's openers, with how it compares the file, and marks the file the Editor says it shows (`app.openers`).

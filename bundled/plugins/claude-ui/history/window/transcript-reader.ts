@@ -22,11 +22,11 @@ export function makeHistory(app: AppApi, place: TranscriptReaderPlace): Transcri
   const history = new HistoryView({
     getHistory: (id, known, generation, copy) => call('history', app.sessions.byId(id)?.transcript ?? '', known, generation, copy),
     toggleHistoryPin: (id, pin) => call('togglePin', id, pin),
-    openExternal: (url) => app.open.open({ kind: 'url', url }),
+    openExternal: (url) => app.openers.open({ kind: 'url', url }),
     // A link to a file reads a relative path from the folder of the session on show, whose history this is, as its terminal's links do.
     openLink: (link) => {
       const shown = app.sessions.shown();
-      if (shown) app.open.link(link, shown.cwd);
+      if (shown) app.openers.openLink(link, shown.cwd);
     },
     leave: () => place.leave(),
     open: () => place.open(),

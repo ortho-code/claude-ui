@@ -52,7 +52,7 @@ export interface SessionInfo {
   /** Whether its dot shows it read, dimmed, as a session marked read is while its dot shows something other than a stop: since 1.10. */
   read: boolean;
   /** Its project's name, as you named it or its folder's: since 1.10. */
-  project: string;
+  projectName: string;
   /** How many other sessions of its family there are, 0 for none: since 1.10. */
   siblings: number;
   /** Its worktree mark, muted where it neither runs nor works in a worktree now, with what its tooltip says; null for one that never ran in a worktree and lists no checkouts: since 1.10. */
@@ -90,7 +90,7 @@ export interface ProjectsApi {
   /** Every project's folder in the order you set. */
   order(): readonly string[];
   /** The project on show, by its folder, null in All. */
-  onShow(): string | null;
+  shown(): string | null;
   /** A project's name, as you named it or its folder's. */
   name(root: string): string;
   /** Why the project's folder is gone, as the app says it everywhere; null while it is there. */
@@ -239,17 +239,17 @@ export interface SessionsApi {
   onDelete(listener: (ids: readonly string[]) => void): () => void;
 }
 
-/** Opening what is pressed: anything, by whoever opens it, and what this plugin opens, of the kinds its manifest declares in `opens`. */
-export interface OpenApi {
+/** The openers, `app.openers`: opening what is pressed, by whoever opens it, and what this plugin opens, of the kinds its manifest declares in `opens`. */
+export interface OpenersApi {
   open(thing: Openable): void;
   register<K extends 'file' | 'page'>(kind: K, opener: (thing: Extract<Openable, { kind: K }>) => void): () => void;
   /**
    * Open `link`, pressed in what the plugin draws, as a link claude prints in its terminal opens: one naming a file, a relative path read from `folder`, opens it, saying so where no file is there, and any other goes to the browser: since 1.7.
    * It throws in a window of the plugin's own.
    */
-  link(link: string, folder: string): void;
+  openLink(link: string, folder: string): void;
   /** Say, as the opener of files, which file it shows for the tab on show, null for none; the file is unsaid again as the plugin goes, where it said the file on show last. */
-  showing(file: ShownFile | null): void;
+  setShown(file: ShownFile | null): void;
   /** The file the opener of files shows for the tab on show, whoever opens files; `watchShown` is told each change. */
   shown(): ShownFile | null;
   watchShown(fn: () => void): () => void;
@@ -522,7 +522,7 @@ export interface AppApi {
   structure: StructureApi;
   /** The terminal area: the sessions held there, their tabs, and the strip above its pane: since 1.10. */
   terminalArea: TerminalAreaApi;
-  open: OpenApi;
+  openers: OpenersApi;
   drawer: DrawerApi;
   /**
    * Call the plugin's own main-side code, and hear what it sends; its manifest names it in `main`.
@@ -555,7 +555,7 @@ export interface AppApi {
   /** A link's page as a frame shows it: `frame(session, url)` gives the address a frame loads the page of session `session`'s link to `url` from, whether its file is gone, and whether it changed since the link was given. */
   pages: { frame(session: string, url: string): Promise<PageFrame> };
   /** Say a problem of the plugin's own on the line under the window, named with the plugin, in place of the last one it said; null, since 1.11, takes that one back. */
-  notes: { problem(text: string | null): void };
+  problem(text: string | null): void;
   /** What `activate` of plugin `name` answered, for a plugin whose manifest requires it; it throws for any other. */
   required(name: string): unknown;
   /**

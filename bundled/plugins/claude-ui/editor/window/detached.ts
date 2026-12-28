@@ -47,7 +47,7 @@ class DetachedEditor {
     this.sendOn = (open) => this.tellMain({ kind: 'to-window', open });
     this.picks = file.picks;
     this.back.type = 'button';
-    this.back.innerHTML = look().icons.RETURN_ICON;
+    this.back.innerHTML = look().icons.return;
     this.back.setAttribute('aria-label', BACK);
     look().setTooltip(this.back, BACK);
     this.back.addEventListener('click', () => {

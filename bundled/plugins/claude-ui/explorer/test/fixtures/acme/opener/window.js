@@ -3,9 +3,9 @@ export function activate(app) {
   const page = globalThis;
   const opened = [];
   page.__opened = opened;
-  app.open.register('file', (file) => {
+  app.openers.register('file', (file) => {
     opened.push(file);
-    app.open.showing({ path: file.path, root: file.diff ? file.diff.root : null });
+    app.openers.setShown({ path: file.path, root: file.diff ? file.diff.root : null });
   });
-  page.__showing = (path, root) => app.open.showing(path === null ? null : { path, root });
+  page.__showing = (path, root) => app.openers.setShown(path === null ? null : { path, root });
 }

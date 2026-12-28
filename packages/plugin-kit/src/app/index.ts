@@ -12,8 +12,8 @@ import type { MarksApi as appMarksApi, NeedsYouApi as appNeedsYouApi, NeedsYouSe
 import type { HeadingAction as appHeadingAction, HeadingActionPlace as appHeadingActionPlace, SessionHeading as appSessionHeading } from '../../../../src/renderer/panels/plugins/app-api';
 import type { LeaveShortcut as appLeaveShortcut, ProjectsApi as appProjectsApi, SessionRunInfo as appSessionRunInfo, StructureApi as appStructureApi, TerminalAreaApi as appTerminalAreaApi } from '../../../../src/renderer/panels/plugins/app-api';
 import type { LookDragEnds as appLookDragEnds } from '../../../../src/renderer/panels/plugins/look';
-import type { ActionsApi as appActionsApi, SessionAction as appSessionAction, SessionActionContext as appSessionActionContext, SessionActionItem as appSessionActionItem, AppApi as appAppApi, CheckoutsApi as appCheckoutsApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenApi as appOpenApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
-import type { LookDatePicker as appLookDatePicker, LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit, LookMoment as appLookMoment, TextPrompt as appTextPrompt } from '../../../../src/renderer/panels/plugins/look';
+import type { ActionsApi as appActionsApi, SessionAction as appSessionAction, SessionActionContext as appSessionActionContext, SessionActionItem as appSessionActionItem, AppApi as appAppApi, CheckoutsApi as appCheckoutsApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenersApi as appOpenersApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
+import type { LookDatePicker as appLookDatePicker, LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit, LookTabBar as appLookTabBar, LookMoment as appLookMoment, TextPrompt as appTextPrompt } from '../../../../src/renderer/panels/plugins/look';
 import type { MakeTranscriptReader as appMakeTranscriptReader, TranscriptReader as appSessionView, TranscriptReaderHow as appTranscriptReaderHow, TranscriptReaderPlace as appTranscriptReaderPlace, TranscriptReaderWhere as appTranscriptReaderWhere, SessionSurface as appSessionSurface, DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelData as appPanelData, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
 import type { PanelSlot as appPanelSlot } from '../../../../src/renderer/panels/layout';
 import type { MenuItem as appMenuItem } from '../../../../src/renderer/ui/menu';
@@ -32,7 +32,7 @@ export type AppApi = appAppApi;
 export type CheckoutsApi = appCheckoutsApi;
 export type DrawerApi = appDrawerApi;
 export type MainApi = appMainApi;
-export type OpenApi = appOpenApi;
+export type OpenersApi = appOpenersApi;
 export type PluginWindowModule = appPluginWindowModule;
 export type SessionInfo = appSessionInfo;
 export type SessionOnShow = appSessionOnShow;
@@ -91,6 +91,7 @@ export type OptionDecl = appOptionDecl;
 export type OptionsDecl = appOptionsDecl;
 // The app's own components come in `app.look`, drawn by the app; these are the shapes of what they draw and are given.
 export type LookKit = appLookKit;
+export type LookTabBar = appLookTabBar;
 export type LookMoment = appLookMoment;
 export type LookKeyed<E> = appLookKeyed<E>;
 export type LookHeaderTabs = appLookHeaderTabs;

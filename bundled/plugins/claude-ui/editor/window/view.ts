@@ -72,7 +72,7 @@ export class EditorView {
     private readonly putInSight: () => void,
   ) {
     this.closeButton.type = 'button';
-    this.closeButton.innerHTML = look().icons.closeIcon(14);
+    this.closeButton.innerHTML = look().icons.close(14);
     this.closeButton.setAttribute('aria-label', CLOSE_ALL);
     look().setTooltip(this.closeButton, CLOSE_ALL);
     this.closeButton.addEventListener('click', () => changeEditorTabs(() => NO_TABS));

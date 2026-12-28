@@ -2,7 +2,7 @@ import type { LookKeyed, LookKit, MenuItem } from '@claude-ui/plugin-kit/app';
 import { app } from './app';
 
 /**
- * The app's own components, which the Explorer draws with: `look` of the API it was started with, each under its own name but `keyed`, which builds a `Keyed`, and `worktreeIcon`, which gives `icons.WORKTREE_ICON`, so a module draws with them as with its own functions.
+ * The app's own components, which the Explorer draws with: `look` of the API it was started with, each under its own name but `keyed`, which builds a `Keyed`, and `worktreeIcon`, which gives `icons.worktree`, so a module draws with them as with its own functions.
  * Each reaches `look` as it is called, which is after the Explorer started.
  */
 
@@ -30,5 +30,5 @@ export function runModal<T>(overlay: HTMLElement, escapeValue: T, bind: (finish:
 export function listen<K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, handler: (event: HTMLElementEventMap[K]) => void): () => void {
   return look().listen(el, type, handler);
 }
-export const layersIcon = (size: number): string => look().icons.layersIcon(size);
-export const worktreeIcon = (): string => look().icons.WORKTREE_ICON;
+export const layersIcon = (size: number): string => look().icons.layers(size);
+export const worktreeIcon = (): string => look().icons.worktree;

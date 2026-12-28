@@ -18,7 +18,7 @@ export interface BarSource {
 }
 
 /** The arrow at the bar's foot, to your last request. */
-const lastIcon = (): string => look().icons.strokeIcon(12, '<path d="M3.5 3.5h9M8 13V6.5M5 9.5l3-3 3 3" />');
+const lastIcon = (): string => look().icons.stroke(12, '<path d="M3.5 3.5h9M8 13V6.5M5 9.5l3-3 3 3" />');
 /** The loupe's rows: fixed in height, so stepping and keeping the chosen one in view is arithmetic. */
 const ROW = 22;
 const ROWS = 9;
@@ -328,7 +328,7 @@ class Loupe {
       if (entry.part === 'request' ? info?.pinned : info?.replyPinned) {
         const star = document.createElement('span');
         star.className = 'history-loupe-pin';
-        star.innerHTML = look().icons.PINNED_ICON;
+        star.innerHTML = look().icons.starFilled;
         row.append(star);
       }
       return row;

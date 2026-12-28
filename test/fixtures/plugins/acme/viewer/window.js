@@ -33,6 +33,6 @@ export function activate(app) {
   window.acmeCopies = (id) => app.sessions.byId(id)?.supersededCopies ?? null;
   window.acmeShowTab = (id) => app.terminalArea.showTab(id);
   window.acmeFinished = (id) => app.sessions.byId(id)?.finished ?? null;
-  window.acmeLink = (link, folder) => app.open.link(link, folder);
+  window.acmeLink = (link, folder) => app.openers.openLink(link, folder);
   return null;
 }

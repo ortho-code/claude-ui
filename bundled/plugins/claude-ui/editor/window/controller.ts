@@ -56,12 +56,12 @@ export function startEditor(app: AppApi): void {
   // An Editor window puts a file back as a kept tab of the session tab on show, in sight, as a file opened from the Explorer and kept would be, and never into another Editor window.
   startEditorWindows(app, (windows) => editorStore.set({ windows }), (ref) => openHere(ref, true));
   // The Editor opens every file and every link's page pressed anywhere; a page as a kept tab, since a press on a link is a choice.
-  app.open.register('file', (file) => (file.diff ? openInEditor(compared(file.path, file.diff), file.keep, file.spot) : void openPath(file.path, file.keep, file.spot, file.session ?? undefined)));
+  app.openers.register('file', (file) => (file.diff ? openInEditor(compared(file.path, file.diff), file.keep, file.spot) : void openPath(file.path, file.keep, file.spot, file.session ?? undefined)));
   // Which file it shows for the tab on show, for a list to mark its row.
-  const say = (): void => app.open.showing(shownFileOf(shownTab(editorTabsOnShow())?.ref));
+  const say = (): void => app.openers.setShown(shownFileOf(shownTab(editorTabsOnShow())?.ref));
   editorStore.watch(['tabs'], say);
   app.sessions.watch(['shown'], say);
-  app.open.register('page', (page) => openInEditor(page, true));
+  app.openers.register('page', (page) => openInEditor(page, true));
   loadPicks();
   place();
 }

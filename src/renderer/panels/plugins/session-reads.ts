@@ -31,7 +31,7 @@ export function sessionInfo(id: string): SessionInfo | null {
     unstartable: unstartableReason(session),
     status,
     read: showsRead(status, shownRead(id, status ?? undefined, view)),
-    project: projName(session.repoRoot, view),
+    projectName: projName(session.repoRoot, view),
     siblings: session.isSibling ? session.siblingIds.length : 0,
     worktree: worktree ? { muted: worktree.muted, tooltip: worktree.tooltip } : null,
   };
@@ -73,7 +73,7 @@ export function projectsOf(held: (release: () => void) => () => void, call: (whe
   return {
     reveal,
     order: () => store.get().projectOrder,
-    onShow: () => store.get().activeProject,
+    shown: () => store.get().activeProject,
     name: (root) => projName(root, store.get()),
     gone: (root) => (projectGone(root, store.get()) ? projectGoneReason(root) : null),
     watch: (fn) => held(store.watch(['projectOrder', 'activeProject', 'projectNames', 'sessions', 'sessionRuns'], call('a projects watch', fn))),

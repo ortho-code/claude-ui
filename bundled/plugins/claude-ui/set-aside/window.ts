@@ -69,9 +69,9 @@ function optionsOf(app: AppApi): Options {
 function sayProblems(app: AppApi): void {
   const given = app.options.get();
   const wrongChoices = given.choices === undefined ? null : presetsProblem(given.choices);
-  if (wrongChoices !== null) app.notes.problem(`its choices are not used: ${wrongChoices}`);
-  else if (typeof given.time === 'string' && timeOfDay(given.time) === null) app.notes.problem(`its time ${JSON.stringify(given.time)} is not a time of day as "HH:MM", so ${DEFAULTS.time} is used.`);
-  else app.notes.problem(null);
+  if (wrongChoices !== null) app.problem(`its choices are not used: ${wrongChoices}`);
+  else if (typeof given.time === 'string' && timeOfDay(given.time) === null) app.problem(`its time ${JSON.stringify(given.time)} is not a time of day as "HH:MM", so ${DEFAULTS.time} is used.`);
+  else app.problem(null);
 }
 
 /** Take sessions' marks off, noted in the usage record as cleared, `by` a prompt where it was not you. */

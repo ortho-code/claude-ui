@@ -161,7 +161,7 @@ test('a file of its window code that is not there is named, and Load again loads
 });
 
 test('a plugin takes back the problem it said of its own, the app’s word on it staying', async ({ app, page }) => {
-  await bootDraft(app, page, { said: "window.sayDraft = (text) => app.notes.problem(text); app.notes.problem('its list is empty')" });
+  await bootDraft(app, page, { said: "window.sayDraft = (text) => app.problem(text); app.problem('its list is empty')" });
   await expect(note(page)).toHaveText('acme/draft: its list is empty');
   await breakIt(page);
   await expect(note(page)).toContainText('the draft broke');

@@ -343,7 +343,7 @@ export class FileView {
     button.type = 'button';
     button.title = tip;
     button.setAttribute('aria-label', tip);
-    look().setMarkup(button, look().icons.chevronIcon(direction, 12));
+    look().setMarkup(button, look().icons.chevron(direction, 12));
     button.addEventListener('click', () => this.step(delta));
     return button;
   }

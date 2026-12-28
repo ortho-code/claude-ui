@@ -4,6 +4,7 @@
 - **Area:** [In-session history](../architecture/history.md#in-session-history)
 - **Partly replaced** by [0387](0387-finishing-stays-the-apps-own.md) on 2026-12-22: finishing stays the app's, so `SessionInfo.finished` stays in the window API for good, rather than until its next major.
 - **Partly replaced** by [0417](0417-what-a-tab-bar-needs-stands-apart-in-the-window-api.md) on 2026-12-28: `app.sessions.showTab` is `app.terminalArea.showTab`.
+- **Partly replaced** by [0418](0418-the-window-apis-names-say-what-they-are.md) on 2026-12-28: `app.open.link` is `app.openers.openLink`.
 
 ## Decision
 

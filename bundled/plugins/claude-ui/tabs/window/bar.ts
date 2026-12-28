@@ -9,9 +9,9 @@ import './bar.css';
  * Drawn from what a plugin is handed alone (`app`), into the terminal area's strip, so it moves into the plugin `claude-ui/tabs` as it is.
  */
 
-type TabEls = ReturnType<LookKit['sessionTab']>;
+type TabEls = ReturnType<LookKit['tabBar']['sessionTab']>;
 type LeaveButton = Parameters<TerminalAreaApi['tabButton']>[1];
-type Sortable = ReturnType<LookKit['sortableTabs']>;
+type Sortable = ReturnType<LookKit['tabBar']['sortableTabs']>;
 
 const { startedWith, app } = apiHolder('claude-ui/tabs');
 
@@ -94,7 +94,7 @@ export function activateBar(given: AppApi): void {
   const edge = document.createElement('div');
   edge.id = 'tabbar-edge';
   edge.hidden = true;
-  const fold = look.foldChevron('horizontal');
+  const fold = look.tabBar.foldChevron('horizontal');
   fold.id = 'tabbar-fold';
   const foldDot = document.createElement('span');
   foldDot.className = 'nudge';
@@ -102,7 +102,7 @@ export function activateBar(given: AppApi): void {
   fold.append(foldDot);
   edge.append(fold);
   fold.addEventListener('click', () => setTabBarExpanded(!tabBarExpanded()));
-  const dropRow = (kept: TabRow): void => look.dropSortable(kept.sortable);
+  const dropRow = (kept: TabRow): void => look.tabBar.dropSortable(kept.sortable);
   bar = {
     el,
     edge,
@@ -149,7 +149,7 @@ function clusterOf(p: Placed): string {
 }
 
 function sortableFor(container: HTMLElement): Sortable {
-  return app().look.sortableTabs(container, {
+  return app().look.tabBar.sortableTabs(container, {
     start: () => {
       dragActive = true;
       theBar().el.classList.add('dragging'); // suppress per-tab hover while reordering
@@ -194,7 +194,7 @@ function buildProjectLabel(root: string): ProjectLabel {
 /** Draw a project's name as it is now: what you called it, and whether its folder is gone. */
 function drawProjectLabel({ label, name, mark }: ProjectLabel, root: string): void {
   name.textContent = app().projects.name(root);
-  app().look.markProjectGone(root, app().projects.gone(root) !== null, name, mark, 11, label);
+  app().look.tabBar.markProjectGone(root, app().projects.gone(root) !== null, name, mark, 11, label);
 }
 
 /** A project's own row: its name, which shows only in All, then its tabs in no group. */
@@ -213,7 +213,7 @@ function buildGroupRow(cluster: string): GroupRow {
   label.className = 'tab-row-label tab-group-label';
   const icon = document.createElement('span');
   icon.className = 'heading-icon';
-  app().look.setMarkup(icon, app().look.icons.layersIcon(11));
+  app().look.setMarkup(icon, app().look.icons.layers(11));
   const name = document.createTextNode('');
   label.append(icon, name);
   // The same jump as the heading's group menu: unfold, scroll the group's heading into view, and flash it.
@@ -227,7 +227,7 @@ function buildSessionTab(run: string): SessionTabEls {
   // A click on the name of the tab on show while the keyboard is in its terminal asks to see the session in the list; any other click on a tab's name selects the tab, which gives its terminal the keyboard once it runs, and leaves the list where it stands.
   // Read at the press, since the press takes the focus out of the terminal before the click; the second press of a double-click is never one, or a double-click on a tab not on show would select it and then show the list.
   let typingHere = false;
-  const tab = look.sessionTab({
+  const tab = look.tabBar.sessionTab({
     select: () => {
       const asked = typingHere;
       const id = idOf(run);
@@ -256,7 +256,7 @@ function buildSessionTab(run: string): SessionTabEls {
   // Toggle "read" from the tab too, rather than only from the sidebar row; the session as it is at the click.
   const drawDot = look.sessionDot(dot, () => idOf(run));
   // The marks ride in their own tight cluster rather than sitting at the tab's full gap, so the leading glyphs read as one group.
-  return { tab, dot, drawDot, marks: document.createElement('span'), notLeft: look.notLeftMark('tab-not-left') };
+  return { tab, dot, drawDot, marks: document.createElement('span'), notLeft: look.tabBar.notLeftMark('tab-not-left') };
 }
 
 /** Draw a session's tab as it is now: its state, its dot, its marks, its name, and its button's step. */
@@ -273,14 +273,14 @@ function drawSessionTab({ run }: Placed, onShow: string | null): HTMLElement {
   const button = terminalArea.tabButton(run.id, choice());
   notLeft.textContent = run.notLeft ?? '';
   notLeft.hidden = run.notLeft === null;
-  look.drawSessionTab(els, {
+  look.tabBar.drawSessionTab(els, {
     active,
     // Restored but never started: unfilled rather than marked, since it is a session waiting to be resumed, not a broken one, and clicking it is exactly what starts it.
     cold: run.cold,
     classes: unstartable ? ['unstartable'] : [],
     text,
     // "Again", since the first click on the tab on show gives its running terminal the keyboard when it has not got it already (`buildSessionTab`); a tab whose folder is gone says why instead.
-    tooltip: unstartable ?? `${info?.project ?? ''} · ${text}${active ? '\nClick again to show it in the session list' : ''}`,
+    tooltip: unstartable ?? `${info?.projectName ?? ''} · ${text}${active ? '\nClick again to show it in the session list' : ''}`,
     button: button && { mark: button.mark, tooltip: button.tooltip, disabled: button.disabled },
     // The mark cluster is placed only when there ARE marks — an empty wrapper would still consume a gap and shift the label.
     lead: marked ? [dot, marks] : [dot],
@@ -299,10 +299,10 @@ function drawFold(expanded: boolean, hidden: readonly string[]): void {
   const { fold, foldDot } = theBar();
   const asking = app().sessions.asking(hidden);
   const label = expanded ? 'Fold the tab bar to one row' : asking ? `Unfold the tab bar: a tab out of sight ${asking.words}` : 'Unfold the tab bar';
-  app().look.drawFoldChevron(fold, expanded ? 'up' : 'down', label);
+  app().look.tabBar.drawFoldChevron(fold, expanded ? 'up' : 'down', label);
   fold.setAttribute('aria-expanded', String(expanded));
   fold.classList.toggle('asking', asking !== null);
-  foldDot.className = app().look.nudgeClass(asking?.nudge ?? null);
+  foldDot.className = app().look.tabBar.nudgeClass(asking?.nudge ?? null);
   foldDot.hidden = asking === null;
 }
 
@@ -325,7 +325,7 @@ function draw(): void {
     return;
   }
   const b = theBar();
-  const activeProject = app().projects.onShow();
+  const activeProject = app().projects.shown();
   const expanded = tabBarExpanded();
   const onShow = app().sessions.shown()?.id ?? null;
   const clustered = clustersNow(activeProject);
@@ -371,7 +371,7 @@ function finishDraw(b: Bar, children: HTMLElement[], openRows: number, clustered
   const shown = clustered.flatMap((c) => c.items);
   // The line goes with the last tab: an empty bar has nothing to sit on a line.
   b.edge.hidden = shown.length === 0;
-  app().look.offerRowFold(b.fold, openRows);
+  app().look.tabBar.offerRowFold(b.fold, openRows);
   b.hiddenIds = kept ? shown.filter((p) => !kept.items.includes(p)).map((p) => p.run.id) : [];
   if (shown.length > 0) drawFold(tabBarExpanded(), b.hiddenIds);
   // What this draw did not draw is gone: a tab closed or out of the project on show, or a row with no tab left in it, whose Sortable goes with it.

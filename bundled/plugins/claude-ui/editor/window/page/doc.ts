@@ -52,10 +52,10 @@ export class PageDoc implements Doc {
     reload.addEventListener('click', () => this.refresh(true));
     const outside = look().element('button', 'icon-btn compact page-outside');
     outside.type = 'button';
-    outside.innerHTML = look().icons.outsideIcon(14);
+    outside.innerHTML = look().icons.outside(14);
     outside.setAttribute('aria-label', 'Open in browser');
     look().setTooltip(outside, 'Open in browser');
-    outside.addEventListener('click', () => app().open.open({ kind: 'url', url: this.ref.url }));
+    outside.addEventListener('click', () => app().openers.open({ kind: 'url', url: this.ref.url }));
     this.bar.append(this.switcher, this.line, reload, outside);
     this.el.append(this.bar, this.page);
     this.view = {
@@ -132,7 +132,7 @@ export class PageDoc implements Doc {
       const open = look().element('button', 'primary');
       open.type = 'button';
       open.textContent = 'Open in browser';
-      open.addEventListener('click', () => app().open.open({ kind: 'url', url: this.ref.url }));
+      open.addEventListener('click', () => app().openers.open({ kind: 'url', url: this.ref.url }));
       const row = look().element('div', 'pane-actions');
       row.append(open);
       note.append(row);

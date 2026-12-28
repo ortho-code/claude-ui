@@ -315,15 +315,15 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
     terminalArea: terminalAreaOf(name, area, loader.place),
     structure: structureOf(name, loader.place, area),
     transcriptReader: { register: (make) => registerView(plugin, loader.place, area, make) },
-    open: {
+    openers: {
       // A press in a plugin's window of its own opens what the main window opens, as a press there would.
       open: loader.place.self === 'main' ? open : (thing) => window.claudeUi.openInMainWindow(thing),
-      link: (link, folder) => area.openLink(link, folder),
+      openLink: (link, folder) => area.openLink(link, folder),
       register: (kind, opener) => {
         if (!declares(plugin, kind)) throw new Error(`${name} registers an opener of a ${kind}, which its manifest's opens does not name.`);
         return hold(name, registerPluginOpener(name, kind, opener));
       },
-      showing: (file) => {
+      setShown: (file) => {
         showing(file, name);
         // Unsaid as the plugin goes, where it said the file on show last, so a file it no longer shows is not marked as on show.
         if (!saidShown) hold(name, () => unsay(name));
@@ -358,7 +358,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
         return hold(name, registerWindowPanel(full, panel));
       },
     },
-    notes: { problem: (text) => loader.problem(name, text === null ? null : `${name}: ${text}`) },
+    problem: (text) => loader.problem(name, text === null ? null : `${name}: ${text}`),
     required: (other) => {
       if (!plugin.requires.includes(other)) throw new Error(`${name} asks for ${other}, which its manifest does not require.`);
       return loader.offered(other);

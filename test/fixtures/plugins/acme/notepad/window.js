@@ -19,9 +19,9 @@ export function activate(app) {
   view.className = 'notepad';
   let held = null;
   let following = null;
-  app.open.register('file', (file) => {
+  app.openers.register('file', (file) => {
     if (file.path.includes('throw')) throw new Error(`notepad could not open ${file.path}`);
-    if (file.path.includes('empty')) return app.notes.problem(`${file.path} is empty`);
+    if (file.path.includes('empty')) return app.problem(`${file.path} is empty`);
     view.textContent = `Notepad: ${file.path}`;
     held ??= app.drawer.hold(view, { icon: 'file', label: 'Notes', count: () => 1, open: () => app.drawer.show(view), close: () => app.drawer.hide(view) });
     app.drawer.show(view);
