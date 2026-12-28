@@ -6,7 +6,7 @@ import { store, type View } from '../../../state/app';
 import { listViewOf } from '../../../state/list-view';
 import { element, fromMarkup } from '../../../ui/dom';
 import { sidePopover } from '../../../ui/side-popover';
-import { strokeIcon } from '../../../ui/svg';
+import { infoIcon } from '../../../ui/svg';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { listRow, TICKED_REFUSAL } from './view-menu';
 import './view-card.css';
@@ -29,8 +29,6 @@ const MARK_WORDS = { worktree: 'worktree', siblings: 'siblings', clock: 'schedul
 
 /** A mark as the card names it: the app's own by its words, a kind of link's by what its kind calls its links ("PRs"). */
 const markWords = (mark: RowMark): string => (isCoreRowMark(mark) ? MARK_WORDS[mark] : (linkReadings().find((reading) => reading.kind === mark)?.drawing.many ?? mark));
-
-const infoIcon = (size: number): string => strokeIcon(size, '<circle cx="8" cy="8" r="5.6" /><path d="M8 7.2v3.6" /><path d="M8 5.1v.1" />');
 
 export const viewCardToggle = fromMarkup(`<button id="view-card-toggle" class="icon-btn large" data-tooltip="Show this view" aria-label="Show this view" aria-expanded="false"></button>`, HTMLButtonElement);
 viewCardToggle.innerHTML = infoIcon(14);

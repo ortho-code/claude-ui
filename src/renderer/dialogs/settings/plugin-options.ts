@@ -1,12 +1,13 @@
 import type { SettingsView } from '../../../shared/config/settings';
 import type { OptionDecl } from '../../../shared/plugins/contract';
-import type { PluginChanges } from '../../../shared/plugins/settings';
+import type { PluginChanges, PluginInSettings } from '../../../shared/plugins/settings';
 import { element } from '../../ui/dom';
+import { lines } from './field';
 import { listen } from '../../ui/modal';
 import { setTooltip } from '../../ui/tooltip';
 
 /**
- * Settings › Plugins: each plugin in force by its title, with Load again where it has window code, and a control for each option it declares that Settings can draw, showing what the settings give it, else its default (decision 0389).
+ * Settings › Plugins: a block for each plugin in force, by title, its title and name, with Load again where it has window code, and what is wrong with its window code, and a control for each option it declares that Settings can draw, showing what the settings give it, else its default (decision 0389).
  * A control put back at its default, or a field left empty, takes the option out of `plugins`, as a setting at its default is never written; the other kinds are set in the file by hand.
  */
 
@@ -21,6 +22,15 @@ export function tellLoadAgain(load: (plugin: string) => Promise<string | null>):
   loadAgain = load;
 }
 
+/** What is wrong with a plugin's window code now, a line each, which the start-up gives, since the plugins' code is the panels'. */
+let problemsOf: (plugin: string) => string[] = () => [];
+export function tellPluginProblems(problems: (plugin: string) => string[]): void {
+  problemsOf = problems;
+}
+
+/** Whether something is wrong with a plugin the section lists. */
+export const hasPluginProblem = (view: SettingsView): boolean => view.pluginsInForce.some(({ name }) => problemsOf(name).length > 0);
+
 /** What Load again last said of each plugin while the dialog is up, by name, which filling the list again keeps. */
 const said = new Map<string, string>();
 
@@ -30,7 +40,31 @@ export function resetPluginOptions(): void {
   said.clear();
 }
 
-/** Load again beside a plugin's title, and what came of it after it. */
+const blockOf = (plugin: string): HTMLElement | null => host().querySelector(`.settings-plugin[data-plugin="${plugin}"]`);
+
+/** What is wrong with each plugin in its block, brought up to date in place, so a control being typed in keeps the focus; a plugin with a problem since its Load again no longer says it loaded. */
+export function renderPluginProblems(view: SettingsView): void {
+  for (const { name } of view.pluginsInForce) {
+    const block = blockOf(name);
+    const shown = block?.querySelector<HTMLElement>('.settings-plugin-problems');
+    if (!shown) continue;
+    const texts = problemsOf(name);
+    if (texts.join('\n') === [...shown.children].map((line) => line.textContent).join('\n')) continue;
+    lines(shown, 'dialog-error', texts);
+    if (texts.length > 0 && said.get(name) === LOADED) say(name, '');
+  }
+}
+
+const LOADED = 'Loaded.';
+
+/** Say `text` of plugin `name`'s Load again beside it. */
+function say(name: string, text: string): void {
+  said.set(name, text);
+  const now = blockOf(name)?.querySelector('[role="status"]');
+  if (now) now.textContent = text;
+}
+
+/** What came of a plugin's Load again, and the button after it, at the end of its title's line. */
 function loadAgainParts(plugin: string): HTMLElement[] {
   const outcome = element('span', 'dialog-detail');
   outcome.setAttribute('role', 'status');
@@ -40,15 +74,11 @@ function loadAgainParts(plugin: string): HTMLElement[] {
   button.textContent = 'Load again';
   setTooltip(button, "Take the plugin's newest code from its folder");
   button.addEventListener('click', () => {
-    const say = (text: string): void => {
-      said.set(plugin, text);
-      const now = host().querySelector(`.settings-plugin[data-plugin="${plugin}"] [role="status"]`);
-      if (now) now.textContent = text;
-    };
-    say('Loading…');
-    void loadAgain(plugin).then((problem) => say(problem ?? 'Loaded.'), (error: unknown) => say(`Not loaded: ${String(error)}`));
+    say(plugin, 'Loading…');
+    // A problem the block names already is not said twice.
+    void loadAgain(plugin).then((problem) => say(plugin, problem === null ? LOADED : problemsOf(plugin).includes(problem) ? 'Not loaded.' : problem), (error: unknown) => say(plugin, `Not loaded: ${String(error)}`));
   });
-  return [button, outcome];
+  return [outcome, button];
 }
 
 /** Whether Settings draws a control for `option`: a switch, a dropdown, or a field for a text or a list of texts. */
@@ -123,13 +153,16 @@ function optionRow(view: SettingsView, base: PluginChanges, plugin: string, opti
   return row;
 }
 
+/** The plugins in the order the list shows them: by title, whatever its capitals, and by name where two share one. */
+const byTitle = (a: PluginInSettings, b: PluginInSettings): number => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) || a.name.localeCompare(b.name);
+
 /**
- * Fill the list from the settings as they stand, or as a Reset of `plugins` put them (`base`): a block per plugin in force with window code or an option Settings draws, its title, with Load again where it has code, over its controls.
+ * Fill the list from the settings as they stand, or as a Reset of `plugins` put them (`base`): a block per plugin in force with window code or an option Settings draws, its title and name, with Load again where it has code, over what is wrong with it and its controls.
  * A Reset forgets the controls changed before it, so what they show is what the save writes.
  */
 export function renderPluginOptions(view: SettingsView, base: PluginChanges = view.plugins.value): void {
   host().replaceChildren(
-    ...view.pluginsInForce.flatMap((plugin) => {
+    ...[...view.pluginsInForce].sort(byTitle).flatMap((plugin) => {
       const options = plugin.options.filter(drawn);
       if (options.length === 0 && !plugin.code) return [];
       const block = element('div', 'settings-plugin');
@@ -137,11 +170,16 @@ export function renderPluginOptions(view: SettingsView, base: PluginChanges = vi
       const title = element('span', 'dialog-label');
       title.textContent = plugin.title;
       const head = element('div', 'settings-plugin-head');
-      head.append(title, ...(plugin.code ? loadAgainParts(plugin.name) : []));
-      block.append(head, ...options.map((option) => optionRow(view, base, plugin.name, option)));
+      const slug = element('span', 'settings-plugin-name');
+      slug.textContent = plugin.name;
+      head.append(title, slug, ...(plugin.code ? loadAgainParts(plugin.name) : []));
+      const problems = element('div', 'settings-plugin-problems');
+      problems.setAttribute('aria-live', 'polite');
+      block.append(head, problems, ...options.map((option) => optionRow(view, base, plugin.name, option)));
       return [block];
     }),
   );
+  renderPluginProblems(view);
 }
 
 /** Whether `value` is what `option` has while not given, so it is taken out rather than written. */

@@ -274,24 +274,66 @@ code.settings-default-value {
   margin: 0 0 8px;
 }
 
-/* A plugin's option other than a switch: its words over its dropdown or field. */
-/* A plugin's title, with Load again and what came of it on its line. */
+/* The Plugins section's first line, with the button at its end that shows what settings.json holds of them. */
+.settings-plugins-intro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.settings-plugins-intro .dialog-detail {
+  margin: 0;
+}
+
+/* Each plugin in a box of its own, so where one ends and the next begins shows whatever it holds. */
+.settings-plugin {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+}
+
+/* A plugin's title and name, with what came of its Load again and the button at the line's end, in one place down the list. */
 .settings-plugin-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 10px;
+  gap: 10px;
+}
+
+.settings-plugin-head .dialog-label {
+  margin: 0;
+}
+
+/* The name settings.json and the error lines give it, taking the room up to the button. */
+.settings-plugin-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--muted);
 }
 
 .settings-plugin-head .dialog-detail {
   margin: 0;
 }
 
+.settings-plugin .dialog-error {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.settings-plugin .dialog-choice {
+  margin: 10px 0 0;
+}
+
+/* A plugin's option other than a switch: its words over its dropdown or field. */
 .settings-plugin-option {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin: 4px 0 10px;
+  margin-top: 10px;
 }
 
 .settings-plugin-option .dialog-detail {

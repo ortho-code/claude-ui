@@ -89,6 +89,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's item in a session's menu or the bar of selecting several can name the items it goes before, `before`: window API 1.10.
 - **Load again**, beside a plugin with window code in Settings › Plugins and on the line saying what went wrong in it, loads a plugin's newest code without a restart, one switched off after throwing twice included.
   Saving its window code no longer loads it by itself.
+- Settings › Plugins shows each plugin in a block of its own, in order of title and with its name, such as `claude-ui/tabs`, and with what is wrong with its window code in red under its name and a dot beside Plugins in the list of sections.
+  What `settings.json` holds of the plugins is behind the i beside the section's first line.
 - A plugin's error line goes once the plugin loads well, and a plugin's window code can take back a problem it said: window API 1.11.
 
 ### Changed

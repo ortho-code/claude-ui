@@ -10,7 +10,7 @@ import { panelOf, SECTIONS, settingsDialog, showField, showLastSection, showOnly
 import { lines, SettingField } from './field';
 import { renderNeedsYouList, renderStrengthList, renderViewsList } from './lists';
 import { renderFolderRows } from './folders';
-import { pluginOptionListeners, pluginsChange, renderPluginOptions, resetPluginOptions } from './plugin-options';
+import { hasPluginProblem, pluginOptionListeners, pluginsChange, renderPluginOptions, renderPluginProblems, resetPluginOptions } from './plugin-options';
 import { leftOutLine } from '../../../shared/plugins/settings';
 import { namesMatchingNothing } from '../../rules/session-actions';
 import './settings.css';
@@ -215,13 +215,27 @@ function renderDefaults(view: SettingsView, change: SettingsChange): void {
   showOnlyWhatDiffers(view);
 }
 
+/** Mark each section holding a mistake, `unmatched` the names `sessionActions` gives that match no item. */
+function markMistakes(view: SettingsView, unmatched: readonly string[]): void {
+  const hasMistake = (key: SettingKey): boolean => view[key].problem !== null || (isEntryKey(key) && view.idProblems[key].length > 0) || (key === 'plugins' && (view.pluginsLeftOut.length > 0 || hasPluginProblem(view))) || (key === 'sessionActions' && unmatched.length > 0);
+  for (const { id, keys } of SECTIONS) tabOf(id).classList.toggle('has-mistake', keys.some(hasMistake));
+}
+
+/** A plugin's window code gained or lost a problem: an open Settings says so in the plugin's block and marks the section, leaving the rest as it is. */
+export function followPluginProblems(): void {
+  const view = store.get().settings;
+  if (view === null || settingsOverlay.hidden) return;
+  renderPluginProblems(view);
+  markMistakes(view, sessionActionsUnmatched(view));
+  showOnlyWhatDiffers(view);
+}
+
 /** Fill the dialog from the settings as they stand: each setting's field, what is wrong with those set only by hand, a mark on each section holding such a mistake, and under the title what is wrong with the file as a whole. */
 function render(view: SettingsView): void {
   for (const field of fields) field.render(view);
   renderPluginOptions(view, resets.plugins);
   const unmatched = sessionActionsUnmatched(view);
-  const hasMistake = (key: SettingKey): boolean => view[key].problem !== null || (isEntryKey(key) && view.idProblems[key].length > 0) || (key === 'plugins' && view.pluginsLeftOut.length > 0) || (key === 'sessionActions' && unmatched.length > 0);
-  for (const { id, keys } of SECTIONS) tabOf(id).classList.toggle('has-mistake', keys.some(hasMistake));
+  markMistakes(view, unmatched);
   // Each under its own group, so Only what differs, which shows a group by its setting, never hides one setting's mistake behind the other's.
   lines(settingsDotsProblems, 'dialog-error', [
     ...(view.looks.problem === null ? [] : [`The looks in ${view.file.name} are not used: ${view.looks.problem}`]),

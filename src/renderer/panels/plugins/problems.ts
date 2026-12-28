@@ -10,7 +10,10 @@ interface Problems {
 }
 
 const problems = new Map<string, Problems>();
-let heard: () => void = () => undefined;
+const followers = new Set<() => void>();
+const heard = (): void => followers.forEach((redraw) => redraw());
+
+const wordsOf = (note: Note): string => (typeof note === 'string' ? note : note.text);
 
 /** The plugins' problems as the line under the window says them. */
 export const pluginProblemsNow = (): Note[] => [...problems.values()].flatMap(({ app, own }) => [app, own].filter((note) => note !== undefined));
@@ -18,12 +21,18 @@ export const pluginProblemsNow = (): Note[] => [...problems.values()].flatMap(({
 /** What the app says of plugin `name`, in words; null for nothing. */
 export function saidOf(name: string): string | null {
   const said = problems.get(name)?.app;
-  return said === undefined ? null : typeof said === 'string' ? said : said.text;
+  return said === undefined ? null : wordsOf(said);
 }
 
-/** Who redraws the line under the window when a plugin's problems change; the tree. */
+/** Everything wrong with plugin `name` in words, the app's line on it before its own, as Settings lists it. */
+export function problemsOf(name: string): string[] {
+  const { app, own } = problems.get(name) ?? {};
+  return [app, own].filter((note) => note !== undefined).map(wordsOf);
+}
+
+/** Call `redraw` each time a plugin's problems change: the line under the window, and Settings while it is open. */
 export function onPluginProblems(redraw: () => void): void {
-  heard = redraw;
+  followers.add(redraw);
 }
 
 /** Say `note` of plugin `name`, the app's word on it. */

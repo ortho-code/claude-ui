@@ -60,14 +60,44 @@ test('a plugin that did not load says why under the window and in Settings, and 
   await app.emit('onPluginWindows', [TABS_WINDOW, DRAFT]);
   const dialog = await openSettings(page, 'Plugins');
   const block = dialog.locator('.settings-plugin[data-plugin="acme/draft"]');
+  const problem = block.locator('.settings-plugin-problems');
+  await expect(problem).toHaveText('acme/draft threw in activate: half done');
+  await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
   // Two versions broken within a minute are each a first throw.
   await block.getByRole('button', { name: 'Load again' }).click();
-  await expect(block.getByRole('status')).toHaveText('acme/draft threw in activate: half done');
+  await expect(block.getByRole('status')).toHaveText('Not loaded.');
+  await expect(problem).toHaveText('acme/draft threw in activate: half done');
   disk.said = '';
   await block.getByRole('button', { name: 'Load again' }).click();
   await expect(block.getByRole('status')).toHaveText('Loaded.');
   await expect(note(page)).toHaveCount(0);
+  await expect(problem).toHaveText('');
+  await expect(dialog.getByRole('tab', { name: 'Plugins' })).not.toHaveClass(/\bhas-mistake\b/);
   expect(await drawn(page)).toBe('first');
+});
+
+test('a problem of a plugin while Settings is open shows in its block, takes “Loaded.” back and keeps the field being typed in, and Only what differs shows it too', async ({ app, page }) => {
+  const asking = { name: 'acme/asking', title: 'Asking', code: false, options: [{ name: 'time', kind: 'text' as const, words: 'Time of day' }] };
+  await draftOn(page, { word: 'first', said: '', css: '' });
+  await app.boot({ pluginWindows: [DRAFT], pluginsInForce: [{ name: 'acme/draft', title: 'Draft', options: [], code: true }, asking] });
+  await expect.poll(() => drawn(page)).toBe('first');
+  const dialog = await openSettings(page, 'Plugins');
+  const block = dialog.locator('.settings-plugin[data-plugin="acme/draft"]');
+  await block.getByRole('button', { name: 'Load again' }).click();
+  await expect(block.getByRole('status')).toHaveText('Loaded.');
+  await dialog.getByRole('switch', { name: 'Only what differs' }).check();
+  await expect(block).toBeHidden();
+  await dialog.getByRole('switch', { name: 'Only what differs' }).uncheck();
+  const field = dialog.getByLabel('Time of day', { exact: true });
+  await field.fill('08:');
+  await breakIt(page);
+  await expect(block.locator('.settings-plugin-problems')).toContainText('the draft broke');
+  await expect(block.getByRole('status')).toHaveText('');
+  await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('08:');
+  await dialog.getByRole('switch', { name: 'Only what differs' }).check();
+  await expect(block).toBeVisible();
 });
 
 test('a plugin switched off after throwing twice stays off through a save, comes back by Load again on its line, and is switched off again by two more throws', async ({ app, page }) => {

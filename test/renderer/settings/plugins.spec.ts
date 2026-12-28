@@ -7,6 +7,18 @@ import { openSettings } from '../support/settings';
 
 // Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, lists each plugin left out with why, and draws a control for each option of a plugin in force that it can draw.
 
+test('what settings.json holds of the plugins shows on a press of the button beside the first line, and goes on another', async ({ app, page }) => {
+  await app.boot();
+  const dialog = await openSettings(page, 'Plugins');
+  const [more, about] = [dialog.getByRole('button', { name: 'About plugins in settings.json' }), dialog.locator('#settings-plugins-about')];
+  await expect(about).toBeHidden();
+  await more.click();
+  await expect(about).toContainText('One is switched off by its name');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await more.click();
+  await expect(about).toBeHidden();
+});
+
 const onDisk = (page: Page): Promise<unknown> => page.evaluate(() => window.__claudeUiFixture.settings.json);
 
 test('a mistake in plugins shows under its group and marks the Plugins section', async ({ app, page }) => {
@@ -48,6 +60,14 @@ test('a plugin in force shows by its title with a switch for each on-off option,
   await expect(dialog.locator('.settings-plugin .dialog-label')).toHaveText(['Tracker']);
   await expect(dialog.locator('.settings-plugin [role="switch"]')).toHaveCount(1);
   await expect(switchOf(page)).toBeChecked();
+});
+
+test('the plugins sit by title, whatever its capitals and whoever ships them, each with the name settings.json knows it by', async ({ app, page }) => {
+  const titled = (name: string, title: string): typeof tracker => ({ ...tracker, name, title });
+  await app.boot({ pluginsInForce: [titled('acme/z', 'Zebra'), titled('acme/b', 'badges'), titled('acme/two', 'Alarm'), titled('acme/one', 'Alarm')], pluginsOff: [PARENTS] });
+  const dialog = await openSettings(page, 'Plugins');
+  await expect(dialog.locator('.settings-plugin .dialog-label')).toHaveText(['Alarm', 'Alarm', 'badges', 'Tabs', 'Zebra']);
+  await expect(dialog.locator('.settings-plugin-name')).toHaveText(['acme/one', 'acme/two', 'acme/b', TABS, 'acme/z']);
 });
 
 test("a switch turned off saves the option, and turned back to its default takes it out again, the plugin's other settings kept", async ({ app, page }) => {

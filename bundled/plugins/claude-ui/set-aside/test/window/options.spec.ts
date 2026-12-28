@@ -30,7 +30,7 @@ async function choicesOffered(page: Page): Promise<Locator> {
 }
 
 /** A problem the plugin said under the window. */
-const said = (page: Page, text: string): Locator => page.getByText(`${SET_ASIDE}: ${text}`, { exact: true });
+const said = (page: Page, text: string): Locator => page.locator('.panel-note').getByText(`${SET_ASIDE}: ${text}`, { exact: true });
 
 test('Settings › Plugins shows Set aside with a dropdown for each choice option and a field for the choices and the time, each at its default', async ({ app, page }) => {
   await app.boot({ plugins: [setAside] });
