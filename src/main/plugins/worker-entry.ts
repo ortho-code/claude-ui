@@ -1,5 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { parentPort, workerData } from 'node:worker_threads';
+import { pluginLogLevel } from '../../shared/helpers/log';
 import { appAsker, mainEnd, type HostApi, type Line, type WorkerLog, type WorkerPong } from '../../shared/plugins/main-protocol';
 
 /**
@@ -23,7 +24,7 @@ const ask = appAsker({ send: (message) => port.postMessage(message), listen: (he
 const host: HostApi = {
   plugin: { name, data },
   window,
-  log: (level, message) => port.postMessage({ type: 'log', level, message } satisfies WorkerLog),
+  log: (level, message) => port.postMessage({ type: 'log', level: pluginLogLevel(level), message } satisfies WorkerLog),
   bases: { kept: (repoRoot) => ask('bases.kept', repoRoot), keep: (repoRoot, branch, ref) => ask('bases.keep', repoRoot, branch, ref) },
 };
 void import(pathToFileURL(entry).href).then(async (module: { activate(host: HostApi): unknown }) => {

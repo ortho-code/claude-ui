@@ -201,6 +201,27 @@ describe('a plugin’s runs', () => {
     expect(readFileSync(linksFile('long'), 'utf8')).toBe(before);
   });
 
+  it('logs what a run wrote on stderr, a line per line with the plugin, once the run ended', async () => {
+    runs.startPlugins([plugin('talks', `console.error('looked for T-1\\n\\nfound none');${ECHO}`)]);
+    runs.pluginsListed(new Map([['s1', {}]]));
+    await vi.waitFor(() => expect(logged).toEqual(['info plugin talks: looked for T-1', 'info plugin talks: found none']), { timeout: 2_000 });
+  });
+
+  it('logs what a failed run wrote on stderr as warnings, its last 50 lines, saying how many came before them', async () => {
+    runs.startPlugins([plugin('breaks', "console.error(Array.from({ length: 60 }, (_, at) => 'line ' + (at + 1)).join('\\n')); process.exitCode = 3;")]);
+    runs.pluginsListed(new Map());
+    await vi.waitFor(() => expect(logged).toContain('warn plugin breaks: line 60'), { timeout: 2_000 });
+    const lines = logged.filter((line) => line.startsWith('warn plugin breaks: '));
+    expect(lines.slice(0, 2)).toEqual(['warn plugin breaks: 10 earlier lines on stderr left out', 'warn plugin breaks: line 11']);
+    expect(lines).toHaveLength(51);
+  });
+
+  it('logs what a run wrote on stderr as warnings where the app refuses what it printed', async () => {
+    runs.startPlugins([plugin('refused', "console.error('no tickets'); console.log('{}');")]);
+    runs.pluginsListed(new Map());
+    await vi.waitFor(() => expect(logged).toContain('warn plugin refused: no tickets'), { timeout: 2_000 });
+  });
+
   it('does not run a plugin whose records file cannot be made, and says why', async () => {
     const tmp = process.env.TMPDIR;
     process.env.TMPDIR = path.join(base, 'no-such-folder');

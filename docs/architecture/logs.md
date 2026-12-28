@@ -4,6 +4,7 @@
 
 An installed build is started from a launcher, so it has no stdout: the log is where what a launch did can be read afterwards, on somebody else's machine.
 The main process writes it (`src/main/logs/log.ts`), and the window's own lines reach it through the preload bridge, checked on arrival: a known level, an area that is one short lowercase word so no area can forge a line, text only, cut at 4,000 characters.
+A plugin writes to it too, each line named with the plugin: its window code and its main code through a call, and its links script on stderr, whose lines are written once its run ended (`plugins/stderr.ts`), since whether it went well, what it printed included, is their level ([decided 2026-12-28](../decisions/0421-a-plugin-writes-to-the-apps-log.md)).
 
 **One file per launch per date**, in `app.getPath('logs')` — `~/.config/claude-ui/logs` on Linux, `~/Library/Logs/Claude UI` on macOS — named by the local moment it started, `claude-ui-20260928143012.log` ([decided 2026-09-28](../decisions/0023-one-log-file-per-launch-per-date.md)).
 Each opens with a header: its own path, the version, how the app was installed, the OS, the Electron and Chromium versions and, on Linux, the display variables.
@@ -31,9 +32,9 @@ The log listens on `uncaughtExceptionMonitor`, never `uncaughtException`: Electr
 The monitor also receives unhandled rejections, which Node raises as uncaught exceptions, and a test pins that the listener count does not change.
 The window's uncaught errors arrive through `console-message` as `Uncaught …` lines — measured, not assumed — so forwarding its warnings and errors is its crash reporting too.
 
-**What is written**: each terminal's start, with its pid (which the SIGKILL line names), its stop and its end; panel runs that fail; the layout file's state when it changes; a folder that cannot be watched, when the reason is anything but "not there"; which copy of `meta.json` the app went on with when it had to recover one; git missing or timing out; the GPU status whenever it changes; and which renderer the terminals draw with.
-**What is not**: prompts, transcript text, session and worktree names, the value of a flag, a panel's command line or its output.
-The one exception is a failed start's last five lines, which for a resume that dies at once can include some of the history it had just drawn.
+**What is written**: each terminal's start, with its pid (which the SIGKILL line names), its stop and its end; panel runs that fail; the layout file's state when it changes; a folder that cannot be watched, when the reason is anything but "not there"; which copy of `meta.json` the app went on with when it had to recover one; git missing or timing out; the GPU status whenever it changes; which renderer the terminals draw with; and what a plugin logs.
+**What is not**, in the app's own lines: prompts, transcript text, session and worktree names, the value of a flag, a panel's command line or its output.
+There are two exceptions: a failed start's last five lines, which for a resume that dies at once can include some of the history it had just drawn, and a line saying what a links script printed wrong, which can quote it.
 
 ## The usage record
 

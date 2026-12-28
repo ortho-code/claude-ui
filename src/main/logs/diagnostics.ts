@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { log, logCrash } from './log';
 import { formatDuration } from '../files/stamp';
-import { LOG_LEVELS, RENDERER_LINE_MAX, type LogLevel } from '../../shared/helpers/log';
+import { LOG_LEVELS, LINE_MAX, type LogLevel } from '../../shared/helpers/log';
 
 export interface InstallFacts {
   packaged: boolean;
@@ -138,11 +138,11 @@ export function watchWindow(win: BrowserWindow): void {
 
 /**
  * The window's own lines, from the preload `log()`: checked here rather than trusted, since the window is the less trusted side.
- * A level must be one of the log's, an area a short lowercase word, and a line is cut at RENDERER_LINE_MAX.
+ * A level must be one of the log's, an area a short lowercase word, and a line is cut at LINE_MAX.
  */
 export function registerRendererLog(): void {
   ipcMain.on('log:write', (_event, level: unknown, area: unknown, message: unknown) => {
     if (!LOG_LEVELS.includes(level as LogLevel) || typeof area !== 'string' || !/^[a-z][a-z-]{0,19}$/.test(area) || typeof message !== 'string') return;
-    log(level as LogLevel, area, message.slice(0, RENDERER_LINE_MAX));
+    log(level as LogLevel, area, message.slice(0, LINE_MAX));
   });
 }

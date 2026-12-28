@@ -5,6 +5,12 @@
 export const LOG_LEVELS = ['info', 'warn', 'error'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
+/** The level a plugin's code names for a line of its own; it throws for one the log does not have, since plain JavaScript can pass anything. */
+export function pluginLogLevel(level: unknown): LogLevel {
+  if (!LOG_LEVELS.includes(level as LogLevel)) throw new Error(`${String(level)} is not a level of the log: it is ${LOG_LEVELS.join(', ')}.`);
+  return level as LogLevel;
+}
+
 /** Log files are kept for this many of the most recent dates that have one — dates with a log, not calendar days, so two weeks away does not empty the folder on the next launch. */
 export const KEEP_LOG_DATES = 7;
 
@@ -16,5 +22,5 @@ export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** The longest line the window may write; anything longer is cut, since the window is the less trusted side and a runaway there must not become a runaway file. */
-export const RENDERER_LINE_MAX = 4000;
+/** The longest line the window or a plugin's script may write; anything longer is cut, since both are the less trusted side and a runaway there must not become a runaway file. */
+export const LINE_MAX = 4000;

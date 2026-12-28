@@ -69,6 +69,15 @@ describe('the github plugin asking GitHub', () => {
     expect(again.next).toBe('off');
   });
 
+  it('logs why a PR a session created could not be looked for, rather than say it as its problem, and looks again in five minutes', () => {
+    const created: HandedRecord = { kind: 'tool', tool: 'Bash', id: 't1', at: new Date().toISOString(), input: { command: 'gh pr create --web --repo acme/app --head me:fix' } };
+    const result = runPlugin(github, DIR, { sessions: { s1: [created] }, requires: [pullRequests], env: { CLAUDE_UI_GH: path.join(tmpdir(), 'no-such-gh') } });
+    if ('refused' in result) throw new Error(result.refused);
+    expect(result.problem).toBeNull();
+    expect(result.log).toEqual(['PRs the sessions made or posted on could not be looked for: gh was not found']);
+    expect(result.next).toBe(5 * 60_000);
+  });
+
   it('keeps the PR a session created once found, when the session runs the same create again later', () => {
     const create = (id: string, at: string): HandedRecord => ({ kind: 'tool', tool: 'Bash', id, at, input: { command: 'gh pr create --web --repo acme/app --head me:fix' } });
     const firstAt = new Date(Date.now() - 10 * 60_000).toISOString();

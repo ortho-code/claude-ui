@@ -45,7 +45,8 @@ async function main(): Promise<void> {
     const now = Date.now();
     const asked: Asked[] = [...sessions].flatMap(([session, read]) => read.toFind.map((find) => ({ session, find }))).filter((each) => now - Date.parse(each.find.at) < FIND_FOR_MS && !found.settled.has(findKey(each)));
     const finds = await findPrs(asked, runGh);
-    problem = finds.problem;
+    // In the log rather than as its problem, which would take the place of what GitHub said of every PR it was asked about.
+    if (finds.problem !== null) console.error(`PRs the sessions made or posted on could not be looked for: ${finds.problem}`);
     for (const each of asked) {
       const url = finds.settled.get(findKey(each));
       if (url === undefined) {
@@ -68,7 +69,7 @@ async function main(): Promise<void> {
   if (ask) {
     const answer = await askGithub([...all.values()], readSeen(data));
     statuses = answer.statuses;
-    problem ??= answer.problem;
+    problem = answer.problem;
     writeSeen(data, statuses, new Set(all.keys()));
     const approvals = approvalsOf(process.env.CLAUDE_UI_OPTION_APPROVALS);
     for (const [key, pr] of all) {

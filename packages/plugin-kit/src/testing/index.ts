@@ -5,5 +5,5 @@
 
 export { readPlugin, type PluginRead } from './read';
 export { drawnAs } from './draw';
-export { runPlugin, type RunResult } from './run';
+export { runPlugin, type PluginRun, type RunResult } from './run';
 export { stylesheetProblems } from './stylesheet';

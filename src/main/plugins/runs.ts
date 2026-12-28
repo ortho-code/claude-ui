@@ -17,6 +17,7 @@ import type { ViewFilesRead } from '../../shared/views/view';
 import { afterRun, deliveryFor, emptyLinks, type Delivery, type HeldLinks, type LinksFile, type ListedRecords } from './delivery';
 import { readLinks, writeLinks } from './links-store';
 import { checkLinksOutput } from './output';
+import { stderrLines } from './stderr';
 
 /**
  * Runs each plugin's script when it has something to hear: once it is started, when the records it reads change, on its interval, and when its last run said when.
@@ -214,14 +215,16 @@ async function runOnce(state: PluginState, forced: boolean): Promise<void> {
   const records = listed;
   const delivery = deliveryFor(plugin.name, readsRecords(plugin), plugin.revision, stored, records, forced, held, kindsOf(plugin));
   if (delivery === null) return;
-  const { end, output, truncated } = await spawnPlugin(plugin, delivery);
+  const { end, output, stderr, truncated } = await spawnPlugin(plugin, delivery);
+  const checked = wentWell(end, truncated) ? checkLinksOutput(output, [...plugin.manifest.links.kinds, ...plugin.added]) : null;
+  const level = checked === null || 'refused' in checked ? 'warn' : 'info';
+  for (const line of stderrLines(stderr)) log(level, 'plugin', `${plugin.name}: ${line}`);
   // A plugin switched off, or changed, while its run went on is no longer this one: what the run printed is not kept, nor its next run set.
   if (states.get(plugin.name) !== state) return;
   const control = readControl(end.control, PLUGIN_INTERVAL);
   for (const note of control.notes) log('info', 'plugin', `${plugin.name}: ${note}`);
   schedule(state, control.next);
-  if (!wentWell(end, truncated)) return;
-  const checked = checkLinksOutput(output, [...plugin.manifest.links.kinds, ...plugin.added]);
+  if (checked === null) return;
   if ('refused' in checked) {
     log('warn', 'plugin', `${plugin.name} printed links this build cannot keep, so it keeps its last: ${checked.refused}`);
     return;
@@ -308,27 +311,27 @@ export function pluginSpec(plugin: RunnablePlugin, records: string): RunSpec {
   };
 }
 
-/** Run a plugin's script once, handed `delivery`, and collect what it printed on stdout. */
-function spawnPlugin(plugin: RunnablePlugin, delivery: Delivery): Promise<{ end: RunEnd<never>; output: string; truncated: boolean }> {
+/** Run a plugin's script once, handed `delivery`, and collect what it printed on stdout and on stderr. */
+function spawnPlugin(plugin: RunnablePlugin, delivery: Delivery): Promise<{ end: RunEnd<never>; output: string; stderr: string; truncated: boolean }> {
   return new Promise((resolve) => {
     try {
       mkdirSync(path.join(pluginDataDir, plugin.name), { recursive: true });
     } catch (error) {
       const message = `its data folder could not be made: ${error instanceof Error ? error.message : String(error)}`;
       log('warn', 'plugin', `${plugin.name} not run: ${message}`);
-      resolve({ end: { kind: 'exit', code: null, signal: null, error: message }, output: '', truncated: false });
+      resolve({ end: { kind: 'exit', code: null, signal: null, error: message }, output: '', stderr: '', truncated: false });
       return;
     }
-    let output = '';
+    const printed = { output: '', stderr: '' };
     let truncated = false;
     startRun<never>(pluginSpec(plugin, JSON.stringify(delivery.file)), {
       output: (kind, text) => {
-        if (kind === 'output') output += text;
+        printed[kind] += text;
       },
       truncated: () => {
         truncated = true;
       },
-      end: (end) => resolve({ end, output, truncated }),
+      end: (end) => resolve({ end, ...printed, truncated }),
     });
   });
 }

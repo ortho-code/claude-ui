@@ -18,7 +18,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 }));
 
 import { describeInstall, logProcessFailures, registerRendererLog, sourceLabel, watchWindow } from '../../../../src/main/logs/diagnostics';
-import { RENDERER_LINE_MAX } from '../../../../src/shared/helpers/log';
+import { LINE_MAX } from '../../../../src/shared/helpers/log';
 import type { BrowserWindow } from 'electron';
 
 const facts = { packaged: true, appImage: undefined, execPath: '/opt/Claude UI/claude-ui-app', packageType: null };
@@ -148,8 +148,8 @@ describe('registerRendererLog', () => {
     logged.length = 0;
     const write = ipcHandlers.get('log:write')!;
     write(null, 'info', 'xterm', 'terminals draw on canvas');
-    write(null, 'warn', 'tab', 'x'.repeat(RENDERER_LINE_MAX + 50));
-    expect(logged).toEqual(['info xterm terminals draw on canvas', `warn tab ${'x'.repeat(RENDERER_LINE_MAX)}`]);
+    write(null, 'warn', 'tab', 'x'.repeat(LINE_MAX + 50));
+    expect(logged).toEqual(['info xterm terminals draw on canvas', `warn tab ${'x'.repeat(LINE_MAX)}`]);
   });
 
   it('refuses a level or an area it does not know, and a message that is not text', () => {

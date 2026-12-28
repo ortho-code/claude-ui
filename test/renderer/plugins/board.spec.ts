@@ -156,6 +156,14 @@ test("a project's rows in no group are brought into view, unfolded and flashed, 
   await expect(page.locator('.session.flash')).toHaveCount(1);
 });
 
+test("a line the plugin logs reaches the app's log with its name, and a level the log does not have is refused", async ({ app, page }) => {
+  await boot(app, page);
+  await page.evaluate(() => (window as unknown as BoardWindow).acmeBoard!.log('warn', 'the tracker is offline'));
+  expect(await app.calls('log')).toContainEqual(['warn', 'plugin', 'acme/board: the tracker is offline']);
+  const refused = page.evaluate(() => (window as unknown as BoardWindow).acmeBoard!.log('debug' as never, 'x'));
+  await expect(refused).rejects.toThrow('debug is not a level of the log');
+});
+
 test('a project is selected as the switcher does, All for null, and one the app does not list is refused', async ({ app, page }) => {
   await boot(app, page);
   const select = (root: string | null): Promise<string | null> => page.evaluate((asked) => {

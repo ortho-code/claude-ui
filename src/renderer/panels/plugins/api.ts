@@ -1,3 +1,4 @@
+import { pluginLogLevel } from '../../../shared/helpers/log';
 import { WINDOW_API, WINDOW_API_MINOR } from '../../../shared/plugins/contract';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
@@ -338,6 +339,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
         return hold(name, registerWindowPanel(full, panel));
       },
     },
+    log: (level, message) => window.claudeUi.log(pluginLogLevel(level), 'plugin', `${name}: ${message}`),
     problem: (text) => loader.problem(name, text === null ? null : `${name}: ${text}`),
     required: (other) => {
       if (!plugin.requires.includes(other)) throw new Error(`${name} asks for ${other}, which its manifest does not require.`);

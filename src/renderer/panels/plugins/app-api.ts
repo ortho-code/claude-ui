@@ -1,3 +1,4 @@
+import type { LogLevel } from '../../../shared/helpers/log';
 import type { WINDOW_API } from '../../../shared/plugins/contract';
 import type { PanelCode, PluginPanelHost } from '../contract';
 import type { PageFrame } from '../../../shared/editor/pages';
@@ -589,6 +590,8 @@ export interface AppApi {
   windows: WindowsApi;
   /** A link's page as a frame shows it: `frame(session, url)` gives the address a frame loads the page of session `session`'s link to `url` from, whether its file is gone, and whether it changed since the link was given. */
   pages: { frame(session: string, url: string): Promise<PageFrame> };
+  /** Write a line to the app's log, named with the plugin, cut at 4,000 characters with its name; it throws for a level the log does not have: since 1.11. */
+  log(level: LogLevel, message: string): void;
   /** Say a problem of the plugin's own on the line under the window, named with the plugin, in place of the last one it said; null, since 1.11, takes that one back. */
   problem(text: string | null): void;
   /** What `activate` of plugin `name` answered, for a plugin whose manifest requires it; it throws for any other. */
