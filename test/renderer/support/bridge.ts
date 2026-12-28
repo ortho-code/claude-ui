@@ -325,6 +325,9 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     // Main reads the plugins again and answers those with window code; a check changes the fixture's, or the files served, before the press.
     loadPluginAgain: () => answer(fixture.pluginWindows),
     onLoadPluginAgain: on('onLoadPluginAgain'),
+    // What main asks for the claude-ui command, which a check fires, and hears answered in the calls.
+    onPluginAsk: on('onPluginAsk'),
+    answerPluginAsk: () => undefined,
     // A plugin's main-side code, run in the page over the protocol main's worker runs it by, since the checks have no main process; its port reaches the window as main's does.
     onPluginMainStopped: on('onPluginMainStopped'),
     getPluginWindowsLeftOut: () => answer(fixture.pluginWindowsLeftOut),

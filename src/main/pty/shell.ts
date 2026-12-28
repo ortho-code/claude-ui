@@ -17,6 +17,14 @@ export function loginShell(): string {
   return process.env.SHELL ?? '/bin/bash';
 }
 
+/**
+ * Quote a path for a shell command, such as the string claude runs a hook through.
+ * macOS makes this necessary: `~/Library/Application Support/...` contains a space, so an unquoted path would arrive as two arguments.
+ */
+export function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
 export interface ShellInvocation {
   file: string;
   args: string[];

@@ -1,6 +1,8 @@
 import { ipcMain, type WebContents } from 'electron';
 import * as pty from 'node-pty';
 import { existsSync, readlinkSync } from 'node:fs';
+import { BIN_VARIABLE } from '../command/launcher';
+import { commandBinDir } from '../paths';
 import { SCOPE_ENV, TAB_ENV, statusSettingsFile } from '../status/hooks';
 import { inheritedEnv, loginShell, shellCommand, terminateGroup } from './shell';
 import { ownSession } from './leftovers';
@@ -160,6 +162,7 @@ function ptyEnv(): Record<string, string> {
 function sessionEnv(): Record<string, string> {
   const env = ptyEnv();
   env[SCOPE_ENV] = '1';
+  env[BIN_VARIABLE] = commandBinDir;
   return env;
 }
 
@@ -299,9 +302,10 @@ export function claudeArgs(opts: LaunchOptions): string[] {
  * What the pty's shell runs (an interactive login shell, see shell.ts — that is what runs the rc files that put mise, direnv and the MCP servers' tools on `PATH`, like a real terminal).
  *
  * `"$@"` is the whole point: the flags reach claude as the shell's positional parameters (passed after this string, with `claude` standing in as `$0`) rather than being interpolated into this command, so no user-supplied value is ever parsed as shell syntax.
+ * The `claude-ui` command's folder goes first on `PATH` here, after the rc files, since a login shell's may set `PATH` anew.
  * When claude exits, the shell exits too (no trailing `exec bash`), so the pty closes and the renderer can close the tab instead of leaving a bare shell behind.
  */
-const SHELL_COMMAND = 'claude "$@"';
+const SHELL_COMMAND = `PATH="$${BIN_VARIABLE}:$PATH" claude "$@"`;
 
 export function registerTerminalIpc(): void {
   // Async only for the settings read: the user's default flags live in meta.json, and a session has to be launched with the flags as they are NOW, not as they were when the app started.

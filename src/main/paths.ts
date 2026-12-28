@@ -37,6 +37,12 @@ export const cacheDir = path.join(process.platform === 'darwin' ? path.join(os.h
 /** One file per session, written by the hook script and watched by the app. */
 export const statusDir = path.join(configDir, 'status');
 
+/** Where the `claude-ui` command is, first on the `PATH` of the app's sessions (command/launcher.ts). */
+export const commandBinDir = path.join(configDir, 'bin');
+
+/** What the `claude-ui` command asks the app and is answered, a file each (command/serve.ts). */
+export const commandRequestsDir = path.join(configDir, 'command-requests');
+
 /** The hook script itself, rewritten on every launch so its contents can change between versions. */
 export const hookScriptPath = path.join(configDir, 'status-hook.sh');
 

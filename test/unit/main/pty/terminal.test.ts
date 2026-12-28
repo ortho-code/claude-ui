@@ -70,8 +70,8 @@ const { elsewhere } = vi.hoisted(() => ({ elsewhere: { found: null as RunningEls
 vi.mock('../../../../src/main/pty/running-elsewhere', () => ({ runningElsewhere: () => Promise.resolve(elsewhere.found) }));
 
 import type { RunningElsewhere } from '../../../../src/shared/types';
-import { spawn as spawnChild } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { spawn as spawnChild, spawnSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { claudeArgs, describeLaunch, folderOf, registerTerminalIpc, shellFolders, terminateAll } from '../../../../src/main/pty/terminal';
@@ -398,6 +398,20 @@ describe('stopping a session', () => {
     const { proc } = await start();
     expect(proc.args.slice(0, 3)).toEqual(['-l', '-i', '-c']);
     expect(proc.options.env.CLAUDE_UI).toBe('1');
+  });
+
+  it("a session's claude finds the app's claude-ui command first, whatever its shell's rc files made of PATH", async () => {
+    const { proc } = await start();
+    const bin = mkdtempSync(path.join(tmpdir(), 'claude-ui-bin-'));
+    for (const [name, script] of [
+      ['claude', 'command -v claude-ui; echo "$@"'],
+      ['claude-ui', ':'],
+    ] as const) writeFileSync(path.join(bin, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    const [, , , script, arg0] = proc.args;
+    expect(proc.options.env.CLAUDE_UI_BIN).toMatch(/\/bin$/);
+    // The PATH an rc file left, with nothing of the app's in it.
+    const { stdout } = spawnSync('/bin/bash', ['-c', script, arg0, '--resume', 'a b'], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', CLAUDE_UI_BIN: bin } });
+    expect(stdout).toBe(`${path.join(bin, 'claude-ui')}\n--resume a b\n`);
   });
 
   // Nothing xterm sets names a terminal claude recognises as taking hyperlinks, and without them it breaks a long address over rows of which only the first opens, and only its own piece.

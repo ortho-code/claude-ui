@@ -92,6 +92,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - Settings › Plugins shows each plugin in a block of its own, in order of title and with its name, such as `claude-ui/tabs`, and with what is wrong with its window code in red under its name and a dot beside Plugins in the list of sections.
   What `settings.json` holds of the plugins is behind the i beside the section's first line.
 - A plugin's error line goes once the plugin loads well, and a plugin's window code can take back a problem it said: window API 1.11.
+- A command, `claude-ui`, works in every session the app starts: `claude-ui plugin list`, `status`, `reload`, `on` and `off`, so claude can load a plugin it is writing again and read what went wrong ([The `claude-ui` command](docs/commands.md)).
 
 ### Changed
 

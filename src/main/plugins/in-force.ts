@@ -98,12 +98,15 @@ export function followPluginChanges(changed: () => void): void {
   onSettingsSaved(again);
 }
 
+/** Why a name only the settings give is among those left out. */
+export const NO_SUCH_PLUGIN = 'plugins in settings.json names it, and no plugin has that name';
+
 /** The names the settings give that no plugin read or left out has, since a misspelled one switches nothing off and gives no options. */
 function unknownNames(known: ReadonlySet<string>, settings: PluginChanges): PluginLeftOut[] {
   return Object.keys(settings)
     .filter((name) => !known.has(name))
     .sort()
-    .map((name) => ({ name, why: 'plugins in settings.json names it, and no plugin has that name' }));
+    .map((name) => ({ name, why: NO_SUCH_PLUGIN }));
 }
 
 /** Keep `leftOut` for Settings, and log it when it changed; answers whether it did. */

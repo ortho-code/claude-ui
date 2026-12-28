@@ -21,7 +21,9 @@ import { sessionNestingOf } from '../shared/plugins/nestings';
 import { forgetPluginSessions, registerPluginSessionData, tellPluginSessions } from './plugins/session-data';
 import { sessionFieldOf } from '../shared/plugins/session-fields';
 import { sessionSortOf } from '../shared/plugins/session-sorts';
-import { logsDir } from './paths';
+import { commandBinDir, commandRequestsDir, logsDir } from './paths';
+import { writeLauncher } from './command/launcher';
+import { serveCommands } from './command/serve';
 import { startLog, closeLog, errorText, lastClosed, log } from './logs/log';
 import { registerUsageIpc, trimUsage } from './logs/usage';
 import { headerLines, logGpuStatus, logProcessFailures, registerRendererLog } from './logs/diagnostics';
@@ -33,6 +35,7 @@ import { declarePageScheme, registerPageFrames } from './files/page-frames';
 import { declarePluginScheme, pluginWindowsNow, registerPluginScheme } from './plugins/scheme';
 import { letHostStart, registerPluginHost } from './plugins/host';
 import { registerLoadAgain } from './plugins/load-again';
+import { answerPluginCommand, registerPluginCommand } from './plugins/command';
 import { moveEditorData } from './plugins/editor-move';
 import { moveNotesData } from './plugins/notes-move';
 import { movePinsData } from './plugins/pins-move';
@@ -159,6 +162,7 @@ void app.whenReady().then(async () => {
   registerPluginScheme();
   registerPluginHost();
   registerLoadAgain();
+  registerPluginCommand(currentWindow);
   registerPluginWindowsLeftOut();
   installAppMenu();
   // Feeds the macOS About item, which the app menu above provides for free.
@@ -171,6 +175,7 @@ void app.whenReady().then(async () => {
     return conversationToId;
   });
   await installStatusHooks();
+  await writeLauncher(commandBinDir, commandRequestsDir);
   // Before the Editor's main code can first read its data folder.
   await moveEditorData();
   registerStatusIpc(currentWindow);
@@ -241,6 +246,8 @@ void app.whenReady().then(async () => {
   // Before the window, so the answer is in hand by the time anyone can reach the maximize button.
   learnMaximizeInset();
   await createWindow();
+  // Once there is a window to ask.
+  await serveCommands(commandRequestsDir, answerPluginCommand).catch((error: unknown) => log('warn', 'command', `the claude-ui command will get no answer: ${errorText(error)}`));
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0 && !reopening) void reopen();
   });

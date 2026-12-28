@@ -396,6 +396,7 @@ export interface UiState {
 }
 
 import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData, PanelLink, PanelRunEvent, PanelRunRequest, PanelShells, PanelState, PathBase, PathCheck, PathKind, WorkingTree } from './panels';
+import type { PluginAsk, PluginAskAnswer } from './command';
 import type { FolderName } from './helpers/folders';
 import type { PageFrame } from './editor/pages';
 import type { DiffQuestion, DiffSummaryRead } from './diff/types';
@@ -472,6 +473,9 @@ export interface ClaudeUiApi {
   loadPluginAgain(name: string): Promise<PluginWindow[]>;
   /** Hear that plugin `name` was loaded again from another window, with the plugins with window code as main then read them. */
   onLoadPluginAgain(callback: (name: string, windows: PluginWindow[]) => void): void;
+  /** Hear what main asks of the plugins' window code for the `claude-ui` command, each to be answered by its id. */
+  onPluginAsk(callback: (ask: PluginAsk) => void): void;
+  answerPluginAsk(id: number, answer: PluginAskAnswer): void;
   /** The plugins whose window code this start leaves out, after the window stopped responding and was restarted without it; none on an ordinary start. */
   getPluginWindowsLeftOut(): Promise<string[]>;
   /** Ask main for a channel to plugin `name`'s main-side code: its port reaches the window as a message, `{ claudeUiPluginMain: name }` with the port among its ports (`PLUGIN_MAIN_MESSAGE`). */

@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { ClaudeUiApi, ScheduledTask } from '../shared/types';
+import type { PluginAsk } from '../shared/command';
 import type { LayoutReport, PanelData, PanelRunEvent } from '../shared/panels';
 import type { SettingsView } from '../shared/config/settings';
 import type { NeedsYouRegistry } from '../shared/status/needs-you';
@@ -53,6 +54,8 @@ const api: ClaudeUiApi = {
   getPluginWindowsLeftOut: () => ipcRenderer.invoke('plugins:windows-left-out'),
   loadPluginAgain: (name) => ipcRenderer.invoke('plugins:load-again', name),
   onLoadPluginAgain: (callback) => ipcRenderer.on('plugins:loading-again', (_event, name: string, windows: PluginWindow[]) => callback(name, windows)),
+  onPluginAsk: (callback) => ipcRenderer.on('plugins:ask', (_event, ask: PluginAsk) => callback(ask)),
+  answerPluginAsk: (id, answer) => ipcRenderer.send('plugins:asked', id, answer),
   onPluginMainStopped: (callback) => ipcRenderer.on('plugins:main-stopped', (_event, name: string, reason: string) => callback(name, reason)),
   settleNeedsYouTypes: (types) => ipcRenderer.send('meta:settleNeedsYouTypes', types),
   resolveNeedsYou: (resolved) => ipcRenderer.send('meta:resolveNeedsYou', resolved),

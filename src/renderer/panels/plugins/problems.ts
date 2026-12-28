@@ -30,6 +30,9 @@ export function problemsOf(name: string): string[] {
   return [app, own].filter((note) => note !== undefined).map(wordsOf);
 }
 
+/** Everything wrong with every plugin something is wrong with, by name. */
+export const problemsByPlugin = (): Record<string, string[]> => Object.fromEntries([...problems.keys()].map((name) => [name, problemsOf(name)]));
+
 /** Call `redraw` each time a plugin's problems change: the line under the window, and Settings while it is open. */
 export function onPluginProblems(redraw: () => void): void {
   followers.add(redraw);

@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import type { PluginAsk } from '../../../src/shared/command';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import { expect, fixturePluginBase, TABS_WINDOW, test, type App } from '../support/harness';
 import { openSettings } from '../support/settings';
@@ -216,6 +217,29 @@ test('a plugin requiring one that did not load has it tried again by Load again 
   await again(page).click();
   await expect.poll(leaning).toBe('in');
   await expect(note(page)).toHaveCount(0);
+});
+
+test('main’s asks for the claude-ui command load a plugin afresh and say why one is not loaded, and waiting for one that failed does not try it again', async ({ app, page }) => {
+  const disk = await bootDraft(app, page);
+  await expect.poll(() => drawn(page)).toBe('first');
+  const answered = async (ask: PluginAsk): Promise<unknown> => {
+    await app.emit('onPluginAsk', ask);
+    const mine = async (): Promise<unknown[] | undefined> => (await app.calls('answerPluginAsk')).find(([id]) => id === ask.id);
+    await expect.poll(mine).toBeDefined();
+    return (await mine())![1];
+  };
+  disk.word = 'second';
+  expect(await answered({ id: 1, name: 'acme/draft', load: 'awaited' })).toEqual({ problem: null, problems: {} });
+  expect(await drawn(page)).toBe('first');
+  expect(await answered({ id: 2, name: 'acme/draft', load: 'afresh' })).toEqual({ problem: null, problems: {} });
+  expect(await drawn(page)).toBe('second');
+  disk.said = "window.tries = (window.tries ?? 0) + 1; throw new Error('half done')";
+  const threw = 'acme/draft threw in activate: half done';
+  const failed = { problem: threw, problems: { 'acme/draft': [threw] } };
+  expect(await answered({ id: 3, name: 'acme/draft', load: 'afresh' })).toEqual(failed);
+  expect(await answered({ id: 4, name: 'acme/draft', load: 'awaited' })).toEqual(failed);
+  expect(await answered({ id: 5, name: null, load: null })).toEqual({ ...failed, problem: null });
+  expect(await page.evaluate(() => (window as unknown as { tries: number }).tries)).toBe(1);
 });
 
 test('a window of a plugin’s own drops its code as it is switched off, and takes the newest once it is on again', async ({ app, page }) => {

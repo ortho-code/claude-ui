@@ -50,6 +50,7 @@ import { registerOpener, open } from './panels/plugins/openers';
 import { openLink } from './panels/plugins/open-link';
 import { tellPrompt } from './panels/plugins/session-life';
 import { loadAgain, pluginsStarted, startPluginWindows } from './panels/plugins/loader';
+import { answerPluginAsks } from './panels/plugins/command';
 import { MAIN_WINDOW } from './panels/plugins/windows';
 import { onPluginProblems, problemsOf } from './panels/plugins/problems';
 import { look } from './panels/plugins/look';
@@ -182,6 +183,7 @@ const partsHeld = window.claudeUi.getPluginSessions().then(usePluginSessions, (e
 tellLoadAgain(loadAgain);
 tellPluginProblems(problemsOf);
 onPluginProblems(followPluginProblems);
+answerPluginAsks();
 startPluginWindows(terminalArea, look, MAIN_WINDOW, Promise.all([partsHeld, settingsRead.catch(() => undefined)]).then(() => undefined));
 // Settings names what `sessionActions` gives that matches no item, the plugins' actions among them.
 tellSessionItemNames(itemNamesInForce);

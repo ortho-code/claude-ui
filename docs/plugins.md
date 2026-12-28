@@ -540,6 +540,8 @@ A view goes with its plugin: while the plugin is not in force, a panel naming on
 { "plugins": { "acme/tickets": { "enabled": false } } }
 ```
 
+`claude-ui plugin off acme/tickets` writes the same, and `on` takes it out again ([The `claude-ui` command](commands.md)).
+
 Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
 A plugin requiring it goes with it ([A plugin that requires another](#a-plugin-that-requires-another)).
 A query naming anything it adds, a kind, a field, a session field, a needs-you type or category, still reads, but that term holds of no session, so `has:acme/tickets/ticket` finds none and `-has:acme/tickets/ticket` finds every one, and the query says why: under the filter, under a view's section's heading, or for a view without sections on the session list's note line ([decided 2026-12-21](decisions/0379-a-name-of-a-plugin-not-in-force-holds-of-nothing.md)); so does a plugin left out, for one it requires that is not in force, say.
@@ -576,6 +578,7 @@ A plugin's window code is the module its `window` names, plain JavaScript the wi
 The window loads it when it is first needed: when a file or a page it opens is opened, when a panel of one of its panel types of kind `window` mounts ([Panel types of your own](panel-types.md)), a panel the layout places as the window starts among them, or when a plugin requiring it loads; and, where its `window` says `start`, as the window starts and whenever the plugin comes into force.
 Its stylesheets load with it, and its `tokens` are set on the window's root while it is loaded.
 Once loaded it stays as it was loaded: saving a file of it loads nothing, so press **Load again**, beside the plugin in Settings › Plugins or on its error line, once your files fit together ([decided 2026-12-28](decisions/0414-a-plugin-gets-new-code-on-a-fresh-start-alone.md)).
+`claude-ui plugin reload acme/tracker`, typed in a claude session of the app's or run by claude itself, does the same and says whether it loaded ([The `claude-ui` command](commands.md)).
 That takes every file afresh, the modules its entry imports and its main code among them, in every window with its code, clears its error line, and forgets what it threw before; switching the plugin off and on in the settings and restarting the app do the same.
 While it is loaded, what its `plugin.json` says of `window`, `opens` and `tokens` stays as it was loaded too, while its links, panel types, views and fields follow the file as you save it; a mistake in the file that puts the plugin out of force takes its code out, and it starts afresh once that is right.
 A module it imports with `import()` after you saved it, and main code that starts for the first time or again after a stop, are read as they are then.

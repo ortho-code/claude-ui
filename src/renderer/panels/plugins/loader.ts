@@ -139,6 +139,15 @@ export async function loadAgain(name: string): Promise<string | null> {
   return loadedAfresh(name, await window.claudeUi.loadPluginAgain(name));
 }
 
+/**
+ * Plugin `name` loaded on the start it is on, as one just switched on is loading; one that did not load on it is not tried again.
+ * Answers as `loadAgain` does.
+ */
+export async function loadedOrWhy(name: string): Promise<string | null> {
+  const did = !stuck(name) && (await loaded(name));
+  return did ? null : (saidOf(name) ?? `${name} is not loaded.`);
+}
+
 async function loadedAfresh(name: string, next: readonly PluginWindow[]): Promise<string | null> {
   // A window of another plugin's own has this code only where that one requires it.
   const here = place.self === 'main' || active.has(name) || stuck(name) || loading.has(`${name}@${startOf(name)}`) || (followers.get(name)?.size ?? 0) > 0;
