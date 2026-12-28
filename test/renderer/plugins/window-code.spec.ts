@@ -109,7 +109,7 @@ test('a plugin hears every read of the changes of a checkout it follows, whoever
 });
 
 /** Boot with a panel of the notepad's type `notes` beside claude, greeting `greeting`, the notepad in force with its main code. */
-async function bootNotesPanel(app: App, greeting: string): Promise<void> {
+async function bootNotesPanel(app: App, greeting: string, more: Partial<BridgeFixture> = {}): Promise<void> {
   const fixture = withLayout({
     version: 2,
     root: {
@@ -121,7 +121,7 @@ async function bootNotesPanel(app: App, greeting: string): Promise<void> {
       ],
     },
   });
-  await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` } });
+  await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` }, ...more });
 }
 
 test('a panel of a plugin’s window type loads its plugin’s code as it mounts, and the plugin draws it with its entry’s options', async ({ app, page }) => {
@@ -162,6 +162,32 @@ test('a plugin’s main code that stops starts again, a second stop within a min
   await app.emit('onPluginMainStopped', 'acme/notepad', 'it crashed');
   await expect(page.locator('.panel-note').getByText("acme/notepad's main code stopped again (it crashed), so it stays stopped until you load the plugin again or the app starts again.")).toBeVisible();
   await expect(panel).toHaveText('Hi from the notes panel');
+});
+
+test('a plugin whose main code main will not run is told so once, counting as no stop, and has it once main may run it', async ({ app, page }) => {
+  await bootNotesPanel(app, 'Hi', { refusedMains: ['acme/notepad'] });
+  const panel = page.locator('.plugin-panel .notes');
+  const says = (text: string | RegExp): Locator => page.locator('.panel-note').getByText(text);
+  await expect(says("acme/notepad's main code does not run: the plugins' host stopped twice within a minute")).toBeVisible();
+  await panel.click();
+  await menuItem(page, 'Count the words').click();
+  await expect(says(/main code stopped/)).toHaveCount(0);
+  // Another plugin loaded again lets the host start, which main tells of.
+  await page.evaluate(() => window.__claudeUiFixture.refusedMains.splice(0));
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW, NOTEPAD]);
+  await expect(says(/main code/)).toHaveCount(0);
+  await panel.click();
+  await menuItem(page, 'Count the words').click();
+  await expect(panel).toHaveAttribute('data-counted', 'Hi from the notes panel');
+});
+
+test('a plugin switched off hears nothing of its host stopping after', async ({ app, page }) => {
+  await bootNotesPanel(app, 'Hi');
+  await expect(page.locator('.plugin-panel .notes')).toHaveAttribute('data-words', '3');
+  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW]);
+  await expect(page.locator('.plugin-panel')).toHaveText('');
+  await app.emit('onPluginMainStopped', 'acme/notepad', 'it crashed');
+  await expect(page.locator('.panel-note').getByText(/main code stopped/)).toHaveCount(0);
 });
 
 test('a throw from a callback a plugin handed the app’s own menu is named with the plugin under the window, and a second switches it off for the run', async ({ app, page }) => {

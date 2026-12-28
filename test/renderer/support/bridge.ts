@@ -346,7 +346,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     openPluginMain: (name) => {
       if (fixture.refusedMains.includes(name)) {
         const channel = new MessageChannel();
-        channel.port2.postMessage({ type: 'ended', reason: "the plugins' host stopped twice, so no plugin's main code runs until a plugin is loaded again or the app starts again" } satisfies MainMessage);
+        channel.port2.postMessage({ type: 'ended', reason: "the plugins' host stopped twice within a minute, so no plugin's main code runs until a plugin is loaded again, the plugins change or the app starts again", refused: true } satisfies MainMessage);
         window.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', [channel.port1]);
         return;
       }

@@ -6,8 +6,10 @@
 
 ## Decision
 
-The host the plugins' main code runs in starts again on the next ask after it stopped, however often it did, unless it stopped twice within a minute; then no plugin's main code runs until a plugin is loaded again or the app starts again.
+The host the plugins' main code runs in starts again on the next ask after it stopped, however often it did, unless it stopped twice within a minute; then no plugin's main code runs until a plugin is loaded again, one in force comes, goes or changes, or the app starts again.
 A minute is what a plugin's throws and its own main code's stops count within too, by one rule.
+
+A plugin asking for its main code while the host is stopped for good is told that it does not run, which counts as no stop of the plugin's own; where it listens to its main code, it is asked for again once the host may start again.
 
 ## Why
 
@@ -19,4 +21,4 @@ A host that cannot run stops again soon after it starts, which a minute still ca
 - Counting over the whole run: it says more about how long the app has been open than about the host.
 - Never leaving it stopped: a plugin that crashes the host as it starts would have it start and crash without end.
 
-A host that crashes every few minutes keeps being started again, each stop said in the log and under the window; that is accepted.
+A host that crashes every few minutes keeps being started again, each stop said in the log, and under each window that was using a plugin's main code; that is accepted.

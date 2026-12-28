@@ -10,9 +10,11 @@ export interface GuardTold {
   log(line: string): void;
   problem(plugin: string, text: string): void;
   switchOff(plugin: string): void;
+  /** Take back `text`, said of the plugin before, where nothing was said of it since. */
+  takeBack(plugin: string, text: string): void;
 }
 
-let told: GuardTold = { log: () => undefined, problem: () => undefined, switchOff: () => undefined };
+let told: GuardTold = { log: () => undefined, problem: () => undefined, switchOff: () => undefined, takeBack: () => undefined };
 /** When each plugin last threw from each place, by `<plugin>\n<where>`. */
 const lastThrow = new Map<string, number>();
 
@@ -25,6 +27,7 @@ export function tellGuard(given: GuardTold): void {
 export function forgetCounts(plugin: string): void {
   for (const key of [...lastThrow.keys()]) if (key.startsWith(`${plugin}\n`)) lastThrow.delete(key);
   lastStop.delete(plugin);
+  refusals.delete(plugin);
 }
 
 /** Run `fn`, a call into plugin `plugin`'s code at `where`, such as `activate`; a throw answers undefined, after it is said, and a promise it answers that rejects is said as a throw. */
@@ -42,9 +45,33 @@ export function guarded<T>(plugin: string, where: string, fn: () => T, now = Dat
 /** When each plugin's main code last stopped, by the plugin's name. */
 const lastStop = new Map<string, number>();
 
+/** What was said of each plugin whose main code main would not run, by the plugin's name, until it runs, stops or goes. */
+const refusals = new Map<string, string>();
+
+/** Say that main would not run plugin `plugin`'s main code, for `reason`, once however often it is asked; no stop of the plugin's own, so it counts as none. */
+export function mainRefused(plugin: string, reason: string): void {
+  const text = `${plugin}'s main code does not run: ${reason}.`;
+  if (refusals.get(plugin) === text) return;
+  refusals.set(plugin, text);
+  told.log(text);
+  told.problem(plugin, text);
+}
+
+/** Forget what was said of main not running plugin `plugin`'s main code, so the next refusal is said again. */
+export const forgetRefusal = (plugin: string): void => void refusals.delete(plugin);
+
+/** Take back that main would not run plugin `plugin`'s main code, now that it runs. */
+export function mainRuns(plugin: string): void {
+  const text = refusals.get(plugin);
+  if (text === undefined) return;
+  refusals.delete(plugin);
+  told.takeBack(plugin, text);
+}
+
 /** Say that plugin `plugin`'s main code stopped, for `reason`; answers true when it stopped within `AGAIN_MS` before, after which it stays stopped, its window code going on. */
 export function mainStopped(plugin: string, reason: string, now = Date.now()): boolean {
   told.log(`${plugin}'s main code stopped: ${reason}`);
+  forgetRefusal(plugin);
   const before = lastStop.get(plugin);
   lastStop.set(plugin, now);
   const again = isAgain(before, now);

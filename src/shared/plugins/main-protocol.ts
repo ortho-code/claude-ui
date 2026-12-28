@@ -11,8 +11,8 @@ export type MainMessage =
   | { type: 'event'; name: string; args: unknown[] }
   /** From the main side, once it answers calls: its `activate` returned. */
   | { type: 'ready' }
-  /** From the host: the plugin's main code ended, crashed or stopped for answering nothing while a call waited, and every call waiting is lost. */
-  | { type: 'ended'; reason: string };
+  /** From the host: the plugin's main code ended, crashed or stopped for answering nothing while a call waited, and every call waiting is lost; `refused` where main gave a port to nothing, so no main code ran to end. */
+  | { type: 'ended'; reason: string; refused?: true };
 
 /** What a worker sends the host beside the window's messages: a line for the app's log, said with the plugin. */
 export interface WorkerLog {
@@ -126,7 +126,7 @@ export interface WindowEnd {
   call(method: string, ...args: unknown[]): Promise<unknown>;
   on(event: string, fn: (...args: unknown[]) => void): () => void;
   onReady(fn: () => void): void;
-  onEnded(fn: (reason: string) => void): void;
+  onEnded(fn: (reason: string, refused: boolean) => void): void;
 }
 
 /** The window's end over `line`. */
@@ -134,7 +134,7 @@ export function windowEnd(line: Line): WindowEnd {
   let next = 1;
   const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
-  const ended = new Set<(reason: string) => void>();
+  const ended = new Set<(reason: string, refused: boolean) => void>();
   const readied = new Set<() => void>();
   let over: string | null = null;
   line.listen((message) => {
@@ -151,7 +151,7 @@ export function windowEnd(line: Line): WindowEnd {
       over = message.reason;
       for (const call of waiting.values()) call.reject(new Error(message.reason));
       waiting.clear();
-      for (const fn of ended) fn(message.reason);
+      for (const fn of ended) fn(message.reason, message.refused === true);
     }
   });
   return {

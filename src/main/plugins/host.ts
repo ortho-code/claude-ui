@@ -6,12 +6,12 @@ import { pluginDataDir } from '../paths';
 import { pluginsInForceNow } from './in-force';
 import { answerAsk } from './app-asks';
 import { isAgain } from '../../shared/plugins/again';
-import type { AppAsk, AppReply } from '../../shared/plugins/main-protocol';
+import type { AppAsk, AppReply, MainMessage } from '../../shared/plugins/main-protocol';
 
 /**
  * THE PLUGINS' MAIN-SIDE CODE, run in one host process, started when a plugin's window code first uses `app.main` (host-entry.ts).
  * Each call for a plugin's port makes a channel: one end to the window that asked, the other to the host, which relays it to the plugin's worker.
- * A host that stops is said in the log, the windows holding its ports told, and it is started again on the next ask; a second stop within a minute leaves every plugin's main code stopped until a plugin is loaded again (`letHostStart`) or the app starts again, and an ask is answered with a port saying so.
+ * A host that stops is said in the log, the windows holding its ports told, and it is started again on the next ask; a second stop within a minute leaves every plugin's main code stopped until a plugin is loaded again, one in force comes, goes or changes (`letHostStart`) or the app starts again, and an ask is answered with a port saying so.
  */
 
 let host: UtilityProcess | null = null;
@@ -39,7 +39,7 @@ function running(): UtilityProcess | null {
     // Its ports went with it: each window holding one hears that its plugin's main code stopped, which fails its waiting calls and has it ask afresh.
     for (const [name, windows] of holders) for (const contents of windows) if (!contents.isDestroyed()) contents.send('plugins:main-stopped', name, `the plugins' host stopped (exit code ${code})`);
     holders.clear();
-    log('warn', 'plugin', `the plugins' host stopped (exit code ${code})${stoppedForGood ? ', a second time within a minute, so no plugin\'s main code runs until a plugin is loaded again or the app starts again' : ''}`);
+    log('warn', 'plugin', `the plugins' host stopped (exit code ${code})${stoppedForGood ? ', a second time within a minute, so no plugin\'s main code runs until a plugin is loaded again, the plugins change or the app starts again' : ''}`);
   });
   // A line a plugin's main code logs, said with the plugin, and what it asks the app, answered.
   child.on('message', (message: { log?: { level: 'info' | 'warn' | 'error'; message: string; plugin: string }; ask?: AppAsk & { plugin: string } }) => {
@@ -67,7 +67,7 @@ const holders = new Map<string, Set<WebContents>>();
 function refused(reason: string): MessagePortMain {
   const { port1, port2 } = new MessageChannelMain();
   port2.start();
-  port2.postMessage({ type: 'ended', reason });
+  port2.postMessage({ type: 'ended', reason, refused: true } satisfies MainMessage);
   return port1;
 }
 
@@ -79,7 +79,7 @@ export function registerPluginHost(): void {
     const child = plugin?.manifest.main ? running() : null;
     let port: MessagePortMain;
     if (!plugin?.manifest.main) port = refused(`${name} is not in force, or has no main code`);
-    else if (!child) port = refused("the plugins' host stopped twice within a minute, so no plugin's main code runs until a plugin is loaded again or the app starts again");
+    else if (!child) port = refused("the plugins' host stopped twice within a minute, so no plugin's main code runs until a plugin is loaded again, the plugins change or the app starts again");
     else {
       const channel = new MessageChannelMain();
       const data = path.join(pluginDataDir, name);

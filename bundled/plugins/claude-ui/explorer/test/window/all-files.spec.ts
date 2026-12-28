@@ -147,7 +147,7 @@ test('main refusing its main code a new port after it stopped lists and watches 
   const lists = (await app.calls('listFolder')).length;
   await page.evaluate(() => window.__claudeUiFixture.refusedMains.push('claude-ui/explorer'));
   expect(await app.emit('onPluginMainStopped', 'claude-ui/explorer', 'it crashed')).toBe(1);
-  await expect(page.locator('.panel-note').getByText(/claude-ui\/explorer's main code stopped again/)).toBeVisible();
+  await expect(page.locator('.panel-note').getByText(/claude-ui\/explorer's main code does not run/)).toBeVisible();
   await page.waitForTimeout(300);
   expect((await app.calls('watchFolders')).length).toBe(watches);
   expect((await app.calls('listFolder')).length).toBe(lists);

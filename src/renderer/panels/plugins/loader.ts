@@ -5,7 +5,8 @@ import type { PluginWindowModule } from './app-api';
 import type { LookKit } from './look';
 import { forgetCounts, guarded, tellGuard, threw } from './guard';
 import { chooseOpener, tellOpeners } from './openers';
-import { saidOf, sayOf, sayOwn, unsay } from './problems';
+import { saidOf, sayOf, sayOwn, takeBack, unsay } from './problems';
+import { askRefusedAgain } from './main-port';
 import { releaseAll } from './registry';
 import { hearUncaught } from './uncaught';
 import { listenForWindows, MAIN_WINDOW, wakeFor, type WindowPlace } from './windows';
@@ -128,6 +129,8 @@ function hear(next: readonly PluginWindow[]): Promise<unknown>[] {
   }
   windows = next;
   listed();
+  // Main lets the plugins' host start again before it tells of this.
+  askRefusedAgain();
   return loadAwaited();
 }
 
@@ -181,6 +184,7 @@ export function startPluginWindows(given: TerminalArea, look: LookKit, where: Wi
     // A warning: the window goes on, and the plugin is named where its failure shows.
     log: (line) => window.claudeUi.log('warn', 'plugin', line),
     problem: sayWithAgain,
+    takeBack,
     switchOff: (plugin) => {
       switchedOff.add(plugin);
       wentOut.set(plugin, unload(plugin).filter((other) => other !== plugin));

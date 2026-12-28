@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { AGAIN_MS } from '../../../../../src/shared/plugins/again';
-import { forgetCounts, guarded, mainStopped, tellGuard } from '../../../../../src/renderer/panels/plugins/guard';
+import { forgetCounts, guarded, mainRefused, mainRuns, mainStopped, tellGuard } from '../../../../../src/renderer/panels/plugins/guard';
 
 describe('the guard', () => {
-  const heard = (): { said: string[]; off: string[] } => {
-    const told = { said: [] as string[], off: [] as string[] };
-    tellGuard({ log: () => undefined, problem: (_plugin, text) => told.said.push(text), switchOff: (plugin) => told.off.push(plugin) });
+  const heard = (): { said: string[]; off: string[]; back: string[] } => {
+    const told = { said: [] as string[], off: [] as string[], back: [] as string[] };
+    tellGuard({ log: () => undefined, problem: (_plugin, text) => told.said.push(text), switchOff: (plugin) => told.off.push(plugin), takeBack: (_plugin, text) => told.back.push(text) });
     return told;
   };
   const boom = (): never => {
@@ -15,7 +15,7 @@ describe('the guard', () => {
   it('answers a throw with undefined, said with the plugin and where, and switches the plugin off on a second from there within a minute', () => {
     const told = heard();
     expect(guarded('acme/once', 'activate', boom, 1_000)).toBeUndefined();
-    expect(told).toEqual({ said: ['acme/once threw in activate: boom'], off: [] });
+    expect(told).toEqual({ said: ['acme/once threw in activate: boom'], off: [], back: [] });
     guarded('acme/once', 'activate', boom, 1_000 + AGAIN_MS);
     expect(told.off).toEqual(['acme/once']);
   });
@@ -42,6 +42,17 @@ describe('the guard', () => {
     guarded('acme/fresher', 'activate', boom, 2_000);
     expect(mainStopped('acme/fresher', 'it crashed', 2_000)).toBe(true);
     expect(told.off).toEqual(['acme/fresher']);
+  });
+
+  it('says main code that main would not run once, as no stop, and takes it back once it runs', () => {
+    const told = heard();
+    mainRefused('acme/refused', 'the host is stopped');
+    mainRefused('acme/refused', 'the host is stopped');
+    expect(told.said).toEqual(["acme/refused's main code does not run: the host is stopped."]);
+    mainRuns('acme/refused');
+    mainRuns('acme/refused');
+    expect(told.back).toEqual(["acme/refused's main code does not run: the host is stopped."]);
+    expect(mainStopped('acme/refused', 'it crashed')).toBe(false);
   });
 
   it('says a promise the plugin’s code answers that rejects as a throw', async () => {

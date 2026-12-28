@@ -52,6 +52,15 @@ export function sayOwn(name: string, text: string | null): void {
   heard();
 }
 
+/** Take back `text`, the app's word on plugin `name`, where it still is, the plugin's own problem staying. */
+export function takeBack(name: string, text: string): void {
+  if (saidOf(name) !== text) return;
+  const { own } = problems.get(name) ?? {};
+  if (own === undefined) problems.delete(name);
+  else problems.set(name, { own });
+  heard();
+}
+
 /** Take back everything said of plugin `name`. */
 export function unsay(name: string): void {
   if (problems.delete(name)) heard();

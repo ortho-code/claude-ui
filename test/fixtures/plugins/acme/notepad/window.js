@@ -38,7 +38,7 @@ export function activate(app) {
       // The app's own menu, from the kit of its look.
       el.addEventListener('click', () =>
         app.look.openMenu(el, [
-          { label: 'Count the words', onSelect: () => void app.main.call('words', el.textContent) },
+          { label: 'Count the words', onSelect: () => void app.main.call('words', el.textContent).catch(() => undefined) },
           { label: 'Open in a window', onSelect: () => void app.windows.open({ title: 'Notes', data: el.textContent }).then((id) => (el.dataset.window = String(id))) },
           {
             label: 'Throw',
@@ -50,7 +50,7 @@ export function activate(app) {
       );
       app.windows.on((message, from) => (el.dataset.heard = `${from}: ${message}`));
       app.main.on('counted', (text) => (el.dataset.counted = text));
-      void app.main.call('words', 'one two three').then((words) => (el.dataset.words = String(words)));
+      void app.main.call('words', 'one two three').then((words) => (el.dataset.words = String(words)), () => undefined);
       return { el, refresh: () => (el.dataset.refreshed = String(Number(el.dataset.refreshed ?? 0) + 1)), contextChanged: () => undefined, recheck: () => undefined, unmount: () => undefined, setVisible: (visible) => el.classList.toggle('notes-on-show', visible) };
     },
   });
