@@ -1,10 +1,9 @@
+import { isAgain } from '../../../shared/plugins/again';
+
 /**
  * EVERY CALL INTO A PLUGIN'S WINDOW CODE goes through `guarded`, so a throw from a plugin never stops the window: it is written to the log and named with the plugin where the window says such problems, and a second throw from the same place within `AGAIN_MS` switches the plugin off until it is loaded again or the app starts again.
  * Its main code stopping is said and counted here too, apart from its throws, since it stops only the main code (`mainStopped`).
  */
-
-/** How soon a second throw from the same place switches a plugin off for the run. */
-export const AGAIN_MS = 60_000;
 
 /** What the guard tells: a line for the log, a plugin's problem to say, and a plugin to switch off for the run. */
 export interface GuardTold {
@@ -48,7 +47,7 @@ export function mainStopped(plugin: string, reason: string, now = Date.now()): b
   told.log(`${plugin}'s main code stopped: ${reason}`);
   const before = lastStop.get(plugin);
   lastStop.set(plugin, now);
-  const again = before !== undefined && now - before <= AGAIN_MS;
+  const again = isAgain(before, now);
   told.problem(plugin, again ? `${plugin}'s main code stopped again (${reason}), so it stays stopped until you load the plugin again or the app starts again.` : `${plugin}'s main code stopped (${reason}), and starts again.`);
   return again;
 }
@@ -60,7 +59,7 @@ export function threw(plugin: string, where: string, error: unknown, now = Date.
   const key = `${plugin}\n${where}`;
   const before = lastThrow.get(key);
   lastThrow.set(key, now);
-  if (before !== undefined && now - before <= AGAIN_MS) {
+  if (isAgain(before, now)) {
     told.problem(plugin, `${plugin} threw again in ${where} (${message}), so it is switched off until you load it again or the app starts again.`);
     told.switchOff(plugin);
   } else told.problem(plugin, `${plugin} threw in ${where}: ${message}`);

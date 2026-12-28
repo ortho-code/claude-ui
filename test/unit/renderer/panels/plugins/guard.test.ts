@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AGAIN_MS, forgetCounts, guarded, mainStopped, tellGuard } from '../../../../../src/renderer/panels/plugins/guard';
+import { AGAIN_MS } from '../../../../../src/shared/plugins/again';
+import { forgetCounts, guarded, mainStopped, tellGuard } from '../../../../../src/renderer/panels/plugins/guard';
 
 describe('the guard', () => {
   const heard = (): { said: string[]; off: string[] } => {

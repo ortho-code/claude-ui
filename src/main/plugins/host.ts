@@ -5,36 +5,41 @@ import { log } from '../logs/log';
 import { pluginDataDir } from '../paths';
 import { pluginsInForceNow } from './in-force';
 import { answerAsk } from './app-asks';
+import { isAgain } from '../../shared/plugins/again';
 import type { AppAsk, AppReply } from '../../shared/plugins/main-protocol';
 
 /**
  * THE PLUGINS' MAIN-SIDE CODE, run in one host process, started when a plugin's window code first uses `app.main` (host-entry.ts).
  * Each call for a plugin's port makes a channel: one end to the window that asked, the other to the host, which relays it to the plugin's worker.
- * A host that stops is said in the log, the windows holding its ports told, and it is started again on the next ask; a second stop leaves every plugin's main code stopped until a plugin is loaded again (`letHostStart`) or the app starts again, and an ask is answered with a port saying so.
+ * A host that stops is said in the log, the windows holding its ports told, and it is started again on the next ask; a second stop within a minute leaves every plugin's main code stopped until a plugin is loaded again (`letHostStart`) or the app starts again, and an ask is answered with a port saying so.
  */
 
 let host: UtilityProcess | null = null;
-let stops = 0;
-/** How many times the host may stop before no plugin's main code runs. */
-const STOPS_ALLOWED = 2;
+/** When the host last stopped, since a plugin last started afresh. */
+let lastStop: number | undefined;
+/** Whether it stopped twice within a minute, after which no plugin's main code runs. */
+let stoppedForGood = false;
 
 /** Let the host start again after it stopped for good, as a plugin starts afresh. */
 export function letHostStart(): void {
-  stops = 0;
+  lastStop = undefined;
+  stoppedForGood = false;
 }
 
 function running(): UtilityProcess | null {
   if (host) return host;
-  if (stops >= STOPS_ALLOWED) return null;
+  if (stoppedForGood) return null;
   const child = utilityProcess.fork(path.join(__dirname, 'host-entry.js'), [], { serviceName: 'claude-ui plugins' });
   child.on('exit', (code) => {
     if (host !== child) return;
     host = null;
-    stops++;
+    const now = Date.now();
+    stoppedForGood = isAgain(lastStop, now);
+    lastStop = now;
     // Its ports went with it: each window holding one hears that its plugin's main code stopped, which fails its waiting calls and has it ask afresh.
     for (const [name, windows] of holders) for (const contents of windows) if (!contents.isDestroyed()) contents.send('plugins:main-stopped', name, `the plugins' host stopped (exit code ${code})`);
     holders.clear();
-    log('warn', 'plugin', `the plugins' host stopped (exit code ${code})${stops >= STOPS_ALLOWED ? ', a second time, so no plugin\'s main code runs until a plugin is loaded again or the app starts again' : ''}`);
+    log('warn', 'plugin', `the plugins' host stopped (exit code ${code})${stoppedForGood ? ', a second time within a minute, so no plugin\'s main code runs until a plugin is loaded again or the app starts again' : ''}`);
   });
   // A line a plugin's main code logs, said with the plugin, and what it asks the app, answered.
   child.on('message', (message: { log?: { level: 'info' | 'warn' | 'error'; message: string; plugin: string }; ask?: AppAsk & { plugin: string } }) => {
@@ -74,7 +79,7 @@ export function registerPluginHost(): void {
     const child = plugin?.manifest.main ? running() : null;
     let port: MessagePortMain;
     if (!plugin?.manifest.main) port = refused(`${name} is not in force, or has no main code`);
-    else if (!child) port = refused("the plugins' host stopped twice, so no plugin's main code runs until a plugin is loaded again or the app starts again");
+    else if (!child) port = refused("the plugins' host stopped twice within a minute, so no plugin's main code runs until a plugin is loaded again or the app starts again");
     else {
       const channel = new MessageChannelMain();
       const data = path.join(pluginDataDir, name);
