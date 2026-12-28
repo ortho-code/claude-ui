@@ -46,7 +46,7 @@ Show the diff's summary, what was dropped and why, and the commit message, and w
 
 - Run the whole `npm test` and the whole `npm run test:renderer` on what will be released, one after the other, never side by side; the tag runs them again on CI, and a failure found there costs a release run.
 - The release commit, `release VERSION`: `## VERSION — <today>` under `## Unreleased`, and `version` in `package.json` and in both places in `package-lock.json`.
-  The shipped plugins carry the app's version (`docs/decisions/0331-the-shipped-plugins-carry-the-apps-version.md`): `version` in each one's `package.json`, changed or not, and in each plugin whose `## Unreleased` holds entries, `## VERSION — <today>` under it; the app's section then ends its Changed with one entry naming those plugins, each linking its `CHANGELOG.md`.
+  The shipped plugins carry the app's version (`docs/decisions/0331-the-shipped-plugins-carry-the-apps-version.md`): `version` in each one's `package.json` and `plugin.json`, changed or not, and in each plugin whose `## Unreleased` holds entries, `## VERSION — <today>` under it; the app's section then ends its Changed with one entry naming those plugins, each linking its `CHANGELOG.md`.
   `test/text/release.test.ts` holds every version and runs `release.yml`'s own extraction on the section; run it, and show the commit and the number of lines the notes will have before committing.
 - After a go, push `main`, and follow CI on that commit (`gh run watch`) until it passes; a failure stops the release and is reported with its log.
 - After a go, tag `vVERSION` on that commit, lightweight like the tags before it, and push the tag.

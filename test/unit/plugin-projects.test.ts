@@ -40,6 +40,12 @@ describe('a plugin the app ships', () => {
     expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
+  it.each(plugins)('%s says the same of itself in its plugin.json as in its package.json', (dir) => {
+    const { description } = json(path.join(dir, 'package.json'));
+    expect(description).toMatch(/\S/);
+    expect(json(path.join(dir, 'plugin.json')).description).toBe(description);
+  });
+
   it.each(withCode)('%s, with code of its own, has its own tsconfig on the plugin kit base, which fallow lists', (dir) => {
     const tsconfig = path.join(dir, 'tsconfig.json');
     expect(json(tsconfig).extends).toBe(KIT_BASE);

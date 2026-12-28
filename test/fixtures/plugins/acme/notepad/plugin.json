@@ -1,5 +1,6 @@
 {
-  "version": 1,
+  "format": 1,
+  "version": "1.0.0",
   "title": "Notepad",
   "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.2" },
   "opens": { "file": ["*.txt"] },

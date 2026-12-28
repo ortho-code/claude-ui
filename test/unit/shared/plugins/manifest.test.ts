@@ -9,7 +9,8 @@ const NEWER = `${WINDOW_API}.${WINDOW_API_MINOR + 1}`;
 
 const KIND = { id: 'page', icon: 'file', one: 'page', many: 'pages', how: 'published here', menu: 'Pages' };
 const sound = (links: Record<string, unknown> = {}, rest: Record<string, unknown> = {}): Record<string, unknown> => ({
-  version: 1,
+  format: 1,
+  version: '1.4.0',
   title: 'Pages',
   links: { kinds: [KIND], records: [{ tool: 'Artifact', results: true }], run: 'links.js', ...links },
   ...rest,
@@ -24,7 +25,10 @@ describe('checkPluginManifest', () => {
       dir: '/plugins/acme/pages',
       manifest: {
         name: 'acme/pages',
+        version: '1.4.0',
         title: 'Pages',
+        description: null,
+        author: null,
         requires: [],
         recommends: [],
         links: {
@@ -61,9 +65,9 @@ describe('checkPluginManifest', () => {
   });
 
   it('reads a plugin that carries only panels, or only views, as one with no links, and names one that adds none of them', () => {
-    expect(check({ version: 1, title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', title: 'Board', requires: [], recommends: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], sorts: [], marks: [], holds: null, groupings: [], nestings: [] });
-    expect(check({ version: 1, title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', title: 'Lists', requires: [], recommends: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], sorts: [], marks: [], holds: null, groupings: [], nestings: [] });
-    expect(problems({ version: 1, title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels, views or window.`]);
+    expect(check({ format: 1, version: '1.4.0', title: 'Board', panels: ['.'] }).manifest).toEqual({ name: 'acme/pages', version: '1.4.0', title: 'Board', description: null, author: null, requires: [], recommends: [], links: null, needsYou: [], panels: ['.'], views: [], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], sorts: [], marks: [], holds: null, groupings: [], nestings: [] });
+    expect(check({ format: 1, version: '1.4.0', title: 'Lists', views: ['pinned.jsonc'] }).manifest).toEqual({ name: 'acme/pages', version: '1.4.0', title: 'Lists', description: null, author: null, requires: [], recommends: [], links: null, needsYou: [], panels: [], views: ['pinned.jsonc'], options: [], window: null, opens: null, main: null, tokens: {}, sessionFields: [], sorts: [], marks: [], holds: null, groupings: [], nestings: [] });
+    expect(problems({ format: 1, version: '1.4.0', title: 'Later' })).toEqual([`${AT}it adds nothing: give links, panels, views or window.`]);
   });
 
   it('reads the view files it lists as paths inside its folder, and names one climbing out of it or one given twice', () => {
@@ -91,9 +95,25 @@ describe('checkPluginManifest', () => {
     expect(problems([])).toEqual([`${AT}it is not a JSON object.`]);
   });
 
-  it('names a version missing or one this build does not read', () => {
-    expect(problems(sound({}, { version: undefined }))).toEqual([`${AT}version is missing (this build reads 1).`]);
-    expect(problems(sound({}, { version: 2 }))).toEqual([`${AT}version 2 is not one this build reads (it reads 1).`]);
+  it('names a format missing or one this build does not read', () => {
+    expect(problems(sound({}, { format: undefined }))).toEqual([`${AT}format is missing (this build reads 1).`]);
+    expect(problems(sound({}, { format: 2 }))).toEqual([`${AT}format 2 is not one this build reads (it reads 1).`]);
+  });
+
+  it('says both changes to a manifest whose version is still the format’s', () => {
+    expect(problems(sound({}, { format: undefined, version: 1 }))).toEqual([`${AT}version 1 is what format says now: write "format": 1, and give version the plugin's own, such as "1.0.0".`]);
+  });
+
+  it('reads the plugin’s own version, three numbers and what may follow them, and names one missing or in another form', () => {
+    for (const version of ['0.1.0', '12.0.3', '1.0.0-beta.2', '1.0.0+build.5']) expect(check(sound({}, { version })).manifest?.version).toBe(version);
+    expect(problems(sound({}, { version: undefined }))).toEqual([`${AT}version is missing.`]);
+    expect(problems(sound({}, { version: 1 }))).toEqual([`${AT}version is not a string.`]);
+    for (const version of ['1.4', 'v1.4.0', '1.4.0 beta']) expect(problems(sound({}, { version }))).toEqual([`${AT}version ${JSON.stringify(version)} is not three numbers with dots between them, such as "1.0.0".`]);
+  });
+
+  it('reads what the plugin says of itself and who made it, and names one that is empty or no text', () => {
+    expect(check(sound({}, { description: 'The pages of a session.', author: 'Acme' })).manifest).toMatchObject({ description: 'The pages of a session.', author: 'Acme' });
+    expect(problems(sound({}, { description: ' ', author: { name: 'Acme' } }))).toEqual([`${AT}description is empty.`, `${AT}author is not a string.`]);
   });
 
   it('names a title missing, of another type, or blank', () => {
@@ -277,7 +297,7 @@ describe('checkPluginManifest', () => {
 
 describe('a plugin’s window code', () => {
   const WINDOW = { entry: 'window.js', styles: ['window.css'], api: 1 };
-  const withWindow = (rest: Record<string, unknown>): Record<string, unknown> => ({ version: 1, title: 'Notepad', ...rest });
+  const withWindow = (rest: Record<string, unknown>): Record<string, unknown> => ({ format: 1, version: '1.4.0', title: 'Notepad', ...rest });
 
   it('reads its module, its stylesheets and the API it is written against, with what it opens, and adds something with nothing else', () => {
     const { manifest, problems: said } = check(withWindow({ window: WINDOW, opens: { file: ['*.txt'] } }));
@@ -321,21 +341,21 @@ describe('a plugin’s window code', () => {
 });
 
 describe('a plugin’s main-side code', () => {
-  const withWindow = (rest: Record<string, unknown>): Record<string, unknown> => ({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 1 }, ...rest });
+  const withWindow = (rest: Record<string, unknown>): Record<string, unknown> => ({ format: 1, version: '1.4.0', title: 'Notepad', window: { entry: 'window.js', api: 1 }, ...rest });
 
   it('reads its module beside its window code', () => {
     expect(check(withWindow({ main: { entry: 'main.mjs' } })).manifest).toMatchObject({ main: { entry: 'main.mjs' } });
   });
 
   it('refuses main without window code, a module that is not JavaScript, and one outside the folder', () => {
-    expect(problems({ version: 1, title: 'Notepad', views: ['a.jsonc'], main: { entry: 'main.js' } })).toEqual([`${AT}main is for a plugin with window code, which calls it, and window is missing.`]);
+    expect(problems({ format: 1, version: '1.4.0', title: 'Notepad', views: ['a.jsonc'], main: { entry: 'main.js' } })).toEqual([`${AT}main is for a plugin with window code, which calls it, and window is missing.`]);
     expect(problems(withWindow({ main: { entry: 'main.ts' } }))).toEqual([`${AT}main.entry main.ts is not a .js or .mjs file.`]);
     expect(problems(withWindow({ main: { entry: '../main.js' } }))).toEqual([`${AT}main.entry ../main.js is not inside the plugin's folder; give a path relative to it.`]);
   });
 });
 
 describe('a plugin’s own tokens', () => {
-  const withWindow = (tokens: unknown): Record<string, unknown> => ({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 1 }, tokens });
+  const withWindow = (tokens: unknown): Record<string, unknown> => ({ format: 1, version: '1.4.0', title: 'Notepad', window: { entry: 'window.js', api: 1 }, tokens });
 
   it('reads tokens whose values name the app’s tokens and its own', () => {
     expect(check(withWindow({ note: 'var(--accent)', edge: '1px solid var(--acme--pages--note)' })).manifest).toMatchObject({ tokens: { note: 'var(--accent)', edge: '1px solid var(--acme--pages--note)' } });
@@ -347,6 +367,6 @@ describe('a plugin’s own tokens', () => {
     expect(problems(withWindow({ note: 'var(--acme--pages--note)' }))).toEqual([`${AT}tokens.note names itself.`]);
     expect(problems(withWindow({ note: 3 }))).toEqual([`${AT}tokens.note is not a CSS value.`]);
     expect(problems(withWindow({ note: 'var(--accent-ish)' }))).toEqual([`${AT}tokens.note names --accent-ish, which neither the app nor this plugin declares.`]);
-    expect(problems({ version: 1, title: 'Notepad', views: ['a.jsonc'], tokens: { note: 'var(--accent)' } })).toEqual([`${AT}tokens is for window code, which draws with them, and window is missing.`]);
+    expect(problems({ format: 1, version: '1.4.0', title: 'Notepad', views: ['a.jsonc'], tokens: { note: 'var(--accent)' } })).toEqual([`${AT}tokens is for window code, which draws with them, and window is missing.`]);
   });
 });

@@ -388,7 +388,7 @@ What a later version of the app adds is added as new fields, which this version 
 
 A type in `panel-types/` moves into a plugin of your own in four steps, in this order, the type's folder itself unchanged:
 
-- Move its folder into the plugin's, anywhere in it, such as `panel-types/commits/` to `plugins/acme/git/commits/`; a plugin is a folder of its vendor's with a `plugin.json` of at least `{ "version": 1, "title": "Git" }` ([Plugins of your own](plugins.md)).
+- Move its folder into the plugin's, anywhere in it, such as `panel-types/commits/` to `plugins/acme/git/commits/`; a plugin is a folder of its vendor's with a `plugin.json` of at least `{ "format": 1, "version": "1.0.0", "title": "Git" }` ([Plugins of your own](plugins.md)).
 - List the folder in the plugin's `panels`: `"panels": ["commits"]`.
 - Make its script JavaScript, a `.js` or `.mjs` file, which runs on the app's own Node with the app's environment: a script that needs your shell's `PATH` or a folder's tools, such as a token mise sets there, gets what it needs itself, or starts what it needs with `child_process`.
 - Name it in the layout by the plugin and the folder, `"type": "acme/git/commits"`, keeping each entry's `id`, so its panels keep which row started which session.

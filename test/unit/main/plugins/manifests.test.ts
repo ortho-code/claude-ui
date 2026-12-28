@@ -29,7 +29,7 @@ const kindOf = (id: string) => ({ id, icon: 'list', one: id, many: `${id}s`, how
 function plugin(root: string, name: string, ids: string[]): string {
   const dir = path.join(root, name);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ version: 1, title: name, links: { kinds: ids.map(kindOf), run: 'links.mjs' } }));
+  writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ format: 1, version: '1.0.0', title: name, links: { kinds: ids.map(kindOf), run: 'links.mjs' } }));
   writeFileSync(path.join(dir, 'links.mjs'), '');
   return dir;
 }
@@ -80,7 +80,7 @@ describe('loadPlugins', () => {
 
   it('leaves out a plugin whose manifest does not parse, or whose script is not there, and says why', async () => {
     const yours = folder('yours-broken');
-    writeFileSync(path.join(plugin(yours, 'acme/broken', ['broken']), 'plugin.json'), '{ "version": 1,');
+    writeFileSync(path.join(plugin(yours, 'acme/broken', ['broken']), 'plugin.json'), '{ "format": 1,');
     rmSync(path.join(plugin(yours, 'acme/scriptless', ['scriptless']), 'links.mjs'));
     const read = await loadPlugins(folder('app-broken'), yours);
     expect(read.loaded).toEqual([]);
@@ -111,7 +111,7 @@ describe('loadPlugins', () => {
   it('reads a manifest with comments and trailing commas, as every file in the config folder may carry', async () => {
     const yours = folder('yours-jsonc');
     const dir = plugin(yours, 'acme/notes', ['notes']);
-    writeFileSync(path.join(dir, 'plugin.json'), `// What the notes plugin adds.\n{ "version": 1, "title": "notes", "links": { "kinds": [${JSON.stringify(kindOf('notes'))},], "run": "links.mjs", }, }\n`);
+    writeFileSync(path.join(dir, 'plugin.json'), `// What the notes plugin adds.\n{ "format": 1, "version": "1.0.0", "title": "notes", "links": { "kinds": [${JSON.stringify(kindOf('notes'))},], "run": "links.mjs", }, }\n`);
     expect(await names(folder('app-jsonc'), yours)).toEqual(['acme/notes']);
   });
 
@@ -147,7 +147,7 @@ describe('loadPlugins', () => {
   it('reads a plugin that lists only panels as one with no kinds and no script', async () => {
     const yours = folder('yours-panels');
     mkdirSync(path.join(yours, 'acme/board'), { recursive: true });
-    writeFileSync(path.join(yours, 'acme/board/plugin.json'), JSON.stringify({ version: 1, title: 'Board', panels: ['board'] }));
+    writeFileSync(path.join(yours, 'acme/board/plugin.json'), JSON.stringify({ format: 1, version: '1.0.0', title: 'Board', panels: ['board'] }));
     const read = await loadPlugins(folder('app-panels'), yours);
     expect(read.loaded.map((loaded) => [loaded.name, addsLinks(loaded), loaded.manifest.links.run, loaded.manifest.panels])).toEqual([['acme/board', false, null, ['board']]]);
   });
@@ -156,7 +156,7 @@ describe('loadPlugins', () => {
     const yours = folder('yours-window-gone');
     const dir = path.join(yours, 'acme/notepad');
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ version: 1, title: 'Notepad', window: { entry: 'dist/window.js', api: 1 } }));
+    writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ format: 1, version: '1.0.0', title: 'Notepad', window: { entry: 'dist/window.js', api: 1 } }));
     const read = async (): Promise<unknown[]> => (await loadPlugins(folder('app-window-gone'), yours)).loaded.map((loaded) => [loaded.name, loaded.unread]);
     expect(await read()).toEqual([['acme/notepad', expect.stringMatching(/^plugins\/acme\/notepad\/plugin\.json: window names dist\/window\.js, which could not be read: ENOENT/)]]);
     mkdirSync(path.join(dir, 'dist'));

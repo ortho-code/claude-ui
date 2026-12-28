@@ -13,7 +13,7 @@ const AT = 'plugins/acme/jotter/plugin.json: ';
 const WINDOW = { entry: 'window.js', api: '1.4' };
 const JOT = { id: 'jot', kind: 'has' as const, words: 'a jot', from: '/text', search: true, icon: 'book', pill: { words: 'Jotted', tooltip: 'Show only sessions with a jot' } };
 
-const check = (sessionFields: unknown, window: unknown = WINDOW) => checkPluginManifest('acme/jotter', '/plugins/acme/jotter', { version: 1, title: 'Jotter', window, sessionFields });
+const check = (sessionFields: unknown, window: unknown = WINDOW) => checkPluginManifest('acme/jotter', '/plugins/acme/jotter', { format: 1, version: '1.0.0', title: 'Jotter', window, sessionFields });
 
 afterEach(() => registerSessionFields([]));
 
@@ -43,7 +43,7 @@ describe("a plugin's sessionFields", () => {
   });
 
   it('needs window, since only window code keeps the part they read', () => {
-    expect(checkPluginManifest('acme/jotter', '/p', { version: 1, title: 'Jotter', views: ['v.jsonc'], sessionFields: [JOT] }).problems).toEqual([`${AT}sessionFields needs window: only window code keeps the part beside each session they read.`]);
+    expect(checkPluginManifest('acme/jotter', '/p', { format: 1, version: '1.0.0', title: 'Jotter', views: ['v.jsonc'], sessionFields: [JOT] }).problems).toEqual([`${AT}sessionFields needs window: only window code keeps the part beside each session they read.`]);
   });
 });
 

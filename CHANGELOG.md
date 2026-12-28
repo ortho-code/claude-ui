@@ -96,6 +96,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's window code can read every session, why each needs you and its links, open one with a first prompt, start one with a name, a first prompt and a group, start one in a worktree, fork and finish one, list a session's menu for a panel's row, and select a project, each as the app does it: window API 1.11.
 - A plugin can write to the app's log: its window code through `app.log`, window API 1.11, and its links script by what it writes on stderr.
 - A plugin's window code and its stylesheets can show images from the plugin's own folder.
+- A plugin's `plugin.json` gives the plugin's own `version`, and can say what the plugin does (`description`) and who made it (`author`); the number of the file's shape is its `format` (UPGRADING.md).
 
 ### Changed
 

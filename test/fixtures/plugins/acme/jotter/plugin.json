@@ -1,5 +1,6 @@
 {
-  "version": 1,
+  "format": 1,
+  "version": "1.0.0",
   "title": "Jotter",
   "recommends": ["acme/actions"],
   "window": { "entry": "window.js", "api": "1.5", "start": true },

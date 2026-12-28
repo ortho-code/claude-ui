@@ -1,6 +1,8 @@
 {
-  "version": 1,
+  "format": 1,
+  "version": "0.5.0",
   "title": "Explorer",
+  "description": "The Explorer: what changed in the checkout a panel looks in, what the session on show read or changed, or every file there, a press opening a file through the app's openers.",
   "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.2" },
   "main": { "entry": "main.mjs" },
   "panels": ["."]

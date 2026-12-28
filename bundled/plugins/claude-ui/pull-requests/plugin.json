@@ -1,6 +1,8 @@
 {
-  "version": 1,
+  "format": 1,
+  "version": "0.5.0",
   "title": "Pull requests",
+  "description": "The kind of link pr that every forge plugin adds pull requests to: its roles, fields, standing and needs-you types.",
   "needsYou": [
     "needs-you/pr.approved.jsonc",
     "needs-you/pr.changes-requested.jsonc",

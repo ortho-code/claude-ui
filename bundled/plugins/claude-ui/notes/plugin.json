@@ -1,6 +1,8 @@
 {
-  "version": 1,
+  "format": 1,
+  "version": "0.5.0",
   "title": "Notes",
+  "description": "Notes on a session: a mark with the note on hover, Add note… and Edit note… in its menu, and has:claude-ui/notes/note.",
   "window": { "entry": "window.js", "api": "1.10", "start": true },
   "sessionFields": [{ "id": "note", "kind": "has", "words": "a note", "from": "/text", "search": true, "icon": "note", "pill": { "words": "Noted", "tooltip": "Show only sessions with a note" } }],
   "marks": ["note"]

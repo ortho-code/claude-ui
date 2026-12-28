@@ -42,7 +42,7 @@ afterAll(() => rmSync(base, { recursive: true, force: true }));
 function plugin(name: string, script = '', options: object[] = []): void {
   const dir = path.join(pluginsDir, 'acme', name);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ version: 1, title: name, options, links: { kinds: [{ id: name, icon: 'list', one: name, many: name, how: 'here', menu: name }], run: 'links.mjs' } }));
+  writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ format: 1, version: '1.0.0', title: name, options, links: { kinds: [{ id: name, icon: 'list', one: name, many: name, how: 'here', menu: name }], run: 'links.mjs' } }));
   writeFileSync(path.join(dir, 'links.mjs'), script);
 }
 
@@ -84,7 +84,7 @@ describe('the plugins in force', () => {
     plugin('todo');
     const manifest = path.join(pluginsDir, 'acme', 'broken', 'plugin.json');
     mkdirSync(path.dirname(manifest), { recursive: true });
-    writeFileSync(manifest, '{ "version": 1,');
+    writeFileSync(manifest, '{ "format": 1,');
     logged.length = 0;
     await startPluginsInForce({ settings: () => Promise.resolve({}), register: () => undefined });
     expect(pluginsLeftOutNow().map((left) => left.name)).toEqual(['acme/broken']);
@@ -92,7 +92,7 @@ describe('the plugins in force', () => {
     expect(await readPluginsAgain()).toBe(false);
     expect(logged.filter((line) => line.startsWith('warn plugin acme/broken is not in force: '))).toHaveLength(1);
 
-    writeFileSync(manifest, '{ "version": 1 }');
+    writeFileSync(manifest, '{ "format": 1 }');
     expect(await readPluginsAgain()).toBe(true);
     expect(pluginsLeftOutNow()[0].why).toContain('title is missing');
     rmSync(path.dirname(manifest), { recursive: true });
@@ -101,7 +101,7 @@ describe('the plugins in force', () => {
   it('holds in force a plugin carrying only panels without registering a kind or starting a run for it, and names a plugin switched off', async () => {
     const board = path.join(pluginsDir, 'acme', 'board');
     mkdirSync(board, { recursive: true });
-    writeFileSync(path.join(board, 'plugin.json'), JSON.stringify({ version: 1, title: 'board', panels: ['.'] }));
+    writeFileSync(path.join(board, 'plugin.json'), JSON.stringify({ format: 1, version: '1.0.0', title: 'board', panels: ['.'] }));
     plugin('todo');
     const registered: string[][] = [];
     await startPluginsInForce({ settings: () => Promise.resolve({ 'acme/todo': { enabled: false } }), register: (kinds) => void registered.push(kinds.map((kind) => kind.id)) });
@@ -115,7 +115,7 @@ describe('the plugins in force', () => {
   it('does not list a plugin switched off, whatever else would keep it out', async () => {
     const manifest = path.join(pluginsDir, 'acme', 'off', 'plugin.json');
     mkdirSync(path.dirname(manifest), { recursive: true });
-    writeFileSync(manifest, '{ "version": 1,');
+    writeFileSync(manifest, '{ "format": 1,');
     await startPluginsInForce({ settings: () => Promise.resolve({ 'acme/off': { enabled: false } }), register: () => undefined });
     expect(pluginsLeftOutNow().map((left) => left.name)).not.toContain('acme/off');
     rmSync(path.dirname(manifest), { recursive: true });

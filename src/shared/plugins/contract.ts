@@ -1,11 +1,14 @@
 
 /**
- * The plugin contract, version 1: what a plugin's `plugin.json` says, what a run of its script is handed, and what the run prints.
+ * The plugin contract: what a plugin's `plugin.json` says, what a run of its script is handed, and what the run prints.
  * The one file of the app a plugin's own code may import.
  * Each object's fields are named once, in the lists below, which the checks read them through and the contract's document is held to.
  */
 
-/** The `version` of a manifest, a records file and a links output that this build reads and writes. */
+/** The `format` of a manifest that this build reads: the shape of the file, where its `version` is the plugin's own. */
+export const MANIFEST_FORMAT = 1;
+
+/** The `version` of a records file and a links output that this build writes and reads. */
 export const PLUGIN_VERSION = 1;
 
 /** The major version of the window API a plugin's window code is written against that this build has: a change that would break code written against it comes as another major. */
@@ -20,7 +23,7 @@ export const PLUGIN_RECORDS_VARIABLE = 'CLAUDE_UI_RECORDS';
 /** The variable naming the folder a plugin keeps what it needs between runs in: the app makes it and never writes into it. */
 export const PLUGIN_DATA_VARIABLE = 'CLAUDE_UI_PLUGIN_DATA';
 
-export const MANIFEST_FIELDS = ['version', 'title', 'requires', 'recommends', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens', 'sessionFields', 'sorts', 'marks', 'holds', 'groupings', 'nestings'] as const;
+export const MANIFEST_FIELDS = ['format', 'version', 'title', 'description', 'author', 'requires', 'recommends', 'links', 'needsYou', 'panels', 'views', 'options', 'window', 'opens', 'main', 'tokens', 'sessionFields', 'sorts', 'marks', 'holds', 'groupings', 'nestings'] as const;
 export const SESSION_FIELD_FIELDS = ['id', 'kind', 'words', 'from', 'search', 'pill', 'icon'] as const;
 export const SESSION_SORT_FIELDS = ['id', 'words', 'by', 'within'] as const;
 export const SESSION_GROUPING_FIELDS = ['id', 'words', 'of', 'groups'] as const;
@@ -49,13 +52,19 @@ export const OPENS_PAGE_FIELDS = ['source', 'at', 'title', 'seq'] as const;
 export type RecordFilter = { record: string; contains?: string } | { tool: string; contains?: string; results?: boolean };
 
 /**
- * A plugin's `plugin.json` as this build reads it once checked: what the plugin adds, each part a field of its own, so later parts join `links` without a new version.
+ * A plugin's `plugin.json` as this build reads it once checked: what the plugin adds, each part a field of its own, so later parts join `links` without a new format.
  * A field this build does not read is a note, not a mistake, as in a panel type's manifest.
  */
 export interface PluginManifest {
   /** The folder's name, which `plugins` in the settings switches it by. */
   name: string;
+  /** The plugin's own version, three numbers and what may follow them, such as `1.4.0`. */
+  version: string;
   title: string;
+  /** What the plugin does, in its own words; null where left out. */
+  description: string | null;
+  /** Who made it; null where left out. */
+  author: string | null;
   /** The plugins it needs, by name: it is in force only while each of them is, and may add links to their kinds. */
   requires: string[];
   /** The plugins it works with while they are in force, by name, whose window code's answer it reads with `app.recommended`; it is in force without them. */

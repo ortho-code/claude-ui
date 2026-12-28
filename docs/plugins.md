@@ -35,8 +35,11 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 
 | Field | Meaning |
 |---|---|
-| `version` | Required, `1`: the one shape this version of the app reads. |
+| `format` | Required, `1`: the one shape of this file this version of the app reads. |
+| `version` | Required: the plugin's own version, a text of three numbers such as `"1.4.0"`, which `-` or `+` and then letters, digits, dots, dashes or pluses may follow, such as `"2.0.0-beta.1"`; raise it when you give out a changed plugin. |
 | `title` | Required: what the plugin is called, never empty. |
+| `description` | What the plugin does, in a sentence or two; without it, none. |
+| `author` | Who made it, as a text; without it, none. |
 | `requires` | The plugins it needs, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none. |
 | `recommends` | The plugins its window code uses while they are in force, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none. Since window API 1.8, and only with `window`. |
 | `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin needs `links`, `panels`, `views` or `window`. |
@@ -423,7 +426,8 @@ A plugin can build on another: one declares a kind and what is shared by every s
 
 ```json
 {
-  "version": 1,
+  "format": 1,
+  "version": "1.0.0",
   "title": "Tracker",
   "requires": ["acme/tickets"],
   "links": { "adds": ["acme/tickets/ticket"], "run": "links.mjs", "interval": "5m" }
@@ -446,7 +450,7 @@ The same list may name categories of its own, headings its types and other plugi
 A file it does not list is not read, and a listed file that is not there or does not parse is left out, which the log says.
 
 ```json
-{ "version": 1, "title": "Tickets", "needsYou": ["needs-you/ticket.blocked.jsonc"], "links": { "kinds": [] } }
+{ "format": 1, "version": "1.0.0", "title": "Tickets", "needsYou": ["needs-you/ticket.blocked.jsonc"], "links": { "kinds": [] } }
 ```
 
 ```jsonc
@@ -556,7 +560,7 @@ A plugin declares settings of its own in `options`, each as a [panel type's opti
 
 <!-- checked: plugin.json -->
 ```json
-{ "version": 1, "title": "Tracker", "requires": ["acme/tickets"], "options": [{ "name": "ask", "kind": "on-off", "default": true, "words": "Ask the tracker about each ticket" }, { "name": "days", "kind": "number" }], "links": { "adds": ["acme/tickets/ticket"], "run": "links.mjs" } }
+{ "format": 1, "version": "1.0.0", "title": "Tracker", "requires": ["acme/tickets"], "options": [{ "name": "ask", "kind": "on-off", "default": true, "words": "Ask the tracker about each ticket" }, { "name": "days", "kind": "number" }], "links": { "adds": ["acme/tickets/ticket"], "run": "links.mjs" } }
 ```
 
 `plugins` in `settings.json` gives them by the plugin's name:
@@ -958,8 +962,9 @@ test('a ticket of yours that is blocked draws its mark red', async ({ app, page 
 
 ## Versions
 
-`plugin.json`, the records and what the script prints each carry a `version`.
-What a later version of the app adds is added as new fields, which this version ignores; a change that would break a plugin written for this version is a new `version`, which this version refuses.
+`plugin.json` carries a `format`, and the records and what the script prints a `version`, each the number of its shape.
+What a later version of the app adds is added as new fields, which this version ignores; a change that would break a plugin written for this version is a new number, which this version refuses.
+`version` in `plugin.json` is the plugin's own, and the app compares it with no other version; raising it changes the file, so a links script is handed every session again, as after any change to it.
 
 ## An example: a todo list
 
@@ -968,8 +973,10 @@ A plugin linking each session a todo list names to the items that name it, from 
 <!-- checked: plugin.json -->
 ```json
 {
-  "version": 1,
+  "format": 1,
+  "version": "1.0.0",
   "title": "Todo list",
+  "description": "The items of a todo list that name a session.",
   "links": {
     "kinds": [
       {

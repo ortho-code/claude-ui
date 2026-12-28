@@ -21,6 +21,9 @@ Until you do, the view menu and Settings name the view's problem: a query's name
 Only if you have a plugin of your own: in its `plugin.json`, write the full name wherever it names a kind, in `adds` and in a standing rule's `when`, or a needs-you type, in a standing rule's `type`; and in its needs-you files in `of`, `when` and `from`, and in `category` for a category of a plugin's; leave each `id` as it is, since a file names what it declares by its own id.
 Until you do, the plugin is left out, and Settings › Plugins and the log name each bare name in its `plugin.json` with the full one to write; a needs-you file naming one is left out on its own, and the log names it the same way.
 
+Only if you have a plugin of your own: in its `plugin.json`, write `"format": 1` where it says `"version": 1`, and give `version` the plugin's own version, such as `"version": "1.0.0"`.
+Until you do, the plugin is left out, and Settings › Plugins and the log say both changes.
+
 Only if a plugin of yours has a links script: it is handed each held link's `kind` as its full name, such as `acme/tickets/ticket`, so compare it with that; and write the full name in a printed link's `kind` and in `known`, or the app refuses the run's output and the log says why.
 
 Only if a list panel of yours reads the sessions file, or its rows hold a session to a link: each link's `kind`, and a plugin's reason's `type`, `category` and `link.kind` there, are full names now; write a row's `link.kind` in full too, or the panel names the row's mistake.

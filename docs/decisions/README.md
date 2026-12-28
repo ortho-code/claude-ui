@@ -429,3 +429,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0421](0421-a-plugin-writes-to-the-apps-log.md) | 2026-12-28 | A plugin writes to the app's log | [The log](../architecture/logs.md#the-log) |
 | [0422](0422-window-code-shows-its-plugins-images.md) | 2026-12-28 | Window code shows its plugin's images | [What window code can load](../plugins.md#what-window-code-can-load) |
 | [0423](0423-a-panel-row-names-its-pr-as-any-link.md) | 2026-12-28 | A panel row names its PR as any link | [Sessions](../architecture/sessions.md#reading-sessions) |
+| [0424](0424-a-manifest-carries-the-plugins-own-version.md) | 2026-12-28 | A manifest carries the plugin's own version | [The manifest](../plugins.md#the-manifest) |

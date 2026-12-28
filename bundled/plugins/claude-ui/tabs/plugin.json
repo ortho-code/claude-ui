@@ -1,6 +1,8 @@
 {
-  "version": 1,
+  "format": 1,
+  "version": "0.5.0",
   "title": "Tabs",
+  "description": "A tab per open session above the terminal, clustered by project and group, reordered by dragging, folding to one row, and the open tabs put back at launch.",
   "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.10", "start": true },
   "sessionFields": [{ "id": "open", "kind": "is", "from": "/open", "words": "has a tab", "icon": "tab", "pill": { "words": "Working", "tooltip": "Show only sessions with a tab open" } }],
   "marks": ["open"],

@@ -8,7 +8,7 @@ import {
   KIND_FIELDS,
   LINKS_FIELDS,
   MANIFEST_FIELDS,
-  PLUGIN_VERSION,
+  MANIFEST_FORMAT,
   ROLE_FIELDS,
   RULE_FIELDS,
   STANDING_TONES,
@@ -335,6 +335,24 @@ function checkLinks(raw: unknown, plugin: string, requires: readonly string[], s
   return { kinds, adds, records, run, interval, focus };
 }
 
+/** A plugin's own version: three numbers, and what may follow them after a dash or a plus. */
+const OWN_VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?$/;
+
+/** The manifest's `format`, which has to be the one this build reads, and the plugin's own `version`: the version, or null with the problem said. */
+function checkVersions(format: unknown, version: unknown, said: Said): string | null {
+  // A manifest written while `version` was the format's.
+  if (format === undefined && typeof version === 'number') {
+    said.problems.push(`version ${version} is what format says now: write "format": ${MANIFEST_FORMAT}, and give version the plugin's own, such as "1.0.0".`);
+    return null;
+  }
+  if (format === undefined) said.problems.push(`format is missing (this build reads ${MANIFEST_FORMAT}).`);
+  else if (format !== MANIFEST_FORMAT) said.problems.push(`format ${JSON.stringify(format)} is not one this build reads (it reads ${MANIFEST_FORMAT}).`);
+  const own = requiredText(version, 'version', said);
+  if (own === null || OWN_VERSION.test(own)) return own;
+  said.problems.push(`version ${JSON.stringify(own)} is not three numbers with dots between them, such as "1.0.0".`);
+  return null;
+}
+
 /** A plugin's declared options: any kind a manifest can declare, each once, under any name an option may have, as a panel type's are. */
 const PLUGIN_OPTIONS: Declarations = { list: 'options', one: 'option', kinds: DECLARABLE, kindsFor: 'a manifest can declare', taken: () => null };
 
@@ -349,10 +367,10 @@ export function checkPluginManifest(name: string, dir: string, json: unknown): C
   if (!isPluginName(name)) return { name, dir, manifest: null, problems: [`plugins/${name} is not read: a plugin is named after its two folders, plugins/<vendor>/<name>/, and each has to be lowercase letters, digits, dashes and underscores.`], notes: [] };
   if (!isObject(json)) return { name, dir, manifest: null, problems: named(['it is not a JSON object.']), notes: [] };
   const field = fieldsOf(json, MANIFEST_FIELDS);
-  const version = field('version');
-  if (version === undefined) said.problems.push(`version is missing (this build reads ${PLUGIN_VERSION}).`);
-  else if (version !== PLUGIN_VERSION) said.problems.push(`version ${JSON.stringify(version)} is not one this build reads (it reads ${PLUGIN_VERSION}).`);
+  const version = checkVersions(field('format'), field('version'), said);
   const title = requiredText(field('title'), 'title', said);
+  const description = optionalText(field('description'), 'description', said);
+  const author = optionalText(field('author'), 'author', said);
   const requires = checkNames(field('requires'), 'requires', said, (entry, place) => checkPluginName(entry, place, said));
   if (requires.includes(name)) said.problems.push(`requires names ${name}, the plugin itself.`);
   const recommends = checkNames(field('recommends'), 'recommends', said, (entry, place) => checkPluginName(entry, place, said));
@@ -378,6 +396,6 @@ export function checkPluginManifest(name: string, dir: string, json: unknown): C
   said.problems.push(...options.problems);
   said.notes.push(...options.notes);
   for (const other of unknownFields(json, MANIFEST_FIELDS)) said.notes.push(`${other} is not a field this build reads; it is ignored.`);
-  const sound = said.problems.length === 0 && title !== null;
-  return { name, dir, manifest: sound ? { name, title, requires, recommends, links, needsYou, panels, views, options: options.declared, window, opens, main, tokens, sessionFields, sorts, marks, holds, groupings, nestings } : null, problems: named(said.problems), notes: named(said.notes) };
+  const sound = said.problems.length === 0 && version !== null && title !== null;
+  return { name, dir, manifest: sound ? { name, version, title, description, author, requires, recommends, links, needsYou, panels, views, options: options.declared, window, opens, main, tokens, sessionFields, sorts, marks, holds, groupings, nestings } : null, problems: named(said.problems), notes: named(said.notes) };
 }
