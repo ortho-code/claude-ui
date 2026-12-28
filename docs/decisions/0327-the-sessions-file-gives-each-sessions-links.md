@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-07
 - **Area:** [Types from the config folder](../architecture/panels.md#types-from-the-config-folder)
+- **Partly replaced** by [0423](0423-a-panel-row-names-its-pr-as-any-link.md) on 2026-12-28: a row's `session.pr` is read until a later release only.
 
 ## Decision
 

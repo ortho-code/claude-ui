@@ -120,6 +120,6 @@ export async function startSession(entryKey: string, request: SessionRequest, as
   }
   const id = crypto.randomUUID();
   setPanelData(entryKey, await window.claudeUi.linkPanelSession(entryKey, id, { key: request.key, label: request.label, href: request.href }, { repoRoot: answer.root, groupId: answer.groupId }));
-  for (const held of [request.pr, request.link]) if (held) window.claudeUi.holdSessionLink(id, held.kind, held.url);
+  for (const held of request.links) window.claudeUi.holdSessionLink(id, held.kind, held.url);
   await asks.openNewSession(answer.root, answer.groupId ?? undefined, { name: answer.name.trim(), prompt: answer.prompt.trim() }, id);
 }

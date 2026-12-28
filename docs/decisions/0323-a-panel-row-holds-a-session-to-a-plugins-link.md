@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-07
 - **Area:** [Sessions](../architecture/sessions.md#reading-sessions)
+- **Partly replaced** by [0423](0423-a-panel-row-names-its-pr-as-any-link.md) on 2026-12-28: a PR is given by `link`, as a link of any kind is, and `pr` is going.
 
 ## Decision
 

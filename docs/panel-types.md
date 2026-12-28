@@ -199,7 +199,7 @@ One JSON object:
           ["#1", "3d", "someone"],
           [{ "text": "Login revamp", "press": { "open-url": "https://example.com/epic/9" }, "tooltip": "Its epic" }, { "text": "blocked", "tone": "danger" }]
         ],
-        "actions": [{ "label": "Review", "session": { "prompt": "/review 1", "name": "Review #1", "pr": "https://github.com/org/repo/pull/1" } }] }
+        "actions": [{ "label": "Review", "session": { "prompt": "/review 1", "name": "Review #1", "link": { "kind": "claude-ui/pull-requests/pr", "url": "https://github.com/org/repo/pull/1" } } }] }
     ] },
     { "title": "Blocked", "shut": true, "items": [] }
   ],
@@ -350,8 +350,8 @@ A `press` whose verb this version does not have counts as no `press`, so the row
 |---|---|
 | `prompt` | Required: the session's first prompt, which a slash command such as `/review 1` runs as. |
 | `name` | The session's name; the app's own new-session label without one. |
-| `pr` | The page of the pull request the session is about, such as `https://github.com/acme/app/pull/1`: a new session started from the row is held to it as a `link` of kind `claude-ui/pull-requests/pr`, so once its first prompt is in its transcript, before claude has acted on it, the plugin printing PRs is handed it, its PR mark shows from then on, and a change to the PR that needs you marks it, as for the PRs it works on; the github plugin prints a GitHub pull request page. Continuing a session the row started links nothing. An address that is not http or https is a mistake in the list. |
-| `link` | A link of a plugin's kind the session is about, the kind by its full name, as `{ "kind": "acme/tickets/ticket", "url": "https://tracker.example/T-12" }`: a new session started from the row is held to it, and the plugins of that kind are handed it among the session's records, so they can show it from then on ([The records](plugins.md#the-records)). Continuing a session the row started holds it to nothing. A `url` that is no http or https link, or a PR, which `pr` gives, is a mistake in the list. |
+| `link` | A link of a plugin's kind the session is about, the kind by its full name, as `{ "kind": "acme/tickets/ticket", "url": "https://tracker.example/T-12" }`: a new session started from the row is held to it, and the plugins of that kind are handed it with the session, in `held`, so they can show it from then on ([The records](plugins.md#the-records)). For a pull request the kind is `claude-ui/pull-requests/pr` and the `url` its page: once the session's first prompt is in its transcript, before claude has acted on it, a plugin that prints that page, as the github plugin does a GitHub one, shows its PR mark, and a change to it that needs you marks the session, as for the PRs it works on. Continuing a session the row started holds it to nothing. A `kind` that is no full name, or a `url` that is no http or https link, is a mistake in the list. |
+| `pr` | Going, and read until a later release, under a note in the panel: a pull request's page, which is a `link` of kind `claude-ui/pull-requests/pr` with that `url`. |
 
 ### A `copy`
 

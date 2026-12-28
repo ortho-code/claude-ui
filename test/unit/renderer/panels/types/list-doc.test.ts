@@ -78,7 +78,7 @@ describe('readListDocument', () => {
                 separator: ' | ',
                 press: { verb: 'open-url', url: 'https://github.com/org/repo/pull/1' },
                 tone: 'attention',
-                actions: [{ label: 'Review', does: { verb: 'session', prompt: '/review 1', name: 'Review #1', pr: null, link: null } }],
+                actions: [{ label: 'Review', does: { verb: 'session', prompt: '/review 1', name: 'Review #1', links: [] } }],
                 children: [],
                 shut: false,
               },
@@ -160,10 +160,23 @@ describe('readListDocument', () => {
       { verb: 'copy', text: 'b03e5cdc', confirm: null },
       { verb: 'open-session', id: 'b03e5cdc' },
       { verb: 'open-url', url: 'https://example.com/pr/1' },
-      { verb: 'session', prompt: '/review 1', name: null, pr: null, link: null },
-      { verb: 'session', prompt: '/review 1', name: null, pr: { kind: 'claude-ui/pull-requests/pr', url: 'https://github.com/acme/app/pull/1/files' }, link: null },
-      { verb: 'session', prompt: '/work T-1', name: null, pr: null, link: { kind: 'acme/tickets/ticket', url: 'https://tracker.example/T-1' } },
+      { verb: 'session', prompt: '/review 1', name: null, links: [] },
+      { verb: 'session', prompt: '/review 1', name: null, links: [{ kind: 'claude-ui/pull-requests/pr', url: 'https://github.com/acme/app/pull/1/files' }] },
+      { verb: 'session', prompt: '/work T-1', name: null, links: [{ kind: 'acme/tickets/ticket', url: 'https://tracker.example/T-1' }] },
     ]);
+  });
+
+  it('still reads the `pr` an older script gives, beside a link or alone, under one note saying what to give instead, and has no note without one', () => {
+    const page = (at: number): string => `https://github.com/acme/app/pull/${at}`;
+    const ticket = { kind: 'acme/tickets/ticket', url: 'https://tracker.example/T-1' };
+    const review = (key: string, session: object): object => ({ ...item, key, actions: [{ label: 'Review', session: { prompt: '/review', ...session } }] });
+    const read = readListDocument(doc({ notes: ['One of its own.'], sections: [{ items: [review('a', { pr: page(1), link: ticket }), review('b', { pr: page(2) })] }] }));
+    expect(read.doc?.sections[0]?.items.map(({ actions }) => actions[0]?.does)).toEqual([
+      { verb: 'session', prompt: '/review', name: null, links: [{ kind: 'claude-ui/pull-requests/pr', url: page(1) }, ticket] },
+      { verb: 'session', prompt: '/review', name: null, links: [{ kind: 'claude-ui/pull-requests/pr', url: page(2) }] },
+    ]);
+    expect(read.doc?.notes).toEqual(['One of its own.', 'A row’s session still works with pr but it is going: give the page as "link": { "kind": "claude-ui/pull-requests/pr", "url": … } instead.']);
+    expect(readListDocument(doc({ sections: [{ items: [review('a', { link: ticket })] }] })).doc?.notes).toEqual([]);
   });
 
   it.each([

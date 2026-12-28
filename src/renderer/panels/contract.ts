@@ -80,10 +80,8 @@ export interface SessionRequest {
   /** The session's name, or null for the app's own label. */
   name: string | null;
   prompt: string;
-  /** The PR the session is about, as a link of kind `pr` a new session started from the request is held to; null for none. */
-  pr: HeldLink | null;
-  /** The link of a plugin's kind a new session started from the request is held to; null for none. */
-  link: HeldLink | null;
+  /** The links of plugins' kinds a new session started from the request is held to, each its kind's full name and an http or https address; empty for none. */
+  links: readonly HeldLink[];
   /** Where the panel last ran, so the dialog can offer the project that folder is in; null when it has not run. */
   dir: string | null;
 }

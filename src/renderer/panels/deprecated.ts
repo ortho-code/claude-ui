@@ -16,6 +16,9 @@ export function movedViewNote(field: string, moved: readonly { from: string; to:
   return `${field} names ${list(moved.map(({ from }) => `"${from}"`))} by the id${one ? '' : 's'} the app gave ${one ? 'it' : 'them'}, which still work${one ? 's' : ''} but ${one ? 'is' : 'are'} going: name ${one ? 'it' : 'them'} ${list(moved.map(({ to }) => `"${to}"`))} in the layout.`;
 }
 
+/** What a list panel says while a row's `session` names a page by the field from before `link`, which is read as the link of kind `kind` it stands for, until a later release. */
+export const prGoingNote = (kind: string): string => `A row’s session still works with pr but it is going: give the page as "link": { "kind": "${kind}", "url": … } instead.`;
+
 /**
  * What a `command` panel giving `script` says while that option still runs: a script of the config folder moves into a plugin as a panel type of kind `command`; one under `~/` or at an absolute path becomes a command line, which runs it the same way, in the panel's folder through your login shell.
  */

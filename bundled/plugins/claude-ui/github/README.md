@@ -9,7 +9,7 @@ A plugin the app ships that adds the pull requests on GitHub to the kind `claude
 - The PRs Claude Code records in a session's transcript.
 - Those claude posted a review or comment on with a `gh` command naming the PR's repository or its page, and, within 30 days, a comment on its conversation posted by the PR's number as for an issue, or a review or comment posted through GitHub's GraphQL naming it by its id.
 - One it created with `gh pr create` naming the repository and the branch, also when its output was cut short, and with `--web` once you have submitted it in the browser, within 30 days.
-- The one a panel row's `session` action names with `pr`.
+- The one a panel row's `session` action names as its `link`.
 
 Each PR is listed by its number and title, with its repository under it; until GitHub has given a title, by its number alone, and from launch by the title it last gave.
 Search finds a session by a PR's number or words of the title GitHub last gave, and, once GitHub has answered for the PR or while asking is off, by its `owner/repo#number`, as `pr:` with a number or `owner/repo#number` does.

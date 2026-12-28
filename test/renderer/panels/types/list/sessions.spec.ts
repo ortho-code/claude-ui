@@ -114,8 +114,9 @@ const WITH_PRS = {
   sections: [{ items: LIST.sections[0].items.map((item, at) => ({ ...item, actions: [{ label: 'Review', session: { prompt: `/review ${at + 1}`, pr: `https://github.com/org/repo/pull/${at + 1}` } }] })) }],
 };
 
-test("a row's action naming a PR holds a new session to it as a link of kind pr from the start, and continuing one holds nothing", async ({ app, page }) => {
+test("a row's action naming its PR by the older pr holds a new session to it as a link of kind pr from the start, under a note that it is going, and continuing one holds nothing", async ({ app, page }) => {
   await bootQueue(app, page, undefined, {}, WITH_PRS);
+  await expect(page.getByText('still works with pr but it is going')).toBeVisible();
   await page.locator('.list-row', { hasText: 'Speed up the search' }).locator('.list-action', { hasText: 'Review' }).click();
   await page.locator('#session-ok').click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);

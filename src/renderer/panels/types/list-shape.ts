@@ -44,10 +44,8 @@ export type Verb =
       prompt: string;
       /** The session's name (`--name`); the app's own new-session label without one. */
       name: string | null;
-      /** The PR the session is about, held as a link of kind `pr`; null for none. */
-      pr: HeldLink | null;
-      /** A link of a plugin's kind the session is held to; null for none. */
-      link: HeldLink | null;
+      /** The links of plugins' kinds the session is held to: the `link` it names, and the page its `pr` names as the link it is. */
+      links: HeldLink[];
     }
   | { verb: 'open-session'; id: string }
   | { verb: 'open-url'; url: string }

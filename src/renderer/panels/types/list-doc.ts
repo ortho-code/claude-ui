@@ -4,6 +4,7 @@ import { ICON_NAMES, isIconName } from '../../../shared/helpers/icons';
 import { PULL_REQUEST_KIND } from '../../../shared/links/pull-request';
 import type { HeldLink } from '../../../shared/plugins/contract';
 import { bareOf } from '../../../shared/plugins/full-names';
+import { prGoingNote } from '../deprecated';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
 import { TONES } from '../../ui/tone';
 import { CUTS, DEFAULT_BUTTONS, LIST_FIELDS, LIVE_FIELDS, type DetailPart, type ListAction, type ListDocument, type ListItem, type ListSection, type LiveValue, type RowText, type Verb } from './list-shape';
@@ -30,6 +31,8 @@ const HTTP = /^https?:\/\//i;
 /** One walk of a document: every problem, by where it is, and the keys met so far. */
 class Reader {
   readonly problems: string[] = [];
+  /** Whether a row's `session` names its PR by `pr`. */
+  namesPr = false;
   private readonly keys = new Set<string>();
   /** The list's separator, which a row without its own takes; set once the document's own field is read, before its sections. */
   separator = DEFAULT_SEPARATOR;
@@ -171,9 +174,10 @@ class Reader {
     return href;
   }
 
-  /** A `session`'s PR, held as a link of the pull-requests plugin's kind, which the plugins printing PRs are handed: null when absent, undefined, and a problem, when it is no http or https link. */
+  /** A `session`'s `pr`, read until a later release as a link of the pull-requests plugin's kind, which the plugins printing PRs are handed: null when absent, undefined, and a problem, when it is no http or https link. */
   pullRequest(raw: unknown, at: string): HeldLink | null | undefined {
     if (raw === undefined) return null;
+    this.namesPr = true;
     const url = this.link(raw, at);
     return url === null ? undefined : { kind: PULL_REQUEST_KIND, url };
   }
@@ -222,7 +226,7 @@ class Reader {
         const sessionName = this.text(sessionField('name'), `${where}.name`);
         const pr = this.pullRequest(sessionField('pr'), `${where}.pr`);
         const link = this.heldLink(sessionField('link'), `${where}.link`);
-        return prompt !== null && pr !== undefined && link !== undefined ? { verb: 'session', prompt, name: sessionName, pr, link } : null;
+        return prompt !== null && pr !== undefined && link !== undefined ? { verb: 'session', prompt, name: sessionName, links: [pr, link].filter((held) => held !== null) } : null;
       }
       case 'open-session': {
         const id = this.text(value, where, true);
@@ -386,5 +390,5 @@ export function readListDocument(stdout: string): ListRead {
     .map((note, index) => reader.text(note, `notes[${index}]`))
     .filter((note) => note !== null);
   if (reader.problems.length > 0) return { doc: null, problems: reader.problems };
-  return { doc: { badge, views, compact, buttons, sections, notes }, problems: [] };
+  return { doc: { badge, views, compact, buttons, sections, notes: reader.namesPr ? [...notes, prGoingNote(PULL_REQUEST_KIND)] : notes }, problems: [] };
 }

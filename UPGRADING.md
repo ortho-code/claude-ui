@@ -25,6 +25,9 @@ Only if a plugin of yours has a links script: it is handed each held link's `kin
 
 Only if a list panel of yours reads the sessions file, or its rows hold a session to a link: each link's `kind`, and a plugin's reason's `type`, `category` and `link.kind` there, are full names now; write a row's `link.kind` in full too, or the panel names the row's mistake.
 
+Only if a list panel of yours gives a row's `session` a `pr`: write `"link": { "kind": "claude-ui/pull-requests/pr", "url": "https://github.com/acme/app/pull/1" }` in its place.
+Until you do, `pr` still works until a later release, and the panel says so under it.
+
 Only if a stylesheet or a check of yours finds a kind's mark by its class: it is `<vendor>--<name>--<id>-badge` now, such as `claude-ui--pull-requests--pr-badge`.
 
 Notes are now the plugin `claude-ui/notes`, which the app ships: `has:note` is `has:claude-ui/notes/note`, and the note's mark is `claude-ui/notes/note` in a section's `hides`, and so is Add note… in `sessionActions`.

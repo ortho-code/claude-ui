@@ -128,6 +128,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   `prStatus` and `approvals` in `settings.json` are now the github plugin's options `ask` and `approvals`, moved there on their own, and asking GitHub is a switch in Settings › Plugins, where the Version control section was.
 - A session's marks, its options and the pills list each plugin's kinds in the order the plugins are read.
 - A panel row's `session` can name any http or https page as its `pr`, where only a GitHub pull request page was accepted; the github plugin shows a GitHub one.
+  `pr` is deprecated: it still works, under a note in the panel, until a later release, and `link` takes its place (UPGRADING.md).
 - The sessions file a panel's script is given no longer holds `prs`, and a reason names its `link` in place of `pr` (UPGRADING.md).
 - The query help's examples use only fields the app always has, and a field of a kind of link says it also takes a link's name, where it gave a PR's form for every kind.
 - The comments a new `settings.json` is written with give no PR as an example: `needsYou` names a category, and says a type of a kind of link takes the roles its kind has.
