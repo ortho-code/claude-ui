@@ -380,6 +380,8 @@ export class ExplorerPanel extends Driven implements MountedPanel {
     // The folder's checkout as git last named it, so a checkout set on its own is asked its own question at once.
     const named = this.answered?.dir === checked.dir ? this.answered.root : checked.dir;
     const { roots, reads, firstRoot, first } = await readRoots(checked.dir, named, picks, () => this.rootsSession());
+    // All files is one tree for every read, so a read a later one has overtaken leaves it alone.
+    if (!this.gate.isLatest(number)) return;
     if (scopeOf(picks) === 'all') {
       this.all.arrange(filesRoots(roots, firstRoot ?? checked.dir), this.looks.folds('all'), reads);
       await this.all.read(true);
