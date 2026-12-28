@@ -6,6 +6,15 @@ export const PLUGIN_SCHEME = 'claude-ui-plugin';
 /** Where the files of plugin `name` are served under the scheme, its folder's root. */
 export const pluginBase = (name: string): string => `${PLUGIN_SCHEME}://${name}/`;
 
+/**
+ * Where a plugin's files are loaded from for the `load`th time the window loads it afresh: a folder of the load's own in front of every path, since the window keeps a module for as long as its address stays the same.
+ * What a module imports and a stylesheet names by a relative path is under it too, so all of it is taken afresh with the entry.
+ */
+export const loadBase = (base: string, load: number): string => `${base}~${load}/`;
+
+/** The path inside a plugin's folder that `served`, a path under `loadBase`, names. */
+export const withoutLoad = (served: string): string => served.replace(/^~\d+\//, '');
+
 /** The field of the window message a plugin's main-side port arrives in, holding the plugin's name. */
 export const PLUGIN_MAIN_MESSAGE = 'claudeUiPluginMain';
 
@@ -17,8 +26,8 @@ export interface PluginWindow {
   requires: string[];
   /** The plugins it recommends, whose answer it may read while they are loaded; nothing waits on them. */
   recommends: string[];
-  /** What its window code is now, which changes with its module or a stylesheet of it, so the window loads it again. */
-  revision: string;
+  /** Which file of its window code its manifest names and main could not read, and why; null when all were there. */
+  unread: string | null;
   /** Where its files are served, ending in a slash, which its module and stylesheets are named against. */
   base: string;
   window: WindowPart;

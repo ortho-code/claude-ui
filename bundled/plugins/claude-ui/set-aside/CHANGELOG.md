@@ -13,4 +13,5 @@ This plugin's changes, in the form of [Keep a Changelog](https://keepachangelog.
 
 - Its settings are this plugin's options now, in Settings › Plugins: `running`, `news`, `choices` and `time`.
 - A reminder's line reads "A set-aside date came", and then its moment.
+- The line naming a wrong option under the window goes once the option is right.
 - A close's toast no longer says until when the sessions it set aside come back; its Set aside… says so in its own toast.

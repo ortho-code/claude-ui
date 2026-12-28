@@ -14,7 +14,7 @@ import { build } from 'esbuild';
 import type { SessionSummary, UiState } from '../../../src/shared/types';
 import type { PluginTypeReport } from '../../../src/shared/panels';
 import { defaultFixture, EDITOR_PLUGIN, EXPLORER_PLUGIN, HISTORY_PLUGIN, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
-import type { PluginWindow } from '../../../src/shared/plugins/window';
+import { withoutLoad, type PluginWindow } from '../../../src/shared/plugins/window';
 import { pluginToken } from '../../../src/shared/plugins/manifest-window';
 import { bundledViews } from './views';
 import { ticketsNeedsYou, ticketsReport } from '../../tickets';
@@ -71,7 +71,7 @@ export const EDITOR_WINDOW: PluginWindow = {
   name: EDITOR_PLUGIN,
   title: 'Editor',
   requires: [], recommends: [],
-  revision: 'built',
+  unread: null,
   base: servePluginFolder(EDITOR_PLUGIN, path.resolve(__dirname, '../../../dist/plugins/claude-ui/editor')),
   window: { entry: 'window.js', styles: ['window.css'], api: 1, start: false },
   opens: { file: ['*'], page: true },
@@ -90,7 +90,7 @@ const EXPLORER_WINDOW: PluginWindow = {
   name: EXPLORER_PLUGIN,
   title: 'Explorer',
   requires: [], recommends: [],
-  revision: 'built',
+  unread: null,
   base: servePluginFolder(EXPLORER_PLUGIN, EXPLORER_DIR),
   window: { entry: 'window.js', styles: ['window.css'], api: 1, start: false },
   opens: { file: [], page: false },
@@ -109,7 +109,7 @@ const HISTORY_WINDOW: PluginWindow = {
   name: HISTORY_PLUGIN,
   title: 'History',
   requires: [], recommends: [],
-  revision: 'built',
+  unread: null,
   base: servePluginFolder(HISTORY_PLUGIN, HISTORY_DIR),
   window: { entry: 'window.js', styles: ['window.css'], api: 1, start: true },
   opens: null,
@@ -130,7 +130,7 @@ const GROUPS_WINDOW: PluginWindow = {
   name: GROUPS,
   title: 'Groups',
   requires: [], recommends: [],
-  revision: 'built',
+  unread: null,
   base: servePluginFolder(GROUPS, path.resolve(__dirname, '../../../dist/plugins/claude-ui/groups')),
   window: { entry: 'window.js', styles: [], api: 1, start: true },
   opens: null,
@@ -161,7 +161,7 @@ function withTabsPlugin(fixture: BridgeFixture): BridgeFixture {
     ...fixture,
     pluginData: { [TABS]: { open: fixture.openSessions, returnTo: fixture.returnTo, expanded: fixture.uiState.tabBarExpanded }, ...fixture.pluginData },
     sessionFields: [...fixture.sessionFields, ...TABS_FIELDS],
-    pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== TABS), { name: TABS, title: TABS_MANIFEST.title, options: TABS_MANIFEST.options }],
+    pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== TABS), { name: TABS, title: TABS_MANIFEST.title, options: TABS_MANIFEST.options, code: true }],
   };
 }
 
@@ -189,7 +189,7 @@ function withParentsPlugin(fixture: BridgeFixture): BridgeFixture {
     sessionFields: [...fixture.sessionFields, ...PARENTS_FIELDS],
     sessionData: { [PARENTS]: parts, ...fixture.sessionData },
     // Its option `ask`, declared as main hands it to the window with the settings.
-    pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== PARENTS), { name: PARENTS, title: PARENTS_MANIFEST.title, options: PARENTS_MANIFEST.options }],
+    pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== PARENTS), { name: PARENTS, title: PARENTS_MANIFEST.title, options: PARENTS_MANIFEST.options, code: true }],
   };
 }
 
@@ -223,11 +223,14 @@ const EXPLORER_TYPE: PluginTypeReport = {
 
 /** The folder and file `asked` names on the origin: a fixture plugin's, a served plugin's, or the built window's. */
 function whereOf(asked: string): [string, string] {
-  if (asked.startsWith(PLUGINS_PATH)) return [FIXTURE_PLUGINS, path.join(FIXTURE_PLUGINS, asked.slice(PLUGINS_PATH.length))];
+  if (asked.startsWith(PLUGINS_PATH)) {
+    const [vendor = '', plugin = '', ...rest] = asked.slice(PLUGINS_PATH.length).split('/');
+    return [FIXTURE_PLUGINS, path.join(FIXTURE_PLUGINS, vendor, plugin, withoutLoad(rest.join('/')))];
+  }
   if (asked.startsWith(PLUGIN_FOLDERS_PATH)) {
     const [vendor = '', plugin = '', ...rest] = asked.slice(PLUGIN_FOLDERS_PATH.length).split('/');
     const dir = pluginFolders.get(`${vendor}/${plugin}`);
-    if (dir !== undefined) return [dir, path.join(dir, ...rest)];
+    if (dir !== undefined) return [dir, path.join(dir, withoutLoad(rest.join('/')))];
   }
   return [DIST, path.join(DIST, asked)];
 }

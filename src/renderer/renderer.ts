@@ -10,6 +10,7 @@ import './ui/menu';
 import { hideToast, showToast } from './ui/toast';
 import './window/notifications';
 import './dialogs/dialogs';
+import { tellLoadAgain } from './dialogs/settings/plugin-options';
 import { tellSessionItemNames, watchSettings } from './dialogs/settings/settings';
 import { itemNamesInForce } from './panels/plugins/session-actions';
 import './status/project-gone';
@@ -48,7 +49,7 @@ import { askPlatform } from './ui/platform';
 import { registerOpener, open } from './panels/plugins/openers';
 import { openLink } from './panels/plugins/open-link';
 import { tellPrompt } from './panels/plugins/session-life';
-import { pluginsStarted, startPluginWindows } from './panels/plugins/loader';
+import { loadAgain, pluginsStarted, startPluginWindows } from './panels/plugins/loader';
 import { MAIN_WINDOW } from './panels/plugins/windows';
 import { look } from './panels/plugins/look';
 import { hostOf } from './panels/types/builtin';
@@ -177,6 +178,7 @@ const terminalArea = {
 // The plugins with window code, loaded when first needed, an open of what one opens or a panel of one of its types, or as the window starts where one asks to.
 // Asked here, ahead of the sessions' full read that asks again, since a plugin loaded as the window starts may read its parts and its options in its `activate`.
 const partsHeld = window.claudeUi.getPluginSessions().then(usePluginSessions, (error: unknown) => window.claudeUi.log('error', 'plugin', `the plugins' parts beside each session could not be read as the window started: ${String(error)}`));
+tellLoadAgain(loadAgain);
 startPluginWindows(terminalArea, look, MAIN_WINDOW, Promise.all([partsHeld, settingsRead.catch(() => undefined)]).then(() => undefined));
 // Settings names what `sessionActions` gives that matches no item, the plugins' actions among them.
 tellSessionItemNames(itemNamesInForce);

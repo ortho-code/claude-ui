@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-17
 - **Area:** [Processes](../architecture/processes.md#processes)
+- **Partly replaced** by [0414](0414-a-plugin-gets-new-code-on-a-fresh-start-alone.md) on 2026-12-28: such throws switch a plugin off until it is loaded again or the app starts again.
 
 ## Decision
 

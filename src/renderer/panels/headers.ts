@@ -6,6 +6,7 @@ import { forgetMoment, momentLine, showMoment, type Moment } from '../ui/moments
 import { strokeIcon } from '../ui/svg';
 import { relativeTime } from '../ui/time-words';
 import { setTooltip } from '../ui/tooltip';
+import { wordButton } from '../ui/word-button';
 import type { PanelStatus, Refreshed } from './contract';
 import type { HeaderTabs } from './tabs';
 
@@ -145,12 +146,21 @@ export function problemList(problems: string[]): HTMLElement {
   return box;
 }
 
+/** A line of `notesLine`: its text, or its text with a button of words after it. */
+export type Note = string | { text: string; button: { label: string; press: () => void } };
+
 /** What the app did in the file's place, or does not honour yet, under the node it is about. */
-export function notesLine(notes: string[]): HTMLElement {
+export function notesLine(notes: readonly Note[]): HTMLElement {
   const box = element('div', 'panel-note');
   for (const note of notes) {
     const line = element('div');
-    line.textContent = note;
+    if (typeof note === 'string') line.textContent = note;
+    else {
+      const button = wordButton('note-button');
+      button.textContent = note.button.label;
+      button.addEventListener('click', note.button.press);
+      line.append(`${note.text} `, button);
+    }
     box.appendChild(line);
   }
   return box;

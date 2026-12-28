@@ -18,7 +18,7 @@ import { commandType } from './types/command';
 import { terminalType } from './types/terminal';
 import { sessionViewType } from './types/session-view';
 import { drawFullScreenButton, drawRefreshed, header, notesLine, problemList, tabsHeader, watchHeaderFit } from './headers';
-import { onPluginProblems, pluginProblemsNow } from './plugins/loader';
+import { onPluginProblems, pluginProblemsNow } from './plugins/problems';
 import { foldedNow, initTreeState, keep, stateFileNotesNow, stateNotesOf, stateOf, takeState } from './tree-state';
 
 /**

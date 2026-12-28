@@ -30,6 +30,7 @@ const ORDER = [
   'src/renderer/ui/badge.css',
   'src/renderer/ui/fold-chevron.css',
   'src/renderer/ui/resizer.css',
+  'src/renderer/ui/word-button.css',
   'src/renderer/panels/split.css',
   'src/renderer/panels/tree.css',
   'src/renderer/panels/rail.css',
@@ -72,7 +73,6 @@ const ORDER = [
   'src/renderer/panels/types/sessions/list.css',
   'src/renderer/ui/menu-caret.css',
   'src/renderer/ui/muted.css',
-  'src/renderer/ui/word-button.css',
 ];
 
 /** The stylesheets in the bundle, in order, read from the line esbuild writes before each file's rules when it does not minify. */

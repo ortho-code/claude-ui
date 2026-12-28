@@ -89,10 +89,10 @@ test('a plugin switched off takes back what it registered: its drawer entry goes
   await bootNotepad(app, page);
   await pressPath(app, page, notes);
   await expect(notepad(page)).toBeVisible();
-  await expect(page.locator('link[href*="fixture-plugins/acme/notepad/window.css"]')).toHaveCount(1);
+  await expect(page.locator('link[href*="fixture-plugins/acme/notepad/~"]')).toHaveCount(1);
   await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW]);
   await expect(notepad(page)).toHaveCount(0);
-  await expect(page.locator('link[href*="fixture-plugins/acme/notepad/window.css"]')).toHaveCount(0);
+  await expect(page.locator('link[href*="fixture-plugins/acme/notepad/~"]')).toHaveCount(0);
   await pressPath(app, page, notes);
   await expect(editor(page)).toBeVisible();
 });
@@ -106,16 +106,6 @@ test('a plugin hears every read of the changes of a checkout it follows, whoever
   await expect(notepad(page)).toHaveAttribute('data-changes', 'src/a.ts');
   await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW]);
   await expect.poll(() => app.calls('unfollowCheckout')).toEqual([[1]]);
-});
-
-test('a plugin whose window code changed while it was loaded loads its new code', async ({ app, page }) => {
-  await bootNotepad(app, page);
-  await pressPath(app, page, notes);
-  await expect(notepad(page)).toBeVisible();
-  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW, { ...NOTEPAD, revision: 'r2' }]);
-  await expect.poll(() => imports(page)).toBe(2);
-  await expect(page.locator('link[href*="window.css?v=r2"]')).toHaveCount(1);
-  await expect(page.locator('link[href*="window.css?v=r1"]')).toHaveCount(0);
 });
 
 /** Boot with a panel of the notepad's type `notes` beside claude, greeting `greeting`, the notepad in force with its main code. */
@@ -150,9 +140,11 @@ test('a panel of a plugin’s window type loads its plugin’s code as it mounts
   await expect(page.locator('.plugin-panel .notes')).toHaveAttribute('data-refreshed', '1');
   await expect(page.locator('.panel-header .panel-title', { hasText: /^Notes$/ })).toHaveCount(1);
   expect(await imports(page)).toBe(1);
-  await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW, { ...NOTEPAD, revision: 'r2' }]);
+  // Loaded again, as from another window, it draws its panel afresh.
+  await app.emit('onLoadPluginAgain', 'acme/notepad', [EDITOR_WINDOW, TABS_WINDOW, NOTEPAD]);
   await expect.poll(() => imports(page)).toBe(2);
   await expect(page.locator('.plugin-panel .notes')).toHaveText('Hi from the notes panel');
+  await expect(page.locator('.plugin-panel .notes')).not.toHaveAttribute('data-refreshed');
   await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW]);
   await expect(page.locator('.plugin-panel')).toHaveText('');
 });
@@ -168,7 +160,7 @@ test('a plugin’s main code that stops starts again, a second stop within a min
   await menuItem(page, 'Count the words').click();
   await expect(panel).toHaveAttribute('data-counted', 'Hi from the notes panel');
   await app.emit('onPluginMainStopped', 'acme/notepad', 'it crashed');
-  await expect(page.locator('.panel-note').getByText("acme/notepad's main code stopped again (it crashed), so it stays stopped until the app starts again or the plugin is loaded again.")).toBeVisible();
+  await expect(page.locator('.panel-note').getByText("acme/notepad's main code stopped again (it crashed), so it stays stopped until you load the plugin again or the app starts again.")).toBeVisible();
   await expect(panel).toHaveText('Hi from the notes panel');
 });
 

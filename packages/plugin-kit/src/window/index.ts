@@ -96,11 +96,11 @@ function windowOf(plugin: PluginRead): { window: PluginWindow; main: string | nu
   const shipped = !inShipped.startsWith('..') && inShipped.split(path.sep).length === 2;
   const base = servePluginFolder(plugin.name, shipped ? path.join(BUILT, inShipped) : plugin.dir);
   const tokens = Object.fromEntries(Object.entries(manifest.tokens).map(([name, value]) => [pluginToken(plugin.name, name), value]));
-  const window: PluginWindow = { name: plugin.name, title: manifest.title, requires: manifest.requires, recommends: manifest.recommends, revision: 'checked', base, window: manifest.window, opens: manifest.opens, bundled: !inShipped.startsWith('..'), panelTypes: plugin.panelTypes.map((type) => type.name), main: manifest.main !== null, tokens, marks: manifest.marks };
+  const window: PluginWindow = { name: plugin.name, title: manifest.title, requires: manifest.requires, recommends: manifest.recommends, unread: null, base, window: manifest.window, opens: manifest.opens, bundled: !inShipped.startsWith('..'), panelTypes: plugin.panelTypes.map((type) => type.name), main: manifest.main !== null, tokens, marks: manifest.marks };
   return [{ window, main: manifest.main ? `${base}${manifest.main.entry}` : null }];
 }
 
-const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [] });
+const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [], code: plugin.manifest?.window != null });
 
 export const test = appTest.extend<{ app: PluginApp }>({
   app: async ({ app }, use) => {

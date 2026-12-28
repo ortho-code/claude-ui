@@ -55,6 +55,13 @@ function tellWindows(plugin: string): void {
   for (const each of all) sendTo(each, 'pluginWindows:changed', plugin, infos);
 }
 
+/** Send `args` on `channel` to the main window and every plugin's window, the page `except` apart: a plugin's window holds the code of the plugins it requires too. */
+export function tellEveryPage(except: WebContents | null, channel: string, ...args: unknown[]): void {
+  const main = mainWindow();
+  if (main && !main.isDestroyed() && main.webContents !== except) main.webContents.send(channel, ...args);
+  for (const each of live()) if (each.win.webContents !== except) sendTo(each, channel, ...args);
+}
+
 /** Open a window of `plugin`'s own, titled `title`, its code handed `data`; answers its id. */
 export async function openPluginWindow(plugin: string, title: string, data: unknown): Promise<number> {
   const { locale } = await settingsNow();

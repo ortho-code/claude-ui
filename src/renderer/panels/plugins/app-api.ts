@@ -541,8 +541,8 @@ export interface AppApi {
   windows: WindowsApi;
   /** A link's page as a frame shows it: `frame(session, url)` gives the address a frame loads the page of session `session`'s link to `url` from, whether its file is gone, and whether it changed since the link was given. */
   pages: { frame(session: string, url: string): Promise<PageFrame> };
-  /** Say a problem of the plugin's own on the line under the window, named with the plugin. */
-  notes: { problem(text: string): void };
+  /** Say a problem of the plugin's own on the line under the window, named with the plugin, in place of the last one it said; null, since 1.11, takes that one back. */
+  notes: { problem(text: string | null): void };
   /** What `activate` of plugin `name` answered, for a plugin whose manifest requires it; it throws for any other. */
   required(name: string): unknown;
   /**

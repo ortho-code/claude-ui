@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AGAIN_MS, guarded, tellGuard } from '../../../../../src/renderer/panels/plugins/guard';
+import { AGAIN_MS, forgetCounts, guarded, mainStopped, tellGuard } from '../../../../../src/renderer/panels/plugins/guard';
 
 describe('the guard', () => {
   const heard = (): { said: string[]; off: string[] } => {
@@ -26,6 +26,21 @@ describe('the guard', () => {
     guarded('acme/twice', 'activate', boom, 2_001 + AGAIN_MS);
     expect(told.off).toEqual([]);
     expect(guarded('acme/twice', 'activate', () => 'answered')).toBe('answered');
+  });
+
+  it('counts neither a throw nor a stop from before a plugin started afresh, and still counts another plugin’s', () => {
+    const told = heard();
+    for (const name of ['acme/fresh', 'acme/fresher']) {
+      guarded(name, 'activate', boom, 1_000);
+      expect(mainStopped(name, 'it crashed', 1_000)).toBe(false);
+    }
+    forgetCounts('acme/fresh');
+    guarded('acme/fresh', 'activate', boom, 2_000);
+    expect(mainStopped('acme/fresh', 'it crashed', 2_000)).toBe(false);
+    expect(told.off).toEqual([]);
+    guarded('acme/fresher', 'activate', boom, 2_000);
+    expect(mainStopped('acme/fresher', 'it crashed', 2_000)).toBe(true);
+    expect(told.off).toEqual(['acme/fresher']);
   });
 
   it('says a promise the plugin’s code answers that rejects as a throw', async () => {

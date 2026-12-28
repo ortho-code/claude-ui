@@ -42,8 +42,8 @@ let readNow: readonly LoadedPlugin[] = [];
 
 export const pluginsReadNow = (): readonly LoadedPlugin[] => readNow;
 
-/** What tells two sets of plugins in force apart: each one's name and revision, its options among it (options.ts), in order, its window code's revision, the kinds each adds to, which a required plugin's change can change, and its needs-you types' and views' files. */
-const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${plugin.windowRevision ?? ''}:${JSON.stringify(plugin.added)}:${JSON.stringify(plugin.needsYou)}:${JSON.stringify(plugin.views)}`).join('\n');
+/** What tells two sets of plugins in force apart: each one's name and revision, its options among it (options.ts), in order, which file of its window code could not be read, the kinds each adds to, which a required plugin's change can change, and its needs-you types' and views' files. */
+const keyOf = (plugins: readonly LoadedPlugin[]): string => plugins.map((plugin) => `${plugin.name}@${plugin.revision}:${plugin.unread ?? ''}:${JSON.stringify(plugin.added)}:${JSON.stringify(plugin.needsYou)}:${JSON.stringify(plugin.views)}`).join('\n');
 
 /** The plugins in force as last applied, in their order; none before the first. */
 let inForceNow: readonly LoadedPlugin[] = [];
@@ -76,15 +76,21 @@ export function readPluginsAgain(): Promise<boolean> {
   return reading;
 }
 
+/** Who is told of a change `readAndTell` found, as `followPluginChanges` was given it. */
+let tellChanged: () => void = () => undefined;
+
+/** Read the plugins again now, and tell of what that changed as a change on disk is told. */
+export async function readAndTell(): Promise<void> {
+  if (await readPluginsAgain()) tellChanged();
+}
+
 /**
  * Read the plugins again on every change in `plugins/` or in the settings file, which says which are switched off, whether made by hand or saved from Settings, and call `changed` when that changed the plugins in force or those left out.
  * A change no event named could have been anything, so it reads them again too.
  */
 export function followPluginChanges(changed: () => void): void {
-  const again = (): void =>
-    void readPluginsAgain().then((did) => {
-      if (did) changed();
-    });
+  tellChanged = changed;
+  const again = (): void => void readAndTell();
   onConfigChange((paths) => {
     if (paths !== null && ![...paths].some((file) => file === settingsFile || file === tempOf(settingsFile) || file === pluginsDir || file.startsWith(`${pluginsDir}${path.sep}`))) return;
     again();

@@ -156,7 +156,7 @@ test('a finished session kept among the open tabs does not come back, and is dro
 
 // The launch waits for the plugins that start with the window, the tabs among them, but not for long on one that does not finish starting.
 test('a plugin that starts with the window and does not finish starting holds the open tabs back only a few seconds', async ({ app, page }) => {
-  const stalled: PluginWindow = { name: 'acme/quiet', title: 'Quiet', requires: [], recommends: [], revision: 'r1', base: fixturePluginBase('acme/quiet'), window: { entry: 'window.js', styles: [], api: 1, start: true }, opens: null, bundled: false, panelTypes: [], main: false, tokens: {}, marks: [] };
+  const stalled: PluginWindow = { name: 'acme/quiet', title: 'Quiet', requires: [], recommends: [], unread: null, base: fixturePluginBase('acme/quiet'), window: { entry: 'window.js', styles: [], api: 1, start: true }, opens: null, bundled: false, panelTypes: [], main: false, tokens: {}, marks: [] };
   await app.boot({ ...fixture, pluginWindows: [stalled] });
   await expect(page.locator('#tabbar .tab .tab-label')).toHaveText(all.map((s) => s.title), { timeout: 10_000 });
   await expect(tab(page, one.title)).toHaveClass(/\bactive\b/);

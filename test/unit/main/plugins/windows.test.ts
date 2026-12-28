@@ -71,7 +71,7 @@ vi.mock('../../../../src/main/plugins/in-force', () => ({
   ],
 }));
 
-const { closePluginWindows, registerPluginWindowIpc } = await import('../../../../src/main/plugins/windows');
+const { closePluginWindows, registerPluginWindowIpc, tellEveryPage } = await import('../../../../src/main/plugins/windows');
 
 const main = new FakeWindow({ title: 'main' });
 registerPluginWindowIpc(() => main as never);
@@ -97,6 +97,14 @@ beforeEach(() => {
 });
 
 describe("a plugin's window of its own", () => {
+  it('is told what every page is told, as the main window is, the page that asked apart', async () => {
+    const [asking, elses] = [await opened('acme/notepad'), await opened('acme/other')];
+    tellEveryPage(asking.webContents as never, 'plugins:loading-again', 'acme/notepad', []);
+    expect([main, asking, elses].map((win) => sentOn(win, 'plugins:loading-again'))).toEqual([[['acme/notepad', []]], [], [['acme/notepad', []]]]);
+    tellEveryPage(main.webContents as never, 'plugins:windows-changed', []);
+    expect([main, asking, elses].map((win) => sentOn(win, 'plugins:windows-changed'))).toEqual([[], [[[]]], [[[]]]]);
+  });
+
   it('loads the app’s page for one, titled after what the plugin asks and the app, and answers its id', async () => {
     const id = await call('pluginWindows:open', main, 'acme/notepad', 'Notes', 'hello');
     const win = made.at(-1) as FakeWindow;

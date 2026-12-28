@@ -322,6 +322,9 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     onPluginSessions: on('onPluginSessions'),
     getPluginWindows: () => answer(fixture.pluginWindows),
     onPluginWindows: on('onPluginWindows'),
+    // Main reads the plugins again and answers those with window code; a check changes the fixture's, or the files served, before the press.
+    loadPluginAgain: () => answer(fixture.pluginWindows),
+    onLoadPluginAgain: on('onLoadPluginAgain'),
     // A plugin's main-side code, run in the page over the protocol main's worker runs it by, since the checks have no main process; its port reaches the window as main's does.
     onPluginMainStopped: on('onPluginMainStopped'),
     getPluginWindowsLeftOut: () => answer(fixture.pluginWindowsLeftOut),
@@ -340,7 +343,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     openPluginMain: (name) => {
       if (fixture.refusedMains.includes(name)) {
         const channel = new MessageChannel();
-        channel.port2.postMessage({ type: 'ended', reason: "the plugins' host stopped twice, so no plugin's main code runs until the app starts again" } satisfies MainMessage);
+        channel.port2.postMessage({ type: 'ended', reason: "the plugins' host stopped twice, so no plugin's main code runs until a plugin is loaded again or the app starts again" } satisfies MainMessage);
         window.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', [channel.port1]);
         return;
       }

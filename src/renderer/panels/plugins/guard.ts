@@ -1,5 +1,5 @@
 /**
- * EVERY CALL INTO A PLUGIN'S WINDOW CODE goes through `guarded`, so a throw from a plugin never stops the window: it is written to the log and named with the plugin where the window says such problems, and a second throw from the same place within `AGAIN_MS` switches the plugin off for the run.
+ * EVERY CALL INTO A PLUGIN'S WINDOW CODE goes through `guarded`, so a throw from a plugin never stops the window: it is written to the log and named with the plugin where the window says such problems, and a second throw from the same place within `AGAIN_MS` switches the plugin off until it is loaded again or the app starts again.
  * Its main code stopping is said and counted here too, apart from its throws, since it stops only the main code (`mainStopped`).
  */
 
@@ -20,6 +20,12 @@ const lastThrow = new Map<string, number>();
 /** Who hears of a plugin's throws; the loader, as the window starts. */
 export function tellGuard(given: GuardTold): void {
   told = given;
+}
+
+/** Forget when plugin `plugin` threw and stopped, as it starts afresh, so what its code did before counts for nothing. */
+export function forgetCounts(plugin: string): void {
+  for (const key of [...lastThrow.keys()]) if (key.startsWith(`${plugin}\n`)) lastThrow.delete(key);
+  lastStop.delete(plugin);
 }
 
 /** Run `fn`, a call into plugin `plugin`'s code at `where`, such as `activate`; a throw answers undefined, after it is said, and a promise it answers that rejects is said as a throw. */
@@ -43,7 +49,7 @@ export function mainStopped(plugin: string, reason: string, now = Date.now()): b
   const before = lastStop.get(plugin);
   lastStop.set(plugin, now);
   const again = before !== undefined && now - before <= AGAIN_MS;
-  told.problem(plugin, again ? `${plugin}'s main code stopped again (${reason}), so it stays stopped until the app starts again or the plugin is loaded again.` :`${plugin}'s main code stopped (${reason}), and starts again.`);
+  told.problem(plugin, again ? `${plugin}'s main code stopped again (${reason}), so it stays stopped until you load the plugin again or the app starts again.` : `${plugin}'s main code stopped (${reason}), and starts again.`);
   return again;
 }
 
@@ -55,7 +61,7 @@ export function threw(plugin: string, where: string, error: unknown, now = Date.
   const before = lastThrow.get(key);
   lastThrow.set(key, now);
   if (before !== undefined && now - before <= AGAIN_MS) {
-    told.problem(plugin, `${plugin} threw again in ${where} (${message}), so it is switched off until the app starts again.`);
+    told.problem(plugin, `${plugin} threw again in ${where} (${message}), so it is switched off until you load it again or the app starts again.`);
     told.switchOff(plugin);
   } else told.problem(plugin, `${plugin} threw in ${where}: ${message}`);
 }

@@ -12,7 +12,7 @@ const OPTIONS: OptionDecl[] = [
   { name: 'tags', kind: 'list', words: 'Tags' },
   { name: 'greeting', kind: 'text', words: 'Greeting' },
 ];
-const setup = { pluginWindows: [JOTTER], pluginsInForce: [{ name: 'acme/jotter', title: 'Jotter', options: OPTIONS }] };
+const setup = { pluginWindows: [JOTTER], pluginsInForce: [{ name: 'acme/jotter', title: 'Jotter', options: OPTIONS, code: true }] };
 const optionsRead = (page: Page): Promise<unknown> => page.evaluate(() => (window as unknown as { acmeOptions?: unknown }).acmeOptions);
 
 test('window code reads each option the settings give, the others at their defaults, and leaves out one given wrong', async ({ app, page }) => {

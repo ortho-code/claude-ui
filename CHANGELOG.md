@@ -87,6 +87,9 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's mark can be drawn as the edge of a session's row in the list, `at: "edge"`: window API 1.10.
 - A plugin's window code can close the tabs of several sessions at once, as the bar of selecting several does: window API 1.10.
 - A plugin's item in a session's menu or the bar of selecting several can name the items it goes before, `before`: window API 1.10.
+- **Load again**, beside a plugin with window code in Settings › Plugins and on the line saying what went wrong in it, loads a plugin's newest code without a restart, one switched off after throwing twice included.
+  Saving its window code no longer loads it by itself.
+- A plugin's error line goes once the plugin loads well, and a plugin's window code can take back a problem it said: window API 1.11.
 
 ### Changed
 

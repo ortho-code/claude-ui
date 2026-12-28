@@ -102,3 +102,11 @@ test('a time in the file that is not a time of day is said under the window, and
   await expect(said(page, 'its time "9 o clock" is not a time of day as "HH:MM", so 09:00 is used.')).toBeVisible();
   await expect(await choicesOffered(page)).toHaveText(DEFAULT_CHOICES);
 });
+
+test('the line naming a wrong time goes once the time is right', async ({ app, page }) => {
+  await app.boot({ plugins: [setAside], settings: withOptions({ time: '9 am' }) });
+  const line = page.locator('.panel-note', { hasText: 'is not a time of day as "HH:MM"' });
+  await expect(line).toBeVisible();
+  await app.settingsOnDisk(withOptions({ time: '10:00' }));
+  await expect(line).toHaveCount(0);
+});

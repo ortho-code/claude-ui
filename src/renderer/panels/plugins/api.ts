@@ -52,7 +52,7 @@ export type TerminalArea = Pick<Asks, 'pressLeave' | 'closeTabs' | 'holdInDrawer
 
 /** What the API asks of the loader: saying a plugin's problem, what a plugin loaded answered from `activate`, and the kit of the app's look, which the start-up hands it. */
 interface Loader {
-  problem(plugin: string, text: string): void;
+  problem(plugin: string, text: string | null): void;
   /** What plugin `plugin`'s `activate` answered while its code is loaded, undefined while it is not. */
   offered(plugin: string): unknown;
   look: LookKit;
@@ -460,7 +460,7 @@ export function apiFor(plugin: PluginWindow, area: TerminalArea, loader: Loader)
         return hold(name, registerWindowPanel(full, panel));
       },
     },
-    notes: { problem: (text) => loader.problem(name, `${name}: ${text}`) },
+    notes: { problem: (text) => loader.problem(name, text === null ? null : `${name}: ${text}`) },
     required: (other) => {
       if (!plugin.requires.includes(other)) throw new Error(`${name} asks for ${other}, which its manifest does not require.`);
       return loader.offered(other);

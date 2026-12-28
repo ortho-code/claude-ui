@@ -15,6 +15,8 @@ export interface PluginInSettings {
   name: string;
   title: string;
   options: OptionDecl[];
+  /** Whether it has window code, which Load again loads afresh. */
+  code: boolean;
 }
 
 /** What plugin `name` declares of its options, as the option check reads a declaration: main checking what its script is handed, the window what its window code reads. */

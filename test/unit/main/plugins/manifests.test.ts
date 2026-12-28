@@ -152,29 +152,16 @@ describe('loadPlugins', () => {
     expect(read.loaded.map((loaded) => [loaded.name, addsLinks(loaded), loaded.manifest.links.run, loaded.manifest.panels])).toEqual([['acme/board', false, null, ['board']]]);
   });
 
-  it('gives a plugin with window code a revision of its module and stylesheets, which a change to either changes, and one with none none', async () => {
-    const yours = folder('yours-window');
+  it('keeps a plugin whose window code cannot be read in force, saying which file, and nothing once it is there', async () => {
+    const yours = folder('yours-window-gone');
     const dir = path.join(yours, 'acme/notepad');
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ version: 1, title: 'Notepad', window: { entry: 'window.js', styles: ['window.css'], api: 1 } }));
-    writeFileSync(path.join(dir, 'window.js'), 'export function activate() {}');
-    writeFileSync(path.join(dir, 'window.css'), '.notes {}');
-    plugin(yours, 'acme/plain', ['plain']);
-    const revisions = async (): Promise<(string | null)[]> => (await loadPlugins(folder('app-window'), yours)).loaded.map((loaded) => loaded.windowRevision);
-    const [first, none] = await revisions();
-    expect(first).toMatch(/^[0-9a-f]{64}$/);
-    expect(none).toBeNull();
-    writeFileSync(path.join(dir, 'window.css'), '.notes { color: red }');
-    expect((await revisions())[0]).not.toBe(first);
-  });
-
-  it('leaves out a plugin whose window code cannot be read, saying which file', async () => {
-    const yours = folder('yours-window-gone');
-    mkdirSync(path.join(yours, 'acme/notepad'), { recursive: true });
-    writeFileSync(path.join(yours, 'acme/notepad/plugin.json'), JSON.stringify({ version: 1, title: 'Notepad', window: { entry: 'window.js', api: 1 } }));
-    const read = await loadPlugins(folder('app-window-gone'), yours);
-    expect(read.loaded).toEqual([]);
-    expect(read.leftOut).toEqual([{ name: 'acme/notepad', why: expect.stringMatching(/^plugins\/acme\/notepad\/plugin\.json: window names window\.js, which could not be read: ENOENT/) }]);
+    writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ version: 1, title: 'Notepad', window: { entry: 'dist/window.js', api: 1 } }));
+    const read = async (): Promise<unknown[]> => (await loadPlugins(folder('app-window-gone'), yours)).loaded.map((loaded) => [loaded.name, loaded.unread]);
+    expect(await read()).toEqual([['acme/notepad', expect.stringMatching(/^plugins\/acme\/notepad\/plugin\.json: window names dist\/window\.js, which could not be read: ENOENT/)]]);
+    mkdirSync(path.join(dir, 'dist'));
+    writeFileSync(path.join(dir, 'dist/window.js'), 'export function activate() {}');
+    expect(await read()).toEqual([['acme/notepad', null]]);
   });
 
   it('reads none from folders that are not there', async () => {

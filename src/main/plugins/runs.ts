@@ -30,8 +30,8 @@ export interface LoadedPlugin {
   dir: string;
   manifest: PluginManifest & { links: LinksPart };
   revision: string;
-  /** What its window code is now, from its module's and its stylesheets' bytes; null for a plugin with none. */
-  windowRevision: string | null;
+  /** Which file of its window code its manifest names and could not be read, and why; null when all were there, or it has none. */
+  unread: string | null;
   /** The kinds its `adds` names, as the plugins it requires declare them; empty until it is put in force (requires.ts). */
   added: KindManifest[];
   /** The needs-you type files its manifest lists, as read, checked once the app's own types are known (needs-you.ts); none where it lists none. */

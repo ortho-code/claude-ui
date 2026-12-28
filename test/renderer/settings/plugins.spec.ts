@@ -38,7 +38,7 @@ test('a plugin left out marks the Plugins section with nothing wrong in plugins 
   await expect(dialog.locator('#settings-plugins-problems')).toHaveText('acme/tracker is not in force: it requires acme/tickets, which is switched off');
 });
 
-const tracker = { name: 'acme/tracker', title: 'Tracker', options: [{ name: 'ask', kind: 'on-off' as const, default: true, words: 'Ask the tracker about each ticket' }, { name: 'days', kind: 'number' as const }] };
+const tracker = { name: 'acme/tracker', title: 'Tracker', code: false, options: [{ name: 'ask', kind: 'on-off' as const, default: true, words: 'Ask the tracker about each ticket' }, { name: 'days', kind: 'number' as const }] };
 const switchOf = (page: Page): Locator => page.getByRole('switch', { name: 'Ask the tracker about each ticket' });
 
 test('a plugin in force shows by its title with a switch for each on-off option, at its default until the settings give it', async ({ app, page }) => {
@@ -88,6 +88,7 @@ test('a Reset of plugins puts the switches back at their defaults, and a switch 
 const asideOptions = {
   name: 'acme/aside',
   title: 'Aside',
+  code: false,
   options: [
     { name: 'news', kind: 'choice' as const, values: ['show', 'wait'], default: 'show', words: 'News while away' },
     { name: 'choices', kind: 'list' as const, default: ['tomorrow', 'whenever'], words: 'The choices' },

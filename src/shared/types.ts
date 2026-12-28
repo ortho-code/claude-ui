@@ -466,8 +466,12 @@ export interface ClaudeUiApi {
   onPluginSessions(callback: (told: PluginSessions) => void): void;
   /** The plugins in force with window code, in the order the plugins were given. */
   getPluginWindows(): Promise<PluginWindow[]>;
-  /** Hear of them whole again whenever which plugins are in force, or one of their window code, changes. */
+  /** Hear of them whole again whenever which plugins are in force, or one of their manifests, changes. */
   onPluginWindows(callback: (windows: PluginWindow[]) => void): void;
+  /** Have main read the plugins as they are now, for this window to load plugin `name` afresh, and tell every other window, which does so where it has its code; answers the plugins with window code. */
+  loadPluginAgain(name: string): Promise<PluginWindow[]>;
+  /** Hear that plugin `name` was loaded again from another window, with the plugins with window code as main then read them. */
+  onLoadPluginAgain(callback: (name: string, windows: PluginWindow[]) => void): void;
   /** The plugins whose window code this start leaves out, after the window stopped responding and was restarted without it; none on an ordinary start. */
   getPluginWindowsLeftOut(): Promise<string[]>;
   /** Ask main for a channel to plugin `name`'s main-side code: its port reaches the window as a message, `{ claudeUiPluginMain: name }` with the port among its ports (`PLUGIN_MAIN_MESSAGE`). */

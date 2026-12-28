@@ -3,9 +3,10 @@ import type { OptionDecl } from '../../../shared/plugins/contract';
 import type { PluginChanges } from '../../../shared/plugins/settings';
 import { element } from '../../ui/dom';
 import { listen } from '../../ui/modal';
+import { setTooltip } from '../../ui/tooltip';
 
 /**
- * Settings › Plugins: each plugin in force by its title, with a control for each option it declares that Settings can draw, showing what the settings give it, else its default (decision 0389).
+ * Settings › Plugins: each plugin in force by its title, with Load again where it has window code, and a control for each option it declares that Settings can draw, showing what the settings give it, else its default (decision 0389).
  * A control put back at its default, or a field left empty, takes the option out of `plugins`, as a setting at its default is never written; the other kinds are set in the file by hand.
  */
 
@@ -14,9 +15,40 @@ const host = (): HTMLElement => document.getElementById('settings-plugins-list')
 /** The values changed since the dialog last filled them, by plugin and option, null for one taken out, which a change to the file while it is open must not overwrite. */
 let edited: Record<string, Record<string, unknown>> = {};
 
+/** Loads a plugin afresh, answering what is wrong or null, which the start-up gives, since the plugins' code is the panels'. */
+let loadAgain: (plugin: string) => Promise<string | null> = () => Promise.resolve(null);
+export function tellLoadAgain(load: (plugin: string) => Promise<string | null>): void {
+  loadAgain = load;
+}
+
+/** What Load again last said of each plugin while the dialog is up, by name, which filling the list again keeps. */
+const said = new Map<string, string>();
+
 /** The dialog opened afresh: the controls follow the file again. */
 export function resetPluginOptions(): void {
   edited = {};
+  said.clear();
+}
+
+/** Load again beside a plugin's title, and what came of it after it. */
+function loadAgainParts(plugin: string): HTMLElement[] {
+  const outcome = element('span', 'dialog-detail');
+  outcome.setAttribute('role', 'status');
+  outcome.textContent = said.get(plugin) ?? '';
+  const button = element('button', 'settings-load-again');
+  button.type = 'button';
+  button.textContent = 'Load again';
+  setTooltip(button, "Take the plugin's newest code from its folder");
+  button.addEventListener('click', () => {
+    const say = (text: string): void => {
+      said.set(plugin, text);
+      const now = host().querySelector(`.settings-plugin[data-plugin="${plugin}"] [role="status"]`);
+      if (now) now.textContent = text;
+    };
+    say('Loading…');
+    void loadAgain(plugin).then((problem) => say(problem ?? 'Loaded.'), (error: unknown) => say(`Not loaded: ${String(error)}`));
+  });
+  return [button, outcome];
 }
 
 /** Whether Settings draws a control for `option`: a switch, a dropdown, or a field for a text or a list of texts. */
@@ -92,19 +124,21 @@ function optionRow(view: SettingsView, base: PluginChanges, plugin: string, opti
 }
 
 /**
- * Fill the list from the settings as they stand, or as a Reset of `plugins` put them (`base`): a block per plugin in force with an option Settings draws, its title over its controls.
+ * Fill the list from the settings as they stand, or as a Reset of `plugins` put them (`base`): a block per plugin in force with window code or an option Settings draws, its title, with Load again where it has code, over its controls.
  * A Reset forgets the controls changed before it, so what they show is what the save writes.
  */
 export function renderPluginOptions(view: SettingsView, base: PluginChanges = view.plugins.value): void {
   host().replaceChildren(
     ...view.pluginsInForce.flatMap((plugin) => {
       const options = plugin.options.filter(drawn);
-      if (options.length === 0) return [];
+      if (options.length === 0 && !plugin.code) return [];
       const block = element('div', 'settings-plugin');
       block.dataset.plugin = plugin.name;
       const title = element('span', 'dialog-label');
       title.textContent = plugin.title;
-      block.append(title, ...options.map((option) => optionRow(view, base, plugin.name, option)));
+      const head = element('div', 'settings-plugin-head');
+      head.append(title, ...(plugin.code ? loadAgainParts(plugin.name) : []));
+      block.append(head, ...options.map((option) => optionRow(view, base, plugin.name, option)));
       return [block];
     }),
   );

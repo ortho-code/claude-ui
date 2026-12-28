@@ -147,6 +147,11 @@
   color: var(--muted);
 }
 
+/* A note's button, in the accent so it reads as something to press among the note's words. */
+.panel-note .note-button {
+  color: var(--accent);
+}
+
 /* Under a group's content, many notes scroll within at most 40% of it, so they never push the panel's own content under its header. */
 .panel-content > .panel-note {
   flex: none;

@@ -30,8 +30,9 @@ import { getHeldLinks, onHeldLinks, purgeSession, registerMetaIpc } from './sess
 import { migrateToSessionKeys } from './sessions/meta-store';
 import { registerGroupsIpc } from './sessions/groups';
 import { declarePageScheme, registerPageFrames } from './files/page-frames';
-import { declarePluginScheme, pluginWindows, registerPluginScheme } from './plugins/scheme';
-import { registerPluginHost } from './plugins/host';
+import { declarePluginScheme, pluginWindowsNow, registerPluginScheme } from './plugins/scheme';
+import { letHostStart, registerPluginHost } from './plugins/host';
+import { registerLoadAgain } from './plugins/load-again';
 import { moveEditorData } from './plugins/editor-move';
 import { moveNotesData } from './plugins/notes-move';
 import { movePinsData } from './plugins/pins-move';
@@ -40,7 +41,7 @@ import { moveGroupsData } from './plugins/groups-move';
 import { moveParentsData } from './plugins/parents-move';
 import { moveTabsData } from './plugins/tabs-move';
 import { moveHistoryPins } from './plugins/history-move';
-import { pluginWindowsLeftOut, registerPluginWindowsLeftOut } from './plugins/frozen';
+import { registerPluginWindowsLeftOut } from './plugins/frozen';
 import { registerFilesIpc } from './files/resolve';
 import { registerCheckoutsIpc } from './checkouts/checkouts';
 import { registerMarksIpc } from './status/marks';
@@ -56,7 +57,7 @@ import { installStatusHooks } from './status/hooks';
 import { registerSessionsWatcher } from './sessions/watcher';
 import { transcriptChanged } from './status/transcript-ends';
 import { createWindow, currentWindow, registerWindowIpc } from './window/main-window';
-import { registerPluginWindowIpc } from './plugins/windows';
+import { registerPluginWindowIpc, tellEveryPage } from './plugins/windows';
 import { learnMaximizeInset, registerGeometry } from './window/geometry';
 import { registerAppKinds } from '../kinds';
 
@@ -157,6 +158,7 @@ void app.whenReady().then(async () => {
   registerPageFrames();
   registerPluginScheme();
   registerPluginHost();
+  registerLoadAgain();
   registerPluginWindowsLeftOut();
   installAppMenu();
   // Feeds the macOS About item, which the app menu above provides for free.
@@ -211,7 +213,7 @@ void app.whenReady().then(async () => {
     async () => withPluginTypes(await bundledNeedsYou, pluginsInForceNow()),
     () => bundledViews,
     () => ({
-      inForce: pluginsInForceNow().map((plugin) => ({ name: plugin.name, title: plugin.manifest.title, options: plugin.manifest.options })),
+      inForce: pluginsInForceNow().map((plugin) => ({ name: plugin.name, title: plugin.manifest.title, options: plugin.manifest.options, code: plugin.manifest.window !== null })),
       leftOut: pluginsLeftOutNow(),
       out: pluginsOut({ leftOut: pluginsLeftOutNow(), off: pluginsSwitchedOffNow() }),
       views: { files: pluginsInForceNow().flatMap((plugin) => plugin.views.files), unread: pluginsInForceNow().flatMap((plugin) => plugin.views.unread) },
@@ -222,8 +224,9 @@ void app.whenReady().then(async () => {
     void tellPluginSessions();
     tellSettings();
     tellLayoutAgain();
-    const win = currentWindow();
-    if (win && !win.isDestroyed()) win.webContents.send('plugins:windows-changed', pluginWindowsLeftOut() ? [] : pluginWindows(pluginsInForceNow()));
+    // A plugin switched off and on again starts afresh, its main code with it.
+    letHostStart();
+    tellEveryPage(null, 'plugins:windows-changed', pluginWindowsNow());
   });
   knowWhichSessionsExist(sessionsOnDisk);
   registerPanelData(currentWindow);

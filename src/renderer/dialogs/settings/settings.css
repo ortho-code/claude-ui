@@ -249,7 +249,8 @@ code.settings-default-value {
 }
 
 /* A text button, in the accent, so the line stays one line rather than gaining a box; dimmed as any dialog button that cannot act once pending (base.css). */
-.settings-reset {
+.settings-reset,
+.settings-load-again {
   padding: 0;
   background: none;
   border: none;
@@ -257,7 +258,8 @@ code.settings-default-value {
   font-size: var(--text-meta);
 }
 
-.settings-reset:not(:disabled):hover {
+.settings-reset:not(:disabled):hover,
+.settings-load-again:hover {
   background: none;
   text-decoration: underline;
 }
@@ -273,6 +275,18 @@ code.settings-default-value {
 }
 
 /* A plugin's option other than a switch: its words over its dropdown or field. */
+/* A plugin's title, with Load again and what came of it on its line. */
+.settings-plugin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+.settings-plugin-head .dialog-detail {
+  margin: 0;
+}
+
 .settings-plugin-option {
   display: flex;
   flex-direction: column;
