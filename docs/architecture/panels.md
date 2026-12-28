@@ -43,7 +43,7 @@ Each is ONE element for the run, moved into the group that places it and parked 
 A change that remounts its entry, a new id or an option, puts that same element back, so a built-in needs no hook of its own for its options: its mount is handed the entry as it now is.
 Each is a type of its own, in a folder of its own with its stylesheets: the terminal area in `src/renderer/panels/types/claude/` (the terminals, the pane, the drawer and the attention toasts; the tab bar and the history are plugins the app ships), and the sidebar in `src/renderer/panels/types/sessions/` (the switcher, the filter, the list, and the part of the stored view that is the sidebar's).
 Each builds its markup when its modules load rather than on its first mount, because its surfaces read their elements as they load; the tree mounts both as it first draws, so nothing would change if it waited.
-Each part builds its own as its module loads, through `fromMarkup` and `byId` (`dom.ts`) — in the sidebar the switcher, the filter and the list, in the terminal area the tab bar, the terminals and the pane — and the type's `index.ts` puts them together, the sidebar's with the header's two buttons that are the type's own, so no part reads an element it did not build, and the imports run one way, from the whole to its parts.
+Each part builds its own as its module loads, through the helpers of `dom.ts` — in the sidebar the switcher, the filter and the list, in the terminal area the terminals, the pane and the drawer — and the type's `index.ts` puts them together, the sidebar's with the header's two buttons that are the type's own, so no part reads an element it did not build, and the imports run one way, from the whole to its parts.
 The sidebar's list is itself several modules, each with its stylesheet, over one that holds what is on screen by key (`drawn.ts`), its rows' part an object per list (`DrawnRows`) so more than one list of rows can be drawn: the draw and its watchers (`list.ts`), the sections and their headings (`headings.ts`), the rows (`rows.ts`), the flat sections Recent and the views with sections draw (`flat.ts`), the new-session button a project's heading and a group's both carry (`controls.ts`), the menus and the writes they make (`actions.ts`), the folds and collapse-all (`folding.ts`), bringing something into view (`reveal.ts`), and the full read from main (`read.ts`).
 None of them imports the draw, which is what lets a menu sit apart from it: every fold is a write of the store's `folds`, which the list's own watcher draws in place (`foldsFollow`), so a reveal, collapse-all or a new group's jump only writes and then measures, where each used to draw the whole list itself.
 What is about the whole area is the whole's: the history's Ctrl+Shift+↑ and ↓ are caught in `claude/index.ts`, which knows where the terminal area ends, and the pane does the stepping (`stepReader`), through the transcript reader registered with it.
@@ -63,7 +63,7 @@ One left out is added — `sessions` as the root's first column, `claude` as its
 An entry for one that has a problem does not count as placed, so a working one is added and the broken entry stays where it was, saying why.
 
 Both are BARE: each carries its own top bar, so it gets no header of the tree's.
-The tab bar is not a panel of its own but the terminal area's own strip.
+The tab bar is not a panel of its own but a plugin's bar in the terminal area's strip.
 The sidebar's width from before it was a node is adopted once into the tree's state, so an existing install keeps its sidebar.
 
 ### Sizes
