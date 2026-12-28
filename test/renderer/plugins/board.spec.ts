@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { TICKET, TICKETS, ticketsReport } from '../../tickets';
 import { PROJECT, session } from '../support/fixture';
 import { type App, expect, test } from '../support/harness';
-import { row, tabLabel, tabLabels, toastButton } from '../support/window';
+import { projectHeading, row, tabLabel, tabLabels, toastButton } from '../support/window';
 import { BOARD, boardLoaded, type BoardWindow } from './board';
 
 // What a board of sessions does through the window API alone (`acme/board`): it reads every session, why each needs you and its links, opens, starts, forks and finishes one with the app's own dialogs, gives its rows their menu, and selects a project (docs/plugins.md § The sessions).
@@ -144,6 +144,16 @@ test("a session's menu for a panel's row holds the plugin's own items under its 
   await expect(items.filter({ hasText: /^Finished$/ })).toHaveCount(1);
   await items.first().click();
   expect(await page.evaluate(() => (window as unknown as BoardWindow).acmePressed)).toBe(one.id);
+});
+
+test("a project's rows in no group are brought into view, unfolded and flashed, as the group null", async ({ app, page }) => {
+  // In All, where a project's heading folds it.
+  await boot(app, page, { activeProject: null });
+  await projectHeading(page, 'demo').click();
+  await expect(row(page, one.title)).toBeHidden();
+  await page.evaluate((project) => (window as unknown as BoardWindow).acmeBoard!.structure.revealGroup(project, null), PROJECT);
+  await expect(row(page, one.title)).toBeVisible();
+  await expect(page.locator('.session.flash')).toHaveCount(1);
 });
 
 test('a project is selected as the switcher does, All for null, and one the app does not list is refused', async ({ app, page }) => {

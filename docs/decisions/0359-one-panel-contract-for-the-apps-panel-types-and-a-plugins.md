@@ -4,6 +4,7 @@
 - **Area:** [Panels](../architecture/panels.md#one-panel-contract)
 - **Partly replaced** by [0369](0369-the-app-is-the-sessions-the-agents-terminal-and-the-handles.md) on 2026-12-17: the Sessions panel is to become a plugin, so its exception lasts only until it moves; the Claude panel's terminal stays the app's.
 - **Partly replaced** by [0405](0405-the-session-list-stays-the-apps-own.md) on 2026-12-22: the Sessions panel stays the app's, its exception standing as this record first said.
+- **Partly replaced** by [0420](0420-a-plugins-panel-has-a-host-of-its-own.md) on 2026-12-28: a plugin's panel is handed a host of its own.
 
 ## Decision
 

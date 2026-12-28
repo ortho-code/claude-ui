@@ -30,7 +30,9 @@ export function activate(app) {
     if (root && !following) following = app.checkouts.follow(root, 'since', (read) => (view.dataset.changes = read.kind === 'summary' ? read.summary.files.map((changed) => changed.path).join(' ') : read.error));
   });
   app.panels.register('notes', {
-    mount: (slot) => {
+    mount: (slot, host) => {
+      // What its host holds, for a check.
+      window.notepadHost = Object.keys(host).sort();
       const el = document.createElement('div');
       el.className = 'notes';
       const options = slot.entry?.options ?? {};

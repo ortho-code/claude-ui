@@ -19,8 +19,8 @@ import { terminalOf, type TabLaunch } from './session-runs';
 import { groupingInForce } from '../../../state/structure';
 
 /**
- * The terminal area's answers to the asks every panel can make (`Asks`): open a session, start a new one, a worktree one or a fork, stop one, finish one with its tabs, and follow the project chosen.
- * renderer.ts hands them to the tree with the sidebar's (sessions/asks.ts), and every panel's host carries them as they are.
+ * The terminal area's answers to the asks the app's own panels can make (`Asks`): open a session, start a new one, a worktree one or a fork, stop one, finish one with its tabs, and follow the project chosen.
+ * renderer.ts hands them to the tree with the sidebar's (sessions/asks.ts), and the host of each of those panels carries them as they are.
  */
 
 /** Show the project a session is in: All stays All, and any other project gives way to the session's, so its tab is in the tab bar. */

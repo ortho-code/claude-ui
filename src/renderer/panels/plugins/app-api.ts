@@ -1,5 +1,5 @@
 import type { WINDOW_API } from '../../../shared/plugins/contract';
-import type { PanelCode } from '../contract';
+import type { PanelCode, PluginPanelHost } from '../contract';
 import type { PageFrame } from '../../../shared/editor/pages';
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
 import type { Openable, ShownFile } from '../../../shared/opening';
@@ -124,10 +124,10 @@ export interface StructureApi {
   /** Call `listener` whenever the groups drawn may have changed, until the function it answers is called. */
   watch(listener: () => void): () => void;
   /**
-   * Bring the session list into view and its group `group` of project `project` in it, unfolded and flashed, as the tab bar's group name does: since 1.9.
+   * Bring the session list into view and its group `group` of project `project` in it, unfolded and flashed, as the tab bar's group name does, or the project's rows in no group for null: since 1.9.
    * It throws in a window of the plugin's own.
    */
-  revealGroup(project: string, group: string): void;
+  revealGroup(project: string, group: string | null): void;
   /**
    * Call `listener` with each session you start in a group of the plugin's own grouping, from the group's heading or New session in group, with the grouping's full name and the group's id, before the session's tab is made, so a part it keeps for the session at once, not awaited, files it there from its first draw: since 1.9.
    * It throws in a window of the plugin's own.
@@ -565,7 +565,7 @@ export interface AppApi {
    */
   main: MainApi;
   /** Draw the panels of type `name`, the last folder of one of its manifest's `panels`, such as `notes` for `acme/notepad/notes`, with the panel contract the app's own types draw with; only a type whose `panel.json` is of kind `window` has its panels drawn so, its options checked against that file before it mounts. */
-  panels: { register(name: string, type: PanelCode): () => void };
+  panels: { register(name: string, type: PanelCode<PluginPanelHost>): () => void };
   /** A checkout's changes, read once for every plugin following them: since 1.2. */
   checkouts: CheckoutsApi;
   /** Items of its own in a session's menu: since 1.3. */

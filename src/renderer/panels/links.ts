@@ -8,7 +8,6 @@ import { canMarkRead } from '../state/statuses';
 import { statusText } from '../status/status-dot';
 import { dotStatus, projName, projectGroups, sessionRunning, shownRead, switcherModel, runWith } from '../state/views';
 import type { Asks, LinkedSession, SessionRequest } from './contract';
-import { noteOf } from './plugins/notes-api';
 
 /**
  * THE PANELS' SESSION LINKS: the sessions each panel's rows started, which a row marks and goes back to, and the dialog a row's action starts one through.
@@ -68,7 +67,6 @@ export function sessionNamed(id: string): LinkedSession | null {
     acked: shownRead(id, dotStatus(id, view), view),
     running: sessionRunning(id, view),
     canMarkRead: canMarkRead(id, view),
-    note: noteOf(id) ?? null,
   };
 }
 

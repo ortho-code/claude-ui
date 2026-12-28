@@ -14,7 +14,7 @@ import type { LeaveShortcut as appLeaveShortcut, ProjectsApi as appProjectsApi, 
 import type { LookDragEnds as appLookDragEnds } from '../../../../src/renderer/panels/plugins/look';
 import type { ActionsApi as appActionsApi, SessionAction as appSessionAction, SessionActionContext as appSessionActionContext, SessionActionItem as appSessionActionItem, AppApi as appAppApi, CheckoutsApi as appCheckoutsApi, DrawerApi as appDrawerApi, MainApi as appMainApi, OpenersApi as appOpenersApi, PluginWindowModule as appPluginWindowModule, SessionInfo as appSessionInfo, SessionOnShow as appSessionOnShow, SessionsApi as appSessionsApi, WindowsApi as appWindowsApi } from '../../../../src/renderer/panels/plugins/app-api';
 import type { LookDatePicker as appLookDatePicker, LookHeaderTabs as appLookHeaderTabs, LookKeyed as appLookKeyed, LookKit as appLookKit, LookTabBar as appLookTabBar, LookMoment as appLookMoment, TextPrompt as appTextPrompt } from '../../../../src/renderer/panels/plugins/look';
-import type { MakeTranscriptReader as appMakeTranscriptReader, TranscriptReader as appSessionView, TranscriptReaderHow as appTranscriptReaderHow, TranscriptReaderPlace as appTranscriptReaderPlace, TranscriptReaderWhere as appTranscriptReaderWhere, SessionSurface as appSessionSurface, DrawerEntry as appDrawerEntry, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelData as appPanelData, PanelFolder as appPanelFolder, PanelHost as appPanelHost, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
+import type { MakeTranscriptReader as appMakeTranscriptReader, TranscriptReader as appSessionView, TranscriptReaderHow as appTranscriptReaderHow, TranscriptReaderPlace as appTranscriptReaderPlace, TranscriptReaderWhere as appTranscriptReaderWhere, SessionSurface as appSessionSurface, DrawerEntry as appDrawerEntry, LinkedSession as appLinkedSession, MountedPanel as appMountedPanel, PanelCode as appPanelCode, PanelData as appPanelData, PanelFolder as appPanelFolder, PluginPanelHost as appPanelHost, Refreshed as appRefreshed, SessionRequest as appSessionRequest, PanelStatus as appPanelStatus, PanelTab as appPanelTab, PanelTabs as appPanelTabs, PanelView as appPanelView, Where as appWhere } from '../../../../src/renderer/panels/contract';
 import type { PanelSlot as appPanelSlot } from '../../../../src/renderer/panels/layout';
 import type { MenuItem as appMenuItem } from '../../../../src/renderer/ui/menu';
 import type { SnapshotLink as appSessionLink, SnapshotReason as appSessionReason } from '../../../../src/renderer/panels/snapshot';
@@ -80,7 +80,7 @@ export type TranscriptReaderWhere = appTranscriptReaderWhere;
 export type TranscriptReaderHow = appTranscriptReaderHow;
 export type MakeTranscriptReader = appMakeTranscriptReader;
 // The panel contract, the app's own panel types' and a plugin's alike.
-export type PanelCode = appPanelCode;
+export type PanelCode = appPanelCode<appPanelHost>;
 export type PanelSlot = appPanelSlot;
 export type PanelHost = appPanelHost;
 export type PanelData = appPanelData;
@@ -91,6 +91,9 @@ export type PanelStatus = appPanelStatus;
 export type PanelView = appPanelView;
 export type PanelTab = appPanelTab;
 export type PanelTabs = appPanelTabs;
+export type Refreshed = appRefreshed;
+export type SessionRequest = appSessionRequest;
+export type LinkedSession = appLinkedSession;
 export type OptionDecl = appOptionDecl;
 export type OptionsDecl = appOptionsDecl;
 // The app's own components come in `app.look`, drawn by the app; these are the shapes of what they draw and are given.

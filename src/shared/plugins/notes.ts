@@ -1,5 +1,5 @@
 /**
- * THE NOTES PLUGIN THE APP SHIPS, by name, for the few places the app's own code knows it, each for a reason that ends: moving what the app kept of notes before they were a plugin, once, and two asks of window API 1, which stand in for what a plugin would use until the API's next major.
+ * THE NOTES PLUGIN THE APP SHIPS, by name, for the few places the app's own code knows it, for a reason that ends: moving what the app kept of notes before they were a plugin, once.
  */
 
 /** The plugin, by its name. */

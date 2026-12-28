@@ -53,7 +53,7 @@ const KEPT_IN_APP: Readonly<Record<string, string>> = {
   'src/shared/plugins/set-aside.ts': "the set-aside plugin's name, for the moves of what an older build kept and the list contract's setAside, kept until its next version",
   'src/shared/plugins/pins.ts': "the pins plugin's name, for the moves of what an older build kept",
   'src/shared/plugins/history.ts': "the history plugin's name, for the moves of what an older build kept",
-  'src/shared/plugins/notes.ts': "the notes plugin's name, for the moves of what an older build kept and for the stand-ins until window API 1 goes",
+  'src/shared/plugins/notes.ts': "the notes plugin's name, for the moves of what an older build kept",
   'src/main/sessions/meta-store.ts': 'reads the PRs an older build linked each session to',
   'src/main/status/stored-marks.ts': 'reads the needs-you reasons an older build wrote by the PR types',
   'src/renderer/dialogs/settings/sections.ts': "Settings' help gives a shipped view, a PR type and the pins plugin's field as what the reader has to name",

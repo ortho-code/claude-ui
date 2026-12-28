@@ -103,11 +103,6 @@ export interface LinkedSession {
   running: boolean;
   /** A press on its dot marks it read or unread, by the rule every session dot follows (`canMarkRead`). */
   canMarkRead: boolean;
-  /**
-   * Its note, as the notes plugin the app ships keeps it while that is in force; null for none.
-   * Kept for window API 1, the app reading it no more: a plugin draws a session's marks through `app.marks`.
-   */
-  note: string | null;
 }
 
 /** Where a session's menu is opened: its row in the list or its tab, each of which leaves out the item that would be itself, or a panel's row naming it. */
@@ -129,7 +124,7 @@ export interface DrawerEntry {
   close(taken: boolean): void;
 }
 /**
- * What one surface asks another for, through the host every panel is given (docs/architecture/panels.md § The app's own surfaces are panels): each ask is answered by the built-in that owns it, so no surface reaches into another's code.
+ * What one surface asks another for, through the host the app's own panels are given (docs/architecture/panels.md § The app's own surfaces are panels): each ask is answered by the built-in that owns it, so no surface reaches into another's code.
  * By session id or project folder, never a tab's token, which is the terminal area's own.
  */
 /** Where a transcript reader stands: closed, in the drawer over the tab's terminal, or over the whole pane of a tab with no claude behind it. */
@@ -242,11 +237,6 @@ export interface Asks {
   sessionMenu(id: string, from: SessionSurface, own?: readonly MenuItem[]): MenuItem[] | null;
   /** A session's list of where the panels look, as its Worktrees submenu lists it, to pick a checkout from: null for a session the app no longer has. */
   checkoutMenu(id: string): MenuItem[] | null;
-  /**
-   * Open a session's note to edit, as a press on its note mark does, while the notes plugin the app ships is in force; nothing otherwise, or for an id the app has no session for.
-   * Kept for window API 1.
-   */
-  editNote(id: string): void;
 }
 
 /** One way a panel can show what it shows, such as flat or as a tree, which its header offers in a switch. */
@@ -327,14 +317,17 @@ export interface Refreshed {
   failedAt: Date | null;
 }
 
-/** What the tree gives a mounted panel: where it is, and the marks around it that are the tree's to draw — the panel's side of the conversation with the layout — and the asks it can make of the app's surfaces. */
 /** What the app keeps for a panel entry, for its type, without reading it: `entry` for the entry as a whole, null where none is kept, and `sessions` beside each session by its id, a session's part dropped once the session is gone. */
 export interface PanelData {
   entry: unknown;
   sessions: Readonly<Record<string, unknown>>;
 }
 
-export interface PanelHost extends Asks {
+/**
+ * What the tree gives a panel a plugin's window code draws: where it is, what the app keeps for its entry, the marks around it that are the tree's to draw — the panel's side of the conversation with the layout — and the sessions its items started.
+ * What a plugin does beyond its panel, with the sessions, the projects, the drawer or the clipboard, it does through `app`, with a panel or without one.
+ */
+export interface PluginPanelHost {
   where(): Where;
   /** What the app keeps for this entry, as the panel last kept it. */
   data(): Promise<PanelData>;
@@ -390,16 +383,8 @@ export interface PanelHost extends Asks {
   startSession(request: SessionRequest): void;
   /** The sessions an item started that the app still has, latest first; empty until the panel's data has been read. */
   linkedSessions(itemKey: string): LinkedSession[];
-  /** A session the app has, by its full id, as `linkedSessions` gives one; null when it has none. */
-  session(id: string): LinkedSession | null;
   /** Offer several of an item's sessions in a menu at `anchor`, to go to one. */
   pickSession(anchor: HTMLElement, sessions: LinkedSession[]): void;
-  /** Put `text` on the clipboard and say so in a toast, in `confirmation`'s words, as every copy in the app does (`copyText`). */
-  copyText(text: string, confirmation: string): void;
-  /** The sessions the app has, as a list panel's run is given them in its file (`snapshot.ts`). */
-  sessionsSnapshot(): string;
-  /** Call `listener` whenever something the sessions snapshot is made of changes, whether or not the snapshot itself does; answers the unsubscribe. */
-  watchSessions(listener: () => void): () => void;
   /**
    * The button that puts the panel full screen and back, the tree's in look and press: placed in the header the tree draws, and by a bare panel in its own bar.
    * One element for the mount, sized by the bar it sits in.
@@ -415,6 +400,18 @@ export interface PanelHost extends Asks {
    * For a press that shows something here from outside the panel, such as a toast over the window.
    */
   bringIntoView(): void;
+}
+
+/** What the tree gives a mounted panel of the app's: what a plugin's gets, and what the app's own panels reach of the window directly, where a plugin has `app`. */
+export interface PanelHost extends PluginPanelHost, Asks {
+  /** A session the app has, by its full id, as `linkedSessions` gives one; null when it has none. */
+  session(id: string): LinkedSession | null;
+  /** Put `text` on the clipboard and say so in a toast, in `confirmation`'s words, as every copy in the app does (`copyText`). */
+  copyText(text: string, confirmation: string): void;
+  /** The sessions the app has, as a list panel's run is given them in its file (`snapshot.ts`). */
+  sessionsSnapshot(): string;
+  /** Call `listener` whenever something the sessions snapshot is made of changes, whether or not the snapshot itself does; answers the unsubscribe. */
+  watchSessions(listener: () => void): () => void;
 }
 
 export interface MountedPanel {
@@ -449,13 +446,13 @@ export interface MountedPanel {
 }
 
 /**
- * WHAT A PANEL TYPE DOES, the one contract for the app's panel types and a plugin's alike: a panel mounted for each layout entry of the type, handed the entry and the host it reaches the window through.
+ * WHAT A PANEL TYPE DOES, the one contract for the app's panel types and a plugin's alike: a panel mounted for each layout entry of the type, handed the entry and its host, `PanelHost` for the app's and `PluginPanelHost` for a plugin's.
  * Its name, title, icon and options are its declaration's, the app's own or a plugin's `panel.json`.
  */
-export interface PanelCode {
+export interface PanelCode<Host = PanelHost> {
   /** What the header's one button does, for its tooltip and label, from the entry's options: "Refresh" when the type says nothing, and no button for null. */
   actionLabel?(options: Record<string, unknown>): string | null;
-  mount(slot: PanelSlot, host: PanelHost): MountedPanel;
+  mount(slot: PanelSlot, host: Host): MountedPanel;
 }
 
 export interface PanelType extends PanelTypeDecl, OptionsDecl, PanelCode {}

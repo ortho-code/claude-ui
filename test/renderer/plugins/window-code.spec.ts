@@ -124,6 +124,14 @@ async function bootNotesPanel(app: App, greeting: string, more: Partial<BridgeFi
   await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` }, ...more });
 }
 
+test('a plugin’s panel is handed its own part of the panel host alone', async ({ app, page }) => {
+  await bootNotesPanel(app, 'Hi');
+  await expect(page.locator('.plugin-panel .notes')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { notepadHost: string[] }).notepadHost)).toEqual(
+    ['bringIntoView', 'data', 'fullScreenButton', 'keepData', 'keepSessionData', 'linkedSessions', 'pickSession', 'pickView', 'setBusy', 'setCount', 'setEnd', 'setFolder', 'setFullScreen', 'setNotes', 'setProblems', 'setRefreshed', 'setStatus', 'setTabs', 'setVacant', 'setViews', 'startSession', 'view', 'where'],
+  );
+});
+
 test('a panel of a plugin’s window type loads its plugin’s code as it mounts, and the plugin draws it with its entry’s options', async ({ app, page }) => {
   await bootNotesPanel(app, 'Hi');
   await expect(page.locator('.plugin-panel .notes')).toHaveText('Hi from the notes panel');

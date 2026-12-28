@@ -200,7 +200,7 @@ initTree({
   where: () => whereOf(store.get()),
   showToast,
   hideToast,
-  // The asks each panel can make, answered by the terminal area and by the sidebar.
+  // The asks each panel of the app's own can make, answered by the terminal area and by the sidebar.
   asks: { ...claudeAnswers, ...sessionsAnswers },
 });
 /** The needs-you categories and types in force, as main read them, `needsYou` in settings.json applied; a mistake in that is Settings' to name. */

@@ -5,6 +5,7 @@ import type { PanelSlot } from '../layout';
 import { optionsOf } from '../options';
 import { guarded } from './guard';
 import { followPlugin, loaded } from './loader';
+import { pluginHostOf } from './panel-host';
 import { windowPanelType } from './window-panels';
 
 /**
@@ -28,7 +29,7 @@ export function mountWindow(slot: PanelSlot, host: PanelHost, type: PanelType, p
       return;
     }
     host.setProblems([]);
-    drawn = guarded(owner, `drawing a ${type.name} panel`, () => panel.mount(slot, host)) ?? null;
+    drawn = guarded(owner, `drawing a ${type.name} panel`, () => panel.mount(slot, pluginHostOf(host))) ?? null;
     if (!drawn) host.setProblems([`${owner}'s window code could not draw this panel; the line under the window says why.`]);
     else {
       el.replaceChildren(drawn.el);

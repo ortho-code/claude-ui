@@ -4,6 +4,7 @@
 - **Area:** [Plugins the app ships](../guide/shipped-plugins.md)
 - **Replaces in part** [0172](0172-where-a-set-aside-session-stands-is-its-note.md): Set aside… holds the session's note as where it stands only while the notes plugin is in force, and no line otherwise.
 - **Replaces in part** [0213](0213-a-panel-row-shows-its-sessions-note-mark.md): a panel's row draws the note's mark as one of the plugins' marks, not as a mark of the app's own.
+- **Partly replaced** by [0420](0420-a-plugins-panel-has-a-host-of-its-own.md) on 2026-12-28: the panel host has no `editNote`, and a session it names no `note`.
 
 ## Decision
 

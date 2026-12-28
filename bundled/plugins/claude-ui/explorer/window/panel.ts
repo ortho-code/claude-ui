@@ -151,7 +151,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
       (number) => void this.read(number),
     );
     this.driver = new GateDriver(this.gate, { check: () => this.check(), runnable: () => this.runnable });
-    this.stopWatchingSessions = host.watchSessions(() => this.sessionsMoved());
+    this.stopWatchingSessions = app().sessions.watch(['sessions', 'statuses'], () => this.sessionsMoved());
     this.stopWatchingEditor = [app().openers.watchShown(() => this.editorMoved()), app().sessions.watch(['shown'], () => this.editorMoved())];
     this.say(READING.changed);
     this.followSession();
@@ -503,7 +503,7 @@ export class ExplorerPanel extends Driven implements MountedPanel {
   /** The sessions changed: the status of the session on show may say its turn ended or began. */
   private sessionsMoved(): void {
     const id = this.host.where().tab?.id;
-    if (!this.disposed) this.turns.saw(id ? (this.host.session(id)?.status ?? null) : null);
+    if (!this.disposed) this.turns.saw(id ? (app().sessions.byId(id)?.status ?? null) : null);
   }
 }
 
