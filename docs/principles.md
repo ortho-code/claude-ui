@@ -89,6 +89,5 @@ Something that fails says so where it failed, and why, rather than showing nothi
 
 ## Where the app falls short today
 
-- The tabs are still the app's own rather than a plugin it ships; they move once a plugin can do what they do.
 - The built-in panels take few options of their own, the session list's `views` alone: otherwise only the layout and a few settings shape them.
 - A reason of your own to mark a session as needing you comes only with a plugin: `needsYou` in your settings switches off or changes any type, a plugin's type's query included, but adds none; and claude asking or being ready always shows on its dot, its types switched off or not.

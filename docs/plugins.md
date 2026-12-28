@@ -621,7 +621,7 @@ What each minor of the window API added, so a plugin names the one it needs:
 
 | Minor | Added |
 |---|---|
-| `1.0` | Everything above, but what 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10 and 1.11 added. |
+| `1.0` | Everything above, but what a later minor added. |
 | `1.1` | `minor`; `main.onRestart`; in `look`, `Keyed`, `kebabButton`, `wordButton`, `listCard`, `setFolded`, `unavailable`, `drawCollapseAll`, `runModal`, `listen`, and `icons.layersIcon` and `icons.WORKTREE_ICON`. |
 | `1.2` | `checkouts`. |
 | `1.3` | `actions`; `window.start` in the manifest; in `look`, `copyText`. |

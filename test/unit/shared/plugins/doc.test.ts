@@ -84,6 +84,10 @@ describe('docs/plugins.md', () => {
     }
   });
 
+  it('says which window API this build has where it says what `api` names', () => {
+    expect(lines.find((line) => line.startsWith('| `api` |'))).toContain(`this build has ${WINDOW_API}.${WINDOW_API_MINOR}, so it reads major ${WINDOW_API} with a minor up to ${WINDOW_API_MINOR} and`);
+  });
+
   it('says what each minor of the window API added, up to the one this build has', () => {
     const start = lines.findIndex((line) => line.startsWith('What each minor of the window API added'));
     expect(start, 'docs/plugins.md lists no minors of the window API').toBeGreaterThanOrEqual(0);
