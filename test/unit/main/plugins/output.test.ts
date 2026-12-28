@@ -5,7 +5,7 @@ import { kindManifest } from '../../../plugins';
 const kinds = (...ids: string[]) => ids.map((id) => kindManifest(id));
 
 const LINK = { key: 'https://x/a', label: 'A page', opens: { url: 'https://x/a' } };
-const out = (sessions: unknown, version: unknown = 1): string => JSON.stringify({ version, sessions });
+const out = (sessions: unknown, format: unknown = 1): string => JSON.stringify({ format, sessions });
 const problem = (text: string, adds = kinds('page')): string | null => {
   const checked = checkLinksOutput(text, adds);
   return 'refused' in checked ? checked.refused : null;
@@ -36,8 +36,10 @@ describe('checkLinksOutput', () => {
     expect(problem('not json')).toMatch(/^what it printed does not parse: /);
   });
 
-  it('refuses a version it does not read, and sessions that are not an object', () => {
-    expect(problem(out({}, 2))).toBe('version 2 is not one this build reads (it reads 1).');
+  it('refuses a format missing or one it does not read, a number given as version, and sessions that are not an object', () => {
+    expect(problem(out({}, 2))).toBe('format 2 is not one this build reads (it reads 1).');
+    expect(problem('{ "sessions": {} }')).toBe('format is missing (this build reads 1).');
+    expect(problem('{ "version": 1, "sessions": {} }')).toBe('version is format now: print "format": 1 in its place.');
     expect(problem(out([]))).toBe('sessions is not an object.');
   });
 
@@ -73,7 +75,7 @@ describe('checkLinksOutput', () => {
       roles: [{ value: 'own', words: 'yours' }],
       fields: [{ name: 'state', words: 'its state', values: [{ value: 'open', words: 'open', tokens: false }, { value: 'asked', words: 'asked', tokens: true }] }],
     });
-    const knownOut = (known: unknown, problem?: unknown): string => JSON.stringify({ version: 1, sessions: {}, known, ...(problem === undefined ? {} : { problem }) });
+    const knownOut = (known: unknown, problem?: unknown): string => JSON.stringify({ format: 1, sessions: {}, known, ...(problem === undefined ? {} : { problem }) });
     const refused = (known: unknown): string | null => problem(knownOut(known), [ticket]);
 
     it('keeps what is known per kind and key, each field it gives, a key given null as one to forget, and the plugin’s problem', () => {

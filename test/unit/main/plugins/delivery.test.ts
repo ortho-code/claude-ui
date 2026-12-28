@@ -18,7 +18,7 @@ function ran(stored: LinksFile, listed: ListedRecords, sessions: Record<string, 
 describe('deliveryFor', () => {
   it('hands every session, each with all its records, on a plugin’s first run', () => {
     const delivery = deliveryFor('pages', true, 'r1', emptyLinks(), listing({ s1: [call('a')], s2: [] }), false);
-    expect(delivery?.file).toEqual({ version: 1, full: true, sessions: { s1: [call('a')], s2: [] }, held: {} });
+    expect(delivery?.file).toEqual({ format: 1, full: true, sessions: { s1: [call('a')], s2: [] }, held: {} });
   });
 
   it('hands each session its held links of the plugin’s kinds, hands again a session whose held links changed, and hashes one held to none as before', () => {
@@ -30,13 +30,13 @@ describe('deliveryFor', () => {
     expect(first.hashes.s2).toBe(deliveryFor('pages', true, 'r1', emptyLinks(), listed, false)!.hashes.s2);
     const stored = afterRun(emptyLinks(), first, printed({}), 'r1', true, listed).next;
     expect(deliveryFor('pages', true, 'r1', stored, listed, false, { s1: [ticket, other] }, ['ticket'])).toBeNull();
-    expect(deliveryFor('pages', true, 'r1', stored, listed, false, { s1: [ticket], s2: [ticket] }, ['ticket'])?.file).toEqual({ version: 1, full: false, sessions: { s2: [] }, held: { s2: [ticket] } });
+    expect(deliveryFor('pages', true, 'r1', stored, listed, false, { s1: [ticket], s2: [ticket] }, ['ticket'])?.file).toEqual({ format: 1, full: false, sessions: { s2: [] }, held: { s2: [ticket] } });
   });
 
   it('then hands only a session whose records changed, with all of them', () => {
     const stored = ran(emptyLinks(), listing({ s1: [call('a')], s2: [] }), {});
     const delivery = deliveryFor('pages', true, 'r1', stored, listing({ s1: [call('a'), call('b')], s2: [] }), false);
-    expect(delivery?.file).toEqual({ version: 1, full: false, sessions: { s1: [call('a'), call('b')] }, held: {} });
+    expect(delivery?.file).toEqual({ format: 1, full: false, sessions: { s1: [call('a'), call('b')] }, held: {} });
   });
 
   it('hands nothing, and asks for no run, when no record changed', () => {
@@ -46,7 +46,7 @@ describe('deliveryFor', () => {
 
   it('runs a plugin its interval asks for even when no record changed, handing it no session', () => {
     const listed = listing({ s1: [call('a')] });
-    expect(deliveryFor('pages', true, 'r1', ran(emptyLinks(), listed, {}), listed, true)?.file).toEqual({ version: 1, full: false, sessions: {}, held: {} });
+    expect(deliveryFor('pages', true, 'r1', ran(emptyLinks(), listed, {}), listed, true)?.file).toEqual({ format: 1, full: false, sessions: {}, held: {} });
   });
 
   it('hands the same sessions again after a run that failed, since nothing was stored', () => {
@@ -58,13 +58,13 @@ describe('deliveryFor', () => {
 
   it('hands every session again once the plugin changed', () => {
     const listed = listing({ s1: [call('a')], s2: [] });
-    expect(deliveryFor('pages', true, 'r2', ran(emptyLinks(), listed, {}), listed, false)?.file).toEqual({ version: 1, full: true, sessions: { s1: [call('a')], s2: [] }, held: {} });
+    expect(deliveryFor('pages', true, 'r2', ran(emptyLinks(), listed, {}), listed, false)?.file).toEqual({ format: 1, full: true, sessions: { s1: [call('a')], s2: [] }, held: {} });
   });
 
   it('hands a plugin that reads no records every session, with none, every run', () => {
     const listed = listing({ s1: [call('a')] });
     const stored = afterRun(emptyLinks(), deliveryFor('todo', false, 'r1', emptyLinks(), listed, true)!, printed({}), 'r1', false, listed).next;
-    expect(deliveryFor('todo', false, 'r1', stored, listed, false)?.file).toEqual({ version: 1, full: true, sessions: { s1: [] }, held: {} });
+    expect(deliveryFor('todo', false, 'r1', stored, listed, false)?.file).toEqual({ format: 1, full: true, sessions: { s1: [] }, held: {} });
   });
 });
 

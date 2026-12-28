@@ -22,7 +22,7 @@ import { pluginToken } from '../../../../src/shared/plugins/manifest-window';
 import { sessionFieldOf } from '../../../../src/shared/plugins/session-fields';
 import { sessionSortOf } from '../../../../src/shared/plugins/session-sorts';
 import type { PluginWindow } from '../../../../src/shared/plugins/window';
-import { PLUGIN_VERSION } from '@claude-ui/plugin-kit';
+import { LINKS_FORMAT } from '@claude-ui/plugin-kit';
 import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugins/delivery';
 import { readPlugin, type PluginRead, type RunResult } from '../testing';
 
@@ -66,7 +66,7 @@ export function reportOf(plugin: PluginRead, result?: RunResult): PluginLinks {
   if (result !== undefined && 'refused' in result) throw new Error(`the app refuses ${plugin.name}'s output: ${result.refused}`);
   const kinds = plugin.manifest?.links?.kinds ?? [];
   if (result === undefined) return { plugin: plugin.name, kinds, sessions: {}, known: {}, problem: null };
-  const delivery: Delivery = { file: { version: PLUGIN_VERSION, full: true, sessions: {}, held: {} }, hashes: {} };
+  const delivery: Delivery = { file: { format: LINKS_FORMAT, full: true, sessions: {}, held: {} }, hashes: {} };
   const { next } = afterRun(emptyLinks(), delivery, { sessions: result.links, known: result.known, problem: result.problem }, '', false, null);
   return { plugin: plugin.name, kinds, sessions: next.sessions, known: next.known, problem: next.problem };
 }

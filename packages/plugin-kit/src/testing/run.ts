@@ -8,7 +8,7 @@ import { stderrLines } from '../../../../src/main/plugins/stderr';
 import { readControl, type NextRun } from '../../../../src/shared/helpers/control-file';
 import { optionEnv, optionValues } from '../../../../src/shared/options';
 import { PANEL_CONTROL_VARIABLE } from '../../../../src/shared/panels';
-import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, PLUGIN_VERSION, type HandedRecord, type HeldLink, type KnownLink, type RecordsFile } from '@claude-ui/plugin-kit';
+import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, LINKS_FORMAT, type HandedRecord, type HeldLink, type KnownLink, type RecordsFile } from '@claude-ui/plugin-kit';
 import { PLUGIN_INTERVAL } from '../../../../src/shared/plugins/manifest';
 import type { StoredLink } from '../../../../src/shared/plugins/stored-link';
 import type { PluginRead } from './read';
@@ -43,7 +43,7 @@ export function runPlugin(plugin: PluginRead, dir: string, input: RunInput): Plu
   buildSync({ entryPoints: [path.join(dir, links.run.replace(/\.js$/, '.ts'))], bundle: true, platform: 'node', format: 'cjs', outfile: script, logLevel: 'silent' });
   const data = input.data ?? path.join(work, 'data');
   mkdirSync(data, { recursive: true });
-  const records: RecordsFile = { version: PLUGIN_VERSION, full: true, sessions: input.sessions, held: input.held ?? {} };
+  const records: RecordsFile = { format: LINKS_FORMAT, full: true, sessions: input.sessions, held: input.held ?? {} };
   const recordsFile = path.join(work, 'records.json');
   writeFileSync(recordsFile, JSON.stringify(records));
   const control = path.join(work, 'control');

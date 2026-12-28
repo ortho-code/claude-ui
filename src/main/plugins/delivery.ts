@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { PLUGIN_VERSION, type HandedRecord, type HeldLink, type KnownLink, type RecordsFile } from '../../shared/plugins/contract';
+import { LINKS_FORMAT, type HandedRecord, type HeldLink, type KnownLink, type RecordsFile } from '../../shared/plugins/contract';
 import type { StoredKnown, StoredLink } from '../../shared/plugins/stored-link';
 
 /** The `version` of a plugin's links file (links-store.ts) that this build reads and writes. */
@@ -60,7 +60,7 @@ export function deliveryFor(name: string, readsRecords: boolean, revision: strin
     hashes[id] = hash;
   }
   if (!full && !forced && Object.keys(sessions).length === 0) return null;
-  return { file: { version: PLUGIN_VERSION, full, sessions, held }, hashes };
+  return { file: { format: LINKS_FORMAT, full, sessions, held }, hashes };
 }
 
 /** The links each session is held to, by session id, as `meta.json` keeps them. */

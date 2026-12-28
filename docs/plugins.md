@@ -304,7 +304,7 @@ The links script runs in the plugin's data folder (below), with an empty stdin, 
 
 | Field | Meaning |
 |---|---|
-| `version` | `1`. |
+| `format` | `1`. |
 | `full` | `true` when it holds every session the app lists: on the plugin's first run, after the plugin changed, and every run of a plugin with no `records`; `false` when it holds only the sessions whose records changed since the plugin's last good run. |
 | `sessions` | Each session it holds, by its id: the records the filters asked for, in transcript order. |
 | `held` | Of the sessions it holds, those a panel's row held to a link of the plugin's kinds, its own and those it adds to, by id: each a list of `{ "kind", "url" }`, its kind by its full name ([A `session`](panel-types.md#a-session)), which the plugin prints among the session's links; a session whose held links changed is handed again, as one whose records changed. |
@@ -334,7 +334,7 @@ One JSON object on stdout, and nothing else:
 
 | Field | Meaning |
 |---|---|
-| `version` | `1`. |
+| `format` | `1`. |
 | `sessions` | Each session it names, by its id: the session's links of the plugin's kinds, in the order its list shows them. |
 | `known` | What is known of its links, by kind, its full name, and then by key (below), whichever sessions link them; a key given `null` is forgotten. |
 | `problem` | Why what it knows of its links cannot be told now, such as a service it could not ask; `null` or left out for nothing. |
@@ -962,7 +962,7 @@ test('a ticket of yours that is blocked draws its mark red', async ({ app, page 
 
 ## Versions
 
-`plugin.json` carries a `format`, and the records and what the script prints a `version`, each the number of its shape.
+`plugin.json`, the records and what the script prints each carry a `format`, the number of its shape.
 What a later version of the app adds is added as new fields, which this version ignores; a change that would break a plugin written for this version is a new number, which this version refuses.
 `version` in `plugin.json` is the plugin's own, and the app compares it with no other version; raising it changes the file, so a links script is handed every session again, as after any change to it.
 
@@ -1018,5 +1018,5 @@ lines.forEach((line, at) => {
   // A key is a session's link of the kind once: a second item of the same title would make the whole output wrong.
   if (!links.some((link) => link.key === item.title)) links.push({ key: item.title, label: item.title, opens: { file, line: item.line } });
 });
-process.stdout.write(JSON.stringify({ version: 1, sessions }));
+process.stdout.write(JSON.stringify({ format: 1, sessions }));
 ```

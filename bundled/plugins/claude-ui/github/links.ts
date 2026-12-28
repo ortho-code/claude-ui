@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, PLUGIN_VERSION, type KnownLink, type LinksOutput, type RecordsFile } from '@claude-ui/plugin-kit';
+import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, LINKS_FORMAT, type KnownLink, type LinksOutput, type RecordsFile } from '@claude-ui/plugin-kit';
 import { askGithub, runGh } from './ask';
 import { FIND_FOR_MS, findKey, findPrs, NOT_A_PR, type Asked } from './find';
 import { approvalsOf, knownOf, namesOf, nextRun } from './known';
@@ -86,7 +86,7 @@ async function main(): Promise<void> {
   const later = stillToFind && (next === 'off' || next > 5 * 60_000) ? 5 * 60_000 : next;
   writeFileSync(given('CLAUDE_UI_CONTROL'), `next=${written(later)}\n`);
   const output: LinksOutput = {
-    version: PLUGIN_VERSION,
+    format: LINKS_FORMAT,
     sessions: Object.fromEntries([...toPrint].map((session) => [session, linksOf(prsBySession.get(session) ?? [], statuses)])),
     known: { [PR]: known },
     problem,

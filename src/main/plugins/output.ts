@@ -1,11 +1,11 @@
-import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, KNOWN_FIELDS, type DetailLine, LINK_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PLUGIN_VERSION, TOKENS_FIELDS, type FactValue, type KindField, type KindManifest, type KnownLink, type PrintedOpens } from '../../shared/plugins/contract';
+import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, KNOWN_FIELDS, type DetailLine, LINK_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, LINKS_FORMAT, TOKENS_FIELDS, type FactValue, type KindField, type KindManifest, type KnownLink, type PrintedOpens } from '../../shared/plugins/contract';
 import type { StoredLink } from '../../shared/plugins/stored-link';
 import { fieldsOf } from '../../shared/helpers/fields';
 
 /**
  * What a plugin's run printed, checked: the links per session it names, or the first thing wrong with it.
  * Any mistake refuses the whole output, so a run that printed something wrong keeps the plugin's last links rather than losing some of them, as a panel's broken run keeps its list.
- * A field this build does not read is ignored; an output of another `version` is refused whole.
+ * A field this build does not read is ignored; an output of another `format`, or of none, is refused whole.
  * Pure, and tested per rule.
  */
 
@@ -163,6 +163,15 @@ function checkKnown(raw: unknown, kinds: readonly KindManifest[]): Record<string
   );
 }
 
+/** The output's `format`, which has to be the one this build reads. */
+function checkFormat(format: unknown, version: unknown): void {
+  if (format === LINKS_FORMAT) return;
+  // A script written while the number was given as `version`.
+  if (format === undefined && version !== undefined) fail(`version is format now: print "format": ${LINKS_FORMAT} in its place.`);
+  if (format === undefined) fail(`format is missing (this build reads ${LINKS_FORMAT}).`);
+  fail(`format ${JSON.stringify(format)} is not one this build reads (it reads ${LINKS_FORMAT}).`);
+}
+
 /** `text`, a run's stdout, checked against the kinds its plugin adds. */
 export function checkLinksOutput(text: string, kindManifests: readonly KindManifest[]): CheckedOutput {
   const kinds = kindManifests.map((kind) => kind.id);
@@ -175,7 +184,7 @@ export function checkLinksOutput(text: string, kindManifests: readonly KindManif
   try {
     if (!isObject(json)) fail('what it printed is not a JSON object.');
     const field = fieldsOf(json, OUTPUT_FIELDS);
-    if (field('version') !== PLUGIN_VERSION) fail(`version ${JSON.stringify(field('version'))} is not one this build reads (it reads ${PLUGIN_VERSION}).`);
+    checkFormat(field('format'), json.version);
     const sessions = field('sessions');
     if (!isObject(sessions)) fail('sessions is not an object.');
     const problem = optional(field('problem'), 'problem', isTextOrNull, 'a text or null', null);

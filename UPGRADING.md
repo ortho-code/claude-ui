@@ -24,6 +24,9 @@ Until you do, the plugin is left out, and Settings › Plugins and the log name 
 Only if you have a plugin of your own: in its `plugin.json`, write `"format": 1` where it says `"version": 1`, and give `version` the plugin's own version, such as `"version": "1.0.0"`.
 Until you do, the plugin is left out, and Settings › Plugins and the log say both changes.
 
+Only if a plugin of yours has a links script: print `"format": 1` where it prints `"version": 1`, and read `format` where it reads `version` of the records it is handed.
+Until it prints `format`, the app refuses what it prints, the links from its last good run stay, and the log says what to print.
+
 Only if a plugin of yours has a links script: it is handed each held link's `kind` as its full name, such as `acme/tickets/ticket`, so compare it with that; and write the full name in a printed link's `kind` and in `known`, or the app refuses the run's output and the log says why.
 
 Only if a list panel of yours reads the sessions file, or its rows hold a session to a link: each link's `kind`, and a plugin's reason's `type`, `category` and `link.kind` there, are full names now; write a row's `link.kind` in full too, or the panel names the row's mistake.

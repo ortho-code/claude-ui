@@ -58,7 +58,7 @@ const data = process.env.CLAUDE_UI_PLUGIN_DATA;
 writeFileSync(data + '/handed-' + readdirSync(data).length + '.json', JSON.stringify({ handed, cwd: process.cwd() }));
 const ids = Object.keys(handed.sessions);
 const sessions = Object.fromEntries((ids.length ? ids : ['s1']).map((id) => [id, [{ key: 'k-' + id, label: 'L', opens: { url: 'https://x/' + id } }]]));
-console.log(JSON.stringify({ version: 1, sessions }));
+console.log(JSON.stringify({ format: 1, sessions }));
 `;
 
 /** What each run of plugin `name` was handed so far, in order. */
@@ -78,7 +78,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 const data = process.env.CLAUDE_UI_PLUGIN_DATA;
 writeFileSync(data + '/started', '');
 while (!existsSync(data + '/go')) await new Promise((resolve) => setTimeout(resolve, 20));
-console.log(JSON.stringify({ version: 1, sessions: { s1: [{ key: 'k', label: 'L', opens: { url: 'https://x/k' } }] } }));
+console.log(JSON.stringify({ format: 1, sessions: { s1: [{ key: 'k', label: 'L', opens: { url: 'https://x/k' } }] } }));
 writeFileSync(data + '/done', '');
 `;
 
@@ -101,7 +101,7 @@ describe('a plugin’s runs', () => {
     expect(handed('todo')).toEqual([]);
     runs.pluginsListed(new Map([['s1', {}], ['s2', {}]]));
     await vi.waitFor(() => expect(existsSync(linksFile('todo'))).toBe(true), { timeout: 2_000 });
-    expect(handed('todo')).toEqual([{ handed: { version: 1, full: true, sessions: { s1: [], s2: [] }, held: {} }, cwd: path.join(base, 'plugin-data', 'todo') }]);
+    expect(handed('todo')).toEqual([{ handed: { format: 1, full: true, sessions: { s1: [], s2: [] }, held: {} }, cwd: path.join(base, 'plugin-data', 'todo') }]);
     expect(stored('todo').sessions.s1).toEqual([{ kind: PAGE, key: 'k-s1', label: 'L', details: [], muted: false, opens: { url: 'https://x/s1' }, role: null, settled: null }]);
   });
 
@@ -140,7 +140,7 @@ describe('a plugin’s runs', () => {
     expect(handed('pages-held')).toHaveLength(1);
     runs.pluginsHeld({ s1: [{ kind: 'other', url: 'https://x/1' }], s2: [{ kind: PAGE, url: 'https://x/2' }] });
     await vi.waitFor(() => expect(handed('pages-held')).toHaveLength(2), { timeout: 2_000 });
-    expect(handed('pages-held')[1].handed).toEqual({ version: 1, full: false, sessions: { s2: [] }, held: { s2: [{ kind: PAGE, url: 'https://x/2' }] } });
+    expect(handed('pages-held')[1].handed).toEqual({ format: 1, full: false, sessions: { s2: [] }, held: { s2: [{ kind: PAGE, url: 'https://x/2' }] } });
   });
 
   it('runs a plugin that reads records only once a listing is in, handed the sessions whose records changed', async () => {
@@ -149,10 +149,10 @@ describe('a plugin’s runs', () => {
     expect(existsSync(linksFile('pages'))).toBe(false);
     runs.pluginsListed(new Map<string, Record<string, HandedRecord[]>>([['s1', { pages: [call('a')] }], ['s2', {}]]));
     await vi.waitFor(() => expect(handed('pages')).toHaveLength(1), { timeout: 2_000 });
-    expect(handed('pages')[0].handed).toEqual({ version: 1, full: true, sessions: { s1: [call('a')], s2: [] }, held: {} });
+    expect(handed('pages')[0].handed).toEqual({ format: 1, full: true, sessions: { s1: [call('a')], s2: [] }, held: {} });
     runs.pluginsListed(new Map([['s1', { pages: [call('a')] }], ['s2', { pages: [call('b')] }]]));
     await vi.waitFor(() => expect(handed('pages')).toHaveLength(2), { timeout: 2_000 });
-    expect(handed('pages')[1].handed).toEqual({ version: 1, full: false, sessions: { s2: [call('b')] }, held: {} });
+    expect(handed('pages')[1].handed).toEqual({ format: 1, full: false, sessions: { s2: [call('b')] }, held: {} });
     await vi.waitFor(() => expect(Object.keys(stored('pages').sessions).sort()).toEqual(['s1', 's2']), { timeout: 2_000 });
   });
 
@@ -166,7 +166,7 @@ describe('a plugin’s runs', () => {
     runs.startPlugins([plugin('again', ECHO, true)]);
     runs.pluginsListed(listing);
     await vi.waitFor(() => expect(handed('again')).toHaveLength(2), { timeout: 2_000 });
-    expect(handed('again')[1].handed).toEqual({ version: 1, full: false, sessions: {}, held: {} });
+    expect(handed('again')[1].handed).toEqual({ format: 1, full: false, sessions: {}, held: {} });
   });
 
   it('keeps a plugin’s last links when a run fails, and says so in the log', async () => {
@@ -184,8 +184,8 @@ describe('a plugin’s runs', () => {
     runs.pluginsListed(new Map());
     await vi.waitFor(() => expect(existsSync(linksFile('wrong'))).toBe(true), { timeout: 2_000 });
     const before = readFileSync(linksFile('wrong'), 'utf8');
-    runs.startPlugins([{ ...plugin('wrong', 'console.log(JSON.stringify({ version: 2, sessions: {} }));'), revision: 'r2' }]);
-    await vi.waitFor(() => expect(logged).toContain('warn plugin wrong printed links this build cannot keep, so it keeps its last: version 2 is not one this build reads (it reads 1).'), { timeout: 2_000 });
+    runs.startPlugins([{ ...plugin('wrong', 'console.log(JSON.stringify({ format: 2, sessions: {} }));'), revision: 'r2' }]);
+    await vi.waitFor(() => expect(logged).toContain('warn plugin wrong printed links this build cannot keep, so it keeps its last: format 2 is not one this build reads (it reads 1).'), { timeout: 2_000 });
     expect(readFileSync(linksFile('wrong'), 'utf8')).toBe(before);
   });
 
@@ -195,7 +195,7 @@ describe('a plugin’s runs', () => {
     await vi.waitFor(() => expect(existsSync(linksFile('long'))).toBe(true), { timeout: 2_000 });
     const before = readFileSync(linksFile('long'), 'utf8');
     // Valid links, then more blank space than the cap holds, which JSON would read past.
-    runs.startPlugins([{ ...plugin('long', `process.stdout.write(JSON.stringify({ version: 1, sessions: {} }) + ' '.repeat(2 * 1024 * 1024));`), revision: 'r2' }]);
+    runs.startPlugins([{ ...plugin('long', `process.stdout.write(JSON.stringify({ format: 1, sessions: {} }) + ' '.repeat(2 * 1024 * 1024));`), revision: 'r2' }]);
     await vi.waitFor(() => expect(logged.some((line) => line.startsWith('info plugin long printed more than the cap'))).toBe(true), { timeout: 4_000 });
     await settle();
     expect(readFileSync(linksFile('long'), 'utf8')).toBe(before);
@@ -241,7 +241,7 @@ describe('a plugin’s runs', () => {
 import { existsSync, writeFileSync } from 'node:fs';
 writeFileSync(${JSON.stringify(started)} + '/${name}-' + process.pid, '');
 while (!existsSync(${JSON.stringify(gate)})) await new Promise((resolve) => setTimeout(resolve, 20));
-console.log(JSON.stringify({ version: 1, sessions: {} }));
+console.log(JSON.stringify({ format: 1, sessions: {} }));
 `;
 
   it('runs at most two plugins at once', async () => {
@@ -320,7 +320,7 @@ describe('telling of a plugin’s links', () => {
 
 describe('two plugins telling of one kind', () => {
   /** A script printing a link of the kind `PAGE` keyed `k` for `s1`, and that it knows it by `label`. */
-  const knows = (label: string): string => `console.log(JSON.stringify({ version: 1, sessions: { s1: [{ kind: '${PAGE}', key: 'k', label: 'L', opens: { url: 'https://x/k' } }] }, known: { '${PAGE}': { k: { label: '${label}' } } } }));`;
+  const knows = (label: string): string => `console.log(JSON.stringify({ format: 1, sessions: { s1: [{ kind: '${PAGE}', key: 'k', label: 'L', opens: { url: 'https://x/k' } }] }, known: { '${PAGE}': { k: { label: '${label}' } } } }));`;
 
   it('keeps what the first plugin to know a key says of it, and leaves out the second’s, saying so in the log', async () => {
     const first = plugin('first', knows('First'));

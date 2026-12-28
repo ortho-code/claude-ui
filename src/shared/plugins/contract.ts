@@ -8,8 +8,8 @@
 /** The `format` of a manifest that this build reads: the shape of the file, where its `version` is the plugin's own. */
 export const MANIFEST_FORMAT = 1;
 
-/** The `version` of a records file and a links output that this build writes and reads. */
-export const PLUGIN_VERSION = 1;
+/** The `format` of what a links script is handed and of what it prints, that this build writes and reads. */
+export const LINKS_FORMAT = 1;
 
 /** The major version of the window API a plugin's window code is written against that this build has: a change that would break code written against it comes as another major. */
 export const WINDOW_API = 1;
@@ -41,7 +41,7 @@ export const ROLE_FIELDS = ['value', 'words'] as const;
 export const FIELD_FIELDS = ['name', 'words', 'values'] as const;
 export const VALUE_FIELDS = ['value', 'words', 'tokens'] as const;
 export const FILTER_FIELDS = ['record', 'tool', 'contains', 'results'] as const;
-export const OUTPUT_FIELDS = ['version', 'sessions', 'known', 'problem'] as const;
+export const OUTPUT_FIELDS = ['format', 'sessions', 'known', 'problem'] as const;
 export const KNOWN_FIELDS = ['label', 'details', 'role', 'settled', 'names', 'facts', 'untold'] as const;
 export const TOKENS_FIELDS = ['value', 'tokens'] as const;
 export const LINK_FIELDS = ['kind', 'key', 'label', 'details', 'muted', 'opens', 'role', 'settled'] as const;
@@ -261,7 +261,7 @@ export interface FieldValueManifest {
 
 /** What a run is handed in `CLAUDE_UI_RECORDS`. */
 export interface RecordsFile {
-  version: typeof PLUGIN_VERSION;
+  format: typeof LINKS_FORMAT;
   /** Every session, as on a first run or a changed plugin; otherwise only those whose records changed since its last good run. */
   full: boolean;
   sessions: Record<string, HandedRecord[]>;
@@ -289,7 +289,7 @@ export type PrintedOpens = { url: string; page?: { source: string; at: string; t
 
 /** What a run prints on stdout: each session's links, by its id; what is known of its links by kind and key, whichever sessions link them; and why it could not tell. */
 export interface LinksOutput {
-  version: typeof PLUGIN_VERSION;
+  format: typeof LINKS_FORMAT;
   sessions: Record<string, PrintedLink[]>;
   known?: Record<string, Record<string, KnownLink | null>>;
   /** Why what it knows of its links cannot be told now, such as a service it could not ask; null or left out for nothing. */
