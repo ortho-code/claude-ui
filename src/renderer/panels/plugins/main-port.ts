@@ -35,6 +35,16 @@ function portOf(name: string): Promise<MessagePort> {
   });
 }
 
+/** Plugin `name`'s end over `port`, held for the plugin, which its host stopping ends as its main code's own stop would. */
+function endOver(name: string, port: MessagePort): WindowEnd {
+  hold(name, () => port.close());
+  let deliver: (message: MainMessage) => void = () => undefined;
+  port.onmessage = (event: MessageEvent<MainMessage>) => deliver(event.data);
+  const ends = windowEnd({ send: (message) => port.postMessage(message), listen: (heard) => (deliver = heard) });
+  stoppedHeard.set(name, (reason) => deliver({ type: 'ended', reason }));
+  return ends;
+}
+
 /** `app.main` for `plugin`: its calls and its events, over a port asked for on first use; `call` runs a listener of the plugin's guarded. */
 export function mainOf(plugin: PluginWindow, call: <A extends unknown[]>(where: string, fn: (...args: A) => void) => (...args: A) => void): AppApi['main'] {
   let end: Promise<WindowEnd> | null = null;
@@ -51,12 +61,7 @@ export function mainOf(plugin: PluginWindow, call: <A extends unknown[]>(where: 
     if (stoppedForGood !== null) return Promise.reject(new Error(stoppedForGood));
     hearStops();
     end ??= portOf(plugin.name).then((port) => {
-      hold(plugin.name, () => port.close());
-      let deliver: (message: MainMessage) => void = () => undefined;
-      port.onmessage = (event: MessageEvent<MainMessage>) => deliver(event.data);
-      const ends = windowEnd({ send: (message) => port.postMessage(message), listen: (heard) => (deliver = heard) });
-      // Its host stopping ends it as its own stop would.
-      stoppedHeard.set(plugin.name, (reason) => deliver({ type: 'ended', reason }));
+      const ends = endOver(plugin.name, port);
       for (const listener of listening.keys()) listening.set(listener, ends.on(listener.event, listener.fn));
       // Told only by main code that started, so a port main refuses tells the plugin nothing.
       ends.onReady(() => {
