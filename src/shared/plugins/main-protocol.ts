@@ -79,7 +79,7 @@ export function appAsker(line: { send(ask: AppAsk): void; listen(heard: (message
   };
 }
 
-/** The main-side end over `line`, listening once `ready` settles, and saying so, so calls wait until what answers them is registered: a call with no handler, and one whose handler throws or rejects, is answered with the error. */
+/** The main-side end over `line`, listening once `ready` settles, and saying so, so calls wait until what answers them is registered: a call with no handler, one whose handler throws or rejects, and one whose answer cannot be sent, is answered with the error. */
 export function mainEnd(line: Line, ready: Promise<unknown> = Promise.resolve()): MainEnd {
   const handlers = new Map<string, (...args: unknown[]) => unknown>();
   void ready.then(() => line.listen((message) => {
@@ -92,7 +92,7 @@ export function mainEnd(line: Line, ready: Promise<unknown> = Promise.resolve())
       return;
     }
     try {
-      Promise.resolve(handler(...message.args)).then(answer, fail);
+      Promise.resolve(handler(...message.args)).then(answer).catch(fail);
     } catch (error) {
       fail(error);
     }

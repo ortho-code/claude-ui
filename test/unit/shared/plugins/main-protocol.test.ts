@@ -31,6 +31,17 @@ describe('the main-side protocol', () => {
     await expect(calls.call('missing')).rejects.toThrow('nothing handles missing');
   });
 
+  it('answers a call whose answer cannot be sent with the error, and goes on answering', async () => {
+    const [window, main] = channel();
+    const calls = windowEnd(window);
+    // A port copies what it is handed, and throws for what it cannot copy.
+    const host = mainEnd({ ...main, send: (message) => main.send(structuredClone(message)) });
+    host.handle('unsendable', () => () => 1);
+    host.handle('twice', (n) => (n as number) * 2);
+    await expect(calls.call('unsendable')).rejects.toThrow('could not be cloned');
+    expect(await calls.call('twice', 21)).toBe(42);
+  });
+
   it('holds calls until the main side is ready, so a call made before activate registered its handler is answered', async () => {
     const [window, main] = channel();
     const calls = windowEnd(window);
