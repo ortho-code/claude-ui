@@ -89,6 +89,12 @@ export interface PluginApp {
   boot: (input: PluginBoot) => Promise<void>;
   /** Tell the window of `plugin`'s next run, as main tells it, with every other plugin's last report beside it. */
   run: (plugin: PluginRead, result: RunResult) => Promise<void>;
+  /** What `plugin`, by its name, keeps of its own now (`app.data`), what the check booted with included; undefined for nothing. */
+  keptData: (plugin: string) => Promise<unknown>;
+  /** What `plugin`, by its name, keeps beside each session now (`app.sessionData`), by the session's id, what the check booted with included. */
+  keptSessionData: (plugin: string) => Promise<Record<string, unknown>>;
+  /** Every address the window asked to have opened in the browser since the last boot, in order; the app itself opens only an `http` or `https` one. */
+  openedLinks: () => Promise<string[]>;
 }
 
 /** What a control shows: its fill, its outline and its mark's colour, as computed. */

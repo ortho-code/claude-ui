@@ -59,7 +59,7 @@ test("an artifact's button at the end of its item opens its page in the browser,
   await app.boot(boot());
   await rowMark(page, two.title, ARTIFACT).click();
   await page.locator('.menu-row-pair', { hasText: 'Panel Mockup' }).locator('.menu-trail').click();
-  expect(await app.calls('openExternal')).toEqual([[url(mockup.name)]]);
+  expect(await app.openedLinks()).toEqual([url(mockup.name)]);
   await expect(page.locator('.kebab-menu')).toHaveCount(0);
   await expect(tab(page, two.title)).toHaveCount(0);
   await expect(page.locator('.editor-view .panel-tabs .tab')).toHaveCount(0);
@@ -73,7 +73,7 @@ test('an artifact picked opens in the Editor as a kept tab named by its title an
   await expect(tabs).toHaveText(['Panel Mockup · v2']);
   await expect(tabs.first()).not.toHaveClass(/preview/);
   await expect(page.locator('.editor-view iframe.page-frame')).toBeVisible();
-  expect(await app.calls('openExternal')).toEqual([]);
+  expect(await app.openedLinks()).toEqual([]);
 });
 
 test("a session's options list its artifacts, from its row and from its tab", async ({ app, page }) => {

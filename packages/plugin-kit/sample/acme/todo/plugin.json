@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "version": "1.0.0",
+  "title": "Todo list",
+  "description": "A todo list whose items each name a session.",
+  "links": {
+    "kinds": [{ "id": "todo", "icon": "check", "one": "todo item", "many": "todo items", "how": "in your todo list", "menu": "Todo items", "has": "is named by a todo item" }],
+    "run": "links.mjs",
+    "interval": "1m"
+  },
+  "window": { "entry": "window.js", "styles": ["window.css"], "api": "1.0", "start": true },
+  "main": { "entry": "main.mjs" },
+  "marks": ["item"]
+}

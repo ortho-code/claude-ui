@@ -1,0 +1,22 @@
+{
+  "name": "@acme/todo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A todo list whose items each name a session.",
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild main.ts links.ts --bundle --platform=node --format=esm --outdir=. --out-extension:.js=.mjs && esbuild window.ts --bundle --format=esm --outdir=.",
+    "check": "tsc -p . && npm run build && vitest run && playwright test"
+  },
+  "dependencies": {
+    "@claude-ui/plugin-kit": "^1.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.1.1",
+    "esbuild": "^0.28.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.10"
+  }
+}

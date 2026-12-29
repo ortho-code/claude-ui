@@ -39,6 +39,32 @@ jobs:
       - run: npm run fallow
       - run: npm run build
       - run: npm test
+      # The plugin kit as it would be published, for the job below; it fails when a file the package should hold is not in it.
+      - run: node scripts/build-kit.mjs && node scripts/pack-kit.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-kit
+          path: |
+            release/plugin-kit/*.tgz
+            release/plugin-kit/sample/
+            release/plugin-kit/try-kit.mjs
+          retention-days: 1
+          if-no-files-found: error
+
+  # The packed plugin kit as somebody without this repository uses it, so there is no checkout here: what the package misses cannot be found beside it.
+  kit:
+    needs: checks
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugin-kit
+          path: plugin-kit
+      - run: node plugin-kit/try-kit.mjs --install-browser
 
   # The window's own checks, a quarter each on four runners side by side: on one runner of 4 CPUs they took 12 of a run's 15 minutes, and a public repository's standard runners cost nothing.
   window:

@@ -47,7 +47,7 @@ test('Add note… asks for the note in the prompt titled by the session, and the
   await save(page, '  waiting on review  ');
   await expect(mark(page, noted.title)).toHaveAttribute('data-tooltip', 'waiting on review');
   await expect(mark(page, bare.title)).toHaveCount(0);
-  expect((await app.calls('keepPluginSession')).filter(([plugin]) => plugin === NOTE)).toEqual([[NOTE, noted.id, { text: 'waiting on review' }]]);
+  expect(await app.keptSessionData(NOTE)).toEqual({ [noted.id]: { text: 'waiting on review' } });
 });
 
 test("the prompt's title, naming the session, breaks a long word to fit", async ({ app, page }) => {
@@ -71,7 +71,7 @@ test('a press on the mark opens the note to edit, Edit note… in the menu too, 
   await expect(page.locator('#rename-textarea')).toHaveValue('merged, check the deploy');
   await save(page, '   ');
   await expect(mark(page, noted.title)).toHaveCount(0);
-  expect((await app.calls('keepPluginSession')).at(-1)).toEqual([NOTE, noted.id, null]);
+  expect(await app.keptSessionData(NOTE)).toEqual({});
   await openMenu(page, noted.title);
   await expect(menuItems(page).filter({ hasText: 'Add note…' })).toHaveCount(1);
 });

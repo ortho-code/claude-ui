@@ -1,0 +1,4 @@
+{
+  "extends": "@claude-ui/plugin-kit/tsconfig.plugin.json",
+  "include": ["**/*.ts"]
+}

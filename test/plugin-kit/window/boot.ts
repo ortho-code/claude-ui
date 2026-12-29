@@ -87,7 +87,7 @@ const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.nam
 
 /** The window checks' `test`, its `app` booting with a plugin's check's own input (`fixtureOf`) and its plugins in use, as main joins them but for the groupings and nestings of a manifest. */
 export const test = appTest.extend<{ app: ExperimentalApp }>({
-  app: async ({ app }, use) => {
+  app: async ({ app, page }, use) => {
     let reports: PluginLinks[] = [];
     const pluginApp: ExperimentalApp = {
       ...app,
@@ -119,6 +119,9 @@ export const test = appTest.extend<{ app: ExperimentalApp }>({
         reports = reports.map((report) => (report.plugin === plugin.name ? reportOf(plugin, result) : report));
         await app.emit('onPluginLinks', reports);
       },
+      keptData: (plugin) => page.evaluate((name) => window.__claudeUiFixture.pluginData[name], plugin),
+      keptSessionData: (plugin) => page.evaluate((name) => window.__claudeUiFixture.sessionData[name] ?? {}, plugin),
+      openedLinks: async () => (await app.calls('openExternal')).map(([url]) => url as string),
     };
     // Playwright types a fixture that takes another's place as both; a plugin's check sees this one alone, as the kit declares it.
     await use(pluginApp as App & ExperimentalApp);

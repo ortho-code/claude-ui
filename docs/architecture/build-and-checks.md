@@ -59,6 +59,17 @@ A name of several words separates them with a dash, `terminal-shell.ts` ([decide
 It is fallow, set up in `.fallowrc.jsonc`, with the reason for each setting beside it; it follows calls through types, from all three TypeScript projects.
 Something kept on purpose says so in a `fallow-ignore` comment with its reason, as an `eslint-disable` does.
 
+## The plugin kit's package
+
+`npm run test:kit` builds the plugin kit's package, packs it, and tries it as somebody without this repository uses it ([decided 2026-12-29](../decisions/0440-the-plugin-kit-is-packed-with-the-apps-window-and-tried-outside-the-repository.md)); everything it writes is in `release/plugin-kit/`, and nothing is published.
+
+- `scripts/build-kit.mjs` builds the kit's entries in one esbuild run, whose shared modules are files of their own, so the window part knows a plugin the testing part read; the app's side (`test/plugin-kit/`) is built in, and finds the app's files through `#app/files`, which is `test/app-files.ts` in the repository and `test/plugin-kit/package-files.ts` in the package.
+  It adds the types, what `npm run build` wrote of the window, the shipped plugins and the worker, and the licences of the packages built in.
+- `scripts/pack-kit.mjs` runs `npm pack`, and fails when the pack misses a file the repository says it should hold, or holds a path of this checkout.
+- `scripts/try-kit.mjs` copies the sample plugin (`packages/plugin-kit/sample/acme/todo/`) to a new folder, installs the pack there, never as a link, and type-checks, builds and tests the sample.
+
+CI does the first two beside the unit tests and the third in a job of its own, which has the pack and the sample and no checkout.
+
 ## The window's checks
 
 Every test is under `test/`, so `src/` is only what ships.
@@ -69,7 +80,7 @@ It also runs the rules every comment and doc keeps, in `test/text/`, which test 
 `npm run test:renderer` checks the window itself: it builds, then Playwright loads the built `dist/renderer` in a headless Chromium, a fresh page per check, with nothing on screen and no main process (`test/renderer/`).
 It runs two projects: `app`, the app's own checks, and `plugins`, each shipped plugin's in its folder's `test/window/`, which boot the same window through the plugin kit's window part (`@claude-ui/plugin-kit/window`, and `…/window/experimental` for what may change in any version) with their plugins in force and what their runs printed; `--project` runs one.
 It is kept out of `npm test` so that one stays fast; CI runs both, and a failed check leaves a trace to download from the run.
-On CI the window's checks run as four shards on four runners side by side, beside a job for the linter, fallow, the build and the unit tests, and each shard uses a worker per CPU, where elsewhere they take half the CPUs ([decided 2026-12-01](../decisions/0287-ci-runs-the-window-checks-in-four-shards.md)).
+On CI the window's checks run as four shards on four runners side by side, beside a job for the linter, fallow, the build, the unit tests and the plugin kit's pack, and each shard uses a worker per CPU, where elsewhere they take half the CPUs ([decided 2026-12-01](../decisions/0287-ci-runs-the-window-checks-in-four-shards.md)).
 A release runs CI's own workflow on its tag before building anything (`release.yml` calls `ci.yml`), so a tag on a commit that fails a check is never built.
 The page is served by answering its requests from `dist/renderer` on a made-up origin rather than from a server, because module scripts do not load from `file://`.
 
@@ -147,6 +158,7 @@ Beyond that, a change needs only the checks below, and the window's checks only 
 | Only comments in scripts, which `npm run comments:prove` passes | nothing |
 | `src/renderer`, `src/kinds`, `test/renderer`, `assets/`, `bundled/` other than `bundled/plugins/`, the modules of `src/main` the window's checks run (below) | the window checks that find the labels, ids, class names and selectors it touches, with `npm run build` first |
 | `src/shared`, the store, the layout tree, a renderer module or stylesheet many others draw on, `test/renderer/support/`, `package.json`, `package-lock.json`, a `tsconfig*.json`, a tool's config, `mise.toml` | the whole of `npm run test:renderer` |
+| `packages/plugin-kit/`, `test/plugin-kit/`, `test/app-files.ts`, the kit's three scripts, or a dependency built into the window | `npm run test:kit` (§ The plugin kit's package), with what the other rows ask |
 | `test/perf`, or how the session list draws, or when the store tells its readers | `npm run test:perf` (§ The performance checks) |
 
 A change across rows runs what each of its rows lists, once, when the change is complete; the whole of `npm run test:renderer` takes about two and a half minutes.

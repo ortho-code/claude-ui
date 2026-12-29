@@ -5,6 +5,6 @@
   "description": "The views of the session list the app ships beside its own Everything: Unfinished, Recent, Finished and Now.",
   "license": "MIT",
   "dependencies": {
-    "@claude-ui/plugin-kit": "0.1.0"
+    "@claude-ui/plugin-kit": "1.0.0"
   }
 }

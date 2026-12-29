@@ -31,7 +31,7 @@ test('the mark lists the PRs by their number, oldest first, and opens the one pi
   await rowMark(page, two.title, PR).click();
   await expect(page.locator('.kebab-menu button .menu-item-label')).toHaveText(['#12', '#7']);
   await page.locator('.kebab-menu button', { hasText: '#7' }).click();
-  expect(await app.calls('openExternal')).toEqual([[pr(7)]]);
+  expect(await app.openedLinks()).toEqual([pr(7)]);
   await expect(tab(page, two.title)).toHaveCount(0);
 });
 
@@ -39,7 +39,7 @@ test('a PR whose page could not be opened says so, and why', async ({ app, page 
   await app.boot(boot());
   await rowMark(page, two.title, PR).click();
   await page.locator('.kebab-menu button', { hasText: '#7' }).click();
-  expect(await app.calls('openExternal')).toEqual([[pr(7)]]);
+  expect(await app.openedLinks()).toEqual([pr(7)]);
   expect(await app.emit('onOpenFailed', pr(7), 'spawn rundll32.exe ENOENT')).toBe(1);
   await expect(page.locator('#toast')).toHaveText(/Couldn't open https:\/\/github\.com\/acme\/demo\/pull\/7: spawn rundll32\.exe ENOENT/);
 });
@@ -55,7 +55,7 @@ test("a session's options list its PRs, from its row and from its tab, each open
   await page.locator('.kebab-menu button', { hasText: 'PRs (2)' }).click();
   await expect(page.locator('.kebab-menu.submenu button .menu-item-label')).toHaveText(['#12', '#7']);
   await page.locator('.kebab-menu.submenu button', { hasText: '#7' }).click();
-  expect(await app.calls('openExternal')).toEqual([[pr(12)], [pr(7)]]);
+  expect(await app.openedLinks()).toEqual([pr(12), pr(7)]);
 });
 
 test('the options of a session without a PR have no PRs item', async ({ app, page }) => {

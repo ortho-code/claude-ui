@@ -45,6 +45,6 @@ test("a link in claude's message is handed to the app to open, from a click and 
   await link.click();
   await link.click({ button: 'middle' });
 
-  expect(await app.calls('openExternal')).toEqual([['https://example.com/docs'], ['https://example.com/docs']]);
+  expect(await app.openedLinks()).toEqual(['https://example.com/docs', 'https://example.com/docs']);
   expect(await page.evaluate(() => [document.body.dataset.click, document.body.dataset.auxclick])).toEqual(['true', 'true']);
 });

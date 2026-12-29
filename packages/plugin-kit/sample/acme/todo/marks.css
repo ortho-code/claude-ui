@@ -1,0 +1,4 @@
+/* On a session's row alone; the app mutes a mark with a rule of its own, which this one has to outweigh. */
+.session .plugin-mark.acme--todo--item-badge {
+  color: var(--ready);
+}

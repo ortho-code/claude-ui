@@ -38,7 +38,7 @@ test('a link claude sends to a file’s heading, a path from the session’s fol
   await pressSentLink(page, app, `${GUIDE}#best-practices-not-enforced-by-tools`);
   await expect(editorTabs(page)).toHaveText(['guide.md']);
   await expect(editor(page).locator('[data-line="150"]')).toBeInViewport();
-  expect(await app.calls('openExternal')).toEqual([]);
+  expect(await app.openedLinks()).toEqual([]);
 });
 
 test('a link claude sends with a line fragment opens the Editor at that line', async ({ app, page }) => {
@@ -52,7 +52,7 @@ test('a link claude sends to a file that is not there says so, and opens nothing
   await pressSentLink(page, app, 'docs/gone.md#a-heading');
   await expect(page.locator('#toast-message')).toHaveText("Couldn't open docs/gone.md#a-heading: no file there");
   await expect(editor(page)).toHaveCount(0);
-  expect(await app.calls('openExternal')).toEqual([]);
+  expect(await app.openedLinks()).toEqual([]);
 });
 
 test('a path claude prints with a heading after it opens the Editor at that heading', async ({ app, page }) => {
@@ -72,13 +72,13 @@ test('a link to a file’s heading in a reply in the history opens the Editor at
   await page.locator('.history').getByRole('link', { name: 'the guide' }).click();
   await expect(editorTabs(page)).toHaveText(['guide.md']);
   await expect(editor(page).locator('[data-line="150"]')).toBeInViewport();
-  expect(await app.calls('openExternal')).toEqual([]);
+  expect(await app.openedLinks()).toEqual([]);
 });
 
 test('a web link in a reply in the history still goes to the browser', async ({ app, page }) => {
   await bootGuide(app, page, replyLinking('https://example.com/guide'));
   await page.keyboard.press('Control+Shift+ArrowUp');
   await page.locator('.history').getByRole('link', { name: 'the guide' }).click();
-  await expect.poll(() => app.calls('openExternal')).toEqual([['https://example.com/guide']]);
+  await expect.poll(() => app.openedLinks()).toEqual(['https://example.com/guide']);
   await expect(editor(page)).toHaveCount(0);
 });

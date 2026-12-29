@@ -5,6 +5,6 @@
   "description": "A tab per open session above the terminal, clustered by project and group, reordered by dragging, folding to one row, and the open tabs put back at launch.",
   "license": "MIT",
   "dependencies": {
-    "@claude-ui/plugin-kit": "0.1.0"
+    "@claude-ui/plugin-kit": "1.0.0"
   }
 }

@@ -191,5 +191,5 @@ test('a `file://` link claude sends opens its file in the Editor rather than the
   await page.mouse.move(screen.x + 6, screen.y + 5);
   await page.mouse.click(screen.x + 6, screen.y + 5);
   await expect(editorTabs(page)).toHaveText(['plan.md']);
-  expect(await app.calls('openExternal')).toEqual([]);
+  expect(await app.openedLinks()).toEqual([]);
 });

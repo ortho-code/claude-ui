@@ -48,13 +48,13 @@ test('a file no longer on disk says so, with a button that opens the page in the
   await expect(frame(page)).toHaveCount(0);
   await expect(editor(page).locator('.page-note p')).toHaveText('The file it is shown from is no longer on disk.');
   await editor(page).locator('.page-note .pane-actions button', { hasText: 'Open in browser' }).click();
-  expect(await app.calls('openExternal')).toEqual([[MOCKUP_URL]]);
+  expect(await app.openedLinks()).toEqual([MOCKUP_URL]);
 });
 
 test("the bar's button opens the page in the browser", async ({ app, page }) => {
   await openPage(app, page);
   await editor(page).locator('.page-outside').click();
-  expect(await app.calls('openExternal')).toEqual([[MOCKUP_URL]]);
+  expect(await app.openedLinks()).toEqual([MOCKUP_URL]);
 });
 
 test('Source shows the file it is shown from with its changes since the session first changed it, and The page goes back to the frame', async ({ app, page }) => {

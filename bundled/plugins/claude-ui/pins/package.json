@@ -5,6 +5,6 @@
   "description": "Pinning a session: a star at the end of its row, Pin in list and Unpin in its menu, and is:claude-ui/pins/pinned.",
   "license": "MIT",
   "dependencies": {
-    "@claude-ui/plugin-kit": "0.1.0"
+    "@claude-ui/plugin-kit": "1.0.0"
   }
 }
