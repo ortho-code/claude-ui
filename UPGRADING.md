@@ -27,6 +27,9 @@ Until you do, the plugin is left out, and Settings › Plugins and the log say b
 Only if a plugin of yours has window code: write `"api": 1` in its `window` where it names a minor, such as `"1.11"`, and check the names it uses against [Window code](docs/plugins.md#window-code), since several were renamed or moved.
 While it names such a minor, the plugin is left out, and Settings › Plugins and the log say it needs a later version of the app; one that names `1` loads, and fails where it uses a name that is gone.
 
+Only if a plugin of yours is switched off: look at its block in Settings › Plugins before you switch it on again, which says what is wrong with its `plugin.json`, if anything.
+While it is off, nothing else says so: the log does not name it, and the section has no mark.
+
 Only if a plugin of yours has a links script: print `"format": 1` where it prints `"version": 1`, and read `format` where it reads `version` of the records it is handed.
 Until it prints `format`, the app refuses what it prints, the links from its last good run stay, and the log says what to print.
 
