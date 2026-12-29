@@ -8,6 +8,9 @@ export interface TabsKept {
   expanded: boolean;
 }
 
+/** What a check arranges of the tabs' own data beside the open tabs, which `openSessions` gives: the tab each project returns to, and whether the bar is unfolded. */
+export const tabsKeeping = (kept: Partial<Omit<TabsKept, 'open'>>): { pluginData: Record<string, unknown> } => ({ pluginData: { [TABS]: kept } });
+
 /** What reads the window's calls to the app's stand-in, as a check's `app` does. */
 interface Calls {
   calls(name: 'keepPluginData'): Promise<unknown[][]>;

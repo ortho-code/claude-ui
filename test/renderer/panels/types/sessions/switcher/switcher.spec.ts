@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { TABS } from '../../../../../../src/shared/plugins/tabs';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { clickAcross } from '../../../../support/press';
@@ -13,7 +14,7 @@ const fixture = {
   projectOrder: [PROJECT, OTHER],
   activeProject: null,
   openSessions: [here.id, there.id],
-  returnTo: { [OTHER]: there.id },
+  pluginData: { [TABS]: { returnTo: { [OTHER]: there.id } } },
   history: { [here.id]: [], [there.id]: [] },
 };
 

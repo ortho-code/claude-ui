@@ -131,13 +131,13 @@ const TABS_MANIFEST = checkPluginManifest(TABS, TABS_DIR, JSON.parse(readFileSyn
 const TABS_FIELDS = TABS_MANIFEST.sessionFields.map((field) => sessionFieldOf(TABS, field));
 
 /**
- * The fixture with the tabs plugin in force, as the app ships it, handed the open tabs its `openSessions`, `returnTo` and `uiState` arrange as its own data, as the move at the first launch hands them, its field `open` declared as main hands it: so a check arranges tabs as it did while they were the app's.
- * What the check gives the plugin itself wins.
+ * The fixture with the tabs plugin in force, as the app ships it, handed `openSessions` as its open tabs, since a check that holds a session wants its tab, its field `open` declared as main hands it.
+ * What the check gives of the plugin's own data, whole or in part, wins.
  */
 function withTabsPlugin(fixture: BridgeFixture): BridgeFixture {
   return {
     ...fixture,
-    pluginData: { [TABS]: { open: fixture.openSessions, returnTo: fixture.returnTo, expanded: fixture.uiState.tabBarExpanded }, ...fixture.pluginData },
+    pluginData: { ...fixture.pluginData, [TABS]: { open: fixture.openSessions, returnTo: {}, expanded: true, ...(fixture.pluginData[TABS] as object | undefined) } },
     sessionFields: [...fixture.sessionFields, ...TABS_FIELDS],
     pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== TABS), { name: TABS, title: TABS_MANIFEST.title, options: TABS_MANIFEST.options, code: true, about: pluginAbout({ name: TABS, manifest: TABS_MANIFEST, needsYou: [], views: [] }, []) }],
   };

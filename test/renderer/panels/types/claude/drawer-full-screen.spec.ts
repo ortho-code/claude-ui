@@ -73,7 +73,6 @@ test('over the whole window nothing of the tab bar lies on top of the drawer, it
     activeProject: PROJECT,
     openSessions: [loose.id, grouped.id],
     activeSession: grouped.id,
-    returnTo: { [PROJECT]: grouped.id },
     plugins: [await shelvesPlugin()],
     ...arranged({ shelves: [{ id: 'g-review', name: 'Review', project: PROJECT }], on: { [grouped.id]: 'g-review' } }),
     history: { [loose.id]: [], [grouped.id]: asked },

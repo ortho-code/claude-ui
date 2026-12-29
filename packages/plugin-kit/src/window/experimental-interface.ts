@@ -92,8 +92,6 @@ export interface ExperimentalBoot extends Omit<PluginBoot, 'sessions'> {
   yourViews?: CheckViewFile[];
   pluginViews?: Record<string, CheckViewFile[]>;
   uiState?: WindowState;
-  /** The session the tabs return to in each project. */
-  returnTo?: Record<string, string>;
   /** The tasks claude had scheduled for a session when its claude went. */
   scheduledWhenStopped?: Record<string, { prompt: string; recurring: boolean; cron: string | null }[]>;
   panelData?: Record<string, PanelKept>;
