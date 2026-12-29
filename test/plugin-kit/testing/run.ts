@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { buildSync } from 'esbuild';
@@ -20,9 +20,18 @@ function scriptIn(dir: string, run: string): string {
 
 /** The kit's `runPlugin`: the script bundled and run by this Node, and what it prints checked by main's own rules. */
 export function runPlugin(plugin: PluginRead, input: RunInput): PluginRun {
+  const work = mkdtempSync(path.join(tmpdir(), 'claude-ui-plugin-run-'));
+  try {
+    return runIn(work, plugin, input);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/** One run with its bundle, its records and, unless the input names one, its data folder in `work`. */
+function runIn(work: string, plugin: PluginRead, input: RunInput): PluginRun {
   const links = plugin.manifest?.links;
   if (!links?.run) throw new Error('the plugin has no script to run');
-  const work = mkdtempSync(path.join(tmpdir(), 'claude-ui-plugin-run-'));
   // An `.mjs` runs as an ES module, as the app runs it, so it may await at its top.
   const module = links.run.endsWith('.mjs');
   const script = path.join(work, module ? 'links.mjs' : 'links.js');

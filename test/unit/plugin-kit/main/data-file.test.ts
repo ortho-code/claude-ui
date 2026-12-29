@@ -1,12 +1,20 @@
-import { describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { DataFile } from '@claude-ui/plugin-kit/main';
 
 /** A count kept in `count.json`, 0 where it holds no number. */
 const counter = (): DataFile<number> => new DataFile<number>('count.json', (raw) => (typeof raw === 'number' ? raw : 0), 'acme');
-const folder = (): string => mkdtempSync(path.join(os.tmpdir(), 'claude-ui-plugin-'));
+const made: string[] = [];
+const folder = (): string => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'claude-ui-plugin-'));
+  made.push(dir);
+  return dir;
+};
+afterEach(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 describe("a file of a plugin's own", () => {
   it('reads and writes nothing before it is given its folder', () => {
