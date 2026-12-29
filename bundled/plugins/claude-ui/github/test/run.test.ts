@@ -19,7 +19,7 @@ beforeAll(async () => {
 /** A run of the plugin over one session linking PRs 7 and 8, GitHub answering from `nodes`, with `options`, in `data`. */
 function run(nodes: Record<string, unknown>, options: Record<string, unknown> = {}, data = mkdtempSync(path.join(tmpdir(), 'github-data-'))) {
   const gh = fakeGhProgram(nodes);
-  const result = runPlugin(github, DIR, { sessions: { s1: [linked(7), linked(8)] }, options, requires: [pullRequests], data, env: gh.env });
+  const result = runPlugin(github, { sessions: { s1: [linked(7), linked(8)] }, options, requires: [pullRequests], data, env: gh.env });
   if ('refused' in result) throw new Error(result.refused);
   return { result, asks: gh.asks, data };
 }
@@ -57,13 +57,13 @@ describe('the github plugin asking GitHub', () => {
     const at = new Date().toISOString();
     const created: HandedRecord = { kind: 'tool', tool: 'Bash', id: 't1', at, input: { command: 'gh pr create --web --repo acme/app --head me:fix' } };
     const data = mkdtempSync(path.join(tmpdir(), 'github-data-'));
-    const first = runPlugin(github, DIR, { sessions: { s1: [created] }, requires: [pullRequests], data, env: fakeGhProgram({}).env });
+    const first = runPlugin(github, { sessions: { s1: [created] }, requires: [pullRequests], data, env: fakeGhProgram({}).env });
     if ('refused' in first) throw new Error(first.refused);
     expect(first.links).toEqual({ s1: [] });
     expect(first.next).toBe(5 * 60_000);
     const made = [{ url: 'https://github.com/acme/app/pull/9', createdAt: at, headRepositoryOwner: { login: 'me' } }];
     const gh = fakeGhProgram({ 'acme/app@fix': made, 'acme/app#9': MERGED });
-    const again = runPlugin(github, DIR, { sessions: { s1: [created] }, requires: [pullRequests], data, env: gh.env });
+    const again = runPlugin(github, { sessions: { s1: [created] }, requires: [pullRequests], data, env: gh.env });
     if ('refused' in again) throw new Error(again.refused);
     expect(again.links.s1.map((link) => link.label)).toEqual(['#9 · Old fix']);
     expect(again.next).toBe('off');
@@ -71,7 +71,7 @@ describe('the github plugin asking GitHub', () => {
 
   it('logs why a PR a session created could not be looked for, rather than say it as its problem, and looks again in five minutes', () => {
     const created: HandedRecord = { kind: 'tool', tool: 'Bash', id: 't1', at: new Date().toISOString(), input: { command: 'gh pr create --web --repo acme/app --head me:fix' } };
-    const result = runPlugin(github, DIR, { sessions: { s1: [created] }, requires: [pullRequests], env: { CLAUDE_UI_GH: path.join(tmpdir(), 'no-such-gh') } });
+    const result = runPlugin(github, { sessions: { s1: [created] }, requires: [pullRequests], env: { CLAUDE_UI_GH: path.join(tmpdir(), 'no-such-gh') } });
     if ('refused' in result) throw new Error(result.refused);
     expect(result.problem).toBeNull();
     expect(result.log).toEqual(['PRs the sessions made or posted on could not be looked for: gh was not found']);
@@ -86,8 +86,8 @@ describe('the github plugin asking GitHub', () => {
     const made = [{ url: 'https://github.com/acme/app/pull/9', createdAt: firstAt, headRepositoryOwner: { login: 'me' } }];
     const data = mkdtempSync(path.join(tmpdir(), 'github-data-'));
     const nodes = { 'acme/app@fix': made, 'acme/app#9': MERGED };
-    runPlugin(github, DIR, { sessions: { s1: [first] }, requires: [pullRequests], data, env: fakeGhProgram(nodes).env });
-    const again = runPlugin(github, DIR, { sessions: { s1: [first, retried] }, requires: [pullRequests], data, env: fakeGhProgram(nodes).env });
+    runPlugin(github, { sessions: { s1: [first] }, requires: [pullRequests], data, env: fakeGhProgram(nodes).env });
+    const again = runPlugin(github, { sessions: { s1: [first, retried] }, requires: [pullRequests], data, env: fakeGhProgram(nodes).env });
     if ('refused' in again) throw new Error(again.refused);
     expect(again.links.s1.map((link) => link.label)).toEqual(['#9 · Old fix']);
   });
@@ -96,10 +96,10 @@ describe('the github plugin asking GitHub', () => {
     const commented: HandedRecord = { kind: 'tool', tool: 'Bash', id: 't1', at: new Date().toISOString(), input: { command: 'gh issue comment 3 --repo acme/app --body hi' } };
     const data = mkdtempSync(path.join(tmpdir(), 'github-data-'));
     const issue = fakeGhProgram({ 'acme/app#3': { __typename: 'Issue' } });
-    runPlugin(github, DIR, { sessions: { s1: [commented] }, requires: [pullRequests], data, env: issue.env });
+    runPlugin(github, { sessions: { s1: [commented] }, requires: [pullRequests], data, env: issue.env });
     expect(issue.asks()).toHaveLength(1);
     const again = fakeGhProgram({ 'acme/app#3': { __typename: 'Issue' } });
-    runPlugin(github, DIR, { sessions: { s1: [commented] }, requires: [pullRequests], data, env: again.env });
+    runPlugin(github, { sessions: { s1: [commented] }, requires: [pullRequests], data, env: again.env });
     expect(again.asks()).toEqual([]);
   });
 

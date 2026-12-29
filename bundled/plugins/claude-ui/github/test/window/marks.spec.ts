@@ -18,7 +18,7 @@ test.beforeAll(async () => {
 const fixing = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Fixing the login' });
 
 test('your PR GitHub says conflicts draws its mark red on the session’s row', async ({ app, page }) => {
-  const run = runPlugin(github, DIR, { sessions: { [fixing.id]: [linked(7)] }, requires: [pullRequests], env: fakeGhProgram({ 'acme/app#7': CONFLICTED }).env });
+  const run = runPlugin(github, { sessions: { [fixing.id]: [linked(7)] }, requires: [pullRequests], env: fakeGhProgram({ 'acme/app#7': CONFLICTED }).env });
   await app.boot({ plugins: [pullRequests, github], runs: { [github.name]: run }, sessions: [fixing] });
   await expect(rowMark(page, fixing.title, PR)).toHaveClass(/\btone-danger\b/);
 });

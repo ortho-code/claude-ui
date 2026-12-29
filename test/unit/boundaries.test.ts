@@ -133,8 +133,8 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../src/shared/plugins/manifest', 'plugin-tests → shared'],
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../src/main/plugins/runs', 'plugin-tests → main'],
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../packages/plugin-kit/src/testing/index', 'plugins → plugin-test-kit'],
-  ['packages/plugin-kit/src/testing/index.ts', './read', null],
-  ['packages/plugin-kit/src/testing/read.ts', '../../../../src/shared/plugins/manifest', null],
+  ['packages/plugin-kit/src/testing/index.ts', './interface', null],
+  ['packages/plugin-kit/src/window/x.ts', '../../../../src/shared/plugins/manifest', null],
   ['src/shared/x.ts', '../../packages/plugin-kit/src/testing/index', 'shared → plugin-test-kit'],
   // The kit's own file, which gives a plugin the contract by the package's name, reaches the contract alone.
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../packages/plugin-kit/src/index', null],

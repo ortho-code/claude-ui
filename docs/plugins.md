@@ -951,7 +951,7 @@ A plugin the app ships keeps its tests in its own folder's `test/`, and tests it
 |---|---|
 | `readPlugin(dir, beside)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, the needs-you categories its `needsYou` lists placed among the app's and the types it lists checked against its kinds and those categories, and the views its `views` lists checked as the app checks them, by the app's fields, the plugin's own kinds' and the session fields and marks of the plugin and of `beside`, other plugins `readPlugin` read that are in use with it, in `views` by their ids; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
 | `drawnAs(plugin, kind, known, role)` | How the window colours a link of `kind` that the plugin knows as `known`, for a session whose role on it is `role`: its tone, its words, and whom it waits on. |
-| `runPlugin(plugin, dir, { sessions, held, options, requires, data, env })` | Runs its script once as the app does, handed `sessions` and `held` as a full run, with its `options`: what the app keeps of the run, its links, what it knows of them, its `problem` and when it runs next, checked against its kinds and those of the plugins in `requires` it adds to; or why the app refuses the whole output; and in both `log`, the lines the app's log gets of what it wrote on stderr. `data` is its data folder, kept between runs where a test gives one, and `env` adds variables, such as a stand-in for a program it runs. |
+| `runPlugin(plugin, { sessions, held, options, requires, data, env })` | Runs its script once as the app does, the TypeScript beside the one its manifest names where there is one, handed `sessions` and `held` as a full run, with its `options`: what the app keeps of the run, its links, what it knows of them, its `problem` and when it runs next, checked against its kinds and those of the plugins in `requires` it adds to; or why the app refuses the whole output; and in both `log`, the lines the app's log gets of what it wrote on stderr. `data` is its data folder, kept between runs where a test gives one, and `env` adds variables, such as a stand-in for a program it runs. |
 
 ```ts
 const plugin = await readPlugin(path.resolve(__dirname, '..'));
@@ -980,7 +980,7 @@ A plugin checks what the window makes of its runs in its folder's `test/window/`
 
 ```ts
 test('a ticket of yours that is blocked draws its mark red', async ({ app, page }) => {
-  const run = runPlugin(tickets, DIR, { sessions: { [fixing.id]: [named('T-7')] }, env: tracker.env });
+  const run = runPlugin(tickets, { sessions: { [fixing.id]: [named('T-7')] }, env: tracker.env });
   await app.boot({ plugins: [tickets], runs: { [tickets.name]: run }, sessions: [fixing] });
   await expect(rowMark(page, fixing.title, 'acme/tickets/ticket')).toHaveClass(/\btone-danger\b/);
 });

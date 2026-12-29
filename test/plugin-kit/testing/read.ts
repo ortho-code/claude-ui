@@ -1,77 +1,64 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { readJsonc, readJsoncFiles, readJsoncFolder } from '../../../../src/main/config/jsonc';
-import type { KindManifest, PluginManifest } from '@claude-ui/plugin-kit';
-import type { LinkKind } from '../../../../src/shared/links/link';
-import { linkKinds, registerKinds } from '../../../../src/shared/links/registry';
-import { pluginKind } from '../../../../src/shared/plugins/kinds';
-import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
-import { registerSessionFields, sessionFieldOf, sessionFields, type SessionField } from '../../../../src/shared/plugins/session-fields';
-import { registerSessionSorts, sessionSortOf, sessionSorts, type SessionSort } from '../../../../src/shared/plugins/session-sorts';
-import { markNames, registerMarkNames } from '../../../../src/shared/plugins/marks';
-import { fullName } from '../../../../src/shared/plugins/full-names';
-import type { PluginTypeReport } from '../../../../src/shared/panels';
-import { pluginTypesOf } from '../../../../src/main/plugins/plugin-types';
-import { coreFields } from '../../../../src/shared/query/fields';
-import { withQueriesChecked } from '../../../../src/shared/status/type-queries';
-import { needsYouRegistry, pluginsNeedsYou, withPlaced, type NeedsYouCategory, type NeedsYouRegistry, type NeedsYouType } from '../../../../src/shared/status/needs-you';
-import { pluginViewFiles, viewsOf, type ViewDef } from '../../../../src/shared/views/view';
+import { readJsonc, readJsoncFiles, readJsoncFolder } from '../../../src/main/config/jsonc';
+import type { KindManifest } from '@claude-ui/plugin-kit';
+import type { PluginRead } from '../../../packages/plugin-kit/src/testing/interface';
+import type { LinkKind } from '../../../src/shared/links/link';
+import { linkKinds, registerKinds } from '../../../src/shared/links/registry';
+import { pluginKind } from '../../../src/shared/plugins/kinds';
+import { checkPluginManifest } from '../../../src/shared/plugins/manifest';
+import { registerSessionFields, sessionFieldOf, sessionFields, type SessionField } from '../../../src/shared/plugins/session-fields';
+import { registerSessionSorts, sessionSortOf, sessionSorts, type SessionSort } from '../../../src/shared/plugins/session-sorts';
+import { markNames, registerMarkNames } from '../../../src/shared/plugins/marks';
+import { fullName } from '../../../src/shared/plugins/full-names';
+import type { PluginTypeReport } from '../../../src/shared/panels';
+import { pluginTypesOf } from '../../../src/main/plugins/plugin-types';
+import { coreFields } from '../../../src/shared/query/fields';
+import { withQueriesChecked } from '../../../src/shared/status/type-queries';
+import { needsYouRegistry, pluginsNeedsYou, withPlaced, type NeedsYouRegistry, type NeedsYouType } from '../../../src/shared/status/needs-you';
+import { pluginViewFiles, viewsOf, type ViewDef } from '../../../src/shared/views/view';
 
-/** A plugin as the app reads it: its checked manifest, its needs-you categories and types placed among the app's, and what the app would log about either, its mistakes apart from its notes. */
-export interface PluginRead {
-  /** Its name, `<vendor>/<name>`, from its folder and its vendor's. */
-  name: string;
-  /** Its folder. */
-  dir: string;
-  /** Its panel types, each folder its manifest's `panels` lists with the `panel.json` read there, as main hands the layout a plugin's. */
+/** What the app holds of a plugin read here beyond what a test is given (`PluginRead`), as main tells the window of it. */
+interface HeldRead {
+  /** The app's needs-you types with the plugin's own in place of any of its kinds', which say whose turn a state is: what the plugin is drawn by (`drawnAs`). */
+  registry: NeedsYouRegistry;
+  /** Its own needs-you categories and types, whole. */
+  needsYou: NeedsYouRegistry;
+  /** Its panel types, each folder its manifest's `panels` lists with the `panel.json` read there. */
   panelTypes: PluginTypeReport[];
-  manifest: PluginManifest | null;
-  /** Its needs-you categories, placed among the app's. */
-  categories: NeedsYouCategory[];
-  types: NeedsYouType[];
-  /** Its views, as the app would offer them, each by its id with the plugin's name before it. */
-  views: ViewDef[];
-  /** The view files its manifest lists, as read, by their paths in the plugin, which the window is handed as main hands it a plugin's. */
+  /** The view files its manifest lists, as read, by their paths in the plugin. */
   viewFiles: { name: string; json: unknown }[];
-  /** What keeps a part of the plugin from being used: the manifest whole, a needs-you type, or a view. */
-  problems: string[];
-  /** What is noted and otherwise ignored, such as a field this build does not read. */
-  notes: string[];
 }
 
-/** Each plugin read with the app's needs-you types, its own in place of any of its kinds', which say whose turn a state is: kept out of what a test is given, as the app's own business. */
-const registries = new WeakMap<PluginRead, NeedsYouRegistry>();
+const helds = new WeakMap<PluginRead, HeldRead>();
 
-/** The needs-you types a plugin read here is drawn by (`drawnAs`). */
-export function registryOf(plugin: PluginRead): NeedsYouRegistry {
-  const registry = registries.get(plugin);
-  if (registry === undefined) throw new Error('the plugin was not read by readPlugin');
-  return registry;
+/** What the app holds of `plugin`, which `readPlugin` read. */
+export function heldOf(plugin: PluginRead): HeldRead {
+  const held = helds.get(plugin);
+  if (held === undefined) throw new Error('the plugin was not read by readPlugin');
+  return held;
+}
+
+/** `read`, kept with what the app holds of it. */
+function kept(read: PluginRead, held: HeldRead): PluginRead {
+  helds.set(read, held);
+  return read;
 }
 
 /** The needs-you categories and types the app ships, from its `bundled/needs-you/`, which a plugin's types are placed in and checked against. */
 async function appNeedsYou(): Promise<NeedsYouRegistry> {
-  const { files } = await readJsoncFolder(path.resolve(__dirname, '../../../../bundled/needs-you'));
+  const { files } = await readJsoncFolder(path.resolve(__dirname, '../../../bundled/needs-you'));
   const { registry, problems } = needsYouRegistry(files);
   if (problems.length > 0) throw new Error(`the app's own needs-you types do not read: ${problems.join(' ')}`);
   return registry;
 }
 
-/** `read`, kept with the needs-you types it is drawn by. */
-function kept(read: PluginRead, registry: NeedsYouRegistry): PluginRead {
-  registries.set(read, registry);
-  return read;
-}
-
-/**
- * The plugin in `dir`, read as the app reads it: its `plugin.json` checked, the needs-you categories it lists placed among the app's, and the needs-you types it lists checked against its own kinds, their roles and those categories.
- * Its views' queries and `hides` read its own session fields and marks, and those of `beside`, other plugins read here that are in force with it, as the app reads them with every plugin in force.
- */
+/** The kit's `readPlugin`, by main's own readers and checks. */
 export async function readPlugin(dir: string, beside: readonly PluginRead[] = []): Promise<PluginRead> {
   const name = `${path.basename(path.dirname(dir))}/${path.basename(dir)}`;
   const app = await appNeedsYou();
   const read = readJsonc(readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
-  if (!read.ok) return kept({ name, dir, panelTypes: [], manifest: null, categories: [], types: [], views: [], viewFiles: [], problems: [`plugins/${name}/plugin.json does not parse: ${read.error}`], notes: [] }, app);
+  if (!read.ok) return kept({ name, dir, manifest: null, categories: [], types: [], views: [], problems: [`plugins/${name}/plugin.json does not parse: ${read.error}`], notes: [] }, { registry: app, needsYou: { categories: [], types: [] }, panelTypes: [], viewFiles: [] });
   const checked = checkPluginManifest(name, dir, read.json);
   const kinds = checked.manifest?.links?.kinds ?? [];
   const ownKinds = new Set(kinds.map((kind) => kind.id));
@@ -94,8 +81,8 @@ export async function readPlugin(dir: string, beside: readonly PluginRead[] = []
     return { queried, registry, views: await viewsChecked(name, dir, checked.manifest?.views ?? [], registry, kinds) };
   });
   return kept(
-    { name, dir, panelTypes: await pluginTypesOf(name, dir, checked.manifest?.panels ?? []), manifest: checked.manifest, categories: own.categories, types: queried.types, views: views.views, viewFiles: views.files, problems: [...checked.problems, ...listed.unread.map((unread) => `plugins/${name}/${unread}`), ...own.problems, ...queried.problems, ...views.problems], notes: checked.notes },
-    registry,
+    { name, dir, manifest: checked.manifest, categories: own.categories, types: queried.types, views: views.views, problems: [...checked.problems, ...listed.unread.map((unread) => `plugins/${name}/${unread}`), ...own.problems, ...queried.problems, ...views.problems], notes: checked.notes },
+    { registry, needsYou: { categories: own.categories, types: queried.types }, panelTypes: await pluginTypesOf(name, dir, checked.manifest?.panels ?? []), viewFiles: views.files },
   );
 }
 

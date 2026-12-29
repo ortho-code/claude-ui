@@ -26,7 +26,7 @@ const publish = (page: Published, index: number): HandedRecord => {
   return { kind: 'tool', tool: 'Artifact', id: `publish-${page.name}`, at, input: { file_path: source(page.name) }, result: { error: false, value: { url: url(page.name), path: source(page.name), title: page.title, ...(page.seq === null ? {} : { seq: page.seq }) }, at } };
 };
 /** A run of the plugin handed each session's publishes, in the order they were made. */
-const ran = (bySession: Record<string, readonly Published[]>): RunResult => runPlugin(artifacts, DIR, { sessions: Object.fromEntries(Object.entries(bySession).map(([id, pages]) => [id, pages.map(publish)])) });
+const ran = (bySession: Record<string, readonly Published[]>): RunResult => runPlugin(artifacts, { sessions: Object.fromEntries(Object.entries(bySession).map(([id, pages]) => [id, pages.map(publish)])) });
 
 const early: Published = { name: 'early', title: 'Early Page', seq: null };
 const mockup: Published = { name: 'mockup', title: 'Panel Mockup', seq: 2 };

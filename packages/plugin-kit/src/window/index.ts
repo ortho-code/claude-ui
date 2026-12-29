@@ -26,6 +26,7 @@ import { sessionSortOf } from '../../../../src/shared/plugins/session-sorts';
 import type { PluginWindow } from '../../../../src/shared/plugins/window';
 import { LINKS_FORMAT } from '@claude-ui/plugin-kit';
 import { afterRun, emptyLinks, type Delivery } from '../../../../src/main/plugins/delivery';
+import { heldOf } from '../../../../test/plugin-kit/testing/read';
 import { readPlugin, type PluginRead, type RunResult } from '../testing';
 
 export { expect } from '@playwright/test';
@@ -77,7 +78,7 @@ export function reportOf(plugin: PluginRead, result?: RunResult): PluginLinks {
 function needsYouWith(plugins: readonly PluginRead[]): NeedsYouRegistry {
   const { registry, problems } = needsYouRegistry(bundledFiles('needs-you'));
   if (problems.length > 0) throw new Error(`the app's own needs-you types do not read: ${problems.join(' ')}`);
-  return withPlaced(registry, plugins.flatMap((plugin) => plugin.categories), plugins.flatMap((plugin) => plugin.types));
+  return withPlaced(registry, plugins.flatMap((plugin) => heldOf(plugin).needsYou.categories), plugins.flatMap((plugin) => heldOf(plugin).needsYou.types));
 }
 
 /** Where the plugins the app ships sit, which main marks as the app's own. */
@@ -98,12 +99,12 @@ function windowOf(plugin: PluginRead): { window: PluginWindow; main: string | nu
   const shipped = !inShipped.startsWith('..') && inShipped.split(path.sep).length === 2;
   const base = servePluginFolder(plugin.name, shipped ? path.join(BUILT, inShipped) : plugin.dir);
   const tokens = Object.fromEntries(Object.entries(manifest.tokens).map(([name, value]) => [pluginToken(plugin.name, name), value]));
-  const window: PluginWindow = { name: plugin.name, title: manifest.title, requires: manifest.requires, recommends: manifest.recommends, unread: null, base, window: manifest.window, opens: manifest.opens, bundled: !inShipped.startsWith('..'), panelTypes: plugin.panelTypes.map((type) => type.name), main: manifest.main !== null, tokens, marks: manifest.marks };
+  const window: PluginWindow = { name: plugin.name, title: manifest.title, requires: manifest.requires, recommends: manifest.recommends, unread: null, base, window: manifest.window, opens: manifest.opens, bundled: !inShipped.startsWith('..'), panelTypes: heldOf(plugin).panelTypes.map((type) => type.name), main: manifest.main !== null, tokens, marks: manifest.marks };
   return [{ window, main: manifest.main ? `${base}${manifest.main.entry}` : null }];
 }
 
 /** What a plugin says of itself, and adds by its manifest and view files. */
-const aboutOf = ({ name, manifest, viewFiles }: PluginRead): PluginAbout => (manifest === null ? { version: '', description: null, author: null, adds: [], requires: [] } : pluginAbout({ name, manifest, needsYou: [], views: viewFiles }, []));
+const aboutOf = (plugin: PluginRead): PluginAbout => (plugin.manifest === null ? { version: '', description: null, author: null, adds: [], requires: [] } : pluginAbout({ name: plugin.name, manifest: plugin.manifest, needsYou: [], views: heldOf(plugin).viewFiles }, []));
 
 const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [], code: plugin.manifest?.window != null, about: aboutOf(plugin) });
 
@@ -114,12 +115,12 @@ export const test = appTest.extend<{ app: PluginApp }>({
       ...app,
       boot: async ({ plugins = [], runs = {}, ...fixture }) => {
         reports = plugins.map((plugin) => reportOf(plugin, runs[plugin.name]));
-        const pluginViews = Object.fromEntries(plugins.filter((plugin) => plugin.viewFiles.length > 0).map((plugin) => [plugin.name, plugin.viewFiles]));
+        const pluginViews = Object.fromEntries(plugins.filter((plugin) => heldOf(plugin).viewFiles.length > 0).map((plugin) => [plugin.name, heldOf(plugin).viewFiles]));
         const windows = plugins.flatMap((plugin) => windowOf(plugin));
         const layout = fixture.layout ?? defaultFixture().layout;
         await app.boot({
           ...fixture,
-          layout: { ...layout, plugins: { types: [...layout.plugins.types, ...plugins.flatMap((plugin) => plugin.panelTypes)], out: layout.plugins.out } },
+          layout: { ...layout, plugins: { types: [...layout.plugins.types, ...plugins.flatMap((plugin) => heldOf(plugin).panelTypes)], out: layout.plugins.out } },
           pluginLinks: [...reports, ...(fixture.pluginLinks ?? [])],
           bundledNeedsYou: needsYouWith(plugins),
           pluginsInForce: plugins.map(inSettings),
