@@ -4,7 +4,7 @@ import type { PluginWindowInfo, PluginWindowSelf } from '../../../src/shared/plu
 import { defaultUi } from '../../../src/shared/config/defaults';
 import type { FolderName } from '../../../src/shared/helpers/folders';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../../src/shared/status/needs-you';
-import type { PluginInSettings, PluginLeftOut } from '../../../src/shared/plugins/settings';
+import type { PluginInSettings, PluginLeftOut, PluginNotInForce } from '../../../src/shared/plugins/settings';
 import type { SessionField } from '../../../src/shared/plugins/session-fields';
 import type { PluginHold } from '../../../src/shared/plugins/holds';
 import type { SessionSort } from '../../../src/shared/plugins/session-sorts';
@@ -69,6 +69,8 @@ export interface BridgeFixture {
   pluginsInForce: PluginInSettings[];
   /** The plugins left out, each with why, as main hands them to Settings; none by default. */
   pluginsLeftOut: PluginLeftOut[];
+  /** The plugins not in force that Settings draws, switched off or left out. */
+  pluginsNotInForce: PluginNotInForce[];
   /** The plugins switched off, by name, which with those left out say why something a plugin owns is missing; none by default. */
   pluginsOff: string[];
   /** The calls held from the window's start, each until a check releases it (`App.release`), as main still working on it would be; none by default. */
@@ -314,6 +316,7 @@ export function defaultFixture(): BridgeFixture {
     pluginViews: {},
     pluginsInForce: [],
     pluginsLeftOut: [],
+    pluginsNotInForce: [],
     pluginsOff: [],
     heldFromStart: [],
     goneFolders: [],

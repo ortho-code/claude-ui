@@ -297,7 +297,7 @@ code.settings-default-value {
 /* A plugin's title and name, with what came of its Load again and the button at the line's end, in one place down the list. */
 .settings-plugin-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
 }
 
@@ -305,9 +305,18 @@ code.settings-default-value {
   margin: 0;
 }
 
-/* The name settings.json and the error lines give it, taking the room up to the button. */
-.settings-plugin-name {
+/* The i's own box holds room around its mark, which the line's gap gives already. */
+.settings-plugin-head .info-button {
+  margin: 0 -4px;
+}
+
+/* The name settings.json and the error lines give it, and its version, which takes the room up to the line's end. */
+.settings-plugin-version {
   flex: 1;
+}
+
+.settings-plugin-name,
+.settings-plugin-version {
   min-width: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
@@ -319,8 +328,21 @@ code.settings-default-value {
   margin: 0;
 }
 
+.settings-plugin.is-off .dialog-label,
+.settings-plugin.is-off .settings-plugin-name,
+.settings-plugin.is-off .settings-plugin-version {
+  opacity: 0.6;
+}
+
+/* What an explanation is there to say, over its muted words. */
+.settings-plugin-about {
+  font-size: var(--text-meta);
+  color: var(--text);
+}
+
+.settings-plugin > div > .dialog-detail,
 .settings-plugin .dialog-error {
-  margin-top: 4px;
+  margin: 4px 0 0;
   overflow-wrap: anywhere;
 }
 

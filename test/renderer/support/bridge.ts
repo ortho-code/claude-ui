@@ -100,6 +100,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   const notInForce = (plugin: string): Promise<never> => Promise.reject(new Error(`${plugin} is not in force, so nothing is kept for it.`));
   const plugins: PluginsForSettings = {
     inForce: fixture.pluginsInForce,
+    notInForce: fixture.pluginsNotInForce,
     leftOut: fixture.pluginsLeftOut,
     out: [...fixture.pluginsLeftOut, ...fixture.pluginsOff.map((name) => ({ name, why: 'it is switched off in the settings' }))],
     views: { files: pluginViews.flatMap((read) => read.files), unread: pluginViews.flatMap((read) => read.unread) },

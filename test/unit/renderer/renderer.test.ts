@@ -22,6 +22,7 @@ const ORDER = [
   'src/renderer/ui/modal.css',
   'src/renderer/ui/decisive-button.css',
   'src/renderer/dialogs/dialogs.css',
+  'src/renderer/ui/info-popover.css',
   'src/renderer/dialogs/settings/settings.css',
   'src/renderer/status/project-gone.css',
   'src/renderer/window/chrome.css',

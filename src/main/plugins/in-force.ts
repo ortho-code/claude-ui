@@ -37,6 +37,14 @@ let offNow: readonly string[] = [];
 
 export const pluginsSwitchedOffNow = (): readonly string[] => offNow;
 
+/** The plugins switched off that would be left out for a mistake, each with why, as last read. */
+let offLeftOutNow: readonly PluginLeftOut[] = [];
+
+export const pluginsOffLeftOutNow = (): readonly PluginLeftOut[] => offLeftOutNow;
+
+/** What the plugins not in force last were, so Settings hears of a change to one. */
+let lastNotInForce = '';
+
 /** Every plugin read as last read, switched off or not, but not those left out for a mistake. */
 let readNow: readonly LoadedPlugin[] = [];
 
@@ -70,7 +78,7 @@ export function startPluginsInForce(given: Start): Promise<boolean> {
   return readPluginsAgain();
 }
 
-/** Read the plugins again after a change; answers, once applied, whether which plugins are in force, what one of them is, or which are left out and why, changed. */
+/** Read the plugins again after a change; answers, once applied, whether which plugins are in force, what one of them is, or what is known of those that are not, changed. */
 export function readPluginsAgain(): Promise<boolean> {
   reading = reading.then(apply, apply);
   return reading;
@@ -128,7 +136,12 @@ async function apply(): Promise<boolean> {
   const known = new Set([...read.loaded, ...read.leftOut].map((plugin) => plugin.name));
   offNow = [...known].filter((name) => off.has(name));
   // A plugin switched off is out by choice, whatever else would keep it out.
-  const toldAgain = noteLeftOut([...read.leftOut.filter((left) => !off.has(left.name)), ...required.leftOut, ...unknownNames(known, settings)]);
+  offLeftOutNow = read.leftOut.filter((left) => off.has(left.name));
+  const names = new Set(required.inForce.map((plugin) => plugin.name));
+  const notInForce = `${keyOf(read.loaded.filter((plugin) => !names.has(plugin.name)))}\n${JSON.stringify(offLeftOutNow)}`;
+  const changed = notInForce !== lastNotInForce;
+  lastNotInForce = notInForce;
+  const toldAgain = noteLeftOut([...read.leftOut.filter((left) => !off.has(left.name)), ...required.leftOut, ...unknownNames(known, settings)]) || changed;
   const inForce = withOptions(required.inForce, settings);
   const key = keyOf(inForce);
   if (key === applied) return toldAgain;

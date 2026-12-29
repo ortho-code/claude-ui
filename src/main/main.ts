@@ -4,8 +4,9 @@ import './paths';
 import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import { listedRecords, listSessions, trashSessions, worktreeExists } from './sessions/sessions';
 import { onPluginLinks, pluginLinksNow, pluginsHeld, pluginsListed, windowFocused } from './plugins/runs';
+import { pluginsForSettings } from './plugins/in-settings';
 import { followPluginChanges, pluginsInForceNow, pluginsLeftOutNow, pluginsReadNow, pluginsSwitchedOffNow, startPluginsInForce } from './plugins/in-force';
-import { pluginListedFolders, pluginPanelRun, pluginTypes, pluginsOut } from './plugins/panels';
+import { pluginListedFolders, pluginPanelRun, pluginTypes } from './plugins/panels';
 import { withPluginTypes } from './plugins/needs-you';
 import { closeTerminals, liveTerminals, registerTerminalIpc, shellFolders, terminateAll } from './pty/terminal';
 import { KILL_GRACE_MS, untilGone } from './pty/shell';
@@ -217,12 +218,7 @@ void app.whenReady().then(async () => {
     currentWindow,
     async () => withPluginTypes(await bundledNeedsYou, pluginsInForceNow()),
     () => bundledViews,
-    () => ({
-      inForce: pluginsInForceNow().map((plugin) => ({ name: plugin.name, title: plugin.manifest.title, options: plugin.manifest.options, code: plugin.manifest.window !== null })),
-      leftOut: pluginsLeftOutNow(),
-      out: pluginsOut({ leftOut: pluginsLeftOutNow(), off: pluginsSwitchedOffNow() }),
-      views: { files: pluginsInForceNow().flatMap((plugin) => plugin.views.files), unread: pluginsInForceNow().flatMap((plugin) => plugin.views.unread) },
-    }),
+    pluginsForSettings,
   );
   // The layout too, since a plugin switched on or off brings or takes its panel types, and a save from Settings is no change the folder's watch sees.
   followPluginChanges(() => {

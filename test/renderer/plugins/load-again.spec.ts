@@ -33,7 +33,7 @@ const breakIt = (page: Page): Promise<void> => page.evaluate(() => (window as un
 async function bootDraft(app: App, page: Page, more: Partial<Disk> = {}, windows: PluginWindow[] = [DRAFT]): Promise<Disk> {
   const disk: Disk = { word: 'first', said: '', css: ':root { --draft: 1px; }', ...more };
   await draftOn(page, disk);
-  await app.boot({ pluginWindows: windows, pluginsInForce: windows.map(({ name }) => ({ name, title: 'Draft', options: [], code: true })) });
+  await app.boot({ pluginWindows: windows, pluginsInForce: windows.map(({ name }) => ({ name, title: 'Draft', options: [], code: true, about: { version: '1.0.0', description: null, author: null, adds: [] } })) });
   return disk;
 }
 
@@ -78,9 +78,9 @@ test('a plugin that did not load says why under the window and in Settings, and 
 });
 
 test('a problem of a plugin while Settings is open shows in its block, takes “Loaded.” back and keeps the field being typed in, and Only what differs shows it too', async ({ app, page }) => {
-  const asking = { name: 'acme/asking', title: 'Asking', code: false, options: [{ name: 'time', kind: 'text' as const, words: 'Time of day' }] };
+  const asking = { name: 'acme/asking', title: 'Asking', code: false, about: { version: '1.0.0', description: null, author: null, adds: [] }, options: [{ name: 'time', kind: 'text' as const, words: 'Time of day' }] };
   await draftOn(page, { word: 'first', said: '', css: '' });
-  await app.boot({ pluginWindows: [DRAFT], pluginsInForce: [{ name: 'acme/draft', title: 'Draft', options: [], code: true }, asking] });
+  await app.boot({ pluginWindows: [DRAFT], pluginsInForce: [{ name: 'acme/draft', title: 'Draft', options: [], code: true, about: { version: '1.0.0', description: null, author: null, adds: [] } }, asking] });
   await expect.poll(() => drawn(page)).toBe('first');
   const dialog = await openSettings(page, 'Plugins');
   const block = dialog.locator('.settings-plugin[data-plugin="acme/draft"]');

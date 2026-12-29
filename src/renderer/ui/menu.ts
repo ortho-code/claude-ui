@@ -366,8 +366,11 @@ function menuShape(items: MenuItem[]): string {
   return JSON.stringify(items, (_key, value: unknown) => (typeof value === 'function' ? undefined : value));
 }
 
-/** Put a menu under its anchor, or above it where there is no room below, its notch pointing at the anchor, and its list capped at the room on that side. */
-function placeMenu(menu: HTMLElement, list: HTMLElement, anchor: HTMLElement): void {
+/** How far a popover that starts at its anchor stands out before it, for its notch to clear its corner. */
+const START_OUT = 6;
+
+/** Put a menu, or another popover, under its anchor, or above it where there is no room below, its notch pointing at the anchor, and its list capped at the room on that side; it ends at the anchor, as a menu at a row's end does, or starts at it. */
+export function placeMenu(menu: HTMLElement, list: HTMLElement, anchor: HTMLElement, side: 'end' | 'start' = 'end'): void {
   const r = anchor.getBoundingClientRect();
   // Measured at its full height, which a cap from an earlier placing would hide.
   list.style.maxHeight = '';
@@ -383,7 +386,8 @@ function placeMenu(menu: HTMLElement, list: HTMLElement, anchor: HTMLElement): v
   const centre = r.left + r.width / 2;
   const border = parseFloat(getComputedStyle(menu).borderLeftWidth);
   const reach = centre + NOTCH_CLEAR_END - NOTCH_HALF - border;
-  const left = Math.max(8, Math.min(Math.max(r.right, reach) - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8));
+  const wanted = side === 'start' ? r.left - START_OUT : Math.max(r.right, reach) - menu.offsetWidth;
+  const left = Math.max(8, Math.min(wanted, window.innerWidth - menu.offsetWidth - 8));
   menu.style.left = `${left}px`;
   // The notch points at the anchor's horizontal center, clamped clear of the rounded corners.
   const notchX = notchAt(centre, left, border, menu.offsetWidth);

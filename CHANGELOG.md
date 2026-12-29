@@ -190,6 +190,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The filters' Working pill is the tabs plugin's, among the plugins' pills, gone with it.
 - The bar of selecting several's Close tab is the tabs plugin's, after the shipped plugins' other items, gone with it.
 - The session on show draws the accent edge only while its claude runs.
+- Settings › Plugins has a block for every plugin, those switched off or left out included, with its version, and an i that opens what its files say of it: what it is, what it adds and who made it.
 
 ### Fixed
 

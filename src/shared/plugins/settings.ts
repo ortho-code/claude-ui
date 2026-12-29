@@ -10,6 +10,26 @@ export interface PluginChange {
 
 export type PluginChanges = Record<string, PluginChange>;
 
+/** What a plugin says of itself in its manifest, a part it leaves out null, and what its files add to the app, each in a few words. */
+export interface PluginAbout {
+  version: string;
+  description: string | null;
+  author: string | null;
+  adds: string[];
+}
+
+/** A plugin not in force as Settings draws it: switched off (`off`), or left out for a mistake or for a plugin it requires. */
+export interface PluginNotInForce {
+  name: string;
+  /** Its title, or its name where its manifest does not read. */
+  title: string;
+  /** Null where its manifest does not read. */
+  about: PluginAbout | null;
+  off: boolean;
+  /** Why it is left out, or, switched off, that its files do not read; null for one switched off whose files do, whatever it requires. */
+  why: string | null;
+}
+
 /** A plugin in force as Settings draws it: by its name and title, with the options it declares. */
 export interface PluginInSettings {
   name: string;
@@ -17,6 +37,7 @@ export interface PluginInSettings {
   options: OptionDecl[];
   /** Whether it has window code, which Load again loads afresh. */
   code: boolean;
+  about: PluginAbout;
 }
 
 /** What plugin `name` declares of its options, as the option check reads a declaration: main checking what its script is handed, the window what its window code reads. */
@@ -46,17 +67,18 @@ export function openersProblem(value: unknown): string | null {
 }
 
 /**
- * What main tells Settings of the plugins: those in force, which Settings › Plugins draws, and those left out, which it lists; `out` adds those switched off, which say why something a plugin owns is missing; and the view files the plugins in force list, read with yours.
+ * What main tells Settings of the plugins: those in force and those not, which Settings › Plugins draws, and what is left out, a plugin or not, which the log says too; `out` adds those switched off, which say why something a plugin owns is missing; and the view files the plugins in force list, read with yours.
  */
 export interface PluginsForSettings {
   inForce: readonly PluginInSettings[];
+  notInForce: readonly PluginNotInForce[];
   leftOut: readonly PluginLeftOut[];
   out: readonly PluginLeftOut[];
   views: ViewFilesRead;
 }
 
 /** No plugins at all: before main has read them, and for a read made without them. */
-export const NO_PLUGINS: PluginsForSettings = { inForce: [], leftOut: [], out: [], views: { files: [], unread: [] } };
+export const NO_PLUGINS: PluginsForSettings = { inForce: [], notInForce: [], leftOut: [], out: [], views: { files: [], unread: [] } };
 
 /** The plugin among `out` that owns `name`, a full name such as a panel type's, `<vendor>/<plugin>/<own name>`; null when none of them does. */
 export const outOfForce = (name: string, out: readonly PluginLeftOut[]): PluginLeftOut | null => out.find((left) => name.startsWith(`${left.name}/`)) ?? null;

@@ -38,8 +38,8 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `format` | Required, `1`: the one shape of this file this version of the app reads. |
 | `version` | Required: the plugin's own version, a text of three numbers such as `"1.4.0"`, which `-` or `+` and then letters, digits, dots, dashes or pluses may follow, such as `"2.0.0-beta.1"`; raise it when you give out a changed plugin. |
 | `title` | Required: what the plugin is called, never empty. |
-| `description` | What the plugin does, in a sentence or two; without it, none. |
-| `author` | Who made it, as a text; without it, none. |
+| `description` | What the plugin does, in a sentence or two, which the i beside its title in Settings › Plugins opens; without it, none. |
+| `author` | Who made it, as a text, shown there too; without it, none. |
 | `requires` | The plugins it needs, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none. |
 | `recommends` | The plugins its window code uses while they are in force, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none; it needs `window`. |
 | `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin needs `links`, `panels`, `views` or `window`. |
@@ -571,7 +571,7 @@ A plugin declares settings of its own in `options`, each as a [panel type's opti
 
 Its script gets each option as `CLAUDE_UI_OPTION_<NAME>`, here `CLAUDE_UI_OPTION_ASK=false` and `CLAUDE_UI_OPTION_DAYS=7`; an option not given is handed at its default, and one without a default is not handed, the script deciding what that means.
 Its window code reads them as values rather than texts, with `app.options` ([Window code](#window-code)), by the same rules.
-Settings › Plugins lists each plugin in force that declares an option it can draw, by its title: a switch for an `on-off`, a dropdown for a `choice`, and a field for a `text` and for a `list` of texts, written with a comma between its items, each showing its default until the settings give it ([decided 2026-12-22](decisions/0389-settings-draws-a-plugins-options-and-its-window-code-reads-them.md)).
+Settings › Plugins draws, in the block of a plugin in force, each option of a kind it can draw: a switch for an `on-off`, a dropdown for a `choice`, and a field for a `text` and for a `list` of texts, written with a comma between its items, each showing its default until the settings give it ([decided 2026-12-22](decisions/0389-settings-draws-a-plugins-options-and-its-window-code-reads-them.md)).
 A control put back at its default, or a field left empty, takes the option out of `settings.json`; the other kinds, and a `list` of objects, are set there by hand.
 While `plugins` has a mistake in its shape, the controls cannot be changed, since a save would write the setting whole.
 For a plugin in force, an option it does not declare, or a value its kind cannot be, is left out on its own, the others given, and the log names it; `options` that is not an object is a mistake in the shape of `plugins`, which then is not used at all, and Settings names it in its Plugins section.

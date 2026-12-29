@@ -1,6 +1,7 @@
 import { ENTRY_KEYS, changedSettings, RUNNING_AT_LAUNCH, UNAVAILABLE_ITEMS, UNDO_RUNNING, type RunningAtLaunch, type SettingKey, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
 import { store } from '../../state/app';
-import { infoIcon } from '../../ui/svg';
+import { element } from '../../ui/dom';
+import { infoButton } from '../../ui/info-popover';
 import { hasPluginProblem } from './plugin-blocks';
 // The section list's entries are menu rows.
 import '../../ui/menu-row.css';
@@ -159,10 +160,8 @@ export const SECTIONS: Section[] = [
     body: `
       <div class="dialog-group" data-setting="plugins">
         <div class="settings-plugins-intro">
-          <p class="dialog-detail">The plugins in use that have options or code to load again. You switch one off in <code>settings.json</code>.</p>
-          <button type="button" id="settings-plugins-more" class="icon-btn" aria-expanded="false" aria-controls="settings-plugins-about" aria-label="About plugins in settings.json" data-tooltip="About plugins in settings.json">${infoIcon(14)}</button>
+          <p class="dialog-detail">What the app is extended with: the plugins it ships, and yours.</p>
         </div>
-        <p id="settings-plugins-about" class="dialog-detail" hidden>A plugin adds to the app: kinds of link to the sessions, reasons a session needs you, views of the session list and panel types; the ones the app ships, and yours, a folder each in <code>plugins/&lt;vendor&gt;/</code> in the config folder. One is switched off by its name, its vendor's and its own, in <code>plugins</code> in settings.json, set there by hand, such as <code>"claude-ui/artifacts": { "enabled": false }</code>; what it adds goes, and comes back when it is switched on again. A plugin's own options are given there too, under <code>"options"</code> beside <code>"enabled"</code>; those of a kind Settings can draw, on or off, one of a few, a text or a list of texts, are in its block below.</p>
         <div id="settings-plugins-list"></div>
         ${OPEN_CONFIG}
         <div id="settings-plugins-problems"></div>
@@ -284,13 +283,18 @@ settingsDialog.addEventListener('click', (event) => {
   if ((event.target as HTMLElement).closest('.settings-open-config')) window.claudeUi.openFolder('config');
 });
 
-// What settings.json holds of the plugins, out of the way of their list until asked for.
-const pluginsMore = document.getElementById('settings-plugins-more')!;
-pluginsMore.addEventListener('click', () => {
-  const about = document.getElementById('settings-plugins-about')!;
-  about.hidden = !about.hidden;
-  pluginsMore.setAttribute('aria-expanded', String(!about.hidden));
-});
+/** What settings.json holds of the plugins, behind the i after the section's first line. */
+const ABOUT_PLUGINS = 'A plugin adds to the app: kinds of link to the sessions, reasons a session needs you, views of the session list and panel types. Yours are a folder each in <code>plugins/&lt;vendor&gt;/</code> in the config folder.';
+const ABOUT_SWITCHES = 'One is switched off by its name in <code>plugins</code> in settings.json, set there by hand, such as <code>"claude-ui/artifacts": { "enabled": false }</code>; what it adds goes, and comes back when it is switched on again. Its options are given there too, under <code>"options"</code>; those Settings can draw are in its block.';
+settingsDialog.querySelector('.settings-plugins-intro')!.append(
+  infoButton('About plugins in settings.json', () =>
+    [ABOUT_PLUGINS, ABOUT_SWITCHES].map((html) => {
+      const line = element('p', 'dialog-detail');
+      line.innerHTML = html;
+      return line;
+    }),
+  ),
+);
 
 showSection(shown);
 

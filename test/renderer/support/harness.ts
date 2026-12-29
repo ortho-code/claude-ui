@@ -4,6 +4,7 @@ import { TABS } from '../../../src/shared/plugins/tabs';
 import { PARENTS } from '../../../src/shared/plugins/parents';
 import { sessionNestingOf } from '../../../src/shared/plugins/nestings';
 import { sessionFieldOf } from '../../../src/shared/plugins/session-fields';
+import { pluginAbout } from '../../../src/shared/plugins/about';
 import { checkPluginManifest } from '../../../src/shared/plugins/manifest';
 import type { SessionGrouping } from '../../../src/shared/plugins/groupings';
 import { readFileSync } from 'node:fs';
@@ -161,7 +162,7 @@ function withTabsPlugin(fixture: BridgeFixture): BridgeFixture {
     ...fixture,
     pluginData: { [TABS]: { open: fixture.openSessions, returnTo: fixture.returnTo, expanded: fixture.uiState.tabBarExpanded }, ...fixture.pluginData },
     sessionFields: [...fixture.sessionFields, ...TABS_FIELDS],
-    pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== TABS), { name: TABS, title: TABS_MANIFEST.title, options: TABS_MANIFEST.options, code: true }],
+    pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== TABS), { name: TABS, title: TABS_MANIFEST.title, options: TABS_MANIFEST.options, code: true, about: pluginAbout({ name: TABS, manifest: TABS_MANIFEST, needsYou: [], views: [] }, []) }],
   };
 }
 
@@ -189,7 +190,7 @@ function withParentsPlugin(fixture: BridgeFixture): BridgeFixture {
     sessionFields: [...fixture.sessionFields, ...PARENTS_FIELDS],
     sessionData: { [PARENTS]: parts, ...fixture.sessionData },
     // Its option `ask`, declared as main hands it to the window with the settings.
-    pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== PARENTS), { name: PARENTS, title: PARENTS_MANIFEST.title, options: PARENTS_MANIFEST.options, code: true }],
+    pluginsInForce: [...fixture.pluginsInForce.filter((plugin) => plugin.name !== PARENTS), { name: PARENTS, title: PARENTS_MANIFEST.title, options: PARENTS_MANIFEST.options, code: true, about: pluginAbout({ name: PARENTS, manifest: PARENTS_MANIFEST, needsYou: [], views: [] }, []) }],
   };
 }
 

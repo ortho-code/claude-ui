@@ -33,6 +33,7 @@ vi.mock('../../../../src/main/plugins/runs', () => ({
 
 import { pluginsDir } from '../../../../src/main/paths';
 import { pluginsInForceNow, pluginsLeftOutNow, pluginsSwitchedOffNow, readPluginsAgain, startPluginsInForce } from '../../../../src/main/plugins/in-force';
+import { pluginsForSettings } from '../../../../src/main/plugins/in-settings';
 import type { KindManifest } from '../../../../src/shared/plugins/contract';
 import type { PluginChanges } from '../../../../src/shared/plugins/settings';
 
@@ -141,5 +142,35 @@ describe('the plugins in force', () => {
     // A new revision hands a plugin that reads records every session again, as a changed script does.
     expect(revisions.at(-1)?.['acme/todo']).not.toBe(before);
     expect(logged.filter((line) => line.includes('options')).at(-1)).toBe('warn plugin plugins.acme/todo.options in settings.json: colour is not an option of the acme/todo plugin (it has: ask, days).');
+  });
+});
+
+describe('what Settings is told of the plugins', () => {
+  it('has each plugin once, in force, switched off or left out, and hears of a change to one that is not in force', async () => {
+    plugin('on');
+    plugin('off');
+    plugin('broken');
+    const broken = path.join(pluginsDir, 'acme', 'broken', 'plugin.json');
+    writeFileSync(broken, '{');
+    // A plugin's folder straight in plugins/, named so by the settings too.
+    mkdirSync(path.join(pluginsDir, 'stray'), { recursive: true });
+    writeFileSync(path.join(pluginsDir, 'stray', 'plugin.json'), '{}');
+    const settings: PluginChanges = { 'plugins/stray/': { enabled: false }, 'acme/off': { enabled: false }, 'acme/broken': { enabled: false }, 'acme/nobody': { enabled: false } };
+    await startPluginsInForce({ settings: () => Promise.resolve(settings), register: () => undefined });
+    const told = pluginsForSettings();
+    expect(told.inForce.find(({ name }) => name === 'acme/on')?.about).toEqual({ version: '1.0.0', description: null, author: null, adds: ['links to on'] });
+    const notInForce = Object.fromEntries(told.notInForce.map((each) => [each.name, each]));
+    expect(notInForce['acme/off']).toEqual({ name: 'acme/off', title: 'off', about: { version: '1.0.0', description: null, author: null, adds: ['links to off'] }, off: true, why: null });
+    expect(notInForce['acme/broken']).toMatchObject({ title: 'acme/broken', about: null, off: true });
+    expect(notInForce['acme/broken'].why).toContain('does not parse');
+    // A name no plugin has is named under the list, and is no plugin to draw.
+    expect(Object.keys(notInForce)).not.toContain('acme/nobody');
+    expect(Object.keys(notInForce)).not.toContain('plugins/stray/');
+    expect(told.leftOut.map(({ name }) => name)).toContain('acme/nobody');
+
+    expect(await readPluginsAgain()).toBe(false);
+    plugin('broken');
+    expect(await readPluginsAgain()).toBe(true);
+    expect(pluginsForSettings().notInForce.find(({ name }) => name === 'acme/broken')?.why).toBeNull();
   });
 });

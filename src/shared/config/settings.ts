@@ -6,7 +6,7 @@ import { coreFields } from '../query/fields';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouChange, type NeedsYouRegistry } from '../status/needs-you';
 import { withChangesChecked } from '../status/type-queries';
 import { changedViewFields, viewsWithChanges, withYourViews, type ViewChange, type ViewDef, type ViewFile } from '../views/view';
-import { NO_PLUGINS, openersProblem, pluginsProblem, type Openers, type PluginChanges, type PluginInSettings, type PluginLeftOut, type PluginsForSettings } from '../plugins/settings';
+import { NO_PLUGINS, openersProblem, pluginsProblem, type Openers, type PluginChanges, type PluginInSettings, type PluginNotInForce, type PluginLeftOut, type PluginsForSettings } from '../plugins/settings';
 import { sessionActionsProblem, type SessionActionsSetting } from './session-actions';
 import type { ReadStatus } from '../panels';
 import type { Settings } from '../types';
@@ -121,6 +121,8 @@ export type SettingsView = SettingViews & {
   idProblems: Record<EntryKey, string[]>;
   /** The plugins in force, with the options each declares, which Settings › Plugins draws; none for a view made without them. */
   pluginsInForce: PluginInSettings[];
+  /** The plugins switched off, and those left out, each with what is known of it. */
+  pluginsNotInForce: PluginNotInForce[];
   /** The plugins left out, and the folders in `plugins/` not read as one, each with why, which Settings › Plugins lists; none for a view made without them. */
   pluginsLeftOut: PluginLeftOut[];
   /** Those left out and those switched off, each with why, which say why something a plugin owns, such as its view, is missing; none for a view made without them. */
@@ -307,6 +309,7 @@ export function settingsView(
     idChanges,
     idProblems,
     pluginsInForce: [...plugins.inForce],
+    pluginsNotInForce: [...plugins.notInForce],
     pluginsLeftOut: [...plugins.leftOut],
     pluginsOut: [...plugins.out],
   };

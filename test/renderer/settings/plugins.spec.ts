@@ -5,20 +5,23 @@ import { PARENTS } from '../../../src/shared/plugins/parents';
 import { TABS } from '../../../src/shared/plugins/tabs';
 import { openSettings } from '../support/settings';
 
-// Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, lists each plugin left out with why, and draws a control for each option of a plugin in force that it can draw.
+// Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, has a block for each plugin, in force or not, and draws a control for each option of a plugin in force that it can draw.
 
-test('what settings.json holds of the plugins shows on a press of the button beside the first line, and goes on another', async ({ app, page }) => {
+test('what settings.json holds of the plugins shows in a popover on a press of the i beside the first line, and goes on another', async ({ app, page }) => {
   await app.boot();
   const dialog = await openSettings(page, 'Plugins');
-  const [more, about] = [dialog.getByRole('button', { name: 'About plugins in settings.json' }), dialog.locator('#settings-plugins-about')];
-  await expect(about).toBeHidden();
+  const [more, about] = [dialog.getByRole('button', { name: 'About plugins in settings.json' }), page.getByRole('dialog', { name: 'About plugins in settings.json' })];
+  await expect(about).toHaveCount(0);
   await more.click();
   await expect(about).toContainText('One is switched off by its name');
   await expect(more).toHaveAttribute('aria-expanded', 'true');
   await more.click();
-  await expect(about).toBeHidden();
+  await expect(about).toHaveCount(0);
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
 });
 
+const ABOUT = { version: '1.4.0', description: 'Your tickets beside the sessions.', author: 'Acme', adds: ['links to tickets', 'the view Tickets'] };
+const blockOf = (dialog: Locator, name: string): Locator => dialog.locator(`.settings-plugin[data-plugin="${name}"]`);
 const onDisk = (page: Page): Promise<unknown> => page.evaluate(() => window.__claudeUiFixture.settings.json);
 
 test('a mistake in plugins shows under its group and marks the Plugins section', async ({ app, page }) => {
@@ -28,29 +31,104 @@ test('a mistake in plugins shows under its group and marks the Plugins section',
   await expect(dialog.locator('#settings-plugins-problems')).toHaveText('What plugins in settings.json changes is not used, so every plugin is in force: acme/tickets.enabled is not true or false.');
 });
 
-test('each plugin left out shows with why under the group, after a mistake in plugins, and marks the Plugins section', async ({ app, page }) => {
-  const leftOut = [
-    { name: 'acme/tracker', why: 'it requires acme/tickets, which no plugin is named' },
-    { name: 'plugins/todo/', why: 'a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/' },
-  ];
-  await app.boot({ pluginsLeftOut: leftOut, settings: settingsFileWith('settings.json', { plugins: { 'acme/tickets': { enabled: 'no' } } }) });
+test('a plugin left out says why in its own block, what is no plugin says so under the list, and each marks the Plugins section', async ({ app, page }) => {
+  const tracker = { name: 'acme/tracker', why: 'it requires acme/tickets, which no plugin is named' };
+  const folder = { name: 'plugins/todo/', why: 'a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/' };
+  await app.boot({
+    pluginsLeftOut: [tracker, folder],
+    pluginsNotInForce: [{ ...tracker, title: 'acme/tracker', about: null, off: false }],
+    settings: settingsFileWith('settings.json', { plugins: { 'acme/tickets': { enabled: 'no' } } }),
+  });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
+  await expect(blockOf(dialog, 'acme/tracker').locator('.dialog-error')).toHaveText('Not working: it requires acme/tickets, which no plugin is named');
+  // Its manifest may not read, so its name alone is known.
+  await expect(blockOf(dialog, 'acme/tracker').getByRole('button')).toHaveCount(0);
   await expect(dialog.locator('#settings-plugins-problems > *')).toHaveText([
     'What plugins in settings.json changes is not used, so every plugin is in force: acme/tickets.enabled is not true or false.',
-    'acme/tracker is not in force: it requires acme/tickets, which no plugin is named',
     'plugins/todo/ is not in force: a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/',
   ]);
 });
 
 test('a plugin left out marks the Plugins section with nothing wrong in plugins itself', async ({ app, page }) => {
-  await app.boot({ pluginsLeftOut: [{ name: 'acme/tracker', why: 'it requires acme/tickets, which is switched off' }] });
+  const tracker = { name: 'acme/tracker', why: 'it requires acme/tickets, which is switched off' };
+  await app.boot({ pluginsLeftOut: [tracker], pluginsNotInForce: [{ ...tracker, title: 'Tracker', about: ABOUT, off: false }] });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
-  await expect(dialog.locator('#settings-plugins-problems')).toHaveText('acme/tracker is not in force: it requires acme/tickets, which is switched off');
+  await expect(dialog.locator('#settings-plugins-problems')).toHaveText('');
 });
 
-const tracker = { name: 'acme/tracker', title: 'Tracker', code: false, options: [{ name: 'ask', kind: 'on-off' as const, default: true, words: 'Ask the tracker about each ticket' }, { name: 'days', kind: 'number' as const }] };
+test('a plugin switched off keeps its place, says it is off, and marks nothing, a mistake in it said quietly', async ({ app, page }) => {
+  await app.boot({
+    pluginsInForce: [tracker],
+    pluginsOff: [PARENTS, TABS],
+    pluginsNotInForce: [
+      { name: 'acme/abacus', title: 'Abacus', about: ABOUT, off: true, why: null },
+      { name: 'acme/zither', title: 'acme/zither', about: null, off: true, why: 'its plugin.json does not parse' },
+    ],
+  });
+  const dialog = await openSettings(page, 'Plugins');
+  await expect(dialog.locator('.settings-plugin .dialog-label')).toHaveText(['Abacus', 'acme/zither', 'Tracker']);
+  await expect(blockOf(dialog, 'acme/abacus')).toContainText('Off');
+  await expect(blockOf(dialog, 'acme/zither')).toContainText('Would not work if switched on: its plugin.json does not parse');
+  await expect(dialog.locator('.settings-plugin .dialog-error')).toHaveCount(0);
+  await expect(dialog.getByRole('tab', { name: 'Plugins' })).not.toHaveClass(/\bhas-mistake\b/);
+});
+
+test('the i beside a plugin opens what it is, what it adds and who made it, over the list, and Esc shuts that alone', async ({ app, page }) => {
+  await app.boot({ pluginsInForce: [{ ...tracker, about: ABOUT }], pluginsNotInForce: [{ name: 'acme/abacus', title: 'Abacus', about: ABOUT, off: true, why: null }] });
+  const dialog = await openSettings(page, 'Plugins');
+  const block = blockOf(dialog, 'acme/tracker');
+  await expect(block.locator('.settings-plugin-version')).toHaveText('1.4.0');
+  const height = (await block.boundingBox())!.height;
+  await dialog.getByRole('button', { name: 'About Tracker' }).click();
+  const about = page.getByRole('dialog', { name: 'About Tracker' });
+  await expect(about.locator('p')).toHaveText(['Your tickets beside the sessions.', 'Adds links to tickets · the view Tickets', 'By Acme']);
+  await expect(about).toBeInViewport({ ratio: 1 });
+  expect((await block.boundingBox())!.height).toBe(height);
+  await page.keyboard.press('Escape');
+  await expect(about).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+
+  // Another's opens in its place, and says first that its plugin is off.
+  await dialog.getByRole('button', { name: 'About Tracker' }).click();
+  await dialog.getByRole('button', { name: 'About Abacus' }).click();
+  await expect(about).toHaveCount(0);
+  const off = page.getByRole('dialog', { name: 'About Abacus' });
+  await expect(off.locator('p').first()).toHaveText('Off now. When it is on:');
+  await dialog.getByRole('heading', { name: 'Plugins' }).click();
+  await expect(off).toHaveCount(0);
+});
+
+test('an explanation stays open while something else scrolls, and shuts as the list under it does or a button that cannot act is pressed', async ({ app, page }) => {
+  await app.boot({ pluginsNotInForce: Array.from({ length: 30 }, (_, at) => ({ name: `acme/p${at}`, title: `Plugin ${at}`, about: ABOUT, off: true, why: null })) });
+  const dialog = await openSettings(page, 'Plugins');
+  const more = dialog.getByRole('button', { name: 'About Plugin 0' });
+  const about = page.getByRole('dialog', { name: 'About Plugin 0' });
+  await more.click();
+  await page.evaluate(async () => {
+    const terminal = document.createElement('div');
+    terminal.style.cssText = 'position:fixed;top:0;left:0;width:20px;height:20px;overflow:auto';
+    terminal.innerHTML = '<div style="height:200px"></div>';
+    document.body.append(terminal);
+    const scrolled = new Promise((resolve) => terminal.addEventListener('scroll', resolve, { once: true }));
+    terminal.scrollTop = 50;
+    await scrolled;
+  });
+  await expect(about).toBeVisible();
+
+  const save = (await dialog.getByRole('button', { name: 'Save' }).boundingBox())!;
+  await page.mouse.click(save.x + save.width / 2, save.y + save.height / 2);
+  await expect(about).toHaveCount(0);
+
+  await more.click();
+  await expect(about).toBeVisible();
+  await dialog.getByText('acme/p2', { exact: true }).hover();
+  await page.mouse.wheel(0, 200);
+  await expect(about).toHaveCount(0);
+});
+
+const tracker = { name: 'acme/tracker', title: 'Tracker', code: false, about: { version: '1.0.0', description: null, author: null, adds: [] }, options: [{ name: 'ask', kind: 'on-off' as const, default: true, words: 'Ask the tracker about each ticket' }, { name: 'days', kind: 'number' as const }] };
 const switchOf = (page: Page): Locator => page.getByRole('switch', { name: 'Ask the tracker about each ticket' });
 
 test('a plugin in force shows by its title with a switch for each on-off option, at its default until the settings give it', async ({ app, page }) => {
@@ -109,6 +187,7 @@ const asideOptions = {
   name: 'acme/aside',
   title: 'Aside',
   code: false,
+  about: { version: '1.0.0', description: null, author: null, adds: [] },
   options: [
     { name: 'news', kind: 'choice' as const, values: ['show', 'wait'], default: 'show', words: 'News while away' },
     { name: 'choices', kind: 'list' as const, default: ['tomorrow', 'whenever'], words: 'The choices' },

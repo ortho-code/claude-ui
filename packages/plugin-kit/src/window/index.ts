@@ -4,7 +4,8 @@
  */
 import * as path from 'node:path';
 import { needsYouRegistry, withPlaced, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
-import type { PluginInSettings } from '../../../../src/shared/plugins/settings';
+import { pluginAbout } from '../../../../src/shared/plugins/about';
+import type { PluginAbout, PluginInSettings } from '../../../../src/shared/plugins/settings';
 import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
 import type { Exchange as appExchange, SessionSummary as appSessionSummary, TerminalLaunch as appTerminalLaunch, UiState as appUiState } from '../../../../src/shared/types';
 
@@ -100,7 +101,10 @@ function windowOf(plugin: PluginRead): { window: PluginWindow; main: string | nu
   return [{ window, main: manifest.main ? `${base}${manifest.main.entry}` : null }];
 }
 
-const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [], code: plugin.manifest?.window != null });
+/** What a plugin says of itself, and adds by its manifest and view files. */
+const aboutOf = ({ name, manifest, viewFiles }: PluginRead): PluginAbout => (manifest === null ? { version: '', description: null, author: null, adds: [] } : pluginAbout({ name, manifest, needsYou: [], views: viewFiles }, []));
+
+const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [], code: plugin.manifest?.window != null, about: aboutOf(plugin) });
 
 export const test = appTest.extend<{ app: PluginApp }>({
   app: async ({ app }, use) => {

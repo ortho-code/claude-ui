@@ -1,0 +1,21 @@
+/* An explanation over what it explains, a dialog included; info-popover.ts places it. */
+.info-popover {
+  position: fixed;
+  z-index: 400;
+  padding: 0;
+}
+
+/* What scrolls, inside the popover, so the notch outside its edge is never clipped. */
+.info-popover-body {
+  overflow-y: auto;
+  padding: 8px 12px 10px;
+}
+
+.info-popover-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.info-popover-body p + p {
+  margin-top: 6px;
+}

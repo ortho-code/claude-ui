@@ -1,12 +1,13 @@
 import type { SettingsView } from '../../../shared/config/settings';
-import type { PluginChanges, PluginInSettings } from '../../../shared/plugins/settings';
+import type { PluginChanges, PluginInSettings, PluginNotInForce } from '../../../shared/plugins/settings';
 import { element } from '../../ui/dom';
+import { closeInfo, infoButton } from '../../ui/info-popover';
 import { setTooltip } from '../../ui/tooltip';
 import { lines } from './field';
 import { optionRows, pluginsList, resetPluginOptions } from './plugin-options';
 
 /**
- * Settings › Plugins: a block for each plugin in force, by title, its title and name, with Load again where it has window code, what is wrong with its window code, and its options (plugin-options.ts).
+ * Settings › Plugins: a block for each plugin, by title, its title, name and version, with what it is behind an i; for one in force Load again where it has window code, what is wrong with that code, and its options (plugin-options.ts), and for one that is not, why.
  */
 
 /** Loads a plugin afresh, answering what is wrong or null, which the start-up gives, since the plugins' code is the panels'. */
@@ -75,30 +76,80 @@ function loadAgainParts(plugin: string): HTMLElement[] {
 }
 
 /** The plugins in the order the list shows them: by title, whatever its capitals, and by name where two share one. */
-const byTitle = (a: PluginInSettings, b: PluginInSettings): number => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) || a.name.localeCompare(b.name);
+const byTitle = (a: Listed, b: Listed): number => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) || a.name.localeCompare(b.name);
+
+/** A plugin the section lists, in force or not. */
+type Listed = PluginInSettings | PluginNotInForce;
+
+/** One line of what a plugin says of itself or adds, `label` before it. */
+function aboutLine(label: string, text: string): HTMLElement {
+  const line = element('p', 'dialog-detail');
+  const words = element('span', 'settings-plugin-about');
+  words.textContent = text;
+  line.append(`${label} `, words);
+  return line;
+}
+
+/** What the i beside a plugin's title opens: what it is, what it adds and who made it, led by that it is off where it is; none where it says nothing of itself. */
+function aboutParts({ about, ...plugin }: Listed): HTMLElement[] {
+  if (about === null) return [];
+  const description = element('p', 'dialog-detail');
+  description.textContent = about.description;
+  const lines = [...(about.description === null ? [] : [description]), ...(about.adds.length === 0 ? [] : [aboutLine('Adds', about.adds.join(' · '))]), ...(about.author === null ? [] : [aboutLine('By', about.author)])];
+  if (lines.length === 0 || !('off' in plugin && plugin.off)) return lines;
+  const off = element('p', 'settings-plugin-about');
+  off.textContent = 'Off now. When it is on:';
+  return [off, ...lines];
+}
+
+/** A plugin's title, its i, its name and its version, with `end` at the line's end. */
+function headOf(plugin: Listed, end: HTMLElement[]): HTMLElement {
+  const title = element('span', 'dialog-label');
+  title.textContent = plugin.title;
+  const slug = element('span', 'settings-plugin-name');
+  slug.textContent = plugin.name;
+  // A plugin whose manifest does not read is titled by its name already.
+  const names = plugin.about === null ? [] : [slug];
+  const version = element('span', 'settings-plugin-version');
+  version.textContent = plugin.about?.version ?? '';
+  const info = aboutParts(plugin).length === 0 ? [] : [infoButton(`About ${plugin.title}`, () => aboutParts(plugin))];
+  const head = element('div', 'settings-plugin-head');
+  head.append(title, ...info, ...names, version, ...end);
+  return head;
+}
+
+function blockFor(plugin: Listed, parts: HTMLElement[]): HTMLElement {
+  const block = element('div', 'settings-plugin');
+  block.dataset.plugin = plugin.name;
+  block.append(...parts);
+  return block;
+}
+
+/** The block of a plugin in force: Load again where it has window code, over what is wrong with that code and its options. */
+function inForceBlock(view: SettingsView, base: PluginChanges, plugin: PluginInSettings): HTMLElement {
+  const problems = element('div', 'settings-plugin-problems');
+  problems.setAttribute('aria-live', 'polite');
+  return blockFor(plugin, [headOf(plugin, plugin.code ? loadAgainParts(plugin.name) : []), problems, ...optionRows(view, base, plugin)]);
+}
+
+/** The block of a plugin not in force: why, in red for one left out and quietly for one switched off, which is out by choice. */
+function notInForceBlock(plugin: PluginNotInForce): HTMLElement {
+  const state = element('span', 'dialog-detail');
+  state.textContent = 'Off';
+  const why = element('div');
+  if (plugin.why !== null) lines(why, plugin.off ? 'dialog-detail' : 'dialog-error', [`${plugin.off ? 'Would not work if switched on' : 'Not working'}: ${plugin.why}`]);
+  const block = blockFor(plugin, [headOf(plugin, plugin.off ? [state] : []), why]);
+  block.classList.toggle('is-off', plugin.off);
+  return block;
+}
 
 /**
- * Fill the list from the settings as they stand, or as a Reset of `plugins` put them (`base`): a block per plugin in force with window code or an option Settings draws, its title and name, with Load again where it has code, over what is wrong with it and its controls.
+ * Fill the list from the settings as they stand, or as a Reset of `plugins` put them (`base`): a block per plugin, in force or not.
  * A Reset forgets the controls changed before it, so what they show is what the save writes.
  */
 export function renderPluginBlocks(view: SettingsView, base: PluginChanges = view.plugins.value): void {
-  pluginsList().replaceChildren(
-    ...[...view.pluginsInForce].sort(byTitle).flatMap((plugin) => {
-      const options = optionRows(view, base, plugin);
-      if (options.length === 0 && !plugin.code) return [];
-      const block = element('div', 'settings-plugin');
-      block.dataset.plugin = plugin.name;
-      const title = element('span', 'dialog-label');
-      title.textContent = plugin.title;
-      const head = element('div', 'settings-plugin-head');
-      const slug = element('span', 'settings-plugin-name');
-      slug.textContent = plugin.name;
-      head.append(title, slug, ...(plugin.code ? loadAgainParts(plugin.name) : []));
-      const problems = element('div', 'settings-plugin-problems');
-      problems.setAttribute('aria-live', 'polite');
-      block.append(head, problems, ...options);
-      return [block];
-    }),
-  );
+  // Its button goes with the blocks drawn anew.
+  closeInfo();
+  pluginsList().replaceChildren(...[...view.pluginsInForce, ...view.pluginsNotInForce].sort(byTitle).map((plugin) => ('off' in plugin ? notInForceBlock(plugin) : inForceBlock(view, base, plugin))));
   renderPluginProblems(view);
 }

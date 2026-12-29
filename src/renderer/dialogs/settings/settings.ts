@@ -248,7 +248,8 @@ function render(view: SettingsView): void {
   ]);
   lines(settingsPluginsProblems, 'dialog-error', [
     ...(view.plugins.problem === null ? [] : [`What plugins in ${view.file.name} changes is not used, so every plugin is in force: ${view.plugins.problem}`]),
-    ...view.pluginsLeftOut.map(leftOutLine),
+    // A plugin left out says so in its own block.
+    ...view.pluginsLeftOut.filter(({ name }) => !view.pluginsNotInForce.some((plugin) => plugin.name === name)).map(leftOutLine),
   ]);
   lines(settingsOpenersProblems, 'dialog-error', view.openers.problem === null ? [] : [`What openers in ${view.file.name} names is not used, so it names no plugin: ${view.openers.problem}`]);
   lines(settingsGroupingProblems, 'dialog-error', view.grouping.problem === null ? [] : [`What grouping in ${view.file.name} names is not used, so the list draws your own groups: ${view.grouping.problem}`]);

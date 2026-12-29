@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-07
 - **Area:** [Links](../architecture/sessions.md#links)
+- **Partly replaced** by [0427](0427-settings-has-a-block-for-every-plugin.md) on 2026-12-29: a plugin left out says why in its own block, and one switched off has a block too.
 
 ## Decision
 
