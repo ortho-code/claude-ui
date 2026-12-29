@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, settingsFileWith, tab, type PluginApp } from '@claude-ui/plugin-kit/window';
+import { expect, row, settingsFileWith, tab, type ExperimentalApp } from '@claude-ui/plugin-kit/window/experimental';
 
 /** This plugin's name, under which the app keeps its part beside each session. */
 export const SET_ASIDE = 'claude-ui/set-aside';
@@ -32,7 +32,7 @@ export const asideFor = (marks: Readonly<Record<string, { due: number | null; at
 export const partsNow = (page: Page): Promise<Record<string, unknown>> => page.evaluate((name) => window.__claudeUiFixture.sessionData[name] ?? {}, SET_ASIDE);
 
 /** What the plugin asked main to keep beside each session, in turn: the session and the part, null for none. */
-export const keeps = async (app: PluginApp): Promise<[string, unknown][]> => (await app.calls('keepPluginSession')).flatMap(([plugin, id, part]) => (plugin === SET_ASIDE ? [[id as string, part]] : []));
+export const keeps = async (app: ExperimentalApp): Promise<[string, unknown][]> => (await app.calls('keepPluginSession')).flatMap(([plugin, id, part]) => (plugin === SET_ASIDE ? [[id as string, part]] : []));
 
 /** The mark's class, as the app draws a plugin's mark. */
 const MARK = '.claude-ui--set-aside--set-aside-badge';

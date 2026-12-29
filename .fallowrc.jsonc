@@ -2,7 +2,7 @@
   "minimumVersion": "3.42.0",
   // Run by hand when the icon changes, from no script in package.json; and each plugin's script, which the app runs by its manifest, a plugin not shipped yet included, and the plugin kit's stand-in plugins', which a plugin's window checks boot the same way.
   "supportEntry": ["scripts/make-icon.mjs", "bundled/plugins/*/*/links.ts", "bundled/plugins/*/*/window.ts", "bundled/plugins/*/*/main.ts", "packages/plugin-kit/src/window/stand-ins/*/*/window.js"],
-  // The window's checks bundle it at run time from a path in test/renderer/support/harness.ts, and the bridge's stand-in comes in through it.
+  // The window's checks bundle it at run time from a path in test/renderer/support/boot.ts, and the bridge's stand-in comes in through it.
   "dynamicallyLoaded": ["test/renderer/support/install.ts"],
   // The stylesheets the build writes beside each bundle; they are not there before a build.
   "ignoreUnresolvedImports": ["./renderer.css", "./plugin-window.css"],
@@ -68,10 +68,10 @@
       // The helpers of both kinds are the kit's own, and reach nothing of the app.
       { "from": "plugin-window-kit", "allow": ["plugin-window-kit", "plugin-contract", "plugin-window-api"] },
       { "from": "plugin-main-kit", "allow": ["plugin-main-kit", "plugin-contract"] },
-      // A plugin's tests reach the plugins and the test kit too, and nothing else of the app; the kit reaches whatever the app does with a plugin, and only a plugin's tests reach it.
+      // A plugin's tests reach the plugins and the test kit too, and nothing else of the app; the kit's testing and window parts reach nothing of the app but by the names its side answers to, `#app/testing` and `#app/window`, and only a plugin's tests reach them.
       { "from": "plugin-tests", "allow": ["plugin-tests", "plugins", "plugin-contract", "plugin-window-api", "plugin-test-kit", "plugin-window-kit", "plugin-main-kit"] },
       // A plugin's tests reach the kit by its own file alone, which eslint.config.mjs holds them to, since the layers follow its re-exports to the files behind it.
-      { "from": "plugin-test-kit", "allow": ["plugin-test-kit", "plugin-contract", "plugin-window-api", "shared", "main", "services", "state"] },
+      { "from": "plugin-test-kit", "allow": ["plugin-test-kit", "plugin-contract", "plugin-window-api"] },
       // A kind builds on the app's shared code and the window's services and store, and the app never on a kind.
       { "from": "kinds", "allow": ["kinds", "shared", "plugin-contract", "plugin-window-api", "services", "state"] },
       { "from": "start", "allow": ["shared", "plugin-contract", "plugin-window-api", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds"] },

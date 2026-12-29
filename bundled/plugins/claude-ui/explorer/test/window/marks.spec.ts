@@ -1,5 +1,5 @@
 import { bootDiff, file, opened, rows, showing, summary } from './explorer';
-import { expect, PROJECT, test } from '@claude-ui/plugin-kit/window';
+import { expect, PROJECT, test } from '@claude-ui/plugin-kit/window/experimental';
 
 // The row of the file the opener of files says it shows is marked, as a press or a step of the opener changes it.
 

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, pickView, row, session, tab, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, pickView, row, session, tab, test, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 
 // A pin on a session: the star at the end of its row, Pin in list and Unpin in its menu, is:claude-ui/pins/pinned with its pill, and the pinned first in a view that floats them.
 const DIR = path.resolve(__dirname, '../..');
@@ -14,7 +14,7 @@ const PINS = 'claude-ui/pins';
 // The listing's own order, newest first.
 const newer = session({ id: '00000000-0000-4000-8000-0000000000c1', title: 'Fix the login redirect' });
 const older = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Tidy the docs' });
-const setup = (pinned: readonly string[] = []): PluginBoot => ({
+const setup = (pinned: readonly string[] = []): ExperimentalBoot => ({
   plugins: [pins],
   sessions: [newer, older],
   openSessions: [newer.id],

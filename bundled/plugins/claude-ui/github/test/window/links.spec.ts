@@ -1,5 +1,5 @@
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, rowMark, session, tab, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, row, rowMark, session, tab, test, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 import { PR } from '../../session-links';
 import { readPrPlugins, said } from '../said';
 
@@ -15,7 +15,7 @@ const two = session({ id: '00000000-0000-4000-8000-0000000000d1', title: 'Linked
 const one = session({ id: '00000000-0000-4000-8000-0000000000d2', title: 'Linked one PR' });
 const none = session({ id: '00000000-0000-4000-8000-0000000000d3', title: 'Linked none' });
 const linked = { [two.id]: [pr(12), pr(7)], [one.id]: [pr(3)] };
-const boot = (): PluginBoot => ({ plugins: [pullRequests, github], runs: { [github.name]: said(linked, {}) }, sessions: [two, one, none], history: { [two.id]: [], [one.id]: [], [none.id]: [] } });
+const boot = (): ExperimentalBoot => ({ plugins: [pullRequests, github], runs: { [github.name]: said(linked, {}) }, sessions: [two, one, none], history: { [two.id]: [], [one.id]: [], [none.id]: [] } });
 
 test("a session's PRs show as a mark on its row, counted, with the count in its tooltip, and a session without one has none", async ({ app, page }) => {
   await app.boot(boot());

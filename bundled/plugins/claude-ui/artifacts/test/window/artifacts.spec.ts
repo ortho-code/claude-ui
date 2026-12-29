@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { HandedRecord } from '@claude-ui/plugin-kit';
 import { readPlugin, runPlugin, type PluginRead, type RunResult } from '@claude-ui/plugin-kit/testing';
-import { expect, HOME, row, rowMark, session, tab, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, HOME, row, rowMark, session, tab, test, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 
 // A session's artifacts are the pages it published: its row carries a mark counting them, the mark and the session's options list them, and picking one opens it in the Editor, or its button in the browser.
 const DIR = path.resolve(__dirname, '../..');
@@ -35,7 +35,7 @@ const two = session({ id: '00000000-0000-4000-8000-0000000000e1', title: 'Publis
 const one = session({ id: '00000000-0000-4000-8000-0000000000e2', title: 'Published one' });
 const none = session({ id: '00000000-0000-4000-8000-0000000000e3', title: 'Published none' });
 const published = { [two.id]: [early, mockup], [one.id]: [single] };
-const boot = (): PluginBoot => ({ plugins: [artifacts], runs: { [artifacts.name]: ran(published) }, sessions: [two, one, none], history: { [two.id]: [], [one.id]: [], [none.id]: [] }, diskFiles: [source(mockup.name)] });
+const boot = (): ExperimentalBoot => ({ plugins: [artifacts], runs: { [artifacts.name]: ran(published) }, sessions: [two, one, none], history: { [two.id]: [], [one.id]: [], [none.id]: [] }, diskFiles: [source(mockup.name)] });
 const menuLabels = '.kebab-menu:not(.submenu) .menu-item-label';
 
 test("a session's artifacts show as a mark on its row, counted, with the count in its tooltip, and a session without one has none", async ({ app, page }) => {

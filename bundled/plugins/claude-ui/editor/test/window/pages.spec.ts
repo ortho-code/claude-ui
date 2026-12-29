@@ -1,20 +1,26 @@
+import path from 'node:path';
+import { readPlugin, type KeptLink, type RunResult } from '@claude-ui/plugin-kit/testing';
 import { diffLines, editor, editorTabs } from './editor';
-import { type PluginApp, expect, fileDiff, HOME, linkPage, rowMark, session, sessionFile, test, ticketsLinks } from '@claude-ui/plugin-kit/window';
+import { type ExperimentalApp, expect, fileDiff, HOME, rowMark, session, sessionFile, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { Locator, Page } from '@playwright/test';
 
 // A link's page opens in the Editor as a tab of its own: its page in a sandboxed frame, from the file it is shown from, which main serves; or that file, as any file the session changed.
 
-/** The kind of link of the kit's tickets plugin whose links are pages, by its full name. */
-const PAGE = 'acme/tickets/page';
+/** A plugin whose links are pages, `acme/pages`, and its kind of link, by its full name. */
+const pages = readPlugin(path.resolve(__dirname, '../fixtures/acme/pages'));
+const PAGE = 'acme/pages/page';
 
 const SOURCE = `${HOME}/pad/mockup.html`;
-const mockup = linkPage('https://pages.acme.test/mockup', SOURCE, '2026-12-01T10:00:00.000Z', 'Panel Mockup', 2);
 const MOCKUP_URL = 'https://pages.acme.test/mockup';
+const mockup: KeptLink = { kind: PAGE, key: MOCKUP_URL, label: 'Panel Mockup · v2', details: [], muted: false, opens: { url: MOCKUP_URL, page: { source: SOURCE, at: '2026-12-01T10:00:00.000Z', title: 'Panel Mockup', seq: 2 } }, role: null, settled: null };
 const published = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'Wrote a mockup' });
 
+/** What the plugin's run printed: the page, as a link of the session. */
+const printed: RunResult = { links: { [published.id]: [mockup] }, known: {}, problem: null, next: null };
+
 /** Boot with the session's tab on show, and open its page from its row's mark. */
-async function openPage(app: PluginApp, page: Page, fixture: object = {}): Promise<void> {
-  await app.boot({ sessions: [published], history: { [published.id]: [] }, openSessions: [published.id], activeSession: published.id, diskFiles: [SOURCE], plugins: [], pluginLinks: [ticketsLinks({ [published.id]: [mockup] })], ...fixture });
+async function openPage(app: ExperimentalApp, page: Page, fixture: object = {}): Promise<void> {
+  await app.boot({ sessions: [published], history: { [published.id]: [] }, openSessions: [published.id], activeSession: published.id, diskFiles: [SOURCE], plugins: [await pages], runs: { 'acme/pages': printed }, ...fixture });
   await rowMark(page, published.title, PAGE).click();
   await page.locator('.kebab-menu button', { hasText: 'Panel Mockup' }).click();
 }

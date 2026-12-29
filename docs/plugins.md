@@ -964,6 +964,7 @@ The kit is not published yet, so only the plugins the app ships can use it; such
 ### A plugin's window checks
 
 A plugin checks what the window makes of its runs in its folder's `test/window/`, with the kit's window part, `@claude-ui/plugin-kit/window`: the app's window, built and headless, with a stand-in for its main process, which a check boots with its plugins in use and what their runs printed.
+What that part gives is promised; `@claude-ui/plugin-kit/window/experimental` gives all of it and more that may change in any version: what the window asks main and hears from it, by the app's own names (`app.calls`, `app.emit`, `app.hold`), and what the stand-in for main answers the plugins the app ships, such as a checkout's changes and a session's history.
 `npm run test:renderer` runs them with the app's own window checks, as Playwright's project `plugins`, after building the window.
 
 | Name | What it does |
@@ -972,8 +973,10 @@ A plugin checks what the window makes of its runs in its folder's `test/window/`
 | `session` | A session to list, with whatever the check sets of it. |
 | `row`, `rows`, `rowMark`, `tab`, `tabs`, `menuItem`, `toastButton` | The session list's rows, a kind's mark on a row, the tabs, a menu's item and a toast's button, by what a person reads on them: the window's markup a plugin's checks name, kept in one place. |
 | `pickView`, `viewMenu`, `chooseProject`, `tabBarProject`, `tabBarGroup` | Picking a view from the session list's view menu and the menu's button, the project switcher, and a project's or group's place in the tab bar. |
-| `withLayout`, `railItem`, `keptChanges` | A layout file to boot with, a folded panel's button on its rail, and what the window kept of the layout's state on this machine. |
+| `withLayout`, `railItem` | A layout file to boot with, and a folded panel's button on its rail. |
 | `settingsFileWith` | A `settings.json` holding what a check gives. |
+| `openSettings`, `clickAcross`, `allowClipboard`, `clipboardText` | Settings opened on a section, a press with something happening while the button is down, and what the window copied. |
+| `markerPlugin` | A stand-in plugin, `acme/marker`, that marks each session it keeps a text beside. |
 | `lookOf`, `token` | What a control shows, its fill, outline and mark's colour as computed, and what a colour token, such as `--failed`, resolves to, to hold a look to the token it names. |
 | `HOME`, `PROJECT`, `OTHER` | The home folder the stand-in for main gives, for a session's files, the project a session is in unless it says otherwise, and a second project. |
 | `expect` | Playwright's `expect`. |

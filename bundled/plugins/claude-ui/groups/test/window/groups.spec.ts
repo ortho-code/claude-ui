@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { defaultUi, expect, group, groupHeading, groupHeadings, HOME, project, projectHeading, PROJECT, row, rows, session, tabBarGroupRow, tabBarGroups, tabBarProjectRow, tabLabelsIn, test, titlesIn, type UiState } from '@claude-ui/plugin-kit/window';
+import { defaultUi, expect, group, groupHeading, groupHeadings, HOME, project, projectHeading, PROJECT, row, rows, session, tabBarGroupRow, tabBarGroups, tabBarProjectRow, tabLabelsIn, test, titlesIn, type WindowState } from '@claude-ui/plugin-kit/window/experimental';
 import { filedIn, GROUPS, groupKeeps } from './groups';
 
 // A group is made, renamed, moved and deleted from the list, and the tab bar, which clusters tabs by group, follows every change at once (the one-behaviour rule in CLAUDE.md).
@@ -125,12 +125,12 @@ test('moving, renaming and deleting a group shows in the list and the tab bar to
 });
 
 test('a stored fold of a group that is gone is forgotten, and the fold of one that is there kept', async ({ app, page }) => {
-  const uiState: UiState = { ...defaultUi(), collapsedGroups: ['g-gone', 'g-alpha'] };
+  const uiState: WindowState = { ...defaultUi(), collapsedGroups: ['g-gone', 'g-alpha'] };
   await app.boot({ ...fixture, uiState });
   await expect(group(page, 'Alpha')).toHaveClass(/\bcollapsed\b/);
 
   // Any change to the sidebar writes its folds; what it writes no longer names the group that is gone.
   await projectHeading(page, 'other').click();
   await expect.poll(async () => (await app.saved())?.collapsedGroups).toEqual(['g-alpha']);
-  expect((await app.calls('setUiState')).some(([ui]) => (ui as UiState).collapsedGroups.includes('g-gone'))).toBe(false);
+  expect((await app.calls('setUiState')).some(([ui]) => (ui as WindowState).collapsedGroups.includes('g-gone'))).toBe(false);
 });

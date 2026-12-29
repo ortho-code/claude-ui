@@ -1,5 +1,5 @@
 import { bootDiff, file, rows, summary } from './explorer';
-import { expect, test } from '@claude-ui/plugin-kit/window';
+import { expect, test } from '@claude-ui/plugin-kit/window/experimental';
 
 // With no plugin that opens files, the Editor switched off among them, nothing opens a file, and the rest of the window goes on as it was: the Explorer lists, and a press on its rows does nothing.
 

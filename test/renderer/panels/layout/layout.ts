@@ -3,7 +3,7 @@ import { defaultUi } from '../../../../src/shared/config/defaults';
 import type { LayoutReport, NodeState, NodeStateChange, PanelRunRequest, PanelState } from '../../../../src/shared/panels';
 import type { UiState } from '../../../../src/shared/types';
 import { type BridgeFixture, CONFIG_ROOT, HOME, localLayoutWith, noLocalLayout, PROJECT, session } from '../../support/fixture';
-import type { App } from '../../support/harness';
+import type { App } from '../../support/boot';
 
 // What the layout tree's checks share (the panel-layout work, phases 3 and 4, and the five checks nobody confirmed at the time): one layout file, and ways to read back what ran and what was kept.
 export const OTHER = `${HOME}/projects/other`;
@@ -51,6 +51,6 @@ export const runs = async (app: App, entry: string): Promise<PanelRunRequest[]> 
   (await app.calls('runPanel')).map(([request]) => request as PanelRunRequest).filter((request) => request.entryId === entry);
 
 /** Every change the window asked main to keep in the app's file beside the layout, in order. */
-export const keptChanges = async (app: App): Promise<NodeStateChange[]> => (await app.calls('setLayoutState')).flatMap(([changes]) => changes as NodeStateChange[]);
+export const keptChanges = async (app: { calls(name: 'setLayoutState'): Promise<unknown[][]> }): Promise<NodeStateChange[]> => (await app.calls('setLayoutState')).flatMap(([changes]) => changes as NodeStateChange[]);
 
 export const railItem = (page: Page, label: RegExp): Locator => page.locator('.panel-rail').getByRole('button', { name: label });

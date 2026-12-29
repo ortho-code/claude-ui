@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "version": "1.0.0",
+  "title": "Pages",
+  "links": {
+    "kinds": [
+      {
+        "id": "page",
+        "icon": "list",
+        "one": "page",
+        "many": "pages",
+        "how": "written in this session",
+        "menu": "Pages",
+        "has": "wrote a page",
+        "pill": {
+          "words": "Page",
+          "tooltip": "Show only sessions that wrote a page"
+        },
+        "inTooltip": false,
+        "settles": null,
+        "page": {
+          "scripts": [
+            "https://scripts.acme.test/lib/"
+          ],
+          "styles": [
+            "https://styles.acme.test"
+          ],
+          "fonts": [
+            "https://fonts.acme.test"
+          ]
+        }
+      }
+    ]
+  }
+}

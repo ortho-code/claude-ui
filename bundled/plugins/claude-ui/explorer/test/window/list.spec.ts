@@ -1,5 +1,5 @@
 import { bootDiff, file, menuRows, note, panel, picksData, questionButton, rows, summary } from './explorer';
-import { expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window';
+import { expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window/experimental';
 
 // The Explorer lists the files that changed in the checkout it looks in, for one of three questions, flat or as a tree.
 

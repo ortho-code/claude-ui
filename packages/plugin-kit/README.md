@@ -12,6 +12,8 @@ What a claude-ui plugin is written and tested against.
 - `@claude-ui/plugin-kit/testing` reads, runs and draws a plugin as the app does, by the app's own code, for a plugin's tests: `readPlugin`, `runPlugin` and `drawnAs`, described in [Testing a plugin](../../docs/plugins.md#testing-a-plugin).
   The kit declares it in `src/testing/interface.ts`, and the app implements it.
 - `@claude-ui/plugin-kit/window` is the app's window, built and headless, for a plugin's window checks, described in [A plugin's window checks](../../docs/plugins.md#a-plugins-window-checks).
+  The kit declares it in `src/window/interface.ts`, and the app implements it.
+- `@claude-ui/plugin-kit/window/experimental` is that window with more a check can use, which may change in any version: what the window asks main and hears from it, and what the stand-in for main answers the plugins the app ships.
 
 A plugin imports this package and nothing else of the app, its script the contract alone, its window code and main code their parts, its tests the testing and window parts too.
 The package is not published yet, so only the plugins the app ships can use it; inside the repository its name resolves through `tsconfig.json`'s `paths`, and a plugin's own `tsconfig.json` extends `tsconfig.plugin.json` here, which gives it the same.

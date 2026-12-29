@@ -1,12 +1,12 @@
 import type { Exchange } from '@claude-ui/plugin-kit';
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, session } from '../../../support/fixture';
-import { expect, test } from '@claude-ui/plugin-kit/window';
+import { expect, test } from '@claude-ui/plugin-kit/window/experimental';
 import { goLive } from '../../../support/live';
 import { tab, tabBarFold } from '../../../support/window';
 import { here } from '../../layout/layout';
 import { bootEditor, editor, fromList } from '../../../../../bundled/plugins/claude-ui/editor/test/window/editor';
-import { file, fileDiff, summary } from '@claude-ui/plugin-kit/window';
+import { file, fileDiff, summary } from '@claude-ui/plugin-kit/window/experimental';
 
 // The drawer's own full-screen button, in the head of what it shows, puts it over the whole window as a panel's full screen does, and anything that ends a panel's full screen ends it.
 

@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { Page } from '@playwright/test';
 import { readPlugin, type PluginRead } from '../../../packages/plugin-kit/src/testing';
-import { expect, menuItem, PROJECT, row, session, test } from '../../../packages/plugin-kit/src/window';
+import { expect, menuItem, PROJECT, row, session, test } from '../../../packages/plugin-kit/src/window/experimental';
 import { DIMMED } from '../support/fixture';
 
 // The shipped plugins' items sit among the app's where each names its place by `before` (docs/plugins.md § Actions on a session): the marks you set in a session's menu, and the bar of selecting several.

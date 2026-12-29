@@ -1,5 +1,5 @@
 import { bootEditor, diffLines, diffToggle, editor, editorTabs, fileLift, fileNote, fileSentence, fromList } from './editor';
-import { type PluginApp, type Exchange, expect, file, fileDiff, goLive, here, HOME, PROJECT, sessionFile, summary, tab, test } from '@claude-ui/plugin-kit/window';
+import { type ExperimentalApp, type Exchange, expect, file, fileDiff, goLive, here, HOME, PROJECT, sessionFile, summary, tab, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { Locator, Page } from '@playwright/test';
 
 // A file a tool call names in the history opens in the Editor: a file of a checkout as a press in a list of its changes opens it, any other file with its changes since the session first changed it.
@@ -13,7 +13,7 @@ const called = (name: string, path: string | null, detail = path ?? ''): Exchang
 ];
 
 /** Open the history and press the file its one tool call names. */
-async function pressToolFile(app: PluginApp, page: Page): Promise<void> {
+async function pressToolFile(app: ExperimentalApp, page: Page): Promise<void> {
   await goLive(page, app, tab(page, here.title));
   await page.locator('.history-bar').click();
   await page.locator('.exchange-tool-file').click();

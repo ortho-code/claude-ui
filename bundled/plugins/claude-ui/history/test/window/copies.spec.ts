@@ -1,10 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
-import { type Exchange, expect, session, type SessionSummary, tab, test } from '@claude-ui/plugin-kit/window';
+import { type Exchange, expect, session, type SessionDetail, tab, test } from '@claude-ui/plugin-kit/window/experimental';
 
 // A session with an older copy of its transcript can show that copy in its history, read-only, its requests the current transcript lacks edged (docs/architecture/history.md § An older copy).
 const TIME = '2026-11-23T11:16:00.000Z';
 const exchange = (id: string): Exchange => ({ id, time: TIME, request: `Request ${id}`, kind: 'typed', replaced: false, rewound: false, parts: [{ kind: 'text', id: `message-${id}`, time: TIME, text: `Reply ${id}` }] });
-const COPY: SessionSummary['supersededCopies'][number] = { stamp: '1795440916583', at: 1795440916583, missing: 2 };
+const COPY: SessionDetail['supersededCopies'][number] = { stamp: '1795440916583', at: 1795440916583, missing: 2 };
 const one = session({ supersededCopies: [COPY] });
 const fixture = {
   sessions: [one],

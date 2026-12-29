@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./testing": "./src/testing/index.ts",
     "./window": "./src/window/index.ts",
+    "./window/experimental": "./src/window/experimental.ts",
     "./app": "./src/app/index.ts",
     "./app/helpers": "./src/app/helpers/index.ts",
     "./app/helpers/experimental": "./src/app/helpers/experimental.ts",

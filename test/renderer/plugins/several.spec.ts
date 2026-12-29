@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { readPlugin } from '../../../packages/plugin-kit/src/testing';
-import { expect, menuItem, row, session, startingOn, tab, test, toastButton, type PluginApp } from '../../../packages/plugin-kit/src/window';
+import { expect, menuItem, row, session, startingOn, tab, test, toastButton, type ExperimentalApp } from '../../../packages/plugin-kit/src/window/experimental';
 
 // A plugin's action acts on several sessions at once, in the bar of selecting several and on a close's toast, and stops their claude under a toast of its own whose Undo puts it all back (docs/plugins.md § Actions on a session).
 
@@ -20,7 +20,7 @@ async function tickBoth(page: Page): Promise<void> {
 }
 
 /** Start a session's tab and let claude print, so it runs: the stand-in numbers ptys from 1. */
-async function startLive(page: Page, app: PluginApp, title: string, pty: number): Promise<void> {
+async function startLive(page: Page, app: ExperimentalApp, title: string, pty: number): Promise<void> {
   await row(page, title).click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(pty);
   expect(await app.emit('onTerminalData', pty, 'claude is here')).toBe(1);

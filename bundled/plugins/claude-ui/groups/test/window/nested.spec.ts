@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, group, menuItem, PROJECT, row, session, test, titlesIn, type TerminalLaunch } from '@claude-ui/plugin-kit/window';
+import { expect, group, menuItem, PROJECT, row, session, test, titlesIn, type TerminalLaunch } from '@claude-ui/plugin-kit/window/experimental';
 import { filedIn, GROUP_MOVE, groupKeeps } from './groups';
 
 // A session nested under another, by the pieces of work the app ships as the nesting, is drawn in its head's group, so the groups move and file it with its head (docs/architecture/session-list.md § Parents).

@@ -1,5 +1,5 @@
 import { tabsKept } from './tabs';
-import { HOME, PROJECT, expect, groupHeading, session, tab, tabBarGroupRow, tabBarGroups, tabBarProjects, tabBarRows, tabLabel, tabLabels, tabLabelsIn, test, toastButton, token, type TerminalLaunch } from '@claude-ui/plugin-kit/window';
+import { HOME, PROJECT, expect, groupHeading, session, tab, tabBarGroupRow, tabBarGroups, tabBarProjects, tabBarRows, tabLabel, tabLabels, tabLabelsIn, test, toastButton, token, type TerminalLaunch } from '@claude-ui/plugin-kit/window/experimental';
 
 const OTHER = `${HOME}/projects/other`;
 const loose = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Loose in demo' });

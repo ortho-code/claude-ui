@@ -1,5 +1,5 @@
 import { bootEditor, diffToggle, editor, editorTabs, fileLift, fileSentence, fromList, position } from './editor';
-import { type PluginApp, type Exchange, expect, file, fileDiff, goLive, here, HOME, PROJECT, sessionFile, summary, tab, test } from '@claude-ui/plugin-kit/window';
+import { type ExperimentalApp, type Exchange, expect, file, fileDiff, goLive, here, HOME, PROJECT, sessionFile, summary, tab, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { Page } from '@playwright/test';
 
 // A file path claude prints in a session tab's terminal opens in the Editor on a press, read from the session's folder, at the line after it; so does a `file://` link claude sends.
@@ -13,7 +13,7 @@ const changedAtTop = fileDiff(
 const listed = summary({ files: [file('src/a.ts'), file('src/b.ts')] });
 
 /** Clear claude's screen and print `text` at its top left, where `pressTopLeft` presses. */
-async function print(app: PluginApp, text: string): Promise<void> {
+async function print(app: ExperimentalApp, text: string): Promise<void> {
   expect(await app.emit('onTerminalData', 1, `\x1b[2J\x1b[H${text}`)).toBe(1);
 }
 

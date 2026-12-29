@@ -1,5 +1,5 @@
 import { bootEditor, diffLines, diffToggle, editor, fileLift, fileNote, fileSentence, fromList, menuRows, position, filePath } from './editor';
-import { type PluginApp, expect, file, fileDiff, PROJECT, summary, test } from '@claude-ui/plugin-kit/window';
+import { type ExperimentalApp, expect, file, fileDiff, PROJECT, summary, test } from '@claude-ui/plugin-kit/window/experimental';
 
 // A file pressed in a list opens in the Editor: the whole file with its changes marked, unified while the Editor is narrow and split from 600px, the words that changed marked, and a stepper through the changes; Changes only folds the unchanged lines between them.
 
@@ -10,7 +10,7 @@ const second = fileDiff('src/b.ts', [{ old: 1, new: 1, rows: ['+new first line',
 const changesOnly = { changesOnly: true };
 /** What the window last kept of the Editor. */
 /** The picks the Editor last kept for the next launch, through its main code. */
-const keptEditor = async (app: PluginApp): Promise<unknown> => (await app.calls('keepPicks')).at(-1)?.[0];
+const keptEditor = async (app: ExperimentalApp): Promise<unknown> => (await app.calls('keepPicks')).at(-1)?.[0];
 
 test('a file pressed in a list opens in the Editor, unified while it is narrow', async ({ app, page }) => {
   await bootEditor(app, { since: listed }, { files: { 'src/a.ts': edited } });

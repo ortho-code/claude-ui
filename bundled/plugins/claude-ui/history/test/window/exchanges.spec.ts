@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { type Exchange, expect, historyFold, session, test } from '@claude-ui/plugin-kit/window';
+import { type Exchange, expect, historyFold, session, test } from '@claude-ui/plugin-kit/window/experimental';
 
 // What one exchange of the history draws: the marks on its request line, the stars that pin its request and claude's messages, and its folds as claude's reply grows.
 const one = session();

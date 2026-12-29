@@ -15,6 +15,7 @@
       "@claude-ui/plugin-kit": ["./src/index.ts"],
       "@claude-ui/plugin-kit/testing": ["./src/testing/index.ts"],
       "@claude-ui/plugin-kit/window": ["./src/window/index.ts"],
+      "@claude-ui/plugin-kit/window/experimental": ["./src/window/experimental.ts"],
       "@claude-ui/plugin-kit/app": ["./src/app/index.ts"],
       "@claude-ui/plugin-kit/app/helpers": ["./src/app/helpers/index.ts"],
       "@claude-ui/plugin-kit/app/helpers/experimental": ["./src/app/helpers/experimental.ts"],

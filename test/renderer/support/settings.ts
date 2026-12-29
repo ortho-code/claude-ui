@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect } from './harness';
+import { expect } from './boot';
 
 /** Open Settings from the sidebar's header on the section named `section`, and hand back the dialog once that section is on show. */
 export async function openSettings(page: Page, section = 'General'): Promise<Locator> {

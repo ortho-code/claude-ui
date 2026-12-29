@@ -1,5 +1,5 @@
 import { bootDiff, file, listing, menuRows, note, opened, panel, pickFromScope, picksData, questionButton, rootRows, rows, scopeButton, shownList, summary } from './explorer';
-import { expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window';
+import { expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { Locator, Page } from '@playwright/test';
 
 // All files lists every file of the Explorer's roots, a folder read only once it is opened, every folder starting folded, what git ignores quieter.

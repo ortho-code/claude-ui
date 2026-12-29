@@ -1,5 +1,5 @@
 import { bootEditor, diffLines, editor, fileSentence, fromList } from './editor';
-import { type PluginApp, type Exchange, expect, file, fileDiff, goLive, here, PROJECT, summary, tab, test } from '@claude-ui/plugin-kit/window';
+import { type ExperimentalApp, type Exchange, expect, file, fileDiff, goLive, here, PROJECT, summary, tab, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { Page } from '@playwright/test';
 
 // Opening a file puts the Editor in sight, and a line asked for is brought into sight only where it can be seen, waiting while the Editor is out of sight.
@@ -10,7 +10,7 @@ const unchanged = fileDiff('src/c.ts', [], lines);
 const listed = summary({ files: [file('src/a.ts'), file('src/c.ts', { added: 0, deleted: 0 })] });
 
 /** Clear claude's screen, print `text` at its top left, and press it as a link. */
-async function pressPrinted(app: PluginApp, page: Page, text: string): Promise<void> {
+async function pressPrinted(app: ExperimentalApp, page: Page, text: string): Promise<void> {
   expect(await app.emit('onTerminalData', 1, `\x1b[2J\x1b[H${text}`)).toBe(1);
   const screen = (await page.locator('.term.active .xterm-screen').boundingBox())!;
   await page.mouse.move(screen.x + 4, screen.y + 4);
@@ -20,7 +20,7 @@ async function pressPrinted(app: PluginApp, page: Page, text: string): Promise<v
 }
 
 /** `src/c.ts` gains a change on disk, at its top, and the Editor reads it again, drawing its lines while it is out of sight. */
-async function changeOnDisk(app: PluginApp, page: Page): Promise<void> {
+async function changeOnDisk(app: ExperimentalApp, page: Page): Promise<void> {
   await page.evaluate(([dir, now, edited]) => {
     window.__claudeUiFixture.diffs[dir].since = now;
     window.__claudeUiFixture.fileDiffs[dir]['src/c.ts'] = edited;

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { chooseProject, expect, HOME, keptChanges, pickView, PROJECT, row, rows, session, tabBarGroup, tabBarProject, test, viewMenu, withLayout, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { chooseProject, expect, HOME, keptChanges, pickView, PROJECT, row, rows, session, tabBarGroup, tabBarProject, test, viewMenu, withLayout, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 import { PINS, pinsOf, readWithTasks } from '../tasks';
 
 // Recent (docs/architecture/session-list.md § Recent): every session in the switcher's scope, flat, last worked on first, pins not floated, each row led by its group and in All its project; the choice is the sessions panel's view, kept on this machine.
@@ -27,7 +27,7 @@ const fixture = {
   groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [grouped.id]: 'g-work' } },
 };
 /** This plugin in force, with `fixture` and `more`. */
-const withViews = (more: Partial<PluginBoot> = {}): PluginBoot => ({ plugins: [views, pins, setAside], ...fixture, ...more });
+const withViews = (more: Partial<ExperimentalBoot> = {}): ExperimentalBoot => ({ plugins: [views, pins, setAside], ...fixture, ...more });
 /** The ids of the views the session list offers with this plugin in force, in its order, as a note lists them. */
 const OFFERED = 'claude-ui/views/unfinished, claude-ui/views/recent, claude-ui/views/finished, claude-ui/views/now, everything';
 
@@ -35,7 +35,7 @@ const order = (page: Page): Promise<string[]> => rows(page).locator('.card-title
 const meta = (page: Page, title: string): Locator => row(page, title).locator('.meta-text');
 const SIDEBAR_LAYOUT = (entry: object = {}): object => ({ version: 2, root: { id: 'window', columns: [{ id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions', ...entry }] }, { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] }] } });
 
-async function boot(app: PluginApp, page: Page, more: Partial<PluginBoot> = {}): Promise<void> {
+async function boot(app: ExperimentalApp, page: Page, more: Partial<ExperimentalBoot> = {}): Promise<void> {
   await page.clock.install({ time: NOW });
   await app.boot(withViews(more));
 }

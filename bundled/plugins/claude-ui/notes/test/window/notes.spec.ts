@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, session, tab, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, row, session, tab, test, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 
 // A note on a session: Add note… and Edit note… in its menu, its mark on the row with the note on hover and a press to edit it, the note in the row's tooltip and the menu's header, and has:claude-ui/notes/note with its pill.
 const DIR = path.resolve(__dirname, '../..');
@@ -13,7 +13,7 @@ test.beforeAll(async () => {
 const noted = session({ id: '00000000-0000-4000-8000-0000000000b1', title: 'Fix the login redirect' });
 const bare = session({ id: '00000000-0000-4000-8000-0000000000b2', title: 'Tidy the docs' });
 const NOTE = 'claude-ui/notes';
-const setup = (kept: Record<string, string> = {}): PluginBoot => ({
+const setup = (kept: Record<string, string> = {}): ExperimentalBoot => ({
   plugins: [notes],
   sessions: [noted, bare],
   openSessions: [noted.id],

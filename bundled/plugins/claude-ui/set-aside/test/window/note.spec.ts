@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, session, test, toastButton, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, row, session, test, toastButton, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 import { barSetAside, choice, dialog, keeps, ok, openSetAside, readSetAside, rowMark, tickBoth } from './set-aside';
 
 // Set aside… holds the session's note as where it stands while the notes plugin the app ships is in force, which it recommends, and writes it through that plugin; several sessions leave their notes as they are.
@@ -14,7 +14,7 @@ test.beforeAll(async () => {
   setAside = await readSetAside();
   notes = await readPlugin(path.resolve(__dirname, '../../../notes'));
 });
-const setup = (kept: Record<string, string> = {}): PluginBoot => ({
+const setup = (kept: Record<string, string> = {}): ExperimentalBoot => ({
   plugins: [notes, setAside],
   sessions: [one, two],
   openSessions: [one.id, two.id],
@@ -23,7 +23,7 @@ const setup = (kept: Record<string, string> = {}): PluginBoot => ({
 });
 
 const note = (page: Page): Locator => page.locator('#set-aside-note');
-const noteKeeps = async (app: PluginApp): Promise<unknown[][]> => (await app.calls('keepPluginSession')).filter(([plugin]) => plugin === NOTES);
+const noteKeeps = async (app: ExperimentalApp): Promise<unknown[][]> => (await app.calls('keepPluginSession')).filter(([plugin]) => plugin === NOTES);
 
 test("the dialog holds the session's note as where it stands, the caret at its end, and Set aside leaves an unchanged note unwritten", async ({ app, page }) => {
   await app.boot(setup({ [one.id]: 'waiting on review' }));

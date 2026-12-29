@@ -1,11 +1,11 @@
 import type { Exchange } from '@claude-ui/plugin-kit';
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from '@claude-ui/plugin-kit/window';
+import { expect, test } from '@claude-ui/plugin-kit/window/experimental';
 import { goLive } from '../../../support/live';
 import { historyAtTop, tab } from '../../../support/window';
 import { here } from '../../layout/layout';
 import { bootEditor, editor, editorTabs, fromList } from '../../../../../bundled/plugins/claude-ui/editor/test/window/editor';
-import { file, fileDiff, summary } from '@claude-ui/plugin-kit/window';
+import { file, fileDiff, summary } from '@claude-ui/plugin-kit/window/experimental';
 
 // While the drawer over the terminal area is open with both the history and the Editor to show, a rail on its left edge switches between them.
 

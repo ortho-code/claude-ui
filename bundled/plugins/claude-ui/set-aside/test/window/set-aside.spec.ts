@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, goLive, lookOf, row, session, settingsFileWith, tab, test, toastButton, token, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, goLive, lookOf, row, session, settingsFileWith, tab, test, toastButton, token, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 import { asideFor, barSetAside, choice, choices, dialog, keeps, marks, menuItem, momentInPage, ok, openSetAside, partsNow, readSetAside, REMINDER, rowMark, SET_ASIDE, setAsideBy, switcherRollUp, tabLabels, tickBoth, withOptions } from './set-aside';
 
 // A session set aside carries a bookmark on its row and its tab, until a prompt there, Clear set aside, a finish or its day coming takes it off.
@@ -16,10 +16,10 @@ test.beforeAll(async () => {
   setAside = await readSetAside();
 });
 
-const fixture = (): PluginBoot => ({ plugins: [setAside], sessions: [one, two], openSessions: [one.id, two.id], history: { [one.id]: [], [two.id]: [] } });
+const fixture = (): ExperimentalBoot => ({ plugins: [setAside], sessions: [one, two], openSessions: [one.id, two.id], history: { [one.id]: [], [two.id]: [] } });
 
 /** The moments the plugin set sessions aside until, each with the sessions it set aside, in turn. */
-const dues = async (app: PluginApp): Promise<[string, number | null][]> => (await keeps(app)).flatMap(([id, part]) => (part === null ? [] : [[id, (part as { due: number | null }).due] as [string, number | null]]));
+const dues = async (app: ExperimentalApp): Promise<[string, number | null][]> => (await keeps(app)).flatMap(([id, part]) => (part === null ? [] : [[id, (part as { due: number | null }).due] as [string, number | null]]));
 
 const nudge = (page: Page, title = one.title): ReturnType<typeof row> => row(page, title).locator('.nudge');
 
@@ -389,6 +389,6 @@ test("the bar's Set aside… unticks the sessions only once the dialog went ahea
 });
 
 /** Start the session's tab, so it runs. */
-async function startLive(page: Page, app: PluginApp): Promise<void> {
+async function startLive(page: Page, app: ExperimentalApp): Promise<void> {
   await goLive(page, app, tabLabels(page).filter({ hasText: one.title }), 1);
 }

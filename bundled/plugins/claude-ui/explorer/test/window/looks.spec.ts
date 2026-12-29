@@ -1,6 +1,6 @@
 import { bootDiff, file, menuRows, note, pickFromScope, picksData, questionButton, rootRows, rows, scopeButton, summary } from './explorer';
 import type { PanelData } from './explorer';
-import { expect, here, PROJECT, session, tab, test } from '@claude-ui/plugin-kit/window';
+import { expect, here, PROJECT, session, tab, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { DiffQuestion, DiffSummary } from '@claude-ui/plugin-kit/app';
 import type { Locator, Page } from '@playwright/test';
 

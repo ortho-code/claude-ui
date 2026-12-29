@@ -1,4 +1,4 @@
-import { type Exchange, expect, goLive, historyAtTop, session, tab, test } from '@claude-ui/plugin-kit/window';
+import { type Exchange, expect, goLive, historyAtTop, session, tab, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { HistoryPin } from '../../calls';
 
 // The history's head: the switch between every request and the pinned ones, the steps between requests, and the way back to live.

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { readJsonc, readJsoncFiles, readJsoncFolder } from '../../../src/main/config/jsonc';
 import type { KindManifest } from '@claude-ui/plugin-kit';
 import type { PluginRead } from '../../../packages/plugin-kit/src/testing/interface';
+import { needsYouDir } from '../files';
 import type { LinkKind } from '../../../src/shared/links/link';
 import { linkKinds, registerKinds } from '../../../src/shared/links/registry';
 import { pluginKind } from '../../../src/shared/plugins/kinds';
@@ -47,7 +48,7 @@ function kept(read: PluginRead, held: HeldRead): PluginRead {
 
 /** The needs-you categories and types the app ships, from its `bundled/needs-you/`, which a plugin's types are placed in and checked against. */
 async function appNeedsYou(): Promise<NeedsYouRegistry> {
-  const { files } = await readJsoncFolder(path.resolve(__dirname, '../../../bundled/needs-you'));
+  const { files } = await readJsoncFolder(needsYouDir);
   const { registry, problems } = needsYouRegistry(files);
   if (problems.length > 0) throw new Error(`the app's own needs-you types do not read: ${problems.join(' ')}`);
   return registry;

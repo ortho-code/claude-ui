@@ -1,6 +1,6 @@
 import { bootEditor, editor, editorTabs, fromList, menuRows } from './editor';
-import { expect, file, fileDiff, here, PROJECT, session, type SessionSummary, summary, tab, test } from '@claude-ui/plugin-kit/window';
-import type { PluginApp } from '@claude-ui/plugin-kit/window';
+import { expect, file, fileDiff, here, PROJECT, session, type SessionDetail, summary, tab, test } from '@claude-ui/plugin-kit/window/experimental';
+import type { ExperimentalApp } from '@claude-ui/plugin-kit/window/experimental';
 import type { Locator, Page } from '@playwright/test';
 
 // The Editor split side by side: a tab moved to the other side from its menu or dragged into the other row, a file opening on the side last pressed, a divider sharing the width, and a side whose last tab closes giving its room back.
@@ -15,7 +15,7 @@ const sideTabs = (page: Page, side: number): Locator => sides(page).nth(side).lo
 const divider = (page: Page): Locator => editor(page).locator('.editor-divider');
 
 /** Open a.ts and b.ts, both kept, b.ts on show. */
-async function twoKept(app: PluginApp, page: Page, also?: SessionSummary): Promise<void> {
+async function twoKept(app: ExperimentalApp, page: Page, also?: SessionDetail): Promise<void> {
   await bootEditor(app, { since: listed }, { files, ...(also ? { also } : {}) });
   await fromList(app, 0).keep();
   await fromList(app, 1).keep();
@@ -23,7 +23,7 @@ async function twoKept(app: PluginApp, page: Page, also?: SessionSummary): Promi
 }
 
 /** As `twoKept`, in a window wide enough for a drawer whose sides have room for their 280px floor and more. */
-async function twoKeptWide(app: PluginApp, page: Page, also?: SessionSummary): Promise<void> {
+async function twoKeptWide(app: ExperimentalApp, page: Page, also?: SessionDetail): Promise<void> {
   await page.setViewportSize({ width: 1800, height: 800 });
   await bootEditor(app, { since: listed }, { files, ...(also ? { also } : {}) });
   await fromList(app, 0).keep();

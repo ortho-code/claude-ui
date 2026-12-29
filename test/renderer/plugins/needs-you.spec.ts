@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { readPlugin } from '../../../packages/plugin-kit/src/testing';
-import { expect, row, session, settingsFileWith, test } from '../../../packages/plugin-kit/src/window';
+import { expect, row, session, settingsFileWith, test } from '../../../packages/plugin-kit/src/window/experimental';
 import { switcherRollUp } from '../support/window';
 
 // A plugin holds a session's needs-you reasons back, by a hold its manifest points into its part, and marks and settles a type of its own its code alone marks (docs/plugins.md § Needs-you types).

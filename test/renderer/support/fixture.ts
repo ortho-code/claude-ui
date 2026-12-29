@@ -25,7 +25,7 @@ import type { ClaudeUiApi, DrawnStructure, NeedsYou, SettledNeedsYou, RunningEls
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.
  * One field per thing main keeps, named after the call that reads it.
  */
-/** The groups and the pieces of work a check arranges, which the harness hands the groups and the parents plugins as their data and parts (`withGroupsPlugin`, `withParentsPlugin` in harness.ts), each part left out for none. */
+/** The groups and the pieces of work a check arranges, which the harness hands the groups and the parents plugins as their data and parts (`withGroupsPlugin`, `withParentsPlugin` in boot.ts), each part left out for none. */
 export type GroupsGiven = Partial<DrawnStructure>;
 
 export interface BridgeFixture {

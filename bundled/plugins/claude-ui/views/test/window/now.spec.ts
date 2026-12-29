@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, markerPlugin, OTHER, PROJECT, railItem, session, settingsFileWith, test, withLayout, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, markerPlugin, OTHER, PROJECT, railItem, session, settingsFileWith, test, withLayout, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 import { PINS, readWithTasks, SET_ASIDE, setAsideWhenever, TASK, tasksSaid } from '../tasks';
 
 // Now (docs/architecture/session-list.md § Now): the sessions that call you and what is in hand, in sections drawn as the session list's rows, in a panel of its own whose header switches between All projects and This project.
@@ -40,10 +40,10 @@ test.beforeAll(async () => {
 });
 
 /** Booted with the kit's stand-in marker too, marking `id` with `text`. */
-const markedBy = (id: string, text: string): Partial<PluginBoot> => ({ plugins: [views, tasks, pins, setAside, marker], sessionData: { 'acme/marker': { [id]: { text } } } });
+const markedBy = (id: string, text: string): Partial<ExperimentalBoot> => ({ plugins: [views, tasks, pins, setAside, marker], sessionData: { 'acme/marker': { [id]: { text } } } });
 
 /** Booted with `asideHere` set aside, whenever, beside what `more` keeps. */
-async function boot(app: PluginApp, { sessionData, ...more }: Partial<PluginBoot> = {}): Promise<void> {
+async function boot(app: ExperimentalApp, { sessionData, ...more }: Partial<ExperimentalBoot> = {}): Promise<void> {
   await app.boot({
     plugins: [views, tasks, pins, setAside],
     ...layout,

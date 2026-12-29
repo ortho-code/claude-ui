@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, session, test } from '@claude-ui/plugin-kit/window';
+import { expect, session, test } from '@claude-ui/plugin-kit/window/experimental';
 import { choices, menuItem, openSettings, readSetAside, SET_ASIDE, withOptions } from './set-aside';
 
 // The plugin's options in Settings › Plugins: a dropdown for what a running session's claude and its news do, and fields for the choices and their time of day, each at its default until the settings give it; a wrong choices list or time is said under the window, and the default is used.

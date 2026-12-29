@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, goLive, session, tab, test, toastButton, type PluginApp, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, goLive, session, tab, test, toastButton, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 import { asideFor, choice, dialog, keeps, menuItem, ok, readSetAside, rowMark, tabLabels, withOptions } from './set-aside';
 
 // What setting a running session aside does to its claude, by the `running` option: stop it and close the tab (the default), stop it and keep the tab, or keep it running.
@@ -11,8 +11,8 @@ let setAside: PluginRead;
 test.beforeAll(async () => {
   setAside = await readSetAside();
 });
-const fixture = (): PluginBoot => ({ plugins: [setAside], sessions: [one, two], openSessions: [one.id, two.id], history: { [one.id]: [], [two.id]: [] } });
-const choosing = (running: string): PluginBoot => ({ ...fixture(), settings: withOptions({ running }) });
+const fixture = (): ExperimentalBoot => ({ plugins: [setAside], sessions: [one, two], openSessions: [one.id, two.id], history: { [one.id]: [], [two.id]: [] } });
+const choosing = (running: string): ExperimentalBoot => ({ ...fixture(), settings: withOptions({ running }) });
 // The stand-in numbers the ptys it starts from 1, and the default layout starts no shell, so the first claude is 1.
 const FIRST = 1;
 const SAID = `Set "${one.title}" aside, whenever`;
@@ -29,10 +29,10 @@ async function setAsideWhenever(page: Page, title: string): Promise<void> {
   await expect(dialog(page)).toBeHidden();
 }
 
-const live = (page: Page, app: PluginApp): Promise<void> => goLive(page, app, tabLabels(page).filter({ hasText: one.title }), FIRST);
+const live = (page: Page, app: ExperimentalApp): Promise<void> => goLive(page, app, tabLabels(page).filter({ hasText: one.title }), FIRST);
 
 /** Whether the plugin's last word on `id` took its mark off. */
-const clearedLast = async (app: PluginApp, id: string): Promise<boolean> => (await keeps(app)).filter(([kept]) => kept === id).at(-1)?.[1] === null;
+const clearedLast = async (app: ExperimentalApp, id: string): Promise<boolean> => (await keeps(app)).filter(([kept]) => kept === id).at(-1)?.[1] === null;
 
 test('by default a running session set aside has its claude asked to leave and its tab closed once it has gone, with a toast whose only button is Undo', async ({ app, page }) => {
   await app.boot(fixture());
@@ -99,7 +99,7 @@ test('with "keep" claude goes on running, the toast comes at once, and Undo take
 });
 
 /** The tab token of the first claude the stand-in started. */
-const firstToken = async (app: PluginApp): Promise<string> => {
+const firstToken = async (app: ExperimentalApp): Promise<string> => {
   const [[, launch]] = (await app.calls('startTerminal')) as [string, { tabToken?: string }][];
   return launch.tabToken!;
 };

@@ -23,7 +23,7 @@ const WRITES_THE_PROJECT = {
 const PLUGIN_TESTS = 'bundled/plugins/*/*/test/**/*.ts';
 /** An import leaving a shipped plugin's folder from a file `depth` folders inside it, or one naming a folder and then climbing out of it. */
 const PLUGIN_LEAVES = (depth) => `^(?:\\.\\./){${depth + 1},}|(?:^|/)[^./][^/]*/\\.\\.(?:/|$)`;
-const PLUGIN_TESTS_IMPORT = "A plugin's tests import their own plugin, '@claude-ui/plugin-kit', '@claude-ui/plugin-kit/testing' and '@claude-ui/plugin-kit/window' alone.";
+const PLUGIN_TESTS_IMPORT = "A plugin's tests import their own plugin, and the plugin kit by its package name, whose testing and window parts are '@claude-ui/plugin-kit/testing', '@claude-ui/plugin-kit/window' and '@claude-ui/plugin-kit/window/experimental', and nothing else of the app.";
 
 export default defineConfig(
   // test-results/ is Playwright's output, which a run of the window's checks deletes at its start, so a lint walking the tree beside one failed on the folder gone under it.
@@ -73,8 +73,8 @@ export default defineConfig(
   { files: ['bundled/plugins/*/*/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/*', '!@claude-ui/plugin-kit/app', '!@claude-ui/plugin-kit/app/helpers', '!@claude-ui/plugin-kit/app/helpers/experimental', '!@claude-ui/plugin-kit/main', '!@claude-ui/plugin-kit/main/experimental'], message: "A plugin's code imports its own folder, '@claude-ui/plugin-kit', '@claude-ui/plugin-kit/app', '…/app/helpers', '…/app/helpers/experimental', '…/main' and '…/main/experimental' alone." }] }] } },
   // A plugin's code in folders of its own is held as its root files are, and none climbs out of the plugin's folder.
   ...[1, 2].map((depth) => ({ files: [`bundled/plugins/*/*/${'*/'.repeat(depth)}*.ts`], ignores: ['bundled/plugins/*/*/test/**'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['**/src/**', '**/packages/**', '@claude-ui/plugin-kit/*', '!@claude-ui/plugin-kit/app', '!@claude-ui/plugin-kit/app/helpers', '!@claude-ui/plugin-kit/app/helpers/experimental', '!@claude-ui/plugin-kit/main', '!@claude-ui/plugin-kit/main/experimental'], message: "A plugin's code imports its own folder, '@claude-ui/plugin-kit', '@claude-ui/plugin-kit/app', '…/app/helpers', '…/app/helpers/experimental', '…/main' and '…/main/experimental' alone." }, { regex: PLUGIN_LEAVES(depth), message: "A plugin's code imports its own folder and the plugin kit alone." }] }] } })),
-  { files: [PLUGIN_TESTS], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/internal', '@claude-ui/plugin-kit/testing/*', '@claude-ui/plugin-kit/window/*'], message: PLUGIN_TESTS_IMPORT }] }] } },
-  { files: ['bundled/plugins/*/*/test/*/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../../../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/internal', '@claude-ui/plugin-kit/testing/*', '@claude-ui/plugin-kit/window/*'], message: PLUGIN_TESTS_IMPORT }] }] } },
+  { files: [PLUGIN_TESTS], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/internal', '@claude-ui/plugin-kit/testing/*', '@claude-ui/plugin-kit/window/*', '!@claude-ui/plugin-kit/window/experimental'], message: PLUGIN_TESTS_IMPORT }] }] } },
+  { files: ['bundled/plugins/*/*/test/*/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['../../../*', '**/src/**', '**/packages/**', '@claude-ui/plugin-kit/internal', '@claude-ui/plugin-kit/testing/*', '@claude-ui/plugin-kit/window/*', '!@claude-ui/plugin-kit/window/experimental'], message: PLUGIN_TESTS_IMPORT }] }] } },
   {
     files: ['**/*.test.ts'],
     extends: [vitest.configs.recommended],

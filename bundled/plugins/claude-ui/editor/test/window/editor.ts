@@ -1,15 +1,15 @@
 import type { Locator, Page } from '@playwright/test';
-import { defaultUi, here, opened, PROJECT, withLayout, type PluginApp } from '@claude-ui/plugin-kit/window';
+import { defaultUi, here, opened, PROJECT, withLayout, type ExperimentalApp } from '@claude-ui/plugin-kit/window/experimental';
 import type { DiffQuestion, DiffSummary, FileDiff, SessionFileDiff, StepFile } from '@claude-ui/plugin-kit/app';
 import { DEFAULT_PICKS, type EditorUi } from '../../picks';
-import type { Exchange, SessionSummary } from '@claude-ui/plugin-kit/window';
+import type { Exchange, SessionDetail } from '@claude-ui/plugin-kit/window/experimental';
 
 /** What a check boots beside the checkout's changed files: `editor` what the window keeps of the Editor (how it draws a diff), `tree` the project's working tree's fingerprint, `files` each file's diff by path, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `diskFiles` the files on disk a path a terminal prints resolves to. */
 export interface EditorBoot {
   editor?: Partial<EditorUi>;
   tree?: string;
   files?: Record<string, FileDiff>;
-  also?: SessionSummary;
+  also?: SessionDetail;
   history?: Exchange[];
   sessionFiles?: Record<string, SessionFileDiff>;
   diskFiles?: string[];
@@ -20,7 +20,7 @@ export interface EditorBoot {
 let list: StepFile[] = [];
 
 /** Boot with the project's session on show, its Editor in the drawer, and main answering each question of the project from `diffs`; the list a check opens files from is `since`'s. */
-export async function bootEditor(app: PluginApp, diffs: Partial<Record<DiffQuestion, DiffSummary>>, options: EditorBoot = {}): Promise<void> {
+export async function bootEditor(app: ExperimentalApp, diffs: Partial<Record<DiffQuestion, DiffSummary>>, options: EditorBoot = {}): Promise<void> {
   const since = diffs.since;
   const against = since?.against;
   list = since && against ? since.files.map((file) => ({ root: PROJECT, question: "since" as const, against, file })) : [];
@@ -44,7 +44,7 @@ export async function bootEditor(app: PluginApp, diffs: Partial<Record<DiffQuest
 }
 
 /** The `n`th file of the list, opened as a press on it opens it: as a preview, or kept as a double click keeps it. */
-export const fromList = (app: PluginApp, n: number): { press(): Promise<void>; keep(): Promise<void> } => {
+export const fromList = (app: ExperimentalApp, n: number): { press(): Promise<void>; keep(): Promise<void> } => {
   const open = async (keep: boolean): Promise<void> => {
     const step = list[n];
     if (n >= list.length) throw new Error(`the list has no file ${n}`);

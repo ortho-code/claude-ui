@@ -1,11 +1,11 @@
 import { bootDiff, file, rows, summary } from './explorer';
-import { type PluginApp, expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window';
+import { type ExperimentalApp, expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { Page } from '@playwright/test';
 
 // The Explorer reads its list again, unasked, when the checkout's working tree changes, looked at every 30 s, and when the session on show ends a turn, so the list keeps up while you work beside it.
 
 const POLL = 30_000;
-const reads = async (app: PluginApp): Promise<number> => (await app.calls('diffSummary')).length;
+const reads = async (app: ExperimentalApp): Promise<number> => (await app.calls('diffSummary')).length;
 
 /** What main's reads now answer for Since branched in the project, without telling the window. */
 const nowLists = (page: Page, paths: string[]): Promise<void> =>

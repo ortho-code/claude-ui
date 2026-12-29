@@ -1,5 +1,5 @@
 import { bootEditor, editor, editorTabs, fromList } from './editor';
-import { expect, file, fileDiff, here, PROJECT, session, summary, tab, test } from '@claude-ui/plugin-kit/window';
+import { expect, file, fileDiff, here, PROJECT, session, summary, tab, test } from '@claude-ui/plugin-kit/window/experimental';
 
 // The Editor's tabs: a press opens a preview the next press takes the place of, a double click keeps one, each session tab has its own, and the drawer closes once the last does.
 

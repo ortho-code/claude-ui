@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { defaultUi, expect, menuItem, pickView, PROJECT, row, session, settingsFileWith, startingOn, test, toastButton, type PluginApp, type TerminalLaunch } from '@claude-ui/plugin-kit/window';
+import { defaultUi, expect, menuItem, pickView, PROJECT, row, session, settingsFileWith, startingOn, test, toastButton, type ExperimentalApp, type TerminalLaunch } from '@claude-ui/plugin-kit/window/experimental';
 import { PARENTS, parentKeeps } from './parents';
 
 // Finishing a parent finishes the piece of work: its unfinished children with it, asked first, and unfinishing the parent brings back what went with it (docs/architecture/session-list.md § Parents).
@@ -113,7 +113,7 @@ test("calling the bar's question off leaves the rows ticked", async ({ app, page
 });
 
 /** Start `title`'s row and let claude print, so its tab is live: the stand-in numbers ptys from 1. */
-async function startLive(page: Page, app: PluginApp, title: string): Promise<string> {
+async function startLive(page: Page, app: ExperimentalApp, title: string): Promise<string> {
   await row(page, title).click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
   expect(await app.emit('onTerminalData', 1, 'claude is here')).toBe(1);

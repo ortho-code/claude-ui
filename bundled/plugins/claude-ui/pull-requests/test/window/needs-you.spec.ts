@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, rowMark, session, test, type PluginBoot } from '@claude-ui/plugin-kit/window';
+import { expect, row, rowMark, session, test, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 import { forgeKey, forgeSaid, PR, readWithForge, type ForgePr } from '../forge';
 
 // Each of this plugin's needs-you types marks the sessions linking a PR whose state a forge says changed to what the type asks, for the roles the type lists.
@@ -16,7 +16,7 @@ const reviewed = (...state: ForgePr['state']): ForgePr => ({ role: 'reviewing', 
 const yours = session({ id: '00000000-0000-4000-8000-0000000000f2', title: 'Your PR' });
 const theirs = session({ id: '00000000-0000-4000-8000-0000000000f4', title: 'Their PR' });
 const linked = { [yours.id]: [7], [theirs.id]: [8] };
-const boot = (first: Record<number, ForgePr>): PluginBoot => ({ plugins: [pullRequests, forge], runs: { [forge.name]: forgeSaid(linked, first) }, sessions: [yours, theirs], openSessions: [yours.id, theirs.id], history: { [yours.id]: [], [theirs.id]: [] } });
+const boot = (first: Record<number, ForgePr>): ExperimentalBoot => ({ plugins: [pullRequests, forge], runs: { [forge.name]: forgeSaid(linked, first) }, sessions: [yours, theirs], openSessions: [yours.id, theirs.id], history: { [yours.id]: [], [theirs.id]: [] } });
 const dot = (on: Page, title: string): Locator => row(on, title).locator('.nudge');
 const reasonsOf = (on: Page, id: string): Promise<unknown> => on.evaluate((key) => window.__claudeUiFixture.needsYou[key], id);
 

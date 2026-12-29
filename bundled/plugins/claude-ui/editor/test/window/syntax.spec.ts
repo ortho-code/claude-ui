@@ -1,5 +1,5 @@
 import { bootEditor, diffLines, fromList } from './editor';
-import { expect, file, fileDiff, summary, test } from '@claude-ui/plugin-kit/window';
+import { expect, file, fileDiff, summary, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { Locator, Page } from '@playwright/test';
 
 // A file's diff is coloured by its language, each side read as one text, so a line inside a block comment colours as a comment, and the words that changed are marked over the colours rather than in their place.

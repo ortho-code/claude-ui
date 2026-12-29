@@ -1,5 +1,5 @@
 import { bootDiff, file, fileDiff, menuRows, opened, panel, picksData, questionButton, rootRows, rows, summary } from './explorer';
-import { type PluginApp, expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window';
+import { type ExperimentalApp, expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { DiffQuestion } from '@claude-ui/plugin-kit/app';
 import type { DiffPicks } from '../../window/picks';
 import type { Locator, Page } from '@playwright/test';
@@ -52,7 +52,7 @@ const kept = (page: Page): Promise<DiffPicks | undefined> =>
     return data.entry === undefined ? undefined : ({ ...(data.entry as object), ...(data.bySession ? { looks: data.bySession } : {}) } as DiffPicks);
   });
 /** The questions main was asked about `root`, in order. */
-const askedOf = async (app: PluginApp, root: string): Promise<DiffQuestion[]> =>
+const askedOf = async (app: ExperimentalApp, root: string): Promise<DiffQuestion[]> =>
   (await app.calls('diffSummary')).filter((args) => args[0] === root).map((args) => args[1] as DiffQuestion);
 
 test('a checkout’s menu names its branch and base, and ticks Follow the panel while it follows the panel', async ({ app, page }) => {

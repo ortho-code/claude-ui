@@ -13,6 +13,5 @@
     "rootDir": "src",
     "noEmit": true
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["src/window"]
+  "include": ["src/**/*.ts"]
 }

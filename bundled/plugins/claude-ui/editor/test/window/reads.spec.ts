@@ -1,5 +1,5 @@
 import { bootEditor, editorTabs, fileSentence, fromList } from './editor';
-import { type PluginApp, expect, file, fileDiff, PROJECT, summary, test } from '@claude-ui/plugin-kit/window';
+import { type ExperimentalApp, expect, file, fileDiff, PROJECT, summary, test } from '@claude-ui/plugin-kit/window/experimental';
 
 // A file open in the Editor is read again when its checkout's working tree changes, on the watch the app keeps, or when anyone reads that checkout, against the commit its list now measures from; that comparison stays with its tab.
 
@@ -7,7 +7,7 @@ const POLL = 30_000;
 const listed = summary({ files: [file('src/a.ts'), file('src/b.ts')] });
 const files = Object.fromEntries(['a', 'b'].map((name) => [`src/${name}.ts`, fileDiff(`src/${name}.ts`, [{ old: 1, new: 1, rows: [`+${name} line`] }], [`${name} line`])]));
 /** The commit each read of `src/a.ts` was taken against, in order. */
-const againstOfA = async (app: PluginApp): Promise<unknown[]> => (await app.calls('diffFile')).filter((call) => call[2] === 'src/a.ts').map((call) => call[1]);
+const againstOfA = async (app: ExperimentalApp): Promise<unknown[]> => (await app.calls('diffFile')).filter((call) => call[2] === 'src/a.ts').map((call) => call[1]);
 
 test('a file read again against a newer commit keeps that commit when its tab is shown again', async ({ app, page }) => {
   await page.clock.install();

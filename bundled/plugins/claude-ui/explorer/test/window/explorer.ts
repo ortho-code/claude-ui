@@ -2,13 +2,13 @@ import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import type { DiffQuestion, DiffSummary, FileDiff, FolderEntry, FolderListing, Openable, SessionFileDiff, TouchedFile } from '@claude-ui/plugin-kit/app';
 import { readPlugin } from '@claude-ui/plugin-kit/testing';
-import { defaultUi, file, fileDiff, here, PROJECT, sessionFile, summary, withLayout, type BridgeFixture, type Exchange, type PluginApp, type SessionSummary } from '@claude-ui/plugin-kit/window';
+import { defaultUi, file, fileDiff, here, PROJECT, sessionFile, summary, withLayout, type ExperimentalBoot, type Exchange, type ExperimentalApp, type SessionDetail } from '@claude-ui/plugin-kit/window/experimental';
 import { DEFAULT_DIFF_PICKS, type DiffPicks } from '../../window/picks';
 
 export { file, fileDiff, sessionFile, summary };
 
 /** What the app keeps for a panel's entry, as the checks' stand-in for main holds it. */
-export type PanelData = BridgeFixture['panelData'][string];
+export type PanelData = NonNullable<ExperimentalBoot['panelData']>[string];
 
 /** The Editor, which the app ships as the opener of files, switched off in the Explorer's checks, which a stand-in opener takes the place of. */
 const EDITOR = 'claude-ui/editor';
@@ -17,7 +17,7 @@ const EDITOR = 'claude-ui/editor';
 const opener = readPlugin(path.resolve(__dirname, '../fixtures/acme/opener'));
 
 /** The layout: the sidebar, the terminal area, and an Explorer on the right with `explorerOptions`. */
-const diffLayout = (explorerOptions: Record<string, string> | undefined): Partial<BridgeFixture> =>
+const diffLayout = (explorerOptions: Record<string, string> | undefined): Partial<ExperimentalBoot> =>
   withLayout({
     version: 2,
     root: {
@@ -38,9 +38,9 @@ export const picksData = ({ looks, ...entry }: Partial<DiffPicks>): PanelData =>
  * `data` is what the Explorer's own file keeps, `tree` the project's working tree's fingerprint, `files` each file's diff by path, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `as` what the session on show has otherwise than the fixture's, `checkouts` the other checkouts main answers for, each with its questions' answers, its files' diffs and its working tree's fingerprint, `nested` the repositories main finds inside a folder, by the folder, `unscanned` the folders main has not scanned yet, `explorerOptions` the Explorer entry's options, `bases` the branches main offers as a base, what each counts, which repository each checkout is in and what is kept, `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `opener` false for no opener of files at all, the stand-in's place left empty, `goneFolders` the folders the Explorer's main code finds gone, `touched` the files main reads the session on show's file tools read or changed, `alsoTouched` those of the second session, and `diskFiles` the files on disk a path a terminal prints resolves to.
  */
 export async function bootDiff(
-  app: PluginApp,
+  app: ExperimentalApp,
   diffs: Partial<Record<DiffQuestion, DiffSummary>>,
-  options: { data?: PanelData; tree?: string; files?: Record<string, FileDiff>; also?: SessionSummary; history?: Exchange[]; as?: Partial<SessionSummary>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; unscanned?: string[]; explorerOptions?: Record<string, string>; bases?: Partial<BridgeFixture['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; wsl?: boolean; listings?: Record<string, FolderListing>; opener?: boolean; goneFolders?: string[] } = {},
+  options: { data?: PanelData; tree?: string; files?: Record<string, FileDiff>; also?: SessionDetail; history?: Exchange[]; as?: Partial<SessionDetail>; checkouts?: Record<string, { diffs: Partial<Record<DiffQuestion, DiffSummary>>; files?: Record<string, FileDiff>; tree?: string }>; nested?: Record<string, string[]>; unscanned?: string[]; explorerOptions?: Record<string, string>; bases?: Partial<ExperimentalBoot['bases']>; sessionFiles?: Record<string, SessionFileDiff>; touched?: TouchedFile[]; alsoTouched?: TouchedFile[]; diskFiles?: string[]; wsl?: boolean; listings?: Record<string, FolderListing>; opener?: boolean; goneFolders?: string[] } = {},
 ): Promise<void> {
   const also = options.also ? [options.also] : [];
   const shown = { ...here, ...options.as };

@@ -1,5 +1,6 @@
 import { bootDiff, file, fileDiff, menuRows, opened, pickFromScope, picksData, rootRows, rows, scopeButton, showing, shownList, summary } from './explorer';
-import { expect, PROJECT, session, tab, test } from '@claude-ui/plugin-kit/window';
+import { expect, PROJECT, session, tab, test } from '@claude-ui/plugin-kit/window/experimental';
+import type { FileDiff } from '@claude-ui/plugin-kit/app';
 import type { Page } from '@playwright/test';
 
 // The Explorer shows one tree over the session's checkouts: the one it works in first, then the others it changed files in, then the repository's main checkout, folded, when it changed nothing there; each a row with its branch where that is not the folder's name and its count, its files inside an index line, and a jump to each.
@@ -7,6 +8,10 @@ import type { Page } from '@playwright/test';
 const FIX = `${PROJECT}/.claude/worktrees/fix`;
 const OLD = `${PROJECT}/.claude/worktrees/old`;
 const AT = '2026-11-19T08:00:00.000Z';
+
+/** Each file's diff in the two worktrees, by path. */
+const inFix: Record<string, FileDiff> = { 'src/a.ts': fileDiff('src/a.ts', [{ old: 1, new: 1, rows: ['+a'] }], ['a']) };
+const inOld: Record<string, FileDiff> = { 'src/b.ts': fileDiff('src/b.ts', [{ old: 1, new: 1, rows: ['+b'] }], ['b']) };
 
 /** A session working in the `fix` worktree, which also changed files in `old`, and nothing in the main checkout. */
 const inWorktrees = {
@@ -19,8 +24,8 @@ const inWorktrees = {
     ],
   },
   checkouts: {
-    [FIX]: { diffs: { since: summary({ root: FIX, branch: 'fix', files: [file('src/a.ts')] }) }, files: { 'src/a.ts': fileDiff('src/a.ts', [{ old: 1, new: 1, rows: ['+a'] }], ['a']) } },
-    [OLD]: { diffs: { since: summary({ root: OLD, branch: 'old', files: [file('src/b.ts'), file('src/c.ts')] }) }, files: { 'src/b.ts': fileDiff('src/b.ts', [{ old: 1, new: 1, rows: ['+b'] }], ['b']) } },
+    [FIX]: { diffs: { since: summary({ root: FIX, branch: 'fix', files: [file('src/a.ts')] }) }, files: inFix },
+    [OLD]: { diffs: { since: summary({ root: OLD, branch: 'old', files: [file('src/b.ts'), file('src/c.ts')] }) }, files: inOld },
   },
 };
 /** The main checkout, where others changed three files. */

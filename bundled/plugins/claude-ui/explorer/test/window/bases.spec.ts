@@ -1,5 +1,5 @@
 import { bootDiff, file, menuRows, panel, picksData, questionButton, rootRows, summary } from './explorer';
-import { expect, PROJECT, test } from '@claude-ui/plugin-kit/window';
+import { expect, PROJECT, test } from '@claude-ui/plugin-kit/window/experimental';
 import type { BaseCandidate, DiffBases } from '@claude-ui/plugin-kit/app';
 import type { Locator, Page } from '@playwright/test';
 
