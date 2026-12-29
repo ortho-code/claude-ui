@@ -2,7 +2,7 @@ import { app, nativeImage } from 'electron';
 import type { NativeImage } from 'electron';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import * as path from 'node:path';
+import { iconFile } from '../built-files';
 import { errorText, log } from '../logs/log';
 import { markedEnv } from '../pty/leftovers';
 
@@ -59,7 +59,7 @@ export function appTitle(): string {
  */
 export function windowIcon(): NativeImage | undefined {
   try {
-    const png = readFileSync(path.join(__dirname, '..', '..', '..', 'assets', 'icon.png'));
+    const png = readFileSync(iconFile);
     return nativeImage.createFromBuffer(png).resize({ width: 256, height: 256, quality: 'best' });
   } catch (error) {
     // A default icon is a far better outcome than no window, but a build without its icon is a packaging mistake worth finding.

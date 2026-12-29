@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain, type WebContents } from 'electron';
-import * as path from 'node:path';
+import { pluginWindowPage, preloadFile } from '../built-files';
 import type { Openable } from '../../shared/opening';
 import type { PluginWindowFrom, PluginWindowInfo, PluginWindowSelf } from '../../shared/plugins/windows';
 import { pluginsInForceNow } from './in-force';
@@ -73,7 +73,7 @@ export async function openPluginWindow(plugin: string, title: string, data: unkn
     icon: windowIcon(),
     backgroundColor: '#1e1e2e',
     webPreferences: {
-      preload: path.join(__dirname, '..', '..', 'preload', 'preload.js'),
+      preload: preloadFile,
       contextIsolation: true,
       nodeIntegration: false,
       additionalArguments: rendererArguments(locale),
@@ -93,7 +93,7 @@ export async function openPluginWindow(plugin: string, title: string, data: unkn
     windows.delete(held);
     tellWindows(plugin);
   });
-  void win.loadFile(path.join(__dirname, '..', '..', 'renderer', 'plugin-window.html'));
+  void win.loadFile(pluginWindowPage);
   tellWindows(plugin);
   return win.id;
 }

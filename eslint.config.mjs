@@ -61,6 +61,8 @@ export default defineConfig(
   // A function past this many lines of code is split along the steps it takes, or says above it why it belongs together (`eslint-disable-next-line max-lines-per-function -- <why>`); tests are left out, since a `describe` holds all its tests in one function (decision 0207).
   { files: ['src/**/*.ts', 'bundled/plugins/**/*.ts'], ignores: [PLUGIN_TESTS], rules: { 'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }] } },
   { files: ['test/**/*.ts', PLUGIN_TESTS], rules: { 'max-lines': ['error', { max: 700, skipBlankLines: true, skipComments: true }] } },
+  // Main is built into one file, so a module's own folder is not where it is at run time: a path to a built file is named in built-files.ts, and host-entry.ts, a file of its own, finds the worker beside it.
+  { files: ['src/**/*.ts'], ignores: ['src/main/built-files.ts', 'src/main/plugins/host-entry.ts'], rules: { 'no-restricted-globals': ['error', { name: '__dirname', message: 'Name the built file in src/main/built-files.ts: main is built into one file, so a module does not run from its own folder.' }] } },
   // A session is opened one way, through the `openSession` ask, which shows its project and then its tab (decision 0308): only the terminal area reaches its tabs directly, and only the switcher writes the project on show, so no surface can open a tab without its project.
   // A file matching a later block takes that block's list instead of this one, so each later block repeats the restriction it still owes.
   { files: ['src/**/*.ts'], rules: { 'no-restricted-imports': ['error', { patterns: [OPENS_A_TAB, WRITES_THE_PROJECT] }] } },

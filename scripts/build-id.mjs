@@ -1,12 +1,12 @@
 // Names a build of the code the main process runs with a hash of every file of it, and writes that id beside the compiled main code, where the app reads it at launch.
-// Run by `build:main` after `tsc`, with the build's output folder: `node scripts/build-id.mjs dist`.
+// Run by `build:main` once `dist/main` and `dist/preload` are written, with the build's output folder: `node scripts/build-id.mjs dist`.
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 
-// The folders `tsconfig.main.json` compiles into the output folder.
-const MAIN_PROCESS_FOLDERS = ['main', 'preload', 'shared', 'kinds'];
-// Read by `src/main/build-id.ts` from beside its compiled copy, so it must stay in the same folder; it is left out of its own hash.
+// Every module of the app's that the main process or a preload runs is built into the files of these two.
+const MAIN_PROCESS_FOLDERS = ['main', 'preload'];
+// Read by `src/main/build-id.ts` from beside `dist/main/main.js`, so it must stay in the same folder; it is left out of its own hash.
 const ID_FILE = path.join('main', 'build-id.txt');
 
 const dist = process.argv[2];

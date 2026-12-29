@@ -11,10 +11,8 @@ let dist = '';
 
 const files: Record<string, string> = {
   'main/main.js': 'main',
-  'main/sessions/sessions.js': 'sessions',
+  'main/command/cli.js': 'cli',
   'preload/preload.js': 'preload',
-  'shared/shared.js': 'shared',
-  'kinds/index.js': 'kinds',
   'renderer/renderer.js': 'renderer',
 };
 
@@ -43,7 +41,7 @@ describe('the build id', () => {
     expect(await build()).toBe(await build());
   });
 
-  it.each(['main/sessions/sessions.js', 'preload/preload.js', 'shared/shared.js', 'kinds/index.js'])('changes when %s changes', async (file) => {
+  it.each(['main/main.js', 'main/command/cli.js', 'preload/preload.js'])('changes when %s changes', async (file) => {
     const before = await build();
     await write(file, 'changed');
     expect(await build()).not.toBe(before);

@@ -11,9 +11,6 @@ import type { LinksPart } from '../../shared/plugins/contract';
 import { pluginViewFiles, type ViewFilesRead } from '../../shared/views/view';
 import type { LoadedPlugin } from './runs';
 
-/** The plugins the app ships, one folder each, built beside main's own folder: this file is `main/plugins/`, so two levels up. */
-export const bundledPluginsDir = path.join(__dirname, '..', '..', 'plugins');
-
 /** The links of a plugin that adds none, only panels: no kinds, nothing added to, no script. */
 const NO_LINKS: LinksPart = { kinds: [], adds: [], records: [], run: null, interval: null, focus: null };
 

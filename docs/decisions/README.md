@@ -437,3 +437,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0429](0429-a-plugins-switch-waits-for-save-and-switches-only-itself.md) | 2026-12-29 | A plugin's switch waits for Save, and switches only itself | [Links](../architecture/sessions.md#links) |
 | [0430](0430-each-plugin-has-a-reset-of-its-own.md) | 2026-12-29 | Each plugin has a Reset of its own | [The config folder](../architecture/config.md#the-config-folder) |
 | [0431](0431-a-selection-in-claude-takes-a-press-of-its-own.md) | 2026-12-29 | A selection in claude takes a press of its own | [Stopping a session](../architecture/claude.md#stopping-a-session-is-a-request-claude-may-answer-it-with-a-question) |
+| [0432](0432-main-is-built-into-one-file.md) | 2026-12-29 | Main is built into one file | [Build](../architecture/build-and-checks.md#build) |

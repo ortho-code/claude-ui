@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import * as path from 'node:path';
 import { ipcMain, MessageChannelMain, utilityProcess, type MessagePortMain, type UtilityProcess, type WebContents } from 'electron';
+import { pluginHostFile } from '../built-files';
 import { log } from '../logs/log';
 import { pluginDataDir } from '../paths';
 import { pluginsInForceNow } from './in-force';
@@ -29,7 +30,7 @@ export function letHostStart(): void {
 function running(): UtilityProcess | null {
   if (host) return host;
   if (stoppedForGood) return null;
-  const child = utilityProcess.fork(path.join(__dirname, 'host-entry.js'), [], { serviceName: 'claude-ui plugins' });
+  const child = utilityProcess.fork(pluginHostFile, [], { serviceName: 'claude-ui plugins' });
   child.on('exit', (code) => {
     if (host !== child) return;
     host = null;

@@ -6,7 +6,7 @@ import { pluginBase, PLUGIN_SCHEME, withoutLoad, type PluginWindow } from '../..
 import { servedFile } from '../files/served';
 import { pluginWindowsLeftOut } from './frozen';
 import { pluginsInForceNow } from './in-force';
-import { bundledPluginsDir } from './manifests';
+import { bundledPluginsDir } from '../built-files';
 import type { LoadedPlugin } from './runs';
 
 /**

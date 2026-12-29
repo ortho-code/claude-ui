@@ -23,7 +23,7 @@ Check a change against `docs/principles.md`, and where it would go against a pri
 - Node is pinned in `mise.toml`.
   If the shell has no mise activation: `mise exec -- npm ...`.
 - Runs under WSL via WSLg; launch needs `--no-sandbox` (the `start` script sets it).
-- Two tsconfigs build the app: `tsconfig.main.json` (main + preload, NodeNext/CommonJS) and `tsconfig.renderer.json` (renderer, ESNext/bundler).
+- Two tsconfigs check the app, and esbuild writes what runs: `tsconfig.main.json` (main + preload, NodeNext/CommonJS) and `tsconfig.renderer.json` (renderer, ESNext/bundler).
   TypeScript 7 removed `moduleResolution: node`; don't reintroduce it.
   A third, `tsconfig.test.json`, covers the tests, which all live under `test/` — unit tests in `test/unit/`, mirroring `src/`, the rules every comment and doc keeps in `test/text/`, and the window's checks in `test/renderer/` — so a new test goes there, never beside its module: the linter reads it and `npm test` type-checks it.
   The one exception is a plugin's own tests, which live in its folder's `test/` (`bundled/plugins/<vendor>/<name>/test/`), so a plugin is a whole thing with them, and import only their plugin and the plugin kit by its package name, `@claude-ui/plugin-kit`, `@claude-ui/plugin-kit/testing` and, for its window checks in its `test/window/`, `@claude-ui/plugin-kit/window` (`packages/plugin-kit/`); a check of a plugin against the app's own code stays under `test/unit/plugins/<name>/`.

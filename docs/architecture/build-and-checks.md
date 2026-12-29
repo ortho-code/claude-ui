@@ -5,15 +5,18 @@
 Two TypeScript projects, because the two sides need different module systems:
 
 - `tsconfig.main.json` — main and preload.
-  `NodeNext` module and resolution, emitted as CommonJS (the package has no `"type": "module"`), so `require` and `__dirname` work.
+  `NodeNext` module and resolution, checked as CommonJS (the package has no `"type": "module"`), which is what runs, so `require` and `__dirname` work.
 - `tsconfig.renderer.json` — renderer.
   `ESNext` module with `bundler` resolution and the DOM libs.
 
 TypeScript 7 removed the old `moduleResolution: "node"`, so both projects use the newer values above.
-`src/shared` holds types and pure helpers, and each side compiles its own copy, so no module is shared at runtime.
+`src/shared` holds types and pure helpers, and each side has its own copy built in, so no module is shared at runtime.
 The renderer's project compiles all of it without Node's types, so a module there that reached for Node fails the build even when the renderer never imports it.
-The preload is then built again into one file (`scripts/build-preload.mjs`), every module of the app's it imports built into it, since a window's preload runs sandboxed, where it can load Electron's own modules alone; a test holds it to that.
-After compiling main, `npm run build:main` writes the id of that build beside it, a hash of every file it wrote to `dist/main`, `dist/preload`, `dist/shared` and `dist/kinds`, which names the build whose session reads are kept ([Reading sessions](sessions.md#reading-sessions)).
+Both projects only check: esbuild writes what runs.
+It builds main into `dist/main/main.js`, with a file of its own for each piece that runs as a process or a worker, the plugins' host, their worker and the `claude-ui` command (`scripts/build-main.mjs`, [decided 2026-12-29](../decisions/0432-main-is-built-into-one-file.md)), and leaves the packages in `dependencies` outside, loaded from `node_modules`.
+So a module of main's does not run from its own folder, and the paths of built files are named in one module, `src/main/built-files.ts`: the linter refuses `__dirname` elsewhere in `src/`, but in the host's own entry, and the main build refuses that module in the other files it writes.
+The preload is built into one file too (`scripts/build-preload.mjs`), every module of the app's it imports built into it, since a window's preload runs sandboxed, where it can load Electron's own modules alone; a test holds it to that.
+After building main and the preload, `npm run build:main` writes the id of that build beside main, a hash of every file in `dist/main` and `dist/preload`, which names the build whose session reads are kept ([Reading sessions](sessions.md#reading-sessions)).
 esbuild bundles the renderer from two entries, each with its page and stylesheet: `renderer.ts` for the main window, and `plugin-window.ts` for a plugin's window of its own, which starts that plugin's window code, with the plugins it requires, and nothing else, the Editor's among them.
 
 **`typescript` in `package.json` is TypeScript 6, and `tsc` is TypeScript 7.**

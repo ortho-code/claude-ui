@@ -9,7 +9,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 }));
 vi.mock('node:os', async () => (await import('../sessions/sessions-home')).osStub);
 
-import { bundledPluginsDir } from '../../../../src/main/plugins/manifests';
+import { bundledPluginsDir } from '../../../../src/main/built-files';
 import { pluginWindows, servePluginFile } from '../../../../src/main/plugins/scheme';
 import { loadBase } from '../../../../src/shared/plugins/window';
 import type { LoadedPlugin } from '../../../../src/main/plugins/runs';

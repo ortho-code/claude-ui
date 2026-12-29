@@ -8,7 +8,7 @@ appId: com.github.ortho-code.claude-ui
 productName: Claude UI
 
 directories:
-  # NOT the default `dist`: that is where tsc and esbuild already write, and pointing the packager at it would have it destroy its own build inputs mid-build.
+  # NOT the default `dist`: that is where esbuild already writes, and pointing the packager at it would have it destroy its own build inputs mid-build.
   output: release
 
 # `npm run build` has to have run first — these are its outputs, not sources.

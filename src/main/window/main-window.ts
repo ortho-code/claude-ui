@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, screen } from 'electron';
 import { execFile } from 'node:child_process';
-import * as path from 'node:path';
+import { mainWindowPage, preloadFile } from '../built-files';
 import { watchWindow } from '../logs/diagnostics';
 import { offerRestartWhenFrozen } from '../plugins/frozen';
 import { settingsNow } from '../config/settings';
@@ -72,7 +72,7 @@ export async function createWindow(): Promise<void> {
     maximizable: !OWN_CHROME,
     backgroundColor: '#1e1e2e',
     webPreferences: {
-      preload: path.join(__dirname, '..', '..', 'preload', 'preload.js'),
+      preload: preloadFile,
       contextIsolation: true,
       nodeIntegration: false,
       additionalArguments: rendererArguments(locale),
@@ -91,7 +91,7 @@ export async function createWindow(): Promise<void> {
   offerRestartWhenFrozen(mainWindow);
   lockToApp(mainWindow);
 
-  void mainWindow.loadFile(path.join(__dirname, '..', '..', 'renderer', 'index.html'));
+  void mainWindow.loadFile(mainWindowPage);
   mainWindow.webContents.on('did-finish-load', () => {
     // index.html carries its own <title>, which wins over the BrowserWindow option, so set it here instead.
     // Without auto-update the version has to be visible somewhere, and the title bar is where someone asked "which version are you on?" will actually look.

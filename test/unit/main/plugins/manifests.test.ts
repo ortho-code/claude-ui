@@ -16,7 +16,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   log: (level: string, area: string, message: string) => logged.push(`${level} ${area} ${message}`),
 }));
 
-import { addsLinks, bundledPluginsDir, loadPlugins } from '../../../../src/main/plugins/manifests';
+import { addsLinks, loadPlugins } from '../../../../src/main/plugins/manifests';
 
 beforeEach(() => {
   logged.length = 0;
@@ -43,16 +43,6 @@ function folder(name: string): string {
 }
 
 const names = async (app: string, yours: string) => (await loadPlugins(app, yours)).loaded.map((loaded) => loaded.name);
-
-describe('bundledPluginsDir', () => {
-  it('is the folder the plugin build writes, beside main’s as the build lays out src/ in dist/', () => {
-    const root = path.resolve(__dirname, '../../../..');
-    const { scripts } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
-    const outdir = /--outdir=(\S+)/.exec(scripts['build:plugins'])?.[1];
-    expect(outdir).toBeDefined();
-    expect(path.relative(path.join(root, 'src'), bundledPluginsDir)).toBe(path.relative('dist', outdir!));
-  });
-});
 
 describe('loadPlugins', () => {
   it('reads the app’s plugins before yours, each by vendor and then by name in name order, following a linked folder and skipping a dot-folder', async () => {

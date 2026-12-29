@@ -1,5 +1,6 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
+import { commandFile } from '../built-files';
 import { REQUESTS_VARIABLE } from '../../shared/command';
 import { errorText, log } from '../logs/log';
 import { shellQuote } from '../pty/shell';
@@ -27,7 +28,7 @@ ELECTRON_RUN_AS_NODE=1 ${REQUESTS_VARIABLE}=${shellQuote(requests)} exec ${shell
 export async function writeLauncher(bin: string, requests: string): Promise<void> {
   try {
     await fs.mkdir(bin, { recursive: true });
-    await fs.writeFile(path.join(bin, NAME), launcherScript(process.execPath, path.join(__dirname, 'cli.js'), requests), { mode: 0o755 });
+    await fs.writeFile(path.join(bin, NAME), launcherScript(process.execPath, commandFile, requests), { mode: 0o755 });
   } catch (error) {
     log('warn', 'command', `the claude-ui command could not be written: ${errorText(error)}`);
   }

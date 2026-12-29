@@ -9,7 +9,8 @@ import { registerSessionSorts, sessionSortOf } from '../../shared/plugins/sessio
 import { registerMarkNames } from '../../shared/plugins/marks';
 import { fullName } from '../../shared/plugins/full-names';
 import { pluginsDir, settingsFile } from '../paths';
-import { addsLinks, bundledPluginsDir, loadPlugins } from './manifests';
+import { bundledPluginsDir } from '../built-files';
+import { addsLinks, loadPlugins } from './manifests';
 import { changesNothing, leftOutLine, switchedOff, type PluginChanges, type PluginLeftOut } from '../../shared/plugins/settings';
 import { withOptions } from './options';
 import { byRequirements } from './requires';
