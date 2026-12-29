@@ -4,7 +4,7 @@ import { drawMap, markCursor } from './steps';
 import './file-view.css';
 import { look } from '../look';
 import type { DiffFile, FileDiff, MenuItem, Spot } from '@claude-ui/plugin-kit/app';
-import { lineOfSpot } from '@claude-ui/plugin-kit/app/helpers';
+import { lineOfSpot } from './spots';
 import type { DiffView } from '../../picks';
 
 /**

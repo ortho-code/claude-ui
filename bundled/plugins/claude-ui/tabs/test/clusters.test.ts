@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { orderAsTabs, reorderWithinGroup } from '../../../../src/renderer/rules/tab-order';
+import { orderAsTabs, reorderWithinGroup } from '../window/clusters';
 
 describe('reorderWithinGroup', () => {
   const key = (t: { id: string; g: string }) => t.g;

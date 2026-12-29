@@ -1,5 +1,6 @@
 import type { AppApi, LookKit, LookKeyed, SessionRunInfo, TerminalAreaApi } from '@claude-ui/plugin-kit/app';
-import { apiHolder, orderAsTabs } from '@claude-ui/plugin-kit/app/helpers';
+import { apiHolder } from '@claude-ui/plugin-kit/app/helpers';
+import { orderAsTabs } from './clusters';
 import { moveTab, onFoldChanged, onOrderChanged, setTabBarExpanded, tabBarExpanded, tabsInOrder } from './order';
 import './bar.css';
 

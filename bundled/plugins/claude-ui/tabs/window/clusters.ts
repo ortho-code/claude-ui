@@ -1,5 +1,3 @@
-import { orderProjects } from './session-list';
-
 // Move `moved` to `targetIndex` within the subsequence of items sharing its group key, leaving items of other groups in their slots.
 // Pure; used to reorder a tab within its own project.
 export function reorderWithinGroup<T>(items: readonly T[], keyOf: (t: T) => string, moved: T, targetIndex: number): T[] {
@@ -28,16 +26,17 @@ export function orderAsTabs<T>(
   projectOrder: readonly string[] = [],
 ): { repoRoot: string; groupId: string; items: T[] }[] {
   const byCluster = new Map<string, T[]>();
-  const seen: [string, null][] = [];
+  const seen = new Set<string>();
   for (const { repoRoot, groupId, item } of entries) {
-    if (!byCluster.has(`${repoRoot}\0`) && !seen.some(([r]) => r === repoRoot)) seen.push([repoRoot, null]);
+    seen.add(repoRoot);
     // A group belonging to ANOTHER project cannot be rendered under this one, so such an item is LOOSE here rather than invisible — the same rule the sidebar's tree applies.
     const known = groupId && groupIdsFor(repoRoot).includes(groupId);
     const key = `${repoRoot}\0${known ? groupId : ''}`;
     byCluster.set(key, [...(byCluster.get(key) ?? []), item]);
   }
   const out: { repoRoot: string; groupId: string; items: T[] }[] = [];
-  for (const [repoRoot] of orderProjects(seen, projectOrder)) {
+  // A project with no place in the order goes last, in the order it was met.
+  for (const repoRoot of new Set([...projectOrder.filter((root) => seen.has(root)), ...seen])) {
     const loose = byCluster.get(`${repoRoot}\0`);
     if (loose?.length) out.push({ repoRoot, groupId: '', items: loose });
     for (const groupId of groupIdsFor(repoRoot)) {
@@ -49,7 +48,7 @@ export function orderAsTabs<T>(
 }
 
 /** One thing to place: which project it belongs to, which group it is in (`''` for none), and the thing itself. */
-export interface TabCluster<T> {
+interface TabCluster<T> {
   repoRoot: string;
   groupId: string;
   item: T;

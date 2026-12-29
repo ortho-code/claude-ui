@@ -1,4 +1,4 @@
-import { reorderWithinGroup } from '@claude-ui/plugin-kit/app/helpers';
+import { reorderWithinGroup } from './clusters';
 
 /**
  * The tabs' order over the sessions held in the terminal area, by each one's run, and the bar's fold.

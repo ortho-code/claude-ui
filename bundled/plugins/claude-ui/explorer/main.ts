@@ -1,10 +1,13 @@
-import { answerAll, branchOf, candidates, baseCount, baseLayers, eventsTo, FolderWatches, listFolder, tieToHost, nestedRepositories, resolveRepo, touchedFiles, type HostApi } from '@claude-ui/plugin-kit/main';
+import { answerAll, branchOf, candidates, baseCount, baseLayers, eventsTo, tieToHost, resolveRepo, touchedFiles, type HostApi } from '@claude-ui/plugin-kit/main';
 import { statSync } from 'node:fs';
 import type { ExplorerMainCalls, ExplorerMainEvents } from './calls';
 import { FoundRepositories } from './found-repositories';
+import { listFolder } from './main/folder';
+import { FolderWatches } from './main/folder-watch';
+import { nestedRepositories } from './main/nested';
 
 /**
- * THE EXPLORER'S MAIN CODE: what its window code asks of git, of folders and of a session's transcript, answered here on the app's Node with the app's own reads, the bases they measure from asked of the app and kept through it, and which folders are still there.
+ * THE EXPLORER'S MAIN CODE: what its window code asks of git, of folders and of a session's transcript, answered here on the app's Node, folders with reads of its own and the rest with the app's, the bases they measure from asked of the app and kept through it, and which folders are still there.
  * A folder it watches is told back to its window code as `folderChanged`, and a folder whose repositories were found to be others than before as `repositoriesFound`.
  */
 
@@ -20,7 +23,7 @@ function isFolder(dir: string): boolean {
 
 export function activate(host: HostApi): void {
   tieToHost(host);
-  const watches = new FolderWatches();
+  const watches = new FolderWatches((message) => host.log('warn', `watch: ${message}`));
   const tell = eventsTo<ExplorerMainEvents>(host.window);
   const found = new FoundRepositories(nestedRepositories, (dir) => tell('repositoriesFound', dir));
   const calls: ExplorerMainCalls = {

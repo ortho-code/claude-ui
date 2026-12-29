@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { nestedRepositories } from '../../../../src/main/diff/nested';
+import { nestedRepositories } from '../main/nested';
 
 // A folder of folders in the system's temp folder for each test, some of them repositories, since what is found is what git says each one is.
 

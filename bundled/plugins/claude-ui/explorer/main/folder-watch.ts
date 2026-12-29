@@ -1,5 +1,4 @@
 import { watch, type FSWatcher } from 'node:fs';
-import { log, fsFailure } from '../logs/log';
 
 /** How long a folder must stay quiet before its change is told, so a burst of writes, such as an install or a build, is told once. */
 const SETTLE_MS = 300;
@@ -23,6 +22,9 @@ export class FolderWatches {
   private readonly watched = new Map<string, Watched>();
   private readonly clients = new Map<string, Client>();
 
+  /** `say` is told each folder that cannot be watched, and why. */
+  constructor(private readonly say: (message: string) => void) {}
+
   /** Watch `dirs` for `client`, in place of what it wanted before, telling it each change with `tell`; none stops its watching. */
   set(client: string, dirs: readonly string[], tell: (dir: string) => void): void {
     if (dirs.length) this.clients.set(client, { tell, dirs: new Set(dirs) });
@@ -45,8 +47,7 @@ export class FolderWatches {
       this.watched.set(dir, { watcher, timer: null });
     } catch (error) {
       // A folder gone or unreadable says so in its listing; anything else means its changes go unseen until it is listed again.
-      const failure = fsFailure(error);
-      if (failure) log('warn', 'watch', `cannot watch ${dir}: ${failure}`);
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') this.say(`cannot watch ${dir}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
