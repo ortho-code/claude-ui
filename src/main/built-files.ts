@@ -7,6 +7,9 @@ import * as path from 'node:path';
 const root = path.join(__dirname, '..', '..');
 const built = path.join(__dirname, '..');
 
+/** The main process itself, every module of main's in one file. */
+export const mainFile = path.join(__dirname, 'main.js');
+
 /** The id of this build of the code the main process runs, written by `npm run build:main` (`scripts/build-id.mjs`); absent when the code is loaded from `src/`. */
 export const buildIdFile = path.join(__dirname, 'build-id.txt');
 

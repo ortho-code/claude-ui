@@ -2,7 +2,9 @@ import { app, ipcMain, type BrowserWindow } from 'electron';
 import { readFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { mainFile } from '../built-files';
 import { log, logCrash } from './log';
+import { sourceStack } from './source-stack';
 import { formatDuration } from '../files/stamp';
 import { LOG_LEVELS, LINE_MAX, type LogLevel } from '../../shared/helpers/log';
 
@@ -89,7 +91,7 @@ export function logProcessFailures(): void {
     // Typed as an Error, but a rejection can carry any value at all.
     const reason: unknown = error;
     const what = origin === 'unhandledRejection' ? 'unhandled rejection' : 'uncaught exception';
-    logCrash('main', `${what}: ${reason instanceof Error ? (reason.stack ?? reason.message) : String(reason)}`);
+    logCrash('main', `${what}: ${reason instanceof Error ? sourceStack(reason.stack ?? reason.message, mainFile) : String(reason)}`);
   });
   app.on('render-process-gone', (_event, _contents, details) => {
     const line = `renderer gone: ${details.reason}, exit code ${details.exitCode}`;

@@ -16,7 +16,7 @@ describe('the built files', () => {
   });
 
   // The build lays out dist/ as src/ is, so each path leads to the source of the file it names while the module is loaded from src/.
-  it.each(['commandFile', 'pluginHostFile', 'preloadFile', 'mainWindowPage', 'pluginWindowPage', 'iconFile'] as const)('%s is there', (name) => {
+  it.each(['mainFile', 'commandFile', 'pluginHostFile', 'preloadFile', 'mainWindowPage', 'pluginWindowPage', 'iconFile'] as const)('%s is there', (name) => {
     expect(existsSync(source(builtFiles[name]))).toBe(true);
   });
 });

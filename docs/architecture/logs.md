@@ -21,6 +21,7 @@ The numbers live in `src/shared/helpers/log.ts`, because Settings states them.
 
 **A crash log** is a file whose launch did not end with its quit line, or in which a process of the app died: an uncaught exception or unhandled rejection in main, the renderer gone, the GPU process gone.
 It is renamed `…-crash.log` and kept apart, the 20 newest.
+Main's own error is written with the files and lines of `src/` in its stack (`source-stack.ts`), since main runs as one built file; the source map is read only then.
 From the inside, a native crash, a kill, a WSL shutdown and a power cut look the same, so the next launch appends "this launch ended without quitting" to the file rather than a guess at why; it only checks the newest ordinary file, which is the previous launch's last.
 Only the file where it happened is marked, not every file of a run that lasted several days.
 

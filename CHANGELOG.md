@@ -192,6 +192,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The session on show draws the accent edge only while its claude runs.
 - Settings › Plugins has a block for every plugin, those switched off or left out included, with its version, and an i that opens what its files say of it: what it is, what it adds and who made it.
 - Each plugin you changed in Settings › Plugins has a Reset of its own, and Only what differs shows just those and the ones not working.
+- A crash log names the source file and line an error in the app's main process came from.
 
 ### Fixed
 
