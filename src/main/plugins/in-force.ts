@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { onConfigChange } from '../config/config';
 import { onSettingsSaved } from '../config/settings';
-import { tempOf } from '../files/atomic';
+import { tempOf } from '../kit';
 import { log } from '../logs/log';
 import type { KindManifest } from '@claude-ui/plugin-kit';
 import { registerSessionFields, sessionFieldOf } from '../../shared/plugins/session-fields';

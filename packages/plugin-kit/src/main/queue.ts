@@ -1,5 +1,5 @@
 /**
- * One job at a time per file: the way main keeps a read-modify-write of a file from overlapping another and dropping its change, and two writes from sharing the one temp file `writeFileAtomic` names per target.
+ * One job at a time per file: which keeps a read-modify-write of a file from overlapping another and dropping its change, and two writes from sharing the one temp file `writeFileAtomic` names per target.
  * A job queued after a failed one still runs, and the caller of the failed one still hears of the failure.
  */
 

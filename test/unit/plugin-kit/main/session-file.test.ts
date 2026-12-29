@@ -2,15 +2,15 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 
-vi.mock('electron', async () => (await import('../sessions/sessions-home')).electronStub);
+vi.mock('electron', async () => (await import('../../main/sessions/sessions-home')).electronStub);
 vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../../src/main/logs/log')>()),
-  ...(await import('../sessions/sessions-home')).logStub,
+  ...(await import('../../main/sessions/sessions-home')).logStub,
 }));
-vi.mock('node:os', async () => (await import('../sessions/sessions-home')).osStub);
+vi.mock('node:os', async () => (await import('../../main/sessions/sessions-home')).osStub);
 
-const { sessionFileDiff } = await import('../../../../src/main/diff/session-file');
-const { jsonl, projectsDir, testHome } = await import('../sessions/sessions-home');
+const { sessionFileDiff } = await import('../../../../packages/plugin-kit/src/main/session-file');
+const { jsonl, projectsDir, testHome } = await import('../../main/sessions/sessions-home');
 
 // A session's transcript in the test home, changing files in a folder no repository holds.
 const notes = path.join(testHome, 'notes');

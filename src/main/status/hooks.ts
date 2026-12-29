@@ -3,7 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { statusDir, hookScriptPath, statusSettingsFile } from '../paths';
 import { fsFailure, log } from '../logs/log';
-import { writeFileAtomic } from '../files/atomic';
+import { writeFileAtomic } from '../kit';
 import { shellQuote } from '../pty/shell';
 
 const settingsPath = path.join(os.homedir(), '.claude', 'settings.json');

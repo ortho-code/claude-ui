@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { readBuildId } from '../build-id';
-import { writeFileAtomic } from '../files/atomic';
+import { writeFileAtomic } from '../kit';
 import { errorText, fsFailure, log } from '../logs/log';
 import { cacheDir } from '../paths';
 import type { SummaryRead } from './summary';

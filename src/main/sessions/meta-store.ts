@@ -13,7 +13,7 @@ import { keptBasesOf } from '../../shared/diff/kept';
 import { appendStamped } from '../files/stamp';
 import { goodCopy, writeWithBackups } from '../files/backup';
 import { errorText, fsFailure, log, logOnce } from '../logs/log';
-import { inTurn } from '../files/queue';
+import { inTurn } from '../kit';
 import { recordUsage, type DecideAct, type DecidedBy, type UsageEvent } from '../logs/usage';
 
 /** The preferences as kept here before the config folder: the launch flags, the one setting there was. */

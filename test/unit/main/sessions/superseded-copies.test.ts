@@ -10,8 +10,8 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 vi.mock('node:os', async () => (await import('./sessions-home')).osStub);
 
 import { listSessions } from '../../../../src/main/sessions/sessions';
-import { copyOf, readCopy, supersededCopies } from '../../../../src/main/sessions/superseded-copies';
-import { NO_TRANSCRIPT } from '../../../../src/shared/sessions/history';
+import { NO_TRANSCRIPT, readCopy } from '../../../../packages/plugin-kit/src/main/experimental';
+import { copyOf, supersededCopies } from '../../../../src/main/sessions/superseded-copies';
 import { jsonl, projectsDir } from './sessions-home';
 
 const dir = path.join(projectsDir, '-tmp-superseded');

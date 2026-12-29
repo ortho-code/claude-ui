@@ -1,7 +1,8 @@
 import * as path from 'node:path';
 import { errorText, log } from '../logs/log';
 import { readReport, reportEnd, type Ending, type Report, type Work } from './status';
-import { endedTaskId, isInterruptMarker, isRefusal, readAppended, startedTask, type TranscriptCursor } from '../sessions/transcript';
+import { isInterruptMarker, readAppended, type TranscriptCursor } from '../kit';
+import { endedTaskId, isRefusal, startedTask } from './turn-records';
 
 /**
  * The ends no hook reports, read from a session's transcript: a turn interrupted by Ctrl+C or Esc, a shell or a monitor stopped from claude's task list, and a permission prompt turned down with feedback, after which claude carries on.

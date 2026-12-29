@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { writeFileAtomic } from './atomic';
+import { writeFileAtomic } from '../kit';
 
 /**
  * Writing a file the app keeps, with the two copies that let a bad write be undone: one per version change, and the previous good one.

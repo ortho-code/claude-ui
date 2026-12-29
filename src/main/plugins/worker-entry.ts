@@ -1,7 +1,8 @@
 import { pathToFileURL } from 'node:url';
 import { parentPort, workerData } from 'node:worker_threads';
 import { pluginLogLevel } from '../../shared/helpers/log';
-import { appAsker, mainEnd, type HostApi, type Line, type WorkerLog, type WorkerPong } from '../../shared/plugins/main-protocol';
+import type { HostApi } from '@claude-ui/plugin-kit';
+import { appAsker, mainEnd, type Line, type WorkerLog, type WorkerPong } from '../../shared/plugins/main-protocol';
 
 /**
  * A PLUGIN'S MAIN-SIDE CODE, in a worker thread of its own inside the host: its module imported and `activate(host)` called, the window's calls answered once it has.

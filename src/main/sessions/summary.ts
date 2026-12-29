@@ -6,7 +6,7 @@ import type { SessionSummary } from '../../shared/types';
 import { callsTool, changedFiles, FILE_TOOL_CALL } from './tool-calls';
 import type { HandedRecord } from '@claude-ui/plugin-kit';
 import { PluginRecords } from './plugin-records';
-import { promptOf } from './transcript';
+import { promptOf } from '../kit';
 import { WorktreeTrail } from './worktree-trail';
 
 /** What one transcript says, before its folders are resolved to a repo. */

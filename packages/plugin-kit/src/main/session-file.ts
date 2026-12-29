@@ -1,11 +1,11 @@
-import type { SessionFileDiff, SessionStart } from '@claude-ui/plugin-kit';
+import type { SessionFileDiff, SessionStart } from '../diff.js';
 import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { parseUnified } from '../../shared/diff/parse';
-import { markWords } from '../../shared/diff/words';
-import { firstWrite, isFile, textBefore } from '../sessions/touched';
-import { fileLines, noIndexDiff } from './read';
+import { parseUnified } from './parse.js';
+import { markWords } from './words.js';
+import { firstWrite, isFile, textBefore } from './touched.js';
+import { fileLines, noIndexDiff } from './diff.js';
 
 /**
  * A file's changes since the session whose transcript is `transcript` first changed it: the text it had then against the file as it is now, so a change made since by other means shows too.

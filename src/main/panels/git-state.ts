@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import type { WorkingTree } from '../../shared/panels';
-import { failure, git as gitCapped } from '../git';
+import { failure, git as gitCapped } from '../kit';
 
 /**
  * A fingerprint of a folder's git working tree, for a panel that runs again when it changes.

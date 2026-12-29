@@ -3,7 +3,7 @@ import { existsSync, promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { answerFile, requestFile, type CommandAnswer, type CommandRequest } from '../../shared/command';
-import { writeFileAtomic } from '../files/atomic';
+import { writeFileAtomic } from '../kit';
 
 /** How often it looks for the answer. */
 const LOOK_MS = 50;

@@ -1,4 +1,5 @@
-import { answerAll, branchOf, candidates, baseCount, baseLayers, eventsTo, tieToHost, resolveRepo, touchedFiles, type HostApi } from '@claude-ui/plugin-kit/main';
+import { answerAll, eventsTo, tieToHost, resolveRepo, type HostApi } from '@claude-ui/plugin-kit/main';
+import { branchOf, candidates, baseCount, baseLayers, touchedFiles } from '@claude-ui/plugin-kit/main/experimental';
 import { statSync } from 'node:fs';
 import type { ExplorerMainCalls, ExplorerMainEvents } from './calls';
 import { FoundRepositories } from './found-repositories';
@@ -7,7 +8,7 @@ import { FolderWatches } from './main/folder-watch';
 import { nestedRepositories } from './main/nested';
 
 /**
- * THE EXPLORER'S MAIN CODE: what its window code asks of git, of folders and of a session's transcript, answered here on the app's Node, folders with reads of its own and the rest with the app's, the bases they measure from asked of the app and kept through it, and which folders are still there.
+ * THE EXPLORER'S MAIN CODE: what its window code asks of git, of folders and of a session's transcript, answered here on the app's Node, folders with reads of its own and the rest with the plugin kit's, the bases they measure from asked of the app and kept through it, and which folders are still there.
  * A folder it watches is told back to its window code as `folderChanged`, and a folder whose repositories were found to be others than before as `repositoriesFound`.
  */
 

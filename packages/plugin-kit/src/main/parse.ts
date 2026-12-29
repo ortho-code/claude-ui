@@ -1,4 +1,4 @@
-import type { DiffHunk, DiffRow, FileDiff } from '@claude-ui/plugin-kit';
+import type { DiffHunk, DiffRow, FileDiff } from '../diff.js';
 
 /** One file of `git diff --numstat -z`: its counts, null for a binary file, and for a rename its old path. */
 export interface Numstat {

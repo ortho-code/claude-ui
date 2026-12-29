@@ -1,8 +1,7 @@
-import type { HistorySlice } from '@claude-ui/plugin-kit';
+import type { HistorySlice } from '../history.js';
 
 /**
  * The history of a session with no transcript yet, one nothing has been sent in: empty, not an error.
- * Shared so that the window's checks answer for a new session as a read through the kit does.
  */
 export const NO_TRANSCRIPT: HistorySlice = { generation: 0, from: 0, exchanges: [], total: 0 };
 
@@ -10,7 +9,7 @@ export const NO_TRANSCRIPT: HistorySlice = { generation: 0, from: 0, exchanges: 
  * Where a history read's answer starts, for a caller holding `known` exchanges of a transcript that now has `total`.
  * A caller of another read (`sameRead` false: the first read, or the transcript was read again from the start) gets everything from 0.
  * Otherwise only the last exchange ever changes, so the caller's last one is sent again with everything after it — or, when a rewind has marked earlier ones, or claude's reply has gone on under one a command claude ran itself has followed, everything from `changedFrom`, the first of those.
- * Main's rule (`readHistory` in src/main/sessions/transcript.ts); shared so that the window's checks answer a later read the way main does.
+ * The rule of `readHistory` in `transcript.ts`, apart from it so that a stand-in for it can answer by the same rule.
  */
 export function readFrom(known: number, total: number, sameRead: boolean, changedFrom: number | null): number {
   const tail = sameRead ? Math.max(0, Math.min(known, total) - 1) : 0;

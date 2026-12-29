@@ -1,15 +1,9 @@
-import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll } from 'vitest';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-vi.mock('electron', async () => (await import('./sessions-home')).electronStub);
-vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../../src/main/logs/log')>()),
-  ...(await import('./sessions-home')).logStub,
-}));
-
-import { resolveRepo } from '../../../../src/main/sessions/repo';
+import { resolveRepo } from '../../../../packages/plugin-kit/src/main/repo';
 
 // Each call to git is written down by a `git` of the test's own, first on the PATH, which then runs the real one.
 describe('resolveRepo', () => {

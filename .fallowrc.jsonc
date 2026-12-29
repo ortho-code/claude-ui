@@ -37,7 +37,7 @@
       { "name": "plugin-window-api", "patterns": ["packages/plugin-kit/src/app/*.ts"] },
       // The plugin kit's tools for a plugin's tests, which do what the app does with a plugin.
       { "name": "plugin-test-kit", "patterns": ["packages/plugin-kit/src/testing/**", "packages/plugin-kit/src/window/**"] },
-      // What the kit gives a plugin's window code and its main code by its package name: the app's own helpers each bundles, and the types of what main code is handed.
+      // The helpers a plugin's window code bundles, most of which the kit gives from the app's own files, and those its main code bundles, the kit's own, many of which main runs too.
       { "name": "plugin-window-kit", "patterns": ["packages/plugin-kit/src/app/helpers/**"] },
       { "name": "plugin-main-kit", "patterns": ["packages/plugin-kit/src/main/**"] },
       { "name": "shared", "patterns": ["src/shared/**"] },
@@ -57,17 +57,17 @@
     ],
     "rules": [
       // Each process reaches another only over IPC; code both sides need goes in src/shared.
-      { "from": "main-start", "allow": ["main", "shared", "plugin-contract", "kinds"] },
-      { "from": "main", "allow": ["main", "shared", "plugin-contract"] },
+      { "from": "main-start", "allow": ["main", "shared", "plugin-contract", "plugin-main-kit", "kinds"] },
+      { "from": "main", "allow": ["main", "shared", "plugin-contract", "plugin-main-kit"] },
       { "from": "preload", "allow": ["preload", "shared", "plugin-contract"] },
       { "from": "shared", "allow": ["shared", "plugin-contract"] },
       // The contract stands on its own, and a bundled plugin reaches nothing past it.
       { "from": "plugin-contract", "allow": ["plugin-contract"] },
       { "from": "plugin-window-api", "allow": ["plugin-window-api", "plugin-contract"] },
       { "from": "plugins", "allow": ["plugins", "plugin-contract", "plugin-window-api", "plugin-window-kit", "plugin-main-kit"] },
-      // The kit gives the app's own code by name: the window's to window code, main's and the shared protocol's to main code.
+      // Most helpers for window code are the app's own; those for main code are the kit's, and reach nothing of the app.
       { "from": "plugin-window-kit", "allow": ["plugin-window-kit", "plugin-contract", "plugin-window-api", "shared", "panels", "services", "state", "tree", "start"] },
-      { "from": "plugin-main-kit", "allow": ["plugin-main-kit", "plugin-contract", "shared", "main"] },
+      { "from": "plugin-main-kit", "allow": ["plugin-main-kit", "plugin-contract"] },
       // A plugin's tests reach the plugins and the test kit too, and nothing else of the app; the kit reaches whatever the app does with a plugin, and only a plugin's tests reach it.
       { "from": "plugin-tests", "allow": ["plugin-tests", "plugins", "plugin-contract", "plugin-window-api", "plugin-test-kit", "plugin-window-kit", "plugin-main-kit"] },
       // A plugin's tests reach the kit by its own file alone, which eslint.config.mjs holds them to, since the layers follow its re-exports to the files behind it.

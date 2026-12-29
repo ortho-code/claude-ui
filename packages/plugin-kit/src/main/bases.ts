@@ -1,16 +1,7 @@
-import type { BaseCandidate, BaseLayers, DiffBase, DiffBases, DiffCounts, DiffQuestion, KeptLayer } from '@claude-ui/plugin-kit';
-import { git } from '../git';
-import { resolveRepo } from '../sessions/repo';
-
-/** Where the bases kept for each project are read from: meta.json in the app, which a plugin's main code asks through its host. */
-export type KeptBasesSource = (repoRoot: string) => Promise<DiffBases>;
-
-let keptBases: KeptBasesSource = () => Promise.reject(new Error('no source of the kept bases is set'));
-
-/** Read the kept bases from `source` from now on. */
-export function keepBasesFrom(source: KeptBasesSource): void {
-  keptBases = source;
-}
+import type { BaseCandidate, BaseLayers, DiffBase, DiffCounts, DiffQuestion, KeptLayer } from '../diff.js';
+import { git } from './git.js';
+import { resolveRepo } from './repo.js';
+import { keptBases } from './ties.js';
 
 /**
  * What a diff is taken against, and the base Since branched is measured from.
@@ -24,7 +15,7 @@ const REFS_CAP = 8 * 1024 * 1024;
  * Git's empty tree in this repository, what a diff is taken against when there is no commit to take it against: a branch with no commit yet, or one whose every commit is unpushed back to its root.
  * Asked rather than written down, since its id depends on the repository's object format, SHA-1 or SHA-256; git knows it without it being stored.
  */
-export const emptyTreeOf = async (dir: string): Promise<string> => (await text(dir, ['hash-object', '-t', 'tree', '/dev/null'])).trim();
+const emptyTreeOf = async (dir: string): Promise<string> => (await text(dir, ['hash-object', '-t', 'tree', '/dev/null'])).trim();
 
 /** The remote whose default branch the convention takes, in order: a fork's original by its usual name, then the remote a clone came from by git's default name. */
 const CONVENTION_REMOTES = ['upstream', 'origin'];
@@ -84,7 +75,7 @@ const resolves = async (dir: string, ref: string): Promise<boolean> => (await ma
 
 /**
  * The base Since branched is measured from, by the first layer that gives one that resolves: this branch's pick, the project's, the convention's.
- * `missing` names a kept base that no longer resolves and gave way, which the header says.
+ * `missing` names a kept base that no longer resolves and gave way.
  */
 export async function baseOf(dir: string): Promise<{ base: DiffBase | null; missing: string | null }> {
   const kept = await keptRefs(dir);
@@ -98,7 +89,7 @@ export async function baseOf(dir: string): Promise<{ base: DiffBase | null; miss
   return { base: guessed ? { ref: guessed, source: 'convention' } : null, missing };
 }
 
-/** Each layer as it stands, whichever wins: what the checkout's branch keeps and what its project keeps, each saying whether it is gone, and the convention's guess; the base picker says from these what following the default means. */
+/** Each layer as it stands, whichever wins: what the checkout's branch keeps and what its project keeps, each saying whether it is gone, and the convention's guess, so a picker can say what following the default means. */
 export async function baseLayers(dir: string): Promise<BaseLayers> {
   const [kept, guess] = await Promise.all([keptRefs(dir), conventionBase(dir)]);
   const layer = async (ref: string | null): Promise<KeptLayer | null> => (ref ? { ref, gone: !(await resolves(dir, ref)) } : null);
@@ -136,7 +127,7 @@ export async function againstOf(dir: string, question: DiffQuestion, base: DiffB
   return base ? maybe(dir, ['merge-base', base.ref, 'HEAD']) : null;
 }
 
-/** How many commits each question counts, for the header's menu: ahead of and behind the base, and on no remote. */
+/** How many commits each question counts: ahead of and behind the base, and on no remote. */
 export async function countsOf(dir: string, base: DiffBase | null): Promise<DiffCounts> {
   if ((await headOf(dir)) === null) return { ahead: null, behind: null, unpushed: 0 };
   const [sides, unpushed] = await Promise.all([

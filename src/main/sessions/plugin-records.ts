@@ -1,5 +1,5 @@
 import type { HandedRecord, RecordFilter } from '@claude-ui/plugin-kit';
-import { toolCalls, toolResults } from './tool-calls';
+import { toolCalls, toolResults } from '../kit';
 
 /**
  * The records each plugin asks for, read from a transcript as the listing reads it, so no plugin reads a transcript itself.

@@ -1,8 +1,7 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { pluginLinksDir } from '../paths';
-import { writeFileAtomic } from '../files/atomic';
-import { inTurn } from '../files/queue';
+import { writeFileAtomic, inTurn } from '../kit';
 import { fsFailure, log } from '../logs/log';
 import { bareOf } from '../../shared/plugins/full-names';
 import { emptyLinks, LINKS_VERSION, type LinksFile } from './delivery';

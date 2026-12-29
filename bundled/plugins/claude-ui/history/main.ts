@@ -1,9 +1,10 @@
-import { answerAll, NO_TRANSCRIPT, readCopy, readHistory, tieToHost, type HostApi } from '@claude-ui/plugin-kit/main';
+import { answerAll, tieToHost, type HostApi } from '@claude-ui/plugin-kit/main';
+import { NO_TRANSCRIPT, readCopy, readHistory } from '@claude-ui/plugin-kit/main/experimental';
 import type { HistoryMainCalls } from './calls';
 import { pinsFile, toggled } from './main/pins';
 
 /**
- * THE HISTORY'S MAIN CODE: a session's requests and claude's replies read from its transcript, or an older copy of it, with the app's own reads, and the pins it keeps in its data folder.
+ * THE HISTORY'S MAIN CODE: a session's requests and claude's replies read from its transcript, or an older copy of it, with the plugin kit's reads, and the pins it keeps in its data folder.
  */
 export function activate(host: HostApi): void {
   tieToHost(host);

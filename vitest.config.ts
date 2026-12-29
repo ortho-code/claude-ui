@@ -12,6 +12,8 @@ export default defineConfig({
       { find: /^@claude-ui\/plugin-kit\/app$/, replacement: path.resolve(import.meta.dirname, 'packages/plugin-kit/src/app/index.ts') },
       { find: /^@claude-ui\/plugin-kit\/app\/helpers$/, replacement: path.resolve(import.meta.dirname, 'packages/plugin-kit/src/app/helpers/index.ts') },
       { find: /^@claude-ui\/plugin-kit\/main$/, replacement: path.resolve(import.meta.dirname, 'packages/plugin-kit/src/main/index.ts') },
+      { find: /^@claude-ui\/plugin-kit\/main\/experimental$/, replacement: path.resolve(import.meta.dirname, 'packages/plugin-kit/src/main/experimental.ts') },
+      { find: /^@claude-ui\/plugin-kit\/internal$/, replacement: path.resolve(import.meta.dirname, 'packages/plugin-kit/src/main/internal.ts') },
     ],
   },
   test: { include: ['test/unit/**/*.test.ts', 'bundled/plugins/*/*/test/**/*.test.ts', 'test/text/**/*.test.ts'], setupFiles: ['test/git-env.ts', 'test/kinds.ts'] },

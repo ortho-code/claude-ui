@@ -14,7 +14,9 @@
       "@claude-ui/plugin-kit/window": ["./packages/plugin-kit/src/window/index.ts"],
       "@claude-ui/plugin-kit/app": ["./packages/plugin-kit/src/app/index.ts"],
       "@claude-ui/plugin-kit/app/helpers": ["./packages/plugin-kit/src/app/helpers/index.ts"],
-      "@claude-ui/plugin-kit/main": ["./packages/plugin-kit/src/main/index.ts"]
+      "@claude-ui/plugin-kit/main": ["./packages/plugin-kit/src/main/index.ts"],
+      "@claude-ui/plugin-kit/main/experimental": ["./packages/plugin-kit/src/main/experimental.ts"],
+      "@claude-ui/plugin-kit/internal": ["./packages/plugin-kit/src/main/internal.ts"]
     },
     "outDir": "dist"
   }

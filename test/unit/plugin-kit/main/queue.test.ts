@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { inTurn } from '../../../../src/main/files/queue';
+import { inTurn } from '../../../../packages/plugin-kit/src/main/queue';
 
 /** A job that is held until `release` is called, and records when it starts and ends. */
 function held(name: string, log: string[]): { job: () => Promise<string>; release: () => void } {

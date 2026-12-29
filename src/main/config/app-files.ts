@@ -2,11 +2,10 @@ import { app } from 'electron';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { applyEdits, modify, type JSONPath } from 'jsonc-parser';
-import { tempOf, writeFileAtomic } from '../files/atomic';
+import { tempOf, writeFileAtomic, inTurn } from '../kit';
 import { goodCopy, writeWithBackups } from '../files/backup';
 import { readJsonc, withoutBom } from './jsonc';
 import { configBackupsDir, configRoot, settingsFile } from '../paths';
-import { inTurn } from '../files/queue';
 
 /**
  * THE FILES THE APP WRITES in the config folder, and the one way they are written: its own, whose names end in `.local.json`, such as where you left a layout, and `settings.json`, which Settings saves into (docs/architecture/config.md § The config folder).

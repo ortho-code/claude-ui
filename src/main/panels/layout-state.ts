@@ -4,7 +4,7 @@ import { readJsoncFile } from '../config/jsonc';
 import { errorText, log } from '../logs/log';
 import { getMoved, markMoved } from '../sessions/meta';
 import { defaultLocalLayoutFile } from '../paths';
-import { inTurn } from '../files/queue';
+import { inTurn } from '../kit';
 import { ID_PATTERN, NODE_STATE_FIELDS, nodeStateProblem, withNodeChanges, type LocalLayoutRead, type NodeState, type NodeStateChange } from '../../shared/panels';
 
 /**

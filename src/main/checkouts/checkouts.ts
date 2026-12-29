@@ -2,8 +2,7 @@ import type { ChangesRead, DiffQuestion } from '@claude-ui/plugin-kit';
 import { ipcMain, type WebContents } from 'electron';
 import { CheckoutReads } from '../../shared/checkouts/checkout-reads';
 import { DIFF_QUESTIONS } from '../../shared/diff/questions';
-import { keepBasesFrom } from '../diff/bases';
-import { summaryRead } from '../diff/read';
+import { summaryRead, tie } from '../kit';
 import { workingTree } from '../panels/git-state';
 import { keptBases } from '../sessions/diff-bases';
 
@@ -64,7 +63,7 @@ function question(value: unknown): DiffQuestion {
 }
 
 export function registerCheckoutsIpc(): void {
-  keepBasesFrom(keptBases);
+  tie({ bases: keptBases });
   ipcMain.on('checkouts:follow', (event, id: number, root: unknown, asked: unknown) => followerOf(event.sender, id, folder(root), question(asked)));
   ipcMain.on('checkouts:unfollow', (event, id: number) => unfollow(event.sender, id));
   ipcMain.handle('checkouts:read', (_event, dir: unknown, asked: unknown) => reads.read(folder(dir), question(asked)));

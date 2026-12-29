@@ -1,8 +1,8 @@
-import type { TouchedFile } from '@claude-ui/plugin-kit';
+import type { TouchedFile } from '../diff.js';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { readAppended, type TranscriptCursor } from './transcript';
-import { fileToolCalls } from './tool-calls';
+import { readAppended, type TranscriptCursor } from './transcript.js';
+import { fileToolCalls } from './tool-calls.js';
 
 /**
  * WHAT A SESSION'S FILE TOOLS READ AND CHANGED, read from its transcript: the files it read, and for each file it changed, its first change that succeeded, and where the text it had before that change is.

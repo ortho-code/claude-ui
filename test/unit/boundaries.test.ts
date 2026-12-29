@@ -109,6 +109,13 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['src/shared/x.ts', '../../packages/plugin-kit/src/app/index', 'shared → plugin-window-api'],
   ['packages/plugin-kit/src/app/x.ts', '../diff', null],
   ['packages/plugin-kit/src/app/x.ts', '../../../../src/renderer/ui/menu', 'plugin-window-api → services'],
+  // The helpers main code bundles are the kit's own too: main runs them as well, no other layer of the app does, and they reach nothing of the app.
+  ['src/main/x.ts', '../../packages/plugin-kit/src/main/internal', null],
+  ['src/shared/x.ts', '../../packages/plugin-kit/src/main/index', 'shared → plugin-main-kit'],
+  ['src/renderer/x.ts', '../../packages/plugin-kit/src/main/index', 'services → plugin-main-kit'],
+  ['packages/plugin-kit/src/main/x.ts', '../diff', null],
+  ['packages/plugin-kit/src/main/x.ts', '../../../../src/main/logs/log', 'plugin-main-kit → main'],
+  ['packages/plugin-kit/src/main/x.ts', '../../../../src/shared/types', 'plugin-main-kit → shared'],
   // A plugin's tests reach the plugins, the contract, the test kit and the kit's window and main parts, and nothing else of the app; the plugin's own code does not reach the test kit, nor does the app reach a plugin's tests.
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../packages/plugin-kit/src/app/index', null],
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../packages/plugin-kit/src/main/index', null],

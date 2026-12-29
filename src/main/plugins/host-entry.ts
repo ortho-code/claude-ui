@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import type { AppAsk, AppReply, MainMessage } from '../../shared/plugins/main-protocol';
+import { runMark } from '../pty/leftovers';
 import { relay } from './host-relay';
 
 /**
@@ -41,7 +42,8 @@ process.parentPort.on('message', (event) => {
   const relayed = relay(
     { send: (message) => port.postMessage(message), listen: (heard) => port.on('message', (message) => heard(message.data as MainMessage)) },
     () => {
-      const worker = new Worker(path.join(__dirname, 'worker-entry.js'), { workerData: start, name: start.name });
+      // Marked with an id of this process's own, so what the plugin runs never carries the id of a claude-ui this app was itself started from, whose quit would take it for its own.
+      const worker = new Worker(path.join(__dirname, 'worker-entry.js'), { workerData: start, name: start.name, env: { ...process.env, ...runMark() } });
       // What the plugin's code throws, in `activate` or later, ends its worker alone: heard here, it would otherwise end the host and every plugin's main code with it.
       let error: string | null = null;
       worker.on('error', (thrown: Error) => (error = thrown.message));

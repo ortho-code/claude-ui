@@ -1,6 +1,6 @@
-import type { BaseLayers, DiffQuestion, DiffSummaryRead, FolderListing, KeptLayer } from '@claude-ui/plugin-kit';
+import type { BaseLayers, DiffQuestion, DiffSummaryRead, FolderListing, KeptLayer, MainEnd } from '@claude-ui/plugin-kit';
 import { linkPageOf } from '../../../src/main/plugins/page-links';
-import { NO_TRANSCRIPT, readFrom } from '../../../src/shared/sessions/history';
+import { NO_TRANSCRIPT, readFrom } from '../../../packages/plugin-kit/src/main/history-read';
 import { movedProject, seededOrder } from '../../../src/shared/sessions/grouping';
 import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
 import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState, type WorkingTree } from '../../../src/shared/panels';
@@ -15,7 +15,7 @@ import { withKeptBase } from '../../../src/shared/diff/kept';
 import type { ClaudeUiApi } from '../../../src/shared/types';
 import { editorUiOf } from '../../../bundled/plugins/claude-ui/editor/picks';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
-import { mainEnd, type MainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
+import { mainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
 import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
 import type { HistoryMainCalls } from '../../../bundled/plugins/claude-ui/history/calls';
 import { CONFIG_ROOT, EDITOR_PLUGIN, EXPLORER_PLUGIN, HISTORY_PLUGIN, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';

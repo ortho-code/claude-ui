@@ -4,7 +4,7 @@ import { PARENTS, PARENTS_CHILD, PARENTS_ITEMS, PARENTS_PARENT } from '../../sha
 import { TABS, TABS_CLOSE, TABS_OPEN } from '../../shared/plugins/tabs';
 import * as path from 'node:path';
 import { editAppFile, removeAppFile, startAppFile, type AppFileChange } from './app-files';
-import { tempOf } from '../files/atomic';
+import { tempOf } from '../kit';
 import { onConfigChange } from './config';
 import { readJsoncFileWithDuplicates, readJsoncFolder } from './jsonc';
 import { errorText, log } from '../logs/log';

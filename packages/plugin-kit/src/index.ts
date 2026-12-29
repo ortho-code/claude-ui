@@ -4,6 +4,7 @@ export type * from './diff.js';
 export type * from './history.js';
 export type * from './layout.js';
 export type * from './log.js';
+export type { HostApi, MainEnd, Named } from './main-code.js';
 export type * from './opening.js';
 export type * from './sessions.js';
 export type * from './windows.js';

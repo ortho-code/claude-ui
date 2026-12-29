@@ -15,7 +15,8 @@ vi.mock('electron', () => ({
     on: (channel: string, fn: (...a: unknown[]) => unknown) => handlers.set(channel, fn),
   },
 }));
-vi.mock('../../../../src/main/diff/read', () => ({
+vi.mock('../../../../src/main/kit', () => ({
+  tie: () => undefined,
   summaryRead: (dir: string): Promise<DiffSummaryRead> => {
     git.summaries++;
     return Promise.resolve({ kind: 'summary', summary: { root: dir, files: git.files.map((path) => ({ path })) } as unknown as DiffSummary });

@@ -2,6 +2,8 @@ import type { ClosedHow, LogLevel } from '@claude-ui/plugin-kit';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { appendStamped, localTimestamp } from '../files/stamp';
+// From the kit itself rather than `kit.ts`, which imports this file: these two need no tie.
+import { fsFailure, isMissing } from '@claude-ui/plugin-kit/internal';
 // Shared because Settings says how long logs are kept, and the numbers it gives must be the ones used here.
 import { KEEP_CRASH_LOGS, KEEP_LOG_DATES, errorText } from '../../shared/helpers/log';
 
@@ -29,8 +31,8 @@ const QUIT = '===== quit =====';
 const CONTINUES_IN = '===== continues in ';
 const ENDED = '===== this launch ended without quitting: the line above is the last it wrote =====';
 
-// Main's callers take it from here with the rest of the log; it lives in shared because the window says errors the same way.
-export { errorText };
+// Main's callers take them from here with the rest of the log; `errorText` lives in shared because the window says errors the same way.
+export { errorText, fsFailure };
 
 /**
  * `20260928143012`, the local wall-clock moment as digits.
@@ -86,19 +88,6 @@ export function expiredLogs(names: string[]): string[] {
 /** `INFO  app message`; a message of several lines keeps them, indented, so every line at the margin is a record of its own. */
 function formatLine(level: LogLevel, area: string, message: string): string {
   return `${level.toUpperCase().padEnd(5)} ${area} ${message.replace(/\n/g, '\n    ')}`;
-}
-
-function isMissing(error: unknown): boolean {
-  return (error as NodeJS.ErrnoException | null)?.code === 'ENOENT';
-}
-
-/**
- * A filesystem failure as a log line says it, or null for ENOENT — the "it was not there" that every watcher and cleanup here meets as a matter of course, and which is not worth a line.
- * Anything else is: its message leads with the code (`ENOSPC`, `EACCES`, `EMFILE`), which is what tells a limit or a permission apart from a folder that simply went away.
- */
-export function fsFailure(error: unknown): string | null {
-  if (isMissing(error)) return null;
-  return errorText(error);
 }
 
 /** The last non-empty line of a file, or null when it cannot be read. */
@@ -333,26 +322,12 @@ export function lastClosed(): Promise<ClosedHow> {
   return active?.lastClosed() ?? Promise.resolve('unknown');
 }
 
-/** Where a line goes in a process that started no log of its own, such as a plugin's main code in a worker: handed on rather than written. */
-let elsewhere: ((level: LogLevel, area: string, message: string) => void) | null = null;
-const said = new Set<string>();
-
-/** Hand every line to `to` from now on, in a process that starts no log of its own. */
-export function logElsewhere(to: (level: LogLevel, area: string, message: string) => void): void {
-  elsewhere = to;
-}
-
 export function log(level: LogLevel, area: string, message: string): void {
-  if (active) active.write(level, area, message);
-  else elsewhere?.(level, area, message);
+  active?.write(level, area, message);
 }
 
 export function logOnce(level: LogLevel, area: string, message: string): void {
-  if (active) active.writeOnce(level, area, message);
-  else if (elsewhere && !said.has(`${level}\n${area}\n${message}`)) {
-    said.add(`${level}\n${area}\n${message}`);
-    elsewhere(level, area, message);
-  }
+  active?.writeOnce(level, area, message);
 }
 
 export function logCrash(area: string, message: string): void {

@@ -2,17 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { useMetaDir } from '../sessions/meta-fixture';
+import { useMetaDir } from '../../main/sessions/meta-fixture';
 import { commit, git, remoteBranch, repo, useRepo, write } from './repo-fixture';
 
-vi.mock('electron', async () => (await import('../sessions/meta-fixture')).electronStub);
+vi.mock('electron', async () => (await import('../../main/sessions/meta-fixture')).electronStub);
 
-const { diffSummary, fileDiff, pathCheckout } = await import('../../../../src/main/diff/read');
-const { keepBasesFrom } = await import('../../../../src/main/diff/bases');
+const { diffSummary, fileDiff, pathCheckout } = await import('../../../../packages/plugin-kit/src/main/diff');
+const { tie } = await import('../../../../packages/plugin-kit/src/main/ties');
 const { keptBases } = await import('../../../../src/main/sessions/diff-bases');
 
 useMetaDir();
-keepBasesFrom(keptBases);
+tie({ bases: keptBases });
 useRepo();
 
 /** A repository whose `upstream/main` is its first commit, with the branch's work on top of it. */

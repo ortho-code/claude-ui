@@ -4,7 +4,7 @@ import { app, ipcMain } from 'electron';
 import { sameReason } from '../../shared/status/session-marks';
 import type { NeedsYou, PluginName, SettledBy } from '../../shared/types';
 import { errorText, logOnce } from './log';
-import { inTurn } from '../files/queue';
+import { inTurn } from '../kit';
 import { appendStamped } from '../files/stamp';
 
 /**

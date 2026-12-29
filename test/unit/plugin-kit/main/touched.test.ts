@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { firstWrite, textBefore, touchedFiles } from '../../../../src/main/sessions/touched';
+import { firstWrite, textBefore, touchedFiles } from '../../../../packages/plugin-kit/src/main/touched';
 
 // Records shaped as Claude Code writes them, reduced to the fields the reading uses.
 const call = (id: string, name: string, input: Record<string, unknown>) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } });

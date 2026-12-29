@@ -1,17 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
-import { useMetaDir } from '../sessions/meta-fixture';
+import { useMetaDir } from '../../main/sessions/meta-fixture';
 import { commit, git, remoteBranch, remoteDefault, repo, useRepo } from './repo-fixture';
 
-vi.mock('electron', async () => (await import('../sessions/meta-fixture')).electronStub);
+vi.mock('electron', async () => (await import('../../main/sessions/meta-fixture')).electronStub);
 
-const { againstOf, baseCount, baseLayers, baseOf, candidates, conventionBase, countsOf, keepBasesFrom } = await import('../../../../src/main/diff/bases');
+const { againstOf, baseCount, baseLayers, baseOf, candidates, conventionBase, countsOf } = await import('../../../../packages/plugin-kit/src/main/bases');
+
+const { tie } = await import('../../../../packages/plugin-kit/src/main/ties');
 
 /** The empty tree as git names it in the test's repository. */
 const emptyTree = (): string => git('hash-object', '-t', 'tree', '/dev/null');
 const { keepBase, keptBases } = await import('../../../../src/main/sessions/diff-bases');
 
 useMetaDir();
-keepBasesFrom(keptBases);
+tie({ bases: keptBases });
 useRepo();
 
 /** A fork as a clone of one leaves it: `origin` the person's fork, far behind, named its default; `upstream` the original, current; a branch with two commits of its own on top. */

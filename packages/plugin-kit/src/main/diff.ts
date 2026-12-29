@@ -1,13 +1,13 @@
-import type { DiffFile, DiffQuestion, DiffSummary, DiffSummaryRead, FileDiff, PathCheckout } from '@claude-ui/plugin-kit';
+import type { DiffFile, DiffQuestion, DiffSummary, DiffSummaryRead, FileDiff, PathCheckout } from '../diff.js';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { parseNameStatus, parseNumstat, parseUnified } from '../../shared/diff/parse';
-import { markWords } from '../../shared/diff/words';
-import { failure, git } from '../git';
-import { againstOf, baseOf, branchOf, countsOf } from './bases';
+import { parseNameStatus, parseNumstat, parseUnified } from './parse.js';
+import { markWords } from './words.js';
+import { failure, git } from './git.js';
+import { againstOf, baseOf, branchOf, countsOf } from './bases.js';
 
 /**
- * A checkout's changes for the Explorer, read from git: the files a question lists, and one file's hunks.
+ * A checkout's changes, read from git: the files a question lists, and one file's hunks.
  * The whole working tree of the checkout the folder is in, untracked files included, with paths relative to its root.
  */
 
@@ -166,7 +166,7 @@ export async function pathCheckout(file: string): Promise<PathCheckout | null> {
   return ignored ? null : { root, file: relative };
 }
 
-/** A summary, or git's own words when it cannot give one: a rejection would reach the window wrapped in the bridge's message and git's whole command line. */
+/** A summary, or git's own words when it cannot give one: a rejection would carry git's whole command line. */
 export async function summaryRead(dir: string, question: DiffQuestion): Promise<DiffSummaryRead> {
   try {
     return { kind: 'summary', summary: await diffSummary(dir, question) };

@@ -5,13 +5,13 @@ import * as path from 'node:path';
 import type { SessionSummary } from '../../shared/types';
 import { errorText, fsFailure, log, logOnce } from '../logs/log';
 import { listedCheckouts, workOf, type ListingPass, type Worked } from './checkouts';
-import { isDirectory, resolveRepo } from './repo';
+import { isDirectory } from './repo';
 import { keepReads, storedReads } from './stored-reads';
-import { copyOf, forgetCopiesBut, supersededCopies } from './superseded-copies';
+import { copyOf, supersededCopies } from './superseded-copies';
 import { summarizeFile, type SummaryRead } from './summary';
 import { recordsSignature } from './plugin-records';
 import type { HandedRecord } from '@claude-ui/plugin-kit';
-import { isFile } from './touched';
+import { forgetCopiesBut, isFile, resolveRepo } from '../kit';
 import { linkFilesOf } from '../plugins/page-links';
 import { pluginLinksNow } from '../plugins/runs';
 

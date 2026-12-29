@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNameStatus, parseNumstat, parseUnified } from '../../../../src/shared/diff/parse';
+import { parseNameStatus, parseNumstat, parseUnified } from '../../../../packages/plugin-kit/src/main/parse';
 
 describe('parseNumstat', () => {
   it('reads counts, a binary file as no counts, and a rename with both paths', () => {

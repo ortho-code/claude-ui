@@ -1,7 +1,7 @@
 import { mkdirSync, promises as fs, readdirSync, statSync, watch } from 'node:fs';
 import * as path from 'node:path';
 import { ANSWER_MS, answerFile, requestFile, requestId, type CommandAnswer, type CommandRequest } from '../../shared/command';
-import { writeFileAtomic } from '../files/atomic';
+import { writeFileAtomic } from '../kit';
 import { errorText, log } from '../logs/log';
 
 /** When `file` was last written, null for one gone since. */

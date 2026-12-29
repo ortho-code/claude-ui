@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { markedEnv } from './pty/leftovers';
+import { helperEnv } from './ties.js';
 
 /**
  * Git, run read-only for what the window shows of a folder.
@@ -23,7 +23,7 @@ export async function git(dir: string, args: string[], maxBytes: number): Promis
     timeout: GIT_TIMEOUT_MS,
     maxBuffer: maxBytes,
     encoding: 'buffer',
-    env: { ...markedEnv(), LC_ALL: 'C' },
+    env: { ...helperEnv(), LC_ALL: 'C' },
   });
   return stdout;
 }

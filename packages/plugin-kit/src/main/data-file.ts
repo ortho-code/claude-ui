@@ -1,8 +1,8 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { inTurn } from '../../../../src/main/files/queue';
-import { log } from '../../../../src/main/logs/log';
-import { writeFileAtomic } from '../../../../src/main/files/atomic';
+import { inTurn } from './queue.js';
+import { log } from './ties.js';
+import { writeFileAtomic } from './atomic.js';
 
 /**
  * A FILE OF A PLUGIN'S OWN in its data folder, as JSON: read as `parse` reads it, and written whole, one write at a time.
