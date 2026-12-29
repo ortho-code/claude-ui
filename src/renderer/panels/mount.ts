@@ -1,3 +1,4 @@
+import { optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
 import type { MountedPanel, PanelFolder, PanelSlot, PanelView, Refreshed } from '@claude-ui/plugin-kit/app';
 import { keptOver } from '../../shared/sessions/kept';
 import { store } from '../state/app';
@@ -11,10 +12,10 @@ import { openMenu } from '../ui/menu';
 import type { Asks, PanelHost, PanelType } from './contract';
 import { actionButton, drawRefreshed, fullScreenButton, showStatus } from './headers';
 import { linkedSessions, pickSession, sessionNamed, startSession } from './links';
-import { optionsOf } from './options';
 import { SNAPSHOT_SLICES, snapshotText } from './snapshot';
 import { railCount as makeRailCount, showRailCount } from './rail';
 import { HeaderTabs } from './tabs';
+import { preparedPanel } from './run';
 import type { TreeHost } from './tree';
 import { keep, stateOf } from './tree-state';
 import { viewButton } from './view-switch';
@@ -258,6 +259,7 @@ export function mountPanel(slot: PanelSlot, context: MountContext): Mounted {
   let tabsOn: HeaderTabs | null = null;
   const panelHost: PanelHost = {
     where: () => context.host.where(),
+    prepare: (options, decl) => preparedPanel(options, decl, context.host.where()),
     view: views.picked,
     setViews: views.show,
     pickView: views.keep,

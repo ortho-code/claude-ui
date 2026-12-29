@@ -8,5 +8,5 @@
     "rootDir": ".",
     "noEmit": true
   },
-  "include": ["src/renderer/**/*", "src/shared/**/*", "src/kinds/**/*"]
+  "include": ["packages/plugin-kit/src/*.ts", "packages/plugin-kit/src/app/**/*", "src/renderer/**/*", "src/shared/**/*", "src/kinds/**/*"]
 }

@@ -1,3 +1,4 @@
+import { createStore } from '@claude-ui/plugin-kit/app/helpers';
 import { defaultUi } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { PanelData } from '../../shared/panels';
@@ -12,7 +13,6 @@ import { NO_PLUGIN_LINKS, type PluginLinkIndex } from '../links/plugin-index';
 import { FIRST_VIEW, type ViewDef } from '../../shared/views/view';
 import type { NeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState } from '../../shared/types';
 import { sameRow, structuralSignature } from '../rules/sessions';
-import { createStore } from './store';
 
 /**
  * The window's shared state (docs/architecture/processes.md § The store): what more than one surface draws, or what a surface draws and another changes.

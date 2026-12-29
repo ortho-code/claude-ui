@@ -1,18 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { INTERVAL_OPTION, intervalOf, optionsOf, pathChecks } from '../../../../src/renderer/panels/options';
+import { INTERVAL_OPTION, intervalOf, pathChecks } from '../../../../src/renderer/panels/options';
 import type { OptionDecl, OptionsDecl } from '@claude-ui/plugin-kit';
 import { optionProblems } from '../../../../src/shared/options';
 import { commandType } from '../../../../src/renderer/panels/types/command';
 
 const none: OptionsDecl = { name: 'terminal', options: [], exactlyOne: [] };
-
-describe('optionsOf', () => {
-  it('hands over the entry’s options as written, and nothing for an entry without', () => {
-    expect(optionsOf({ id: 'a', type: 'command', options: { command: 'ls' } })).toEqual({ command: 'ls' });
-    expect(optionsOf({ id: 'a', type: 'command' })).toEqual({});
-    expect(optionsOf(null)).toEqual({});
-  });
-});
 
 describe('optionProblems', () => {
   it('says nothing about options that are sound', () => {

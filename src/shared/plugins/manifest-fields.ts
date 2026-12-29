@@ -1,4 +1,5 @@
-import { escapes, isFixedPath } from '../helpers/path-check';
+import { isFixedPath } from '@claude-ui/plugin-kit/internal/shared';
+import { escapes } from '../helpers/path-check';
 import { fieldsOf, unknownFields } from '../helpers/fields';
 import { ID_PATTERN } from '../panels';
 import { PILL_FIELDS, type KindManifest, type IconName } from '@claude-ui/plugin-kit';

@@ -1,12 +1,14 @@
+import { NO_CONTEXT, optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
+import type { PanelContext } from '@claude-ui/plugin-kit';
 import type { MountedPanel, PanelSlot } from '@claude-ui/plugin-kit/app';
-import { PANEL_OUTPUT_CAP, PANEL_TIMEOUT_MS, type PanelContext, type PanelRunEvent } from '../../../shared/panels';
+import { PANEL_OUTPUT_CAP, PANEL_TIMEOUT_MS, type PanelRunEvent } from '../../../shared/panels';
 import { stripAnsi } from '../../ui/ansi';
 import { element } from '../../ui/dom';
 import { clockInLanguage, onLanguageChange } from '../../ui/locale';
-import { intervalOf, optionsOf } from '../options';
+import { intervalOf } from '../options';
 import { optionValues } from '../../../shared/options';
 import type { PanelHost, PanelType } from '../contract';
-import { NO_CONTEXT, endLabel, prepare, runFailed } from '../run';
+import { endLabel, prepare, runFailed } from '../run';
 import { PanelRuns, RunPanel, type Checked, type RunAsk, type RunEnd, type RunProgress } from '../runs';
 import type { FolderType } from './folder';
 import { readListDocument } from './list-doc';

@@ -1,3 +1,4 @@
+import type { PanelContext } from '@claude-ui/plugin-kit';
 import { ipcMain, type WebContents } from 'electron';
 import * as pty from 'node-pty';
 import { existsSync, readlinkSync } from 'node:fs';
@@ -15,7 +16,7 @@ import { formatDuration } from '../files/stamp';
 import type { RunningElsewhere, TerminalLaunch } from '../../shared/types';
 import { runningElsewhere } from './running-elsewhere';
 import type { ShellFolder } from '../panels/panel-data';
-import { ID_PATTERN, type PanelContext } from '../../shared/panels';
+import { ID_PATTERN } from '../../shared/panels';
 
 const terminals = new Map<number, pty.IPty>();
 /** Sessions asked to leave since they started, so their exit is logged as asked for. */

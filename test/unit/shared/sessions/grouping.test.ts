@@ -1,20 +1,8 @@
 import { describe, it, expect } from 'vitest';
 
-import { movedProject, moveTarget, seededOrder } from '../../../../src/shared/sessions/grouping';
+import { movedProject, seededOrder } from '../../../../src/shared/sessions/grouping';
 
 // Main's own tests (test/unit/main/sessions/groups.test.ts) hold what meta.json ends up with; these hold what the window's checks rely on too: a new value every time something changes, the given one untouched.
-describe('moveTarget', () => {
-  it('lands a move, and answers null for one that falls off an end or goes nowhere', () => {
-    expect(moveTarget(2, 3, 'top')).toBe(0);
-    expect(moveTarget(1, 3, 'bottom')).toBe(3);
-    expect(moveTarget(1, 3, 'up')).toBe(0);
-    expect(moveTarget(1, 3, 'down')).toBe(2);
-    expect(moveTarget(0, 3, 'up')).toBeNull();
-    expect(moveTarget(3, 3, 'down')).toBeNull();
-    expect(moveTarget(0, 3, 'top')).toBeNull();
-  });
-});
-
 describe('seededOrder', () => {
   it('starts the order from the roots as given, puts unseen roots in front, and answers null when every root has a slot', () => {
     expect(seededOrder([], ['/c', '/a'])).toEqual(['/c', '/a']);

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 
-import { escapes, isFixedPath, pathProblem, resolvePathIn, type Found } from '../../../../src/shared/helpers/path-check';
+import { escapes, pathProblem, resolvePathIn, type Found } from '../../../../src/shared/helpers/path-check';
 import { posix } from '../../../renderer/support/posix';
 
 const HOME = '/home/someone';
@@ -91,11 +91,6 @@ describe('pathProblem', () => {
       expect(pathProblem('x', 'directory', found), `${found} as folder`).toBe(directory);
     }
   });
-});
-
-describe('isFixedPath', () => {
-  it.each(['/srv/app', '~', '~/development/standards-sync'])('takes %s as one place whatever is selected', (value) => expect(isFixedPath(value)).toBe(true));
-  it.each(['packages/api', './x', '../up', '~other/x', 'x/~/y'])('takes %s as relative', (value) => expect(isFixedPath(value)).toBe(false));
 });
 
 describe('escapes', () => {

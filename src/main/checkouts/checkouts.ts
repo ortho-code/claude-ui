@@ -1,7 +1,7 @@
+import { DIFF_QUESTIONS } from '@claude-ui/plugin-kit/internal/shared';
 import type { ChangesRead, DiffQuestion } from '@claude-ui/plugin-kit';
 import { ipcMain, type WebContents } from 'electron';
 import { CheckoutReads } from '../../shared/checkouts/checkout-reads';
-import { DIFF_QUESTIONS } from '../../shared/diff/questions';
 import { summaryRead, tie } from '../kit';
 import { workingTree } from '../panels/git-state';
 import { keptBases } from '../sessions/diff-bases';

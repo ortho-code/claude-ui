@@ -10,6 +10,7 @@
     "./window": "./src/window/index.ts",
     "./app": "./src/app/index.ts",
     "./app/helpers": "./src/app/helpers/index.ts",
+    "./app/helpers/experimental": "./src/app/helpers/experimental.ts",
     "./main": "./src/main/index.ts",
     "./main/experimental": "./src/main/experimental.ts"
   }

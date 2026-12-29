@@ -1,7 +1,7 @@
+import { isFixedPath } from '@claude-ui/plugin-kit/internal/shared';
 import type { PathBase, PathKind } from '../../shared/panels';
 import { parseDuration } from '../../shared/helpers/durations';
-import { isFixedPath } from '../../shared/helpers/path-check';
-import type { OptionDecl, OptionsDecl, PanelEntry } from '@claude-ui/plugin-kit';
+import type { OptionDecl, OptionsDecl } from '@claude-ui/plugin-kit';
 import { optionProblems } from '../../shared/options';
 
 /**
@@ -10,14 +10,6 @@ import { optionProblems } from '../../shared/options';
  * THE LAYOUT READS THE LAYOUT.
  * It checks an entry's `id`, `type`, `title`, `hidden` and `icon` and hands `options` over whole; what is wrong inside them is the type's to say, through its host, when it is mounted and before it runs, by the one checker every declaration takes (`shared/options.ts`).
  */
-
-/**
- * The folder a `command` or `terminal` panel runs in, when it is not the context directory itself.
- * ONE declaration, used by both types.
- * Absolute or under `~` is FIXED: there, whatever is selected.
- * Relative is under the context directory, so it follows the project into a subfolder.
- */
-export const CWD_OPTION: OptionDecl = { name: 'cwd', kind: 'path', against: 'context', must: 'directory' };
 
 /**
  * How often a panel runs again on its own, for a type that re-runs at all: ONE declaration, taken by the types that want it and by no other, since a shell has nothing to re-run.
@@ -51,16 +43,6 @@ export function watchesSessions(options: Record<string, unknown>): boolean {
 export function intervalOf(options: Record<string, unknown>, fallback: string | null = null): number | null {
   const value = typeof options.interval === 'string' ? options.interval : fallback;
   return value === null ? null : parseDuration(value);
-}
-
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/**
- * An entry's options as written; `{}` when it has none.
- * The layout has already refused an `options` that is not an object.
- */
-export function optionsOf(entry: PanelEntry | null): Record<string, unknown> {
-  return isObject(entry?.options) ? entry.options : {};
 }
 
 /** One path option to ask main about. */

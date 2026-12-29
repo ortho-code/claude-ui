@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-29
 - **Area:** [Processes](../architecture/processes.md#processes)
+- **Replaces in part** [0434](0434-the-plugin-kit-owns-the-types-of-what-window-code-is-handed.md): what main code is handed, and the helpers it bundles, no longer come from the app's own files.
 
 ## Decision
 

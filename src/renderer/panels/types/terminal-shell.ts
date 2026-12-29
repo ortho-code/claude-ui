@@ -1,4 +1,4 @@
-import type { PanelContext } from '../../../shared/panels';
+import type { PanelContext } from '@claude-ui/plugin-kit';
 import { bindTerminal, createTerminal, fitTerminal, unbindTerminal, type TerminalView } from '../../ui/terminal';
 
 /** What a shell says of its first problem, as the header's word, which carries no full stop. */

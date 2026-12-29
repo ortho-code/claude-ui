@@ -1,20 +1,10 @@
 import type { OrderMove } from '@claude-ui/plugin-kit';
+import { moveTarget } from '@claude-ui/plugin-kit/internal/shared';
 
 /**
- * Main's rules for where projects sit, in the order you set, pure, so that the window's checks answer them the way main does, and the step of any ordering move.
+ * Main's rules for where projects sit, in the order you set, pure, so that the window's checks answer them the way main does.
  * Main (src/main/sessions/groups.ts) applies them inside its serialised writes of `meta.json`; a project's name is written with `withText` (src/shared/helpers/text.ts).
  */
-
-/**
- * Where an ordering move lands, given the current index and the last one.
- * Null when the move would fall off an end or change nothing, so a caller can skip the write entirely rather than silently clamping onto a no-op.
- * Shared by every ordering move, so all obey identical rules.
- */
-export function moveTarget(from: number, last: number, move: OrderMove): number | null {
-  const to = move === 'top' ? 0 : move === 'bottom' ? last : move === 'up' ? from - 1 : from + 1;
-  if (to < 0 || to > last || to === from) return null;
-  return to;
-}
 
 /**
  * The project order with every root it has not seen yet put in front, in the order given, or null when every root already has a slot, so nothing is written.

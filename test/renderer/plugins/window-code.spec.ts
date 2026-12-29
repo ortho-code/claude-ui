@@ -128,8 +128,20 @@ test('a plugin’s panel is handed its own part of the panel host alone', async 
   await bootNotesPanel(app, 'Hi');
   await expect(page.locator('.plugin-panel .notes')).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { notepadHost: string[] }).notepadHost)).toEqual(
-    ['bringIntoView', 'data', 'fullScreenButton', 'keepData', 'keepSessionData', 'linkedSessions', 'pickSession', 'pickView', 'setBusy', 'setCount', 'setEnd', 'setFolder', 'setFullScreen', 'setNotes', 'setProblems', 'setRefreshed', 'setStatus', 'setTabs', 'setVacant', 'setViews', 'startSession', 'view', 'where'],
+    ['bringIntoView', 'data', 'fullScreenButton', 'keepData', 'keepSessionData', 'linkedSessions', 'pickSession', 'pickView', 'prepare', 'setBusy', 'setCount', 'setEnd', 'setFolder', 'setFullScreen', 'setNotes', 'setProblems', 'setRefreshed', 'setStatus', 'setTabs', 'setVacant', 'setViews', 'startSession', 'view', 'where'],
   );
+});
+
+test('a plugin’s panel asks its host what is wrong with its options and which folder it goes to', async ({ app, page }) => {
+  await bootNotesPanel(app, 'Hi');
+  await expect(page.locator('.plugin-panel .notes')).toBeVisible();
+  const prepare = (given: Record<string, unknown>): Promise<unknown> =>
+    page.evaluate((options) => (window as unknown as { notepadPrepare: (given: Record<string, unknown>) => Promise<unknown> }).notepadPrepare(options), given);
+  // The folder it looks from, that of the session on show, and one of its own, which has no name in the header.
+  expect(await prepare({})).toEqual({ problems: [], dir: PROJECT, folder: expect.objectContaining({ path: PROJECT, worktree: false }) as unknown });
+  expect(await prepare({ cwd: PROJECT })).toEqual({ problems: [], dir: PROJECT, folder: null });
+  expect(await prepare({ cwd: '/nowhere' })).toEqual({ problems: ['/nowhere not found.'], dir: null, folder: null });
+  expect(await prepare({ colour: 'red' })).toEqual({ problems: [expect.stringContaining('colour') as unknown], dir: null, folder: null });
 });
 
 test('a panel of a plugin’s window type loads its plugin’s code as it mounts, and the plugin draws it with its entry’s options', async ({ app, page }) => {

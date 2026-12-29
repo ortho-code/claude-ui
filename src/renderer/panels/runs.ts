@@ -1,12 +1,12 @@
+import { Driven, GateDriver, optionsOf, resolveContext, RunGate, runKey } from '@claude-ui/plugin-kit/app/helpers/experimental';
 import type { MountedPanel, PanelSlot } from '@claude-ui/plugin-kit/app';
 import type { PanelRunEvent, PanelRunRequest } from '../../shared/panels';
 import type { PanelHost } from './contract';
-import { optionsOf, watchesGit, watchesSessions } from './options';
-import { PANEL_NEXT, RunGate, resolveContext, runFailed, runKey } from './run';
+import { watchesGit, watchesSessions } from './options';
+import { PANEL_NEXT, runFailed } from './run';
 import { NO_CONTROL, readControl } from '../../shared/helpers/control-file';
 import { listenForRuns } from './run-events';
 import { POLL_MS, TreeWatch, type Watched } from '../../shared/checkouts/tree-watch';
-import { Driven, GateDriver } from './gate-driver';
 
 /**
  * A panel's runs, for the types that run a script and show what it gave — `command` and the `list` kind — written once: when it runs (`RunGate`), the check before every run, each run's token and number, asking main to run and to stop, what a run said in its control file about the next, for a panel that watches git, a run when its working tree changes, and for one that watches sessions, a run when the sessions snapshot does.

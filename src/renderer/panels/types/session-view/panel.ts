@@ -1,3 +1,4 @@
+import { optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
 import type { MountedPanel, PanelSlot, PanelView } from '@claude-ui/plugin-kit/app';
 import type { ViewDef } from '../../../../shared/views/view';
 import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings';
@@ -9,7 +10,6 @@ import { projName, viewableSessions } from '../../../state/views';
 import { element } from '../../../ui/dom';
 import { onMinute } from '../../../ui/moments';
 import type { PanelHost } from '../../contract';
-import { optionsOf } from '../../options';
 import type { OptionsDecl } from '@claude-ui/plugin-kit';
 import { optionProblems } from '../../../../shared/options';
 import { DrawnRows, type FlatSection } from '../sessions/drawn';

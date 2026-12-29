@@ -126,7 +126,7 @@ A run that exits other than 0 has failed, and the panel says so in its header, w
 
 ### A `window` type
 
-A `window` type is a plugin's alone: its plugin's window code draws its panels ([Plugins of your own](plugins.md#window)), so it runs no script and takes no `interval` or `watch`; it takes `cwd`, the folder its panel looks in, whose value is checked as a `list` type's is and which its window code resolves, as the plugin kit's `prepare` does, and the options its manifest declares, checked as any type's are.
+A `window` type is a plugin's alone: its plugin's window code draws its panels ([Plugins of your own](plugins.md#window)), so it runs no script and takes no `interval` or `watch`; it takes `cwd`, the folder its panel looks in, whose value is checked as a `list` type's is and which its panel's host resolves (`host.prepare`), and the options its manifest declares, checked as any type's are.
 The layout knows the type, its title, icon, options and `bare`, from its `panel.json` before any of the plugin's code has loaded; a panel of it loads that code as it mounts, and the plugin draws it in its body, handed the entry's options.
 A plugin whose code is not loaded, does not register the type, or throws drawing it, has its panel say so in its place; its plugin's code loaded again draws the panel afresh, and its code taken out takes the drawing away.
 

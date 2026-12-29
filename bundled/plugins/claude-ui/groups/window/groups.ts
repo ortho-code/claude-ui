@@ -1,4 +1,4 @@
-import { moveTarget } from '@claude-ui/plugin-kit/app/helpers';
+import { moveTarget } from '@claude-ui/plugin-kit/app/helpers/experimental';
 import type { OrderMove } from '@claude-ui/plugin-kit/app';
 
 /**

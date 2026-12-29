@@ -16,13 +16,13 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 
 const cases: [file: string, specifier: string, crossing: string | null][] = [
   // Each process's folder against the others.
-  ['src/main/x.ts', '../renderer/state/store', 'main → state'],
+  ['src/main/x.ts', '../renderer/state/app', 'main → state'],
   ['src/main/x.ts', '../preload/preload', 'main → preload'],
   ['src/main/x.ts', '../shared/types', null],
   ['src/preload/x.ts', '../main/config', 'preload → main'],
-  ['src/preload/x.ts', '../renderer/state/store', 'preload → state'],
+  ['src/preload/x.ts', '../renderer/state/app', 'preload → state'],
   ['src/shared/x.ts', '../main/config', 'shared → main'],
-  ['src/shared/x.ts', '../renderer/state/store', 'shared → state'],
+  ['src/shared/x.ts', '../renderer/state/app', 'shared → state'],
 
   // The process rule from every layer of the renderer.
   ['src/renderer/x.ts', '../main/config', 'services → main'],
@@ -38,13 +38,13 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['src/renderer/x.ts', './panels/tree', 'services → tree'],
   ['src/renderer/x.ts', './panels', 'services → panels'],
   ['src/renderer/x.ts', '../renderer/panels/tree', 'services → tree'],
-  ['src/renderer/x.ts', './state/store', null],
+  ['src/renderer/x.ts', './state/app', null],
   ['src/renderer/x.ts', '../shared/panels', null],
   ['src/renderer/renderer.ts', './panels/tree', null],
   ['src/renderer/ui/x.ts', '../panels/tree', 'services → tree'],
   ['src/renderer/dialogs/x.ts', '../panels', 'services → panels'],
   ['src/renderer/rules/x.ts', '../panels/tree', 'services → tree'],
-  ['src/renderer/status/x.ts', '../state/store', null],
+  ['src/renderer/status/x.ts', '../state/app', null],
   ['src/renderer/ui/x.ts', '../../shared/panels', null],
   ['src/renderer/ui/x.ts', '../../main/config', 'services → main'],
   ['src/renderer/window/view-saving.ts', '../panels/tree', null],
@@ -68,7 +68,7 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['src/renderer/panels/types/claude/history/x.ts', '../../../types/sessions/list', 'claude → sessions'],
   ['src/renderer/panels/types/claude/x.ts', '../../../../renderer/panels/types/sessions/list', 'claude → sessions'],
   ['src/renderer/panels/types/claude/x.ts', '../../contract', null],
-  ['src/renderer/panels/types/claude/x.ts', '../../../state/store', null],
+  ['src/renderer/panels/types/claude/x.ts', '../../../state/app', null],
   ['src/renderer/panels/types/claude/x.ts', '../../../state/sessions', null],
   ['src/renderer/panels/types/claude/x.ts', '../../../rules/sessions', null],
   ['src/renderer/panels/types/claude/history/x.ts', '../../../../rules/session-list', null],
@@ -109,6 +109,14 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['src/shared/x.ts', '../../packages/plugin-kit/src/app/index', 'shared → plugin-window-api'],
   ['packages/plugin-kit/src/app/x.ts', '../diff', null],
   ['packages/plugin-kit/src/app/x.ts', '../../../../src/renderer/ui/menu', 'plugin-window-api → services'],
+  // The helpers window code bundles are the kit's own too: the store and the panels run them as well, main and the shared code do not, and they reach nothing of the app.
+  ['src/renderer/state/x.ts', '../../../packages/plugin-kit/src/app/helpers/index', null],
+  ['src/renderer/panels/x.ts', '../../../packages/plugin-kit/src/app/helpers/experimental', null],
+  ['src/shared/x.ts', '../../packages/plugin-kit/src/app/helpers/index', 'shared → plugin-window-kit'],
+  ['src/main/x.ts', '../../packages/plugin-kit/src/app/helpers/index', 'main → plugin-window-kit'],
+  ['packages/plugin-kit/src/app/helpers/x.ts', '../panel', null],
+  ['packages/plugin-kit/src/app/helpers/x.ts', '../../../../../src/renderer/state/app', 'plugin-window-kit → state'],
+  ['packages/plugin-kit/src/app/helpers/x.ts', '../../../../../src/shared/types', 'plugin-window-kit → shared'],
   // The helpers main code bundles are the kit's own too: main runs them as well, no other layer of the app does, and they reach nothing of the app.
   ['src/main/x.ts', '../../packages/plugin-kit/src/main/internal', null],
   ['src/shared/x.ts', '../../packages/plugin-kit/src/main/index', 'shared → plugin-main-kit'],

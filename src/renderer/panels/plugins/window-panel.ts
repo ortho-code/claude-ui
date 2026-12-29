@@ -1,8 +1,8 @@
+import { optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
 import type { MountedPanel, PanelSlot } from '@claude-ui/plugin-kit/app';
 import { optionProblems } from '../../../shared/options';
 import { element } from '../../ui/dom';
 import type { PanelHost, PanelType } from '../contract';
-import { optionsOf } from '../options';
 import { guarded } from './guard';
 import { followPlugin, loaded } from './loader';
 import { pluginHostOf } from './panel-host';

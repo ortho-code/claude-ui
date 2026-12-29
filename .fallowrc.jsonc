@@ -37,7 +37,7 @@
       { "name": "plugin-window-api", "patterns": ["packages/plugin-kit/src/app/*.ts"] },
       // The plugin kit's tools for a plugin's tests, which do what the app does with a plugin.
       { "name": "plugin-test-kit", "patterns": ["packages/plugin-kit/src/testing/**", "packages/plugin-kit/src/window/**"] },
-      // The helpers a plugin's window code bundles, most of which the kit gives from the app's own files, and those its main code bundles, the kit's own, many of which main runs too.
+      // The helpers a plugin's window code bundles and those its main code bundles, the kit's own, many of which the app's window and main run too.
       { "name": "plugin-window-kit", "patterns": ["packages/plugin-kit/src/app/helpers/**"] },
       { "name": "plugin-main-kit", "patterns": ["packages/plugin-kit/src/main/**"] },
       { "name": "shared", "patterns": ["src/shared/**"] },
@@ -65,8 +65,8 @@
       { "from": "plugin-contract", "allow": ["plugin-contract"] },
       { "from": "plugin-window-api", "allow": ["plugin-window-api", "plugin-contract"] },
       { "from": "plugins", "allow": ["plugins", "plugin-contract", "plugin-window-api", "plugin-window-kit", "plugin-main-kit"] },
-      // Most helpers for window code are the app's own; those for main code are the kit's, and reach nothing of the app.
-      { "from": "plugin-window-kit", "allow": ["plugin-window-kit", "plugin-contract", "plugin-window-api", "shared", "panels", "services", "state", "tree", "start"] },
+      // The helpers of both kinds are the kit's own, and reach nothing of the app.
+      { "from": "plugin-window-kit", "allow": ["plugin-window-kit", "plugin-contract", "plugin-window-api"] },
       { "from": "plugin-main-kit", "allow": ["plugin-main-kit", "plugin-contract"] },
       // A plugin's tests reach the plugins and the test kit too, and nothing else of the app; the kit reaches whatever the app does with a plugin, and only a plugin's tests reach it.
       { "from": "plugin-tests", "allow": ["plugin-tests", "plugins", "plugin-contract", "plugin-window-api", "plugin-test-kit", "plugin-window-kit", "plugin-main-kit"] },
@@ -77,14 +77,14 @@
       { "from": "start", "allow": ["shared", "plugin-contract", "plugin-window-api", "start", "services", "state", "tree", "panels", "claude", "sessions", "types", "kinds"] },
       // A service sits below the panels, which draw on it, and so does the store, which they read.
       { "from": "services", "allow": ["shared", "plugin-contract", "plugin-window-api", "start", "services", "state"] },
-      { "from": "state", "allow": ["shared", "plugin-contract", "plugin-window-api", "start", "services", "state"] },
+      { "from": "state", "allow": ["shared", "plugin-contract", "plugin-window-api", "plugin-window-kit", "start", "services", "state"] },
       { "from": "tree", "allow": ["shared", "plugin-contract", "plugin-window-api", "start", "services", "state", "tree", "panels", "claude", "sessions", "types"] },
-      // Only the tree places the panel types; what they share is here.
-      { "from": "panels", "allow": ["shared", "plugin-contract", "plugin-window-api", "start", "services", "state", "tree", "panels"] },
+      // Only the tree places the panel types; what they share is here, and in the kit's helpers, whose run gate a plugin's panels run by too.
+      { "from": "panels", "allow": ["shared", "plugin-contract", "plugin-window-api", "plugin-window-kit", "start", "services", "state", "tree", "panels"] },
       // The two built-ins never import each other's modules: they ask through the host (Asks) and share the store.
       { "from": "claude", "allow": ["shared", "plugin-contract", "plugin-window-api", "start", "services", "state", "tree", "panels", "claude", "types"] },
       { "from": "sessions", "allow": ["shared", "plugin-contract", "plugin-window-api", "start", "services", "state", "tree", "panels", "sessions", "types"] },
-      { "from": "types", "allow": ["shared", "plugin-contract", "plugin-window-api", "start", "services", "state", "tree", "panels", "claude", "sessions", "types"] }
+      { "from": "types", "allow": ["shared", "plugin-contract", "plugin-window-api", "plugin-window-kit", "start", "services", "state", "tree", "panels", "claude", "sessions", "types"] }
     ],
     // Every source file is in a layer, and a new folder beside the processes fails until it is given one; the tests, the scripts and the root's configs stand outside them.
     "coverage": { "requireAllFiles": true, "allowUnmatched": ["test/**", "scripts/**", "eslint.config.mjs", "vitest.config.ts", "src/**/*.{css,html}"] }

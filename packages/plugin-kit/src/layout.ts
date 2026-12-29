@@ -56,6 +56,17 @@ export type IconName =
 export type OrderMove = 'top' | 'up' | 'down' | 'bottom';
 
 /**
+ * Where an ordering move lands, given the current index and the last one.
+ * Null when the move would fall off an end or change nothing, so a caller can skip the write entirely rather than silently clamping onto a no-op.
+ * Shared by every ordering move, so all obey identical rules.
+ */
+export function moveTarget(from: number, last: number, move: OrderMove): number | null {
+  const to = move === 'top' ? 0 : move === 'bottom' ? last : move === 'up' ? from - 1 : from + 1;
+  if (to < 0 || to > last || to === from) return null;
+  return to;
+}
+
+/**
  * The choices for a tab's button, what a press on it leaves for (`app.terminalArea.tabButton`), in the order a tab bar offers them.
  */
 export type LeaveButton = 'stop-close' | 'stop-finish' | 'close' | 'finish' | 'none';

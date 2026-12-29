@@ -1,13 +1,15 @@
+import { CWD_OPTION, NO_CONTEXT, optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
+import type { PanelContext } from '@claude-ui/plugin-kit';
 import type { MountedPanel, PanelFolder, PanelSlot } from '@claude-ui/plugin-kit/app';
-import type { PanelContext, PanelSource } from '../../../shared/panels';
+import type { PanelSource } from '../../../shared/panels';
 import './command.css';
 import type { PanelHost, PanelType } from '../contract';
 import { optionValues } from '../../../shared/options';
 import type { FolderType } from './folder';
 import { scriptGoingNote } from '../deprecated';
 import { stripAnsi, splitPendingEscape } from '../../ui/ansi';
-import { CWD_OPTION, INTERVAL_OPTION, WATCH_OPTION, intervalOf, optionsOf } from '../options';
-import { NO_CONTEXT, endLabel, prepare, runFailed } from '../run';
+import { INTERVAL_OPTION, WATCH_OPTION, intervalOf } from '../options';
+import { endLabel, prepare, runFailed } from '../run';
 import { PanelRuns, RunPanel, type Checked, type RunAsk, type RunEnd, type RunProgress } from '../runs';
 
 /**

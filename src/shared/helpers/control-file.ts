@@ -1,8 +1,6 @@
+import type { NextRun } from '@claude-ui/plugin-kit';
 import { PANEL_CONTROL_VARIABLE } from '../panels';
 import { durationLabel, parseDuration } from './durations';
-
-/** When a run said its next run is: in ms, `off` for none, or null for nothing said, which leaves it to the interval. */
-export type NextRun = number | 'off' | null;
 
 /** What a run's control file said, as the app reads it: when the next run is, and a note for each thing in it that was not understood. */
 export interface Control {

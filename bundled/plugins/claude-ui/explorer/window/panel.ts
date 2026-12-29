@@ -17,7 +17,7 @@ import { pickBase } from './base-picker';
 import './panel.css';
 import { element } from './look';
 import type { ChangesRead, DiffQuestion, DiffSummary, MenuItem, MountedPanel, OptionDecl, OptionsDecl, PanelHost, PanelSlot, PanelView, SessionInfo, StepFile } from '@claude-ui/plugin-kit/app';
-import { CWD_OPTION, Driven, GateDriver, NO_CONTEXT, optionsOf, prepare, resolveContext, RunGate, runKey } from '@claude-ui/plugin-kit/app/helpers';
+import { CWD_OPTION, Driven, GateDriver, NO_CONTEXT, optionsOf, resolveContext, RunGate, runKey } from '@claude-ui/plugin-kit/app/helpers/experimental';
 import { questionOf, scopeOf, setOnTheirOwn, type DiffPicks, type ExplorerScope } from './picks';
 
 /**
@@ -347,12 +347,12 @@ export class ExplorerPanel extends Driven implements MountedPanel {
 
   /** Check the options against the selection as it is now, and tell the host what is wrong and where the panel looks; null once the panel is gone. */
   private async check(): Promise<{ problems: string[]; dir: string | null } | null> {
-    const { problems, run, folder } = await prepare(optionsOf(this.slot.entry), EXPLORER_OPTIONS, this.host.where());
+    const { problems, dir, folder } = await this.host.prepare(optionsOf(this.slot.entry), EXPLORER_OPTIONS);
     if (this.disposed) return null;
     this.runnable = problems.length === 0;
     this.host.setProblems(problems);
-    this.host.setFolder(folder ?? null);
-    return { problems, dir: run?.cwd ?? null };
+    this.host.setFolder(folder);
+    return { problems, dir };
   }
 
   /** Read the list for read `number`, checking first: the checkout the panel looks in and the repositories inside its folder, then the session's other roots; only the latest read draws, and it then follows each root it read. */

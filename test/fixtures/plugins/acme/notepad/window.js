@@ -33,6 +33,7 @@ export function activate(app) {
     mount: (slot, host) => {
       // What its host holds, for a check.
       window.notepadHost = Object.keys(host).sort();
+      window.notepadPrepare = (given) => host.prepare(given, { name: 'notes', options: [{ name: 'cwd', kind: 'path', against: 'context', must: 'directory' }], exactlyOne: [] });
       const el = document.createElement('div');
       el.className = 'notes';
       const options = slot.entry?.options ?? {};

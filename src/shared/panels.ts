@@ -1,4 +1,4 @@
-import type { OptionDecl, PanelEntry } from '@claude-ui/plugin-kit';
+import type { OptionDecl, PanelContext, PanelEntry } from '@claude-ui/plugin-kit';
 /**
  * Panels: the layout file's shape, what main reports about one read of it, and how a `command` panel's run reaches the renderer.
  *
@@ -244,19 +244,6 @@ export interface LayoutReport {
 
 /** What a panel runs: a `command` panel's command or script, as its options gave it, through the login shell; or the script of a type a plugin carries, by its absolute path, on the app's own Node. */
 export type PanelSource = { command: string } | { script: string } | { plugin: string; script: string };
-
-/**
- * Where a run happens, and the flat fields the command gets in its environment as `CLAUDE_UI_*`.
- * Environment only for now; the JSON on stdin joins when a second type wants it.
- */
-export interface PanelContext {
-  /** The selected project's repo root. */
-  projectRoot: string;
-  /** The directory the command runs in: the active tab's cwd, else the project root, so a worktree session's panel reports the worktree. */
-  cwd: string;
-  /** The active tab's session, or '' without one. */
-  sessionId: string;
-}
 
 /**
  * Where a run's stderr goes.

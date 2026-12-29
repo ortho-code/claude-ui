@@ -4,6 +4,9 @@
 /** What a diff is taken against: everything since the branch left its base, what no remote has yet, or what is not committed. */
 export type DiffQuestion = 'since' | 'unpushed' | 'uncommitted';
 
+/** Every question, in the order they are offered. */
+export const DIFF_QUESTIONS: readonly DiffQuestion[] = ['since', 'unpushed', 'uncommitted'];
+
 /** One entry of a folder, as All files lists it. */
 export interface FolderEntry {
   name: string;

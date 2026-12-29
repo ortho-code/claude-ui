@@ -1,11 +1,11 @@
 /**
- * The window's shared state, and who is told when it changes (docs/architecture/processes.md § The store).
+ * State several parts of a window share, and who is told when it changes.
  *
  * State is a set of named slices.
  * A setter replaces slices and tells every watcher of a slice that changed, SYNCHRONOUSLY, so a flow that renders and then measures — reveal a row, then scroll to it — reads the DOM it just changed.
  * `batch` holds the telling to its end, so a read of seven slices from main repaints once.
  * A watcher names the slices it reads and is handed a view typed as only those, so a repaint that reads a slice it did not subscribe to does not compile: "who repaints when this changes?" answered by the build rather than by whoever remembers.
- * A slice a repaint reads without wanting to be told about it — the session list reads every row's status, and a status change repaints only the dots, through a watcher of their own — is named in `reads`: in the view, and not told.
+ * A slice a repaint reads without wanting to be told about it — a list reads every row's status, and a status change repaints only the dots, through a watcher of their own — is named in `reads`: in the view, and not told.
  * Not being told is then a choice written where the watcher is, rather than a slice read by accident.
  * Handlers read the whole state through `get`, which is what a click needs; only repaints go through views.
  *
@@ -20,8 +20,8 @@
  *
  * A watcher that only repaints, with nothing measuring what it drew right after, can ask to be told once a frame instead (`frame`): at the next animation frame, once however many changes came before it, with `before` spanning them all, and not at all when they came back to where its last call left them.
  * So twenty status events in one task cost a repaint, not twenty.
- * Only a watcher that is the one painter of what it draws can wait: one that repaints only what moved since its last call, while another watcher also paints the same marks, would miss a change that came and went between the two (the session list's dots, which the list's own draw paints too).
- * A watcher whose drawing a flow measures at once, such as the session list's, stays synchronous too.
+ * Only a watcher that is the one painter of what it draws can wait: one that repaints only what moved since its last call, while another watcher also paints the same marks, would miss a change that came and went between the two (a list's dots, which the list's own draw paints too).
+ * A watcher whose drawing a flow measures at once, such as a list's, stays synchronous too.
  *
  * Every slice also knows how new its value is, so a read from main that lands after something newer does not put the older answer back.
  * A plain `set` is true now.

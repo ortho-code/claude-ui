@@ -1,7 +1,7 @@
 // THE PANEL CONTRACT: what a panel type does, what a plugin's mounted panel is handed (its host), and what the app drives it through; with what the terminal area places for a plugin, a drawer entry and a transcript reader.
 
 import type { MenuItem } from './menu.js';
-import type { HeldLink } from '../contract.js';
+import type { HeldLink, OptionsDecl } from '../contract.js';
 import type { IconName, PanelEntry } from '../layout.js';
 
 /**
@@ -22,6 +22,16 @@ export interface PanelFolder {
   picked: boolean;
   /** The session whose checkout it is, the tab on show's; null where the panel looks in the project chosen, with no session on show. */
   session: string | null;
+}
+
+/** What the app says of a panel about to read or run: what is wrong with its options, and where it goes. */
+export interface PreparedPanel {
+  /** A sentence each, none when the options are sound, as `PanelHost.setProblems` takes them. */
+  problems: string[];
+  /** The folder it goes to; null while there is a problem, and for one with nowhere to go, no session on show and no project chosen. */
+  dir: string | null;
+  /** That folder as its header names it, as `PanelHost.setFolder` takes it; null for none, and for a panel with a folder of its own, which no tab moves. */
+  folder: PanelFolder | null;
 }
 
 /**
@@ -221,6 +231,11 @@ export interface PanelData {
  */
 export interface PanelHost {
   where(): Where;
+  /**
+   * Check `options` against what `decl` declares, paths on disk included, and find the folder the panel goes to: where it looks from (`where`), or the folder its `cwd` option names, declared as a path against the context, a relative one under that.
+   * Asked before each read or run, since what is on show and what is on disk change.
+   */
+  prepare(options: Record<string, unknown>, decl: OptionsDecl): Promise<PreparedPanel>;
   /** What the app keeps for this entry, as the panel last kept it. */
   data(): Promise<PanelData>;
   /** Keep `entry` for the entry as a whole, in place of what was kept. */

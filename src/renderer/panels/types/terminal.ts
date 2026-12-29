@@ -1,3 +1,5 @@
+import { isFixedPath } from '@claude-ui/plugin-kit/internal/shared';
+import { CWD_OPTION, NO_CONTEXT, optionsOf, resolveContext } from '@claude-ui/plugin-kit/app/helpers/experimental';
 import type { MenuItem, MountedPanel, PanelSlot, PanelTab, Where } from '@claude-ui/plugin-kit/app';
 import type { PanelShells } from '../../../shared/panels';
 import { confirmDanger, promptText } from '../../dialogs/dialogs';
@@ -7,11 +9,9 @@ import { store } from '../../state/app';
 import { projName } from '../../state/views';
 import { problemSaid, TerminalShell, type ShellOwner } from './terminal-shell';
 import './terminal.css';
-import { CWD_OPTION, optionsOf } from '../options';
 import type { OptionDecl } from '@claude-ui/plugin-kit';
-import { isFixedPath } from '../../../shared/helpers/path-check';
 import type { PanelHost, PanelType } from '../contract';
-import { NO_CONTEXT, prepare, resolveContext, runContext } from '../run';
+import { prepare, runContext } from '../run';
 
 /**
  * The `terminal` panel type: plain shells beside the terminal, each in a pty and an xterm of its own (terminal-shell.ts), as tabs in the panel's header (docs/architecture/panels.md § The `terminal` type).

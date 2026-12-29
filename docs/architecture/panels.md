@@ -197,7 +197,7 @@ The context reaches the command as environment variables only for now (`CLAUDE_U
 With neither a tab nor a project the panel says "Pick a project to run this in." and runs nothing.
 It runs when first shown, on Refresh, and when its context changes, which a tab switch, a project switch and stopping the tab you are on all do, and so does the tab's own session changing under it, on a `/clear` or a move into another folder, hidden or not once it has run (see A layout change keeps panels running).
 It also runs on its `interval`, if it has one.
-When it runs, the check before each run, each run's token, and asking main to run and to stop are one piece that this type and the list kind both go through (`PanelRuns` in `panels/runs.ts`, over the `RunGate`), so the two answer them by the same rules; each panel says only what it checks, what it runs, what it draws at each step, and the interval it runs on.
+When it runs, the check before each run, each run's token, and asking main to run and to stop are one piece that this type and the list kind both go through (`PanelRuns` in `panels/runs.ts`, over the `RunGate`, the plugin kit's), so the two answer them by the same rules; each panel says only what it checks, what it runs, what it draws at each step, and the interval it runs on.
 
 **An interval runs it out of sight too** ([decided 2026-10-07](../decisions/0056-interval-runs-out-of-sight.md)).
 `interval` is the list kind's own declaration (`INTERVAL_OPTION`, ten seconds to a day), read through the same helper (`intervalOf`), and its timing is the list kind's too, through the same `RunGate`: a tick that long after each run ends, hidden or folded as well, and a first run when the tree first places the panel, shown or not.
@@ -234,13 +234,13 @@ Only a look that is not a timer's starts those retries afresh — the panel's mo
 
 ### Where a panel runs: the `cwd` option
 
-Both the `command` and the `terminal` type take a `cwd`, one declaration (`CWD_OPTION` in `options.ts`) and one rule (`placement` in `panels/run.ts`, tested), because "where does this panel run" is one question with one answer on both.
-Without it, the panel runs in the context directory: the folder the active tab's session works in ([§ Reading sessions](sessions.md#reading-sessions)), or the checkout picked for that session (below), else the selected project's root (`whereOf` and `resolveContext` in `panels/run.ts`).
+Both the `command` and the `terminal` type take a `cwd`, one declaration (`CWD_OPTION`) and one rule (`placement`, tested), both in the plugin kit, because "where does this panel run" is one question with one answer on both.
+Without it, the panel runs in the context directory: the folder the active tab's session works in ([§ Reading sessions](sessions.md#reading-sessions)), or the checkout picked for that session (below), else the selected project's root (`whereOf` in `panels/run.ts`, `resolveContext` in the plugin kit).
 An absolute or `~/` value is FIXED: that folder whatever is selected, so it runs with no project at all.
 A relative value is under the context directory, so `"cwd": "packages/api"` follows the project into its subfolder — and a worktree session's panel into the worktree's copy.
 The folder the run uses is the one main's check resolved, so the run goes exactly where the check looked, and `CLAUDE_UI_CWD` names it; the project and session variables are the selection at the moment of the run, empty when there is none.
 
-**A panel names the folder it looks in, beside its title**, always, not only once it has followed a session elsewhere: in the badge a session row's worktree mark wears (`badge.css`), muted with the project's folder name for the main checkout, in the accent with the worktree mark and the worktree's name for a worktree, with the whole path its run goes to in its tooltip (`folderOf` in `panels/run.ts`, handed to the header through `setFolder`).
+**A panel names the folder it looks in, beside its title**, always, not only once it has followed a session elsewhere: in the badge a session row's worktree mark wears (`badge.css`), muted with the project's folder name for the main checkout, in the accent with the worktree mark and the worktree's name for a worktree, with the whole path its run goes to in its tooltip (`folderOf` in `panels/run.ts`, handed to the header through `setFolder`); a panel a plugin draws is told it by its host's `prepare`, with what is wrong with its options.
 Only a panel the selection places names one: one with a fixed `cwd` does not, since nothing moves it, nor one that cannot run, nor a terminal, whose shells each name their folder in their tab's tooltip.
 The app says it rather than each type, since where a panel looks is the app's decision ([decided 2026-10-26](../decisions/0111-app-names-panel-folder.md)).
 It names the folder and not the branch, which the window cannot know without asking git.

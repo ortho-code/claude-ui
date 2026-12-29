@@ -1,6 +1,6 @@
 import type { AppApi } from '@claude-ui/plugin-kit/app';
 import { describe, expect, it } from 'vitest';
-import { apiHolder } from '../../../../../src/renderer/panels/plugins/api-holder';
+import { apiHolder } from '@claude-ui/plugin-kit/app/helpers';
 
 describe("a plugin's API holder", () => {
   it('throws, naming the plugin, until activate hands it the API, and answers that API after', () => {

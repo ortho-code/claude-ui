@@ -4,6 +4,7 @@ import type { PanelHost } from '../contract';
 /** Every name of the host a plugin's panel is handed: a record, so one added to `PluginPanelHost` cannot be left out here. */
 const NAMES: Record<keyof PluginPanelHost, true> = {
   where: true,
+  prepare: true,
   data: true,
   keepData: true,
   keepSessionData: true,

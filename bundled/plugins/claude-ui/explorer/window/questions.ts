@@ -1,5 +1,5 @@
 import type { BaseSource, DiffQuestion, DiffSummary, MenuItem } from '@claude-ui/plugin-kit/app';
-import { DIFF_QUESTIONS } from '@claude-ui/plugin-kit/app/helpers';
+import { DIFF_QUESTIONS } from '@claude-ui/plugin-kit/app/helpers/experimental';
 
 /**
  * How the Explorer says its questions: their names, a question with the commits it counts, and what a list is measured from, which the menu over the list and a checkout's own menu both say, alike.

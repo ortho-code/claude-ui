@@ -1,5 +1,5 @@
-import type { MountedPanel } from '@claude-ui/plugin-kit/app';
-import type { RunGate } from './run';
+import type { MountedPanel } from '../panel.js';
+import type { RunGate } from './run-gate.js';
 
 /** What a panel driven through its gate tells the driver, asked as it needs them. */
 export interface GateDriverHooks {

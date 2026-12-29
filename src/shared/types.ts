@@ -332,8 +332,8 @@ export interface UiState {
   panelState: PanelState;
 }
 
-import type { ClosedHow, DiffQuestion, DiffSummaryRead, LogLevel, Openable, OrderMove, PageFrame, PluginWindowFrom, PluginWindowInfo, ReasonLink } from '@claude-ui/plugin-kit';
-import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData, PanelLink, PanelRunEvent, PanelRunRequest, PanelShells, PanelState, PathBase, PathCheck, PathKind, WorkingTree } from './panels';
+import type { ClosedHow, DiffQuestion, DiffSummaryRead, LogLevel, Openable, OrderMove, PageFrame, PanelContext, PluginWindowFrom, PluginWindowInfo, ReasonLink } from '@claude-ui/plugin-kit';
+import type { LayoutReport, NodeState, NodeStateChange, PanelData, PanelLink, PanelRunEvent, PanelRunRequest, PanelShells, PanelState, PathBase, PathCheck, PathKind, WorkingTree } from './panels';
 import type { PluginAsk, PluginAskAnswer } from './command';
 import type { FolderName } from './helpers/folders';
 import type { PluginWindowSelf } from './plugins/windows';

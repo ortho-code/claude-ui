@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-29
 - **Area:** [Processes](../architecture/processes.md#processes)
+- **Partly replaced** by [0435](0435-the-plugin-kit-owns-the-helpers-main-code-bundles.md) and [0436](0436-the-plugin-kit-owns-the-helpers-window-code-bundles.md) on 2026-12-29: what main code is handed, and the helpers either half bundles, are the kit's own too.
 
 ## Decision
 

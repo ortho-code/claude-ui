@@ -5,7 +5,8 @@ What a claude-ui plugin is written and tested against.
 - `@claude-ui/plugin-kit` is the plugin contract: the manifest's shape, what a run is handed and what it prints, with the constants a script reads its variables by, and shapes the app's window and main code share, such as a checkout's changes.
   [Plugins of your own](../../docs/plugins.md) describes it field by field.
 - `@claude-ui/plugin-kit/app` is the types of what a plugin's window code is handed, the window API and the panel contract among them, and nothing else, described in [Window code](../../docs/plugins.md#window-code).
-- `@claude-ui/plugin-kit/app/helpers` is the app's own helpers a plugin's window code bundles, which hold none of the app's state, among them the run gate a panel runs by and a store; a checkout's changes come through `app.checkouts`.
+- `@claude-ui/plugin-kit/app/helpers` is helpers a plugin's window code bundles, which hold none of the app's state: `apiHolder`, `callsTo`, `eventsFrom` and `createStore`; a checkout's changes come through `app.checkouts`.
+- `@claude-ui/plugin-kit/app/helpers/experimental` is helpers for window code that may change in any version, the run gate a panel runs by among them.
 - `@claude-ui/plugin-kit/main` is the types of what a plugin's main code is handed, with helpers it bundles, git and a file of the plugin's own among them, described in [Main code](../../docs/plugins.md#main-code).
 - `@claude-ui/plugin-kit/main/experimental` is helpers for main code that may change in any version: a file's diff, the bases a checkout's changes are measured from, and what a session's transcript says of its files and its requests.
 - `@claude-ui/plugin-kit/testing` reads, runs and draws a plugin as the app does, by the app's own code, for a plugin's tests: `readPlugin`, `runPlugin` and `drawnAs`, described in [Testing a plugin](../../docs/plugins.md#testing-a-plugin).
