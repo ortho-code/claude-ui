@@ -2,7 +2,7 @@ import { APP_GROUPING } from '../../../../src/shared/plugins/groupings';
 import { APP_NESTING } from '../../../../src/shared/plugins/nestings';
 import { describe, it, expect } from 'vitest';
 import { changedSettings, fileChanges, fileEdits, sameValue, saveRefusal, settingProblem, settingsInForce, settingsView, type SettingsFileRead } from '../../../../src/shared/config/settings';
-import { NO_PLUGINS } from '../../../../src/shared/plugins/settings';
+import { NO_PLUGINS, type PluginInSettings } from '../../../../src/shared/plugins/settings';
 import { pluginViewFiles } from '../../../../src/shared/views/view';
 import { TICKETS, ticketsNeedsYou } from '../../../tickets';
 import { bundledViews as appViews } from '../../../renderer/support/views';
@@ -280,11 +280,19 @@ describe('changedSettings', () => {
     expect(changedSettings(settingsView(holding({ launchFlags: '', strength: ['waiting', 'busy', 'background', 'needs-you', 'ready', 'closed'], looks: {}, plugins: {} })))).toEqual([]);
   });
 
+  it('lists each plugin that is off or has an option other than its default, and none switched on, emptied or with its options at their defaults', () => {
+    const plugin = (name: string): PluginInSettings => ({ name, title: name, code: false, options: [{ name: 'ask', kind: 'on-off', default: true, words: 'Ask first' }], about: { version: '1.0.0', description: null, author: null, adds: [], requires: [] } });
+    const plugins = { 'acme/a': { options: { ask: true } }, 'acme/b': { options: { ask: false } }, 'acme/c': { enabled: true }, 'acme/d': {}, 'acme/e': { enabled: false, options: { ask: true } }, 'acme/f': { options: { hidden: 1 } } };
+    const view = settingsView(holding({ plugins }), 0, null, null, { files: [], unread: [] }, { ...NO_PLUGINS, inForce: ['a', 'b', 'c', 'd', 'f'].map((name) => plugin(`acme/${name}`)) });
+    expect(view.idChanges.plugins).toEqual({ 'acme/b': ['ask'], 'acme/e': ['enabled', 'ask'], 'acme/f': ['hidden'] });
+    expect(changedSettings(view).map(({ id }) => id)).toEqual(['acme/b', 'acme/e', 'acme/f']);
+  });
+
   it('lists each setting that differs from the default with that default, a value read as the default not among them', () => {
     expect(changedSettings(settingsView(holding({ locale: 'nl-NL', undoRunning: 'cold', runningSessionsAtLaunch: 'pause', plugins: { 'acme/tracker': { enabled: false } } })))).toEqual([
       { key: 'undoRunning', id: null, value: 'cold', fallback: 'start', problem: null },
       { key: 'locale', id: null, value: 'nl-NL', fallback: '', problem: null },
-      { key: 'plugins', id: null, value: { 'acme/tracker': { enabled: false } }, fallback: {}, problem: null },
+      { key: 'plugins', id: 'acme/tracker', value: { enabled: false }, fallback: null, problem: null },
     ]);
   });
 

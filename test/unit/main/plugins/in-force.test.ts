@@ -155,7 +155,7 @@ describe('what Settings is told of the plugins', () => {
     // A plugin's folder straight in plugins/, named so by the settings too.
     mkdirSync(path.join(pluginsDir, 'stray'), { recursive: true });
     writeFileSync(path.join(pluginsDir, 'stray', 'plugin.json'), '{}');
-    const settings: PluginChanges = { 'plugins/stray/': { enabled: false }, 'acme/off': { enabled: false }, 'acme/broken': { enabled: false }, 'acme/nobody': { enabled: false } };
+    const settings: PluginChanges = { 'plugins/stray/': { enabled: false }, 'acme/off': { enabled: false }, 'acme/broken': { enabled: false }, 'acme/nobody': { enabled: false }, 'acme/emptied': {}, 'acme/idle': { enabled: true, options: {} } };
     await startPluginsInForce({ settings: () => Promise.resolve(settings), register: () => undefined });
     const told = pluginsForSettings();
     expect(told.inForce.find(({ name }) => name === 'acme/on')?.about).toEqual({ version: '1.0.0', description: null, author: null, adds: ['links to on'], requires: [] });
@@ -167,6 +167,7 @@ describe('what Settings is told of the plugins', () => {
     expect(Object.keys(notInForce)).not.toContain('acme/nobody');
     expect(Object.keys(notInForce)).not.toContain('plugins/stray/');
     expect(told.leftOut.map(({ name }) => name)).toContain('acme/nobody');
+    for (const name of ['acme/emptied', 'acme/idle']) expect(told.leftOut.map((one) => one.name)).not.toContain(name);
 
     expect(await readPluginsAgain()).toBe(false);
     plugin('broken');

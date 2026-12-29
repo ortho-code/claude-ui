@@ -435,3 +435,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0427](0427-settings-has-a-block-for-every-plugin.md) | 2026-12-29 | Settings has a block for every plugin | [Links](../architecture/sessions.md#links) |
 | [0428](0428-a-plugin-is-in-use-or-not-working-to-people.md) | 2026-12-29 | A plugin is in use or not working, to people | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |
 | [0429](0429-a-plugins-switch-waits-for-save-and-switches-only-itself.md) | 2026-12-29 | A plugin's switch waits for Save, and switches only itself | [Links](../architecture/sessions.md#links) |
+| [0430](0430-each-plugin-has-a-reset-of-its-own.md) | 2026-12-29 | Each plugin has a Reset of its own | [The config folder](../architecture/config.md#the-config-folder) |

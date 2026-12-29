@@ -20,13 +20,13 @@ export type SettingKey = keyof Settings;
 
 /** Every setting there is, in the order Settings shows them. */
 /**
- * The settings whose value is an object of ids, each changing one thing the app ships field by field, so Settings shows each id changed on a row of its own with a Reset of its own (`ChangedSetting.id`).
+ * The settings whose value is an object of ids, each changing one thing the app or a plugin ships, field by field, so Settings shows each id changed on a row of its own with a Reset of its own (`ChangedSetting.id`).
  */
-const BY_ID_KEYS = ['needsYou', 'views'] as const satisfies readonly SettingKey[];
+const BY_ID_KEYS = ['needsYou', 'views', 'plugins'] as const satisfies readonly SettingKey[];
 export type ByIdKey = (typeof BY_ID_KEYS)[number];
 const isByIdKey = (key: SettingKey): key is ByIdKey => (BY_ID_KEYS as readonly SettingKey[]).includes(key);
-/** The settings each of whose entries is used or not on its own: those changed by id, and the looks and the strength order, whose entries name categories and types there may be or not. */
-export const ENTRY_KEYS = [...BY_ID_KEYS, 'looks', 'strength'] as const satisfies readonly SettingKey[];
+/** The settings each of whose entries is used or not on its own: those changing categories, types and views, and the looks and the strength order, whose entries name categories and types there may be or not. */
+export const ENTRY_KEYS = ['needsYou', 'views', 'looks', 'strength'] as const satisfies readonly SettingKey[];
 export type EntryKey = (typeof ENTRY_KEYS)[number];
 export const isEntryKey = (key: SettingKey): key is EntryKey => (ENTRY_KEYS as readonly SettingKey[]).includes(key);
 
@@ -115,7 +115,7 @@ export type SettingsView = SettingViews & {
   viewsInForce: ViewDef[] | null;
   /** Of the views in force, the ids of those from view files, yours in the config folder's `views/` and those the plugins in force list, by id the plugin each of the latter comes from, and what is wrong with any of those files, each named by its path in the config folder. */
   yourViews: { ids: string[]; plugins: Record<string, string>; problems: string[] };
-  /** For each setting changed by id, by id, the fields it gives a value other than what the app ships, an id it names to no effect, such as `{ "enabled": true }` on a needs-you type that is on, left out; every field it names, for a view made without what the app ships. */
+  /** For each setting changed by id, by id, the fields it gives a value other than what the app or the plugin ships, an id it names to no effect, such as `{ "enabled": true }` on a needs-you type that is on, left out; every field it names, for a view made without what the app ships. */
   idChanges: Record<ByIdKey, Record<string, string[]>>;
   /** For each setting whose entries are used on their own (`ENTRY_KEYS`), what is wrong with each entry of it that is not used, or not wholly, named by its id; the setting itself is in force, its other entries used. */
   idProblems: Record<EntryKey, string[]>;
@@ -278,7 +278,7 @@ export function settingsView(
     const found = bundled?.categories.find((category) => category.id === id) ?? bundled?.types.find((type) => type.id === id);
     return found === undefined ? undefined : new Map(Object.entries(found));
   };
-  const idChanges: Record<ByIdKey, Record<string, string[]>> = { needsYou: changedFields(usedOf(values.needsYou, changed), shipped), views: changedViewFields(changeable, usedOf(values.views, changedViews)) };
+  const idChanges: Record<ByIdKey, Record<string, string[]>> = { needsYou: changedFields(usedOf(values.needsYou, changed), shipped), views: changedViewFields(changeable, usedOf(values.views, changedViews)), plugins: changedOfPlugins(values.plugins ?? {}, plugins.inForce) };
   const idProblems: Record<EntryKey, string[]> = {
     needsYou: changed?.problems ?? [],
     views: changedViews?.problems ?? [],
@@ -318,6 +318,18 @@ export function settingsView(
 /** The entries of a setting changed by id that were used, by `applied`; every entry, for a view made without what the app ships. */
 function usedOf<T extends object>(entries: Readonly<Record<string, T>> | undefined, applied: { used: readonly string[] } | null): Record<string, T> {
   return Object.fromEntries(Object.entries(entries ?? {}).filter(([id]) => applied === null || applied.used.includes(id)));
+}
+
+/** By plugin, what `changes` gives it other than it ships: that it is off, and each option not at its default; every option of a plugin not in force counts, and every one its plugin does not declare, since no default is known for it. */
+function changedOfPlugins(changes: PluginChanges, inForce: readonly PluginInSettings[]): Record<string, string[]> {
+  const declared = new Map(inForce.map((plugin) => [plugin.name, new Map(plugin.options.map((option) => [option.name, option.default]))]));
+  return Object.fromEntries(
+    Object.entries(changes).flatMap(([name, { enabled, options = {} }]) => {
+      const defaults = declared.get(name);
+      const fields = [...(enabled === false ? ['enabled'] : []), ...Object.keys(options).filter((option) => !defaults?.has(option) || !sameValue(options[option], defaults.get(option)))];
+      return fields.length === 0 ? [] : [[name, fields]];
+    }),
+  );
 }
 
 /** By id, the fields of `changes` whose value differs from what the app ships of that id (`shipped`), an id with none left out; every field, for an id `shipped` does not know. */

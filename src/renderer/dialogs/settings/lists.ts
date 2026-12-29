@@ -1,11 +1,11 @@
 import { expandedStrength, isStatus, NEEDS_YOU, YOUR_TURN_STATUS } from '../../../shared/status/looks';
 import type { NeedsYouCategory, NeedsYouRegistry } from '../../../shared/status/needs-you';
 import type { ViewDef } from '../../../shared/views/view';
-import type { ByIdKey } from '../../../shared/config/settings';
 import { store } from '../../state/app';
 import { element } from '../../ui/dom';
 import { statusLabel } from '../../status/state-lines';
 import { stateClass } from '../../status/status-dot';
+import { idRow } from './id-row';
 import { settingsNeedsYouList, settingsViewsList } from './sections';
 
 const settingsStrengthList = document.getElementById('settings-strength-list')!;
@@ -29,16 +29,6 @@ function listRow(className: string, state: string | null, name: string, id: stri
     line.textContent = tag;
     row.append(line);
   }
-  return row;
-}
-
-/** `row` as the row of `id` of the setting `key` changes by id: found by both, for its own Default line and for "Only what differs". */
-function idRow(row: HTMLElement, key: ByIdKey, id: string): HTMLElement {
-  row.dataset.idOf = key;
-  row.dataset.id = id;
-  const host = element('span', 'settings-default');
-  host.hidden = true;
-  row.append(host);
   return row;
 }
 

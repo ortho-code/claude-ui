@@ -20,6 +20,11 @@ export function resetPluginOptions(): void {
   edited = {};
 }
 
+/** `plugin`'s controls follow the settings again. */
+export function resetOptionsOf(plugin: string): void {
+  edited = Object.fromEntries(Object.entries(edited).filter(([name]) => name !== plugin));
+}
+
 /** Whether Settings draws a control for `option`: a switch, a dropdown, or a field for a text or a list of texts. */
 const drawn = (option: OptionDecl): boolean => option.kind === 'on-off' || option.kind === 'choice' || option.kind === 'text' || (option.kind === 'list' && option.fields === undefined);
 
@@ -109,7 +114,8 @@ export function pluginsChange(view: SettingsView, base: PluginChanges = view.plu
       if (atDefault(declared.find((option) => option.name === name), value)) delete entry.options?.[name];
       else entry.options = { ...entry.options, [name]: value };
       if (entry.options !== undefined && Object.keys(entry.options).length === 0) delete entry.options;
-      if (Object.keys(entry).length === 0) delete next[plugin];
+      // An entry a Reset emptied stays, so the comments around it do.
+      if (Object.keys(entry).length === 0 && Object.keys(base[plugin] ?? { none: true }).length > 0) delete next[plugin];
     }
   }
   return next;

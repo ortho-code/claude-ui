@@ -10,7 +10,7 @@ import { registerMarkNames } from '../../shared/plugins/marks';
 import { fullName } from '../../shared/plugins/full-names';
 import { pluginsDir, settingsFile } from '../paths';
 import { addsLinks, bundledPluginsDir, loadPlugins } from './manifests';
-import { leftOutLine, switchedOff, type PluginChanges, type PluginLeftOut } from '../../shared/plugins/settings';
+import { changesNothing, leftOutLine, switchedOff, type PluginChanges, type PluginLeftOut } from '../../shared/plugins/settings';
 import { withOptions } from './options';
 import { byRequirements } from './requires';
 import { startPlugins, type LoadedPlugin } from './runs';
@@ -111,10 +111,10 @@ export const NO_SUCH_PLUGIN = 'plugins in settings.json names it, and no plugin 
 
 /** The names the settings give that no plugin read or left out has, since a misspelled one switches nothing off and gives no options. */
 function unknownNames(known: ReadonlySet<string>, settings: PluginChanges): PluginLeftOut[] {
-  return Object.keys(settings)
-    .filter((name) => !known.has(name))
-    .sort()
-    .map((name) => ({ name, why: NO_SUCH_PLUGIN }));
+  return Object.entries(settings)
+    .filter(([name, change]) => !known.has(name) && !changesNothing(change))
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([name]) => ({ name, why: NO_SUCH_PLUGIN }));
 }
 
 /** Keep `leftOut` for Settings, and log it when it changed; answers whether it did. */

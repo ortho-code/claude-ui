@@ -4,8 +4,9 @@ import { element } from '../../ui/dom';
 import { closeInfo, infoButton } from '../../ui/info-popover';
 import { setTooltip } from '../../ui/tooltip';
 import { lines } from './field';
-import { optionRows, pluginsList, resetPluginOptions } from './plugin-options';
-import { pluginSwitch, resetPluginSwitches, switchLines, type Listed } from './plugin-switches';
+import { idRow } from './id-row';
+import { optionRows, pluginsList, resetOptionsOf, resetPluginOptions } from './plugin-options';
+import { pluginSwitch, resetPluginSwitches, resetSwitchOf, switchLines, type Listed } from './plugin-switches';
 
 /**
  * Settings › Plugins: a block for each plugin, by title, its title, name and version, with what it is behind an i and its switch (plugin-switches.ts); for one in force Load again where it has window code, what is wrong with that code, and its options (plugin-options.ts), and for one that is not, why.
@@ -23,8 +24,8 @@ export function tellPluginProblems(problems: (plugin: string) => string[]): void
   problemsOf = problems;
 }
 
-/** Whether something is wrong with a plugin the section lists. */
-export const hasPluginProblem = (view: SettingsView): boolean => view.pluginsInForce.some(({ name }) => problemsOf(name).length > 0);
+/** The plugins the section lists with something wrong, by name: left out, or with a problem in its window code. */
+export const pluginsWrong = (view: SettingsView): string[] => [...view.pluginsLeftOut.map(({ name }) => name), ...view.pluginsInForce.flatMap(({ name }) => (problemsOf(name).length > 0 ? [name] : []))];
 
 /** What Load again last said of each plugin while the dialog is up, by name, which filling the list again keeps. */
 const said = new Map<string, string>();
@@ -34,6 +35,13 @@ export function resetPluginBlocks(): void {
   resetPluginOptions();
   resetPluginSwitches();
   said.clear();
+}
+
+/** One plugin's Reset: its controls and its switch follow the settings again, the changes made to the others kept. */
+export function resetPluginBlock(plugin: string): void {
+  resetOptionsOf(plugin);
+  resetSwitchOf(plugin);
+  said.delete(plugin);
 }
 
 const blockOf = (plugin: string): HTMLElement | null => pluginsList().querySelector(`.settings-plugin[data-plugin="${plugin}"]`);
@@ -125,13 +133,13 @@ function blockOfPlugin(view: SettingsView, base: PluginChanges, plugin: Listed):
   const problems = element('div', 'settings-plugin-problems');
   problems.setAttribute('aria-live', 'polite');
   block.append(headOf(plugin, [...(inForce?.code ? loadAgainParts(plugin.name) : []), pluginSwitch(view, plugin)]), switchLines(), problems, ...(inForce === null ? [] : optionRows(view, base, inForce)));
-  return block;
+  return idRow(block, 'plugins', plugin.name);
 }
 
 /**
- * Fill the list from the settings as they stand, or as a Reset of `plugins` put them (`base`): a block per plugin, in force or not.
+ * Fill the list from the settings as they stand, or as the Resets put them (`base`): a block per plugin, in force or not.
  * Where each switch stands is drawn with what is pending (`renderPluginSwitches`).
- * A Reset forgets the controls changed before it, so what they show is what the save writes.
+ * A Reset forgets the controls of its plugin changed before it, so what they show is what the save writes.
  */
 export function renderPluginBlocks(view: SettingsView, base: PluginChanges = view.plugins.value): void {
   // Its button goes with the blocks drawn anew.

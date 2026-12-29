@@ -15,9 +15,14 @@ export type Listed = PluginInSettings | PluginNotInForce;
 /** The switches moved since the dialog opened, by plugin, which a change to the file while it is open must not overwrite. */
 let switched: Record<string, boolean> = {};
 
-/** The dialog opened afresh, or a Reset: the switches follow the settings again. */
+/** The dialog opened afresh, or a Reset of the whole setting: the switches follow the settings again. */
 export function resetPluginSwitches(): void {
   switched = {};
+}
+
+/** `plugin`'s switch follows the settings again. */
+export function resetSwitchOf(plugin: string): void {
+  switched = Object.fromEntries(Object.entries(switched).filter(([name]) => name !== plugin));
 }
 
 /** Whether `name`'s switch stands on: as moved in the dialog, else as `base` gives it; a move counts for nothing while `plugins` has a mistake in its shape, as it is not saved then. */

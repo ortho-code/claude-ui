@@ -20,6 +20,9 @@ export interface PluginAbout {
   requires: string[];
 }
 
+/** Whether `change` neither switches its plugin off nor gives it an option, as an entry a Reset emptied. */
+export const changesNothing = ({ enabled, options = {} }: PluginChanges[string]): boolean => enabled !== false && Object.keys(options).length === 0;
+
 /** A plugin not in force as Settings draws it: switched off (`off`), or left out for a mistake or for a plugin it requires. */
 export interface PluginNotInForce {
   name: string;

@@ -172,19 +172,19 @@ test('a switch cannot be changed while plugins has a mistake in its shape, since
   await expect(pluginSwitchOf(dialog, 'Tracker')).toBeDisabled();
 });
 
-test('a Reset of plugins puts the switches back at their defaults, and a switch changed after it changes what the Reset would write', async ({ app, page }) => {
+test('a plugin’s Reset puts its options back at their defaults, and a switch changed after it changes what the Reset would write', async ({ app, page }) => {
   await app.boot({ pluginsInForce: [tracker], settings: settingsFileWith('settings.json', { plugins: { 'acme/tracker': { options: { ask: false } } } }) });
   const dialog = await openSettings(page, 'Plugins');
   const save = dialog.getByRole('button', { name: 'Save' });
   await expect(switchOf(page)).not.toBeChecked();
-  await dialog.locator('#settings-plugins-default').getByRole('button', { name: 'Reset' }).click();
+  await blockOf(dialog, 'acme/tracker').locator('.settings-reset').click();
   await expect(switchOf(page)).toBeChecked();
   // Off again over the Reset is the file as it stands, so nothing is left to save.
   await switchOf(page).uncheck();
   await expect(save).toBeDisabled();
   await switchOf(page).check();
   await save.click();
-  await expect.poll(() => onDisk(page)).toEqual({ plugins: {} });
+  await expect.poll(() => onDisk(page)).toEqual({ plugins: { 'acme/tracker': {} } });
 });
 
 const tickets = { name: 'acme/tickets', title: 'Tickets', code: false, options: [], about: ABOUT };

@@ -2,7 +2,7 @@ import { ENTRY_KEYS, changedSettings, RUNNING_AT_LAUNCH, UNAVAILABLE_ITEMS, UNDO
 import { store } from '../../state/app';
 import { element } from '../../ui/dom';
 import { infoButton } from '../../ui/info-popover';
-import { hasPluginProblem } from './plugin-blocks';
+import { pluginsWrong } from './plugin-blocks';
 // The section list's entries are menu rows.
 import '../../ui/menu-row.css';
 
@@ -305,9 +305,10 @@ showSection(shown);
 export function showOnlyWhatDiffers(view: SettingsView): void {
   const only = settingsOnlyDiffers.checked;
   const rows = changedSettings(view);
+  const wrong = pluginsWrong(view);
   // A setting with an entry left out shows too, so the line naming that entry is never hidden; and plugins while one is left out or has something wrong, so the line naming it is not.
-  const keys = new Set([...rows.map((row) => row.key), ...ENTRY_KEYS.filter((key) => view.idProblems[key].length > 0), ...(view.pluginsLeftOut.length > 0 || hasPluginProblem(view) ? (['plugins'] as const) : [])]);
-  const ids = new Set(rows.flatMap((row) => (row.id === null ? [] : [`${row.key}\0${row.id}`])));
+  const keys = new Set([...rows.map((row) => row.key), ...ENTRY_KEYS.filter((key) => view.idProblems[key].length > 0), ...(wrong.length > 0 ? (['plugins'] as const) : [])]);
+  const ids = new Set([...rows.flatMap((row) => (row.id === null ? [] : [`${row.key}\0${row.id}`])), ...wrong.map((name) => `plugins\0${name}`)]);
   for (const group of settingsDialog.querySelectorAll<HTMLElement>('.settings-section [data-setting]')) group.hidden = only && !keys.has(group.dataset.setting as SettingKey);
   for (const row of settingsDialog.querySelectorAll<HTMLElement>('[data-id-of]')) row.hidden = only && !ids.has(`${row.dataset.idOf}\0${row.dataset.id}`);
   // A category shows with any of its types that does, its own row heading them, as it does unfiltered.

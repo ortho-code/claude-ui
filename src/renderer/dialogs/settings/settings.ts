@@ -1,5 +1,5 @@
 import { parseLaunchFlags } from '../../../shared/config/flags';
-import { changedSettings, fileChanges, isEntryKey, languageTag, sameValue, type ChangedSetting, type SettingKey, type RunningAtLaunch, type SettingsChange, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
+import { changedSettings, fileChanges, isEntryKey, languageTag, sameValue, type ByIdKey, type ChangedSetting, type SettingKey, type RunningAtLaunch, type SettingsChange, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
 import type { Settings } from '../../../shared/types';
 import { element } from '../../ui/dom';
 import { runModal, listen } from '../../ui/modal';
@@ -10,7 +10,7 @@ import { panelOf, SECTIONS, settingsDialog, showField, showLastSection, showOnly
 import { lines, SettingField } from './field';
 import { renderNeedsYouList, renderStrengthList, renderViewsList } from './lists';
 import { renderFolderRows } from './folders';
-import { hasPluginProblem, renderPluginBlocks, renderPluginProblems, resetPluginBlocks } from './plugin-blocks';
+import { pluginsWrong, renderPluginBlocks, renderPluginProblems, resetPluginBlock, resetPluginBlocks } from './plugin-blocks';
 import { pluginOptionListeners, pluginsChange } from './plugin-options';
 import { pluginsSwitched, pluginSwitchListeners, renderPluginSwitches } from './plugin-switches';
 import { leftOutLine } from '../../../shared/plugins/settings';
@@ -133,16 +133,30 @@ function currentChange(): Pick<Settings, 'launchFlags' | 'runningSessionsAtLaunc
   };
 }
 
-/** The defaults Reset put in place of settings that have no field, such as `plugins` or one id of `needsYou`, saved with Save as an edit is; none once the dialog opens afresh. */
+/** The defaults Reset put in place of whole settings that have no field, saved with Save as an edit is; none once the dialog opens afresh. */
 let resets: SettingsChange = {};
+/** The ids Reset emptied of the settings changed by id, such as one plugin of `plugins`. */
+let resetIds: { key: ByIdKey; id: string }[] = [];
+
+/** What the Resets put in place, over `view` as it stands, so a change to the file while the dialog is open keeps its other entries. */
+function resetsOver(view: SettingsView): SettingsChange {
+  const byId: Partial<Record<ByIdKey, Record<string, object>>> = {};
+  for (const { key, id } of resetIds) {
+    const entries = byId[key] ?? (view[key].value);
+    // One id emptied rather than taken out, so the save edits that entry alone and keeps the comments around it (`fileEdits`).
+    if (view[key].problem === null && Object.hasOwn(entries, id)) byId[key] = { ...entries, [id]: {} };
+  }
+  return { ...(byId as SettingsChange), ...resets };
+}
 
 /** What a save sends: every field's value as it stands, and what Reset put in place of the settings that have none. */
 function pendingChange(): SettingsChange {
-  // The switches changed after a Reset of `plugins` go over what it put in place.
   const view = store.get().settings!;
-  const switched = pluginsSwitched(view, resets.plugins);
-  const plugins = pluginsChange(view, switched ?? resets.plugins) ?? switched;
-  return { ...currentChange(), ...resets, ...(plugins === null ? {} : { plugins }) };
+  const reset = resetsOver(view);
+  // The switches moved and the options changed go over what a Reset put in place, which forgot those of its own plugin.
+  const switched = pluginsSwitched(view, reset.plugins);
+  const plugins = pluginsChange(view, switched ?? reset.plugins) ?? switched;
+  return { ...currentChange(), ...reset, ...(plugins === null ? {} : { plugins }) };
 }
 
 /**
@@ -154,7 +168,7 @@ function showPending(view: SettingsView): void {
   const pending = fileChanges(view, change).map(({ key }) => key);
   settingsOk.disabled = pending.length === 0;
   for (const field of fields) field.showChanged(pending);
-  renderPluginSwitches(view, resets.plugins);
+  renderPluginSwitches(view, resetsOver(view).plugins);
   for (const { id, keys } of SECTIONS) tabOf(id).classList.toggle('has-change', keys.some((key) => pending.includes(key)));
   renderDefaults(view, change);
 }
@@ -176,12 +190,12 @@ function isReset(row: ChangedSetting, change: SettingsChange): boolean {
 function resetRow(row: ChangedSetting, view: SettingsView): void {
   const field = fields.find((one) => one.key === row.key);
   if (field !== undefined) field.resetToDefault();
-  // One id emptied rather than taken out, so the save edits that entry alone and keeps the comments around it (`fileEdits`).
-  else if (row.id !== null) resets = { ...resets, [row.key]: { ...((resets[row.key] ?? view[row.key].value) as Record<string, object>), [row.id]: {} } };
+  else if (row.id !== null) resetIds = [...resetIds, { key: row.key as ByIdKey, id: row.id }];
   else resets = { ...resets, [row.key]: row.fallback };
   if (row.key === 'plugins') {
-    resetPluginBlocks();
-    renderPluginBlocks(view, resets.plugins);
+    if (row.id === null) resetPluginBlocks();
+    else resetPluginBlock(row.id);
+    renderPluginBlocks(view, resetsOver(view).plugins);
   }
   showPending(view);
 }
@@ -205,9 +219,12 @@ function renderDefaults(view: SettingsView, change: SettingsChange): void {
   for (const row of changedSettings(view)) {
     const host = defaultHostOf(row);
     const term = element('span', 'settings-default-term');
-    term.textContent = 'Default';
-    const value = element(row.fallback === null ? 'span' : 'code', 'settings-default-value');
-    value.textContent = row.fallback === null ? 'as the app ships it' : written(row.fallback);
+    // Under the setting for want of a row of its own, as a name no plugin has is, it is named.
+    const rowless = row.id !== null && host.id !== '';
+    term.textContent = rowless ? `${row.id}: default` : 'Default';
+    const fallback = rowless ? {} : row.fallback;
+    const value = element(fallback === null ? 'span' : 'code', 'settings-default-value');
+    value.textContent = fallback === null ? `as the ${row.key === 'plugins' ? 'plugin' : 'app'} ships it` : written(fallback);
     const reset = element('button', 'settings-reset');
     reset.type = 'button';
     const done = isReset(row, change);
@@ -222,7 +239,7 @@ function renderDefaults(view: SettingsView, change: SettingsChange): void {
 
 /** Mark each section holding a mistake, `unmatched` the names `sessionActions` gives that match no item. */
 function markMistakes(view: SettingsView, unmatched: readonly string[]): void {
-  const hasMistake = (key: SettingKey): boolean => view[key].problem !== null || (isEntryKey(key) && view.idProblems[key].length > 0) || (key === 'plugins' && (view.pluginsLeftOut.length > 0 || hasPluginProblem(view))) || (key === 'sessionActions' && unmatched.length > 0);
+  const hasMistake = (key: SettingKey): boolean => view[key].problem !== null || (isEntryKey(key) && view.idProblems[key].length > 0) || (key === 'plugins' && pluginsWrong(view).length > 0) || (key === 'sessionActions' && unmatched.length > 0);
   for (const { id, keys } of SECTIONS) tabOf(id).classList.toggle('has-mistake', keys.some(hasMistake));
 }
 
@@ -238,7 +255,7 @@ export function followPluginProblems(): void {
 /** Fill the dialog from the settings as they stand: each setting's field, what is wrong with those set only by hand, a mark on each section holding such a mistake, and under the title what is wrong with the file as a whole. */
 function render(view: SettingsView): void {
   for (const field of fields) field.render(view);
-  renderPluginBlocks(view, resets.plugins);
+  renderPluginBlocks(view, resetsOver(view).plugins);
   const unmatched = sessionActionsUnmatched(view);
   markMistakes(view, unmatched);
   // Each under its own group, so Only what differs, which shows a group by its setting, never hides one setting's mistake behind the other's.
@@ -294,6 +311,7 @@ export async function openSettings(): Promise<void> {
   for (const field of fields) field.reset();
   resetPluginBlocks();
   resets = {};
+  resetIds = [];
   // Kept as any read of main's is, so a change main tells of that was read before it cannot draw older settings over it.
   keepSettings(await window.claudeUi.getSettings());
   render(store.get().settings!);

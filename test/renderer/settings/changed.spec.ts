@@ -53,14 +53,77 @@ test('Reset on a setting with a field puts the default in the field, and Save wr
   expect(await onDisk(page)).toEqual({ undoRunning: 'start', locale: 'nl-NL' });
 });
 
-test('Reset on a setting without a field writes its default with Save, the others left as they were', async ({ app, page }) => {
+test('Reset on a name in plugins no plugin has, under the list, empties that entry with Save, the others left as they were', async ({ app, page }) => {
   await app.boot({ settings: file({ plugins: { 'acme/tracker': { enabled: false } }, locale: 'nl-NL' }) });
   const dialog = await openSettings(page, 'Plugins');
   await defaultOf(dialog, 'plugins').getByRole('button', { name: 'Reset' }).click();
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-change\b/);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
-  expect(await onDisk(page)).toEqual({ plugins: {}, locale: 'nl-NL' });
+  expect(await onDisk(page)).toEqual({ plugins: { 'acme/tracker': {} }, locale: 'nl-NL' });
+});
+
+const about = { version: '1.4.0', description: null, author: null, adds: [], requires: [] };
+const ask = { name: 'ask', kind: 'on-off' as const, default: true, words: 'Ask first' };
+const pluginRow = (dialog: Locator, name: string): Locator => dialog.locator(`.settings-plugin[data-plugin="${name}"]`);
+
+test('Reset in a plugin’s block puts back its switch and its options, and keeps what the others have, a change to one not saved yet among them', async ({ app, page }) => {
+  await app.boot({
+    settings: file({ plugins: { 'acme/board': { options: { ask: false } }, 'acme/tickets': { enabled: false } } }),
+    pluginsInForce: [{ name: 'acme/board', title: 'Board', code: false, options: [ask], about }, { name: 'acme/chart', title: 'Chart', code: false, options: [ask], about }],
+    pluginsNotInForce: [{ name: 'acme/tickets', title: 'Tickets', about, off: true, why: null }],
+  });
+  const dialog = await openSettings(page, 'Plugins');
+  const resetOf = (name: string): Locator => pluginRow(dialog, name).locator('.settings-reset');
+  await expect(defaultOf(dialog, 'plugins')).toBeHidden();
+  await expect(resetOf('acme/chart')).toHaveCount(0);
+  await expect(pluginRow(dialog, 'acme/board').locator('.settings-default-value')).toHaveText('as the plugin ships it');
+  await pluginRow(dialog, 'acme/chart').getByLabel('Ask first').uncheck();
+
+  await resetOf('acme/tickets').click();
+  await expect(resetOf('acme/tickets')).toHaveText('Reset pending');
+  await expect(dialog.getByRole('switch', { name: 'Tickets', exact: true })).toBeChecked();
+  await expect(pluginRow(dialog, 'acme/board').getByLabel('Ask first')).not.toBeChecked();
+  await expect(pluginRow(dialog, 'acme/chart').getByLabel('Ask first')).not.toBeChecked();
+  await expect(resetOf('acme/board')).toHaveText('Reset');
+
+  await resetOf('acme/board').click();
+  await expect(pluginRow(dialog, 'acme/board').getByLabel('Ask first')).toBeChecked();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await onDisk(page)).toEqual({ plugins: { 'acme/board': {}, 'acme/tickets': {}, 'acme/chart': { options: { ask: false } } } });
+});
+
+test('a Reset waiting for Save keeps what settings.json gained of the other plugins meanwhile', async ({ app, page }) => {
+  await app.boot({
+    settings: file({ plugins: { 'acme/board': { options: { ask: false } } } }),
+    pluginsInForce: ['Board', 'Chart'].map((title) => ({ name: `acme/${title.toLowerCase()}`, title, code: false, options: [ask], about })),
+  });
+  const dialog = await openSettings(page, 'Plugins');
+  await pluginRow(dialog, 'acme/board').locator('.settings-reset').click();
+  await app.settingsOnDisk(file({ plugins: { 'acme/board': { options: { ask: false } }, 'acme/chart': { options: { ask: false } } } }));
+  await expect(pluginRow(dialog, 'acme/chart').getByLabel('Ask first')).not.toBeChecked();
+  await expect(pluginRow(dialog, 'acme/board').locator('.settings-reset')).toHaveText('Reset pending');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await onDisk(page)).toEqual({ plugins: { 'acme/board': {}, 'acme/chart': { options: { ask: false } } } });
+});
+
+test('Only what differs shows the plugins that differ and those not working, and counts the ones that differ', async ({ app, page }) => {
+  const why = 'its plugin.json does not parse';
+  await app.boot({
+    settings: file({ plugins: { 'acme/board': { options: { ask: false } }, 'acme/tickets': { enabled: false } } }),
+    pluginsInForce: ['Board', 'Chart'].map((title) => ({ name: `acme/${title.toLowerCase()}`, title, code: false, options: [ask], about })),
+    pluginsNotInForce: [{ name: 'acme/tickets', title: 'Tickets', about, off: true, why: null }, { name: 'acme/zither', title: 'acme/zither', about: null, off: false, why }],
+    pluginsLeftOut: [{ name: 'acme/zither', why }],
+  });
+  const dialog = await openSettings(page, 'Plugins');
+  await dialog.getByRole('switch', { name: 'Only what differs' }).check();
+  for (const name of ['acme/board', 'acme/tickets', 'acme/zither']) await expect(pluginRow(dialog, name)).toBeVisible();
+  await expect(pluginRow(dialog, 'acme/chart')).toBeHidden();
+  await expect(dialog.getByRole('tab', { name: 'Plugins' }).locator('.settings-count')).toHaveText('2');
+  await dialog.getByRole('switch', { name: 'Only what differs' }).uncheck();
+  await expect(pluginRow(dialog, 'acme/chart')).toBeVisible();
 });
 
 test('Reset on one id of needsYou, on its row, empties that entry and keeps the others, and an emptied one is no change', async ({ app, page }) => {
