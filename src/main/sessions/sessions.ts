@@ -10,7 +10,7 @@ import { keepReads, storedReads } from './stored-reads';
 import { copyOf, forgetCopiesBut, supersededCopies } from './superseded-copies';
 import { summarizeFile, type SummaryRead } from './summary';
 import { recordsSignature } from './plugin-records';
-import type { HandedRecord } from '../../shared/plugins/contract';
+import type { HandedRecord } from '@claude-ui/plugin-kit';
 import { isFile } from './touched';
 import { linkFilesOf } from '../plugins/page-links';
 import { pluginLinksNow } from '../plugins/runs';

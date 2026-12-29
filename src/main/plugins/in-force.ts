@@ -3,7 +3,7 @@ import { onConfigChange } from '../config/config';
 import { onSettingsSaved } from '../config/settings';
 import { tempOf } from '../files/atomic';
 import { log } from '../logs/log';
-import type { KindManifest } from '../../shared/plugins/contract';
+import type { KindManifest } from '@claude-ui/plugin-kit';
 import { registerSessionFields, sessionFieldOf } from '../../shared/plugins/session-fields';
 import { registerSessionSorts, sessionSortOf } from '../../shared/plugins/session-sorts';
 import { registerMarkNames } from '../../shared/plugins/marks';

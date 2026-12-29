@@ -1,7 +1,7 @@
 import type { LeaveAction, TabButtonMark } from '../rules/claude';
 import type { MenuItem } from '../ui/menu';
 import type { IconName } from '../../shared/helpers/icons';
-import type { HeldLink } from '../../shared/plugins/contract';
+import type { HeldLink } from '@claude-ui/plugin-kit';
 import type { PanelSlot } from './layout';
 import type { OptionsDecl } from '../../shared/options';
 

@@ -11,7 +11,7 @@ vi.mock('node:os', async () => (await import('./sessions-home')).osStub);
 
 import { PluginRecords, recordsSignature, setRecordFilters, type RecordFilters } from '../../../../src/main/sessions/plugin-records';
 import { listedRecords, listSessions } from '../../../../src/main/sessions/sessions';
-import type { HandedRecord } from '../../../../src/shared/plugins/contract';
+import type { HandedRecord } from '@claude-ui/plugin-kit';
 import { jsonl, projectsDir } from './sessions-home';
 
 const call = (id: string, name: string, input: unknown, timestamp = '2026-12-03T10:00:00Z') => ({ type: 'assistant', timestamp, message: { content: [{ type: 'tool_use', id, name, input }] } });

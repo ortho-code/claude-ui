@@ -2,7 +2,7 @@ import type { PanelEntry, PathBase, PathKind } from '../../shared/panels';
 import { parseDuration } from '../../shared/helpers/durations';
 import { isFixedPath } from '../../shared/helpers/path-check';
 import { optionProblems, type OptionsDecl } from '../../shared/options';
-import type { OptionDecl } from '../../shared/plugins/contract';
+import type { OptionDecl } from '@claude-ui/plugin-kit';
 
 /**
  * A panel type's own settings, the entry's `options`: declared by the type, checked by the type, read by nobody else.

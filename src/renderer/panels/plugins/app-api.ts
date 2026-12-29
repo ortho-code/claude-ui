@@ -1,5 +1,5 @@
 import type { LogLevel } from '../../../shared/helpers/log';
-import type { WINDOW_API } from '../../../shared/plugins/contract';
+import type { WINDOW_API } from '@claude-ui/plugin-kit';
 import type { PanelCode, PluginPanelHost } from '../contract';
 import type { PageFrame } from '../../../shared/editor/pages';
 import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';

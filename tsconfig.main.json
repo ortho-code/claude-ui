@@ -5,6 +5,7 @@
     "moduleResolution": "NodeNext",
     "lib": ["ES2022"],
     "types": ["node"],
+    "rootDir": ".",
     "noEmit": true
   },
   "include": ["src/main/**/*", "src/preload/**/*", "src/shared/**/*", "src/kinds/index.ts", "src/kinds/*/kind.ts"]

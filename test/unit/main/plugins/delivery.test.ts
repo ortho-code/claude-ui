@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { afterRun, deliveryFor, emptyLinks, type LinksFile, type ListedRecords, type RunOutput } from '../../../../src/main/plugins/delivery';
-import type { HandedRecord } from '../../../../src/shared/plugins/contract';
+import type { HandedRecord } from '@claude-ui/plugin-kit';
 import type { StoredLink } from '../../../../src/shared/plugins/stored-link';
 
 const call = (id: string): HandedRecord => ({ kind: 'tool', tool: 'Artifact', id, at: '', input: {} });

@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-09
 - **Area:** [Processes](../architecture/processes.md#processes)
+- **Partly replaced** by [0433](0433-the-app-imports-the-plugin-contract-from-the-kit.md) on 2026-12-29: the contract's source is in the package, and the app imports it from there.
 
 ## Decision
 

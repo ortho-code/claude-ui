@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { DetailLine, FactValue, KindManifest, KnownLink } from '../src/shared/plugins/contract';
+import type { DetailLine, FactValue, KindManifest, KnownLink } from '@claude-ui/plugin-kit';
 import type { PluginLinks, StoredLink } from '../src/shared/plugins/stored-link';
 import type { LoadedPlugin } from '../src/main/plugins/runs';
 import { pluginsNeedsYou, withPlaced, type NeedsYouRegistry } from '../src/shared/status/needs-you';

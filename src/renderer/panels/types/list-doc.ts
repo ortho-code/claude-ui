@@ -2,7 +2,7 @@ import type { PanelView } from '../contract';
 import { fieldsOf } from '../../../shared/helpers/fields';
 import { ICON_NAMES, isIconName } from '../../../shared/helpers/icons';
 import { PULL_REQUEST_KIND } from '../../../shared/links/pull-request';
-import type { HeldLink } from '../../../shared/plugins/contract';
+import type { HeldLink } from '@claude-ui/plugin-kit';
 import { bareOf } from '../../../shared/plugins/full-names';
 import { prGoingNote } from '../deprecated';
 import { ID_PATTERN, SLUG_RULE } from '../layout';

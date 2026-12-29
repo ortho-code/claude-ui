@@ -1,5 +1,5 @@
 import type { Link } from '../../shared/links/link';
-import type { FactValue } from '../../shared/plugins/contract';
+import type { FactValue } from '@claude-ui/plugin-kit';
 import { categoryOf } from '../../shared/status/needs-you';
 import type { ClosedHow, SetAside, NeedsYou, ReasonLink } from '../../shared/types';
 import { SET_ASIDE } from '../../shared/plugins/set-aside';

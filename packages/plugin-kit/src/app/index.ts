@@ -23,7 +23,7 @@ import type { PageFrame as appPageFrame } from '../../../../src/shared/editor/pa
 import type { PluginWindowFrom as appPluginWindowFrom, PluginWindowInfo as appPluginWindowInfo } from '../../../../src/shared/plugins/windows';
 import type { BaseCandidate as appBaseCandidate, BaseLayers as appBaseLayers, BaseSource as appBaseSource, DiffBases as appDiffBases, DiffFile as appDiffFile, DiffHunk as appDiffHunk, DiffQuestion as appDiffQuestion, DiffRow as appDiffRow, DiffSummary as appDiffSummary, FileDiff as appFileDiff, FolderEntry as appFolderEntry, FolderListing as appFolderListing, SessionFileDiff as appSessionFileDiff, SessionStart as appSessionStart, TouchedFile as appTouchedFile } from '../../../../src/shared/diff/types';
 import type { ChangesRead as appChangesRead } from '../../../../src/shared/checkouts/checkout-reads';
-import type { OptionDecl as appOptionDecl } from '../../../../src/shared/plugins/contract';
+import type { OptionDecl as appOptionDecl } from '../contract.js';
 import type { OptionsDecl as appOptionsDecl } from '../../../../src/shared/options';
 import type { Exchange as appExchange, HistorySlice as appHistorySlice, OrderMove as appOrderMove, ReplyPart as appReplyPart, SessionSummary as appSessionSummary } from '../../../../src/shared/types';
 import type { Tone as appTone } from '../../../../src/renderer/ui/tone';

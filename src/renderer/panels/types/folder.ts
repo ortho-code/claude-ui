@@ -4,7 +4,7 @@ import { ICON_NAMES, isIconName, type IconName } from '../../../shared/helpers/i
 import { ID_PATTERN, SLUG_RULE } from '../layout';
 import { CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION, WATCH_OPTION } from '../options';
 import { checkDeclarations, DECLARABLE, valueProblem } from '../../../shared/options';
-import type { OptionDecl } from '../../../shared/plugins/contract';
+import type { OptionDecl } from '@claude-ui/plugin-kit';
 import { fieldsOf, unknownFields } from '../../../shared/helpers/fields';
 import { escapes, isFixedPath } from '../../../shared/helpers/path-check';
 import type { PanelType } from '../contract';

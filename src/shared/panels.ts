@@ -1,4 +1,4 @@
-import type { OptionDecl } from './plugins/contract';
+import type { OptionDecl } from '@claude-ui/plugin-kit';
 /**
  * Panels: the layout file's shape, what main reports about one read of it, and how a `command` panel's run reaches the renderer.
  *

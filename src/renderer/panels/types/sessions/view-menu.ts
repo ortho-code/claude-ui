@@ -7,7 +7,7 @@ import { chevronIcon } from '../../../ui/svg';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import type { PanelHost } from '../../contract';
 import { optionProblems } from '../../../../shared/options';
-import type { OptionDecl } from '../../../../shared/plugins/contract';
+import type { OptionDecl } from '@claude-ui/plugin-kit';
 import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings';
 import { goingNote, movedViewNote } from '../../deprecated';
 import { movedViewId } from '../../../../shared/views/moved';

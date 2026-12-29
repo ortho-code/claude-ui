@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SessionFieldManifest } from '../../../../src/shared/plugins/contract';
+import type { SessionFieldManifest } from '@claude-ui/plugin-kit';
 import type { Said } from '../../../../src/shared/plugins/manifest-fields';
 import { checkSessionSorts, sessionSortOf } from '../../../../src/shared/plugins/session-sorts';
 

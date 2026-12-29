@@ -1,5 +1,5 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
-import { SESSION_NESTING_FIELDS, type SessionNestingManifest } from './contract';
+import { SESSION_NESTING_FIELDS, type SessionNestingManifest } from '@claude-ui/plugin-kit';
 import { fullName } from './full-names';
 import { checkList, isObject, ownId, requiredPointer, requiredText, type Said } from './manifest-fields';
 import { atPointer } from './session-fields';

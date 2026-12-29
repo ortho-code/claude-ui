@@ -1,7 +1,7 @@
 
 /**
  * The plugin contract: what a plugin's `plugin.json` says, what a run of its script is handed, and what the run prints.
- * The one file of the app a plugin's own code may import.
+ * The app imports it from here too, by the kit's package name, so there is one contract.
  * Each object's fields are named once, in the lists below, which the checks read them through and the contract's document is held to.
  */
 

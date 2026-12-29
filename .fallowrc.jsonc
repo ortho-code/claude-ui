@@ -31,9 +31,8 @@
       // A plugin bundled with the app, which reaches no more of it than a person's own plugin can: the contract.
       { "name": "plugins", "patterns": ["bundled/plugins/**"] },
       { "name": "preload", "patterns": ["src/preload/**"] },
-      // The one file of the app a plugin's code may import.
-      // The plugin kit's own file gives it to plugins by its package name.
-      { "name": "plugin-contract", "patterns": ["src/shared/plugins/contract.ts", "packages/plugin-kit/src/index.ts"] },
+      // The plugin contract, the plugin kit's own, which the app and every plugin import by the kit's package name.
+      { "name": "plugin-contract", "patterns": ["packages/plugin-kit/src/contract.ts", "packages/plugin-kit/src/index.ts"] },
       // The plugin kit's tools for a plugin's tests, which do what the app does with a plugin.
       { "name": "plugin-test-kit", "patterns": ["packages/plugin-kit/src/testing/**", "packages/plugin-kit/src/window/**"] },
       // What the kit gives a plugin's window code and its main code by its package name: the types of what each is handed, and the app's own helpers each bundles.

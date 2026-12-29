@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { KindManifest, LinksPart, PluginManifest } from '../src/shared/plugins/contract';
+import type { KindManifest, LinksPart, PluginManifest } from '@claude-ui/plugin-kit';
 import { checkPluginManifest } from '../src/shared/plugins/manifest';
 import type { PluginLinks, StoredLink } from '../src/shared/plugins/stored-link';
 

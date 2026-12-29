@@ -7,7 +7,7 @@ import type { NeedsYouFile } from '../../shared/status/needs-you';
 import { log } from '../logs/log';
 import type { PluginLeftOut } from '../../shared/plugins/settings';
 import { APP_VENDOR, checkPluginManifest } from '../../shared/plugins/manifest';
-import type { LinksPart } from '../../shared/plugins/contract';
+import type { LinksPart } from '@claude-ui/plugin-kit';
 import { pluginViewFiles, type ViewFilesRead } from '../../shared/views/view';
 import type { LoadedPlugin } from './runs';
 

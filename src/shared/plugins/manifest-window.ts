@@ -1,6 +1,6 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
 import { cssName } from './full-names';
-import { MAIN_FIELDS, MANIFEST_OPENS_FIELDS, WINDOW_API, WINDOW_API_MINOR, WINDOW_FIELDS, type MainPart, type OpensPart, type WindowPart } from './contract';
+import { MAIN_FIELDS, MANIFEST_OPENS_FIELDS, WINDOW_API, WINDOW_API_MINOR, WINDOW_FIELDS, type MainPart, type OpensPart, type WindowPart } from '@claude-ui/plugin-kit';
 import { checkInside, checkNames, isObject, requiredText, type Said } from './manifest-fields';
 import { APP_TOKENS } from './tokens';
 import { ID_PATTERN } from '../panels';

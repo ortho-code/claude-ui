@@ -1,5 +1,5 @@
 import { pluginLogLevel } from '../../../shared/helpers/log';
-import { WINDOW_API, WINDOW_API_MINOR } from '../../../shared/plugins/contract';
+import { WINDOW_API, WINDOW_API_MINOR } from '@claude-ui/plugin-kit';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { STATUS_SLICES } from '../../state/views';

@@ -1,4 +1,4 @@
-import type { OptionDecl } from './contract';
+import type { OptionDecl } from '@claude-ui/plugin-kit';
 import type { OptionsDecl } from '../options';
 import type { ViewFilesRead } from '../views/view';
 

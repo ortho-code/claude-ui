@@ -1,5 +1,5 @@
 import { session, type WebContents } from 'electron';
-import type { KindPage } from '../../shared/plugins/contract';
+import type { KindPage } from '@claude-ui/plugin-kit';
 import { errorText, log } from '../logs/log';
 
 /**

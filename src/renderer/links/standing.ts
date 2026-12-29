@@ -1,6 +1,6 @@
 import type { Link } from '../../shared/links/link';
-import type { DetailLine, KindManifest, StandingTone } from '../../shared/plugins/contract';
-import { STANDING_TONES } from '../../shared/plugins/contract';
+import type { DetailLine, KindManifest, StandingTone } from '@claude-ui/plugin-kit';
+import { STANDING_TONES } from '@claude-ui/plugin-kit';
 import { pluginKind } from '../../shared/plugins/kinds';
 import type { KnownOfKind } from '../../shared/plugins/known';
 import type { FieldRegistry } from '../../shared/query/field';

@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { ipcMain, protocol } from 'electron';
 import { PAGE_SCHEME, type PageFrame } from '../../shared/editor/pages';
-import type { KindPage } from '../../shared/plugins/contract';
+import type { KindPage } from '@claude-ui/plugin-kit';
 import { linkPageOf, type LinkPage } from '../plugins/page-links';
 import { servedFile } from './served';
 import { pluginLinksNow } from '../plugins/runs';

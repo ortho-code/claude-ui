@@ -1,4 +1,4 @@
-import type { OpensPart, WindowPart } from './contract';
+import type { OpensPart, WindowPart } from '@claude-ui/plugin-kit';
 
 /** The address scheme a plugin's window code is served under, which only the app's windows load: `claude-ui-plugin://<vendor>/<name>/<file>`. */
 export const PLUGIN_SCHEME = 'claude-ui-plugin';

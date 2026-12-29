@@ -1,5 +1,5 @@
 import type { PanelView } from '../contract';
-import type { HeldLink } from '../../../shared/plugins/contract';
+import type { HeldLink } from '@claude-ui/plugin-kit';
 import type { Tone } from '../../ui/tone';
 
 /**

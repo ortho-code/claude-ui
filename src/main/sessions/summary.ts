@@ -4,7 +4,7 @@ import * as readline from 'node:readline';
 import { createReadStream } from 'node:fs';
 import type { SessionSummary } from '../../shared/types';
 import { callsTool, changedFiles, FILE_TOOL_CALL } from './tool-calls';
-import type { HandedRecord } from '../../shared/plugins/contract';
+import type { HandedRecord } from '@claude-ui/plugin-kit';
 import { PluginRecords } from './plugin-records';
 import { promptOf } from './transcript';
 import { WorktreeTrail } from './worktree-trail';

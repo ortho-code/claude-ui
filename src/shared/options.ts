@@ -1,4 +1,4 @@
-import type { OptionDecl } from './plugins/contract';
+import type { OptionDecl } from '@claude-ui/plugin-kit';
 import { durationLabel, parseDuration } from './helpers/durations';
 import { fieldsOf, unknownFields } from './helpers/fields';
 

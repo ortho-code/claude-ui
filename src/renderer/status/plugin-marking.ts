@@ -1,6 +1,6 @@
 import { isLinkReason, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { PluginLinkIndex } from '../links/plugin-index';
-import type { KindManifest } from '../../shared/plugins/contract';
+import type { KindManifest } from '@claude-ui/plugin-kit';
 import type { KindMarking } from './needs-you-marking';
 
 /**

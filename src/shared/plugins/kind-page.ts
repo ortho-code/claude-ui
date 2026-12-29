@@ -1,5 +1,5 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
-import { PAGE_FIELDS, type KindPage } from './contract';
+import { PAGE_FIELDS, type KindPage } from '@claude-ui/plugin-kit';
 
 /** A host a page may load from: an https origin, or a path under one, with no query, fragment, login or wildcard, as a content security policy takes it. */
 const HOST = /^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[A-Za-z0-9._~\-/@]*)?$/;

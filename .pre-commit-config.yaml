@@ -37,20 +37,20 @@ repos:
         name: Build
         entry: mise exec -- npm run build
         language: system
-        files: ^(src/|tsconfig(\.(main|renderer|plugins))?\.json$|package(-lock)?\.json$)
+        files: ^(src/|packages/|tsconfig(\.(main|renderer|plugins))?\.json$|package(-lock)?\.json$)
         pass_filenames: false
       - id: tsc-test
         name: Type-check the tests
         entry: mise exec -- npx tsc --noEmit -p tsconfig.test.json
         language: system
-        files: ^(src/|test/|tsconfig[^/]*\.json$|package(-lock)?\.json$)
+        files: ^(src/|packages/|test/|tsconfig[^/]*\.json$|package(-lock)?\.json$)
         types_or: [ts, json]
         pass_filenames: false
       - id: fallow
         name: Fallow
         entry: mise exec -- npm run fallow
         language: system
-        files: ^(src/|test/|scripts/|\.fallowrc\.jsonc$|package\.json$)
+        files: ^(src/|packages/|test/|scripts/|\.fallowrc\.jsonc$|package\.json$)
         pass_filenames: false # fallow reads the whole import graph, not single files
       # The unit tests and the rules every comment and doc keeps: some tests read a doc rather than import a module, so any text change runs them all.
       - id: vitest

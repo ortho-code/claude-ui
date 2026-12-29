@@ -1,4 +1,4 @@
-import type { HandedRecord, RecordFilter } from '../../shared/plugins/contract';
+import type { HandedRecord, RecordFilter } from '@claude-ui/plugin-kit';
 import { toolCalls, toolResults } from './tool-calls';
 
 /**

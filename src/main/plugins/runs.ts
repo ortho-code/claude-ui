@@ -9,7 +9,7 @@ import { setRecordFilters } from '../sessions/plugin-records';
 import { readControl } from '../../shared/helpers/control-file';
 import { PANEL_CONTROL_VARIABLE } from '../../shared/panels';
 import { optionEnv } from '../../shared/options';
-import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, type KindManifest, type KnownLink, type LinksPart, type PluginManifest } from '../../shared/plugins/contract';
+import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, type KindManifest, type KnownLink, type LinksPart, type PluginManifest } from '@claude-ui/plugin-kit';
 import { PLUGIN_INTERVAL } from '../../shared/plugins/manifest';
 import type { PluginLinks } from '../../shared/plugins/stored-link';
 import type { NeedsYouFile } from '../../shared/status/needs-you';

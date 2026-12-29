@@ -93,19 +93,19 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['src/kinds/github/x.ts', '../../main/sessions/pr-status', 'kinds → main'],
 
   // A bundled plugin reaches the contract and its own folder, and nothing else of the app.
-  ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/shared/plugins/contract', null],
+  ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../packages/plugin-kit/src/contract', null],
   ['bundled/plugins/claude-ui/artifacts/x.ts', './artifacts', null],
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/shared/plugins/manifest', 'plugins → shared'],
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/shared/opening', 'plugins → shared'],
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/main/plugins/runs', 'plugins → main'],
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../src/renderer/ui/svg', 'plugins → services'],
-  ['src/shared/plugins/contract.ts', '../helpers/icons', 'plugin-contract → shared'],
+  ['packages/plugin-kit/src/contract.ts', '../../../src/shared/helpers/icons', 'plugin-contract → shared'],
   ['src/main/x.ts', '../../bundled/plugins/claude-ui/artifacts/artifacts', 'main → plugins'],
   // A plugin's tests reach the plugins, the contract, the test kit and the kit's window and main parts, and nothing else of the app; the plugin's own code does not reach the test kit, nor does the app reach a plugin's tests.
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../packages/plugin-kit/src/app/index', null],
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../packages/plugin-kit/src/main/index', null],
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../artifacts', null],
-  ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../src/shared/plugins/contract', null],
+  ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../packages/plugin-kit/src/contract', null],
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../packages/plugin-kit/src/testing/index', null],
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../src/shared/plugins/manifest', 'plugin-tests → shared'],
   ['bundled/plugins/claude-ui/artifacts/test/x.test.ts', '../../../../../src/main/plugins/runs', 'plugin-tests → main'],
@@ -115,10 +115,10 @@ const cases: [file: string, specifier: string, crossing: string | null][] = [
   ['src/shared/x.ts', '../../packages/plugin-kit/src/testing/index', 'shared → plugin-test-kit'],
   // The kit's own file, which gives a plugin the contract by the package's name, reaches the contract alone.
   ['bundled/plugins/claude-ui/artifacts/x.ts', '../../../../packages/plugin-kit/src/index', null],
-  ['packages/plugin-kit/src/index.ts', '../../../src/shared/plugins/contract', null],
+  ['packages/plugin-kit/src/index.ts', './contract', null],
   ['packages/plugin-kit/src/index.ts', '../../../src/shared/types', 'plugin-contract → shared'],
   ['src/main/x.ts', '../../bundled/plugins/claude-ui/artifacts/test/x.test', 'main → plugin-tests'],
-  ['src/shared/x.ts', './plugins/contract', null],
+  ['src/shared/x.ts', '../../packages/plugin-kit/src/index', null],
 ];
 
 /** Where each case's import sits: a file of its own for the `x.ts` stand-ins, and a line each in a file the zones name. */
