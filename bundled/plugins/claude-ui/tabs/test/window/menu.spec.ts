@@ -21,7 +21,7 @@ test("a right-click on a tab's title opens the same menu", async ({ app, page })
   await app.boot({ sessions: [one], openSessions: [one.id], history });
   await tab(page, one.title).locator('.tab-label').click({ button: 'right' });
   await expect(page.locator('.kebab-menu button', { hasText: 'Finished' })).toBeVisible();
-  await expect(page.locator('.kebab-menu button', { hasText: /^Move to group$/ })).toBeVisible();
+  await expect(page.locator('.kebab-menu button', { hasText: /^Fork this session$/ })).toBeVisible();
   await expect(tab(page, one.title).locator('.tab-kebab')).toHaveClass(/\bmenu-open\b/);
 });
 

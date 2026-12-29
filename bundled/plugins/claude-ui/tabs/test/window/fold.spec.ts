@@ -1,5 +1,6 @@
+import type { PluginRead } from '@claude-ui/plugin-kit/testing';
 import { tabsKept } from './tabs';
-import { HOME, PROJECT, defaultUi, expect, row, session, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarProject, tabBarRows, tabLabels, tabLabelsIn, test, type ExperimentalApp as App } from '@claude-ui/plugin-kit/window/experimental';
+import { HOME, PROJECT, arranged, defaultUi, expect, row, session, shelvesPlugin, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarProject, tabBarRows, tabLabels, tabLabelsIn, test, type ExperimentalApp as App } from '@claude-ui/plugin-kit/window/experimental';
 
 // The tab bar folds to the row of the tab on show, from the fold chevron on the line under it, to give the terminal the room; the fold is kept, and the chevron turns into the dot of a tab it hides that asks for you.
 const OTHER = `${HOME}/projects/other`;
@@ -9,6 +10,7 @@ const reviewOne = session({ id: '00000000-0000-4000-8000-0000000000f3', title: '
 const reviewTwo = session({ id: '00000000-0000-4000-8000-0000000000f4', title: 'Review two' });
 const elsewhere = session({ id: '00000000-0000-4000-8000-0000000000f5', title: 'Elsewhere', cwd: OTHER, repoRoot: OTHER });
 const all = [looseOne, looseTwo, reviewOne, reviewTwo, elsewhere];
+const shelves = arranged({ shelves: [{ id: 'review', name: 'Review', project: PROJECT }], on: { [reviewOne.id]: 'review', [reviewTwo.id]: 'review' } });
 const fixture = {
   sessions: all,
   projectOrder: [PROJECT, OTHER],
@@ -16,16 +18,21 @@ const fixture = {
   openSessions: all.map((s) => s.id),
   activeSession: reviewOne.id,
   returnTo: { [PROJECT]: reviewOne.id },
-  groupState: { groups: [{ id: 'g-review', name: 'Review', repoRoot: PROJECT }], groupOf: { [reviewOne.id]: 'g-review', [reviewTwo.id]: 'g-review' } },
+  ...shelves,
   history: Object.fromEntries(all.map((s) => [s.id, []])),
 };
+/** The kit's stand-in with a grouping, whose shelves are the bar's groups. */
+let plugins: PluginRead[];
+test.beforeAll(async () => {
+  plugins = [await shelvesPlugin()];
+});
 const folded = { ...defaultUi(), tabBarExpanded: false };
 
 /** The fold as the tabs last kept it in their own data. */
 const keptFold = async (app: App): Promise<boolean | undefined> => (await tabsKept(app))?.expanded;
 
 test("the chevron folds the bar to the row of the tab on show and opens it again, and the fold is kept", async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ plugins, ...fixture });
   const fold = tabBarFold(page);
   await expect(tabBarRows(page)).toHaveCount(2);
   await expect(fold).toHaveAttribute('aria-expanded', 'true');
@@ -45,7 +52,7 @@ test("the chevron folds the bar to the row of the tab on show and opens it again
 
 // The fold chevron a panel group folds from, on the line the tabs sit on: centred along it and across it, folded or not, faint until the line is pointed at.
 test('the chevron lies centred on the line under the tabs, folded or not, and brightens when the line is pointed at', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ plugins, ...fixture });
   const fold = tabBarFold(page);
   const edge = page.locator('#tabbar-edge');
   const centredOnTheLine = async (): Promise<void> => {
@@ -68,14 +75,14 @@ test('the chevron lies centred on the line under the tabs, folded or not, and br
 });
 
 test('the bar comes back folded after a restart', async ({ app, page }) => {
-  await app.boot({ ...fixture, uiState: folded });
+  await app.boot({ plugins, ...fixture, uiState: folded });
   await expect(tabBarRows(page)).toHaveCount(1);
   await expect(tabLabels(page)).toHaveText([reviewOne.title, reviewTwo.title]);
   await expect(tabBarFold(page)).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('folded, the bar follows the tab on show to its row, wherever it was chosen', async ({ app, page }) => {
-  await app.boot({ ...fixture, uiState: folded });
+  await app.boot({ plugins, ...fixture, uiState: folded });
   await expect(tabLabels(page)).toHaveText([reviewOne.title, reviewTwo.title]);
 
   await row(page, looseTwo.title).click();
@@ -86,7 +93,7 @@ test('folded, the bar follows the tab on show to its row, wherever it was chosen
 
 // A group's row says nothing of its project, and in All nothing else on a folded bar would; unfolded, the project's own row carries the name.
 test("folded in All, a group's row carries its project's name in front of the group's", async ({ app, page }) => {
-  await app.boot({ ...fixture, activeProject: null, returnTo: {} });
+  await app.boot({ plugins, ...fixture, activeProject: null, returnTo: {} });
   await expect(tabBarProject(page, 'demo')).toHaveCount(1);
   await expect(tabBarRows(page)).toHaveCount(3);
 
@@ -101,7 +108,7 @@ test("folded in All, a group's row carries its project's name in front of the gr
 // So the pane's "Pick a tab above" always has a tab above it: the first row that holds one, which in All need not be the bar's first row.
 test('folded with no tab on show, the bar keeps the first row that holds a tab', async ({ app, page }) => {
   const grouped = [reviewOne, reviewTwo, elsewhere];
-  await app.boot({ ...fixture, openSessions: grouped.map((s) => s.id), activeProject: null, activeSession: null, returnTo: {}, uiState: folded });
+  await app.boot({ plugins, ...fixture, openSessions: grouped.map((s) => s.id), activeProject: null, activeSession: null, returnTo: {}, uiState: folded });
   await expect(page.locator('#term-placeholder')).toContainText('Pick a tab above');
   await expect(tabBarRows(page)).toHaveCount(1);
   await expect(tabLabels(page)).toHaveText([reviewOne.title, reviewTwo.title]);
@@ -111,7 +118,7 @@ test('folded with no tab on show, the bar keeps the first row that holds a tab',
 // A tab out of sight that asks something of you — waiting, or finished and not read — turns the chevron into its dot, at full strength; work in progress asks nothing and leaves the chevron be, and a tab in sight speaks for itself.
 // Pointing at the line brings the chevron back, so the control says what it does before it is pressed.
 test('folded, the chevron turns into the dot of a tab out of sight that asks for you, and back when its line is pointed at', async ({ app, page }) => {
-  await app.boot({ ...fixture, uiState: folded });
+  await app.boot({ plugins, ...fixture, uiState: folded });
   const fold = tabBarFold(page);
   const dot = fold.locator('.nudge');
   const arrow = fold.locator('svg');
@@ -171,7 +178,7 @@ test('folded, the chevron turns into the dot of a tab out of sight that asks for
 // A bar of one row has nothing to fold, so the chevron is there only while the open bar has more; the line stays while there is a tab to sit on it, and goes with the bar's last tab.
 test('the chevron is there only while the open bar has more than one row, and the line goes with the last tab', async ({ app, page }) => {
   const shown = { activeSession: looseOne.id, returnTo: { [PROJECT]: looseOne.id } };
-  await app.boot({ ...fixture, ...shown, openSessions: [looseOne.id, reviewOne.id] });
+  await app.boot({ plugins, ...fixture, ...shown, openSessions: [looseOne.id, reviewOne.id] });
   await expect(tabBarRows(page)).toHaveCount(2);
   await expect(tabBarFold(page)).toBeVisible();
 
@@ -188,14 +195,14 @@ test('the chevron is there only while the open bar has more than one row, and th
 
 // In All, a project whose tabs are all in groups draws its name in a row of its own over them: two rows, which folding makes one.
 test('in All, a project name over its group is a row of its own, so the chevron is there', async ({ app, page }) => {
-  await app.boot({ ...fixture, openSessions: [reviewOne.id], activeProject: null, returnTo: {} });
+  await app.boot({ plugins, ...fixture, openSessions: [reviewOne.id], activeProject: null, returnTo: {} });
   await expect(tabBarRows(page)).toHaveCount(2);
   await expect(tabBarFold(page)).toBeVisible();
 });
 
 // Folded is a stance all the same: kept unseen while there is one row, so a second row comes up folded, with the chevron to open it.
 test('folded on a bar of one row, the fold is kept, and a second row comes up folded with the chevron to open it', async ({ app, page }) => {
-  await app.boot({ ...fixture, openSessions: [looseOne.id], activeSession: looseOne.id, returnTo: { [PROJECT]: looseOne.id }, uiState: folded });
+  await app.boot({ plugins, ...fixture, openSessions: [looseOne.id], activeSession: looseOne.id, returnTo: { [PROJECT]: looseOne.id }, uiState: folded });
   await expect(tabBarRows(page)).toHaveCount(1);
   await expect(tabBarFold(page)).toBeHidden();
 
@@ -210,7 +217,7 @@ test('folded on a bar of one row, the fold is kept, and a second row comes up fo
 // What meta.json kept for the tabs seeds their data once; from then on their own data is what comes back.
 test("the tabs come back as their own data kept them, not as meta.json kept them before", async ({ app, page }) => {
   const own = { open: [reviewTwo.id, looseOne.id], returnTo: {}, expanded: false };
-  await app.boot({ ...fixture, uiState: { ...defaultUi(), tabBarExpanded: true }, pluginData: { 'claude-ui/tabs': own } });
+  await app.boot({ plugins, ...fixture, uiState: { ...defaultUi(), tabBarExpanded: true }, pluginData: { ...shelves.pluginData, 'claude-ui/tabs': own } });
   await expect(tabBarFold(page)).toHaveAttribute('aria-expanded', 'false');
   await expect(tabBarRows(page)).toHaveCount(1);
   await tabBarFold(page).click();

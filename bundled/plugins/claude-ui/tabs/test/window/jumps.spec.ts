@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
-import { HOME, PROJECT, defaultUi, expect, group, groupHeading, project, projectHeading, row, session, tabBarGroup, tabBarProject, tabLabel, test } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@claude-ui/plugin-kit/testing';
+import { HOME, PROJECT, arranged, defaultUi, expect, group, groupHeading, project, projectHeading, row, session, shelvesPlugin, tabBarGroup, tabBarProject, tabLabel, test } from '@claude-ui/plugin-kit/window/experimental';
 
 // A tab-bar label is a jump: a project's to its heading, a group's to the group's heading, unfolding on the way, and both flash where they land (4182dd9, e646936).
 const TARGET = `${HOME}/projects/target`;
@@ -12,8 +13,13 @@ const fixture = {
   projectOrder: [PROJECT, TARGET],
   activeProject: null,
   openSessions: [loose.id, grouped.id],
-  groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: TARGET }], groupOf: { [grouped.id]: 'g-work' } },
+  ...arranged({ shelves: [{ id: 'g-work', name: 'Work', project: TARGET }], on: { [grouped.id]: 'g-work' } }),
 };
+/** The kit's stand-in with a grouping, whose shelves are the bar's groups. */
+let plugins: PluginRead[];
+test.beforeAll(async () => {
+  plugins = [await shelvesPlugin()];
+});
 
 interface Flash {
   flashed: boolean;
@@ -48,7 +54,7 @@ const jumpAndRead = (label: Locator, kind: 'project' | 'group', name: string): P
   );
 
 test("a project's tab-bar label scrolls the sidebar to its heading and flashes it", async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ plugins, ...fixture });
   const heading = projectHeading(page, 'target');
   await expect(heading).not.toBeInViewport();
 
@@ -60,7 +66,7 @@ test("a project's tab-bar label scrolls the sidebar to its heading and flashes i
 });
 
 test("a tab's click is no jump: its project and group stay folded, so the list stays as it was", async ({ app, page }) => {
-  await app.boot({ ...fixture, history: { [grouped.id]: [] }, uiState: { ...defaultUi(), collapsedProjects: [TARGET], collapsedGroups: ['g-work'] } });
+  await app.boot({ plugins, ...fixture, history: { [grouped.id]: [] }, uiState: { ...defaultUi(), collapsedProjects: [TARGET], collapsedGroups: ['g-work'] } });
   const itsRow = row(page, grouped.title);
   await expect(itsRow).toBeHidden();
 
@@ -71,7 +77,7 @@ test("a tab's click is no jump: its project and group stay folded, so the list s
 });
 
 test("a group's tab-bar label unfolds its project and group, scrolls to the group's heading and flashes it", async ({ app, page }) => {
-  await app.boot({ ...fixture, uiState: { ...defaultUi(), collapsedProjects: [TARGET], collapsedGroups: ['g-work'] } });
+  await app.boot({ plugins, ...fixture, uiState: { ...defaultUi(), collapsedProjects: [TARGET], collapsedGroups: ['g-work'] } });
   const work = group(page, 'Work');
   await expect(work).toBeHidden();
 

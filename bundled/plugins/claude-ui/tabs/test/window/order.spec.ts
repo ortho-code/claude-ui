@@ -1,11 +1,18 @@
+import type { PluginRead } from '@claude-ui/plugin-kit/testing';
 import { tabsKept } from './tabs';
-import { HOME, PROJECT, expect, groupHeading, session, tab, tabBarGroupRow, tabBarGroups, tabBarProjects, tabBarRows, tabLabel, tabLabels, tabLabelsIn, test, toastButton, token, type TerminalLaunch } from '@claude-ui/plugin-kit/window/experimental';
+import { HOME, PROJECT, arranged, expect, groupHeading, session, shelvesPlugin, tab, tabBarGroupRow, tabBarGroups, tabBarProjects, tabBarRows, tabLabel, tabLabels, tabLabelsIn, test, toastButton, token, type TerminalLaunch } from '@claude-ui/plugin-kit/window/experimental';
 
 const OTHER = `${HOME}/projects/other`;
 const loose = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Loose in demo' });
 const inFirst = session({ id: '00000000-0000-4000-8000-0000000000a2', title: 'In First' });
 const inSecond = session({ id: '00000000-0000-4000-8000-0000000000a3', title: 'In Second' });
 const elsewhere = session({ id: '00000000-0000-4000-8000-0000000000b1', title: 'In other', cwd: OTHER, repoRoot: OTHER });
+
+/** The kit's stand-in with a grouping, whose shelves are the bar's groups. */
+let plugins: PluginRead[];
+test.beforeAll(async () => {
+  plugins = [await shelvesPlugin()];
+});
 
 // The bar used to order projects by whichever it met first; it takes the order the user set, the same one the sidebar uses (the one-behaviour rule in CLAUDE.md).
 test('the tab bar sits projects in the order you set and groups in their registry order, whatever order the tabs were opened in', async ({ app, page }) => {
@@ -15,13 +22,14 @@ test('the tab bar sits projects in the order you set and groups in their registr
     activeProject: null,
     // Opened other-project first, and the later group before the earlier one.
     openSessions: [elsewhere.id, inFirst.id, inSecond.id, loose.id],
-    groupState: {
-      groups: [
-        { id: 'g-second', name: 'Second', repoRoot: PROJECT },
-        { id: 'g-first', name: 'First', repoRoot: PROJECT },
+    plugins,
+    ...arranged({
+      shelves: [
+        { id: 'g-second', name: 'Second', project: PROJECT },
+        { id: 'g-first', name: 'First', project: PROJECT },
       ],
-      groupOf: { [inFirst.id]: 'g-first', [inSecond.id]: 'g-second' },
-    },
+      on: { [inFirst.id]: 'g-first', [inSecond.id]: 'g-second' },
+    }),
   });
 
   const rows = tabBarRows(page);
@@ -68,7 +76,8 @@ test('an Undo of a finish of several tabs puts each back where it stood in the b
     sessions: [first, second, loose],
     history: { [first.id]: [], [second.id]: [], [loose.id]: [] },
     openSessions: [first.id, second.id, loose.id],
-    groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [first.id]: 'g-work', [second.id]: 'g-work' } },
+    plugins,
+    ...arranged({ shelves: [{ id: 'g-work', name: 'Work', project: PROJECT }], on: { [first.id]: 'g-work', [second.id]: 'g-work' } }),
   });
   // Dragged first, so the bar's order is no longer the order the sessions were taken up in.
   const from = (await tab(page, second.title).boundingBox())!;

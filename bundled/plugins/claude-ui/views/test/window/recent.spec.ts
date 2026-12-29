@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { chooseProject, expect, HOME, keptChanges, pickView, PROJECT, row, rows, session, tabBarGroup, tabBarProject, test, viewMenu, withLayout, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import { arranged, chooseProject, expect, HOME, keptChanges, pickView, PROJECT, row, rows, session, shelvesPlugin, tabBarGroup, tabBarProject, test, viewMenu, withLayout, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 import { PINS, pinsOf, readWithTasks } from '../tasks';
 
 // Recent (docs/architecture/session-list.md § Recent): every session in the switcher's scope, flat, last worked on first, pins not floated, each row led by its group and in All its project; the choice is the sessions panel's view, kept on this machine.
@@ -16,18 +16,24 @@ const elsewhere = session({ id: id(4), title: 'Elsewhere', cwd: OTHER, repoRoot:
 let views: PluginRead;
 let pins: PluginRead;
 let setAside: PluginRead;
+let shelves: PluginRead;
 test.beforeAll(async () => {
   ({ views, pins, setAside } = await readWithTasks());
+  shelves = await shelvesPlugin();
 });
+/** `Pinned old` pinned, and the sessions `ids` on the shelf Work, of the kit's stand-in for a grouping. */
+const onWork = (...ids: string[]): ReturnType<typeof arranged> => {
+  const work = arranged({ shelves: [{ id: 'g-work', name: 'Work', project: PROJECT }], on: Object.fromEntries(ids.map((each) => [each, 'g-work'])) });
+  return { ...work, sessionData: { ...work.sessionData, ...pinsOf(pinnedOld.id).sessionData } };
+};
 const fixture = {
   sessions: [elsewhere, grouped, loose, pinnedOld],
   projectOrder: [PROJECT, OTHER],
   activeProject: PROJECT,
-  ...pinsOf(pinnedOld.id),
-  groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [grouped.id]: 'g-work' } },
+  ...onWork(grouped.id),
 };
 /** This plugin in force, with `fixture` and `more`. */
-const withViews = (more: Partial<ExperimentalBoot> = {}): ExperimentalBoot => ({ plugins: [views, pins, setAside], ...fixture, ...more });
+const withViews = (more: Partial<ExperimentalBoot> = {}): ExperimentalBoot => ({ plugins: [views, pins, setAside, shelves], ...fixture, ...more });
 /** The ids of the views the session list offers with this plugin in force, in its order, as a note lists them. */
 const OFFERED = 'claude-ui/views/unfinished, claude-ui/views/recent, claude-ui/views/finished, claude-ui/views/now, everything';
 
@@ -55,7 +61,7 @@ test('the switch shows Grouped on show; Recent draws every session in scope flat
 });
 
 test('with the pins plugin switched off, Unfinished still reads and draws, floating nothing, and no star shows', async ({ app, page }) => {
-  await boot(app, page, { plugins: [views, setAside], pluginsOff: [PINS] });
+  await boot(app, page, { plugins: [views, setAside, shelves], pluginsOff: [PINS] });
   await expect(viewMenu(page)).toHaveText('Unfinished');
   await expect.poll(() => order(page)).toEqual([grouped.title, loose.title, pinnedOld.title]);
   await expect(page.locator('.claude-ui--pins--pin-badge')).toHaveCount(0);
@@ -181,15 +187,15 @@ const flashedBy = (label: Locator): Promise<(string | null | undefined)[]> =>
   });
 
 test("a tab bar group's name in Recent lands on the group's newest row and flashes it", async ({ app, page }) => {
-  // An older session in the same group, drawn below the newest one, so landing on any of the group's rows would not do.
+  // An older session in the same group is drawn below its newest, and a newer one of the project outside it above, so landing on any row of the group, or on the project's newest, would not do.
   const olderInWork = session({ id: id(6), title: 'Older in the group', lastActivity: ago(120) });
   await boot(app, page, {
     sessions: [...fixture.sessions, olderInWork],
     openSessions: [olderInWork.id],
-    groupState: { groups: fixture.groupState.groups, groupOf: { [grouped.id]: 'g-work', [olderInWork.id]: 'g-work' } },
+    ...onWork(loose.id, olderInWork.id),
   });
   await pickView(page, 'Recent');
-  expect(await flashedBy(tabBarGroup(page, 'Work'))).toEqual([grouped.title]);
+  expect(await flashedBy(tabBarGroup(page, 'Work'))).toEqual([loose.title]);
 });
 
 test("a tab bar project's name in Recent lands on the project's newest row and flashes it", async ({ app, page }) => {
