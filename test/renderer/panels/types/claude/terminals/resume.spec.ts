@@ -3,7 +3,8 @@ import type { RunningAtLaunch } from '../../../../../../src/shared/config/settin
 import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { TICKET, TICKETS } from '../../../../../tickets';
 import { type BridgeFixture, session, settingsFileWith } from '../../../../support/fixture';
-import { type App, expect, fixturePluginBase, test } from '../../../../support/harness';
+import { type App, expect, test } from '../../../../support/harness';
+import { fixturePluginBase } from '../../../../support/fixture-plugins';
 import type { PluginWindow } from '../../../../../../src/shared/plugins/window';
 import { needsYouFile, switchedOff } from '../../../../support/needs-you';
 import { tab } from '../../../../support/window';

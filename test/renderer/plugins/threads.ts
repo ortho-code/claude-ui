@@ -1,6 +1,6 @@
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import type { SessionNesting } from '../../../src/shared/plugins/nestings';
-import { fixturePluginBase } from '../support/harness';
+import { fixturePluginBase } from '../support/fixture-plugins';
 
 /** The threads fixture plugin as main tells the window of it: window code alone, loaded as the window starts, widening a finish and an unfinish by a thread's sessions. */
 export const THREADS: PluginWindow = { name: 'acme/threads', title: 'Threads', requires: [], recommends: [], unread: null, base: fixturePluginBase('acme/threads'), window: { entry: 'window.js', styles: [], api: 1, start: true }, opens: null, bundled: false, panelTypes: [], main: false, tokens: {}, marks: [] };

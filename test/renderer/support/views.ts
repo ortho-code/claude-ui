@@ -1,4 +1,5 @@
-import { appNeedsYou, bundledFiles } from './bundled';
+import { viewsDir } from '#app/files';
+import { appNeedsYou, jsoncFilesIn } from './bundled';
 import { coreFields } from '../../../src/shared/query/fields';
 import { viewsOf, type ViewDef } from '../../../src/shared/views/view';
 
@@ -7,7 +8,7 @@ import { viewsOf, type ViewDef } from '../../../src/shared/views/view';
  * Read here, on the side of the checks, since the stand-in for main runs in the page and has no files.
  */
 export function bundledViews(): ViewDef[] {
-  const { views, problems } = viewsOf(bundledFiles('views'), coreFields(appNeedsYou()));
+  const { views, problems } = viewsOf(jsoncFilesIn(viewsDir), coreFields(appNeedsYou()));
   if (problems.length > 0) throw new Error(problems.join('\n'));
   return views;
 }

@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import { NOTEPAD, NOTEPAD_MAIN, NOTES_TYPE } from './notepad';
-import { expect, fixturePluginBase, test, type App } from '../support/harness';
+import { expect, test, type App } from '../support/harness';
+import { fixturePluginBase } from '../support/fixture-plugins';
 import { withLayout } from '../panels/layout/layout';
 import { menuItem } from '../support/window';
 

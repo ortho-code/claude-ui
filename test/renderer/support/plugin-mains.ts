@@ -2,13 +2,11 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import type { Page } from '@playwright/test';
+import { pluginWorkerFile } from '#app/files';
 import { relay } from '../../../src/main/plugins/host-relay';
 import { startWorker } from '../../../src/main/plugins/plugin-worker';
 import type { MainMessage } from '../../../src/shared/plugins/main-protocol';
 import { packed, unpacked } from './carried';
-
-/** The worker the app runs a plugin's main code in, as `npm run build` wrote it. */
-const WORKER_FILE = path.resolve(__dirname, '../../../dist/main/plugins/worker-entry.js');
 
 /** A plugin's main code as a check has it run: its module, its data folder, a new one for each boot without, and variables beside this process's own. */
 export interface PluginMainRun {
@@ -102,7 +100,7 @@ export class PluginMains {
         if (!over && !this.page.isClosed()) this.failed(`${plugin}'s main code could not reach the page: ${String(error)}`);
       });
     };
-    const relayed = relay({ send: toPage, listen: (heard) => (hear = heard) }, () => startWorker(WORKER_FILE, { name: plugin, entry, data }, { ...process.env, ...env }), {
+    const relayed = relay({ send: toPage, listen: (heard) => (hear = heard) }, () => startWorker(pluginWorkerFile, { name: plugin, entry, data }, { ...process.env, ...env }), {
       onLog: ({ level, message }) => {
         if (level === 'error') this.failed(`${plugin}'s main code logged an error: ${message}`);
       },

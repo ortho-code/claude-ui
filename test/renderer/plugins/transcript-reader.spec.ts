@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import { session } from '../support/fixture';
-import { expect, fixturePluginBase, test } from '../support/harness';
+import { expect, test } from '../support/harness';
+import { fixturePluginBase } from '../support/fixture-plugins';
 import { tab } from '../support/window';
 
 // What a plugin's view of the session on show reads, and the place the terminal area holds for one view at a time (docs/plugins.md § A transcript reader).

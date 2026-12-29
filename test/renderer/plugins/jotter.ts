@@ -1,6 +1,6 @@
 import type { SessionField } from '../../../src/shared/plugins/session-fields';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
-import { fixturePluginBase } from '../support/harness';
+import { fixturePluginBase } from '../support/fixture-plugins';
 
 /** The jotter fixture plugin as main tells the window of it: window code alone, loaded as the window starts. */
 export const JOTTER: PluginWindow = {

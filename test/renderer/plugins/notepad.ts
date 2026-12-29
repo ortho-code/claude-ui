@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import type { PluginTypeReport } from '../../../src/shared/panels';
 import { CONFIG_ROOT } from '../support/fixture';
-import { fixturePluginBase, fixturePluginFile } from '../support/harness';
+import { fixturePluginBase, fixturePluginFile } from '../support/fixture-plugins';
 
 /** The notepad fixture plugin as main tells the window of it: its window code, a panel type of kind `window`, main code and a token. */
 export const NOTEPAD: PluginWindow = {

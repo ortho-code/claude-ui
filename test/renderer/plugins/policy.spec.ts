@@ -1,15 +1,14 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { builtWindowDir } from '#app/files';
 
 // What the content security policy of the app's two pages lets a plugin's window code load (docs/plugins.md § What window code can load), asked of each page's own policy on an otherwise empty page, since what it refuses is an error in the console, which the window's checks let none of pass.
 // A refusal is the browser's own report of it, and the addresses lead nowhere, so what is let through fails to load without one.
 
-const DIST = path.resolve(__dirname, '../../../dist/renderer');
-
 /** Load an empty page under the policy of the app's page `html`, as built. */
 async function underPolicyOf(page: Page, html: string): Promise<void> {
-  const policy = /<meta http-equiv="Content-Security-Policy"[^>]*>/.exec(readFileSync(path.join(DIST, html), 'utf8'))?.[0];
+  const policy = /<meta http-equiv="Content-Security-Policy"[^>]*>/.exec(readFileSync(path.join(builtWindowDir, html), 'utf8'))?.[0];
   if (policy === undefined) throw new Error(`${html} has no content security policy`);
   await page.route('https://claude-ui.test/', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><head>${policy}</head>` }));
   await page.goto('https://claude-ui.test/');

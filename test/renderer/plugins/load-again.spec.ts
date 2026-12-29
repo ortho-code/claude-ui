@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import type { PluginAsk } from '../../../src/shared/command';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
-import { expect, fixturePluginBase, TABS_WINDOW, test, type App } from '../support/harness';
+import { expect, TABS_WINDOW, test, type App } from '../support/harness';
+import { fixturePluginBase } from '../support/fixture-plugins';
 import { openSettings } from '../support/settings';
 
 // A plugin's window code gets its newest code on a fresh start alone: Load again on its error line or in Settings, another window's, or coming into force again; a change on disk loads nothing by itself.
@@ -19,9 +20,9 @@ interface Disk {
 /** Serve the draft from `disk`, whatever load asks for it. */
 async function draftOn(page: Page, disk: Disk): Promise<void> {
   const js = (body: string): { contentType: string; body: string } => ({ contentType: 'text/javascript; charset=utf-8', body });
-  await page.route('**/fixture-plugins/acme/draft/**/window.js', (route) => route.fulfill(js(`import { word } from './lib/word.js';\nexport function activate(app) { ${disk.said}; document.body.dataset.draft = word; const button = document.createElement('button'); button.textContent = 'Break'; button.onclick = () => { throw new Error('the draft broke'); }; document.body.append(button); window.draftButton = button; }\nexport function deactivate() { delete document.body.dataset.draft; window.draftButton?.remove(); }`)));
-  await page.route('**/fixture-plugins/acme/draft/**/word.js', (route) => route.fulfill(js(`export const word = ${JSON.stringify(disk.word)};`)));
-  await page.route('**/fixture-plugins/acme/draft/**/window.css', (route) => route.fulfill({ contentType: 'text/css', body: disk.css }));
+  await page.route('**/plugin-folders/acme/draft/**/window.js', (route) => route.fulfill(js(`import { word } from './lib/word.js';\nexport function activate(app) { ${disk.said}; document.body.dataset.draft = word; const button = document.createElement('button'); button.textContent = 'Break'; button.onclick = () => { throw new Error('the draft broke'); }; document.body.append(button); window.draftButton = button; }\nexport function deactivate() { delete document.body.dataset.draft; window.draftButton?.remove(); }`)));
+  await page.route('**/plugin-folders/acme/draft/**/word.js', (route) => route.fulfill(js(`export const word = ${JSON.stringify(disk.word)};`)));
+  await page.route('**/plugin-folders/acme/draft/**/window.css', (route) => route.fulfill({ contentType: 'text/css', body: disk.css }));
 }
 
 const drawn = (page: Page): Promise<string | undefined> => page.evaluate(() => document.body.dataset.draft);
@@ -136,7 +137,7 @@ test('a plugin switched off after throwing twice comes back with its newest code
 
 test('a plugin that went out with the one it requires is loaded again after it', async ({ app, page }) => {
   const LEANING = plugin('acme/leaning', { requires: ['acme/draft'], window: { entry: 'window.js', styles: [], api: 1, start: false } });
-  await page.route('**/fixture-plugins/acme/leaning/**/window.js', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: "export function activate() { document.body.dataset.leaning = 'in'; }\nexport function deactivate() { delete document.body.dataset.leaning; }" }));
+  await page.route('**/plugin-folders/acme/leaning/**/window.js', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: "export function activate() { document.body.dataset.leaning = 'in'; }\nexport function deactivate() { delete document.body.dataset.leaning; }" }));
   const leaning = (): Promise<string | undefined> => page.evaluate(() => document.body.dataset.leaning);
   await bootDraft(app, page, {}, [DRAFT, LEANING]);
   await expect.poll(() => drawn(page)).toBe('first');
@@ -202,7 +203,7 @@ test('Load again goes on without a start that never ends, saying so in the log',
 
 test('a plugin requiring one that did not load has it tried again by Load again alone, and comes back with it after a failed one', async ({ app, page }) => {
   const LEANING = plugin('acme/leaning', { requires: ['acme/draft'], window: { entry: 'window.js', styles: [], api: 1, start: true } });
-  await page.route('**/fixture-plugins/acme/leaning/**/window.js', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: "export function activate() { document.body.dataset.leaning = 'in'; }\nexport function deactivate() { delete document.body.dataset.leaning; }" }));
+  await page.route('**/plugin-folders/acme/leaning/**/window.js', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: "export function activate() { document.body.dataset.leaning = 'in'; }\nexport function deactivate() { delete document.body.dataset.leaning; }" }));
   const leaning = (): Promise<string | undefined> => page.evaluate(() => document.body.dataset.leaning);
   const disk = await bootDraft(app, page, { said: "window.tries = (window.tries ?? 0) + 1; throw new Error('half done')" }, [DRAFT, LEANING]);
   await expect(note(page)).toContainText('acme/leaning is not loaded: it requires acme/draft, whose window code is not loaded.');

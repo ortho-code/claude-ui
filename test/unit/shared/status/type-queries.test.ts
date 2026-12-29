@@ -1,9 +1,10 @@
+import { needsYouDir } from '#app/files';
 import { describe, it, expect } from 'vitest';
 import { linkKinds } from '../../../../src/shared/links/registry';
 import { coreFields } from '../../../../src/shared/query/fields';
 import { needsYouRegistry } from '../../../../src/shared/status/needs-you';
 import { needsYouFromFiles, withChangesChecked, withQueriesChecked } from '../../../../src/shared/status/type-queries';
-import { bundledFiles } from '../../../renderer/support/bundled';
+import { jsoncFilesIn } from '../../../renderer/support/bundled';
 import { TICKET, TICKETS, ticketsNeedsYou } from '../../../tickets';
 
 /** The fixture's type of a blocked ticket, by its full name. */
@@ -14,7 +15,7 @@ const type = (id: string, more: object) => ({ name: `${id}.jsonc`, json: { kind:
 
 describe("the needs-you types' queries, checked", () => {
   it("reads every query of the types the app ships and of a plugin's placed among them, each of the plugin's firing per link of its kind", () => {
-    expect(needsYouFromFiles(bundledFiles('needs-you')).problems).toEqual([]);
+    expect(needsYouFromFiles(jsoncFilesIn(needsYouDir)).problems).toEqual([]);
     const placed = ticketsNeedsYou();
     const { registry, problems } = withQueriesChecked(placed, coreFields(placed), linkKinds().map((kind) => kind.id));
     expect(problems).toEqual([]);

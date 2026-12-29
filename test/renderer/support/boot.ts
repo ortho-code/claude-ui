@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { test as base, expect, type Route } from '@playwright/test';
-import { build } from 'esbuild';
+import { builtPluginsDir, builtWindowDir, shippedPluginsDir, standInForMain } from '#app/files';
 import type { SessionSummary, UiState } from '../../../src/shared/types';
 import type { PluginTypeReport } from '../../../src/shared/panels';
 import { defaultFixture, EDITOR_PLUGIN, EXPLORER_PLUGIN, HISTORY_PLUGIN, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
@@ -21,10 +21,8 @@ import { bundledViews } from './views';
 import { appNeedsYou } from './bundled';
 import { PluginMains } from './plugin-mains';
 
-/** The window as it ships: `npm run build`'s output, which `npm run test:renderer` builds first. */
-const DIST = path.resolve(__dirname, '../../../dist/renderer');
 /**
- * A made-up origin the page is served on, every request answered from DIST: no server and no port.
+ * A made-up origin the page is served on, every request answered from the built window: no server and no port.
  * Module scripts do not load from file://.
  * HTTPS so the page is a secure context, as the app's own file:// page is: over plain http Chromium withholds `crypto.randomUUID`, and the window mints every new session's id with it.
  */
@@ -51,18 +49,9 @@ export interface App {
   release(name: BridgeCall['name'], order?: 'called' | 'last first'): Promise<void>;
 }
 
-/** The fixture plugins, whose window code the page imports from `PLUGINS_PATH` on the origin, as the app imports a plugin's from its own scheme. */
-const FIXTURE_PLUGINS = path.resolve(__dirname, '../../fixtures/plugins');
-const PLUGINS_PATH = '/fixture-plugins/';
 /** A plugin's folder served from the origin by its name, for a plugin the kit's checks boot from wherever it is. */
 const PLUGIN_FOLDERS_PATH = '/plugin-folders/';
 const pluginFolders = new Map<string, string>();
-
-/** Where the window checks serve fixture plugin `name`'s files, as main tells a window where it serves a plugin's (`PluginWindow.base`). */
-export const fixturePluginBase = (name: string): string => `${ORIGIN}${PLUGINS_PATH}${name}/`;
-
-/** Where `file` of fixture plugin `name` is on disk, as its main code is run from there. */
-export const fixturePluginFile = (name: string, file: string): string => path.join(FIXTURE_PLUGINS, name, file);
 
 /** Serve plugin `name`'s folder `dir` from the origin, and answer where. */
 export function servePluginFolder(name: string, dir: string): string {
@@ -76,7 +65,7 @@ export const EDITOR_WINDOW: PluginWindow = {
   title: 'Editor',
   requires: [], recommends: [],
   unread: null,
-  base: servePluginFolder(EDITOR_PLUGIN, path.resolve(__dirname, '../../../dist/plugins/claude-ui/editor')),
+  base: servePluginFolder(EDITOR_PLUGIN, path.join(builtPluginsDir, 'claude-ui/editor')),
   window: { entry: 'window.js', styles: ['window.css'], api: 1, start: false },
   opens: { file: ['*'], page: true },
   bundled: true,
@@ -87,7 +76,7 @@ export const EDITOR_WINDOW: PluginWindow = {
 };
 
 /** Where the built Explorer is, which the checks serve as main serves a plugin the app ships. */
-const EXPLORER_DIR = path.resolve(__dirname, '../../../dist/plugins/claude-ui/explorer');
+const EXPLORER_DIR = path.join(builtPluginsDir, 'claude-ui/explorer');
 
 /** The Explorer, as main tells the window of it, served from its built folder in every check, with its panel type. */
 const EXPLORER_WINDOW: PluginWindow = {
@@ -106,7 +95,7 @@ const EXPLORER_WINDOW: PluginWindow = {
 };
 
 /** Where the built history is, which the checks serve as main serves a plugin the app ships. */
-const HISTORY_DIR = path.resolve(__dirname, '../../../dist/plugins/claude-ui/history');
+const HISTORY_DIR = path.join(builtPluginsDir, 'claude-ui/history');
 
 /** The history, as main tells the window of it, served from its built folder in every check, loaded as the window starts, with its own tokens by their full names, as it ships. */
 const HISTORY_WINDOW: PluginWindow = {
@@ -133,7 +122,7 @@ const GROUPS_WINDOW: PluginWindow = {
   title: 'Groups',
   requires: [], recommends: [],
   unread: null,
-  base: servePluginFolder(GROUPS, path.resolve(__dirname, '../../../dist/plugins/claude-ui/groups')),
+  base: servePluginFolder(GROUPS, path.join(builtPluginsDir, 'claude-ui/groups')),
   window: { entry: 'window.js', styles: [], api: 1, start: true },
   opens: null,
   bundled: true,
@@ -144,13 +133,13 @@ const GROUPS_WINDOW: PluginWindow = {
 };
 
 /** The parents plugin, as main tells the window of it, served from its built folder in every check, loaded as the window starts, as it ships. */
-const PARENTS_WINDOW: PluginWindow = { ...GROUPS_WINDOW, name: PARENTS, title: 'Parents', base: servePluginFolder(PARENTS, path.resolve(__dirname, '../../../dist/plugins/claude-ui/parents')), marks: ['child'] };
+const PARENTS_WINDOW: PluginWindow = { ...GROUPS_WINDOW, name: PARENTS, title: 'Parents', base: servePluginFolder(PARENTS, path.join(builtPluginsDir, 'claude-ui/parents')), marks: ['child'] };
 
 /** The tabs plugin, served from its built folder in every check, loaded as the window starts, with its stylesheet, as it ships. */
-export const TABS_WINDOW: PluginWindow = { ...GROUPS_WINDOW, name: TABS, title: 'Tabs', base: servePluginFolder(TABS, path.resolve(__dirname, '../../../dist/plugins/claude-ui/tabs')), window: { ...GROUPS_WINDOW.window, styles: ['window.css'] }, marks: ['open'] };
+export const TABS_WINDOW: PluginWindow = { ...GROUPS_WINDOW, name: TABS, title: 'Tabs', base: servePluginFolder(TABS, path.join(builtPluginsDir, 'claude-ui/tabs')), window: { ...GROUPS_WINDOW.window, styles: ['window.css'] }, marks: ['open'] };
 
 /** The tabs plugin's manifest, read as main reads it, for its option `button`, which main tells the window of with the settings. */
-const TABS_DIR = path.resolve(__dirname, '../../../bundled/plugins/claude-ui/tabs');
+const TABS_DIR = path.join(shippedPluginsDir, 'claude-ui/tabs');
 const TABS_MANIFEST = checkPluginManifest(TABS, TABS_DIR, JSON.parse(readFileSync(path.join(TABS_DIR, 'plugin.json'), 'utf8')) as unknown).manifest!;
 const TABS_FIELDS = TABS_MANIFEST.sessionFields.map((field) => sessionFieldOf(TABS, field));
 
@@ -168,7 +157,7 @@ function withTabsPlugin(fixture: BridgeFixture): BridgeFixture {
 }
 
 /** The parents plugin's own folder, where its manifest is. */
-const PARENTS_DIR = path.resolve(__dirname, '../../../bundled/plugins/claude-ui/parents');
+const PARENTS_DIR = path.join(shippedPluginsDir, 'claude-ui/parents');
 
 /** The parents plugin's manifest, read as main reads it, for its nesting and its fields of the query, which main tells the window of with the parts. */
 const PARENTS_MANIFEST = checkPluginManifest(PARENTS, PARENTS_DIR, JSON.parse(readFileSync(path.join(PARENTS_DIR, 'plugin.json'), 'utf8')) as unknown).manifest!;
@@ -217,24 +206,20 @@ const EXPLORER_TYPE: PluginTypeReport = {
   name: `${EXPLORER_PLUGIN}/explorer`,
   plugin: EXPLORER_PLUGIN,
   folder: 'plugins/claude-ui/explorer',
-  dir: path.resolve(__dirname, '../../../bundled/plugins/claude-ui/explorer'),
+  dir: path.join(shippedPluginsDir, 'claude-ui/explorer'),
   status: 'read',
   error: null,
-  json: JSON.parse(readFileSync(path.resolve(__dirname, '../../../bundled/plugins/claude-ui/explorer/panel.json'), 'utf8')) as unknown,
+  json: JSON.parse(readFileSync(path.join(shippedPluginsDir, 'claude-ui/explorer/panel.json'), 'utf8')) as unknown,
 };
 
-/** The folder and file `asked` names on the origin: a fixture plugin's, a served plugin's, or the built window's. */
+/** The folder and file `asked` names on the origin: a served plugin's, or the built window's. */
 function whereOf(asked: string): [string, string] {
-  if (asked.startsWith(PLUGINS_PATH)) {
-    const [vendor = '', plugin = '', ...rest] = asked.slice(PLUGINS_PATH.length).split('/');
-    return [FIXTURE_PLUGINS, path.join(FIXTURE_PLUGINS, vendor, plugin, withoutLoad(rest.join('/')))];
-  }
   if (asked.startsWith(PLUGIN_FOLDERS_PATH)) {
     const [vendor = '', plugin = '', ...rest] = asked.slice(PLUGIN_FOLDERS_PATH.length).split('/');
     const dir = pluginFolders.get(`${vendor}/${plugin}`);
     if (dir !== undefined) return [dir, path.join(dir, withoutLoad(rest.join('/')))];
   }
-  return [DIST, path.join(DIST, asked)];
+  return [builtWindowDir, path.join(builtWindowDir, asked)];
 }
 
 async function serve(route: Route): Promise<void> {
@@ -247,12 +232,11 @@ async function serve(route: Route): Promise<void> {
 
 export const test = base.extend<{ app: App }, { installScript: string }>({
 
-  // Bundled once per worker, straight from the source: no file on disk to go stale.
+  // Read once per worker.
   installScript: [
     // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern, and this one has none
     async ({}, use) => {
-      const bundle = await build({ entryPoints: [path.join(__dirname, 'install.ts')], bundle: true, write: false, format: 'iife', platform: 'browser', logLevel: 'silent' });
-      await use(bundle.outputFiles[0].text);
+      await use(await standInForMain());
     },
     { scope: 'worker' },
   ],

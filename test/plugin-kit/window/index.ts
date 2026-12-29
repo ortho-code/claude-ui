@@ -11,7 +11,7 @@ import { lookOf, token } from '../../renderer/support/looks';
 import { clickAcross } from '../../renderer/support/press';
 import { openSettings } from '../../renderer/support/settings';
 import * as find from '../../renderer/support/window';
-import { standInsDir } from '../files';
+import { standInsDir } from '#app/files';
 import { readPlugin } from '../testing/read';
 import { test } from './boot';
 

@@ -89,10 +89,10 @@ test('a plugin switched off takes back what it registered: its drawer entry goes
   await bootNotepad(app, page);
   await pressPath(app, page, notes);
   await expect(notepad(page)).toBeVisible();
-  await expect(page.locator('link[href*="fixture-plugins/acme/notepad/~"]')).toHaveCount(1);
+  await expect(page.locator('link[href*="plugin-folders/acme/notepad/~"]')).toHaveCount(1);
   await app.emit('onPluginWindows', [EDITOR_WINDOW, TABS_WINDOW]);
   await expect(notepad(page)).toHaveCount(0);
-  await expect(page.locator('link[href*="fixture-plugins/acme/notepad/~"]')).toHaveCount(0);
+  await expect(page.locator('link[href*="plugin-folders/acme/notepad/~"]')).toHaveCount(0);
   await pressPath(app, page, notes);
   await expect(editor(page)).toBeVisible();
 });

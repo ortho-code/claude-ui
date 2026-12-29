@@ -3,7 +3,7 @@ import path from 'node:path';
 import { readJsonc, readJsoncFiles, readJsoncFolder } from '../../../src/main/config/jsonc';
 import type { KindManifest } from '@claude-ui/plugin-kit';
 import type { PluginRead } from '../../../packages/plugin-kit/src/testing/interface';
-import { needsYouDir } from '../files';
+import { needsYouDir } from '#app/files';
 import type { LinkKind } from '../../../src/shared/links/link';
 import { linkKinds, registerKinds } from '../../../src/shared/links/registry';
 import { pluginKind } from '../../../src/shared/plugins/kinds';

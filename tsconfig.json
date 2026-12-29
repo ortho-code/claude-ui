@@ -11,6 +11,7 @@
     "paths": {
       "@claude-ui/plugin-kit": ["./packages/plugin-kit/src/index.ts"],
       "@claude-ui/plugin-kit/testing": ["./packages/plugin-kit/src/testing/index.ts"],
+      "#app/files": ["./test/app-files.ts"],
       "#app/testing": ["./test/plugin-kit/testing/index.ts"],
       "#app/window": ["./test/plugin-kit/window/index.ts"],
       "@claude-ui/plugin-kit/window": ["./packages/plugin-kit/src/window/index.ts"],

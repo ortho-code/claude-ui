@@ -17,7 +17,7 @@ import { withPlaced, type NeedsYouRegistry } from '../../../src/shared/status/ne
 import { servePluginFolder, test as appTest, type App } from '../../renderer/support/boot';
 import { appNeedsYou } from '../../renderer/support/bundled';
 import { type BridgeFixture, defaultFixture, session, settingsFileWith } from '../../renderer/support/fixture';
-import { builtPluginsDir, shippedPluginsDir } from '../files';
+import { builtPluginsDir, shippedPluginsDir } from '#app/files';
 import { heldOf } from '../testing/read';
 import { fixtureOf } from './fixture';
 
