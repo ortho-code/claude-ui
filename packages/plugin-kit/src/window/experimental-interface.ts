@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import type { PluginRead } from '../testing/interface.js';
 import type { BaseCandidate, DiffBases, DiffFile, DiffQuestion, DiffSummary, FileDiff, FolderListing, SessionFileDiff, SessionStart, TouchedFile } from '../diff.js';
 import type { Exchange } from '../history.js';
 import type { Openable } from '../opening.js';
@@ -46,6 +47,15 @@ export interface CheckGroups {
   groupOf?: Record<string, string>;
   parents?: string[];
   parentOf?: Record<string, string>;
+}
+
+/** The groups and nested sessions a check arranges on the stand-in plugins: `shelves` with the shelf each session is `on`, and `heads` with the head each session is `under`; `settings` is what else settings.json holds. */
+export interface Arrangement {
+  shelves?: { id: string; name: string; project: string }[];
+  on?: Record<string, string>;
+  heads?: string[];
+  under?: Record<string, string>;
+  settings?: Record<string, unknown>;
 }
 
 /** What the app keeps for a panel. */
@@ -216,6 +226,12 @@ export interface ExperimentalChecks extends Omit<WindowChecks, 'test' | 'session
   DIMMED: CheckSettingsFile;
   /** Start the session list on a view filed under a plugin name of its own, `acme/lists`: the sessions not finished, the finished ones, those not finished drawn flat, or two sections. */
   startingOn: (view: 'open' | 'done' | 'flat' | 'split') => { layout: CheckLayout; pluginViews: Record<string, CheckViewFile[]> };
+  /** A plugin with a grouping, `acme/shelves/shelf`, for a check of what a plugin does beside groups of sessions: it files a session started on a shelf there, and has Put on shelf and New shelf… in the menus; boot it among `plugins`, with `arranged`. */
+  shelvesPlugin: () => Promise<PluginRead>;
+  /** A plugin with a nesting, `acme/threads/thread`, for a check of what a plugin does beside nested sessions: a finished head takes its thread along; boot it among `plugins`, with `arranged`. */
+  threadsPlugin: () => Promise<PluginRead>;
+  /** What the two stand-ins keep for an arrangement, and settings under which the window draws what it arranges. */
+  arranged: (arrangement: Arrangement) => { pluginData: Record<string, unknown>; sessionData: Record<string, Record<string, unknown>>; settings: CheckSettingsFile };
   /** Press a session's row or tab, and let its claude print, so the tab on show is live; `pty` is the terminal this start gets, the first unless given. */
   goLive: (page: Page, app: ExperimentalApp, open: Locator, pty?: number) => Promise<void>;
   /** Move the window's clock past the moment in which an exit reads as a failed start. */

@@ -8,6 +8,8 @@ import { afterRun, emptyLinks, type Delivery } from '../../../src/main/plugins/d
 import { registerAppKinds } from '../../../src/kinds';
 import { pluginAbout } from '../../../src/shared/plugins/about';
 import { pluginToken } from '../../../src/shared/plugins/manifest-window';
+import { sessionGroupingOf } from '../../../src/shared/plugins/groupings';
+import { sessionNestingOf } from '../../../src/shared/plugins/nestings';
 import { sessionFieldOf } from '../../../src/shared/plugins/session-fields';
 import { sessionSortOf } from '../../../src/shared/plugins/session-sorts';
 import type { PluginAbout, PluginInSettings } from '../../../src/shared/plugins/settings';
@@ -85,7 +87,7 @@ const aboutOf = (plugin: PluginRead): PluginAbout => (plugin.manifest === null ?
 
 const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [], code: plugin.manifest?.window != null, about: aboutOf(plugin) });
 
-/** The window checks' `test`, its `app` booting with a plugin's check's own input (`fixtureOf`) and its plugins in use, as main joins them but for the groupings and nestings of a manifest. */
+/** The window checks' `test`, its `app` booting with a plugin's check's own input (`fixtureOf`) and its plugins in use, as main joins them. */
 export const test = appTest.extend<{ app: ExperimentalApp }>({
   app: async ({ app, page }, use) => {
     let reports: PluginLinks[] = [];
@@ -109,6 +111,8 @@ export const test = appTest.extend<{ app: ExperimentalApp }>({
           pluginViews: { ...pluginViews, ...fixture.pluginViews },
           pluginWindows: windows.map(({ window }) => window),
           sessionFields: plugins.flatMap((plugin) => (plugin.manifest?.sessionFields ?? []).map((field) => sessionFieldOf(plugin.name, field))),
+          groupings: plugins.flatMap((plugin) => (plugin.manifest?.groupings ?? []).map((grouping) => sessionGroupingOf(plugin.name, grouping))),
+          nestings: plugins.flatMap((plugin) => (plugin.manifest?.nestings ?? []).map((nesting) => sessionNestingOf(plugin.name, nesting))),
           pluginHolds: plugins.flatMap((plugin) => (plugin.manifest?.holds == null ? [] : [{ plugin: plugin.name, from: plugin.manifest.holds }])),
           sessionSorts: plugins.flatMap((plugin) => (plugin.manifest?.sorts ?? []).map((sort) => sessionSortOf(plugin.name, sort, plugin.manifest?.sessionFields ?? []))),
           pluginMains: mainsOf(windows, mains),

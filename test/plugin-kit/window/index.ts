@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { ExperimentalChecks } from '../../../packages/plugin-kit/src/window/experimental-interface';
 import { defaultUi } from '../../../src/shared/config/defaults';
 import { here, there, keptChanges, OTHER, railItem } from '../../renderer/panels/layout/layout';
+import { arranged } from '../../renderer/support/arranged';
 import { allowClipboard, clipboardText } from '../../renderer/support/clipboard';
 import { exitLater } from '../../renderer/support/clock';
 import { file, fileDiff, sessionFile, summary } from '../../renderer/support/diffs';
@@ -29,6 +30,9 @@ export const checks: ExperimentalChecks = {
   opened: (app, thing) => app.emit('onOpenInMainWindow', thing),
   markerPlugin: () => readPlugin(path.join(standInsDir, 'acme/marker')),
   listPlugin: () => readPlugin(path.join(standInsDir, 'acme/list')),
+  shelvesPlugin: () => readPlugin(path.join(standInsDir, 'acme/shelves')),
+  threadsPlugin: () => readPlugin(path.join(standInsDir, 'acme/threads')),
+  arranged,
   withList: (rows) => ({
     layout: {
       json: {

@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { PROJECT, session, settingsFileWith, startingOn } from '../support/fixture';
 import { type App, expect, test } from '../support/harness';
 import { menuItem, pickView, row, toastButton } from '../support/window';
+import { MISTAKES } from './mistakes';
 import { THREAD_NESTING, THREADS } from './threads';
 
 // A plugin widens a finish a press asks for by more sessions, with a question of its own, and an unfinish by the sessions it brings back; the app keeps one question, one write and one toast with one Undo (docs/plugins.md § A finish widened).
@@ -102,11 +103,11 @@ test('an unfinish brings back what a plugin names, a finished session alone', as
 });
 
 test('a rule that throws is named with its plugin, and the finish goes on as asked', async ({ app, page }) => {
-  await app.boot(fixture);
-  await set(page, 'acmeThreadsThrow');
+  await app.boot({ ...fixture, pluginWindows: [MISTAKES] });
+  await page.evaluate(() => void ((window as unknown as { acmeMistake: string }).acmeMistake = 'finish'));
   await finishFromMenu(page, head.title);
   await expect.poll(() => app.calls('finish')).toEqual([[[head.id]]]);
-  const said = ((await app.calls('log')) as [string, string, string][]).filter(([, , message]) => message.includes('acme/threads threw in its finish rule'));
+  const said = ((await app.calls('log')) as [string, string, string][]).filter(([, , message]) => message.includes('acme/mistakes threw in its finish rule'));
   expect(said).toHaveLength(1);
 });
 

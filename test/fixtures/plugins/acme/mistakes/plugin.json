@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "version": "1.0.0",
+  "title": "Mistakes",
+  "window": { "entry": "window.js", "api": 1, "start": true }
+}
