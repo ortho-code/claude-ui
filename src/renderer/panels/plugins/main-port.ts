@@ -1,6 +1,6 @@
+import type { AppApi } from '@claude-ui/plugin-kit/app';
 import { windowEnd, type MainMessage, type WindowEnd } from '../../../shared/plugins/main-protocol';
 import { PLUGIN_MAIN_MESSAGE, type PluginWindow } from '../../../shared/plugins/window';
-import type { AppApi } from './app-api';
 import { forgetRefusal, mainRefused, mainRuns, mainStopped } from './guard';
 import { hold } from './registry';
 

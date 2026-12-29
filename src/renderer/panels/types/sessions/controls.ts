@@ -1,4 +1,5 @@
-import { openMenu, type MenuItem } from '../../../ui/menu';
+import type { MenuItem } from '@claude-ui/plugin-kit/app';
+import { openMenu } from '../../../ui/menu';
 import { store } from '../../../state/app';
 import { projectGroups } from '../../../state/views';
 import { chevronIcon, plusIcon } from '../../../ui/svg';

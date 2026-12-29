@@ -1,9 +1,10 @@
+import type { LogLevel } from '@claude-ui/plugin-kit';
+
 /**
  * How serious a log line is.
  * The renderer names one when it writes a line of its own, so both sides share the list.
  */
-export const LOG_LEVELS = ['info', 'warn', 'error'] as const;
-export type LogLevel = (typeof LOG_LEVELS)[number];
+export const LOG_LEVELS = Object.keys({ info: true, warn: true, error: true } satisfies Record<LogLevel, true>) as LogLevel[];
 
 /** The level a plugin's code names for a line of its own; it throws for one the log does not have, since plain JavaScript can pass anything. */
 export function pluginLogLevel(level: unknown): LogLevel {

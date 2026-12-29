@@ -1,10 +1,10 @@
+import type { FolderEntry } from '@claude-ui/plugin-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { ENTRY_CAP, listFolder } from '../../../../src/main/files/folder';
-import type { FolderEntry } from '../../../../src/shared/diff/types';
 
 // A repository in the system's temp folder for each test, since which entries are ignored is what git says of them.
 

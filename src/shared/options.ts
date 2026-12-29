@@ -1,4 +1,4 @@
-import type { OptionDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl, OptionsDecl } from '@claude-ui/plugin-kit';
 import { durationLabel, parseDuration } from './helpers/durations';
 import { fieldsOf, unknownFields } from './helpers/fields';
 
@@ -14,16 +14,6 @@ import { fieldsOf, unknownFields } from './helpers/fields';
  */
 const OPTION_NAME = /^[a-z][a-z0-9_]*$/;
 
-
-/** What a type declares about its options. */
-export interface OptionsDecl {
-  name: string;
-  /** What owns the options, in the sentences naming it: `type` where left out, a panel type's; `plugin` for a plugin's. */
-  owner?: string;
-  options: OptionDecl[];
-  /** Groups of option names of which EXACTLY ONE must be given. */
-  exactlyOne: string[][];
-}
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 

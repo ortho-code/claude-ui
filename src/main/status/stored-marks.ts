@@ -1,5 +1,6 @@
+import type { ClosedHow, ReasonLink } from '@claude-ui/plugin-kit';
 import { SET_ASIDE_REMINDER } from '../../shared/plugins/set-aside';
-import type { ClosedHow, NeedsYou, PluginName, ReasonLink, ScheduledTask, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
+import type { NeedsYou, PluginName, ScheduledTask, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
 import { scheduledTasksOf } from '../../shared/status/scheduled';
 import { HISTORY_KEPT } from '../../shared/status/session-marks';
 
@@ -105,7 +106,6 @@ export function needsYouHistoryOf(raw: unknown): Record<string, SettledNeedsYou[
     }),
   );
 }
-
 
 /** Session -> its set-aside mark, from whatever was stored, an entry with a time left out or a day that is not a number dropped. */
 export function setAsideOf(raw: unknown): Record<string, SetAside> {

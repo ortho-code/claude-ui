@@ -1,6 +1,8 @@
-import { ID_PATTERN, LAYOUT_VERSION, isViewId, parseSize, type Layout, type LayoutNode, type LayoutReport, type NodeSize, type PanelEntry } from '../../shared/panels';
+import type { IconName, PanelEntry } from '@claude-ui/plugin-kit';
+import type { PanelSlot } from '@claude-ui/plugin-kit/app';
+import { ID_PATTERN, LAYOUT_VERSION, isViewId, parseSize, type Layout, type LayoutNode, type LayoutReport, type NodeSize } from '../../shared/panels';
 import { notInForceWords, outOfForce, type PluginLeftOut } from '../../shared/plugins/settings';
-import { ICON_NAMES, isIconName, type IconName } from '../../shared/helpers/icons';
+import { ICON_NAMES, isIconName } from '../../shared/helpers/icons';
 import type { PanelTypeDecl } from './contract';
 import { goneTypeNote, movedType } from './gone-types';
 
@@ -34,34 +36,6 @@ export const DEFAULT_LAYOUT: Layout = {
 };
 
 export { parseSize, type NodeSize };
-
-/** One entry after validation: what to draw in its place. */
-export interface PanelSlot {
-  /** What state, the DOM and the mounted-panel cache key on: the id when it is usable, else the entry's position (never a slug, so never someone's id). */
-  key: string;
-  type: string | null;
-  title: string;
-  /**
-   * Everything wrong with the entry, one sentence each.
-   * Empty means it runs.
-   */
-  problems: string[];
-  /**
-   * Sentences about the entry that do not stop it running: an icon this build does not have, say.
-   * Shown in its group's note line.
-   */
-  notes: string[];
-  /**
-   * The entry as written, for the type to read its parameters from.
-   * Null when the entry was not an object at all.
-   */
-  entry: PanelEntry | null;
-  hidden: boolean;
-  /** Its icon on a rail: the entry's own, else its type's, and `alert` for an entry that cannot run. */
-  icon: IconName;
-  /** The view it starts on, the entry's `view` when that is a view's id at all; null without one, which is its type's first. */
-  view: string | null;
-}
 
 interface NodeCommon {
   /**

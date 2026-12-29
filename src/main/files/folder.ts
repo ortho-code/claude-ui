@@ -1,6 +1,6 @@
+import type { FolderEntry, FolderListing } from '@claude-ui/plugin-kit';
 import { promises as fs, type Dirent } from 'node:fs';
 import * as path from 'node:path';
-import type { FolderEntry, FolderListing } from '../../shared/diff/types';
 import { git } from '../git';
 
 /** The most entries one folder lists: more than anyone scrolls through, few enough that a folder of generated files draws at once. */

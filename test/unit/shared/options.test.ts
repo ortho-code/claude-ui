@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkDeclarations, DECLARABLE, optionEnv, optionProblems, optionValues, type OptionsDecl } from '../../../src/shared/options';
-import type { OptionDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl, OptionsDecl } from '@claude-ui/plugin-kit';
+import { checkDeclarations, DECLARABLE, optionEnv, optionProblems, optionValues } from '../../../src/shared/options';
 
 const ask: OptionDecl = { name: 'ask', kind: 'on-off' };
 const days: OptionDecl = { name: 'days', kind: 'number' };

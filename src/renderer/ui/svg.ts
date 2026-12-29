@@ -1,5 +1,5 @@
+import type { Direction, TabButtonMark } from '@claude-ui/plugin-kit/app';
 import { ICONS } from '../../shared/helpers/icons';
-import type { TabButtonMark } from '../rules/claude';
 
 /**
  * Every stroked icon in the app, drawn through one helper.
@@ -20,9 +20,7 @@ const CHEVRONS = {
   down: 'M4 6L8 10L12 6',
   left: 'M10 4L6 8L10 12',
   right: 'M6 4L10 8L6 12',
-} as const;
-
-export type Direction = keyof typeof CHEVRONS;
+} as const satisfies Record<Direction, string>;
 
 /** A chevron pointing `direction`: the app's one mark for folding and opening, from a project's caret to a panel's fold. */
 export const chevronIcon = (direction: Direction, size: number): string => strokeIcon(size, `<path d="${CHEVRONS[direction]}" />`);

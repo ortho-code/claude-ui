@@ -1,23 +1,22 @@
-import type { LogLevel } from '../../../shared/helpers/log';
-import type { WINDOW_API } from '@claude-ui/plugin-kit';
-import type { PanelCode, PluginPanelHost } from '../contract';
-import type { PageFrame } from '../../../shared/editor/pages';
-import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
-import type { Openable, ShownFile } from '../../../shared/opening';
-import type { DrawerEntry, MakeTranscriptReader, SessionSurface } from '../contract';
-import type { SessionActionPlace } from '../../rules/session-actions';
-import type { LookKit } from './look';
-import type { ChangesRead } from '../../../shared/checkouts/checkout-reads';
-import type { DiffQuestion } from '../../../shared/diff/types';
-import type { LeaveButton } from '../../../shared/config/settings';
-import type { TabButtonMark } from '../../rules/claude';
-import type { MenuItem } from '../../ui/menu';
-import type { SnapshotLink, SnapshotReason } from '../snapshot';
+import type { LookKit } from './look.js';
+import type { MenuItem } from './menu.js';
+import type { DrawerEntry, MakeTranscriptReader, PanelCode, SessionSurface } from './panel.js';
+import type { TabButtonMark } from './tab.js';
+import type { WINDOW_API } from '../contract.js';
+import type { ChangesRead, DiffQuestion } from '../diff.js';
+import type { LeaveButton } from '../layout.js';
+import type { LogLevel } from '../log.js';
+import type { Openable, PageFrame, ShownFile } from '../opening.js';
+import type { SessionLink, SessionReason } from '../sessions.js';
+import type { PluginWindowFrom, PluginWindowInfo } from '../windows.js';
 
 /**
  * THE WINDOW API, version 1: what a plugin's window module is handed as `activate(app)`, and the shape that module has.
  * A change that would break code written against it comes as another major, and one that only adds to it raises the minor (`WINDOW_API_MINOR`); a plugin reaches the app through these places alone, never its store or its bridge.
  */
+
+/** Where an item of a session's actions goes: starting or reaching the session, what it links to, the marks you set on it, what can be copied of it, and leaving it. */
+export type SessionActionPlace = 'open' | 'linked' | 'organise' | 'copy' | 'leave';
 
 /** The session on show, as a plugin reads it. */
 export interface SessionOnShow {
@@ -63,7 +62,7 @@ export interface SessionInfo {
 
 /** Why a session is marked as needing you: every reason, strongest first, and whether a plugin's hold, such as a set-aside mark's, holds them back. */
 export interface SessionNeedsYou {
-  reasons: readonly SnapshotReason[];
+  reasons: readonly SessionReason[];
   muted: boolean;
 }
 
@@ -194,7 +193,7 @@ export interface SessionsApi {
   /** Why session `id` is marked as needing you, no reason where it is not; null for one the app does not have; claude asking or ready is its `status`, not a reason; heard by the slice `statuses`, and whether the app has the session by `sessions`. */
   needsYou(id: string): SessionNeedsYou | null;
   /** Session `id`'s links of the plugins' kinds, as its row draws them, with what each link's plugin last told of it; empty for none; heard by the slice `links`. */
-  links(id: string): readonly SnapshotLink[];
+  links(id: string): readonly SessionLink[];
   /** Call `listener` whenever one of `slices` changes, until the function it answers is called; `transcripts`, whenever the transcript of the session on show may have grown; `links`, whenever any session's links or what their plugins tell of them may have changed; `statuses` and `marks`, whenever what any session's dot shows or the marks `look.sessionMarks` draws may have changed; a session's project name is heard by `projects.watch`, and the sessions held in the terminal area by `terminalArea.watch`. */
   watch(slices: readonly ('shown' | 'sessions' | 'links' | 'transcripts' | 'statuses' | 'marks')[], listener: () => void): () => void;
   /**
@@ -566,7 +565,7 @@ export interface AppApi {
    */
   main: MainApi;
   /** Draw the panels of type `name`, the last folder of one of its manifest's `panels`, such as `notes` for `acme/notepad/notes`, with the panel contract the app's own types draw with; only a type whose `panel.json` is of kind `window` has its panels drawn so, its options checked against that file before it mounts. */
-  panels: { register(name: string, type: PanelCode<PluginPanelHost>): () => void };
+  panels: { register(name: string, type: PanelCode): () => void };
   /** A checkout's changes, read once for every plugin following them. */
   checkouts: CheckoutsApi;
   /** Items of its own in a session's menu. */

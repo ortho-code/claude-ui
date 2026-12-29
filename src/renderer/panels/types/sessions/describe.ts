@@ -1,16 +1,15 @@
+import type { HeaderLine, LookMoment as Moment, MenuItem, SessionSurface } from '@claude-ui/plugin-kit/app';
 import type { SessionSummary } from '../../../../shared/types';
 import type { ReadingView } from '../../../links/reading';
 import { linkTooltipLines } from './link-marks';
 import { entityKey, LAST_ACTIVE, modelLabel, sessionLabel, unstartableReason, worktreeMarkState } from '../../../rules/sessions';
 import { relativeTime } from '../../../ui/time-words';
-import type { HeaderLine, MenuItem } from '../../../ui/menu';
-import { momentLine, type Moment } from '../../../ui/moments';
+import { momentLine } from '../../../ui/moments';
 import type { View } from '../../../state/app';
 import type { GroupingView } from '../../../state/structure';
 import { groupNameOf, projName, runWith } from '../../../state/views';
 import { notLeftSentence } from '../../../rules/claude';
 import { statusLines, type LinesView } from '../../../status/status-dot';
-import type { SessionSurface } from '../../contract';
 import { headerLines, tooltipLines } from '../../plugins/marks-drawn';
 
 /**

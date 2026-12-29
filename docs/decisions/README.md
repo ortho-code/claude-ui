@@ -439,3 +439,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0431](0431-a-selection-in-claude-takes-a-press-of-its-own.md) | 2026-12-29 | A selection in claude takes a press of its own | [Stopping a session](../architecture/claude.md#stopping-a-session-is-a-request-claude-may-answer-it-with-a-question) |
 | [0432](0432-main-is-built-into-one-file.md) | 2026-12-29 | Main is built into one file | [Build](../architecture/build-and-checks.md#build) |
 | [0433](0433-the-app-imports-the-plugin-contract-from-the-kit.md) | 2026-12-29 | The app imports the plugin contract from the kit | [Processes](../architecture/processes.md#processes) |
+| [0434](0434-the-plugin-kit-owns-the-types-of-what-window-code-is-handed.md) | 2026-12-29 | The plugin kit owns the types of what window code is handed | [Processes](../architecture/processes.md#processes) |

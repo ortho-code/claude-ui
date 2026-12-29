@@ -1,5 +1,4 @@
-import type { ChangesRead } from '../../../shared/checkouts/checkout-reads';
-import type { DiffQuestion } from '../../../shared/diff/types';
+import type { ChangesRead, DiffQuestion } from '@claude-ui/plugin-kit';
 
 /**
  * This window's followers of a checkout's changes, each followed in main under an id of its own (`src/main/checkouts/checkouts.ts`), where one set of reads serves every window and plugin.

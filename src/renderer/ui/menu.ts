@@ -1,4 +1,4 @@
-import type { NudgeStatus } from '../status/rollup';
+import type { HeaderLine, MenuItem, MenuTrail } from '@claude-ui/plugin-kit/app';
 import { store, type AppState } from '../state/app';
 import { defaultSettings } from '../../shared/config/defaults';
 import { badgeClass, sessionDotClass } from '../status/status-dot';
@@ -23,51 +23,6 @@ const kebabIcon = (size: number): string => {
   return `<svg viewBox="${box}" width="${((2 * r * size) / 16).toFixed(2)}" height="${size}" overflow="visible" fill="currentColor"><circle cx="8" cy="3.4" r="${r.toFixed(2)}" /><circle cx="8" cy="8" r="${r.toFixed(2)}" /><circle cx="8" cy="12.6" r="${r.toFixed(2)}" /></svg>`;
 };
 
-export interface MenuItem {
-  label: string;
-  onSelect?: () => void;
-  submenu?: MenuItem[];
-  /** Present on items in a pick-one list: shows a tick column, so the current choice is visible. */
-  checked?: boolean;
-  /** A rule instead of an item, splitting a list into groups of related actions. */
-  separator?: boolean;
-  /** A count for the thing the item names, right-aligned in its own column. */
-  count?: number;
-  /** A rolled-up status dot ahead of the label, in the column a tick would use. */
-  badge?: NudgeStatus;
-  /** An item that IS a session: its own dot ahead of the label, as its row draws it, in place of a roll-up's. */
-  session?: { status: string | null; acked: boolean };
-  /** A dot ahead of the label classed by whoever lists the item, such as a link's in its ink (links/ink.css), in place of a roll-up's. */
-  dot?: string;
-  /** A second line under a dotted item's label, muted and wrapping, for what is said about the thing the label names, such as a PR's state; the label above it wraps too. */
-  detail?: string;
-  /** Dims the label — used for "Ungrouped", which is a place rather than a named thing. */
-  muted?: boolean;
-  /**
-   * The action exists but cannot be taken right now, with `disabled` saying why: left out of the menu, or drawn dimmed with the reason as its tooltip, as `unavailableItems` says (`shownItems`).
-   */
-  disabled?: string;
-  /** An entry of a list of what there is, such as a session's siblings, whose being there is what the list says: drawn dimmed when it cannot be taken, whatever `unavailableItems` says. */
-  listed?: boolean;
-  /**
-   * Not an item but what the menu is about, at its top: the label as its first line and these after it, muted, taking no hover and no click.
-   * Every line wraps, the first too, so what a header says is all there in a menu at most 300px wide (menu.css).
-   * A line can lead with a dot, classed by whoever lists it, such as each state a session is in.
-   */
-  header?: HeaderLine[];
-  /** A button at the row's end for a second thing to do with what the row names, such as opening it outside the app; not on a submenu's parent or an item that cannot be taken. */
-  trail?: MenuTrail;
-}
-
-/** A menu row's button at its end: its icon, what it does in words, its tooltip and its name for a screen reader, and what a press does, after which the menu closes. */
-export interface MenuTrail {
-  icon: string;
-  label: string;
-  onSelect: () => void;
-}
-
-/** A line under a menu's name: its words, or its words after a dot of the class given. */
-export type HeaderLine = string | { text: string; dot: string };
 let openMenuEl: HTMLElement | null = null;
 let openMenuAnchor: HTMLElement | null = null;
 let openSubmenuEl: HTMLElement | null = null;

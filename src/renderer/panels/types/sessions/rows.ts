@@ -1,3 +1,4 @@
+import type { LookMoment as Moment } from '@claude-ui/plugin-kit/app';
 import type { SessionSummary } from '../../../../shared/types';
 // Its rows are the card a list panel draws too.
 import { listCard } from '../../../ui/card';
@@ -5,7 +6,7 @@ import { informsOnly, pressPart } from '../../../ui/press-part';
 import { entityKey, rowLine, sessionLabel, unstartableReason, worktreeMarkState } from '../../../rules/sessions';
 import { clockOf } from '../../../status/clock';
 import { kebabButton } from '../../../ui/menu';
-import { redrawMoment, showMoment, type Moment } from '../../../ui/moments';
+import { redrawMoment, showMoment } from '../../../ui/moments';
 import { notLeftWords } from '../../../rules/claude';
 import { notLeftMark, showNotLeft } from '../../../status/not-left';
 import { parentMark, showParent } from '../../../status/parent-mark';
@@ -379,7 +380,6 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   drawn.tabMarks.set(session.id, els);
   showParent(els.parent, entityKey(session), shownNesting(view));
 
-
   els.siblingsBadge.hidden = !session.isSibling;
   if (session.isSibling) {
     const count = session.siblingIds.length;
@@ -419,7 +419,6 @@ export function updateRow(drawn: DrawnRows, row: HTMLElement, session: SessionSu
   if (finished) clearMarks(els.endMarks);
   else showMarks(els.endMarks, session.id, 'row', flat?.hides ?? []);
   showMoment(els.metaText, shownNow, () => moment(newest(session), store.get()), row, () => outOfSight.has(row));
-
 
   // Reopen and Delete are a finished session's two buttons, shortcuts to the items its kebab holds, and appear on no other row.
   els.reopenBtn.hidden = !finished;

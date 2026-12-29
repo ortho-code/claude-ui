@@ -1,9 +1,9 @@
+import type { NeedsYouApi } from '@claude-ui/plugin-kit/app';
 import { ID_PATTERN } from '../../../shared/panels';
 import { typeIsOn } from '../../../shared/status/needs-you';
 import type { NeedsYou, PluginName } from '../../../shared/types';
 import { store, withMember } from '../../state/app';
 import { markNeedsYou, restoreNeedsYou, settleNeedsYouOf } from '../../state/needs-you';
-import type { NeedsYouApi } from './app-api';
 import type { WindowPlace } from './windows';
 
 /**

@@ -1,3 +1,4 @@
+import type { LookMoment as Moment } from '@claude-ui/plugin-kit/app';
 import { momentInLanguage, onLanguageChange } from './locale';
 import { setTooltip } from './tooltip';
 
@@ -8,17 +9,6 @@ import { setTooltip } from './tooltip';
  * What it says is asked again at each tick rather than kept, so one whose moment moved without its surface drawing again, the row of a session claude is writing to, says the new one at the next tick.
  * A change of the language ticks at once, so every tooltip says its moment in the new one.
  */
-
-/**
- * What an element says of a moment, the moment itself as an ISO time, or null when it is not known, and what the moment is, "Last active", which leads its tooltip.
- * `tooltip`, where given, is the whole tooltip in place of that one line, for a surface that says more around its moment.
- */
-export interface Moment {
-  text: string;
-  at: string | null;
-  label: string;
-  tooltip?: string;
-}
 
 const MINUTE = 60_000;
 

@@ -1,5 +1,5 @@
-import type { Asks, DrawerEntry } from '../contract';
-import type { DrawerApi } from './app-api';
+import type { DrawerApi, DrawerEntry } from '@claude-ui/plugin-kit/app';
+import type { Asks } from '../contract';
 import { guarded } from './guard';
 import { hold } from './registry';
 

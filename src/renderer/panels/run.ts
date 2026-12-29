@@ -1,3 +1,4 @@
+import type { PanelFolder, Where } from '@claude-ui/plugin-kit/app';
 import type { PanelContext, PanelRunEvent } from '../../shared/panels';
 import { PANEL_TIMEOUT_MS } from '../../shared/panels';
 import type { NextBounds, NextRun } from '../../shared/helpers/control-file';
@@ -5,9 +6,8 @@ import { isFixedPath } from '../../shared/helpers/path-check';
 import { folderName, worktreeAt } from '../rules/sessions';
 import type { View } from '../state/app';
 import { pickedFor, tabOnShow } from '../state/on-show';
-import type { PanelFolder, Where } from './contract';
 import { INTERVAL_OPTION, checkOptions, watchesGit } from './options';
-import type { OptionsDecl } from '../../shared/options';
+import type { OptionsDecl } from '@claude-ui/plugin-kit';
 import type { Watched } from '../../shared/checkouts/tree-watch';
 
 /**

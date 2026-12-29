@@ -1,3 +1,5 @@
+import type { LeaveButton } from '@claude-ui/plugin-kit';
+import type { NudgeStatus } from '@claude-ui/plugin-kit/app';
 import { DEFAULT_STRENGTH, expandedStrength } from '../../shared/status/looks';
 import { shownGroups, type GroupingView } from './structure';
 import { categoryOf, isLinkReason, type NeedsYouRegistry } from '../../shared/status/needs-you';
@@ -5,11 +7,10 @@ import { heldBack, type Hold } from '../../shared/status/session-marks';
 import { pluginHoldsOf } from '../../shared/plugins/holds';
 import type { NeedsYou, SessionGroup, SessionSummary } from '../../shared/types';
 import { tabButton, type TabButton, type TabButtonTab } from '../rules/claude';
-import type { LeaveButton } from '../../shared/config/settings';
 import { inView } from '../rules/session-filter';
 import { projectsForSwitcher, type SwitcherModel } from '../rules/switcher';
 import { displayName, entityKey, projectRootExists, sessionsByKey } from '../rules/sessions';
-import { asksForYou, sessionPart, type NudgeStatus } from '../status/rollup';
+import { asksForYou, sessionPart } from '../status/rollup';
 import { isNeeds, rankOf, shownState, type Strength } from '../status/shown';
 import { sameOrder, store, type AppState, type SessionRun, type View } from './app';
 

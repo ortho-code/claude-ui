@@ -29,6 +29,7 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
   'test/renderer/plugins/transcript-reader.spec.ts': "switches the history off, so a plugin's transcript reader can take its place",
   'test/renderer/panels/types/sessions/reshaped.spec.ts': "hides the tabs plugin's Close tab by its name, as the leave place's items are hidden",
+  'packages/plugin-kit/src/layout.ts': "gives the names of the app's icons, two of them the same word as a kind of link",
   'test/renderer/plugins/shipped-order.spec.ts': "loads the pins, notes and set-aside plugins beside the groups, parents and tabs plugins, to check their items sit where each names its place among the others' and the app's",
 };
 
@@ -99,7 +100,7 @@ describe('the shipped plugins', () => {
   });
 
   it('where listed, are still named, so a listed file that no longer needs it leaves the list', () => {
-    const listed = tracked(/^test\/.*\.ts$/).filter(({ file }) => file in KEPT);
+    const listed = tracked(/^(test|packages)\/.*\.ts$/).filter(({ file }) => file in KEPT);
     expect(listed.filter(({ file, text }) => naming(patterns, file, text).length === 0).map(({ file }) => file)).toEqual([]);
     expect(listed.map(({ file }) => file).sort()).toEqual(Object.keys(KEPT).sort());
   });

@@ -1,3 +1,4 @@
+import type { LinkedSession, SessionRequest } from '@claude-ui/plugin-kit/app';
 import type { PanelData } from '../../shared/panels';
 import { projectFor, sessionLabel } from '../rules/sessions';
 import { openMenu } from '../ui/menu';
@@ -7,7 +8,7 @@ import { store, withEntry } from '../state/app';
 import { canMarkRead } from '../state/statuses';
 import { statusText } from '../status/status-dot';
 import { dotStatus, projName, projectGroups, sessionRunning, shownRead, switcherModel, runWith } from '../state/views';
-import type { Asks, LinkedSession, SessionRequest } from './contract';
+import type { Asks } from './contract';
 
 /**
  * THE PANELS' SESSION LINKS: the sessions each panel's rows started, which a row marks and goes back to, and the dialog a row's action starts one through.

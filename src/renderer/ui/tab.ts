@@ -1,8 +1,8 @@
+import type { TabActions, TabEls, TabLook } from '@claude-ui/plugin-kit/app';
 import Sortable from 'sortablejs';
 import { element } from './dom';
 import { placeChildren, setMarkup } from './keyed';
-import type { TabButtonMark } from '../rules/claude';
-import { kebabButton, openMenu, type MenuItem } from './menu';
+import { kebabButton, openMenu } from './menu';
 import { pressPart } from './press-part';
 import { tabButtonIcon } from './svg';
 import { setTooltip } from './tooltip';
@@ -14,30 +14,6 @@ import './tab.css';
  * What a tab does is its owner's, handed in when it is built.
  * What it shows each draw writes into its elements without building them again (`drawTab`), so a tab its owner keeps from one draw to the next (`Keyed`, keyed.ts) keeps a press on it.
  */
-
-/** A tab's elements, built once. */
-export interface TabEls {
-  el: HTMLElement;
-  /** Its name, the part a press selects the tab from (`pressPart`). */
-  label: HTMLElement;
-  kebab: HTMLButtonElement;
-  button: HTMLButtonElement;
-}
-
-/** What a tab does, which its owner answers for whatever the tab holds at the press. */
-export interface TabActions {
-  /** A click on the tab's name. */
-  select(): void;
-  /**
-   * Its button, and a middle-click on the tab, so that a middle-click takes no quicker way out than the button.
-   * The middle-click skips the check the button makes of whether it can act now, so `press` itself refuses whatever the button would.
-   */
-  press(): void;
-  /** Its kebab's menu, listed afresh at each press; null for nothing to offer. */
-  menu(): MenuItem[] | null;
-  /** What the kebab says it holds, for its tooltip and a screen reader. */
-  kebabLabel: string;
-}
 
 /**
  * A tab, built once: a press selects it only from its name, never from what leads it, such as a status dot, nor from its kebab, its button or the room around them.
@@ -65,24 +41,6 @@ export function buildTab(actions: TabActions): TabEls {
     actions.press();
   });
   return { el, label, kebab, button };
-}
-
-/** How a tab looks at one draw. */
-export interface TabLook {
-  /** It is the one on show. */
-  active: boolean;
-  /** Nothing runs behind it. */
-  cold: boolean;
-  /** Its owner's own states, as classes. */
-  classes?: string[];
-  text: string;
-  tooltip: string | null;
-  /** Its button: which mark, the tooltip, and whether it can act now; null for none, leaving the kebab at the tab's end. */
-  button: { mark: TabButtonMark; tooltip: string; disabled: boolean } | null;
-  /** What leads the label, such as a status dot, in order. */
-  lead: readonly HTMLElement[];
-  /** What follows the label, before its menu and its button, in order. */
-  trail?: readonly HTMLElement[];
 }
 
 /** What a drag of tabs tells the surface that owns the row it started in. */

@@ -1,14 +1,15 @@
 // Its rows are the session list's cards and its headings the group's bar.
+import type { LinkedSession, MenuItem } from '@claude-ui/plugin-kit/app';
 import { listCard, sectionHeading, setFolded } from '../../ui/card';
 import { pressPart } from '../../ui/press-part';
 import { element } from '../../ui/dom';
 import { routeLinks } from '../../window/external-links';
 import { Keyed, placeChildren } from '../../ui/keyed';
-import { kebabButton, type MenuItem } from '../../ui/menu';
+import { kebabButton } from '../../ui/menu';
 import { ackOnClick, sessionDotClass } from '../../status/status-dot';
 import { marksSlot, showMarks, type MarksSlot } from '../plugins/marks-drawn';
 import { setTooltip } from '../../ui/tooltip';
-import type { LinkedSession, PanelHost } from '../contract';
+import type { PanelHost } from '../contract';
 import { DEFAULT_BUTTONS, type DetailPart, type ListAction, type ListDocument, type ListItem, type ListSection, type RowText, type Verb } from './list-shape';
 
 /** All an action says, its label and its verb: what a row's button is kept by, and what a menu item checks the row still offers when chosen. */

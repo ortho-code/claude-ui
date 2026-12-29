@@ -1,6 +1,5 @@
+import type { MarkPlace, SessionMarkSaid, SessionSurface } from '@claude-ui/plugin-kit/app';
 import { store } from '../../state/app';
-import type { SessionSurface } from '../contract';
-import type { MarkPlace, SessionMarkSaid } from './app-api';
 
 /**
  * THE MARKS PLUGINS DRAW ON A SESSION, by full name: what each says of a session on a surface, which whatever draws the session asks, the session list's row, a panel's row naming it and its tab alike, so a list or a tab bar of anyone's draws every plugin's marks (decision 0380).

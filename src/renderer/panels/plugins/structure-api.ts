@@ -1,8 +1,8 @@
+import type { StructureApi } from '@claude-ui/plugin-kit/app';
 import { store } from '../../state/app';
 import { groupingInForce, nestingInForce, shownGroups } from '../../state/structure';
 import { projectGroups } from '../../state/views';
 import type { Asks } from '../contract';
-import type { StructureApi } from './app-api';
 import { guarded } from './guard';
 import { hold } from './registry';
 import { onStartedFor } from './session-life';

@@ -1,6 +1,6 @@
+import type { PanelView } from '@claude-ui/plugin-kit/app';
 import { element } from '../ui/dom';
 import { setUnavailable } from '../ui/unavailable';
-import type { PanelView } from './contract';
 import { iconSvg } from './icons';
 
 /**

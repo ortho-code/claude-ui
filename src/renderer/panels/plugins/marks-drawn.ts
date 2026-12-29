@@ -1,9 +1,8 @@
+import type { MarkPlace, SessionSurface } from '@claude-ui/plugin-kit/app';
 import { cssName } from '../../../shared/plugins/full-names';
 import { pluginIcon } from '../../links/plugin-reading';
 import { iconMark, showIconMark } from '../../ui/icon-mark';
 import { placeChildren } from '../../ui/keyed';
-import type { SessionSurface } from '../contract';
-import type { MarkPlace } from './app-api';
 import { marksOf } from './session-marks';
 import './marks-drawn.css';
 

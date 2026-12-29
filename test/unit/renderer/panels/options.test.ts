@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { INTERVAL_OPTION, intervalOf, optionsOf, pathChecks } from '../../../../src/renderer/panels/options';
-import { optionProblems, type OptionsDecl } from '../../../../src/shared/options';
-import type { OptionDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl, OptionsDecl } from '@claude-ui/plugin-kit';
+import { optionProblems } from '../../../../src/shared/options';
 import { commandType } from '../../../../src/renderer/panels/types/command';
 
 const none: OptionsDecl = { name: 'terminal', options: [], exactlyOne: [] };

@@ -3,9 +3,9 @@
  * What a record says is decided here once, for every reader of the transcript: the session list's summary, the history of a session's requests, and the ends of a turn no hook reports (transcript-ends.ts).
  */
 
+import type { Exchange, HistorySlice, ReplyPart } from '@claude-ui/plugin-kit';
 import { promises as fs } from 'node:fs';
 import { readFrom } from '../../shared/sessions/history';
-import type { Exchange, HistorySlice, ReplyPart } from '../../shared/types';
 import { fsFailure, logOnce } from '../logs/log';
 import { fileOfCall } from './tool-calls';
 

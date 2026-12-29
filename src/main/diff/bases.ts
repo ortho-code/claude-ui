@@ -1,7 +1,6 @@
-import type { BaseCandidate, BaseLayers, DiffBase, DiffCounts, DiffQuestion, KeptLayer } from '../../shared/diff/types';
+import type { BaseCandidate, BaseLayers, DiffBase, DiffBases, DiffCounts, DiffQuestion, KeptLayer } from '@claude-ui/plugin-kit';
 import { git } from '../git';
 import { resolveRepo } from '../sessions/repo';
-import type { DiffBases } from '../../shared/diff/types';
 
 /** Where the bases kept for each project are read from: meta.json in the app, which a plugin's main code asks through its host. */
 export type KeptBasesSource = (repoRoot: string) => Promise<DiffBases>;

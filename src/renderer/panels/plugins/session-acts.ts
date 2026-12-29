@@ -1,9 +1,8 @@
+import type { MenuItem, SessionSurface, SessionsApi } from '@claude-ui/plugin-kit/app';
 import { entityKey, projectGoneReason, unstartableReason } from '../../rules/sessions';
 import { store } from '../../state/app';
 import { projectGone, projName, runWith, sessionById, visibleSessions } from '../../state/views';
-import type { MenuItem } from '../../ui/menu';
-import type { Asks, SessionSurface } from '../contract';
-import type { SessionsApi } from './app-api';
+import type { Asks } from '../contract';
 import { guarded } from './guard';
 import { startFor } from './session-life';
 import { inMainOf, type WindowPlace } from './windows';

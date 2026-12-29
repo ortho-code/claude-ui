@@ -1,6 +1,7 @@
+import type { BaseCandidate, ClosedHow, DiffBases, DiffQuestion, DiffSummary, Exchange, FileDiff, FolderListing, PluginWindowInfo, SessionFileDiff, TouchedFile } from '@claude-ui/plugin-kit';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
 import type { HistoryMainCalls, HistoryPin } from '../../../bundled/plugins/claude-ui/history/calls';
-import type { PluginWindowInfo, PluginWindowSelf } from '../../../src/shared/plugins/windows';
+import type { PluginWindowSelf } from '../../../src/shared/plugins/windows';
 import { defaultUi } from '../../../src/shared/config/defaults';
 import type { FolderName } from '../../../src/shared/helpers/folders';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../../src/shared/status/needs-you';
@@ -13,13 +14,12 @@ import type { SessionNesting } from '../../../src/shared/plugins/nestings';
 import type { HeldLinksById } from '../../../src/shared/links/held';
 import type { LayoutReport, LocalLayoutRead, NodeState, PanelData } from '../../../src/shared/panels';
 import type { Found } from '../../../src/shared/helpers/path-check';
-import type { BaseCandidate, DiffBases, DiffQuestion, DiffSummary, FileDiff, FolderListing, SessionFileDiff, TouchedFile } from '../../../src/shared/diff/types';
 import type { SettingsFileRead } from '../../../src/shared/config/settings';
 import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { PluginLinks } from '../../../src/shared/plugins/stored-link';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import type { MatchSeen } from '../../../src/shared/query/match-changes';
-import type { ClaudeUiApi, ClosedHow, Exchange, DrawnStructure, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
+import type { ClaudeUiApi, DrawnStructure, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.

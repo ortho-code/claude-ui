@@ -1,7 +1,8 @@
+import type { NudgeStatus } from '@claude-ui/plugin-kit/app';
 import { element } from '../../../ui/dom';
 import { store, type View } from '../../../state/app';
 import { sessionNudge, strengthNow, visibleRuns } from '../../../state/views';
-import { strongestNudge, type NudgeStatus } from '../../../status/rollup';
+import { strongestNudge } from '../../../status/rollup';
 import { builtinType, hostOf, tellRail } from '../builtin';
 import './index.css';
 import { areaFullScreen, drawer, paneEl, stepReader } from './pane';

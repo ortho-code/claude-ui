@@ -1,4 +1,7 @@
-import type { DiffFile, DiffQuestion } from './diff/types';
+// What the app opens when something is pressed, and what it shows of it.
+
+import type { DiffFile, DiffQuestion } from './diff.js';
+
 /** Where in a file a link lands: a line, or a markdown heading by its GitHub-style anchor. */
 export type Spot = { line: number } | { heading: string };
 
@@ -39,4 +42,16 @@ export type Openable = { kind: 'file'; path: string; keep: boolean; spot: Spot |
 export interface ShownFile {
   path: string;
   root: string | null;
+}
+
+/** What main answers when the Editor asks for a link's page. */
+export interface PageFrame {
+  /** The address the frame loads the page from, which changes when the file does; null where there is none to load. */
+  src: string | null;
+  /** The file it is shown from is no longer on disk. */
+  gone: boolean;
+  /** The file was changed after its link was given, so the page may differ from the one at its address. */
+  changed: boolean;
+  /** A link of the session opens it in the Editor; false leaves the other fields false too. */
+  linked: boolean;
 }

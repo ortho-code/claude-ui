@@ -39,12 +39,6 @@ export const SETTING_KEYS: SettingKey[] = ['launchFlags', 'runningSessionsAtLaun
 export const RUNNING_AT_LAUNCH = ['start', 'cold'] as const;
 export type RunningAtLaunch = (typeof RUNNING_AT_LAUNCH)[number];
 
-/**
- * The choices for a tab's button, what a press on it leaves for (`app.terminalArea.tabButton`), in the order a tab bar offers them.
- * `"stop-archive"` and `"archive"`, their words before the act was called Finished, are not read: no release had them (decided 2026-11-05).
- */
-export type LeaveButton = 'stop-close' | 'stop-finish' | 'close' | 'finish' | 'none';
-
 /** The choices for a tab an Undo brings back whose claude the close or the finish ended (`Settings.undoRunning`), in the order Settings offers them: start claude again, or bring the tab back cold. */
 export const UNDO_RUNNING = ['start', 'cold'] as const;
 export type UndoRunning = (typeof UNDO_RUNNING)[number];

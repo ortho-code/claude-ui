@@ -1,6 +1,7 @@
 // Its headings are the section heading a list panel draws too.
+import type { MenuItem } from '@claude-ui/plugin-kit/app';
 import { sectionHeading } from '../../../ui/card';
-import { kebabButton, openMenu, type MenuItem } from '../../../ui/menu';
+import { kebabButton, openMenu } from '../../../ui/menu';
 import { groupJumpTargets, type GroupJumpTarget } from '../../../rules/session-list';
 import { store } from '../../../state/app';
 import { startBulk } from '../../../state/bulk';

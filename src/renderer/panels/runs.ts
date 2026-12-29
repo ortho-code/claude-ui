@@ -1,6 +1,6 @@
+import type { MountedPanel, PanelSlot } from '@claude-ui/plugin-kit/app';
 import type { PanelRunEvent, PanelRunRequest } from '../../shared/panels';
-import type { MountedPanel, PanelHost } from './contract';
-import type { PanelSlot } from './layout';
+import type { PanelHost } from './contract';
 import { optionsOf, watchesGit, watchesSessions } from './options';
 import { PANEL_NEXT, RunGate, resolveContext, runFailed, runKey } from './run';
 import { NO_CONTROL, readControl } from '../../shared/helpers/control-file';

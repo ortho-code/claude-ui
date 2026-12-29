@@ -1,10 +1,10 @@
 import { typeFolder, type PluginTypeReport, type TypeReport } from '../../../shared/panels';
 import { isNodeScript } from '../../../shared/plugins/manifest';
-import { ICON_NAMES, isIconName, type IconName } from '../../../shared/helpers/icons';
+import { ICON_NAMES, isIconName } from '../../../shared/helpers/icons';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
 import { CWD_OPTION, INTERVAL_OPTION, LIST_WATCH_OPTION, WATCH_OPTION } from '../options';
 import { checkDeclarations, DECLARABLE, valueProblem } from '../../../shared/options';
-import type { OptionDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl, IconName } from '@claude-ui/plugin-kit';
 import { fieldsOf, unknownFields } from '../../../shared/helpers/fields';
 import { escapes, isFixedPath } from '../../../shared/helpers/path-check';
 import type { PanelType } from '../contract';

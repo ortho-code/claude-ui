@@ -1,8 +1,8 @@
+import type { SessionFileDiff, SessionStart } from '@claude-ui/plugin-kit';
 import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { parseUnified } from '../../shared/diff/parse';
-import type { SessionFileDiff, SessionStart } from '../../shared/diff/types';
 import { markWords } from '../../shared/diff/words';
 import { firstWrite, isFile, textBefore } from '../sessions/touched';
 import { fileLines, noIndexDiff } from './read';

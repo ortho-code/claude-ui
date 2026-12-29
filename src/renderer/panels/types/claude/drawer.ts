@@ -1,5 +1,5 @@
+import type { DrawerEntry } from '@claude-ui/plugin-kit/app';
 import { element } from '../../../ui/dom';
-import type { DrawerEntry } from '../../contract';
 import { drawFullScreenButton, fullScreenButton } from '../../headers';
 import { iconSvg } from '../../icons';
 import { railCount, railItem, railStrip, showRailCount } from '../../rail';

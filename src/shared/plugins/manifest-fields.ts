@@ -1,8 +1,8 @@
 import { escapes, isFixedPath } from '../helpers/path-check';
 import { fieldsOf, unknownFields } from '../helpers/fields';
 import { ID_PATTERN } from '../panels';
-import { PILL_FIELDS, type KindManifest } from '@claude-ui/plugin-kit';
-import { ICON_NAMES, isIconName, type IconName } from '../helpers/icons';
+import { PILL_FIELDS, type KindManifest, type IconName } from '@claude-ui/plugin-kit';
+import { ICON_NAMES, isIconName } from '../helpers/icons';
 
 /** The icon a mark whose `icon` this build does not have is drawn with. */
 export const FALLBACK_ICON: IconName = 'list';

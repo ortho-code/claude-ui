@@ -1,7 +1,7 @@
+import type { Openable, PluginWindowFrom, PluginWindowInfo } from '@claude-ui/plugin-kit';
 import { BrowserWindow, ipcMain, type WebContents } from 'electron';
 import { pluginWindowPage, preloadFile } from '../built-files';
-import type { Openable } from '../../shared/opening';
-import type { PluginWindowFrom, PluginWindowInfo, PluginWindowSelf } from '../../shared/plugins/windows';
+import type { PluginWindowSelf } from '../../shared/plugins/windows';
 import { pluginsInForceNow } from './in-force';
 import { settingsNow } from '../config/settings';
 import { watchWindow } from '../logs/diagnostics';

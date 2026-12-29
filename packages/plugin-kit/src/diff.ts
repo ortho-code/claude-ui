@@ -1,12 +1,8 @@
-/**
- * What the Explorer is told about a checkout's changes, across the bridge.
- * Paths are relative to the checkout's root, as git prints them.
- */
+// A checkout's changes and a file's, the bases they are measured from, and a folder's listing.
+// A changed file's path is relative to the checkout's root, as git prints it.
 
 /** What a diff is taken against: everything since the branch left its base, what no remote has yet, or what is not committed. */
 export type DiffQuestion = 'since' | 'unpushed' | 'uncommitted';
-
-export const DIFF_QUESTIONS: readonly DiffQuestion[] = ['since', 'unpushed', 'uncommitted'];
 
 /** One entry of a folder, as All files lists it. */
 export interface FolderEntry {
@@ -91,6 +87,9 @@ export interface DiffSummary {
 
 /** A summary, or what git said when it could not give one, in its own words. */
 export type DiffSummaryRead = { kind: 'summary'; summary: DiffSummary } | { kind: 'failed'; error: string };
+
+/** A checkout's changed files for one question, as git last said them, or why git would not say. */
+export type ChangesRead = DiffSummaryRead;
 
 export interface DiffRow {
   kind: 'context' | 'add' | 'del';

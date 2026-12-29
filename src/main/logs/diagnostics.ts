@@ -1,3 +1,4 @@
+import type { LogLevel } from '@claude-ui/plugin-kit';
 import { app, ipcMain, type BrowserWindow } from 'electron';
 import { readFileSync } from 'node:fs';
 import * as os from 'node:os';
@@ -6,7 +7,7 @@ import { mainFile } from '../built-files';
 import { log, logCrash } from './log';
 import { sourceStack } from './source-stack';
 import { formatDuration } from '../files/stamp';
-import { LOG_LEVELS, LINE_MAX, type LogLevel } from '../../shared/helpers/log';
+import { LOG_LEVELS, LINE_MAX } from '../../shared/helpers/log';
 
 export interface InstallFacts {
   packaged: boolean;

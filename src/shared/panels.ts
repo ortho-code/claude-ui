@@ -1,4 +1,4 @@
-import type { OptionDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl, PanelEntry } from '@claude-ui/plugin-kit';
 /**
  * Panels: the layout file's shape, what main reports about one read of it, and how a `command` panel's run reaches the renderer.
  *
@@ -29,27 +29,6 @@ export const isViewId = (value: unknown): value is string => {
  * Version 1 (`sides.right.groups[].panels[]`) is replaced rather than converted: it had one user, and the validator's "version 1 is not one this build reads" is its migration notice.
  */
 export const LAYOUT_VERSION = 2;
-
-/**
- * One panel, as an entry in the layout file.
- * Everything but `options` is the LAYOUT's: `id` is a slug the user writes (`^[a-z0-9][a-z0-9_-]*$`), unique across the whole file — nodes and entries share one namespace — and what panel state keys on; `title`, `hidden` and `icon` are how the layout draws it.
- * `options` is the PANEL's, handed to its type whole and read by nobody else: the type declares what it takes (`renderer/panels/types/*`) and says itself what is wrong with it, so a type can gain a setting without the layout learning its name.
- */
-export interface PanelEntry {
-  id: string;
-  type: string;
-  title?: string;
-  hidden?: boolean;
-  /** The panel's icon on a rail, by name from the app's set; the type's own when absent. */
-  icon?: string;
-  /**
-   * The view the panel shows, by id, among those its type offers (a list's `views`), until one is picked in its header; the type's first when absent.
-   * A panel's pick, as a group's `active` is its panel's.
-   */
-  view?: string;
-  /** The type's own settings, as written. */
-  options?: Record<string, unknown>;
-}
 
 /** What every node in the tree may say about itself, whatever it holds. */
 interface LayoutNodeBase {

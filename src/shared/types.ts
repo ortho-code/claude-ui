@@ -12,12 +12,6 @@ export interface ScheduledTask {
 }
 
 /**
- * How the app last closed, as its log says: it quit, it ended without quitting (a crash, a kill, a shutdown, all alike from in here), or the log cannot say, as for a macOS window opened again from the Dock, where the app never closed.
- * Why a session that was running then needs you.
- */
-export type ClosedHow = 'quit' | 'ended' | 'unknown';
-
-/**
  * One reason a session needs you, by its type (bundled/needs-you/), and when it was marked (epoch ms); for a reminder, the moment it was due.
  * A session keeps every reason it was marked for, as a list; claude asking and claude ready are types too, but read from its status and never kept here.
  */
@@ -31,12 +25,6 @@ export type NeedsYou =
 
 /** A name that holds a plugin's full name, `<vendor>/<name>`, or one of its things, `<vendor>/<name>/<id>`. */
 export type PluginName = `${string}/${string}`;
-
-/** The link a reason was marked for, by its kind and its key as the session spells it, so a line naming it reads as the session's own links do. */
-export interface ReasonLink {
-  kind: string;
-  key: string;
-}
 
 /**
  * What settled a reason: your prompt there, Clear needs you, its tab removed by you or your leaving claude, `/clear` or claude's own `/resume` taking the tab on to another session, a finish, its successor coming (the next close of the app, the same PR's next change), its type switched off, GitHub taking back the state it was marked for, for a reminder an earlier set-aside mark left, setting the session aside again, or a plugin settling its own reasons, by the plugin's full name.
@@ -149,54 +137,6 @@ export interface SessionCheckout {
 }
 
 /**
- * One request in a session and what claude sent back, read from the session's transcript (`src/main/sessions/transcript.ts`).
- * Only the LAST exchange of a session ever changes, and only by growing: claude's reply to it is still being written.
- * The one exception is a rewind, which marks the requests it went back past.
- */
-export interface Exchange {
-  /** The request record's uuid: what a pin keys on, and the same in both transcripts of a fork. */
-  id: string;
-  /** When the request was sent, as the transcript records it (ISO). */
-  time: string;
-  /** What was asked, as it was typed; a slash command as its command line ("/review https://…"). */
-  request: string;
-  /** Typed at the prompt, a slash command claude answered, or sent while claude was still working on something else. */
-  kind: 'typed' | 'command' | 'busy';
-  /**
-   * The next request replaced this one: it has the same parent in the transcript's tree, which is what stopping claude and sending again, or editing and resending, leaves behind.
-   * Shown, dimmed, rather than hidden, so a stopped attempt's partial reply and any pin on it stay.
-   */
-  replaced: boolean;
-  /**
-   * Gone back past with claude's rewind: a later request carries on from before this one, and every request in between followed on from it, so claude's conversation no longer has any of them.
-   * Shown, dimmed, as a request sent again is, and for the same reasons.
-   */
-  rewound: boolean;
-  /** Claude's reply, piece by piece in the order it was written: its messages, the tool calls between them, and subagents' reports, where each came back. */
-  parts: ReplyPart[];
-}
-
-/**
- * One piece of a reply: a message from claude (markdown), a tool call — the tool's name and, on one line, the input that says what it acted on (empty when none does), with `file` the absolute path of the one file it reads or changes, null for a call that names none — or a subagent's report.
- * A message carries an id, its assistant record's uuid and its place among that record's messages, which is what a pin on it keys on and which a fork copies too.
- * A report is the subagent's markdown cut from the frame Claude Code hands it back in, with the agent's name, null where the transcript gives none.
- */
-export type ReplyPart = { kind: 'text'; id: string; time: string; text: string } | { kind: 'tool'; name: string; detail: string; file: string | null } | { kind: 'report'; agent: string | null; text: string };
-
-/**
- * What a history read hands back: the exchanges from `from` on, which replace whatever the caller held from that index.
- * A `generation` other than the one the caller passed means the transcript was read again from the start (it shrank), so nothing the caller held is still good.
- */
-export interface HistorySlice {
-  generation: number;
-  from: number;
-  exchanges: Exchange[];
-  total: number;
-  /** For a read of a superseded copy: the ids of its requests the session's current transcript lacks, all of them on every read. */
-  notInCurrent?: string[];
-}
-
-/**
  * What the renderer asks for when it opens a terminal, beyond the flags every session gets.
  *
  * The app MINTS the session id (`sessionId`) and hands it to claude, rather than letting claude pick one and then finding out which: a tab therefore knows its own session from the first paint, and every id-keyed thing — the sidebar row, a group, a pin, a note, the status files — lands on the right session immediately.
@@ -273,9 +213,6 @@ export interface SessionGroup {
    */
   repoRoot: string | null;
 }
-
-/** Where an ordering move sends a group or project: the ends, or one step either way. */
-export type OrderMove = 'top' | 'up' | 'down' | 'bottom';
 
 /**
  * The groups and the nesting the session list and the tab bar draw, by the grouping and the nesting in force (`shownGroups`, src/renderer/state/structure.ts), worked out whole, so the halves can never disagree: a nested session is in its head's group, or in none with it.
@@ -395,13 +332,11 @@ export interface UiState {
   panelState: PanelState;
 }
 
+import type { ClosedHow, DiffQuestion, DiffSummaryRead, LogLevel, Openable, OrderMove, PageFrame, PluginWindowFrom, PluginWindowInfo, ReasonLink } from '@claude-ui/plugin-kit';
 import type { LayoutReport, NodeState, NodeStateChange, PanelContext, PanelData, PanelLink, PanelRunEvent, PanelRunRequest, PanelShells, PanelState, PathBase, PathCheck, PathKind, WorkingTree } from './panels';
 import type { PluginAsk, PluginAskAnswer } from './command';
 import type { FolderName } from './helpers/folders';
-import type { PageFrame } from './editor/pages';
-import type { DiffQuestion, DiffSummaryRead } from './diff/types';
-import type { Openable } from './opening';
-import type { PluginWindowFrom, PluginWindowInfo, PluginWindowSelf } from './plugins/windows';
+import type { PluginWindowSelf } from './plugins/windows';
 import type { NeedsYouChange, NeedsYouRegistry } from './status/needs-you';
 import type { MatchSeen } from './query/match-changes';
 import type { ViewChange, ViewDef } from './views/view';
@@ -410,7 +345,6 @@ import type { PluginSessions } from './plugins/session-data';
 import type { Openers, PluginChanges } from './plugins/settings';
 import type { SessionActionsSetting } from './config/session-actions';
 import type { PluginWindow } from './plugins/window';
-import type { LogLevel } from './helpers/log';
 import type { Look } from './status/looks';
 import type { RunningAtLaunch, SettingsChange, SettingsSaved, SettingsView, UnavailableItems, UndoRunning } from './config/settings';
 

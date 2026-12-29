@@ -1,10 +1,11 @@
+import type { MenuItem } from '@claude-ui/plugin-kit/app';
 import type { Link } from '../../../../shared/links/link';
 import type { SessionSummary } from '../../../../shared/types';
 import { linkReadings, type LinkReading, type ReadingView } from '../../../links/reading';
 import type { NamedItem } from '../../../rules/session-actions';
 import { store } from '../../../state/app';
 import { open } from '../../plugins/openers';
-import { openMenu, type MenuItem } from '../../../ui/menu';
+import { openMenu } from '../../../ui/menu';
 import { outsideIcon } from '../../../ui/svg';
 import { setTooltip } from '../../../ui/tooltip';
 import { menuBadge } from './menu-badge';

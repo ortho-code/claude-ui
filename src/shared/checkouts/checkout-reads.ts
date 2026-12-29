@@ -1,9 +1,6 @@
-import type { DiffQuestion, DiffSummaryRead } from '../diff/types';
+import type { ChangesRead, DiffQuestion } from '@claude-ui/plugin-kit';
 import type { WorkingTree } from '../panels';
 import { TreeWatch, type Watched } from './tree-watch';
-
-/** A checkout's changed files for one question, as git last said them, or why git would not say. */
-export type ChangesRead = DiffSummaryRead;
 
 /** What the reads ask main. */
 export interface ChangesBridge {

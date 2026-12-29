@@ -1,7 +1,7 @@
+import type { PluginOptionsApi } from '@claude-ui/plugin-kit/app';
 import { keptOptions, optionsAtDefault } from '../../../shared/options';
 import { pluginOptionsDecl } from '../../../shared/plugins/settings';
 import { store } from '../../state/app';
-import type { PluginOptionsApi } from './app-api';
 import { hold } from './registry';
 import type { WindowPlace } from './windows';
 

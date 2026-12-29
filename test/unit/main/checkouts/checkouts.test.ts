@@ -1,6 +1,6 @@
+import type { DiffQuestion, DiffSummary, DiffSummaryRead } from '@claude-ui/plugin-kit';
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DiffQuestion, DiffSummary, DiffSummaryRead } from '../../../../src/shared/diff/types';
 
 const { handlers, git, kept } = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),

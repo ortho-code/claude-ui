@@ -1,4 +1,4 @@
-import type { AppApi } from './app-api';
+import type { AppApi } from '@claude-ui/plugin-kit/app';
 
 /**
  * The API a plugin's window code was started with, kept for its modules to reach the app through: `startedWith` keeps it as `activate` is handed it, and `app` answers it.

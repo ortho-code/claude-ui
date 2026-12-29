@@ -1,3 +1,4 @@
+import type { MountedPanel, PanelSlot, PanelView } from '@claude-ui/plugin-kit/app';
 import type { ViewDef } from '../../../../shared/views/view';
 import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings';
 import { floatsOf, sectionsOf, type SectionedView } from '../../../rules/sectioned-view';
@@ -7,10 +8,10 @@ import { queryFacts, queryFields, stateNotes } from '../../../state/query-facts'
 import { projName, viewableSessions } from '../../../state/views';
 import { element } from '../../../ui/dom';
 import { onMinute } from '../../../ui/moments';
-import type { MountedPanel, PanelHost, PanelView } from '../../contract';
-import type { PanelSlot } from '../../layout';
+import type { PanelHost } from '../../contract';
 import { optionsOf } from '../../options';
-import { optionProblems, type OptionsDecl } from '../../../../shared/options';
+import type { OptionsDecl } from '@claude-ui/plugin-kit';
+import { optionProblems } from '../../../../shared/options';
 import { DrawnRows, type FlatSection } from '../sessions/drawn';
 import { drawFlat, sectionsDrawn, type FlatLead } from '../sessions/flat';
 import { markTabs, ROW_SLICES } from '../sessions/rows';

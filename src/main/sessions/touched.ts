@@ -1,6 +1,6 @@
+import type { TouchedFile } from '@claude-ui/plugin-kit';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import type { TouchedFile } from '../../shared/diff/types';
 import { readAppended, type TranscriptCursor } from './transcript';
 import { fileToolCalls } from './tool-calls';
 

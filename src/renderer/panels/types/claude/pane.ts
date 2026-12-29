@@ -1,3 +1,4 @@
+import type { TranscriptReader, TranscriptReaderHow, TranscriptReaderWhere } from '@claude-ui/plugin-kit/app';
 import { projectGoneReason, READING_SESSIONS, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { store, type SessionRun, type View } from '../../../state/app';
 import { projectGone, visibleRuns } from '../../../state/views';
@@ -5,7 +6,6 @@ import { tabOnShow } from '../../../state/on-show';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { element, fromMarkup } from '../../../ui/dom';
 import { Drawer } from './drawer';
-import type { TranscriptReader, TranscriptReaderHow, TranscriptReaderWhere } from '../../contract';
 import { offerPlace, transcriptReader } from './transcript-reader';
 import { hostOf } from '../builtin';
 import { activateTab, fitRunningTerminals, startTab } from './terminals';

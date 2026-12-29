@@ -1,12 +1,11 @@
+import type { NudgeStatus } from '@claude-ui/plugin-kit/app';
 import type { NeedsYou, SessionSummary } from '../../shared/types';
 import { entityKey } from '../rules/sessions';
-import { isNeeds, rankOf, shownState, type NeedsShown, type Strength } from './shown';
+import { isNeeds, rankOf, shownState, type Strength } from './shown';
 
 // A project's rolled-up nudge for the switcher: the strongest UNATTENDED state among its sessions, so a project you're not looking at still shows it needs you.
 // What asks for you (waiting, a needs-you reason, ready) over what works, each in the strength order; null when nothing needs surfacing.
 // A read session waiting, needing you or finished is muted and contributes nothing (`nudgeOf`).
-export type NudgeStatus = 'waiting' | NeedsShown | 'ready' | 'busy' | null;
-
 /**
  * One session's part in a roll-up: what it shows (`shownState`), muted to nothing once read, and a reason also once a hold holds it back (`muted`); closed, unknown or not reported yet is nothing too.
  * Only waiting, a reason and ready can be read (`toggleAck`), and a new status clears the mark, so the mark mutes only those.

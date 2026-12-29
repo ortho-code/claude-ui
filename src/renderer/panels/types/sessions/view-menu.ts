@@ -1,8 +1,9 @@
+import type { MenuItem } from '@claude-ui/plugin-kit/app';
 import { FIRST_VIEW } from '../../../../shared/views/view';
 import { store, type View } from '../../../state/app';
 import { listViewOf, offeredViews } from '../../../state/list-view';
 import { element } from '../../../ui/dom';
-import { openMenu, type MenuItem } from '../../../ui/menu';
+import { openMenu } from '../../../ui/menu';
 import { chevronIcon } from '../../../ui/svg';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import type { PanelHost } from '../../contract';

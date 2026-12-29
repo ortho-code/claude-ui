@@ -2,9 +2,10 @@
  * Main's rules for the marks a session carries in meta — its finished entry and its needs-you marks — pure, so that the window's checks answer them the way main does, and the window keeps its own copy of the needs-you marks by them.
  * Main (src/main/sessions/meta.ts, src/main/status/marks.ts) applies them inside its serialised writes of `meta.json`.
  */
+import type { ReasonLink } from '@claude-ui/plugin-kit';
 import { isLinkReason } from './needs-you';
 import type { HeldLinksById } from '../links/held';
-import type { NeedsYou, ReasonLink, ScheduledTask, SettledBy, SettledNeedsYou } from '../types';
+import type { NeedsYou, ScheduledTask, SettledBy, SettledNeedsYou } from '../types';
 
 /** The marks, as `meta.json` holds them. */
 export interface SessionMarks {

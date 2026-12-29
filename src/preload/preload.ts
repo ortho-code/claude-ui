@@ -1,15 +1,13 @@
+import type { DiffSummaryRead, Openable, PluginWindowFrom, PluginWindowInfo } from '@claude-ui/plugin-kit';
 import { contextBridge, ipcRenderer } from 'electron';
 import type { ClaudeUiApi, ScheduledTask } from '../shared/types';
 import type { PluginAsk } from '../shared/command';
 import type { LayoutReport, PanelData, PanelRunEvent } from '../shared/panels';
 import type { SettingsView } from '../shared/config/settings';
 import type { NeedsYouRegistry } from '../shared/status/needs-you';
-import type { Openable } from '../shared/opening';
-import type { PluginWindowFrom, PluginWindowInfo } from '../shared/plugins/windows';
 import type { ViewDef } from '../shared/views/view';
 import type { PluginLinks } from '../shared/plugins/stored-link';
 import type { PluginSessions } from '../shared/plugins/session-data';
-import type { DiffSummaryRead } from '../shared/diff/types';
 import { PLUGIN_MAIN_MESSAGE, type PluginWindow } from '../shared/plugins/window';
 
 const api: ClaudeUiApi = {

@@ -1,3 +1,4 @@
+import type { MountedPanel, PanelFolder, PanelSlot, PanelView, Refreshed } from '@claude-ui/plugin-kit/app';
 import { keptOver } from '../../shared/sessions/kept';
 import { store } from '../state/app';
 import { badgeClass } from '../status/status-dot';
@@ -7,9 +8,8 @@ import { copyText } from '../ui/toast';
 import { copyPathItems } from '../ui/copy-path';
 import { setTooltip } from '../ui/tooltip';
 import { openMenu } from '../ui/menu';
-import type { Asks, MountedPanel, PanelFolder, PanelHost, PanelType, PanelView, Refreshed } from './contract';
+import type { Asks, PanelHost, PanelType } from './contract';
 import { actionButton, drawRefreshed, fullScreenButton, showStatus } from './headers';
-import type { PanelSlot } from './layout';
 import { linkedSessions, pickSession, sessionNamed, startSession } from './links';
 import { optionsOf } from './options';
 import { SNAPSHOT_SLICES, snapshotText } from './snapshot';

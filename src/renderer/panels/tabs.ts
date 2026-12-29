@@ -1,11 +1,11 @@
+import type { PanelTab, PanelTabs, TabEls } from '@claude-ui/plugin-kit/app';
 import type Sortable from 'sortablejs';
 import { element } from '../ui/dom';
 import { drawFoldChevron, foldChevron, offerRowFold } from '../ui/fold-chevron';
 import { Keyed, placeChildren } from '../ui/keyed';
 import { plusIcon } from '../ui/svg';
-import { buildTab, drawTab, dropSortable, sortableTabs, type TabEls } from '../ui/tab';
+import { buildTab, drawTab, dropSortable, sortableTabs } from '../ui/tab';
 import { setUnavailable, unavailable } from '../ui/unavailable';
-import type { PanelTab, PanelTabs } from './contract';
 import './tabs.css';
 
 /**

@@ -1,8 +1,8 @@
-import type { PanelEntry, PathBase, PathKind } from '../../shared/panels';
+import type { PathBase, PathKind } from '../../shared/panels';
 import { parseDuration } from '../../shared/helpers/durations';
 import { isFixedPath } from '../../shared/helpers/path-check';
-import { optionProblems, type OptionsDecl } from '../../shared/options';
-import type { OptionDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl, OptionsDecl, PanelEntry } from '@claude-ui/plugin-kit';
+import { optionProblems } from '../../shared/options';
 
 /**
  * A panel type's own settings, the entry's `options`: declared by the type, checked by the type, read by nobody else.
@@ -52,7 +52,6 @@ export function intervalOf(options: Record<string, unknown>, fallback: string | 
   const value = typeof options.interval === 'string' ? options.interval : fallback;
   return value === null ? null : parseDuration(value);
 }
-
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 

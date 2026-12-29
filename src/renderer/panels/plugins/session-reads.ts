@@ -1,16 +1,16 @@
+import type { LeaveAction, LeaveShortcut, ProjectsApi, SessionInfo, SessionNeedsYou, SessionRunInfo, TabButtonMark } from '@claude-ui/plugin-kit/app';
+import type { LeaveButton, SessionLink as SnapshotLink } from '@claude-ui/plugin-kit';
 import { entityKey, projectGoneReason, sessionLabel, unstartableReason, worktreeMarkState } from '../../rules/sessions';
-import { leaveAction, notLeftWords, type LeaveAction, type TabButtonMark } from '../../rules/claude';
+import { leaveAction, notLeftWords } from '../../rules/claude';
 import { store } from '../../state/app';
 import { shownNesting } from '../../state/structure';
 import { dotStatus, leaveTab, listedProjects, mutedNeedsYou, projName, projectGone, runWith, sessionById, sessionNudge, shownRead, strengthNow, tabButtonFor, viewableSessions } from '../../state/views';
-import type { LeaveButton } from '../../../shared/config/settings';
 import { asksForYou, strongestNudge } from '../../status/rollup';
 import { isNeeds, showsRead } from '../../status/shown';
 import { statusLabel } from '../../status/state-lines';
 import type { SessionSummary } from '../../../shared/types';
 import type { Asks } from '../contract';
-import { reasonsOf, snapshotLinks, type SnapshotLink } from '../snapshot';
-import type { LeaveShortcut, ProjectsApi, SessionInfo, SessionNeedsYou, SessionRunInfo } from './app-api';
+import { reasonsOf, snapshotLinks } from '../snapshot';
 import { hold } from './registry';
 import { inMainOf, type WindowPlace } from './windows';
 

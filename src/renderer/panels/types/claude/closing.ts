@@ -1,6 +1,7 @@
+import type { LeaveAction, TabButtonMark } from '@claude-ui/plugin-kit/app';
+import type { LeaveButton } from '@claude-ui/plugin-kit';
 import type { NeedsYou, SessionSummary } from '../../../../shared/types';
-import { leaveAction, leaveLabel, type LeaveAction, type TabButton, type TabButtonMark } from '../../../rules/claude';
-import type { LeaveButton } from '../../../../shared/config/settings';
+import { leaveAction, leaveLabel, type TabButton } from '../../../rules/claude';
 import { defaultSettings } from '../../../../shared/config/defaults';
 import { confirmDanger } from '../../../dialogs/dialogs';
 import { entityKey, sessionLabel, unstartableReason } from '../../../rules/sessions';

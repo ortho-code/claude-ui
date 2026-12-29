@@ -1,4 +1,5 @@
 // The bundle's stylesheets come in the order of these imports: what every module draws with, then the services', then the panel tree's and the panel types' own, each module's beside it.
+import type { MenuItem, SessionSurface } from '@claude-ui/plugin-kit/app';
 import './base.css';
 // The app's colours of code by its kind, public tokens a plugin draws with too.
 import './ui/syntax.css';
@@ -28,8 +29,7 @@ import { forgetDeletedGroupFolds, restoreListScroll } from './panels/types/sessi
 import { claudeAnswers, pressHeldTab } from './panels/types/claude/asks';
 import { pressLeaveButton } from './panels/types/claude/closing';
 import { setBars } from './panels/types/claude/index';
-import type { Asks, SessionSurface } from './panels/contract';
-import type { MenuItem } from './ui/menu';
+import type { Asks } from './panels/contract';
 import { sessionsAnswers } from './panels/types/sessions/asks';
 import { persistUi, restoreUiState, startSavingUi } from './window/view-saving';
 import { store, withEntry } from './state/app';

@@ -1,7 +1,7 @@
+import type { PluginDataApi } from '@claude-ui/plugin-kit/app';
 import { unkeepable } from '../../../shared/plugins/session-data';
 import { store } from '../../state/app';
 import { holdPluginData } from '../../state/plugin-sessions';
-import type { PluginDataApi } from './app-api';
 import { hold } from './registry';
 import type { WindowPlace } from './windows';
 

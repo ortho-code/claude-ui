@@ -1,8 +1,9 @@
+import type { MenuItem } from '@claude-ui/plugin-kit/app';
 import type { SessionSummary } from '../../../../shared/types';
 import { severalItems } from '../../plugins/session-actions';
 import { placedBefore } from '../../../rules/session-actions';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
-import { openMenu, type MenuItem } from '../../../ui/menu';
+import { openMenu } from '../../../ui/menu';
 
 /**
  * The plugins' items in the bar of selecting several (decision 0393): a button each, after the bar's own unless its item names the ones it goes before (`placedBefore`), drawn again with the bar, for the sessions ticked; a finished bar has only those of actions a finished session's menu has too.

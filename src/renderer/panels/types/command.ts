@@ -1,7 +1,7 @@
+import type { MountedPanel, PanelFolder, PanelSlot } from '@claude-ui/plugin-kit/app';
 import type { PanelContext, PanelSource } from '../../../shared/panels';
-import type { PanelSlot } from '../layout';
 import './command.css';
-import type { MountedPanel, PanelFolder, PanelHost, PanelType } from '../contract';
+import type { PanelHost, PanelType } from '../contract';
 import { optionValues } from '../../../shared/options';
 import type { FolderType } from './folder';
 import { scriptGoingNote } from '../deprecated';

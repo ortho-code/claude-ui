@@ -1,12 +1,12 @@
+import type { MenuItem, NudgeStatus } from '@claude-ui/plugin-kit/app';
 import { element, fromMarkup } from '../../../ui/dom';
 import { openSettings } from '../../../dialogs/settings/settings';
 import { store, type View } from '../../../state/app';
 import { projName, switcherModel } from '../../../state/views';
 import { projectGoneReason } from '../../../rules/sessions';
-import { openMenu, type MenuItem } from '../../../ui/menu';
+import { openMenu } from '../../../ui/menu';
 import { setUnavailable, unavailable } from '../../../ui/unavailable';
 import { chevronIcon, strokeIcon } from '../../../ui/svg';
-import type { NudgeStatus } from '../../../status/rollup';
 import { builtinType, hostOf, tellRail } from '../builtin';
 import './index.css';
 import { switcherEl } from './switcher';

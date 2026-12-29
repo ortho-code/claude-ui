@@ -1,13 +1,13 @@
+import type { LookMoment as Moment, PanelStatus, Refreshed } from '@claude-ui/plugin-kit/app';
 import { needsShown } from '../status/shown';
 import { badgeClass } from '../status/status-dot';
 import { element } from '../ui/dom';
 import { clockInLanguage } from '../ui/locale';
-import { forgetMoment, momentLine, showMoment, type Moment } from '../ui/moments';
+import { forgetMoment, momentLine, showMoment } from '../ui/moments';
 import { strokeIcon } from '../ui/svg';
 import { relativeTime } from '../ui/time-words';
 import { setTooltip } from '../ui/tooltip';
 import { wordButton } from '../ui/word-button';
-import type { PanelStatus, Refreshed } from './contract';
 import type { HeaderTabs } from './tabs';
 
 const REFRESH_ICON = strokeIcon(14, '<path d="M12.8 8.6A4.8 4.8 0 1 1 11.6 4.5" /><path d="M12.9 2.8v2.6h-2.6" />');

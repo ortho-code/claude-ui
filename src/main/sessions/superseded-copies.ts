@@ -3,9 +3,10 @@
  * The copy keeps whatever was said only in it, and Claude Code's cleanup deletes it once its cleanup period has passed since it was superseded.
  */
 
+import type { HistorySlice } from '@claude-ui/plugin-kit';
 import { promises as fs } from 'node:fs';
 import { NO_TRANSCRIPT } from '../../shared/sessions/history';
-import type { HistorySlice, SupersededCopy } from '../../shared/types';
+import type { SupersededCopy } from '../../shared/types';
 import { foldRecord, newFold, readAppended, readHistory, type HistoryFold, type TranscriptCursor } from './transcript';
 
 /** A superseded copy's name: the transcript's, then the moment it was superseded in ms. */

@@ -1,5 +1,5 @@
+import type { Exchange } from '@claude-ui/plugin-kit';
 import type { Locator, Page } from '@playwright/test';
-import type { Exchange } from '../../../../../src/shared/types';
 import { expect, test } from '@claude-ui/plugin-kit/window';
 import { goLive } from '../../../support/live';
 import { historyAtTop, tab } from '../../../support/window';

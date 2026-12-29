@@ -1,5 +1,6 @@
+import type { ClosedHow } from '@claude-ui/plugin-kit';
 import type { RunningAtLaunch } from '../../../../../../src/shared/config/settings';
-import type { ClosedHow, TerminalLaunch } from '../../../../../../src/shared/types';
+import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { TICKET, TICKETS } from '../../../../../tickets';
 import { type BridgeFixture, session, settingsFileWith } from '../../../../support/fixture';
 import { type App, expect, fixturePluginBase, test } from '../../../../support/harness';

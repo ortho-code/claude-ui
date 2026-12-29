@@ -1,5 +1,5 @@
+import type { DiffRow } from '@claude-ui/plugin-kit';
 import { describe, expect, it } from 'vitest';
-import type { DiffRow } from '../../../../src/shared/diff/types';
 import { markWords, wordRanges } from '../../../../src/shared/diff/words';
 
 const del = (text: string): DiffRow => ({ kind: 'del', old: 1, new: null, text });

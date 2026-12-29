@@ -1,7 +1,7 @@
 import type { Link } from '../../shared/links/link';
-import type { FactValue } from '@claude-ui/plugin-kit';
+import type { FactValue, SessionReason as SnapshotReason, SessionLink as SnapshotLink } from '@claude-ui/plugin-kit';
 import { categoryOf } from '../../shared/status/needs-you';
-import type { ClosedHow, SetAside, NeedsYou, ReasonLink } from '../../shared/types';
+import type { SetAside } from '../../shared/types';
 import { SET_ASIDE } from '../../shared/plugins/set-aside';
 import { sessionLabel } from '../rules/sessions';
 import { rankedReasons } from '../status/shown';
@@ -20,18 +20,6 @@ import { shownGroups } from '../state/structure';
 export type SnapshotStatus = 'busy' | 'ready' | 'background' | 'waiting' | 'closed';
 
 const STATUSES: ReadonlySet<string> = new Set<SnapshotStatus>(['busy', 'ready', 'background', 'waiting', 'closed']);
-
-/**
- * One reason a session needs you, as the file gives it: its type, the category that type belongs to, null for a type the app has no category for, and when it was marked; a link's change names its link, `{ kind, key }`, and a session that was running when the app closed how it closed.
- * Claude asking or ready is not here: `status` and `read` say it.
- */
-export interface SnapshotReason {
-  type: NeedsYou['type'];
-  category: string | null;
-  at: number;
-  link?: ReasonLink;
-  how?: ClosedHow;
-}
 
 export interface SnapshotSession {
   id: string;
@@ -71,20 +59,6 @@ function setAsideOf(part: unknown): SetAside | null {
   if (typeof part !== 'object' || part === null) return null;
   const { due, at } = part as Record<string, unknown>;
   return (due === null || typeof due === 'number') && typeof at === 'number' ? { due, at } : null;
-}
-
-/**
- * A link a session has, as the file gives it: its kind and key, its label, where it goes, the session's role on it, whether it is settled, and what its plugin last told of it, by field, each value as told.
- * While its plugin cannot tell, `facts` is empty and `role` and `settled` are what the session's own link says.
- */
-export interface SnapshotLink {
-  kind: string;
-  key: string;
-  label: string;
-  opens: { url: string } | { file: string; line: number | null };
-  role: string | null;
-  settled: boolean | null;
-  facts: Record<string, string[]>;
 }
 
 const factText = (value: FactValue): string => (typeof value === 'string' ? value : value.value);

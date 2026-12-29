@@ -1,3 +1,4 @@
+import type { DiffBases } from '@claude-ui/plugin-kit';
 import { app } from 'electron';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
@@ -9,7 +10,6 @@ import { needsYouHistoryOf, needsYouOf, scheduledBySession } from '../status/sto
 import { matchSeenOf, type MatchSeen } from '../../shared/query/match-changes';
 import { heldLinksOf, withHeldLink, type HeldLinksById } from '../../shared/links/held';
 import { keptBasesOf } from '../../shared/diff/kept';
-import type { DiffBases } from '../../shared/diff/types';
 import { appendStamped } from '../files/stamp';
 import { goodCopy, writeWithBackups } from '../files/backup';
 import { errorText, fsFailure, log, logOnce } from '../logs/log';

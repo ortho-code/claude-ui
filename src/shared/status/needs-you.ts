@@ -4,9 +4,10 @@
  * Pure, so main's reading and the tests check them by the same rules.
  */
 
+import type { ReasonLink } from '@claude-ui/plugin-kit';
 import { overriddenById, type FieldCheck } from '../config/overrides';
 import { formerlyOf, fullName } from '../plugins/full-names';
-import type { NeedsYou, ReasonLink } from '../types';
+import type { NeedsYou } from '../types';
 
 /** Whether a reason was marked for a link, which it names. */
 export function isLinkReason(reason: NeedsYou): reason is Extract<NeedsYou, { link: ReasonLink }> {

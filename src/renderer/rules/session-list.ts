@@ -1,5 +1,6 @@
+import type { NudgeStatus } from '@claude-ui/plugin-kit/app';
 import type { DrawnStructure, NeedsYou, SessionGroup, SessionSummary } from '../../shared/types';
-import { rollUp, type NudgeStatus } from '../status/rollup';
+import { rollUp } from '../status/rollup';
 import { DEFAULT_RANKING, type Strength } from '../status/shown';
 import { entityKey, projectRootExists } from './sessions';
 

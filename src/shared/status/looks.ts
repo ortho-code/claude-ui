@@ -3,7 +3,8 @@
  * Pure and shared: main checks `settings.json`'s `strength` and `looks` by it, and the window ranks and draws by it.
  */
 
-import { isIconName, type IconName } from '../helpers/icons';
+import type { IconName } from '@claude-ui/plugin-kit';
+import { isIconName } from '../helpers/icons';
 import type { NeedsYouRegistry } from './needs-you';
 
 /** The statuses a hook reports, each an entry of the order. */

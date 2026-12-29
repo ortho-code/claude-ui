@@ -1,11 +1,11 @@
+import type { MountedPanel, PanelSlot } from '@claude-ui/plugin-kit/app';
 import { PANEL_OUTPUT_CAP, PANEL_TIMEOUT_MS, type PanelContext, type PanelRunEvent } from '../../../shared/panels';
 import { stripAnsi } from '../../ui/ansi';
 import { element } from '../../ui/dom';
 import { clockInLanguage, onLanguageChange } from '../../ui/locale';
-import type { PanelSlot } from '../layout';
 import { intervalOf, optionsOf } from '../options';
 import { optionValues } from '../../../shared/options';
-import type { MountedPanel, PanelHost, PanelType } from '../contract';
+import type { PanelHost, PanelType } from '../contract';
 import { NO_CONTEXT, endLabel, prepare, runFailed } from '../run';
 import { PanelRuns, RunPanel, type Checked, type RunAsk, type RunEnd, type RunProgress } from '../runs';
 import type { FolderType } from './folder';
@@ -50,7 +50,6 @@ function stderrTail(stderr: string): string[] {
     .filter((line) => line.trim() !== '')
     .slice(-STDERR_LINES);
 }
-
 
 /** What a list panel runs with: where, and the script where the check found it, so the run starts exactly what was checked. */
 interface ListReady {

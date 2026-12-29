@@ -1,9 +1,9 @@
+import type { Direction } from '@claude-ui/plugin-kit/app';
 import { keptOver } from '../../shared/sessions/kept';
 import { spelledSize, type NodeSize } from '../../shared/panels';
 import { element } from '../ui/dom';
 import { drawFoldChevron, foldChevron } from '../ui/fold-chevron';
 import { installSplitResizer } from '../ui/resizer';
-import type { Direction } from '../ui/svg';
 import { setTooltip } from '../ui/tooltip';
 import { foldEdge, isEmpty, type ResolvedGroup, type ResolvedNode, type ResolvedSplit } from './layout';
 import { dragTargets, flexFor, sizesAfterDrag, type FlexChild } from './sizes';

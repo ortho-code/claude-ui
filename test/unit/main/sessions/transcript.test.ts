@@ -1,8 +1,8 @@
+import type { Exchange } from '@claude-ui/plugin-kit';
 import { describe, it, expect, afterAll } from 'vitest';
 import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import type { Exchange } from '../../../../src/shared/types';
 import { endedTaskId, foldRecord, isInterruptMarker, isRefusal, newFold, readHistory, startedTask, type HistoryFold } from '../../../../src/main/sessions/transcript';
 
 // Records shaped as Claude Code writes them, reduced to the fields the fold reads.

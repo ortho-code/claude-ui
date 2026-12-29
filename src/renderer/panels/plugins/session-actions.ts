@@ -1,8 +1,7 @@
+import type { MenuItem, SessionActionPlace, SessionSurface } from '@claude-ui/plugin-kit/app';
 import type { SessionSummary } from '../../../shared/types';
-import { APP_ITEM_NAMES, placedBefore, SESSION_ACTION_PLACES, type ActionPlaces, type NamedItem, type SessionActionPlace } from '../../rules/session-actions';
+import { APP_ITEM_NAMES, placedBefore, SESSION_ACTION_PLACES, type ActionPlaces, type NamedItem } from '../../rules/session-actions';
 import { linkReadings } from '../../links/reading';
-import type { MenuItem } from '../../ui/menu';
-import type { SessionSurface } from '../contract';
 
 /**
  * THE ACTIONS PLUGINS ADD TO A SESSION'S MENU, by their full names, which every surface building that menu asks for its items, place by place.

@@ -1,7 +1,7 @@
+import type { LeaveButton } from '@claude-ui/plugin-kit';
+import type { TerminalAreaApi } from '@claude-ui/plugin-kit/app';
 import { store } from '../../state/app';
-import type { LeaveButton } from '../../../shared/config/settings';
 import type { Asks } from '../contract';
-import type { TerminalAreaApi } from './app-api';
 import { guarded } from './guard';
 import { hold } from './registry';
 import { onPutBackFor } from './session-life';

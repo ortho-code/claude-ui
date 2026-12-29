@@ -1,4 +1,5 @@
-import { ICONS, type IconName } from '../../shared/helpers/icons';
+import type { IconName } from '@claude-ui/plugin-kit';
+import { ICONS } from '../../shared/helpers/icons';
 import { strokeIcon } from '../ui/svg';
 
 /** An icon as SVG markup, at `size` px, through the one helper every stroked icon in the app is drawn with. */

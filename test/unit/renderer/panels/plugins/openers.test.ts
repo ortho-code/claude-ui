@@ -1,5 +1,5 @@
+import type { Openable } from '@claude-ui/plugin-kit';
 import { describe, expect, it } from 'vitest';
-import type { Openable } from '../../../../../src/shared/opening';
 import { chooseOpener, open, registerOpener, registerPluginOpener, showing, shownNow, tellOpeners, unsay, watchShown, type OpeningPlugin } from '../../../../../src/renderer/panels/plugins/openers';
 
 const url: Openable = { kind: 'url', url: 'https://example.com/' };

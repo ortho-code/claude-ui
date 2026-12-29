@@ -1,5 +1,5 @@
+import type { PluginWindowFrom } from '@claude-ui/plugin-kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PluginWindowFrom } from '../../../../../src/shared/plugins/windows';
 
 type Heard = (plugin: string, from: PluginWindowFrom, message: unknown) => void;
 

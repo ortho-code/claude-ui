@@ -1,4 +1,5 @@
-import type { LeaveButton } from '../../shared/config/settings';
+import type { LeaveButton } from '@claude-ui/plugin-kit';
+import type { LeaveAction, TabButtonMark } from '@claude-ui/plugin-kit/app';
 
 /**
  * Enough of a tab to know what its button should say: whether it has a process, four of the flags its session run carries (`SessionRun`, in state/app.ts), and nothing of its terminal.
@@ -20,17 +21,6 @@ export interface TabButtonTab {
   /** A tab of its session is starting, this one or another, which leaves no claude yet to ask to leave for a finish, the session's rather than a tab's (`finishSessions`). */
   sessionStarting?: boolean;
 }
-
-/**
- * What a tab's claude can be asked to leave for, each one press of its own meaning (decided 2026-10-28): a stop keeps the tab, cold, a close removes it, and a finish removes it and marks its session finished, each waiting out what claude asks on its way out.
- */
-export type LeaveAction = 'stop' | 'close' | 'finish';
-
-/**
- * The mark on a tab's button and its menu's items: the stop square, the cross, or the lidded box (`tabButtonIcon`).
- * Each has a force, which ends a claude that has not left without asking: the stop square filled, and for a close and a finish the filled square with their own mark cut through it.
- */
-export type TabButtonMark = LeaveAction | `force-${LeaveAction}`;
 
 /** What a tab's button, or one of its menu's leave items, shows and does: `action` is what a press asks for, and the item's words are `label`. */
 export interface TabButton {

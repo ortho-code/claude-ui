@@ -1,4 +1,4 @@
-import type { DiffBases } from '../diff/types';
+import type { DiffBases } from '@claude-ui/plugin-kit';
 /**
  * HOW A PLUGIN'S WINDOW CODE TALKS TO ITS MAIN-SIDE CODE: calls answered by name, and events sent the other way, over one port each end holds.
  * The same on every carrier, an Electron port, a worker's port, or a channel in the page, since each end is handed a `Line` over its own.

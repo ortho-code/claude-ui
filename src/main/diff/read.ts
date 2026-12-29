@@ -1,7 +1,7 @@
+import type { DiffFile, DiffQuestion, DiffSummary, DiffSummaryRead, FileDiff, PathCheckout } from '@claude-ui/plugin-kit';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { parseNameStatus, parseNumstat, parseUnified } from '../../shared/diff/parse';
-import type { DiffFile, DiffQuestion, DiffSummary, DiffSummaryRead, FileDiff, PathCheckout } from '../../shared/diff/types';
 import { markWords } from '../../shared/diff/words';
 import { failure, git } from '../git';
 import { againstOf, baseOf, branchOf, countsOf } from './bases';

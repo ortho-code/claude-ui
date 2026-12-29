@@ -1,6 +1,7 @@
+import type { ClosedHow, ReasonLink } from '@claude-ui/plugin-kit';
 import { isLinkReason } from '../../shared/status/needs-you';
 import { linkIdOf } from '../../shared/status/session-marks';
-import type { ClosedHow, NeedsYou, ReasonLink } from '../../shared/types';
+import type { NeedsYou } from '../../shared/types';
 import { momentInLanguage } from '../ui/locale';
 import { isNeeds, mutedGivesWay, needsShown, rankedReasons, rankOf, shownState, showsRead, type Strength } from './shown';
 

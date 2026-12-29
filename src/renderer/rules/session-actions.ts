@@ -1,12 +1,9 @@
+import type { MenuItem, SessionActionPlace } from '@claude-ui/plugin-kit/app';
 import { REST, type SessionActionsSetting } from '../../shared/config/session-actions';
-import type { MenuItem } from '../ui/menu';
 
 /**
  * A SESSION'S ACTIONS IN PLACES: every item of them has a name and a place, the app's own items and what plugins add alike, so each is found by its name and lands among the items it belongs with, whatever draws them, such as a session's menu, and `sessionActions` in the settings reshapes them by those names.
  */
-
-/** Where an item of a session's actions goes: starting or reaching the session, what it links to, the marks you set on it, what can be copied of it, and leaving it. */
-export type SessionActionPlace = 'open' | 'linked' | 'organise' | 'copy' | 'leave';
 
 /** The places in the order a session's menu shows them. */
 export const SESSION_ACTION_PLACES: readonly SessionActionPlace[] = ['open', 'linked', 'organise', 'copy', 'leave'];

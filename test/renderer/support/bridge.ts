@@ -1,3 +1,4 @@
+import type { BaseLayers, DiffQuestion, DiffSummaryRead, FolderListing, KeptLayer } from '@claude-ui/plugin-kit';
 import { linkPageOf } from '../../../src/main/plugins/page-links';
 import { NO_TRANSCRIPT, readFrom } from '../../../src/shared/sessions/history';
 import { movedProject, seededOrder } from '../../../src/shared/sessions/grouping';
@@ -11,7 +12,6 @@ import type { PluginsForSettings } from '../../../src/shared/plugins/settings';
 import { pluginViewFiles } from '../../../src/shared/views/view';
 import { withText } from '../../../src/shared/helpers/text';
 import { withKeptBase } from '../../../src/shared/diff/kept';
-import type { BaseLayers, DiffQuestion, DiffSummaryRead, FolderListing, KeptLayer } from '../../../src/shared/diff/types';
 import type { ClaudeUiApi } from '../../../src/shared/types';
 import { editorUiOf } from '../../../bundled/plugins/claude-ui/editor/picks';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';

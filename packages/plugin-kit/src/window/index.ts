@@ -2,12 +2,14 @@
  * THE PLUGIN KIT'S WINDOW: the app's window, built and headless, with a stand-in for its main process, for a plugin's own window checks, which import this file and the rest of the kit and nothing else of the app.
  * It is the app's own harness, so a plugin is checked against the window the app's own checks use; a check boots it with its plugins in force and what their runs printed, and tells it of each next run as main does.
  */
+import type { Exchange as appExchange } from '../history.js';
+import type { Openable } from '../opening.js';
 import * as path from 'node:path';
 import { needsYouRegistry, withPlaced, type NeedsYouRegistry } from '../../../../src/shared/status/needs-you';
 import { pluginAbout } from '../../../../src/shared/plugins/about';
 import type { PluginAbout, PluginInSettings } from '../../../../src/shared/plugins/settings';
 import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
-import type { Exchange as appExchange, SessionSummary as appSessionSummary, TerminalLaunch as appTerminalLaunch, UiState as appUiState } from '../../../../src/shared/types';
+import type { SessionSummary as appSessionSummary, TerminalLaunch as appTerminalLaunch, UiState as appUiState } from '../../../../src/shared/types';
 
 // A type of the app's a check boots with is a binding of the kit's own, so the check of the app's layers sees a plugin's tests reach the kit, not the app's modules behind it.
 export type Exchange = appExchange;
@@ -15,7 +17,6 @@ export type SessionSummary = appSessionSummary;
 export type TerminalLaunch = appTerminalLaunch;
 export type UiState = appUiState;
 export type { BridgeFixture } from '../../../../test/renderer/support/fixture';
-import type { Openable } from '../../../../src/shared/opening';
 import { bundledFiles } from '../../../../test/renderer/support/bundled';
 import { defaultFixture, type BridgeFixture } from '../../../../test/renderer/support/fixture';
 import { servePluginFolder, test as appTest, type App } from '../../../../test/renderer/support/harness';

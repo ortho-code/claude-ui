@@ -1,4 +1,4 @@
-import type { DiffRow } from './types';
+import type { DiffRow } from '@claude-ui/plugin-kit';
 
 /** Past this many differing tokens on either side, a pair gets one span over its whole differing middle rather than a table that size, as a minified line would need. */
 const MAX_TOKENS = 400;

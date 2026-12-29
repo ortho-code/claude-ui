@@ -1,5 +1,5 @@
+import type { OrderMove } from '@claude-ui/plugin-kit';
 import { ipcMain } from 'electron';
-import type { OrderMove } from '../../shared/types';
 import { movedProject, seededOrder } from '../../shared/sessions/grouping';
 import { withText } from '../../shared/helpers/text';
 import { readMeta, serialize, update, writeAudited } from './meta-store';

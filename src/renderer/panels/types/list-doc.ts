@@ -1,4 +1,4 @@
-import type { PanelView } from '../contract';
+import type { PanelView } from '@claude-ui/plugin-kit/app';
 import { fieldsOf } from '../../../shared/helpers/fields';
 import { ICON_NAMES, isIconName } from '../../../shared/helpers/icons';
 import { PULL_REQUEST_KIND } from '../../../shared/links/pull-request';
@@ -150,7 +150,7 @@ class Reader {
   part(raw: unknown, at: string): DetailPart | null {
     if (typeof raw === 'string') {
       const text = this.text(raw, at, true);
-      return text !== null ? { text, press: null, tooltip: null, tone: TONES[0] } : null;
+      return text !== null ? { text, press: null, tooltip: null, tone: 'normal' } : null;
     }
     if (!isObject(raw)) {
       this.problems.push(`${at} is not a string or an object.`);

@@ -1,4 +1,4 @@
-import type { MountedPanel } from './contract';
+import type { MountedPanel } from '@claude-ui/plugin-kit/app';
 import type { RunGate } from './run';
 
 /** What a panel driven through its gate tells the driver, asked as it needs them. */

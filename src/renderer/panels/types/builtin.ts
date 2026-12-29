@@ -1,9 +1,8 @@
-import type { IconName } from '../../../shared/helpers/icons';
+import type { MountedPanel, NudgeStatus } from '@claude-ui/plugin-kit/app';
 import { optionsOf } from '../options';
 import { optionProblems } from '../../../shared/options';
-import type { OptionDecl } from '@claude-ui/plugin-kit';
-import type { MountedPanel, PanelHost, PanelType } from '../contract';
-import type { NudgeStatus } from '../../status/rollup';
+import type { OptionDecl, IconName } from '@claude-ui/plugin-kit';
+import type { PanelHost, PanelType } from '../contract';
 import { isNeeds } from '../../status/shown';
 import { lookOf } from '../../status/looks';
 

@@ -2,7 +2,7 @@
 
 What a claude-ui plugin is written and tested against.
 
-- `@claude-ui/plugin-kit` is the plugin contract: the manifest's shape, what a run is handed and what it prints, with the constants a script reads its variables by.
+- `@claude-ui/plugin-kit` is the plugin contract: the manifest's shape, what a run is handed and what it prints, with the constants a script reads its variables by, and shapes the app's window and main code share, such as a checkout's changes.
   [Plugins of your own](../../docs/plugins.md) describes it field by field.
 - `@claude-ui/plugin-kit/app` is the types of what a plugin's window code is handed, the window API and the panel contract among them, and nothing else, described in [Window code](../../docs/plugins.md#window-code).
 - `@claude-ui/plugin-kit/app/helpers` is the app's own helpers a plugin's window code bundles, which hold none of the app's state, among them the run gate a panel runs by and a store; a checkout's changes come through `app.checkouts`.

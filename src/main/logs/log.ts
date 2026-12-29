@@ -1,9 +1,9 @@
+import type { ClosedHow, LogLevel } from '@claude-ui/plugin-kit';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { appendStamped, localTimestamp } from '../files/stamp';
-import type { ClosedHow } from '../../shared/types';
 // Shared because Settings says how long logs are kept, and the numbers it gives must be the ones used here.
-import { KEEP_CRASH_LOGS, KEEP_LOG_DATES, errorText, type LogLevel } from '../../shared/helpers/log';
+import { KEEP_CRASH_LOGS, KEEP_LOG_DATES, errorText } from '../../shared/helpers/log';
 
 /**
  * The app's log: what a launch did, kept where it can be read afterwards, because an installed build is started from a launcher and has no stdout for any of it to go to.
@@ -29,7 +29,6 @@ const QUIT = '===== quit =====';
 const CONTINUES_IN = '===== continues in ';
 const ENDED = '===== this launch ended without quitting: the line above is the last it wrote =====';
 
-export type { LogLevel };
 // Main's callers take it from here with the rest of the log; it lives in shared because the window says errors the same way.
 export { errorText };
 

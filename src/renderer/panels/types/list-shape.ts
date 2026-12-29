@@ -1,6 +1,5 @@
-import type { PanelView } from '../contract';
+import type { PanelView, Tone } from '@claude-ui/plugin-kit/app';
 import type { HeldLink } from '@claude-ui/plugin-kit';
-import type { Tone } from '../../ui/tone';
 
 /**
  * The shape of the list document a `list` type's script prints on stdout, as the app reads it once checked (list-doc.ts): its fields, named once, and what each object holds.

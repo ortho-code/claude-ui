@@ -1,3 +1,5 @@
+import type { IconName } from '@claude-ui/plugin-kit';
+
 /**
  * The icons a panel can wear on a rail, and a kind of link on its mark, by name.
  *
@@ -58,9 +60,7 @@ export const ICONS = {
   tab: '<rect x="2.6" y="3.4" width="10.8" height="9.2" rx="1.4" /><path d="M2.6 6.4h10.8" />',
   /** Not for a type: the mark of an entry that cannot run, so a broken panel stands out on a rail too. */
   alert: '<path d="M8 2.4L14.2 13H1.8z" /><path d="M8 6.6v3M8 11.4h.01" />',
-} as const;
-
-export type IconName = keyof typeof ICONS;
+} as const satisfies Record<IconName, string>;
 
 export const ICON_NAMES = Object.keys(ICONS) as IconName[];
 

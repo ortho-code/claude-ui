@@ -1,4 +1,4 @@
-import type { OrderMove } from '../types';
+import type { OrderMove } from '@claude-ui/plugin-kit';
 
 /**
  * Main's rules for where projects sit, in the order you set, pure, so that the window's checks answer them the way main does, and the step of any ordering move.

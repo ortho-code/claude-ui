@@ -1,9 +1,8 @@
+import type { MenuItem, MountedPanel, PanelSlot, PanelTab, Where } from '@claude-ui/plugin-kit/app';
 import type { PanelShells } from '../../../shared/panels';
-import type { PanelSlot } from '../layout';
 import { confirmDanger, promptText } from '../../dialogs/dialogs';
 import { isQuitting } from '../../window/quitting';
 import { folderName } from '../../rules/sessions';
-import type { MenuItem } from '../../ui/menu';
 import { store } from '../../state/app';
 import { projName } from '../../state/views';
 import { problemSaid, TerminalShell, type ShellOwner } from './terminal-shell';
@@ -11,7 +10,7 @@ import './terminal.css';
 import { CWD_OPTION, optionsOf } from '../options';
 import type { OptionDecl } from '@claude-ui/plugin-kit';
 import { isFixedPath } from '../../../shared/helpers/path-check';
-import type { MountedPanel, PanelHost, PanelTab, PanelType, Where } from '../contract';
+import type { PanelHost, PanelType } from '../contract';
 import { NO_CONTEXT, prepare, resolveContext, runContext } from '../run';
 
 /**

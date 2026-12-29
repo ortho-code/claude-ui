@@ -1,8 +1,7 @@
+import type { LookKit, PluginWindowModule } from '@claude-ui/plugin-kit/app';
 import { loadBase, type PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { apiFor, type TerminalArea } from './api';
-import type { PluginWindowModule } from './app-api';
-import type { LookKit } from './look';
 import { forgetCounts, guarded, tellGuard, threw } from './guard';
 import { chooseOpener, tellOpeners } from './openers';
 import { saidOf, sayOf, sayOwn, takeBack, unsay } from './problems';

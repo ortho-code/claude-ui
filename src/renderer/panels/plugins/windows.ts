@@ -1,5 +1,5 @@
-import type { PluginWindowFrom, PluginWindowInfo } from '../../../shared/plugins/windows';
-import type { WindowsApi } from './app-api';
+import type { PluginWindowFrom, PluginWindowInfo } from '@claude-ui/plugin-kit';
+import type { WindowsApi } from '@claude-ui/plugin-kit/app';
 import { hold } from './registry';
 
 /** Where a plugin's window code runs: the main window, or one of its windows of its own by id, with what that one was opened with. */

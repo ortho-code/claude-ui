@@ -356,3 +356,13 @@ export interface OptionDecl {
   /** What Settings calls it, beside its control; its name where left out. */
   words?: string;
 }
+
+/** What a type declares about its options. */
+export interface OptionsDecl {
+  name: string;
+  /** What owns the options, in the sentences naming it: `type` where left out, a panel type's; `plugin` for a plugin's. */
+  owner?: string;
+  options: OptionDecl[];
+  /** Groups of option names of which EXACTLY ONE must be given. */
+  exactlyOne: string[][];
+}

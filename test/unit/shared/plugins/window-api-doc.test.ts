@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '../../../..');
 const read = (file: string): string => readFileSync(path.join(root, file), 'utf8');
 const lines = read('docs/plugins.md').split('\n');
 
-const FILES = ['src/renderer/panels/plugins/app-api.ts', 'src/renderer/panels/plugins/look.ts', 'src/renderer/panels/contract.ts'];
+const FILES = ['packages/plugin-kit/src/app/api.ts', 'packages/plugin-kit/src/app/look.ts', 'packages/plugin-kit/src/app/panel.ts'];
 
 /** Every interface of those files, by its name, each member with its type as written. */
 const interfaces = new Map<string, ts.InterfaceDeclaration>();
@@ -55,7 +55,7 @@ const TABLES: [string, string][] = [
   ['`app.sessions`', 'SessionsApi'],
   ['`app.terminalArea`', 'TerminalAreaApi'],
   ['`app.look`', 'LookKit'],
-  ['`host` | What it does', 'PluginPanelHost'],
+  ['`host` | What it does', 'PanelHost'],
   ['A session', 'SessionInfo'],
   ['An action', 'SessionAction'],
   ['A mark', 'SessionMark'],

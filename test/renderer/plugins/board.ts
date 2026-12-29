@@ -1,6 +1,6 @@
+import type { AppApi } from '@claude-ui/plugin-kit/app';
 import type { Page } from '@playwright/test';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
-import type { AppApi } from '../../../src/renderer/panels/plugins/app-api';
 import { fixturePluginBase } from '../support/harness';
 
 /** The board fixture plugin as main tells the window of it: window code alone, loaded as the window starts, whose API a check drives. */

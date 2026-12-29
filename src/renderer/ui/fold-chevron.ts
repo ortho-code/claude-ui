@@ -1,6 +1,7 @@
+import type { Direction } from '@claude-ui/plugin-kit/app';
 import { element } from './dom';
 import { setMarkup } from './keyed';
-import { chevronIcon, type Direction } from './svg';
+import { chevronIcon } from './svg';
 import { setTooltip } from './tooltip';
 import './fold-chevron.css';
 

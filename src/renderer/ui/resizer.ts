@@ -1,3 +1,4 @@
+import type { SplitResizerOptions } from '@claude-ui/plugin-kit/app';
 import './resizer.css';
 
 /**
@@ -6,17 +7,6 @@ import './resizer.css';
  * One helper for every draggable edge in the window, because the mousedown / mousemove / mouseup dance is exactly the kind of code that gets copied and then drifts: a clamp changed in one copy, the body class forgotten in the other.
  * It reports only how far the pointer has travelled along the axis since the drag began; what that does to the sizes is `dragTo`'s business (panels/sizes.ts), so the arithmetic stays pure and tested.
  */
-export interface SplitResizerOptions {
-  /** Which way the divider moves: `x` between columns, `y` between rows. */
-  axis: 'x' | 'y';
-  /** The drag began: measure what the move will need. */
-  onStart(): void;
-  /** The pointer is `delta` px along the axis from where the drag began, positive towards the end. */
-  onMove(delta: number): void;
-  /** The drag ended: where the sizes get persisted. */
-  onEnd(): void;
-}
-
 export function installSplitResizer(handle: HTMLElement, options: SplitResizerOptions): void {
   const horizontal = options.axis === 'x';
   handle.addEventListener('mousedown', (event) => {

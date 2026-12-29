@@ -1,6 +1,6 @@
+import type { Exchange } from '@claude-ui/plugin-kit';
 import type { Locator, Page } from '@playwright/test';
 import { projectGoneReason } from '../../../../../../src/renderer/rules/sessions';
-import type { Exchange } from '../../../../../../src/shared/types';
 import { exitAtOnce, exitLater } from '../../../../support/clock';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { type App, expect, test } from '../../../../support/harness';
@@ -82,7 +82,6 @@ const history = { [here.id]: [exchange('request-1', 'First request'), exchange('
 const both = { sessions: [here, other], openSessions: [here.id, other.id], activeSession: here.id, history };
 
 const drawer = (page: Page): Locator => page.locator('.history');
-
 
 // A failed start's terminal stays on show with what claude said before it went, so its history opens over it as a live one's does, not under the pane.
 test("Ctrl+Shift+↑ on a failed start's tab opens the history over its terminal", async ({ app, page }) => {
