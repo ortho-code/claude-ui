@@ -97,7 +97,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   const pluginViews = Object.entries(fixture.pluginViews).map(([plugin, files]) => pluginViewFiles(plugin, { files, unread: [] }));
   // Main keeps data only for a plugin in force, which here is one with window code (`registerPluginSessionData`).
   const inForce = (plugin: string): boolean => fixture.pluginWindows.some((window) => window.name === plugin);
-  const notInForce = (plugin: string): Promise<never> => Promise.reject(new Error(`${plugin} is not in force, so nothing is kept for it.`));
+  const notInForce = (plugin: string): Promise<never> => Promise.reject(new Error(`${plugin} is not in use, so nothing is kept for it.`));
   const plugins: PluginsForSettings = {
     inForce: fixture.pluginsInForce,
     notInForce: fixture.pluginsNotInForce,

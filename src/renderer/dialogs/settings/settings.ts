@@ -247,7 +247,7 @@ function render(view: SettingsView): void {
     ...view.idProblems.strength.map((problem) => `In strength in ${view.file.name}: ${problem}`),
   ]);
   lines(settingsPluginsProblems, 'dialog-error', [
-    ...(view.plugins.problem === null ? [] : [`What plugins in ${view.file.name} changes is not used, so every plugin is in force: ${view.plugins.problem}`]),
+    ...(view.plugins.problem === null ? [] : [`What plugins in ${view.file.name} changes is not used, so every plugin stays on: ${view.plugins.problem}`]),
     // A plugin left out says so in its own block.
     ...view.pluginsLeftOut.filter(({ name }) => !view.pluginsNotInForce.some((plugin) => plugin.name === name)).map(leftOutLine),
   ]);

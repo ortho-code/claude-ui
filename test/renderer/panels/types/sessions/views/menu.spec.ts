@@ -36,7 +36,7 @@ test("a plugin's view is offered after the app's by its plugin's name, and one o
     pluginViews: { 'acme/tools': [{ name: 'views/worktrees.jsonc', json: worktrees }] },
     pluginsOff: ['acme/old'],
   });
-  const why = 'views names "acme/old/due", a view of acme/old, which is not in force: it is switched off in the settings.';
+  const why = 'views names "acme/old/due", a view of acme/old, which is not in use: it is switched off in the settings.';
   await expect(page.getByText(`sessions: ${why}`)).toBeVisible();
   await viewMenu(page).click();
   await expect(items(page)).toHaveText(['Worktrees', 'Everything', 'acme/old/due', 'Open plugins folder']);

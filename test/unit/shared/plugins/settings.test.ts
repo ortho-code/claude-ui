@@ -4,7 +4,7 @@ import { openersProblem, outOfForce, pluginsProblem, switchedOff } from '../../.
 describe('outOfForce', () => {
   const out = [
     { name: 'acme/todo', why: 'it is switched off in the settings' },
-    { name: 'acme/tickets', why: 'it requires acme/base, which is not in force' },
+    { name: 'acme/tickets', why: 'it requires acme/base, which is not in use' },
   ];
 
   it('finds the plugin a full name belongs to, and none for a name of a plugin in force or one sharing only the start of its name', () => {

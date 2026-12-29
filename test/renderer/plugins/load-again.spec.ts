@@ -249,7 +249,7 @@ test('a window of a plugin’s own drops its code as it is switched off, and tak
   await expect.poll(() => drawn(page)).toBe('first');
   disk.word = 'second';
   await app.emit('onPluginWindows', []);
-  await expect(note(page)).toHaveText('acme/draft has no window code in force.');
+  await expect(note(page)).toHaveText('acme/draft has no window code in use.');
   expect(await drawn(page)).toBeUndefined();
   await app.emit('onPluginWindows', [DRAFT]);
   await expect.poll(() => drawn(page)).toBe('second');

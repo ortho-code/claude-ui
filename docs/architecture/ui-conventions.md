@@ -185,6 +185,7 @@ The group's pill fills with `--bg` because its heading bar is already `--surface
 **Icon-only controls carry a tooltip and an `aria-label`.**
 The filter pills carry their words as well as their icon, and each says in full in its tooltip what it shows.
 
+**A plugin is "in use" or "not in use" to people, and "not working" where a mistake or a plugin it requires keeps it out**; "in force" is the code's word and these notes' ([decided 2026-12-29](../decisions/0428-a-plugin-is-in-use-or-not-working-to-people.md)).
 **A short explanation nothing else on screen says sits behind an i** (`infoButton`, `ui/info-popover.ts`), which opens it in a popover over what is there, a dialog included, so nothing moves; its button again, a press outside it, Esc, which leaves the dialog under it open, a scroll that moves the button or a change of the window's size shuts it.
 **A tooltip only repeats what can be read without it** ([decided 2026-11-15](../decisions/0225-a-tooltip-only-repeats.md)).
 Text is cut only in a strip of a fixed size, such as a session row, a tab, a panel's header, a heading or the switcher's title, with the text in full one press away, in the menu it opens.

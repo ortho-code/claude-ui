@@ -203,13 +203,13 @@ export function registerPluginSessionData(getWindow: () => BrowserWindow | null,
   };
   ipcMain.handle('pluginSessions:all', () => toldOf(inForce()));
   ipcMain.handle('pluginSessions:keep', async (_event, plugin: string, session: string, data: unknown) => {
-    if (!inForce().some(({ name }) => name === plugin)) throw new Error(`${plugin} is not in force, so nothing is kept for it.`);
+    if (!inForce().some(({ name }) => name === plugin)) throw new Error(`${plugin} is not in use, so nothing is kept for it.`);
     const why = unkeepable(data);
     if (why !== null) throw new Error(`${plugin}'s part for ${session} is not kept: ${why}.`);
     await keepPart(plugin, session, data);
   });
   ipcMain.handle('pluginSessions:keepOwn', async (_event, plugin: string, data: unknown) => {
-    if (!inForce().some(({ name }) => name === plugin)) throw new Error(`${plugin} is not in force, so nothing is kept for it.`);
+    if (!inForce().some(({ name }) => name === plugin)) throw new Error(`${plugin} is not in use, so nothing is kept for it.`);
     const why = unkeepable(data);
     if (why !== null) throw new Error(`${plugin}'s own data is not kept: ${why}.`);
     await keepOwn(plugin, data);

@@ -8,7 +8,7 @@ It works by its name in the claude sessions the app starts, and in the commands 
 
 | Command | What it does |
 |---|---|
-| `claude-ui plugin list` | Lists every plugin, the app's own included, by name: `on`, `off`, or `not in force` with why, and what is wrong with the window code of one that is on. |
+| `claude-ui plugin list` | Lists every plugin, the app's own included, by name: `on`, `off`, or `not working` with why, and what is wrong with the window code of one that is on. |
 | `claude-ui plugin status <plugin>` | Says the same of one plugin. |
 | `claude-ui plugin reload <plugin>` | Loads the plugin's newest code, as **Load again** in the app does ([Window code](plugins.md#window-code)), and says whether it loaded. |
 | `claude-ui plugin on <plugin>` | Switches the plugin on in `settings.json`, and says whether its window code loaded. |

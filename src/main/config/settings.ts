@@ -167,8 +167,8 @@ const STARTER_NOTES: Record<SettingKey, string> = {
   looks: 'How a status, "needs-you", a needs-you category or type is drawn, by its id, such as "finish-up": { "colour": "green" }: "colour" a name such as "peach" or "#rrggbb", "mark" "dot", "ring", "spinner" or an icon\'s name, "core" a colour inside a spinner, "pulse" true or false, and "looksLike" another id whose look it takes for the rest',
   needsYou: 'What you change of the needs-you categories and types, by id, such as "finish-up": { "enabled": false }: a category its "label", "order" and "enabled", a type its "label", "category" and "enabled", and a type of a kind of link its "roles", of the roles that kind has',
   views: 'What you change of the views the app and its plugins ship, by id, such as "recent": { "name": "Lately" }: a view\'s "name" and "query", one without sections its "groupBy" and "sort", and a section by its id in "sections", such as "claude-ui/views/now": { "sections": { "not-now": { "name": "Later" } } }',
-  grouping: 'Which grouping the session list and the tab bar draw between a project and its sessions, by its full name, such as "claude-ui/groups/group"; one no plugin in force declares draws none',
-  nesting: 'Which nesting the session list draws sessions under their heads by, in a view that nests, by its full name, such as "claude-ui/parents/work"; one no plugin in force declares nests nothing',
+  grouping: 'Which grouping the session list and the tab bar draw between a project and its sessions, by its full name, such as "claude-ui/groups/group"; one no plugin in use declares draws none',
+  nesting: 'Which nesting the session list draws sessions under their heads by, in a view that nests, by its full name, such as "claude-ui/parents/work"; one no plugin in use declares nests nothing',
   openers: 'Which plugin opens what is pressed, over the app\'s own, by the kind, "file" or "page", such as "file": "acme/notepad"; a kind not named opens with the app\'s own',
   plugins: 'What you change of the plugins, the app\'s and those in plugins/<vendor>/ in this folder, by the plugin\'s name, its vendor\'s and its own, such as "<vendor>/<name>": { "enabled": false }, which switches it off: its kinds of link and their marks go, and come back with its links when it is switched on again; and its own options, under "options"',
   unavailableItems: 'What a menu does with an item that cannot be done now: "hide" leaves it out, "dim" shows it dimmed with why in its tooltip',
@@ -424,19 +424,19 @@ async function moveFromLocal(): Promise<void> {
   if ((await getMoved()).includes('settingsLocal')) return;
   const local = await readSettingsFile(settingsLocalFile);
   if (local.status === 'unparsable') {
-    log('warn', 'settings', `${local.name} does not parse, so what it holds was not moved into ${path.basename(settingsFile)} and is not in force; the move is tried again at the next launch`);
+    log('warn', 'settings', `${local.name} does not parse, so what it holds was not moved into ${path.basename(settingsFile)} and is not used; the move is tried again at the next launch`);
     return;
   }
   const values = valuesOf(local);
   const change: SettingsChange = Object.fromEntries(SETTING_KEYS.filter((key) => holds(local, key) && values[key] !== undefined).map((key) => [key, values[key]]));
   const file = await readSettingsFile(settingsFile);
   if (file.status === 'unparsable') {
-    log('warn', 'settings', `${file.name} does not parse, so what ${local.name} holds was not moved into it and is not in force; the move is tried again at the next launch`);
+    log('warn', 'settings', `${file.name} does not parse, so what ${local.name} holds was not moved into it and is not used; the move is tried again at the next launch`);
     return;
   }
   const view = settingsView(file);
   if (saveRefusal(view, change) !== null) {
-    log('warn', 'settings', `${file.name} names a setting the move would write more than once, so what ${local.name} holds was not moved into it and is not in force; the move is tried again at the next launch`);
+    log('warn', 'settings', `${file.name} names a setting the move would write more than once, so what ${local.name} holds was not moved into it and is not used; the move is tried again at the next launch`);
     return;
   }
   await writeChange(view, change);

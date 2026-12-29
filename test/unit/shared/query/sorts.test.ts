@@ -73,7 +73,7 @@ describe("a plugin's sort", () => {
 
   it('sorts by activity, and says so, while its plugin is not in force', () => {
     expect(sortNamed('acme/later/due')).toBe(SORTS.activity);
-    expect(idleSortLine('acme/later/due', [{ name: 'acme/later', why: 'it is switched off in the settings' }])).toBe('sorted by when each was last worked on: the sort acme/later/due is acme/later, which is not in force: it is switched off in the settings.');
+    expect(idleSortLine('acme/later/due', [{ name: 'acme/later', why: 'it is switched off in the settings' }])).toBe('sorted by when each was last worked on: the sort acme/later/due is acme/later, which is not in use: it is switched off in the settings.');
     expect(idleSortLine('activity', [])).toBeNull();
   });
 });

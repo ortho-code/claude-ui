@@ -99,7 +99,7 @@ test('Only what differs shows a plugin left out, though plugins is as it ships',
   const dialog = await openSettings(page, 'Plugins');
   await dialog.getByRole('switch', { name: 'Only what differs' }).check();
   await expect(dialog.locator('#settings-plugins-problems')).toBeVisible();
-  await expect(dialog.locator('#settings-plugins-problems')).toHaveText('acme/tracker is not in force: it requires acme/tickets, which no plugin is named');
+  await expect(dialog.locator('#settings-plugins-problems')).toHaveText('acme/tracker is not working: it requires acme/tickets, which no plugin is named');
 });
 
 test('Cancel after a Reset writes nothing, and the next open offers the Reset again', async ({ app, page }) => {

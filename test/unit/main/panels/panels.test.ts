@@ -76,7 +76,7 @@ const CONTEXT = { projectRoot: process.cwd(), cwd: process.cwd(), sessionId: 'se
 /** The data folder of the one plugin in force, acme/board. */
 const BOARD_DATA = '/tmp/claude-ui-test/plugin-data/acme/board';
 /** As main answers: acme/board in force with a type in `/plugins/acme/board/ui/`, nothing else. */
-const BOARD_ONLY: PluginPanelCheck = (plugin, script) => (plugin === 'acme/board' && script.startsWith('/plugins/acme/board/ui/') ? { data: BOARD_DATA } : `${plugin} is not in force, so its panel types do not run`);
+const BOARD_ONLY: PluginPanelCheck = (plugin, script) => (plugin === 'acme/board' && script.startsWith('/plugins/acme/board/ui/') ? { data: BOARD_DATA } : `${plugin} is not in use, so its panel types do not run`);
 const SHELL = process.env.SHELL ?? '/bin/bash';
 
 describe('what reaches the shell', () => {
@@ -359,8 +359,8 @@ describe('a run', () => {
   it('refuses a plugin’s type whose plugin is not in force, naming why, and spawns nothing', () => {
     const { token } = start({ entryId: 'off', source: { plugin: 'acme/off', script: '/plugins/acme/off/list.mjs' } });
     expect(spawned).toHaveLength(0);
-    expect(events(token)).toEqual([{ kind: 'exit', code: null, signal: null, error: 'acme/off is not in force, so its panel types do not run' }]);
-    expect(logged).toContain('warn panel off refused: acme/off is not in force, so its panel types do not run');
+    expect(events(token)).toEqual([{ kind: 'exit', code: null, signal: null, error: 'acme/off is not in use, so its panel types do not run' }]);
+    expect(logged).toContain('warn panel off refused: acme/off is not in use, so its panel types do not run');
   });
 
   it('runs a plugin’s type in force on the app’s own Node in the panel’s folder, its plugin’s data folder made and handed to it', () => {

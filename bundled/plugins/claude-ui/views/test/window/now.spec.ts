@@ -74,7 +74,7 @@ test('with the set-aside plugin switched off, Now still reads and draws, Not now
   await app.boot({ plugins: [views, tasks, pins], pluginsOff: [SET_ASIDE], ...layout, sessions: [asking, asideHere], statuses: { [asking.id]: 'waiting' }, sessionData: setAsideWhenever(1, asideHere.id), history: { [asking.id]: [] } });
   await expect.poll(() => headings(page)).toEqual(['Running', 'Needs you', 'Not now']);
   await expect.poll(() => titles(section(page, 'Needs you'))).toEqual([asking.title]);
-  await expect(section(page, 'Not now').locator('.flat-note')).toHaveText('is:claude-ui/set-aside/set-aside holds of no session: it belongs to claude-ui/set-aside, which is not in force: it is switched off in the settings.');
+  await expect(section(page, 'Not now').locator('.flat-note')).toHaveText('is:claude-ui/set-aside/set-aside holds of no session: it belongs to claude-ui/set-aside, which is not in use: it is switched off in the settings.');
   await expect(page.locator('#sessions .session', { hasText: asideHere.title })).toBeVisible();
   await expect(page.locator('.claude-ui--set-aside--set-aside-badge')).toHaveCount(0);
 });

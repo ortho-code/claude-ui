@@ -91,7 +91,7 @@ describe('the plugins in force', () => {
     expect(pluginsLeftOutNow().map((left) => left.name)).toEqual(['acme/broken']);
     expect(pluginsLeftOutNow()[0].why).toMatch(/^plugins\/acme\/broken\/plugin\.json does not parse: /);
     expect(await readPluginsAgain()).toBe(false);
-    expect(logged.filter((line) => line.startsWith('warn plugin acme/broken is not in force: '))).toHaveLength(1);
+    expect(logged.filter((line) => line.startsWith('warn plugin acme/broken is not working: '))).toHaveLength(1);
 
     writeFileSync(manifest, '{ "format": 1 }');
     expect(await readPluginsAgain()).toBe(true);

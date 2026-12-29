@@ -69,7 +69,7 @@ type ShellSource = Exclude<PanelSource, { plugin: string }>;
  */
 export type PluginPanelCheck = (plugin: string, script: string) => { data: string } | string;
 
-let pluginPanel: PluginPanelCheck = (plugin) => `${plugin} is not in force`;
+let pluginPanel: PluginPanelCheck = (plugin) => `${plugin} is not in use`;
 
 /**
  * The exact spawn for a source.

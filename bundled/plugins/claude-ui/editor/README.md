@@ -5,7 +5,7 @@ A file of a checkout shows with its changes against the question it was opened f
 
 `plugins` in the app's `settings.json` switches it off by its name, `claude-ui/editor`.
 
-It is the app's own opener of files and pages: while it is in force, a plugin of yours that opens them too opens them in its place only once `openers` in `settings.json` names it, a file pressed in the Explorer's Changed list included.
+It is the app's own opener of files and pages: while it is in use, a plugin of yours that opens them too opens them in its place only once `openers` in `settings.json` names it, a file pressed in the Explorer's Changed list included.
 
 ## What it keeps
 

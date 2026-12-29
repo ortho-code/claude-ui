@@ -92,7 +92,7 @@ describe('claude-ui plugin list and status', () => {
     app.answer = { problem: null, problems: { 'acme/draft': ['acme/draft threw in activate: half done'] } };
     expect(await answerPluginCommand({ act: 'list', plugin: null })).toEqual({
       ok: true,
-      lines: ['acme/broken   not in force  plugin.json is not JSON', 'acme/draft    on  threw in activate: half done', 'acme/leaning  on', 'acme/links    off'],
+      lines: ['acme/broken   not working  plugin.json is not JSON', 'acme/draft    on  threw in activate: half done', 'acme/leaning  on', 'acme/links    off'],
     });
   });
 
@@ -100,7 +100,7 @@ describe('claude-ui plugin list and status', () => {
     app.settings = { 'acme/links': { enabled: false } };
     expect(await plugin('status')).toEqual({ ok: true, lines: ['acme/draft is on.'] });
     expect(await plugin('status', 'acme/links')).toEqual({ ok: true, lines: ['acme/links is off.'] });
-    expect(await plugin('status', 'acme/broken')).toEqual({ ok: true, lines: ['acme/broken is not in force: plugin.json is not JSON'] });
+    expect(await plugin('status', 'acme/broken')).toEqual({ ok: true, lines: ['acme/broken is not working: plugin.json is not JSON'] });
     app.answer = { problem: null, problems: { 'acme/draft': ['acme/draft threw in activate: half done'] } };
     expect(await plugin('status')).toEqual({ ok: true, lines: ['acme/draft is on, with a problem:', '  acme/draft threw in activate: half done'] });
   });
@@ -126,7 +126,7 @@ describe('claude-ui plugin reload', () => {
   });
 
   it('says why where there is nothing it can load', async () => {
-    expect(await plugin('reload', 'acme/broken')).toEqual({ ok: false, lines: ['acme/broken is not in force: plugin.json is not JSON'] });
+    expect(await plugin('reload', 'acme/broken')).toEqual({ ok: false, lines: ['acme/broken is not working: plugin.json is not JSON'] });
     expect(await plugin('reload', 'acme/links')).toEqual({ ok: true, lines: ['acme/links is on. It has no window code to load.'] });
     app.window = false;
     expect(await plugin('reload')).toEqual({ ok: false, lines: ['acme/draft is not loaded: claude-ui has no window open.'] });
@@ -165,7 +165,7 @@ describe('the window claude-ui plugin asks', () => {
 describe('claude-ui plugin on and off', () => {
   it('off writes it beside the options, and names what went out along with it', async () => {
     app.settings = { 'acme/draft': { options: { days: 7 } } };
-    expect(await plugin('off')).toEqual({ ok: true, lines: ['acme/draft is off.', 'Not in force without it: acme/leaning.'] });
+    expect(await plugin('off')).toEqual({ ok: true, lines: ['acme/draft is off.', 'Not working without it: acme/leaning.'] });
     expect(app.settings).toEqual({ 'acme/draft': { options: { days: 7 }, enabled: false } });
   });
 

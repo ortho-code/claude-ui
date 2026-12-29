@@ -84,10 +84,10 @@ export const NO_PLUGINS: PluginsForSettings = { inForce: [], notInForce: [], lef
 export const outOfForce = (name: string, out: readonly PluginLeftOut[]): PluginLeftOut | null => out.find((left) => name.startsWith(`${left.name}/`)) ?? null;
 
 /** How a plugin not in force is named where something of it is missing, after "a type of" or "a view of". */
-export const notInForceWords = ({ name, why }: PluginLeftOut): string => `${name}, which is not in force: ${why}`;
+export const notInForceWords = ({ name, why }: PluginLeftOut): string => `${name}, which is not in use: ${why}`;
 
 /** How a plugin left out reads, in Settings and in the log alike. */
-export const leftOutLine = ({ name, why }: PluginLeftOut): string => `${name} is not in force: ${why}`;
+export const leftOutLine = ({ name, why }: PluginLeftOut): string => `${name} is not working: ${why}`;
 
 const PLUGIN_CHANGE_FIELDS = ['enabled', 'options'];
 

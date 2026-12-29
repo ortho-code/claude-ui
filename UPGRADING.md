@@ -43,14 +43,14 @@ Notes are now the plugin `claude-ui/notes`, which the app ships: `has:note` is `
 What the app keeps itself moves on its own at the first launch: your notes, `views`, `needsYou` and `sessionActions` in `settings.json`, and the filter you left typed.
 
 Only if a view file of yours in `views/`, or a plugin's view, names `has:note` in its `query` or `note` in a section's `hides`: write `has:claude-ui/notes/note` and `claude-ui/notes/note` there.
-Until you do, the view menu and Settings name the view's problem: a query's names the full name while the notes plugin is in force, and a `hides`' lists the marks there are, by their full names.
+Until you do, the view menu and Settings name the view's problem: a query's names the full name while the notes plugin is in use, and a `hides`' lists the marks there are, by their full names.
 
 Pins are now the plugin `claude-ui/pins`, which the app ships: `is:pinned` is `is:claude-ui/pins/pinned`, and the star's mark is `claude-ui/pins/pin` in a section's `hides`, and so is Pin in list in `sessionActions`.
 What the app keeps itself moves on its own at the first launch: your pins, `views`, `needsYou` and `sessionActions` in `settings.json`, and the filter you left typed.
 Everything no longer puts pinned sessions first; Unfinished does.
 
 Only if a view file of yours in `views/`, or a plugin's view, names `is:pinned` in its `query` or `pin` in a section's `hides`: write `is:claude-ui/pins/pinned` and `claude-ui/pins/pin` there.
-Until you do, the view menu and Settings name the view's problem: a query's names the full name while the pins plugin is in force, and a `hides`' lists the marks there are, by their full names.
+Until you do, the view menu and Settings name the view's problem: a query's names the full name while the pins plugin is in use, and a `hides`' lists the marks there are, by their full names.
 
 Only if a view file of yours in `views/`, or a plugin's view, is by project and should keep pinned sessions first: add `"floats": "is:claude-ui/pins/pinned"` to it, since the list no longer floats pins in every view by project.
 Without it, its pinned sessions sit where they sort.
@@ -66,10 +66,10 @@ Its four settings are now its options under `plugins` › `claude-ui/set-aside`:
 What the app keeps itself moves on its own at the first launch: your sessions set aside and their reminders, those four settings, `views`, `needsYou`, `looks`, `strength` and `sessionActions` in `settings.json`, and the filter you left typed.
 
 Only if a view file of yours in `views/`, or a plugin's view, names `is:set-aside` or `due:` in a query, the sort `due`, or `set-aside` in a section's `hides`: write the full names there.
-Until you do, the view menu and Settings name the view's problem: a query's names the full name while the set-aside plugin is in force, and a sort's and a `hides`' list the sorts and the marks there are, by their full names.
+Until you do, the view menu and Settings name the view's problem: a query's names the full name while the set-aside plugin is in use, and a sort's and a `hides`' list the sorts and the marks there are, by their full names.
 
 Only if a script of yours reads `setAside` in the app's `meta.json`: the app no longer writes it, and keeps what was there at the move as it was; read the plugin's part beside each session in `plugin-sessions/claude-ui/set-aside.json` beside the app's data instead, `sessions` by session id, each `{ "due", "at", "holds" }`.
-A list panel's sessions file still gives each session's `setAside`, from the plugin while it is in force, until the next version of that file.
+A list panel's sessions file still gives each session's `setAside`, from the plugin while it is in use, until the next version of that file.
 
 Your own groups are now the plugin `claude-ui/groups`, which the app ships: `group:` is `claude-ui/groups/group:`, and Move to group in `sessionActions` is `claude-ui/groups/move`.
 What the app keeps itself moves on its own at the first launch: your groups and which group each session is in, `sessionActions` in `settings.json`, and the filter you left typed.

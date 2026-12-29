@@ -76,7 +76,7 @@ function sectionBlock(section: ViewSection): HTMLElement {
 /** What a view that nests nests by: the words of the nesting in force, or none while no plugin in force declares the one the setting names. */
 function nestingWords(state: View<'pluginNestings' | 'settings'>): string {
   const nesting = nestingInForce(state);
-  return nesting === null ? 'None in force' : `Under their heads, by ${nesting.words}`;
+  return nesting === null ? 'None in use' : `Under their heads, by ${nesting.words}`;
 }
 
 function drawCard(state: View<'views' | 'listView' | 'listedViews' | 'filter' | 'settings' | 'pluginNestings'>): void {

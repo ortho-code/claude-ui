@@ -433,3 +433,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0425](0425-the-window-api-starts-at-1-0.md) | 2026-12-28 | The window API starts at 1.0 | [Processes](../architecture/processes.md#processes) |
 | [0426](0426-the-windows-connect-only-where-a-page-may-load-from.md) | 2026-12-29 | The windows connect only where a page may load from | [What a window can connect to](../architecture/window.md#what-a-window-can-connect-to) |
 | [0427](0427-settings-has-a-block-for-every-plugin.md) | 2026-12-29 | Settings has a block for every plugin | [Links](../architecture/sessions.md#links) |
+| [0428](0428-a-plugin-is-in-use-or-not-working-to-people.md) | 2026-12-29 | A plugin is in use or not working, to people | [UI conventions](../architecture/ui-conventions.md#ui-conventions) |

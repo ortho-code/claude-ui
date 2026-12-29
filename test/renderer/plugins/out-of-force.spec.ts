@@ -6,7 +6,7 @@ import { pickView, sortedTitles } from '../support/window';
 
 const one = session({ id: '00000000-0000-4000-8000-0000000000e1', title: 'One' });
 const two = session({ id: '00000000-0000-4000-8000-0000000000e2', title: 'Two' });
-const WHY = 'it belongs to acme/notes, which is not in force: it is switched off in the settings.';
+const WHY = 'it belongs to acme/notes, which is not in use: it is switched off in the settings.';
 const setup = { sessions: [one, two], pluginsOff: ['acme/notes'] };
 
 test('the filter reads such a name, finds no session, and says why under the field without marking it a mistake', async ({ app, page }) => {

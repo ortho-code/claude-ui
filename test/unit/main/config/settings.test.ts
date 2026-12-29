@@ -229,9 +229,9 @@ describe('a new settings.json', () => {
         '  "plugins": {},',
         '  // Which plugin opens what is pressed, over the app\'s own, by the kind, "file" or "page", such as "file": "acme/notepad"; a kind not named opens with the app\'s own',
         '  "openers": {},',
-        '  // Which grouping the session list and the tab bar draw between a project and its sessions, by its full name, such as "claude-ui/groups/group"; one no plugin in force declares draws none',
+        '  // Which grouping the session list and the tab bar draw between a project and its sessions, by its full name, such as "claude-ui/groups/group"; one no plugin in use declares draws none',
         '  "grouping": "claude-ui/groups/group",',
-        '  // Which nesting the session list draws sessions under their heads by, in a view that nests, by its full name, such as "claude-ui/parents/work"; one no plugin in force declares nests nothing',
+        '  // Which nesting the session list draws sessions under their heads by, in a view that nests, by its full name, such as "claude-ui/parents/work"; one no plugin in use declares nests nothing',
         '  "nesting": "claude-ui/parents/work"',
         '}',
         '',
@@ -642,7 +642,7 @@ describe('the move from settings.local.json', () => {
     expect((await settings.readSettings()).undoRunning.value).toBe('start');
     expect(await text(localFile)).toBe('{ "undoRunning": "cold" }\n');
     expect(await moves()).toEqual(['launchFlags']);
-    expect(logged).toContain('warn settings settings.json does not parse, so what settings.local.json holds was not moved into it and is not in force; the move is tried again at the next launch');
+    expect(logged).toContain('warn settings settings.json does not parse, so what settings.local.json holds was not moved into it and is not used; the move is tried again at the next launch');
 
     writeFileSync(settingsFile, '{}\n');
     settings = await launch();
@@ -657,7 +657,7 @@ describe('the move from settings.local.json', () => {
     expect((await settings.readSettings()).undoRunning.value).toBe('start');
     expect(await text(settingsFile)).toBe('{ "undoRunning": "start", "undoRunning": "start" }\n');
     expect(await text(localFile)).toBe('{ "undoRunning": "cold" }\n');
-    expect(logged).toContain('warn settings settings.json names a setting the move would write more than once, so what settings.local.json holds was not moved into it and is not in force; the move is tried again at the next launch');
+    expect(logged).toContain('warn settings settings.json names a setting the move would write more than once, so what settings.local.json holds was not moved into it and is not used; the move is tried again at the next launch');
 
     writeFileSync(settingsFile, '{ "undoRunning": "start" }\n');
     settings = await launch();
@@ -670,7 +670,7 @@ describe('the move from settings.local.json', () => {
     let settings = await launch();
     expect((await settings.readSettings()).undoRunning.value).toBe('start');
     expect(await moves()).toEqual(['launchFlags', 'githubSettings', 'setAsideSettings', 'parentsSettings', 'tabsSettings', 'viewIds']);
-    expect(logged).toContain('warn settings settings.local.json does not parse, so what it holds was not moved into settings.json and is not in force; the move is tried again at the next launch');
+    expect(logged).toContain('warn settings settings.local.json does not parse, so what it holds was not moved into settings.json and is not used; the move is tried again at the next launch');
 
     writeFileSync(localFile, '{ "undoRunning": "cold" }\n');
     settings = await launch();

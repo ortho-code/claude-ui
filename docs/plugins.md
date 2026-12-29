@@ -41,7 +41,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `description` | What the plugin does, in a sentence or two, which the i beside its title in Settings › Plugins opens; without it, none. |
 | `author` | Who made it, as a text, shown there too; without it, none. |
 | `requires` | The plugins it needs, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none. |
-| `recommends` | The plugins its window code uses while they are in force, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none; it needs `window`. |
+| `recommends` | The plugins its window code uses while they are in use, by name ([A plugin that requires another](#a-plugin-that-requires-another)); without it, none; it needs `window`. |
 | `links` | The kinds of link it declares or adds links to, and the script that prints their links (below); a plugin needs `links`, `panels`, `views` or `window`. |
 | `needsYou` | Its types of reasons a session needs you for, each the path of a file inside the plugin's folder that does not climb out of it with `..` ([Needs-you types](#needs-you-types)); without it, none. |
 | `panels` | Its panel types, each the path of a folder inside the plugin's folder holding a `panel.json` ([Panel types of your own](panel-types.md)), `.` for the plugin's own folder; the layout names one `<vendor>/<name>/<folder>`, such as `acme/todo/todo`, so no two may end in a folder of one name; without it, none. |
@@ -78,7 +78,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `entry` | Required: the module the window loads, a `.js` or `.mjs` file inside the plugin's folder, exporting `activate(app)`. |
 | `styles` | Its stylesheets, each a `.css` file inside the plugin's folder, loaded with it; without it, none. |
 | `api` | Required: the window API it is written against, a whole number such as `1` or text such as `"1.0"`, a major and a minor; a change that would break code written against a major comes as another major, while each one that only adds raises the minor, and this build has 1.0, so it reads major 1 with a minor up to 0 and refuses a later one, which needs a later version of the app ([Versions](#versions)). |
-| `start` | `true` to load it as the window starts, and whenever the plugin comes into force, for code nothing else would load, such as one that only adds items to a session's menu ([Actions on a session](#actions-on-a-session)); the launch puts the open tabs back once each such plugin has loaded, or after 3 seconds for one still starting, which the log names; `false` without it, when it loads as it is first needed. |
+| `start` | `true` to load it as the window starts, and whenever the plugin comes into use, for code nothing else would load, such as one that only adds items to a session's menu ([Actions on a session](#actions-on-a-session)); the launch puts the open tabs back once each such plugin has loaded, or after 3 seconds for one still starting, which the log names; `false` without it, when it loads as it is first needed. |
 
 ### `opens`
 
@@ -114,7 +114,7 @@ The manifest declares it by its own `id`, and a query names it by the plugin's f
 { "sessionFields": [{ "id": "jot", "kind": "has", "words": "a jot", "from": "/text", "search": true }] }
 ```
 
-A session whose part is `{ "text": "waiting on review" }` holds `has:acme/jotter/jot`, and the free word `review` finds it; while its plugin is not in force, its part is not read.
+A session whose part is `{ "text": "waiting on review" }` holds `has:acme/jotter/jot`, and the free word `review` finds it; while its plugin is not in use, its part is not read.
 
 ### A grouping
 
@@ -135,8 +135,8 @@ A child is drawn in its parent's group whatever its own part says, so a piece of
 ```
 
 Every item that makes, moves or files a group is the grouping's plugin's, on a session's menu, the bar of selecting several and a project's or a group's heading ([Items on a heading](#items-on-a-heading)), as the groups plugin the app ships, `claude-ui/groups`, offers Move to group, New group…, Rename…, Delete group and the moves; a child is drawn in its parent's group, so a plugin's own Move to group may say a session with `nestedUnder` moves with its parent.
-A session started in a group, from its heading's + or New session in group, a New worktree session… there, or a list panel's Start a session with a group picked, is told to the grouping's plugin through `app.structure.onStartedInGroup` before its tab is made, for the plugin to file it, and what its listener keeps for the session at once is there at its first draw; so a grouping's window code loads as the window starts, and its `window` says `start`; each grouping in force gives a field of the query by its full name, a text matched against the name of the group it puts a session in, a child's its parent's, which free words search too, such as `claude-ui/groups/group:reviews`.
-A grouping no plugin in force declares draws no groups; without the setting, the list draws `claude-ui/groups/group`, your own groups.
+A session started in a group, from its heading's + or New session in group, a New worktree session… there, or a list panel's Start a session with a group picked, is told to the grouping's plugin through `app.structure.onStartedInGroup` before its tab is made, for the plugin to file it, and what its listener keeps for the session at once is there at its first draw; so a grouping's window code loads as the window starts, and its `window` says `start`; each grouping in use gives a field of the query by its full name, a text matched against the name of the group it puts a session in, a child's its parent's, which free words search too, such as `claude-ui/groups/group:reviews`.
+A grouping no plugin in use declares draws no groups; without the setting, the list draws `claude-ui/groups/group`, your own groups.
 
 ### A nesting
 
@@ -158,7 +158,7 @@ In a view by project that nests, in each group and among the sessions in none, e
 ```
 
 Every item that makes a head or puts a session under one is the nesting's plugin's, offered while `app.structure.nesting()` names its nesting.
-A nesting no plugin in force declares nests nothing; without the setting, the list nests by `claude-ui/parents/work`, your pieces of work.
+A nesting no plugin in use declares nests nothing; without the setting, the list nests by `claude-ui/parents/work`, your pieces of work.
 
 ### A finish widened
 
@@ -173,7 +173,7 @@ A rule that throws, or answers another shape, is named with the plugin, as a thr
 
 An order of sessions a plugin declares in `sorts`, over its own session fields, which a view's section names by the plugin's full name and the sort's own id in its `sort`, such as `"sort": "acme/later/due"` ([decided 2026-12-22](decisions/0392-a-plugin-declares-a-sort-and-a-moment-field.md)).
 It puts the sessions its `within` field holds of first, then the rest; within each, by its `by` moment, the soonest first and those without one after, ties by the newest reason they need you for, then the id.
-While its plugin is not in force, a section naming it sorts by when each session was last worked on, and says so under its heading; so does a view without sections that is not grouped by project, on the session list's note line.
+While its plugin is not in use, a section naming it sorts by when each session was last worked on, and says so under its heading; so does a view without sections that is not grouped by project, on the session list's note line.
 
 | Field | Meaning |
 |---|---|
@@ -411,7 +411,7 @@ A link whose `file`, or whose `page.source`, is gone when the session list is re
 
 ## What the app does with it
 
-The app reads `plugins/` as it starts, and again whenever something in it, in a plugin's own folder, in a folder of a panel type, a needs-you type or a view file a plugin in force lists, or `settings.json`, changes; a change elsewhere deeper in a plugin's folder is read the next time they are.
+The app reads `plugins/` as it starts, and again whenever something in it, in a plugin's own folder, in a folder of a panel type, a needs-you type or a view file a plugin in use lists, or `settings.json`, changes; a change elsewhere deeper in a plugin's folder is read the next time they are.
 A plugin's script runs once the session list has been read for the first time; again when the records it asks for change, on its `interval`, when its last run said (`next`), and when an app window gains focus once its `focus` has passed since its last good run; and from the start whenever the plugin itself changed, its `plugin.json` or its script.
 At most two plugin scripts run at once, and one still going after 60 seconds is stopped.
 
@@ -435,13 +435,13 @@ A plugin can build on another: one declares a kind and what is shared by every s
 ```
 
 Requiring a plugin lets a plugin add links to its kinds, which `adds` names, and nothing else.
-A plugin is in force only while every plugin it requires is: one requiring a plugin that is switched off, that no plugin is named, or that is left out itself, is left out too, no run and no links shown, and Settings › Plugins and the log say why; its stored links are kept, so they show again once it is in force.
+A plugin is in use only while every plugin it requires is: one requiring a plugin that is switched off, that no plugin is named, or that is left out itself, is left out too, no run and no links shown, and Settings › Plugins and the log say why; its stored links are kept, so they show again once it is in use.
 Plugins that require each other in a loop are all left out.
 A required plugin is read before the plugins requiring it, whatever their folders' names.
 Each plugin tells of its own links: what is known of a key (`known`) is kept from the first plugin to tell of it, and a second telling of the same key of the same kind has that part left out, which the log notes.
 
-A plugin with window code can also recommend another, in `recommends`, to use what it offers while it is in force, and do without it otherwise ([decided 2026-12-22](decisions/0390-a-plugin-hears-a-prompt-and-a-finish-and-recommends-another.md)): `app.recommended(name)` answers what that plugin's `activate` answered while its code is loaded, and null otherwise, so a plugin asks each time it needs it.
-A plugin recommended is not loaded first and does not keep the other out of force; a plugin cannot both require and recommend one.
+A plugin with window code can also recommend another, in `recommends`, to use what it offers while it is in use, and do without it otherwise ([decided 2026-12-22](decisions/0390-a-plugin-hears-a-prompt-and-a-finish-and-recommends-another.md)): `app.recommended(name)` answers what that plugin's `activate` answered while its code is loaded, and null otherwise, so a plugin asks each time it needs it.
+A plugin recommended is not loaded first and does not keep the other from working; a plugin cannot both require and recommend one.
 
 ## Needs-you types
 
@@ -477,7 +477,7 @@ The file declares the type by its own id, and everything else names it by the pl
 | `kind` | Required: `"type"`. |
 | `id` | Required: the type's own id, without a `/`; `needsYou` in `settings.json` changes the type by its full name; one another of the plugin's types has is taken, and the type is left out. |
 | `label` | Required: what Settings calls the type. |
-| `category` | Required: a category in force: the app's by its id, such as `back-to-work`, or a plugin's by its full name, such as `acme/tickets/to-review`. |
+| `category` | Required: a category in use: the app's by its id, such as `back-to-work`, or a plugin's by its full name, such as `acme/tickets/to-review`. |
 | `enabled` | `false` ships the type switched off. |
 | `of` | One of the plugin's own kinds; required, but for a type a plugin with window code marks itself ([A plugin's own reasons](#a-plugins-own-reasons)), which leaves it out and every field below with it. |
 | `when` | Required: the query a link of that kind starts to match when the type marks, read of that one link alone. |
@@ -499,7 +499,7 @@ A session's line says the type's `says`, else its label; a finished session is n
 A plugin may also hold a session's reasons back, as setting a session aside does: its manifest's `holds` points into its part beside each session, where a moment (milliseconds since the epoch) holds back every reason marked at or before it and `true` holds back every one.
 A session whose every reason is held back reads as read on its dot and every count, and gives way to what claude reports, while a reason newer than a moment shows on its dot and counts as any other.
 A session held at all, whatever its reasons, sorts after the others where what asks for you comes first, and a plugin's first look still marks it, as one waiting for news.
-Since the hold is read from the part, it holds from the window's first draw, before the plugin's code has loaded; while the plugin is not in force, it holds nothing.
+Since the hold is read from the part, it holds from the window's first draw, before the plugin's code has loaded; while the plugin is not in use, it holds nothing.
 
 ### A needs-you category
 
@@ -518,7 +518,7 @@ A category is a heading of reasons, placed by its `order` among the app's, the o
 | `order` | Required: its place among the categories, lower first; the app's run from 10 to 60. |
 | `enabled` | `false` ships it switched off. |
 
-Every plugin's categories are placed before any plugin's types, so a type may file under a category of another plugin in force; while that plugin is not, the type is left out, which the log says.
+Every plugin's categories are placed before any plugin's types, so a type may file under a category of another plugin in use; while that plugin is not, the type is left out, which the log says.
 A category goes with its plugin, and a look or a place in the strength order given it waits, unused, until the plugin is back.
 The type goes with its plugin; a session's reason of it is kept meanwhile, named by the type's full name, and reads in full again once the plugin is back.
 
@@ -526,7 +526,7 @@ The type goes with its plugin; a session's reason of it is kept meanwhile, named
 
 A plugin's views of the session list are JSONC files, one view each, that its `views` lists by path, written as the app's are ([Sessions](guide/sessions.md#finishing-and-setting-aside)).
 A view is named after its plugin and the file's own `id`, `<vendor>/<name>/<id>`, wherever the file sits in the plugin's folder, so `views/due.jsonc` holding `"id": "due"` in `acme/todo` is `acme/todo/due`, which the sessions panel's `views` and a `session-view` panel's `show` name it by; its own `id` is lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
-Its query may read any field in force, its own kinds' and other plugins'.
+Its query may read any field in use, its own kinds' and other plugins'.
 
 ```jsonc
 // plugins/acme/todo/views/due.jsonc
@@ -534,8 +534,8 @@ Its query may read any field in force, its own kinds' and other plugins'.
 ```
 
 Where the sessions panel's `views` names none of the views it offers, the session list offers a plugin's views in the order its `views` lists them, after the app's and those in the config folder's `views/`, the plugins by name, and the plugins the app ships before the app's own ([decided 2026-12-09](decisions/0346-a-plugins-views-come-in-its-manifests-order.md)); a file it lists that is not there, does not parse or has a mistake is left out, the plugin's other views kept, and Settings, the view menu and the log name it by its path, such as `plugins/acme/todo/views/due.jsonc`.
-A view goes with its plugin: while the plugin is not in force, a panel naming one of its views says why where the view would be.
-`views` in `settings.json` changes a plugin's view by its full id, field by field, as it changes the app's, such as `{ "acme/todo/due": { "name": "Soon" } }`; an entry for a view of a plugin not in force is left out, and Settings names it ([decided 2026-12-09](decisions/0347-views-in-settings-changes-a-plugins-view.md)).
+A view goes with its plugin: while the plugin is not in use, a panel naming one of its views says why where the view would be.
+`views` in `settings.json` changes a plugin's view by its full id, field by field, as it changes the app's, such as `{ "acme/todo/due": { "name": "Soon" } }`; an entry for a view of a plugin not in use is left out, and Settings names it ([decided 2026-12-09](decisions/0347-views-in-settings-changes-a-plugins-view.md)).
 
 ## Switching a plugin off
 
@@ -549,7 +549,7 @@ A view goes with its plugin: while the plugin is not in force, a panel naming on
 
 Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
 A plugin requiring it goes with it ([A plugin that requires another](#a-plugin-that-requires-another)).
-A query naming anything it adds, a kind, a field, a session field, a needs-you type or category, still reads, but that term holds of no session, so `has:acme/tickets/ticket` finds none and `-has:acme/tickets/ticket` finds every one, and the query says why: under the filter, under a view's section's heading, or for a view without sections on the session list's note line ([decided 2026-12-21](decisions/0379-a-name-of-a-plugin-not-in-force-holds-of-nothing.md)); so does a plugin left out, for one it requires that is not in force, say.
+A query naming anything it adds, a kind, a field, a session field, a needs-you type or category, still reads, but that term holds of no session, so `has:acme/tickets/ticket` finds none and `-has:acme/tickets/ticket` finds every one, and the query says why: under the filter, under a view's section's heading, or for a view without sections on the session list's note line ([decided 2026-12-21](decisions/0379-a-name-of-a-plugin-not-in-force-holds-of-nothing.md)); so does a plugin left out, for one it requires that is not in use, say.
 Switching it on again brings its links back as it last kept them, and the terms hold as written; its own views go with it ([Views](#views)).
 Its needs-you types go too, so an entry in `needsYou` for one of them names a type there is not, which is a mistake like any other there: that entry is left out and Settings names it, until you remove it or switch the plugin on again.
 A name no plugin has, to switch off or to give options to, is listed in Settings › Plugins and noted in the log.
@@ -571,21 +571,21 @@ A plugin declares settings of its own in `options`, each as a [panel type's opti
 
 Its script gets each option as `CLAUDE_UI_OPTION_<NAME>`, here `CLAUDE_UI_OPTION_ASK=false` and `CLAUDE_UI_OPTION_DAYS=7`; an option not given is handed at its default, and one without a default is not handed, the script deciding what that means.
 Its window code reads them as values rather than texts, with `app.options` ([Window code](#window-code)), by the same rules.
-Settings › Plugins draws, in the block of a plugin in force, each option of a kind it can draw: a switch for an `on-off`, a dropdown for a `choice`, and a field for a `text` and for a `list` of texts, written with a comma between its items, each showing its default until the settings give it ([decided 2026-12-22](decisions/0389-settings-draws-a-plugins-options-and-its-window-code-reads-them.md)).
+Settings › Plugins draws, in the block of a plugin in use, each option of a kind it can draw: a switch for an `on-off`, a dropdown for a `choice`, and a field for a `text` and for a `list` of texts, written with a comma between its items, each showing its default until the settings give it ([decided 2026-12-22](decisions/0389-settings-draws-a-plugins-options-and-its-window-code-reads-them.md)).
 A control put back at its default, or a field left empty, takes the option out of `settings.json`; the other kinds, and a `list` of objects, are set there by hand.
 While `plugins` has a mistake in its shape, the controls cannot be changed, since a save would write the setting whole.
-For a plugin in force, an option it does not declare, or a value its kind cannot be, is left out on its own, the others given, and the log names it; `options` that is not an object is a mistake in the shape of `plugins`, which then is not used at all, and Settings names it in its Plugins section.
+For a plugin in use, an option it does not declare, or a value its kind cannot be, is left out on its own, the others given, and the log names it; `options` that is not an object is a mistake in the shape of `plugins`, which then is not used at all, and Settings names it in its Plugins section.
 A change to the options runs the plugin again, handed every session, as a change to its script does.
 
 ## Window code
 
 A plugin's window code is the module its `window` names, plain JavaScript the window loads as it is, exporting `activate(app)`; it imports nothing of the app's, which hands it everything in `app`, `@claude-ui/plugin-kit/app` gives the types of what it is handed and nothing else, the panel contract and the shapes of what a list of a checkout's files reads among them, and `@claude-ui/plugin-kit/app/helpers` the app's helpers a plugin the app ships bundles, which hold none of the app's state, among them the run gate a panel runs by, a store, and `apiHolder`, which keeps the API `activate` was handed for the plugin's other modules; the app's own components and its state come in `app` alone, never bundled, so they are the app's own.
-The window loads it when it is first needed: when a file or a page it opens is opened, when a panel of one of its panel types of kind `window` mounts ([Panel types of your own](panel-types.md)), a panel the layout places as the window starts among them, or when a plugin requiring it loads; and, where its `window` says `start`, as the window starts and whenever the plugin comes into force.
+The window loads it when it is first needed: when a file or a page it opens is opened, when a panel of one of its panel types of kind `window` mounts ([Panel types of your own](panel-types.md)), a panel the layout places as the window starts among them, or when a plugin requiring it loads; and, where its `window` says `start`, as the window starts and whenever the plugin comes into use.
 Its stylesheets load with it, and its `tokens` are set on the window's root while it is loaded.
 Once loaded it stays as it was loaded: saving a file of it loads nothing, so press **Load again**, beside the plugin in Settings › Plugins or on its error line, once your files fit together ([decided 2026-12-28](decisions/0414-a-plugin-gets-new-code-on-a-fresh-start-alone.md)).
 `claude-ui plugin reload acme/tracker`, typed in a claude session of the app's or run by claude itself, does the same and says whether it loaded ([The `claude-ui` command](commands.md)).
 That takes every file afresh, the modules its entry imports and its main code among them, in every window with its code, clears its error line, and forgets what it threw before; switching the plugin off and on in the settings and restarting the app do the same.
-While it is loaded, what its `plugin.json` says of `window`, `opens` and `tokens` stays as it was loaded too, while its links, panel types, views and fields follow the file as you save it; a mistake in the file that puts the plugin out of force takes its code out, and it starts afresh once that is right.
+While it is loaded, what its `plugin.json` says of `window`, `opens` and `tokens` stays as it was loaded too, while its links, panel types, views and fields follow the file as you save it; a mistake in the file that keeps the plugin from working takes its code out, and it starts afresh once that is right.
 A module it imports with `import()` after you saved it, and main code that starts for the first time or again after a stop, are read as they are then.
 It goes when the plugin is switched off; everything it registered through `app` is taken back as it goes, after its `deactivate()`, where it exports one.
 What `activate` answers is what it offers the plugins requiring it, which they get from `app.required`.
@@ -749,7 +749,7 @@ What your plugin does beyond its panel, it does through `app`, with a panel or w
 
 ### Which plugin opens a thing
 
-Where more than one plugin in force opens a file or a page, `openers` in `settings.json` names the one a press uses, by the kind of thing:
+Where more than one plugin in use opens a file or a page, `openers` in `settings.json` names the one a press uses, by the kind of thing:
 
 ```json
 { "openers": { "file": "acme/phpstorm" } }
@@ -812,7 +812,7 @@ The plugins' items in a place come in the order a session's menu has theirs: by 
 ### Data per session
 
 A plugin's window code keeps something of its own beside a session with `app.sessionData`, which the app keeps for it in a file of the plugin's own, `plugin-sessions/<vendor>/<name>.json` beside the app's data ([decided 2026-12-18](decisions/0377-a-plugins-data-per-session-is-kept-by-the-app.md)).
-The app keeps a part without reading it, so its shape is the plugin's, anything JSON can write; the main window holds every part of the plugins in force before any plugin's `activate` runs, so `get` answers at once, there and at the first draw too.
+The app keeps a part without reading it, so its shape is the plugin's, anything JSON can write; the main window holds every part of the plugins in use before any plugin's `activate` runs, so `get` answers at once, there and at the first draw too.
 
 ```js
 export function activate(app) {
@@ -833,7 +833,7 @@ export function activate(app) {
 A plugin's window code marks a session with `app.marks.register`, and whatever draws the session draws the mark: the session list's row, at the end of the line under its title or as a button at the row's end before its menu, its tab, among the tab's own marks, and a panel's row naming it, beside its dot ([decided 2026-12-21](decisions/0380-a-plugin-marks-a-session.md)).
 Each mark is an icon with its words on hover, pressable where the plugin gives a press, classed by its full name as a kind's mark is, `acme--jotter--jot-badge`; several plugins' marks go by full name.
 A mark adds a line to the session row's tooltip and to its menu's header too, where it says one, whether or not it shows a mark on that surface.
-A section's `hides` takes a mark off its rows by its full name, which the manifest's `marks` lists so a view is checked before any code loads; a mark of a plugin not in force hides nothing there, as its names in a query hold of nothing.
+A section's `hides` takes a mark off its rows by its full name, which the manifest's `marks` lists so a view is checked before any code loads; a mark of a plugin not in use hides nothing there, as its names in a query hold of nothing.
 
 | A mark | Meaning |
 |---|---|
@@ -919,7 +919,7 @@ The terminal area decides where it stands and tells it, so it opens and leaves t
 | `openLast()` | Ctrl+Shift+↑ while it is closed. |
 | `setLive(live)` | Whether the tab on show's terminal is in view. |
 
-`register` throws while another view is registered, and in a window of its own; with the history the app ships in force too, the one whose window code starts first holds the place and the other's `register` throws, the history losing its older-copy mark with it, so a view of your own needs `claude-ui/history` switched off in `plugins`; a throw from `make` comes back from `register`, and a throw from any of the view's calls is named with the plugin, as any throw through `app` is.
+`register` throws while another view is registered, and in a window of its own; with the history the app ships in use too, the one whose window code starts first holds the place and the other's `register` throws, the history losing its older-copy mark with it, so a view of your own needs `claude-ui/history` switched off in `plugins`; a throw from `make` comes back from `register`, and a throw from any of the view's calls is named with the plugin, as any throw through `app` is.
 `app.sessions.watch(['transcripts'], listener)` tells it whenever the transcript of the session on show may have grown, and also when any other transcript changes on disk, and its main code reads it with the kit's `readHistory`.
 
 ## Main code
@@ -947,7 +947,7 @@ A plugin the app ships keeps its tests in its own folder's `test/`, and tests it
 
 | Function | What it does |
 |---|---|
-| `readPlugin(dir, beside)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, the needs-you categories its `needsYou` lists placed among the app's and the types it lists checked against its kinds and those categories, and the views its `views` lists checked as the app checks them, by the app's fields, the plugin's own kinds' and the session fields and marks of the plugin and of `beside`, other plugins `readPlugin` read that are in force with it, in `views` by their ids; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
+| `readPlugin(dir, beside)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, the needs-you categories its `needsYou` lists placed among the app's and the types it lists checked against its kinds and those categories, and the views its `views` lists checked as the app checks them, by the app's fields, the plugin's own kinds' and the session fields and marks of the plugin and of `beside`, other plugins `readPlugin` read that are in use with it, in `views` by their ids; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
 | `drawnAs(plugin, kind, known, role)` | How the window colours a link of `kind` that the plugin knows as `known`, for a session whose role on it is `role`: its tone, its words, and whom it waits on. |
 | `runPlugin(plugin, dir, { sessions, held, options, requires, data, env })` | Runs its script once as the app does, handed `sessions` and `held` as a full run, with its `options`: what the app keeps of the run, its links, what it knows of them, its `problem` and when it runs next, checked against its kinds and those of the plugins in `requires` it adds to; or why the app refuses the whole output; and in both `log`, the lines the app's log gets of what it wrote on stderr. `data` is its data folder, kept between runs where a test gives one, and `env` adds variables, such as a stand-in for a program it runs. |
 
@@ -961,12 +961,12 @@ The kit is not published yet, so only the plugins the app ships can use it; such
 
 ### A plugin's window checks
 
-A plugin checks what the window makes of its runs in its folder's `test/window/`, with the kit's window part, `@claude-ui/plugin-kit/window`: the app's window, built and headless, with a stand-in for its main process, which a check boots with its plugins in force and what their runs printed.
+A plugin checks what the window makes of its runs in its folder's `test/window/`, with the kit's window part, `@claude-ui/plugin-kit/window`: the app's window, built and headless, with a stand-in for its main process, which a check boots with its plugins in use and what their runs printed.
 `npm run test:renderer` runs them with the app's own window checks, as Playwright's project `plugins`, after building the window.
 
 | Name | What it does |
 |---|---|
-| `test` | Playwright's `test`, with `app` and `page`: `app.boot({ plugins, runs, sessions })` loads the window with `plugins` in force, as `readPlugin` read them, their needs-you categories and types among the app's, their views beside the app's own, Everything, their options in Settings, their window code served from their folders and their panel types placed, their main code run in the page over the same protocol the app's host runs it by, and what each one's run in `runs`, by its name, printed; `app.run(plugin, result)` tells it of a plugin's next run, as main does. |
+| `test` | Playwright's `test`, with `app` and `page`: `app.boot({ plugins, runs, sessions })` loads the window with `plugins` in use, as `readPlugin` read them, their needs-you categories and types among the app's, their views beside the app's own, Everything, their options in Settings, their window code served from their folders and their panel types placed, their main code run in the page over the same protocol the app's host runs it by, and what each one's run in `runs`, by its name, printed; `app.run(plugin, result)` tells it of a plugin's next run, as main does. |
 | `session` | A session to list, with whatever the check sets of it. |
 | `row`, `rows`, `rowMark`, `tab`, `tabs`, `menuItem`, `toastButton` | The session list's rows, a kind's mark on a row, the tabs, a menu's item and a toast's button, by what a person reads on them: the window's markup a plugin's checks name, kept in one place. |
 | `pickView`, `viewMenu`, `chooseProject`, `tabBarProject`, `tabBarGroup` | Picking a view from the session list's view menu and the menu's button, the project switcher, and a project's or group's place in the tab bar. |

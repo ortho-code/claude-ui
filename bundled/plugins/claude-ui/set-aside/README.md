@@ -8,7 +8,7 @@ Set aside exists to take a session off your mind, so everything it adds says wha
 
 ## What it adds
 
-- **Set aside…** in a session's menu, in the bar of selecting several, and on a close's toast: a dialog of when to come back, as the options' choices name it, **Pick a date…** with a calendar and a time, and, while the notes plugin is in force, a line of where the session stands, which is its note.
+- **Set aside…** in a session's menu, in the bar of selecting several, and on a close's toast: a dialog of when to come back, as the options' choices name it, **Pick a date…** with a calendar and a time, and, while the notes plugin is in use, a line of where the session stands, which is its note.
   Setting a session aside again replaces its mark.
 - **What happens to its tab**, as the option `running` says: its claude asked to leave and its tab closed, by default; its claude asked to leave and the tab kept; or nothing.
   One toast says what was set aside, and its Undo puts the marks, the note and the closed tabs back.

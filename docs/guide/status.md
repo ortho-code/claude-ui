@@ -25,7 +25,7 @@ The app's own categories and types:
 | `reminders` | `app.was-running` (it was running when the app closed) |
 | `finish-up` | none of the app's |
 
-A plugin adds types to these categories for its own kinds of link, or that its code marks, and categories of its own ([Needs-you types](../plugins.md#needs-you-types)), as the plugins the app ships do, the pull-requests plugin its `claude-ui/pull-requests/ready-to-merge` and the set-aside plugin its reminder under `reminders`, `claude-ui/set-aside/reminder`, when the moment you set a session aside until comes ([Plugins the app ships](shipped-plugins.md)), and while that plugin is in force, `needsYou` changes or switches them off like the app's, by their full names, the plugin's name before their own id.
+A plugin adds types to these categories for its own kinds of link, or that its code marks, and categories of its own ([Needs-you types](../plugins.md#needs-you-types)), as the plugins the app ships do, the pull-requests plugin its `claude-ui/pull-requests/ready-to-merge` and the set-aside plugin its reminder under `reminders`, `claude-ui/set-aside/reminder`, when the moment you set a session aside until comes ([Plugins the app ships](shipped-plugins.md)), and while that plugin is in use, `needsYou` changes or switches them off like the app's, by their full names, the plugin's name before their own id.
 
 `needsYou` in `settings.json` changes one by its id, `{}` until you choose otherwise:
 
@@ -43,6 +43,6 @@ A type fires only for the `roles` it lists, your role on the link, as its plugin
 Every reason, whatever its type says, also goes when you act on the session, when its type is switched off, and when the same link's next change marks the session, which replaces it.
 `needsYou` changes a type's `when`, `from`, `settles` and `roles` by its id like any field, and Settings names a query that does not read; a change to a type marks nothing by itself, only a link that comes into the state afterwards does.
 Every field you leave out stays as the app or the plugin ships it, so a later version's change to it still reaches you; an entry of `needsYou` with a mistake is left out, its category or type then as it ships, while the other entries are used, and Settings names the mistake in its Needs you section.
-That section lists every category and type as they stand, each with its id and its look, which are off, which roles a plugin's type fires for where it fires for only some, and which fields `needsYou` changed; Settings' Appearance section lists the strength order in force the same way.
+That section lists every category and type as they stand, each with its id and its look, which are off, which roles a plugin's type fires for where it fires for only some, and which fields `needsYou` changed; Settings' Appearance section lists the strength order in use the same way.
 A category that has no type to mark with, such as one only a plugin you switched off fills, is left out of both until it has one again, unless `needsYou` changes it.
 Claude asking and claude ready are shown by its dot whatever these say.

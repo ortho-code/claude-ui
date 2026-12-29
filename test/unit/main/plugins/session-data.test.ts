@@ -94,7 +94,7 @@ describe("what the app keeps beside each session for a plugin", () => {
     expect(await handlers.get('pluginSessions:all')!()).toEqual({ parts: { 'acme/notes': { s1: 'a' } }, own: {}, fields: [NOTE_FIELD], holds: [{ plugin: 'acme/notes', from: '/held' }], sorts: [], groupings: [], nestings: [] });
     await handlers.get('pluginSessions:keep')!({}, 'acme/notes', 's2', 'b');
     expect(await readParts('acme/notes')).toEqual({ s1: 'a', s2: 'b' });
-    await expect(handlers.get('pluginSessions:keep')!({}, 'acme/pins', 's2', true)).rejects.toThrow('acme/pins is not in force, so nothing is kept for it.');
+    await expect(handlers.get('pluginSessions:keep')!({}, 'acme/pins', 's2', true)).rejects.toThrow('acme/pins is not in use, so nothing is kept for it.');
     await expect(handlers.get('pluginSessions:keep')!({}, 'acme/notes', 's3', undefined)).rejects.toThrow("acme/notes's part for s3 is not kept: it is not a value JSON can write.");
     expect(await readParts('acme/pins')).toEqual({ s1: true });
   });
@@ -118,7 +118,7 @@ describe("what the app keeps beside each session for a plugin", () => {
     expect((await handlers.get('pluginSessions:all')!()) as { own: unknown }).toMatchObject({ own: { 'acme/notes': 'mine' } });
     await handlers.get('pluginSessions:keepOwn')!({}, 'acme/notes', ['changed']);
     expect(await readOwn('acme/notes')).toEqual(['changed']);
-    await expect(handlers.get('pluginSessions:keepOwn')!({}, 'acme/pins', 'x')).rejects.toThrow('acme/pins is not in force, so nothing is kept for it.');
+    await expect(handlers.get('pluginSessions:keepOwn')!({}, 'acme/pins', 'x')).rejects.toThrow('acme/pins is not in use, so nothing is kept for it.');
     await expect(handlers.get('pluginSessions:keepOwn')!({}, 'acme/notes', undefined)).rejects.toThrow("acme/notes's own data is not kept: it is not a value JSON can write.");
     expect(await readOwn('acme/pins')).toBe('theirs');
   });

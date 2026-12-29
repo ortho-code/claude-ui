@@ -63,7 +63,7 @@ test('a panel shows a plugin’s view by its plugin’s name, titled by the view
 
 test('a panel showing a view of a plugin switched off says why', async ({ app, page }) => {
   await boot(app, { ...showing('acme/tools/worktrees'), pluginsOff: ['acme/tools'] });
-  await expect(page.locator('.panel-problems')).toContainText('"acme/tools/worktrees" is a view of acme/tools, which is not in force: it is switched off in the settings.');
+  await expect(page.locator('.panel-problems')).toContainText('"acme/tools/worktrees" is a view of acme/tools, which is not in use: it is switched off in the settings.');
 });
 
 test('a panel showing an id no view has says so', async ({ app, page }) => {

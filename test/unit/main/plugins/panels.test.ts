@@ -51,7 +51,7 @@ describe('pluginPanelRun', () => {
     expect(pluginPanelRun([board], 'acme/run', path.join(board.dir, 'links.mjs'))).toEqual({ data: path.join(base, 'plugin-data', 'acme/run') });
     expect(pluginPanelRun([own], 'acme/own', path.join(own.dir, 'links.mjs'))).toBe(`${path.join(own.dir, 'links.mjs')} is not inside a panel type acme/own lists`);
     expect(pluginPanelRun([own], 'acme/own', path.join(base, 'elsewhere/list.mjs'))).toBe(`${path.join(base, 'elsewhere/list.mjs')} is not inside a panel type acme/own lists`);
-    expect(pluginPanelRun([own], 'acme/off', path.join(own.dir, 'ui/archive/list.mjs'))).toBe('acme/off is not in force, so its panel types do not run');
+    expect(pluginPanelRun([own], 'acme/off', path.join(own.dir, 'ui/archive/list.mjs'))).toBe('acme/off is not in use, so its panel types do not run');
     expect(pluginPanelRun([own], 'acme/own', path.join(own.dir, 'ui/archive/list.sh'))).toBe(`${path.join(own.dir, 'ui/archive/list.sh')} is not a .js or .mjs file, which every script a plugin runs is`);
   });
 });

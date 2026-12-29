@@ -78,7 +78,7 @@ export function registerPluginHost(): void {
     const plugin = pluginsInForceNow().find((each) => each.name === name);
     const child = plugin?.manifest.main ? running() : null;
     let port: MessagePortMain;
-    if (!plugin?.manifest.main) port = refused(`${name} is not in force, or has no main code`);
+    if (!plugin?.manifest.main) port = refused(`${name} is not in use, or has no main code`);
     else if (!child) port = refused("the plugins' host stopped twice within a minute, so no plugin's main code runs until a plugin is loaded again, the plugins change or the app starts again");
     else {
       const channel = new MessageChannelMain();

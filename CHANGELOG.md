@@ -34,10 +34,10 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin can add needs-you types for its own kinds of link, files its `plugin.json` lists in `needsYou`, which `needsYou` in `settings.json` changes by their id like the app's.
 - A plugin can declare options of its own, as a panel type does, which `plugins` in `settings.json` gives under its name and its script gets as variables.
   A panel type's and a plugin's options can also be `on-off` or a `number`, and can have a default, and a list option's field can be a `number` too.
-  Settings › Plugins lists each plugin in force that has an on-off option, with a switch for each.
+  Settings › Plugins lists each plugin in use that has an on-off option, with a switch for each.
 - A plugin can say `focus` in its `links`, and it runs again when an app window gains focus once that long has passed since its last good run.
 - A panel row's `session` action can name a `link` of a plugin's kind, which holds the new session to it, and the plugins of that kind are handed it to show among the session's links.
-- Settings › Plugins lists each plugin that is not in force, and why, and marks its section while it lists any.
+- Settings › Plugins lists each plugin that is not working, and why, and marks its section while it lists any.
 - The sessions file a panel's script is given holds each session's `links` of the plugins' kinds, with what their plugin last told of them.
 - A kind in a plugin's `plugin.json` can declare `page`: the hosts a page its links open in the Editor may load scripts, stylesheets and fonts from.
   Without it, such a page loads from its own folder alone.
@@ -69,7 +69,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   It can also give, through `app.transcriptReader`, a view of the session on show in the terminal area of a plugin's own, in place of the history where `claude-ui/history` is switched off.
 - A plugin's window code can open a link it draws as a link claude prints in its terminal opens, and read whether a session is finished, and a panel or a mark can wear the `copy` icon.
 - Settings › Plugins draws a plugin's options that are one of a few, a text or a list of texts, beside its switches, and a plugin's window code reads its own options through `app.options`.
-- A plugin's window code hears a prompt you typed in a session and a finish, whose Undo calls back what it answered, and a plugin can name in `recommends` the plugins it uses while they are in force, reading what they offer with `app.recommended`.
+- A plugin's window code hears a prompt you typed in a session and a finish, whose Undo calls back what it answered, and a plugin can name in `recommends` the plugins it uses while they are in use, reading what they offer with `app.recommended`.
 - A plugin with window code can declare needs-you types of its own that no link marks, mark and settle them through `app.needsYou`, and hold a session's needs-you reasons back by a moment or wholly, as setting a session aside does, through `holds` in its manifest.
 - A plugin can declare a session field of kind `moment`, a field of the query of its own read as `active:` is, and a sort over its fields, which a view's section names by its full name and which sorts by activity while the plugin is switched off, saying so; a plugin's mark can add a line among a row's states.
 - A plugin's action can act on several sessions at once, as a button in the bar of selecting several and on a close's toast for the sessions it closed, and a plugin's window code can stop sessions under one toast whose Undo starts them again.
@@ -158,7 +158,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   What the app keeps itself, such as `sessionActions` and `views` in `settings.json`, moves at the first launch; a bare name elsewhere is a problem that says the full one, and [UPGRADING.md](UPGRADING.md) says what to change.
 - A plugin's needs-you types and categories are named by the plugin's full name too: `pr.merged` is `claude-ui/pull-requests/pr.merged` and the category `ready-to-merge` is `claude-ui/pull-requests/ready-to-merge`, and a plugin's type may share its own id with one of the app's or another plugin's.
   `needsYou`, `looks` and `strength` in `settings.json`, and the reasons the app keeps, move at the first launch.
-- A query naming something of a plugin that is switched off or not in force reads, finds no session for that term, and says why in a quieter line, where it was a problem that kept a view from being used.
+- A query naming something of a plugin that is switched off or not in use reads, finds no session for that term, and says why in a quieter line, where it was a problem that kept a view from being used.
 - Notes come with a plugin the app ships, `claude-ui/notes`, which `plugins` in `settings.json` can switch off; your notes move into it at the first launch ([its changelog](bundled/plugins/claude-ui/notes/CHANGELOG.md)).
   `has:note` is `has:claude-ui/notes/note`, see [UPGRADING.md](UPGRADING.md).
 - A view by project, of yours or of a plugin, puts pinned sessions first only where it names `"floats": "is:claude-ui/pins/pinned"`, and Everything no longer does, see [UPGRADING.md](UPGRADING.md).
@@ -206,7 +206,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A project whose first session starts while the app runs goes to the top of the list and offers Move down and Move to bottom at once, where it offered no moves until the app was started again or a session was deleted.
 - A press on a session's row in a panel such as Now, and its Reopen, for a session of another project than the one on show, goes to that project and the session's tab, where it showed the session in the terminal while the list and the tab bar stayed on the other project.
 - A project folder under `~/.claude/projects` that cannot be read leaves out only its own sessions, with a line in the log naming it, where it kept every session from being listed.
-- A look or a place in the dots' order naming a needs-you type or category that is not in force, such as one of a plugin you switched off, no longer stops every other look or the whole order from being used: only that entry is left out, and Settings names it.
+- A look or a place in the dots' order naming a needs-you type or category that is not in use, such as one of a plugin you switched off, no longer stops every other look or the whole order from being used: only that entry is left out, and Settings names it.
 - The history of a session another claude runs, opened over its tab, offers Start a copy, as the tab itself does, where it offered Resume until the tab was drawn again.
 - A page shown in the Editor, such as an artifact, can no longer send what it reads out through WebRTC, which its limits on loading from the web did not cover.
 

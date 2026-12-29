@@ -28,7 +28,7 @@ test('a mistake in plugins shows under its group and marks the Plugins section',
   await app.boot({ settings: settingsFileWith('settings.json', { plugins: { 'acme/tickets': { enabled: 'no' } } }) });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-mistake\b/);
-  await expect(dialog.locator('#settings-plugins-problems')).toHaveText('What plugins in settings.json changes is not used, so every plugin is in force: acme/tickets.enabled is not true or false.');
+  await expect(dialog.locator('#settings-plugins-problems')).toHaveText('What plugins in settings.json changes is not used, so every plugin stays on: acme/tickets.enabled is not true or false.');
 });
 
 test('a plugin left out says why in its own block, what is no plugin says so under the list, and each marks the Plugins section', async ({ app, page }) => {
@@ -45,8 +45,8 @@ test('a plugin left out says why in its own block, what is no plugin says so und
   // Its manifest may not read, so its name alone is known.
   await expect(blockOf(dialog, 'acme/tracker').getByRole('button')).toHaveCount(0);
   await expect(dialog.locator('#settings-plugins-problems > *')).toHaveText([
-    'What plugins in settings.json changes is not used, so every plugin is in force: acme/tickets.enabled is not true or false.',
-    'plugins/todo/ is not in force: a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/',
+    'What plugins in settings.json changes is not used, so every plugin stays on: acme/tickets.enabled is not true or false.',
+    'plugins/todo/ is not working: a plugin sits in a folder of its vendor, plugins/<vendor>/<name>/; move it into one, such as plugins/acme/todo/',
   ]);
 });
 

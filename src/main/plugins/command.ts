@@ -88,7 +88,7 @@ async function list(): Promise<CommandAnswer> {
   return yes(
     ...names().map((name) => {
       const why = isOff(name) ? null : leftOut(name);
-      const [state, about] = isOff(name) ? ['off', ''] : why === null ? ['on', (problems[name] ?? []).map((text) => without(name, text)).join('; ')] : ['not in force', why];
+      const [state, about] = isOff(name) ? ['off', ''] : why === null ? ['on', (problems[name] ?? []).map((text) => without(name, text)).join('; ')] : ['not working', why];
       return `${name.padEnd(width)}  ${state}${about === '' ? '' : `  ${about}`}`;
     }),
     ...unknown,
@@ -98,7 +98,7 @@ async function list(): Promise<CommandAnswer> {
 async function status(name: string): Promise<CommandAnswer> {
   if (isOff(name)) return yes(`${name} is off.`);
   const why = leftOut(name);
-  if (why !== null) return yes(`${name} is not in force: ${why}`);
+  if (why !== null) return yes(`${name} is not working: ${why}`);
   if (!hasWindowCode(name)) return yes(`${name} is on.`);
   const { problems, unknown } = await windowProblems();
   const own = problems[name] ?? [];
@@ -113,7 +113,7 @@ async function reload(name: string): Promise<CommandAnswer> {
 /** What came of loading `name`, `afresh` or as it is loading already, for a plugin not switched off. */
 async function loadedOr(name: string, load: 'afresh' | 'awaited'): Promise<CommandAnswer> {
   const why = leftOut(name);
-  if (why !== null) return no(`${name} is not in force: ${why}`);
+  if (why !== null) return no(`${name} is not working: ${why}`);
   if (!hasWindowCode(name)) return yes(`${name} is on. It has no window code to load.`);
   const answer = await askWindow(name, load);
   if (typeof answer === 'string') return no(`${name} is not loaded: ${answer}.`);
@@ -136,7 +136,7 @@ async function switchOff(name: string): Promise<CommandAnswer> {
   if (refused !== null) return no(refused);
   const after = new Set(pluginsInForceNow().map((plugin) => plugin.name));
   const along = before.filter((other) => other !== name && !after.has(other));
-  return yes(`${name} is off.`, ...(along.length === 0 ? [] : [`Not in force without it: ${along.join(', ')}.`]));
+  return yes(`${name} is off.`, ...(along.length === 0 ? [] : [`Not working without it: ${along.join(', ')}.`]));
 }
 
 /** Write whether `name` is on into settings.json, its options kept, and read the plugins by it; answers why it was not written, null once it was. */

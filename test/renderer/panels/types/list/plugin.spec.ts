@@ -50,5 +50,5 @@ test('a type still in panel-types/ runs, and a note says the folder is going and
 
 test('an entry naming a type of a plugin switched off says so where the panel would be', async ({ app, page }) => {
   await app.boot(layout({ types: [], out: [{ name: 'acme/board', why: 'it is switched off in the settings' }] }));
-  await expect(page.locator('.panel-problems', { hasText: 'type "acme/board/board" is a type of acme/board, which is not in force: it is switched off in the settings.' })).toBeVisible();
+  await expect(page.locator('.panel-problems', { hasText: 'type "acme/board/board" is a type of acme/board, which is not in use: it is switched off in the settings.' })).toBeVisible();
 });

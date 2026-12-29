@@ -58,8 +58,8 @@ describe('strengthProblem', () => {
 describe('strengthNotInForce', () => {
   it('names each entry no category in force has, and none a category switched off has', () => {
     expect(strengthNotInForce(['merged', 'finish-up', ...DEFAULT_STRENGTH, 'reviewed'], registry)).toEqual([
-      '"merged" is no needs-you category in force, so it places nothing until one has that id',
-      '"reviewed" is no needs-you category in force, so it places nothing until one has that id',
+      '"merged" is no needs-you category in use, so it places nothing until one has that id',
+      '"reviewed" is no needs-you category in use, so it places nothing until one has that id',
     ]);
     const off = withChanges(registry, { 'finish-up': { enabled: false } }).registry;
     expect(strengthNotInForce(['finish-up', ...DEFAULT_STRENGTH], off)).toEqual([]);
@@ -140,8 +140,8 @@ describe('looksProblem', () => {
 describe('looksNotInForce', () => {
   it('names a look for an id nothing in force has, and one looking like such an id, and none of the others', () => {
     expect(looksNotInForce({ merged: { colour: 'red' }, ready: { looksLike: 'merged' }, 'finish-up': { colour: 'green' } }, registry)).toEqual([
-      '"merged" is neither a status, "needs-you", a category nor a type in force, so its look is not used until one has that id',
-      '"ready" looks like "merged", which is neither a status, "needs-you", a category nor a type in force, so it takes the rest from "needs-you" until one has that id',
+      '"merged" is neither a status, "needs-you", a category nor a type in use, so its look is not used until one has that id',
+      '"ready" looks like "merged", which is neither a status, "needs-you", a category nor a type in use, so it takes the rest from "needs-you" until one has that id',
     ]);
   });
 });

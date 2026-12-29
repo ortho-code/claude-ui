@@ -210,7 +210,7 @@ const isObject = (json: unknown): json is Record<string, unknown> => typeof json
 /** A file's usable values, with what is wrong with it said into `notes` and, per setting, into `problems`. */
 export function valuesOf(file: SettingsFileRead, notes: string[] = [], problems = new Map<SettingKey, string>()): Partial<Settings> {
   if (file.status === 'missing') return {};
-  if (file.status === 'unparsable') notes.push(`${file.name} does not parse: ${file.error ?? 'it could not be read'}. ${file.json === null ? 'None of its settings are used until it does.' : 'The settings it last read stay in force.'}`);
+  if (file.status === 'unparsable') notes.push(`${file.name} does not parse: ${file.error ?? 'it could not be read'}. ${file.json === null ? 'None of its settings are used until it does.' : 'The settings it last read are still used.'}`);
   if (file.status === 'unparsable' && file.json === null) return {};
   if (!isObject(file.json)) {
     notes.push(`${file.name} has to hold one object, { … }, so none of it is used.`);

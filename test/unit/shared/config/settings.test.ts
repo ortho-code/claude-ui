@@ -114,7 +114,7 @@ describe('the settings in force', () => {
     const broken: SettingsFileRead = { name: 'settings.json', status: 'unparsable', error: 'expected a comma at line 3, column 3', json: { launchFlags: '--before' } };
     const view = settingsView(broken);
     expect(view.launchFlags.value).toBe('--before');
-    expect(view.notes).toEqual(['settings.json does not parse: expected a comma at line 3, column 3. The settings it last read stay in force.']);
+    expect(view.notes).toEqual(['settings.json does not parse: expected a comma at line 3, column 3. The settings it last read are still used.']);
     expect(view.file).toEqual({ name: 'settings.json', status: 'unparsable', error: 'expected a comma at line 3, column 3', duplicates: [] });
   });
 
@@ -180,7 +180,7 @@ describe('the strength order', () => {
     const naming = ['waiting', 'ticket-triage', ...mine.slice(1)];
     const view = settingsView(holding({ strength: naming }), 0, ticketsNeedsYou());
     expect(view.strength).toEqual({ value: naming, problem: null });
-    expect(view.idProblems.strength).toEqual(['"ticket-triage" is no needs-you category in force, so it places nothing until one has that id']);
+    expect(view.idProblems.strength).toEqual(['"ticket-triage" is no needs-you category in use, so it places nothing until one has that id']);
   });
 });
 
@@ -197,8 +197,8 @@ describe('the looks', () => {
     const view = settingsView(holding({ looks }), 0, ticketsNeedsYou());
     expect(view.looks).toEqual({ value: looks, problem: null });
     expect(view.idProblems.looks).toEqual([
-      '"ticket.dnoe" is neither a status, "needs-you", a category nor a type in force, so its look is not used until one has that id',
-      '"reminders" looks like "ticket.gone", which is neither a status, "needs-you", a category nor a type in force, so it takes the rest from "needs-you" until one has that id',
+      '"ticket.dnoe" is neither a status, "needs-you", a category nor a type in use, so its look is not used until one has that id',
+      '"reminders" looks like "ticket.gone", which is neither a status, "needs-you", a category nor a type in use, so it takes the rest from "needs-you" until one has that id',
     ]);
   });
 

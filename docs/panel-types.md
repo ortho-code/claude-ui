@@ -95,7 +95,7 @@ A `list` is written as one, here for the `actions` declared above:
 ## What the script is given
 
 It runs through your login shell, the same one your sessions run in, so `PATH` is the same; in the folder `cwd` says; with stdin closed; with `NO_COLOR=1` and `TERM=dumb` set; and with these variables.
-A type a plugin carries runs on the app's own Node instead, with the app's environment rather than your login shell's and `ELECTRON_RUN_AS_NODE=1` added, which an Electron program it starts inherits, and only while its plugin is in force; the rest holds as for any type.
+A type a plugin carries runs on the app's own Node instead, with the app's environment rather than your login shell's and `ELECTRON_RUN_AS_NODE=1` added, which an Electron program it starts inherits, and only while its plugin is in use; the rest holds as for any type.
 
 ### Variables
 
@@ -167,11 +167,11 @@ A row keeps a session's title and dot current between runs through a live value 
 | `rank` | Where its claude's status and its reasons put its dot in the strength order, the `strength` setting with the categories, lower first, read or not, so a type can sort as the app does; a tab's `stopping` is left out. A session with no status ranks as `closed`, and one whose claude last said something the order does not name, with no reason over it, is `null`. The numbers only order: they move whenever the order does. |
 | `muted` | Whether a plugin's hold, such as its set-aside mark's, holds back its reasons (below); its rank then gives way to claude's status, unless that is `closed` or there is none, as its dot does. |
 | `needsYou` | Why it is marked as needing you, a reason each, strongest first, as the app ranks them, and empty when it is not (below). |
-| `setAside` | Deprecated, kept for this version of the sessions file, until its next: its set-aside mark, `{ "due", "at" }`, from the set-aside plugin the app ships while that plugin is in force: when it comes back as needing you, `null` for whenever, and when it was set, both as epoch milliseconds; `null` when it is not set aside, or while that plugin is not in force. |
+| `setAside` | Deprecated, kept for this version of the sessions file, until its next: its set-aside mark, `{ "due", "at" }`, from the set-aside plugin the app ships while that plugin is in use: when it comes back as needing you, `null` for whenever, and when it was set, both as epoch milliseconds; `null` when it is not set aside, or while that plugin is not in use. |
 | `links` | Its links of the plugins' kinds ([Plugins of your own](plugins.md)), such as the tickets it names, kind by kind, in the order the plugins tell of them, each `{ "kind", "key", "label", "opens", "role", "settled", "facts" }`: `opens` is `{ "url" }` or `{ "file", "line" }`, `line` `null` for none; `role` is the session's role on it and `settled` whether it is settled, each `null` where not known; `facts` holds what its plugin last told of it, by field, each value as told, such as `{ "state": ["open", "approved"] }`, and is `{}` while the plugin cannot tell. |
 
 A reason in `needsYou` has a `type`, the `category` that type belongs to, and `at`, when it was marked, in epoch milliseconds; `category` is `null` for a type the app has no category for; a reason marked for a link names it in `link`, `{ "kind", "key" }`, as `links` gives it.
-The app's categories are `your-turn`, `back-to-work`, `look-again`, `reminders` and `finish-up`, with each plugin's in force placed among them by its own order, such as the pull-requests plugin's `claude-ui/pull-requests/ready-to-merge` after `back-to-work`, in that order unless `strength` names a category or `needsYou` in the settings changes a category's `order`; `rank` and the order of `needsYou` follow the order as it then stands.
+The app's categories are `your-turn`, `back-to-work`, `look-again`, `reminders` and `finish-up`, with each plugin's in use placed among them by its own order, such as the pull-requests plugin's `claude-ui/pull-requests/ready-to-merge` after `back-to-work`, in that order unless `strength` names a category or `needsYou` in the settings changes a category's `order`; `rank` and the order of `needsYou` follow the order as it then stands.
 
 | `type` | `category` | Meaning |
 |---|---|---|

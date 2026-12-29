@@ -11,7 +11,7 @@ It takes no options; `plugins` in the app's `settings.json` switches it off by i
   A section of a view leaves it out with `claude-ui/notes/note` in its `hides`.
 - **The note in a row's tooltip**, in full, and its first line in the header of the session's menu.
 - **`has:claude-ui/notes/note`**, the sessions with a note, as a pill, **Noted**, and the note's words found by a free word in the filter.
-- **Set aside…**'s line of where a session stands is its note, while this plugin is in force.
+- **Set aside…**'s line of where a session stands is its note, while this plugin is in use.
 
 ## How it works
 

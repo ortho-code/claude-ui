@@ -26,12 +26,12 @@ function read(text: string): { ids: string[]; problems: string[]; idle: string[]
 
 describe('a name of a plugin not in force', () => {
   it('as a value of has: holds of no session, and its negation of every one, with why', () => {
-    expect(read('has:acme/notes/note')).toEqual({ ids: [], problems: [], idle: ['has:acme/notes/note holds of no session: it belongs to acme/notes, which is not in force: it is switched off in the settings.'] });
+    expect(read('has:acme/notes/note')).toEqual({ ids: [], problems: [], idle: ['has:acme/notes/note holds of no session: it belongs to acme/notes, which is not in use: it is switched off in the settings.'] });
     expect(read('-has:acme/notes/note').ids).toEqual(['a', 'b']);
   });
 
   it('as a field of its own holds of no session, whatever value it is given', () => {
-    expect(read('acme/notes/note.state:anything')).toEqual({ ids: [], problems: [], idle: ['acme/notes/note.state: holds of no session: it belongs to acme/notes, which is not in force: it is switched off in the settings.'] });
+    expect(read('acme/notes/note.state:anything')).toEqual({ ids: [], problems: [], idle: ['acme/notes/note.state: holds of no session: it belongs to acme/notes, which is not in use: it is switched off in the settings.'] });
   });
 
   it('among other values of a field is left out, the others holding as before', () => {

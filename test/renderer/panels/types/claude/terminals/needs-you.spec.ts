@@ -104,7 +104,7 @@ test('an entry of the strength order no category in force has places nothing, th
   await app.boot({ ...fixture, statuses: { [one.id]: 'busy' }, settings: settingsFileWith('settings.json', { strength: ['waiting', 'nudges', 'needs-you', 'busy', 'background', 'ready', 'closed'] }) });
   for (const dot of dots(page)) await expect(dot).toHaveClass(/\bneeds\b/);
   const dialog = await openSettings(page, 'Appearance');
-  await expect(dialog.locator('#settings-strength-problems')).toHaveText('In strength in settings.json: "nudges" is no needs-you category in force, so it places nothing until one has that id');
+  await expect(dialog.locator('#settings-strength-problems')).toHaveText('In strength in settings.json: "nudges" is no needs-you category in use, so it places nothing until one has that id');
 });
 
 // Every reason is listed, by its category's place in the strength order and then newest first (decided 2026-10-29, by category 2026-11-06); one dot stands for them all.

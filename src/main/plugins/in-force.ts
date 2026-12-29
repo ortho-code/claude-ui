@@ -145,7 +145,7 @@ async function apply(): Promise<boolean> {
   const inForce = withOptions(required.inForce, settings);
   const key = keyOf(inForce);
   if (key === applied) return toldAgain;
-  if (applied !== null) log('info', 'plugin', `plugins in force: ${inForce.map((plugin) => plugin.name).join(', ') || 'none'}`);
+  if (applied !== null) log('info', 'plugin', `plugins in use: ${inForce.map((plugin) => plugin.name).join(', ') || 'none'}`);
   applied = key;
   inForceNow = inForce;
   const linking = inForce.filter(addsLinks);

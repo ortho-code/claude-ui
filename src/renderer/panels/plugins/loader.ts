@@ -155,7 +155,7 @@ async function loadedAfresh(name: string, next: readonly PluginWindow[]): Promis
   startAfresh(name);
   wentOut.set(name, others);
   void Promise.all(hear(next));
-  if (!windows.some((plugin) => plugin.name === name)) return `${name} has no window code in force.`;
+  if (!windows.some((plugin) => plugin.name === name)) return `${name} has no window code in use.`;
   if (!here) return null;
   const did = await loaded(name);
   if (did) {

@@ -32,7 +32,7 @@ export const pluginsOut = ({ leftOut, off }: Omit<PluginsNow, 'inForce'>): Plugi
  */
 export function pluginPanelRun(inForce: readonly LoadedPlugin[], plugin: string, script: string): { data: string } | string {
   const found = inForce.find((each) => each.name === plugin);
-  if (found === undefined) return `${plugin} is not in force, so its panel types do not run`;
+  if (found === undefined) return `${plugin} is not in use, so its panel types do not run`;
   if (!isNodeScript(script)) return `${script} is not a .js or .mjs file, which every script a plugin runs is`;
   const inside = found.manifest.panels.some((entry) => {
     const relative = path.relative(path.join(found.dir, entry), script);

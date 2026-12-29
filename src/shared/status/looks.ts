@@ -42,7 +42,7 @@ export function strengthProblem(value: unknown): string | null {
 /** A line for each entry of `list`, a strength order `strengthProblem` passes, that names no category of `registry`: it places nothing, and the rest of the list stands. */
 export function strengthNotInForce(list: readonly string[], registry: NeedsYouRegistry): string[] {
   const known = new Set(registry.categories.map((category) => category.id));
-  return list.filter((entry) => !isStatus(entry) && entry !== NEEDS_YOU && !known.has(entry)).map((entry) => `"${entry}" is no needs-you category in force, so it places nothing until one has that id`);
+  return list.filter((entry) => !isStatus(entry) && entry !== NEEDS_YOU && !known.has(entry)).map((entry) => `"${entry}" is no needs-you category in use, so it places nothing until one has that id`);
 }
 
 const quoted = (names: readonly string[]): string => names.map((name) => `"${name}"`).join(', ');
@@ -158,7 +158,7 @@ export function looksProblem(value: unknown, registry: NeedsYouRegistry | null):
  */
 export function looksNotInForce(looks: Readonly<Record<string, Look>>, registry: NeedsYouRegistry): string[] {
   const known = new Set(lookIds(registry));
-  const nothing = `is neither a status, "${NEEDS_YOU}", a category nor a type in force`;
+  const nothing = `is neither a status, "${NEEDS_YOU}", a category nor a type in use`;
   return Object.entries(looks).flatMap(([id, look]) => {
     if (!known.has(id)) return [`"${id}" ${nothing}, so its look is not used until one has that id`];
     if (look.looksLike !== undefined && !known.has(look.looksLike)) return [`"${id}" looks like "${look.looksLike}", which ${nothing}, so it takes the rest from "${NEEDS_YOU}" until one has that id`];

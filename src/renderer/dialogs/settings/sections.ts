@@ -174,12 +174,12 @@ export const SECTIONS: Section[] = [
       </div>
       <div class="dialog-group" data-setting="grouping">
         <span class="dialog-label">${SETTING_LABELS.grouping}</span>
-        <p class="dialog-detail">The session list and the tab bar draw one grouping between a project and its sessions, your own groups as the app ships, or another a plugin declares; <code>grouping</code> in settings.json names it by its full name, such as <code>"acme/shelves/shelf"</code>, set there by hand. One that no plugin in force declares draws no groups.</p>
+        <p class="dialog-detail">The session list and the tab bar draw one grouping between a project and its sessions, your own groups as the app ships, or another a plugin declares; <code>grouping</code> in settings.json names it by its full name, such as <code>"acme/shelves/shelf"</code>, set there by hand. One that no plugin in use declares draws no groups.</p>
         <div id="settings-grouping-problems"></div>
       </div>
       <div class="dialog-group" data-setting="nesting">
         <span class="dialog-label">${SETTING_LABELS.nesting}</span>
-        <p class="dialog-detail">A view that nests draws sessions under their heads by one nesting, your pieces of work as the app ships, or another a plugin declares; <code>nesting</code> in settings.json names it by its full name, such as <code>"acme/threads/thread"</code>, set there by hand. One that no plugin in force declares nests nothing.</p>
+        <p class="dialog-detail">A view that nests draws sessions under their heads by one nesting, your pieces of work as the app ships, or another a plugin declares; <code>nesting</code> in settings.json names it by its full name, such as <code>"acme/threads/thread"</code>, set there by hand. One that no plugin in use declares nests nothing.</p>
         <div id="settings-nesting-problems"></div>
       </div>`,
   },

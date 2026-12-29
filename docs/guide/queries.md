@@ -75,7 +75,7 @@ A day runs from midnight to midnight in your time zone, and the comparisons are 
 | `<kind>:` | a role of the kind, or a link's key or name | has a link of that kind you have that role on, or one with that key or a name its plugin gives it; a field per kind of link that has roles, named by the kind's full name, such as `claude-ui/pull-requests/pr:own` |
 | `<kind>.<field>:` | the field's values | has a link of that kind holding that value, as its plugin says it, such as `claude-ui/pull-requests/pr.state:merged` |
 
-`needs:` lists the categories and types the app ships, as `needsYou` in [Settings](settings.md) changes them ([Status and what needs you](status.md)); the card beside the field lists the ones in force when it opens.
+`needs:` lists the categories and types the app ships, as `needsYou` in [Settings](settings.md) changes them ([Status and what needs you](status.md)); the card beside the field lists the ones in use when it opens.
 A role, a field's value and `is:ready-to-finish` are what a link's plugin knows of it: a link its plugin says nothing of matches `<kind>:` only by its key, and words only by its label.
 The fields of the kinds the app ships plugins for are with each plugin ([Plugins the app ships](shipped-plugins.md)).
 A kind and its fields are named by the plugin's full name and the kind's own id, so two plugins never share a name; one written bare, as `pr.state:` was before, is a problem that says the full name.
@@ -93,4 +93,4 @@ A term the field cannot read, such as `is:work` on the way to `is:worktree`, is 
 With the panel shut, the query's chip turns red and says why on hover.
 A query left that does not read shows nothing at the next launch until it does.
 
-A term naming something of a plugin that is switched off, or otherwise not in force, is no mistake: it holds of no session, so `has:acme/tickets/ticket` finds none and its `-` every one, and a quieter line under the field says which plugin is not in force and why; a view's section naming one says so under its heading.
+A term naming something of a plugin that is switched off, or otherwise not in use, is no mistake: it holds of no session, so `has:acme/tickets/ticket` finds none and its `-` every one, and a quieter line under the field says which plugin is not in use and why; a view's section naming one says so under its heading.

@@ -51,7 +51,7 @@ void (async () => {
   onPluginProblems(drawNotes);
   /** Whether the plugin's code is loaded here, said when it is not. */
   const hear = (inForce: boolean): void => {
-    without = inForce ? null : `${self.plugin} has no window code in force.`;
+    without = inForce ? null : `${self.plugin} has no window code in use.`;
     drawNotes();
   };
   // Followed, so it is loaded here again once it comes back into force.
