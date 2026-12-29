@@ -20,22 +20,17 @@ import type { ViewDef, ViewFile } from '../../../src/shared/views/view';
 import type { PluginLinks } from '../../../src/shared/plugins/stored-link';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import type { MatchSeen } from '../../../src/shared/query/match-changes';
-import type { ClaudeUiApi, DrawnStructure, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
+import type { ClaudeUiApi, NeedsYou, SettledNeedsYou, RunningElsewhere, ScheduledTask, SessionSummary, UiState, WindowChrome } from '../../../src/shared/types';
 
 /**
  * What the stand-in for the main process answers with: plain data, because it crosses into the page as JSON.
  * One field per thing main keeps, named after the call that reads it.
  */
-/** The groups and the pieces of work a check arranges, which the harness hands the groups and the parents plugins as their data and parts (`withGroupsPlugin`, `withParentsPlugin` in boot.ts), each part left out for none. */
-export type GroupsGiven = Partial<DrawnStructure>;
-
 export interface BridgeFixture {
   /** The folders the Explorer's main code finds gone, so the picks of a checkout there are forgotten. */
   goneFolders: string[];
   sessions: SessionSummary[];
   finished: Record<string, number>;
-  /** Each child finished with a parent, which the harness hands the parents plugin in the child's part, so unfinishing the parent brings it back. */
-  finishedWith: Record<string, string>;
   /** Why main's write of a finished mark fails, as its error would say, such as `meta.json` that cannot be written; null for one that succeeds. */
   finishFails: string | null;
   /** What the app keeps beside each session for each plugin, by plugin and then by session id, as main hands the plugins in force theirs. */
@@ -122,7 +117,6 @@ export interface BridgeFixture {
   /** Each path's Windows form, as main turns it under WSL; a path left out is one wslpath failed on. */
   windowsPaths: Record<string, string>;
   projectNames: Record<string, string>;
-  groupState: GroupsGiven;
   projectOrder: string[];
   statuses: Record<string, string>;
   /** Every request and message pinned, as the history's `pins.json` holds them. */
@@ -301,7 +295,6 @@ export function defaultFixture(): BridgeFixture {
   return {
     sessions: [one],
     finished: {},
-    finishedWith: {},
     finishFails: null,
     sessionData: {},
     deleteFails: [],
@@ -348,7 +341,6 @@ export function defaultFixture(): BridgeFixture {
     copiedFiles: [],
     windowsPaths: {},
     projectNames: {},
-    groupState: { groups: [], groupOf: {}, parents: [], parentOf: {} },
     projectOrder: [one.repoRoot],
     statuses: {},
     historyPins: {},

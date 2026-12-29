@@ -4,6 +4,7 @@ import { PROJECT, session, startingOn } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { groupHeading, projectHeading, row, tab, tabLabel } from '../../../support/window';
 import { bootList, row as listRow } from '../list/list';
+import { onStandIns } from '../../../plugins/stand-ins';
 
 // THE KEBAB IS COMPLETE; A BUTTON IS A SHORTCUT: every button, dot that is a control and mark that opens something on a session's row, its tab and a panel's row naming it, its dot included, has an item in that surface's menu, and so does a press on the row, on a panel's row and on a stopped tab.
 // Outside the rule, by decision: a running tab's own press, which only brings it on show; its drag to reorder, which places it rather than acting on the session; its right-click, which is its menu; and its middle-click, which is its button's press.
@@ -141,7 +142,7 @@ test("every control on a finished session's row is a shortcut to an item in its 
 
 test("every control on a project's heading and a group's is a shortcut to an item in its menu", async ({ app, page }) => {
   // Two places to jump to, so the project's jump button is in sight.
-  await app.boot({ ...fixture, openSessions: [], groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [full.id]: 'g-work' } } });
+  await app.boot({ ...fixture, openSessions: [], ...onStandIns({ shelves: [{ id: 'g-work', name: 'Work', project: PROJECT }], on: { [full.id]: 'g-work' } }) });
   const projectSurface = projectHeading(page, 'demo');
   await eachControlHasItsItem(page, projectSurface, projectSurface.locator('.project-kebab'), PROJECT_HEADING);
   const groupSurface = groupHeading(page, 'Work');

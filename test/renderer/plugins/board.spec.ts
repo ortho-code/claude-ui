@@ -4,6 +4,7 @@ import { PROJECT, session } from '../support/fixture';
 import { type App, expect, test } from '../support/harness';
 import { projectHeading, row, tabLabel, tabLabels, toastButton } from '../support/window';
 import { BOARD, boardLoaded, type BoardWindow } from './board';
+import { onStandIns } from './stand-ins';
 
 // What a board of sessions does through the window API alone (`acme/board`): it reads every session, why each needs you and its links, opens, starts, forks and finishes one with the app's own dialogs, gives its rows their menu, and selects a project (docs/plugins.md § The sessions).
 
@@ -89,7 +90,7 @@ test('a session is opened with a first prompt where it is not running, held cold
 });
 
 test('a session is started with a name, a first prompt and a group of the grouping drawn', async ({ app, page }) => {
-  await boot(app, page, { groupState: { groups: [{ id: 'g1', name: 'Reviews', repoRoot: PROJECT }], groupOf: {} } });
+  await boot(app, page, onStandIns({ shelves: [{ id: 'g1', name: 'Reviews', project: PROJECT }] }, { pluginWindows: [BOARD] }));
   const id = await page.evaluate((cwd) => (window as unknown as BoardWindow).acmeBoard!.sessions.start(cwd, { name: 'Ticket 7', prompt: 'Start on T-7', group: 'g1' }), PROJECT);
   expect((await starts(app)).map(([cwd, { sessionId, name, prompt }]) => [cwd, sessionId, name, prompt])).toEqual([[PROJECT, id, 'Ticket 7', 'Start on T-7']]);
   await expect.poll(() => page.evaluate((started) => (window as unknown as BoardWindow).acmeBoard!.structure.groupOf(started), id)).toBe('g1');

@@ -1,7 +1,9 @@
 import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { PROJECT, session } from '../../../../support/fixture';
-import { expect, filedIn, groupKeeps, test, type App } from '../../../../support/harness';
+import { expect, test, type App } from '../../../../support/harness';
 import { group, groupHeading, row, tab, tabs, titlesIn } from '../../../../support/window';
+import { shelfKeeps, shelvedOn } from '../../../../plugins/shelves';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // The ways the session list starts a session other than a row's own click (docs/architecture/claude.md § Tab lifecycle): a sibling from the siblings menu, a fork from a row's options, a session in a new worktree from the project's "+", and either from a group's.
 const parent = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'The parent', isSibling: true, siblingIds: ['00000000-0000-4000-8000-0000000000a2'] });
@@ -9,7 +11,7 @@ const sibling = session({ id: '00000000-0000-4000-8000-0000000000a2', title: 'It
 const fixture = {
   sessions: [parent, sibling],
   history: { [parent.id]: [], [sibling.id]: [] },
-  groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [parent.id]: 'g-work' } },
+  ...onStandIns({ shelves: [{ id: 'g-work', name: 'Work', project: PROJECT }], on: { [parent.id]: 'g-work' } }),
 };
 
 /** Every claude the window started: the folder, and how. */
@@ -83,7 +85,7 @@ test("a group's \"+\" starts a new session in the project's folder, filed in tha
   const [[cwd, launch]] = await launches(app);
   expect(cwd).toBe(PROJECT);
   expect(launch.resumeSessionId).toBeUndefined();
-  expect(await groupKeeps(app)).toEqual([filedIn(launch.sessionId, 'g-work')]);
+  expect(await shelfKeeps(app)).toEqual([shelvedOn(launch.sessionId, 'g-work')]);
   await expect(titlesIn(group(page, 'Work'))).toHaveCount(2);
 });
 
@@ -98,6 +100,6 @@ test("a group's caret starts a new worktree session filed in that group", async 
   const [[cwd, launch]] = await launches(app);
   expect(cwd).toBe(PROJECT);
   expect(launch.worktree).toBe('');
-  expect(await groupKeeps(app)).toEqual([filedIn(launch.sessionId, 'g-work')]);
+  expect(await shelfKeeps(app)).toEqual([shelvedOn(launch.sessionId, 'g-work')]);
   await expect(titlesIn(group(page, 'Work'))).toHaveCount(2);
 });

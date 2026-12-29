@@ -3,6 +3,7 @@ import { defaultUi } from '../../../../../../src/shared/config/defaults';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { group, headings, row, switcherRollUp, tab } from '../../../../support/window';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // A tab you are not looking at that turns waiting or finished says so in a toast, naming it and its project; a click on the toast takes you there (docs/architecture/status-cues.md § Status cues).
 // Never for busy, a repeat of the same state, or the tab on show.
@@ -64,7 +65,7 @@ test('a tab not on show that turns waiting or ready is toasted once, and the toa
 
 // A toast's click opens the session as every surface does: its project and its tab, the list left as it stands.
 test("the toast takes you to the session's project and tab, leaving the group it is filed in folded", async ({ app, page }) => {
-  const filed = { groupState: { groups: [{ id: 'g-later', name: 'Later', repoRoot: OTHER }], groupOf: { [there.id]: 'g-later' } } };
+  const filed = { ...onStandIns({ shelves: [{ id: 'g-later', name: 'Later', project: OTHER }], on: { [there.id]: 'g-later' } }) };
   await app.boot({ ...fixture, ...filed, uiState: { ...defaultUi(), collapsedGroups: ['g-later'] } });
   await expect(tab(page, here.title)).toHaveClass(/\bactive\b/);
 

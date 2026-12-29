@@ -1,9 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { PROJECT, session, settingsFileWith, startingOn } from '../support/fixture';
+import { session, startingOn } from '../support/fixture';
 import { type App, expect, test } from '../support/harness';
 import { menuItem, pickView, row, toastButton } from '../support/window';
 import { MISTAKES } from './mistakes';
-import { THREAD_NESTING, THREADS } from './threads';
+import { onStandIns } from './stand-ins';
 
 // A plugin widens a finish a press asks for by more sessions, with a question of its own, and an unfinish by the sessions it brings back; the app keeps one question, one write and one toast with one Undo (docs/plugins.md § A finish widened).
 
@@ -13,11 +13,7 @@ const loose = session({ id: '00000000-0000-4000-8000-0000000000c3', title: 'Loos
 const fixture = {
   sessions: [head, reply, loose],
   history: { [head.id]: [], [reply.id]: [], [loose.id]: [] },
-  pluginWindows: [THREADS],
-  nestings: [THREAD_NESTING],
-  sessionData: { 'acme/threads': { [head.id]: { head: true }, [reply.id]: { in: head.id } } },
-  groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: {}, parents: [], parentOf: {} },
-  settings: settingsFileWith('settings.json', { nesting: 'acme/threads/thread' }),
+  ...onStandIns({ heads: [head.id], under: { [reply.id]: head.id } }),
 };
 
 const question = (page: Page): Locator => page.locator('#confirm-message');
@@ -109,10 +105,4 @@ test('a rule that throws is named with its plugin, and the finish goes on as ask
   await expect.poll(() => app.calls('finish')).toEqual([[[head.id]]]);
   const said = ((await app.calls('log')) as [string, string, string][]).filter(([, , message]) => message.includes('acme/mistakes threw in its finish rule'));
   expect(said).toHaveLength(1);
-});
-
-test("while another plugin's nesting is drawn, the parents plugin widens no finish", async ({ app, page }) => {
-  await app.boot({ ...fixture, groupState: { ...fixture.groupState, parents: [loose.id], parentOf: { [head.id]: loose.id } } });
-  await finishFromMenu(page, loose.title);
-  await expect.poll(() => app.calls('finish')).toEqual([[[loose.id]]]);
 });

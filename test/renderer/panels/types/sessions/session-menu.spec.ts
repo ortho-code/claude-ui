@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { DIMMED, HOME, PROJECT, session, startingOn } from '../../../support/fixture';
 import { type App, expect, test } from '../../../support/harness';
 import { row, tab, tabLabel } from '../../../support/window';
+import { onStandIns } from '../../../plugins/stand-ins';
 
 // A session's menu opens with what the session is, on every surface that has its kebab, so a tab, which says less than its row, still shows its title, place, status, activity and worktree.
 const full = session({ title: 'Fix the tab drag', worktree: 'feat-drag' });
@@ -9,7 +10,7 @@ const fixture = {
   sessions: [full],
   openSessions: [full.id],
   history: { [full.id]: [] },
-  groupState: { groups: [{ id: 'g-bugs', name: 'Bugs', repoRoot: PROJECT }], groupOf: { [full.id]: 'g-bugs' } },
+  ...onStandIns({ shelves: [{ id: 'g-bugs', name: 'Bugs', project: PROJECT }], on: { [full.id]: 'g-bugs' } }),
 };
 
 const header = (page: Page): Locator => page.locator('.kebab-menu .menu-header');
@@ -306,7 +307,7 @@ test("a session's menu open while its stop waits for claude turns into a stopped
 test("an open submenu stays open when its menu is drawn again", async ({ app, page }) => {
   await app.boot(fixture);
   await row(page, full.title).locator('.session-kebab').click();
-  await item(page, 'Move to group').click();
+  await item(page, 'Put on shelf').click();
   const submenu = page.locator('.kebab-menu.submenu');
   await expect(submenu).toBeVisible();
   // Inside the submenu, off its parent, so nothing under the pointer opens it again by itself.
@@ -315,7 +316,7 @@ test("an open submenu stays open when its menu is drawn again", async ({ app, pa
   await expect(header(page)).toContainText('Working');
   await expect(submenu).toBeVisible();
   // Its own, opened from the new row.
-  await expect(item(page, 'Move to group')).toHaveClass(/\bmenu-open\b/);
+  await expect(item(page, 'Put on shelf')).toHaveClass(/\bmenu-open\b/);
 });
 
 // Following the session is not redrawing at every change, which would replace every row under the pointer: a change that leaves the menu's items as they were leaves the menu as it is drawn.
@@ -324,7 +325,7 @@ test("an open menu is left as it is drawn by a change that does not touch what i
   await app.boot({ ...fixture, sessions: [full, other] });
   await row(page, full.title).locator('.session-kebab').click();
   // Held on to, since a redraw replaces it rather than changing it.
-  await item(page, 'Move to group').evaluate((button) => {
+  await item(page, 'Put on shelf').evaluate((button) => {
     (window as unknown as { held: Element }).held = button;
   });
   expect(await app.emit('onSessionStatus', other.id, 'busy', '', '')).toBe(1);

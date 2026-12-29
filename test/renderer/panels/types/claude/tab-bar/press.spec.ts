@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { session } from '../../../../support/fixture';
-import { expect, test } from '@claude-ui/plugin-kit/window/experimental';
+import { arranged, expect, test, threadsPlugin } from '@claude-ui/plugin-kit/window/experimental';
 import { tab, tabLabel } from '../../../../support/window';
 import { bootEditor, editorTabs, fromList } from '../../../../../../bundled/plugins/claude-ui/editor/test/window/editor';
 import { file, fileDiff, summary } from '@claude-ui/plugin-kit/window/experimental';
@@ -37,8 +37,8 @@ test('a press on the room past a tab’s button selects nothing', async ({ app, 
   await expect(tab(page, two.title)).toHaveClass(/\bactive\b/);
 });
 
-test("a press on a mark on a tab that only informs, such as a parent's hub, selects nothing", async ({ app, page }) => {
-  await app.boot({ ...fixture, groupState: { groups: [], groupOf: {}, parents: [two.id], parentOf: {} } });
+test("a press on a mark on a tab that only informs, such as the hub of sessions nested under it, selects nothing", async ({ app, page }) => {
+  await app.boot({ plugins: [await threadsPlugin()], ...fixture, ...arranged({ heads: [two.id] }) });
   await tab(page, two.title).locator('.tab-parent').click();
   await expect(tab(page, two.title)).not.toHaveClass(/\bactive\b/);
   expect(await app.calls('startTerminal')).toEqual([]);

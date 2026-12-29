@@ -987,6 +987,8 @@ What that part gives is promised; `@claude-ui/plugin-kit/window/experimental` gi
 A plugin's main code runs on the Node that runs the checks, in a worker of its own as in the app, though the app's own Node can be another version; it is the module the manifest names, so build it before the checks, as the window code.
 `mains` in what a check boots with gives, by the plugin's name, its `data`, the data folder, a new one for each boot without, and `env`, variables beside those the checks run with.
 A check fails when its plugin's main code stops or logs an error while the check runs, even where nothing in the window shows it.
+The Editor, the Explorer, the history and the tabs are in use in every check that does not switch them off; any other plugin the app ships, the groups and the parents plugins among them, is not.
+For a check of what a plugin does beside groups or nested sessions, `…/window/experimental` has two stand-in plugins, `shelvesPlugin` with a grouping and `threadsPlugin` with a nesting, and `arranged` for what they keep.
 The main code of the Editor, the Explorer and the history is not run: the stand-in for main answers for them, from what `…/window/experimental` lets a check boot with.
 
 A panel's script is not run either: `printed` gives, by the panel type's full name, what it prints on every run, a list as the object its script would print as JSON, a `command` type's text as it is; a type left out prints nothing, its panel still busy.

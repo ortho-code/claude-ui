@@ -3,11 +3,12 @@ import { PROJECT, session, settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { projectHeading, row } from '../support/window';
 import { openSettings } from '../support/settings';
+import { onStandIns } from '../plugins/stand-ins';
 
 // A menu leaves out what cannot be done now, unless `unavailableItems` says "dim", which shows it dimmed with why on its hover (docs/architecture/claude.md § A session's menu holds everything about it).
 // A session nothing marked stands in: Clear needs you and Clear set aside cannot be done on it, and a project with one group has nowhere to jump.
 const one = session({ title: 'Nothing marked' });
-const oneGroup = { groups: [{ id: 'g-only', name: 'Only', repoRoot: PROJECT }], groupOf: { [one.id]: 'g-only' } };
+const oneGroup = onStandIns({ shelves: [{ id: 'g-only', name: 'Only', project: PROJECT }], on: { [one.id]: 'g-only' } });
 
 const menu = (page: Page): Locator => page.locator('.kebab-menu:not(.submenu) > .menu-list');
 const item = (page: Page, label: string): Locator => menu(page).locator('button.menu-row').filter({ hasText: new RegExp(`^${label}$`) });
@@ -30,12 +31,13 @@ test("a session's menu leaves out what cannot be done now", async ({ app, page }
 });
 
 test('a menu whose last group is all unavailable drops that group and the rule before it', async ({ app, page }) => {
-  await app.boot({ sessions: [one], groupState: oneGroup });
+  await app.boot({ sessions: [one], ...oneGroup });
   await projectHeading(page, 'demo').locator('.project-kebab').click();
   await expect(item(page, 'Copy path')).toBeVisible();
   await expect(item(page, 'Jump to group')).toHaveCount(0);
   const lines = await shape(page);
-  expect(lines.at(-1)).toBe('Copy path');
+  // The plugin's own item, in the group before.
+  expect(lines.at(-1)).toBe('Tidy shelves');
   expect(rulesBetweenItems(lines)).toBe(true);
 });
 

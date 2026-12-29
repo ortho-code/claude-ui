@@ -2,12 +2,17 @@ import type { Locator, Page } from '@playwright/test';
 import { defaultUi } from '../../../../../../src/shared/config/defaults';
 import { TICKET } from '../../../../../tickets';
 import { session } from '../../../../support/fixture';
-import { expect, GROUP_FIELD, test } from '../../../../support/harness';
-import { PARENTS_CHILD, PARENTS_PARENT } from '../../../../../../src/shared/plugins/parents';
+import { expect, test } from '../../../../support/harness';
+import type { SessionField } from '../../../../../../src/shared/plugins/session-fields';
 import { TABS_OPEN } from '../../../../../../src/shared/plugins/tabs';
 import { row } from '../../../../support/window';
+import { SHELF_GROUPING } from '../../../../plugins/shelves';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // The filters open beside the session list from the button at the query field's end, and close only by that button, their × or Esc; folded at their foot, the query's help lists the syntax and every field with its values, from the fields the field reads, a value adding its term, and a link leading to the guide's page.
+/** A field of a plugin's that a session is or is not, as main tells the window of it. */
+const HEAD_FIELD: SessionField = { name: 'acme/threads/head', plugin: 'acme/threads', kind: 'is', words: 'the head of a thread', from: '/head', search: false, icon: 'note', pill: null };
+
 const card = '#filters-card';
 const help = `${card} #query-help`;
 
@@ -29,20 +34,20 @@ async function openHelp(page: Page): Promise<void> {
 const listRight = (page: Page): Promise<number> => page.locator('#sidebar').evaluate((el) => (el.closest('.panel-group') ?? el).getBoundingClientRect().right);
 
 test('the help starts folded at the foot of the filters, and unfolds to the syntax and every field with its values', async ({ app, page }) => {
-  await app.boot();
+  await app.boot({ ...onStandIns({ shelves: [] }), sessionFields: [HEAD_FIELD] });
   await openFilters(page);
   await expect(page.locator(`${help} > summary`)).toHaveText('Every field and the syntax');
   await expect(page.locator(help)).not.toHaveAttribute('open');
   await page.locator(`${help} > summary`).click();
   await expect(page.locator(`${help} h3`)).toHaveText(['Syntax', 'Fields']);
   await expect(page.locator(`${help} section`).first().locator('code')).toHaveText(['fix login', '"fix login"', 'is:running is:asking', 'is:running OR is:asking', '-is:running', 'status:busy,waiting']);
-  await expect(field(page, 'is').locator('.query-help-value')).toHaveText(['running', 'asking', 'finished', 'worktree', 'gone', 'sibling', 'ready-to-finish', PARENTS_PARENT, PARENTS_CHILD, TABS_OPEN]);
+  await expect(field(page, 'is').locator('.query-help-value')).toHaveText(['running', 'asking', 'finished', 'worktree', 'gone', 'sibling', 'ready-to-finish', HEAD_FIELD.name, TABS_OPEN]);
   await expect(field(page, 'needs').locator('.query-help-value').filter({ hasText: /^finish-up$/ })).toHaveCount(1);
   await expect(field(page, 'active').locator('.query-help-value')).toHaveText(['today', '>=today-7d', '<today-30d']);
   await expect(field(page, TICKET).locator('.query-help-muted').last()).toHaveText('or a name');
   await expect(field(page, 'project').locator('.query-help-value')).toHaveText(['current']);
   await expect(field(page, 'project')).toContainText('or text, as part of it');
-  await expect(field(page, GROUP_FIELD)).toContainText('text, as part of it');
+  await expect(field(page, SHELF_GROUPING.name)).toContainText('text, as part of it');
 });
 
 test('the help left unfolded is saved as unfolded', async ({ app, page }) => {

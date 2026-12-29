@@ -2,20 +2,22 @@ import type { Page } from '@playwright/test';
 import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { exitLater } from '../../../../support/clock';
 import { type BridgeFixture, PROJECT, session } from '../../../../support/fixture';
-import { expect, groupKeeps, test, type App } from '../../../../support/harness';
+import { expect, test, type App } from '../../../../support/harness';
 import { group, row, tab, tabLabels, titlesIn } from '../../../../support/window';
+import { shelfKeeps } from '../../../../plugins/shelves';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // claude's own `/resume` inside a tab ends the tab's session and goes on in another that already exists, under that session's own id (measured on claude 2.1.302: SessionEnd with reason resume, then SessionStart with source resume).
 // The tab takes that session over as it is — its title, its group — and nothing about it is a `/clear`: no pairing recorded, no group carried over.
 // Finishing is claude-ui's and claude cannot see it, so a resume can land in a finished session: it is made unfinished, and a toast says so, since the app runs no finished session.
 const one = session({ title: 'Running one' });
 const old = session({ id: '00000000-0000-4000-8000-0000000000dd', title: 'Older one' });
-const groups = { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }, { id: 'g-other', name: 'Other', repoRoot: PROJECT }], groupOf: { [one.id]: 'g-work', [old.id]: 'g-other' } };
+const groups = onStandIns({ shelves: [{ id: 'g-work', name: 'Work', project: PROJECT }, { id: 'g-other', name: 'Other', project: PROJECT }], on: { [one.id]: 'g-work', [old.id]: 'g-other' } });
 const FIRST = 1;
 
 /** Boot with `one` running in a tab, and hand back the token its hook events carry. */
 async function running(app: App, page: Page, extra: Partial<BridgeFixture> = {}): Promise<string> {
-  await app.boot({ sessions: [one, old], history: { [one.id]: [], [old.id]: [] }, groupState: groups, ...extra });
+  await app.boot({ sessions: [one, old], history: { [one.id]: [], [old.id]: [] }, ...groups, ...extra });
   await row(page, one.title).click();
   await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
   const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
@@ -34,7 +36,7 @@ test('a session resumed in a tab is taken over as it is, with no pairing recorde
   await expect(row(page, old.title)).toHaveClass(/\bopen\b/);
   await expect(titlesIn(group(page, 'Other'))).toHaveText([old.title]);
   expect(await app.calls('recordClear')).toEqual([]);
-  expect(await groupKeeps(app)).toEqual([]);
+  expect(await shelfKeeps(app)).toEqual([]);
 });
 
 test('a session the tab learns of from another event than its start is taken over without a pairing or a group move, since nothing says it was a clear', async ({ app, page }) => {
@@ -45,7 +47,7 @@ test('a session the tab learns of from another event than its start is taken ove
   await expect(tabLabels(page)).toHaveText([old.title]);
   await expect(titlesIn(group(page, 'Other'))).toHaveText([old.title]);
   expect(await app.calls('recordClear')).toEqual([]);
-  expect(await groupKeeps(app)).toEqual([]);
+  expect(await shelfKeeps(app)).toEqual([]);
 });
 
 test('a finished session resumed in a tab is made unfinished, a toast says so, and its tab has the menu of a running session', async ({ app, page }) => {

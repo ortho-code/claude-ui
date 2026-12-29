@@ -58,7 +58,7 @@ export interface CheckRow {
 
 /** What a check boots the window with, each part left out for a first run's: one session, nothing open, the default layout, with `PROJECT` chosen. */
 export interface PluginBoot {
-  /** The plugins in use, as `readPlugin` read them, in the order main reads them, beside those the app ships that are always in use here. */
+  /** The plugins in use, as `readPlugin` read them, in the order main reads them, beside the Editor, the Explorer, the history and the tabs, which are in use unless the check switches one off. */
   plugins?: readonly PluginRead[];
   /** What each plugin's last run printed, by the plugin's name; a plugin left out has not run. */
   runs?: Readonly<Record<string, RunResult>>;

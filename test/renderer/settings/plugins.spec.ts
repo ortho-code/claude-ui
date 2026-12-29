@@ -2,7 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import type { PluginAbout, PluginNotInForce } from '../../../src/shared/plugins/settings';
-import { PARENTS } from '../../../src/shared/plugins/parents';
 import { TABS } from '../../../src/shared/plugins/tabs';
 import { openSettings } from '../support/settings';
 
@@ -63,7 +62,7 @@ test('a plugin switched off keeps its place, says it is off, and marks nothing, 
   await app.boot({
     settings: settingsFileWith('settings.json', { plugins: { 'acme/abacus': { enabled: false }, 'acme/zither': { enabled: false } } }),
     pluginsInForce: [tracker],
-    pluginsOff: [PARENTS, TABS],
+    pluginsOff: [TABS],
     pluginsNotInForce: [
       { name: 'acme/abacus', title: 'Abacus', about: ABOUT, off: true, why: null },
       { name: 'acme/zither', title: 'acme/zither', about: null, off: true, why: 'its plugin.json does not parse' },
@@ -135,7 +134,7 @@ const switchOf = (page: Page): Locator => page.getByRole('switch', { name: 'Ask 
 
 test('a plugin in force shows by its title with a switch for each on-off option, at its default until the settings give it', async ({ app, page }) => {
   // The parents plugin, which has a switch of its own, is left out, so only the tracker's shows.
-  await app.boot({ pluginsInForce: [tracker], pluginsOff: [PARENTS, TABS] });
+  await app.boot({ pluginsInForce: [tracker], pluginsOff: [TABS] });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.locator('.settings-plugin .dialog-label')).toHaveText(['Tracker']);
   // Its own, and its option's.
@@ -145,7 +144,7 @@ test('a plugin in force shows by its title with a switch for each on-off option,
 
 test('the plugins sit by title, whatever its capitals and whoever ships them, each with the name settings.json knows it by', async ({ app, page }) => {
   const titled = (name: string, title: string): typeof tracker => ({ ...tracker, name, title });
-  await app.boot({ pluginsInForce: [titled('acme/z', 'Zebra'), titled('acme/b', 'badges'), titled('acme/two', 'Alarm'), titled('acme/one', 'Alarm')], pluginsOff: [PARENTS] });
+  await app.boot({ pluginsInForce: [titled('acme/z', 'Zebra'), titled('acme/b', 'badges'), titled('acme/two', 'Alarm'), titled('acme/one', 'Alarm')] });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.locator('.settings-plugin .dialog-label')).toHaveText(['Alarm', 'Alarm', 'badges', 'Tabs', 'Zebra']);
   await expect(dialog.locator('.settings-plugin-name')).toHaveText(['acme/one', 'acme/two', 'acme/b', TABS, 'acme/z']);

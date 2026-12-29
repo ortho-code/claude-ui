@@ -2,20 +2,20 @@ import { PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { hoveredAndOpen, lookOf, token } from '../../../../support/looks';
 import { JOTTER, JOTTER_STAR } from '../../../../plugins/jotter';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // Every control in the list that opens a menu keeps the look it shows on hover for as long as its menu is up, the pointer gone onto the menu (docs/architecture/ui-conventions.md § UI conventions).
 const grouped = session({ title: 'In a group' });
 const fixture = {
   sessions: [grouped],
-  // A plugin's button at a row's end, which a row draws beside its kebab.
-  pluginWindows: [JOTTER],
-  groupState: {
-    groups: [
-      { id: 'g-alpha', name: 'Alpha', repoRoot: PROJECT },
-      { id: 'g-beta', name: 'Beta', repoRoot: PROJECT },
+  // With a plugin's button at a row's end, which a row draws beside its kebab.
+  ...onStandIns({
+    shelves: [
+      { id: 'g-alpha', name: 'Alpha', project: PROJECT },
+      { id: 'g-beta', name: 'Beta', project: PROJECT },
     ],
-    groupOf: { [grouped.id]: 'g-alpha' },
-  },
+    on: { [grouped.id]: 'g-alpha' },
+  }, { pluginWindows: [JOTTER] }),
 };
 
 for (const [name, trigger] of [

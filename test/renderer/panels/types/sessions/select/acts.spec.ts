@@ -1,9 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { TABS_CLOSE } from '../../../../../../src/shared/plugins/tabs';
 import { HOME, PROJECT, session, startingOn } from '../../../../support/fixture';
-import { expect, filedIn, GROUP_MOVE, groupKeeps, test, type App } from '../../../../support/harness';
+import { expect, test, type App } from '../../../../support/harness';
 import { hoveredAndOpen } from '../../../../support/looks';
 import { groupHeading, projectHeading, row, tab, tabs, toastButton } from '../../../../support/window';
+import { SHELVE, shelfKeeps } from '../../../../plugins/shelves';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // The bar of selecting several acts on every ticked row on show, each act through the write a session's menu makes, given every key at once (docs/architecture/session-list.md § Selecting several).
 // Finished and Close tab each raise one toast for the batch, whose Undo puts every one back as it was.
@@ -12,8 +14,8 @@ const b = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Bravo', 
 const c = session({ id: '00000000-0000-4000-8000-0000000000c3', title: 'Charlie', lastActivity: '2026-09-30T08:00:00.000Z' });
 const OTHER = `${HOME}/projects/other`;
 const elsewhere = session({ id: '00000000-0000-4000-8000-0000000000c4', title: 'Elsewhere', cwd: OTHER, repoRoot: OTHER, lastActivity: '2026-09-30T07:00:00.000Z' });
-const groupState = { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }, { id: 'g-later', name: 'Later on', repoRoot: PROJECT }], groupOf: { [a.id]: 'g-work', [b.id]: 'g-work' } };
-const fixture = { sessions: [a, b, c, elsewhere], groupState, history: { [a.id]: [], [b.id]: [], [c.id]: [], [elsewhere.id]: [] } };
+const shelves = [{ id: 'g-work', name: 'Work', project: PROJECT }, { id: 'g-later', name: 'Later on', project: PROJECT }];
+const fixture = { sessions: [a, b, c, elsewhere], ...onStandIns({ shelves, on: { [a.id]: 'g-work', [b.id]: 'g-work' } }), history: { [a.id]: [], [b.id]: [], [c.id]: [], [elsewhere.id]: [] } };
 
 const act = (page: Page, name: string): Locator => page.locator(`#bulk-bar [data-act="${name}"]`);
 const toast = (page: Page): Locator => page.locator('#toast-message');
@@ -52,37 +54,20 @@ test('an act unticks the sessions it acted on, whether their rows leave or stay,
   await app.boot({ ...fixture, ...startingOn('open') });
   const count = page.locator('#bulk-line .bulk-count');
   await selectGroup(page, 'Work');
-  await act(page, GROUP_MOVE).click();
+  await act(page, SHELVE).click();
   // A press outside the menu calls it off; Esc would leave bulk mode itself.
   await page.locator('#search').click();
   await expect(page.locator('.kebab-menu:visible')).toHaveCount(0);
   await expect(count).toHaveText('2 ticked');
-  await act(page, GROUP_MOVE).click();
+  await act(page, SHELVE).click();
   await page.locator('.kebab-menu button.menu-row', { hasText: /^Later on$/ }).click();
-  await expect.poll(() => groupKeeps(app)).toHaveLength(2);
+  await expect.poll(() => shelfKeeps(app)).toHaveLength(2);
   await expect(count).toHaveText('0 ticked');
   await selectGroup(page, 'Later on');
   await act(page, 'finish').click();
   await expect(row(page, a.title)).toHaveCount(0);
   await expect(count).toHaveText('0 ticked');
   await expect(page.locator('#bulk-line .bulk-hidden')).toBeHidden();
-});
-
-test('Move to group moves every ticked session, and is unavailable with sessions of two projects ticked', async ({ app, page }) => {
-  // All, so the other project's session is in the list too.
-  await app.boot({ ...fixture, activeProject: null });
-  await selectGroup(page, 'Work');
-  await row(page, c.title).click();
-  await act(page, GROUP_MOVE).click();
-  await page.locator('.kebab-menu button.menu-row', { hasText: /^Later on$/ }).click();
-  await expect.poll(() => groupKeeps(app)).toEqual([a.id, b.id, c.id].map((id) => filedIn(id, 'g-later')));
-
-  await row(page, a.title).click();
-  await row(page, elsewhere.title).click();
-  await expect(act(page, GROUP_MOVE)).toHaveAttribute('data-tooltip', 'The ticked sessions are in more than one project');
-  // Unavailable by `aria-disabled`, so the press is forced through to show it does nothing.
-  await act(page, GROUP_MOVE).click({ force: true });
-  await expect(page.locator('.kebab-menu')).toHaveCount(0);
 });
 
 test('Stop stops every ticked session that runs, and leaves one already stopping unforced', async ({ app, page }) => {
@@ -115,10 +100,10 @@ test('Close tab closes every ticked tab, and one Undo brings the cold ones back'
 });
 
 // Any control that opens a menu keeps its hover look while the menu is up (docs/architecture/ui-conventions.md § UI conventions).
-test('Move to group keeps its hover look while the menu it opened is up', async ({ app, page }) => {
+test('an act with a menu keeps its hover look while the menu it opened is up', async ({ app, page }) => {
   await app.boot(fixture);
   await selectGroup(page, 'Work');
-  const { hovered, open } = await hoveredAndOpen(page, act(page, GROUP_MOVE));
+  const { hovered, open } = await hoveredAndOpen(page, act(page, SHELVE));
   expect(open).toEqual(hovered);
 });
 

@@ -9,6 +9,7 @@ import { row, rows, tabLabel } from '../support/window';
 import { snapshot } from './capture';
 import { file, summary } from '../support/diffs';
 import { JOTTER, JOTTER_FIELDS } from '../plugins/jotter';
+import { onStandIns } from '../plugins/stand-ins';
 
 // NOT A CHECK: a tool, for moving CSS without changing what anything looks like (docs/architecture/build-and-checks.md § The window's checks).
 // Skipped unless STYLE_SNAPSHOT names a folder; then each test below puts the window in one state and writes its computed styles there, one file per state.
@@ -40,22 +41,20 @@ const dead = session({ id: id(7), title: 'In a folder that is gone', cwd: GONE, 
 const folded = session({ id: id(8), title: 'In a folded group' });
 const everyone = [cold, live, booting, marked, sibling, there, dead, folded];
 const groups = {
-  groups: [
-    { id: 'g-alpha', name: 'Alpha', repoRoot: PROJECT },
-    { id: 'g-beta', name: 'Beta', repoRoot: PROJECT },
+  shelves: [
+    { id: 'g-alpha', name: 'Alpha', project: PROJECT },
+    { id: 'g-beta', name: 'Beta', project: PROJECT },
   ],
-  groupOf: { [cold.id]: 'g-alpha', [live.id]: 'g-alpha', [folded.id]: 'g-beta' },
+  on: { [cold.id]: 'g-alpha', [live.id]: 'g-alpha', [folded.id]: 'g-beta' },
 };
 const busy = {
   sessions: everyone,
   projectOrder: [PROJECT, OTHER, GONE],
   activeProject: null,
   // A plugin's mark on its row, in the inline tier, and its button at the row's end.
-  pluginWindows: [JOTTER],
+  ...onStandIns(groups, { pluginWindows: [JOTTER], sessionData: { 'acme/jotter': { [marked.id]: { text: 'A note\non two lines' } } } }),
   sessionFields: JOTTER_FIELDS,
-  sessionData: { 'acme/jotter': { [marked.id]: { text: 'A note\non two lines' } } },
   openSessions: [cold.id, live.id, booting.id, there.id, dead.id],
-  groupState: groups,
   statuses: { [cold.id]: 'waiting', [live.id]: 'busy', [there.id]: 'ready' },
   history: Object.fromEntries(everyone.map((s) => [s.id, []])),
 };
@@ -109,7 +108,7 @@ test('the filter panel shut over a filter, the query in its field', async ({ app
 test("a session's menu with its submenu open", async ({ app, page }) => {
   await app.boot({ ...busy, openSessions: [] });
   await row(page, marked.title).locator('.session-kebab').click();
-  await page.locator('.kebab-menu button', { hasText: 'Move to group' }).click();
+  await page.locator('.kebab-menu button', { hasText: 'Put on shelf' }).click();
   await expect(page.locator('.kebab-menu.submenu')).toBeVisible();
   await snapshot(page, DIR!, 'menu');
 });

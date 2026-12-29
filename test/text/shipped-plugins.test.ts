@@ -25,13 +25,12 @@ const KEPT: Readonly<Record<string, string>> = {
   'test/renderer/panels/types/claude/tab-bar/press.spec.ts': "opens files in the Editor as it ships, through its own checks' helpers",
   'test/renderer/panels/types/sessions/list/plugin-links.spec.ts': "checks a link's file opening in the Editor as it ships, with its own checks' locators",
   'test/renderer/styles/snapshot.spec.ts': "captures the Explorer's look among the window's, as it ships",
-  'test/renderer/support/boot.ts': "serves the Editor's, the history's, the groups plugin's, the parents plugin's and the tabs plugin's built folders in every window check and hands the last three the groups, the pieces of work and the open tabs a check arranges",
-  'test/renderer/support/harness.ts': "gives the checks of the session list's groups and pieces of work their names",
+  'test/renderer/support/boot.ts': "serves the Editor's, the Explorer's, the history's and the tabs plugin's built folders in every window check and hands the tabs plugin the open tabs a check arranges",
   'test/renderer/plugins/editor-load.spec.ts': "checks that the Editor's window code is not loaded as the window starts",
   'test/renderer/plugins/transcript-reader.spec.ts': "switches the history off, so a plugin's transcript reader can take its place",
   'test/renderer/panels/types/sessions/reshaped.spec.ts': "hides the tabs plugin's Close tab by its name, as the leave place's items are hidden",
   'packages/plugin-kit/src/layout.ts': "gives the names of the app's icons, two of them the same word as a kind of link",
-  'test/renderer/plugins/shipped-order.spec.ts': "loads the pins, notes and set-aside plugins beside the groups, parents and tabs plugins, to check their items sit where each names its place among the others' and the app's",
+  'test/renderer/plugins/shipped-order.spec.ts': "loads the groups, parents, pins, notes and set-aside plugins beside the tabs plugin, to check their items sit where each names its place among the others' and the app's",
 };
 
 /**
@@ -67,6 +66,9 @@ const KEPT_IN_APP: Readonly<Record<string, string>> = {
   'src/shared/views/moved.ts': "reads the views by the bare ids they had before the views plugin carried them",
 };
 
+/** An import of the names the app keeps of the groups and the parents plugins. */
+const MOVES_IMPORT = /from '.*\/shared\/plugins\/(groups|parents)'/;
+
 /** What gives a shipped plugin away: its name as `<vendor>/<name>`, also within its folder's path, and as a string a needs-you category or type of its, each named by its file, or a kind of link it declares, which a query names in `has:` and in a field. */
 function shippedPatterns(): RegExp[] {
   const bundled = join(root, 'bundled/plugins');
@@ -98,6 +100,14 @@ describe('the shipped plugins', () => {
     // This file reads the names it looks for from the plugins' folders.
     const files = tracked(/^(test|packages)\/.*\.(ts|mjs|js|json|jsonc)$/).filter(({ file }) => !(file in KEPT) && file !== 'test/text/shipped-plugins.test.ts');
     expect(files.flatMap(({ file, text }) => naming(patterns, file, text))).toEqual([]);
+  });
+
+  it('are named by no window check through the names the app keeps for its moves of groups and pieces of work', () => {
+    // A check of the window takes a grouping and a nesting from the kit's stand-in plugins, so the plugins' names coming in as constants would tie it to them unseen.
+    const files = tracked(/^test\/(renderer|perf|plugin-kit)\/.*\.ts$/);
+    expect(files.flatMap(({ file, text }) => linesBreaking(file, text, (line) => MOVES_IMPORT.test(line)))).toEqual([]);
+    expect(MOVES_IMPORT.test("import { PARENTS } from '../../../src/shared/plugins/parents';")).toBe(true);
+    expect(MOVES_IMPORT.test("import type { SessionGrouping } from '../../../src/shared/plugins/groupings';")).toBe(false);
   });
 
   it('where listed, are still named, so a listed file that no longer needs it leaves the list', () => {

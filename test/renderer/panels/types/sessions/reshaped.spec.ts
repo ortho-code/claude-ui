@@ -1,20 +1,19 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, session, settingsFileWith } from '../../../support/fixture';
-import { expect, GROUP_MOVE, test } from '../../../support/harness';
-import { PARENTS_ITEMS } from '../../../../../src/shared/plugins/parents';
-
-/** The parents plugin's New session from here, by full name. */
-const PARENTS_NEW_FROM_HERE = PARENTS_ITEMS.get('new-from-here')!;
+import { expect, test } from '../../../support/harness';
 import { row, tab } from '../../../support/window';
 import { bootList, row as listRow } from '../list/list';
+import { JOTTER } from '../../../plugins/jotter';
+import { SHELVE } from '../../../plugins/shelves';
+import { onStandIns } from '../../../plugins/stand-ins';
 
 // `sessionActions` in settings.json reshapes a session's menu the same on its row, its tab and a list panel's row: places in its order, a place of its own, items moved and hidden (docs/guide/settings.md).
 
 const fixing = session({ title: 'Fix the importer' });
-const reshaped = settingsFileWith('settings.json', {
-  sessionActions: { places: [{ id: 'mine', items: [GROUP_MOVE, 'fork'] }, { id: 'leave' }, { id: 'organise', rule: true }], hidden: ['pin', PARENTS_NEW_FROM_HERE] },
-});
-const setup = { sessions: [fixing], openSessions: [fixing.id], history: { [fixing.id]: [] }, groupState: { groups: [{ id: 'g-bugs', name: 'Bugs', repoRoot: PROJECT }], groupOf: {} }, settings: reshaped };
+const reshaped = {
+  sessionActions: { places: [{ id: 'mine', items: [SHELVE, 'fork'] }, { id: 'leave' }, { id: 'organise', rule: true }], hidden: ['pin', 'acme/jotter/start-from'] },
+};
+const setup = { sessions: [fixing], openSessions: [fixing.id], history: { [fixing.id]: [] }, ...onStandIns({ shelves: [{ id: 'g-bugs', name: 'Bugs', project: PROJECT }], settings: reshaped }, { pluginWindows: [JOTTER] }) };
 
 /** The menu's items and rules, a rule as `—`, after its header and the rule under it. */
 const drawn = (page: Page): Promise<string[]> =>
@@ -25,14 +24,18 @@ const drawn = (page: Page): Promise<string[]> =>
 
 /** The menu as reshaped on `surface`, its tab cold and unavailable items hidden as by default: mine, leave, then organise below a rule, and open, linked and copy after them, which the setting leaves out. */
 const expected = (surface: 'row' | 'tab' | 'panel'): string[] => [
-  'Move to group',
+  'Put on shelf',
   'Fork this session',
   ...(surface === 'row' ? ['Select…'] : []),
   '—',
   'Close tab',
   'Finished',
   '—',
-  'Make parent',
+  'Keep as its own',
+  'Greet',
+  'Jot',
+  'Write a jot…',
+  'Jot badly',
   'Open',
   ...(surface === 'row' ? [] : ['Show in list']),
 ];

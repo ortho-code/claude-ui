@@ -4,6 +4,7 @@ import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { topCornerFilled } from '../../../../support/looks';
 import { chooseProject, groupHeading, menuItem, rows } from '../../../../support/window';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // The list keeps where you scrolled it, across a repaint and across a restart; a new filter or another project starts it at its top, since the rows it scrolled through are gone.
 const NOW = new Date('2026-09-30T12:00:00.000Z');
@@ -23,7 +24,7 @@ const others = Array.from({ length: 40 }, (_, i) =>
 const fixture = { sessions: many };
 const twoProjects = { sessions: [...many, ...others], projectOrder: [PROJECT, OTHER] };
 
-const grouped = { sessions: many, groupState: { groups: [{ id: 'g-many', name: 'Many', repoRoot: PROJECT }], groupOf: Object.fromEntries(many.map((one) => [one.id, 'g-many'])) } };
+const grouped = { sessions: many, ...onStandIns({ shelves: [{ id: 'g-many', name: 'Many', project: PROJECT }], on: Object.fromEntries(many.map((one) => [one.id, 'g-many'])) }) };
 
 const scrolled = (page: Page): Promise<number> => page.locator('#sessions').evaluate((list) => list.scrollTop);
 const scrollTo = (page: Page, top: number): Promise<void> =>

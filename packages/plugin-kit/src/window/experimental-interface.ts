@@ -41,14 +41,6 @@ export interface WindowState {
 /** Why a session needs you: it was running when the app closed, a link of it changed, or a plugin marked it. */
 export type CheckReason = { type: 'app.was-running'; at: number; how: ClosedHow } | { type: string; at: number; link: ReasonLink } | { type: `${string}/${string}`; at: number };
 
-/** The groups and the pieces of work, handed to the groups and the parents plugins as what they keep. */
-export interface CheckGroups {
-  groups?: { id: string; name: string; repoRoot: string }[];
-  groupOf?: Record<string, string>;
-  parents?: string[];
-  parentOf?: Record<string, string>;
-}
-
 /** The groups and nested sessions a check arranges on the stand-in plugins: `shelves` with the shelf each session is `on`, and `heads` with the head each session is `under`; `settings` is what else settings.json holds. */
 export interface Arrangement {
   shelves?: { id: string; name: string; project: string }[];
@@ -100,9 +92,6 @@ export interface ExperimentalBoot extends Omit<PluginBoot, 'sessions'> {
   yourViews?: CheckViewFile[];
   pluginViews?: Record<string, CheckViewFile[]>;
   uiState?: WindowState;
-  groupState?: CheckGroups;
-  /** Each child finished with a parent, by the child's id. */
-  finishedWith?: Record<string, string>;
   /** The session the tabs return to in each project. */
   returnTo?: Record<string, string>;
   /** The tasks claude had scheduled for a session when its claude went. */

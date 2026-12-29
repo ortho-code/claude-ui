@@ -1,19 +1,18 @@
 import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { PROJECT, session } from '../../../../support/fixture';
-import { expect, parentKeeps, test } from '../../../../support/harness';
-import { PARENTS } from '../../../../../../src/shared/plugins/parents';
-import { group, menuItem, row, tabLabels, titlesIn } from '../../../../support/window';
+import { expect, test } from '../../../../support/harness';
+import { group, row, tabLabels, titlesIn } from '../../../../support/window';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // `/clear` ends a session and starts another in the same terminal, under an id Claude Code picks: the tab, which its token names, takes the new session over (docs/architecture/claude.md § Tab lifecycle).
-// A cleared session is a new one, so it starts as the "+" button's blank, keeps the group and the piece of work its predecessor was in, and the pairing is recorded, since nothing else can observe it.
+// A cleared session is a new one, so it starts as the "+" button's blank, keeps the group its predecessor was in, by the plugin that keeps it hearing which session it goes on from, and the pairing is recorded, since nothing else can observe it.
 const one = session();
 const next = '00000000-0000-4000-8000-0000000000cc';
 const fixture = {
   history: { [one.id]: [], [next]: [] },
-  groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [one.id]: 'g-work' } },
+  ...onStandIns({ shelves: [{ id: 'g-work', name: 'Work', project: PROJECT }], on: { [one.id]: 'g-work' } }),
 };
 const FIRST = 1;
-
 
 test('a session cleared in its tab hands the tab to its successor, which keeps the group, and the pairing is recorded', async ({ app, page }) => {
   await app.boot(fixture);
@@ -56,20 +55,4 @@ test('a cleared session is new until something is typed in it, then goes by its 
   // The name claude copied across the clear, or gave it since, is its name.
   await app.listOnDisk([one, session({ id: next, title: one.title, firstMessage: 'why is the build slow?' })]);
   await expect(tabLabels(page)).toHaveText([one.title]);
-});
-
-test('a parent cleared in its tab stays the parent, and its successor becomes its child', async ({ app, page }) => {
-  await app.boot({ ...fixture, groupState: { ...fixture.groupState, parents: [one.id], parentOf: {} } });
-  await row(page, one.title).click();
-  await expect.poll(() => app.calls('startTerminal')).toHaveLength(1);
-  const [[, launch]] = (await app.calls('startTerminal')) as [string, TerminalLaunch][];
-  expect(await app.emit('onTerminalData', FIRST, 'claude is here')).toBe(1);
-  expect(await app.emit('onSessionStart', next, launch.tabToken ?? '', 'clear')).toBe(1);
-  await expect.poll(() => parentKeeps(app)).toEqual([[PARENTS, next, { of: one.id }]]);
-
-  await row(page, 'New: demo').locator('.session-kebab').click();
-  await expect(menuItem(page, 'Detach from parent')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await row(page, one.title).locator('.session-kebab').click();
-  await expect(menuItem(page, 'Remove as parent')).toBeVisible();
 });

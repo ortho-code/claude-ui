@@ -1,8 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 import { HOME, session } from '../../../../support/fixture';
-import { expect, GROUP_FIELD, test } from '../../../../support/harness';
+import { expect, test } from '../../../../support/harness';
 import { pickView, row, rowMark, titles } from '../../../../support/window';
 import { linkPage, PAGE, TICKET, ticketsReport, type TestTicket } from '../../../../../tickets';
+import { SHELF_GROUPING } from '../../../../plugins/shelves';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // What a session touches, links of two kinds, drawn side by side on one row, in its menus and in queries, each kind as its plugin declares it (docs/architecture/sessions.md § Links): the tickets fixture's `ticket`, with roles, a standing and its links in the row's tooltip, and its `page`, plain, each page opening in the Editor.
 const MINUTE = 60_000;
@@ -150,7 +152,7 @@ test("a section that leaves out a kind's mark leaves out that kind's alone, and 
 });
 
 test("the query's help lists has:'s values and a kind's fields among the fields, in their order", async ({ app, page: on }) => {
-  await app.boot(fixture);
+  await app.boot({ ...fixture, ...onStandIns({ shelves: [] }) });
   await on.locator('#filter-toggle').click();
   await on.locator('#filters-card #query-help > summary').click();
   const help = on.locator('#filters-card #query-help');
@@ -159,7 +161,7 @@ test("the query's help lists has:'s values and a kind's fields among the fields,
   const has = await help.locator('tr', { has: on.locator('code', { hasText: /^has:$/ }) }).locator('.query-help-value').allTextContents();
   const pills = await on.locator('.facet-pills button').allTextContents();
   expect({ fields, has, pills }).toEqual({
-    fields: ['is:', 'has:', 'status:', 'needs:', 'project:', `${GROUP_FIELD}:`, 'title:', 'active:', `${TICKET}:`, `${TICKET}.state:`],
+    fields: ['is:', 'has:', 'status:', 'needs:', 'project:', `${SHELF_GROUPING.name}:`, 'title:', 'active:', `${TICKET}:`, `${TICKET}.state:`],
     has: [TICKET, PAGE],
     pills: ['Running', 'Ticket', 'Page', 'Siblings', 'Working', 'Worktree', 'Folder gone', 'Any', 'Today', '7d', '30d', 'Custom', 'Pick a start and end date'],
   });

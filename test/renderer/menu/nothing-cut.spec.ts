@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { HOME, PROJECT, session } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { projectHeading, row, switcherEntry } from '../support/window';
+import { onStandIns } from '../plugins/stand-ins';
 
 // A menu, the switcher's list and a notification have room to grow, so what they say wraps rather than being cut, a menu item's label too (docs/architecture/ui-conventions.md § UI conventions).
 // The names here are far longer than any line has room for, with spaces and without, since a name without a break point is the one that runs out of its box.
@@ -41,13 +42,13 @@ test("a menu item's label wraps in full, a name without a break point breaking i
   const inUnbroken = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'In the unbroken group' });
   await app.boot({
     sessions: [inLong, inUnbroken],
-    groupState: {
-      groups: [
-        { id: 'g-long', name: LONG_GROUP, repoRoot: PROJECT },
-        { id: 'g-unbroken', name: UNBROKEN_GROUP, repoRoot: PROJECT },
+    ...onStandIns({
+      shelves: [
+        { id: 'g-long', name: LONG_GROUP, project: PROJECT },
+        { id: 'g-unbroken', name: UNBROKEN_GROUP, project: PROJECT },
       ],
-      groupOf: { [inLong.id]: 'g-long', [inUnbroken.id]: 'g-unbroken' },
-    },
+      on: { [inLong.id]: 'g-long', [inUnbroken.id]: 'g-unbroken' },
+    }),
   });
   await projectHeading(page, 'demo').locator('.project-groups').click();
   const menu = page.locator('.kebab-menu');

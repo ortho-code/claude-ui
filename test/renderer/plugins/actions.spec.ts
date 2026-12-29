@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { ACTIONS } from './actions';
 import { allowClipboard, clipboardText } from '../support/clipboard';
-import { DIMMED, PROJECT, session, settingsFileWith, startingOn } from '../support/fixture';
+import { DIMMED, session, settingsFileWith, startingOn } from '../support/fixture';
 import { EDITOR_WINDOW, expect, TABS_WINDOW, test } from '../support/harness';
 import { row, tab } from '../support/window';
 import { bootList, row as listRow } from '../panels/types/list/list';
@@ -10,7 +10,7 @@ import { bootList, row as listRow } from '../panels/types/list/list';
 
 const fixing = session({ title: 'Fix the importer' });
 const other = session({ id: '00000000-0000-4000-8000-0000000000c2', title: 'Other work' });
-const setup = { sessions: [fixing, other], openSessions: [fixing.id], history: { [fixing.id]: [] }, groupState: { groups: [{ id: 'g-bugs', name: 'Bugs', repoRoot: PROJECT }], groupOf: {} }, pluginWindows: [ACTIONS] };
+const setup = { sessions: [fixing, other], openSessions: [fixing.id], history: { [fixing.id]: [] }, pluginWindows: [ACTIONS] };
 
 const menuItems = (page: Page): Locator => page.locator('.kebab-menu:not(.submenu) button.menu-row');
 const rowMenu = async (page: Page, title: string): Promise<void> => row(page, title).locator('.session-kebab').click();
@@ -22,14 +22,10 @@ const withActions = (surface: 'row' | 'tab' | 'panel'): string[] => [
   ...(surface === 'row' ? [] : ['Show in list']),
   'Fork this session',
   `Acme on ${surface}`,
-  'New session from here',
   'Acme only here',
   'Mark as read',
   'Clear needs you',
   'Acme not today',
-  'Move to group',
-  'Make parent',
-  'Attach to a parent',
   'Acme copy x',
   'Acme copy a',
   ...(surface === 'row' ? ['Select…'] : []),

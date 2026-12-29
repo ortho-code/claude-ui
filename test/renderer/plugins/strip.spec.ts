@@ -1,8 +1,9 @@
-import { HOME, PROJECT, session, settingsFileWith } from '../support/fixture';
+import { HOME, PROJECT, session } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { tab } from '../support/window';
 import { JOTTER } from './jotter';
 import { STRIP, strip, stripEntry } from './strip';
+import { onStandIns } from './stand-ins';
 
 // What a tab bar of a plugin's draws a tab with, read through the window API alone (`acme/strip`): the sessions held in the terminal area, each one's dot, marks, project and group as the app's own tab bar has them, and the strongest of them that asks for you (docs/plugins.md § The sessions held in the terminal area).
 
@@ -17,12 +18,10 @@ const setup = {
   history: Object.fromEntries(sessions.map((s) => [s.id, []])),
   openSessions: [running.id, cold.id, elsewhere.id],
   runningSessions: [running.id],
-  settings: settingsFileWith('settings.json', { runningSessionsAtLaunch: 'start' }),
   activeSession: running.id,
   projectOrder: [PROJECT, OTHER],
   projectNames: { [OTHER]: 'Elsewhere project' },
-  groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [cold.id]: 'g-work' } },
-  pluginWindows: [STRIP],
+  ...onStandIns({ shelves: [{ id: 'g-work', name: 'Work', project: PROJECT }], on: { [cold.id]: 'g-work' }, settings: { runningSessionsAtLaunch: 'start' } }, { pluginWindows: [STRIP] }),
 };
 
 test('the strip holds the sessions held in the terminal area, in their order, a running one apart from a cold one, and none that is not held', async ({ app, page }) => {

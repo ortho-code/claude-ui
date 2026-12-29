@@ -25,6 +25,11 @@ test('without the setting the list draws your own groups', async ({ app, page })
   await app.boot({ plugins, ...fixture, settings: settingsFileWith('settings.json', {}) });
   await expect(groupHeadings(page)).toHaveText(['Own group']);
   await expect(titlesIn(group(page, 'Own group'))).toHaveText([one.title, two.title]);
+  // Among the plugins' creating items by the plugins' names, so after the stand-in's.
+  await projectHeading(page, 'demo').locator('.project-kebab').click();
+  const labels = await menuItems(page).allTextContents();
+  expect(labels).toContain('New shelf…');
+  expect(labels.indexOf('New group…')).toBe(labels.indexOf('New shelf…') + 1);
 });
 
 test("while another plugin's grouping is drawn, the plugin's items are gone: Move to group from a session's menu, New group… from a project's, Rename… and Delete group from a shelf's", async ({ app, page }) => {

@@ -1,7 +1,7 @@
 import type { Exchange } from '@claude-ui/plugin-kit';
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, session } from '../../../support/fixture';
-import { expect, test } from '@claude-ui/plugin-kit/window/experimental';
+import { arranged, expect, shelvesPlugin, test } from '@claude-ui/plugin-kit/window/experimental';
 import { goLive } from '../../../support/live';
 import { tab, tabBarFold } from '../../../support/window';
 import { here } from '../../layout/layout';
@@ -74,7 +74,8 @@ test('over the whole window nothing of the tab bar lies on top of the drawer, it
     openSessions: [loose.id, grouped.id],
     activeSession: grouped.id,
     returnTo: { [PROJECT]: grouped.id },
-    groupState: { groups: [{ id: 'g-review', name: 'Review', repoRoot: PROJECT }], groupOf: { [grouped.id]: 'g-review' } },
+    plugins: [await shelvesPlugin()],
+    ...arranged({ shelves: [{ id: 'g-review', name: 'Review', project: PROJECT }], on: { [grouped.id]: 'g-review' } }),
     history: { [loose.id]: [], [grouped.id]: asked },
   });
   await expect(tabBarFold(page)).toBeVisible();

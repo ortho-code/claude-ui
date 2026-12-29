@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { DIMMED, PROJECT, session } from '../../../support/fixture';
+import { DIMMED, session } from '../../../support/fixture';
 import { expect, test } from '../../../support/harness';
 import { row, tab } from '../../../support/window';
 import { bootList, row as listRow } from '../list/list';
@@ -11,7 +11,6 @@ const setup = {
   sessions: [fixing],
   openSessions: [fixing.id],
   history: { [fixing.id]: [] },
-  groupState: { groups: [{ id: 'g-bugs', name: 'Bugs', repoRoot: PROJECT }], groupOf: {} },
   settings: DIMMED,
 };
 
@@ -22,12 +21,8 @@ const items = (surface: 'row' | 'tab' | 'panel'): string[] => [
   'Open',
   ...(surface === 'row' ? [] : ['Show in list']),
   'Fork this session',
-  'New session from here',
   'Mark as read',
   'Clear needs you',
-  'Move to group',
-  'Make parent',
-  'Attach to a parent',
   ...(surface === 'row' ? ['Select…'] : []),
   'Stop session',
   'Close tab',

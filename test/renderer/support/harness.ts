@@ -3,8 +3,6 @@ import { test as plainTest, type App } from './boot';
 import type { BridgeFixture } from './fixture';
 
 export * from './boot';
-export { filedIn, GROUP_MOVE, groupKeeps } from '../../../bundled/plugins/claude-ui/groups/test/window/groups';
-export { CHILD_MARK, parentKeeps } from '../../../bundled/plugins/claude-ui/parents/test/window/parents';
 
 // The checks' own process reads the views as main does, so it is given the kinds of link as main's start-up gives them.
 registerMainKinds();

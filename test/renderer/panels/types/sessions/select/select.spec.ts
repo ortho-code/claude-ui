@@ -2,14 +2,14 @@ import type { Locator, Page } from '@playwright/test';
 import { PROJECT, session, startingOn } from '../../../../support/fixture';
 import { type App, expect, test } from '../../../../support/harness';
 import { groupHeading, projectHeading, row, toastButton, pickView } from '../../../../support/window';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // Selecting several (docs/architecture/session-list.md § Selecting several): Select sessions… in a heading's menu, or Select… in a row's, puts the list in bulk mode with those rows ticked; a press on a row then ticks it rather than opening it, a Shift+press ticks a run, a heading's box ticks every row under it, and Done or Esc in the list ends it.
 const a = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Alpha', lastActivity: '2026-09-30T10:00:00.000Z' });
 const b = session({ id: '00000000-0000-4000-8000-0000000000a2', title: 'Bravo', lastActivity: '2026-09-30T09:00:00.000Z' });
 const c = session({ id: '00000000-0000-4000-8000-0000000000a3', title: 'Charlie', lastActivity: '2026-09-30T08:00:00.000Z' });
 const d = session({ id: '00000000-0000-4000-8000-0000000000a4', title: 'Delta', lastActivity: '2026-09-30T07:00:00.000Z' });
-const groupState = { groups: [{ id: 'g-work', name: 'Work', repoRoot: PROJECT }], groupOf: { [a.id]: 'g-work', [b.id]: 'g-work' } };
-const fixture = { sessions: [a, b, c, d], groupState, history: { [a.id]: [], [b.id]: [], [c.id]: [], [d.id]: [] } };
+const fixture = { sessions: [a, b, c, d], ...onStandIns({ shelves: [{ id: 'g-work', name: 'Work', project: PROJECT }], on: { [a.id]: 'g-work', [b.id]: 'g-work' } }), history: { [a.id]: [], [b.id]: [], [c.id]: [], [d.id]: [] } };
 
 const line = (page: Page): Locator => page.locator('#bulk-line');
 const box = (scope: Locator): Locator => scope.locator(':scope > .tick');
@@ -130,7 +130,7 @@ test('picking the Finished view and going back keeps bulk mode and its ticks, th
   await expect(line(page).locator('.bulk-count')).toHaveText('3 ticked');
   await expect(hidden(page)).toHaveText('1 not on show');
   expect(await ticked(page)).toEqual([a.title, b.title]);
-  await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Finished', 'Move to group', 'Stop', 'Close tab']);
+  await expect(page.locator('#bulk-bar button:visible')).toHaveText(['Finished', 'Stop', 'Put on shelf', 'Close tab']);
 });
 
 const titles = (page: Page): Promise<string[]> => page.locator('#sessions .session .card-title').allTextContents();

@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { HOME, PROJECT, session, settingsFileWith, type BridgeFixture } from '../../../../support/fixture';
 import { expect, test } from '../../../../support/harness';
 import { pickView, row } from '../../../../support/window';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // A view with sections in the session list (docs/architecture/session-list.md § Views with sections): its rows read as anywhere in the list, its headings stay in sight and offer Select sessions…, and `views` in settings.json changes a section by its id.
 const DAY = 86_400_000;
@@ -65,7 +66,7 @@ test('its sections show each row as it reads anywhere in the list, and what is t
 });
 
 test('in All a row says which project and group it sits in, ahead of its time', async ({ app, page }) => {
-  await app.boot({ ...fixture, activeProject: null, groupState: { groups: [{ id: 'g-ideas', name: 'Ideas', repoRoot: PROJECT }], groupOf: { [old.id]: 'g-ideas' }, parents: [], parentOf: {} } });
+  await app.boot({ ...fixture, activeProject: null, ...onStandIns({ shelves: [{ id: 'g-ideas', name: 'Ideas', project: PROJECT }], on: { [old.id]: 'g-ideas' } }) });
   await pickView(page, 'Aging');
   await expect(line(page, old.title)).toHaveText('demo › Ideas · 41 d ago · Opus 5.5');
   await expect(line(page, elsewhere.title)).toHaveText('other · 60 d ago · Opus 5.5');

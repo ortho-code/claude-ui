@@ -4,6 +4,7 @@ import { type BridgeFixture, session } from '../../support/fixture';
 import { type App, expect, test } from '../../support/harness';
 import { groupHeading, projectHeading, row, tab, tabBarGroup, tabBarProject, tabLabel } from '../../support/window';
 import { here, keptChanges, LAYOUT, OTHER, railItem, there, withLayout } from './layout';
+import { onStandIns } from '../../plugins/stand-ins';
 
 // A press that asks to see the session list brings it into view, from a folded group, from behind another panel and from another panel's full screen; opening a session from a tab leaves the layout and the list as they are.
 const sidebar = (page: Page): Locator => page.locator('#sidebar');
@@ -21,7 +22,7 @@ const booted = (layout: unknown, nodes: Record<string, NodeState>): Partial<Brid
   openSessions: [here.id, there.id],
   activeSession: here.id,
   history: { [here.id]: [], [there.id]: [] },
-  groupState: { groups: [{ id: 'g-work', name: 'Work', repoRoot: OTHER }], groupOf: { [there.id]: 'g-work' } },
+  ...onStandIns({ shelves: [{ id: 'g-work', name: 'Work', project: OTHER }], on: { [there.id]: 'g-work' } }),
 });
 
 /** The layout guide's layout with the session list sharing the sidebar's group with a command panel. */

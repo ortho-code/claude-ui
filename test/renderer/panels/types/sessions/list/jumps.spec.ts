@@ -3,6 +3,7 @@ import { defaultUi } from '../../../../../../src/shared/config/defaults';
 import { HOME, PROJECT, session } from '../../../../support/fixture';
 import { expect, test, type App } from '../../../../support/harness';
 import { group, groupHeading, projectHeading, row } from '../../../../support/window';
+import { onStandIns } from '../../../../plugins/stand-ins';
 
 // A project's heading jumps to one of its groups, or to where its loose rows start, from a menu (docs/architecture/ui-conventions.md § UI conventions); the jump's flash is the tab bar's group jump's too, and is checked there (the tabs plugin's `jumps.spec.ts`).
 const OTHER = `${HOME}/projects/other`;
@@ -17,14 +18,14 @@ const fixture = {
   sessions: [...inBeta, inAlpha, loose, onlyLoose, alone],
   projectOrder: [PROJECT, OTHER, THIRD],
   activeProject: null,
-  groupState: {
-    groups: [
-      { id: 'g-beta', name: 'Beta', repoRoot: PROJECT },
-      { id: 'g-alpha', name: 'Alpha', repoRoot: PROJECT },
-      { id: 'g-solo', name: 'Solo', repoRoot: THIRD },
+  ...onStandIns({
+    shelves: [
+      { id: 'g-beta', name: 'Beta', project: PROJECT },
+      { id: 'g-alpha', name: 'Alpha', project: PROJECT },
+      { id: 'g-solo', name: 'Solo', project: THIRD },
     ],
-    groupOf: { ...Object.fromEntries(inBeta.map((s) => [s.id, 'g-beta'])), [inAlpha.id]: 'g-alpha', [alone.id]: 'g-solo' },
-  },
+    on: { ...Object.fromEntries(inBeta.map((s) => [s.id, 'g-beta'])), [inAlpha.id]: 'g-alpha', [alone.id]: 'g-solo' },
+  }),
 };
 
 /** The project heading's button that opens its jump menu. */
@@ -137,13 +138,13 @@ const far = {
   sessions: [...inBig, ...inFar, ...after],
   projectOrder: [PROJECT],
   activeProject: null,
-  groupState: {
-    groups: [
-      { id: 'g-big', name: 'Big', repoRoot: PROJECT },
-      { id: 'g-far', name: 'Far', repoRoot: PROJECT },
+  ...onStandIns({
+    shelves: [
+      { id: 'g-big', name: 'Big', project: PROJECT },
+      { id: 'g-far', name: 'Far', project: PROJECT },
     ],
-    groupOf: { ...Object.fromEntries(inBig.map((s) => [s.id, 'g-big'])), ...Object.fromEntries(inFar.map((s) => [s.id, 'g-far'])) },
-  },
+    on: { ...Object.fromEntries(inBig.map((s) => [s.id, 'g-big'])), ...Object.fromEntries(inFar.map((s) => [s.id, 'g-far'])) },
+  }),
 };
 
 test("a jump past hundreds of rows never on screen lands at the group's top, and stays there", async ({ app, page }) => {

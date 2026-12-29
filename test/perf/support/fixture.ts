@@ -3,6 +3,7 @@ import type { App } from '../../renderer/support/harness';
 import { HOME, session, type BridgeFixture } from '../../renderer/support/fixture';
 import type { NeedsYou, SessionSummary } from '../../../src/shared/types';
 import { ticketsReport } from '../../tickets';
+import { onStandIns } from '../../renderer/plugins/stand-ins';
 
 /** What a project of the performance checks sets: how many times Chromium slows the window's CPU, 1 for none. */
 export interface PerfOptions {
@@ -38,14 +39,14 @@ function sessionList(count = 1000, now = Date.now()): Partial<BridgeFixture> {
       lastActivity: new Date(now - i * HOUR).toISOString(),
     }),
   );
-  const groups = projects.flatMap((repoRoot, p) => [0, 1, 2].map((g) => ({ id: `g${p}-${g}`, name: `Group ${g}`, repoRoot })));
-  const groupOf = Object.fromEntries(sessions.flatMap((s, i) => (i % 3 === 0 ? [] : [[s.id, `g${i % PROJECTS}-${Math.floor(i / PROJECTS) % 3}`]])));
+  const shelves = projects.flatMap((project, p) => [0, 1, 2].map((g) => ({ id: `g${p}-${g}`, name: `Group ${g}`, project })));
+  const on = Object.fromEntries(sessions.flatMap((s, i) => (i % 3 === 0 ? [] : [[s.id, `g${i % PROJECTS}-${Math.floor(i / PROJECTS) % 3}`]])));
   const needing: NeedsYou[] = [{ type: 'app.was-running', at: now - 5_000, how: 'quit' }];
   return {
     sessions,
     projectOrder: projects,
     activeProject: null,
-    groupState: { groups, groupOf },
+    ...onStandIns({ shelves, on }),
     finished: Object.fromEntries(sessions.filter((_, i) => i % 7 === 0).map((s) => [s.id, now - 1_000])),
     needsYou: Object.fromEntries(sessions.filter((_, i) => i % 20 === 1).map((s) => [s.id, needing])),
     history: Object.fromEntries(sessions.map((s) => [s.id, []])),

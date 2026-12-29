@@ -10,6 +10,7 @@ import { needsYouFile } from '../../../support/needs-you';
 import { row, tabLabel } from '../../../support/window';
 import { runs } from '../../layout/layout';
 import { bootList, print, type PrintedList } from './list';
+import { onStandIns } from '../../../plugins/stand-ins';
 
 // A list panel's run is given the sessions the app has, in a file of its own, and `watch: sessions` runs it again once that would say something new (docs/panel-types.md § The sessions).
 const asked = session({ id: '00000000-0000-4000-8000-0000000000b2', title: 'Review #1' });
@@ -30,8 +31,7 @@ const more = {
   finished: { [shelved.id]: 1 },
   statuses: { [asked.id]: 'waiting', [quiet.id]: 'start' },
   needsYou: { [asked.id]: [REASON] },
-  sessionData: setAsidePart,
-  groupState: { groups: [{ id: 'g1', name: 'Reviews', repoRoot: PROJECT }], groupOf: { [asked.id]: 'g1' } },
+  ...onStandIns({ shelves: [{ id: 'g1', name: 'Reviews', project: PROJECT }], on: { [asked.id]: 'g1' } }, { sessionData: setAsidePart }),
   // The tickets plugin telling of the session's two tickets.
   pluginLinks: [
     ticketsReport({
