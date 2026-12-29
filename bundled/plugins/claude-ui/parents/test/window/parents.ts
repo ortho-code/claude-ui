@@ -1,3 +1,6 @@
+import path from 'node:path';
+import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
+
 /** The plugin's full name, which its parts and its mark carry. */
 export const PARENTS = 'claude-ui/parents';
 
@@ -11,3 +14,11 @@ interface Calls {
 
 /** What the plugin kept beside the sessions, as the app was asked to keep it, in order. */
 export const parentKeeps = async (app: Calls): Promise<unknown[][]> => (await app.calls('keepPluginSession')).filter(([plugin]) => plugin === PARENTS);
+
+/** This plugin, as the app reads it. */
+export const readParents = (): Promise<PluginRead> => readPlugin(path.resolve(__dirname, '../..'));
+
+/** `parents` and the parent of each child, as the plugin keeps them beside each session. */
+export const work = (parents: string[], parentOf: Record<string, string> = {}): Record<string, Record<string, unknown>> => ({
+  [PARENTS]: { ...Object.fromEntries(parents.map((id) => [id, { parent: true }])), ...Object.fromEntries(Object.entries(parentOf).map(([id, parent]) => [id, { of: parent }])) },
+});

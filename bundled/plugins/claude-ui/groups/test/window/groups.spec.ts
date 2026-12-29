@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
+import type { PluginRead } from '@claude-ui/plugin-kit/testing';
 import { defaultUi, expect, group, groupHeading, groupHeadings, HOME, project, projectHeading, PROJECT, row, rows, session, tabBarGroupRow, tabBarGroups, tabBarProjectRow, tabLabelsIn, test, titlesIn, type WindowState } from '@claude-ui/plugin-kit/window/experimental';
-import { filedIn, GROUPS, groupKeeps } from './groups';
+import { filedIn, grouped, GROUPS, groupKeeps, readGroups } from './groups';
 
 // A group is made, renamed, moved and deleted from the list, and the tab bar, which clusters tabs by group, follows every change at once (the one-behaviour rule in CLAUDE.md).
 const OTHER = `${HOME}/projects/other`;
@@ -15,14 +16,18 @@ const fixture = {
   activeProject: null,
   openSessions: sessions.map((s) => s.id),
   history: Object.fromEntries(sessions.map((s) => [s.id, []])),
-  groupState: {
-    groups: [
-      { id: 'g-beta', name: 'Beta', repoRoot: PROJECT },
-      { id: 'g-alpha', name: 'Alpha', repoRoot: PROJECT },
+  ...grouped(
+    [
+      { id: 'g-beta', name: 'Beta', project: PROJECT },
+      { id: 'g-alpha', name: 'Alpha', project: PROJECT },
     ],
-    groupOf: { [inAlpha.id]: 'g-alpha', [inBeta.id]: 'g-beta' },
-  },
+    { [inAlpha.id]: 'g-alpha', [inBeta.id]: 'g-beta' },
+  ),
 };
+let plugins: PluginRead[];
+test.beforeAll(async () => {
+  plugins = [await readGroups()];
+});
 
 const groupMenu = async (page: Page, name: string, label: string): Promise<void> => {
   await groupHeading(page, name).locator('.group-kebab').click();
@@ -36,7 +41,7 @@ const answerPrompt = async (page: Page, text: string): Promise<void> => {
 };
 
 test('a group made from a row takes the row, and its tab moves into the group\'s row in the tab bar', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ plugins, ...fixture });
   await row(page, loose.title).locator('.session-kebab').click();
   await page.locator('.kebab-menu button', { hasText: 'Move to group' }).click();
   await page.locator('.kebab-menu.submenu button', { hasText: 'New group…' }).click();
@@ -59,7 +64,7 @@ test('a group made from a row far down its project takes the list up to it', asy
   // Enough rows above the one it is made from that the project's top is out of sight once that row is.
   const filler = Array.from({ length: 40 }, (_, i) => session({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, title: `Filler ${i}` }));
   const last = session({ id: '00000000-0000-4000-8000-0000000000f1', title: 'The last row', lastActivity: '2026-09-29T08:00:00.000Z' });
-  await app.boot({ sessions: [...filler, last] });
+  await app.boot({ plugins, sessions: [...filler, last] });
   await row(page, last.title).locator('.session-kebab').click();
   await expect(rows(page).first()).not.toBeInViewport();
 
@@ -71,7 +76,7 @@ test('a group made from a row far down its project takes the list up to it', asy
 });
 
 test("a group made from a folded project's options unfolds the project to show it", async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ plugins, ...fixture });
   await projectHeading(page, 'demo').click();
   await expect(project(page, 'demo')).toHaveClass(/\bcollapsed\b/);
 
@@ -84,7 +89,7 @@ test("a group made from a folded project's options unfolds the project to show i
 });
 
 test('a group made empty under a filter is not drawn, and a toast says where it went', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ plugins, ...fixture });
   await page.locator('#filter-toggle').click();
   // Matches no row in a group, so no group is drawn.
   await page.locator('#search').fill('loose');
@@ -101,7 +106,7 @@ test('a group made empty under a filter is not drawn, and a toast says where it 
 });
 
 test('moving, renaming and deleting a group shows in the list and the tab bar together', async ({ app, page }) => {
-  await app.boot(fixture);
+  await app.boot({ plugins, ...fixture });
   await expect(groupHeadings(page)).toHaveText(['Beta', 'Alpha']);
   await expect(tabBarGroups(page)).toHaveText(['Beta', 'Alpha']);
 
@@ -126,7 +131,7 @@ test('moving, renaming and deleting a group shows in the list and the tab bar to
 
 test('a stored fold of a group that is gone is forgotten, and the fold of one that is there kept', async ({ app, page }) => {
   const uiState: WindowState = { ...defaultUi(), collapsedGroups: ['g-gone', 'g-alpha'] };
-  await app.boot({ ...fixture, uiState });
+  await app.boot({ plugins, ...fixture, uiState });
   await expect(group(page, 'Alpha')).toHaveClass(/\bcollapsed\b/);
 
   // Any change to the sidebar writes its folds; what it writes no longer names the group that is gone.
