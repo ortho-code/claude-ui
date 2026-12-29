@@ -70,6 +70,7 @@ test('a path to a file already open with a change brings its line into sight, an
   await goLive(page, app, tab(page, here.title));
   await fromList(app, 1).press();
   await expect(editorTabs(page)).toHaveText(['b.ts']);
+  await expect(editor(page).locator('.diff-hunks')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(editor(page)).toBeHidden();
   const reads = (await app.calls('diffFile')).length;
