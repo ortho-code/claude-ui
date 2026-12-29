@@ -1,7 +1,7 @@
 import { ENTRY_KEYS, changedSettings, RUNNING_AT_LAUNCH, UNAVAILABLE_ITEMS, UNDO_RUNNING, type RunningAtLaunch, type SettingKey, type SettingsView, type UnavailableItems, type UndoRunning } from '../../../shared/config/settings';
 import { store } from '../../state/app';
 import { infoIcon } from '../../ui/svg';
-import { hasPluginProblem } from './plugin-options';
+import { hasPluginProblem } from './plugin-blocks';
 // The section list's entries are menu rows.
 import '../../ui/menu-row.css';
 

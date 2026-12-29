@@ -10,7 +10,7 @@ import './ui/menu';
 import { hideToast, showToast } from './ui/toast';
 import './window/notifications';
 import './dialogs/dialogs';
-import { tellLoadAgain, tellPluginProblems } from './dialogs/settings/plugin-options';
+import { tellLoadAgain, tellPluginProblems } from './dialogs/settings/plugin-blocks';
 import { followPluginProblems, tellSessionItemNames, watchSettings } from './dialogs/settings/settings';
 import { itemNamesInForce } from './panels/plugins/session-actions';
 import './status/project-gone';

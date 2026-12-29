@@ -10,7 +10,8 @@ import { panelOf, SECTIONS, settingsDialog, showField, showLastSection, showOnly
 import { lines, SettingField } from './field';
 import { renderNeedsYouList, renderStrengthList, renderViewsList } from './lists';
 import { renderFolderRows } from './folders';
-import { hasPluginProblem, pluginOptionListeners, pluginsChange, renderPluginOptions, renderPluginProblems, resetPluginOptions } from './plugin-options';
+import { hasPluginProblem, renderPluginBlocks, renderPluginProblems, resetPluginBlocks } from './plugin-blocks';
+import { pluginOptionListeners, pluginsChange } from './plugin-options';
 import { leftOutLine } from '../../../shared/plugins/settings';
 import { namesMatchingNothing } from '../../rules/session-actions';
 import './settings.css';
@@ -175,8 +176,8 @@ function resetRow(row: ChangedSetting, view: SettingsView): void {
   else if (row.id !== null) resets = { ...resets, [row.key]: { ...((resets[row.key] ?? view[row.key].value) as Record<string, object>), [row.id]: {} } };
   else resets = { ...resets, [row.key]: row.fallback };
   if (row.key === 'plugins') {
-    resetPluginOptions();
-    renderPluginOptions(view, resets.plugins);
+    resetPluginBlocks();
+    renderPluginBlocks(view, resets.plugins);
   }
   showPending(view);
 }
@@ -233,7 +234,7 @@ export function followPluginProblems(): void {
 /** Fill the dialog from the settings as they stand: each setting's field, what is wrong with those set only by hand, a mark on each section holding such a mistake, and under the title what is wrong with the file as a whole. */
 function render(view: SettingsView): void {
   for (const field of fields) field.render(view);
-  renderPluginOptions(view, resets.plugins);
+  renderPluginBlocks(view, resets.plugins);
   const unmatched = sessionActionsUnmatched(view);
   markMistakes(view, unmatched);
   // Each under its own group, so Only what differs, which shows a group by its setting, never hides one setting's mistake behind the other's.
@@ -286,7 +287,7 @@ function render(view: SettingsView): void {
  */
 export async function openSettings(): Promise<void> {
   for (const field of fields) field.reset();
-  resetPluginOptions();
+  resetPluginBlocks();
   resets = {};
   // Kept as any read of main's is, so a change main tells of that was read before it cannot draw older settings over it.
   keepSettings(await window.claudeUi.getSettings());
