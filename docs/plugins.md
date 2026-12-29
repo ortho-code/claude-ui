@@ -545,7 +545,7 @@ A view goes with its plugin: while the plugin is not in use, a panel naming one 
 { "plugins": { "acme/tickets": { "enabled": false } } }
 ```
 
-`claude-ui plugin off acme/tickets` writes the same, and `on` takes it out again ([The `claude-ui` command](commands.md)).
+The plugin's switch in Settings › Plugins and `claude-ui plugin off acme/tickets` write the same, and switching it on again takes it out ([The `claude-ui` command](commands.md)).
 
 Its kinds go, with their marks, pills and `has:` values, and its script stops being run: no new run starts, and what a run still going prints is not kept; this holds whether you edit the file or save from Settings.
 A plugin requiring it goes with it ([A plugin that requires another](#a-plugin-that-requires-another)).
@@ -623,8 +623,8 @@ The code in a window of its own acts for its own plugin's windows alone.
 | `pages` | `frame(session, url)` gives the address a frame loads the page of session `session`'s link to `url` from, whether its file is gone, and whether it changed since the link was given. |
 | `windows` | Its windows of its own: `open({ title, data })` opens one, with its window code started there, and answers its id; `self` says where the code runs, `'main'` or a window's id, and `data()` what that window was opened with; `send(to, message)` reaches its code in a window or in the main window, which hears it with `on(fn)`, what was sent before that code listened included, and one to a window that is not open is dropped; `list()` and `watch(fn)` its windows, with when each last had the focus and came to the top; `raise(id)` brings one forward without the focus; `setTitle(title)` titles the window the code runs in, and throws in the main window, whose title is the app's; `at({ x, y })` answers its window, or the main window, at a screen point. |
 
-Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute switches the plugin off until you press Load again on its error line, or the app starts again.
-A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute switches it off.
+Every call the app makes into its window code through `app` is caught: a throw is named with the plugin under the window and written to the log, and a second throw from the same place within a minute stops the plugin until you press Load again on its error line, or the app starts again.
+A throw nothing caught, from a callback handed to a component of `look` or from a listener or timer of its own, is named so too where it throws an `Error` whose stack shows the plugin's module, and then any second such throw within a minute stops it.
 A window that has stopped responding for ten seconds by Electron's count offers a restart that leaves the plugins' window code out for one start, naming every plugin that has window code, since which one hung it cannot be told.
 
 ### The sessions
@@ -783,7 +783,7 @@ An item goes in one of the menu's places, after the app's own items there, the p
 `register` throws for an action without an id, an id not written as above, a place not in the table, an id the plugin registered already, and in a window of its own, which has no session menus.
 Nothing else loads a plugin that only adds actions, so its `window` says `start`; a menu opened before its `activate` has run gains its items once the window's state next changes, as an open menu follows it.
 An open menu asks every `item` again each time it follows the window's state.
-A throw from `item` leaves the item out of that menu, and is named with the plugin as any throw through `app` is, as is one from `run`; a second from the same action within a minute switches the plugin off.
+A throw from `item` leaves the item out of that menu, and is named with the plugin as any throw through `app` is, as is one from `run`; a second from the same action within a minute stops the plugin.
 
 ```js
 export function activate(app) {

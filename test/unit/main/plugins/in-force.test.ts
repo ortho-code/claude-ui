@@ -158,9 +158,9 @@ describe('what Settings is told of the plugins', () => {
     const settings: PluginChanges = { 'plugins/stray/': { enabled: false }, 'acme/off': { enabled: false }, 'acme/broken': { enabled: false }, 'acme/nobody': { enabled: false } };
     await startPluginsInForce({ settings: () => Promise.resolve(settings), register: () => undefined });
     const told = pluginsForSettings();
-    expect(told.inForce.find(({ name }) => name === 'acme/on')?.about).toEqual({ version: '1.0.0', description: null, author: null, adds: ['links to on'] });
+    expect(told.inForce.find(({ name }) => name === 'acme/on')?.about).toEqual({ version: '1.0.0', description: null, author: null, adds: ['links to on'], requires: [] });
     const notInForce = Object.fromEntries(told.notInForce.map((each) => [each.name, each]));
-    expect(notInForce['acme/off']).toEqual({ name: 'acme/off', title: 'off', about: { version: '1.0.0', description: null, author: null, adds: ['links to off'] }, off: true, why: null });
+    expect(notInForce['acme/off']).toEqual({ name: 'acme/off', title: 'off', about: { version: '1.0.0', description: null, author: null, adds: ['links to off'], requires: [] }, off: true, why: null });
     expect(notInForce['acme/broken']).toMatchObject({ title: 'acme/broken', about: null, off: true });
     expect(notInForce['acme/broken'].why).toContain('does not parse');
     // A name no plugin has is named under the list, and is no plugin to draw.

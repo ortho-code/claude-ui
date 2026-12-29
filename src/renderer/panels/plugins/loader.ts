@@ -70,7 +70,7 @@ const loading = new Map<string, Promise<boolean>>();
 /** Which fresh start each plugin is on, counted from 1: each loads its files from an address of its own. */
 const starts = new Map<string, number>();
 const startOf = (name: string): number => starts.get(name) ?? 1;
-/** Plugins switched off after throwing twice from one place, until their next fresh start. */
+/** Plugins stopped after throwing twice from one place, until their next fresh start. */
 const switchedOff = new Set<string>();
 /** The plugins that went out with the one they require, by its name, until it is loaded again. */
 const wentOut = new Map<string, readonly string[]>();
@@ -106,7 +106,7 @@ function startAfresh(name: string): void {
   unsay(name);
 }
 
-/** Whether plugin `name`, or one it requires, did not load or was switched off on this start, so only a fresh start may load it. */
+/** Whether plugin `name`, or one it requires, did not load or was stopped on this start, so only a fresh start may load it. */
 const stuck = (name: string): boolean => failed.has(name) || switchedOff.has(name) || (windows.find((plugin) => plugin.name === name)?.requires.some(stuck) ?? false);
 
 /** Load every plugin something waits for: one its panels follow, and in the main window one whose manifest asks to load as the window starts; answers the loads of the latter. */
@@ -132,7 +132,7 @@ function hear(next: readonly PluginWindow[]): Promise<unknown>[] {
 }
 
 /**
- * Load plugin `name` afresh, with its newest code, whether it is loaded, switched off after its throws or failed to load, here and in every window with its code; the plugins requiring it that went out with it are loaded again after it.
+ * Load plugin `name` afresh, with its newest code, whether it is loaded, stopped after its throws or failed to load, here and in every window with its code; the plugins requiring it that went out with it are loaded again after it.
  * Answers what is wrong, null once it is loaded.
  */
 export async function loadAgain(name: string): Promise<string | null> {

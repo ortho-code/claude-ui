@@ -29,7 +29,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - Plugins of your own, a folder each in `plugins/` in the config folder, add kinds of link to the sessions, such as the items of a todo list that name them: a mark on the row, a list, an item in the session's options, a pill and a `has:` value, each link opening a page or a file in the Editor at its line.
   [Plugins of your own](docs/plugins.md) is the contract a plugin is written against.
   Its scripts are JavaScript, run on the app's own Node, so no Node need be installed.
-- `plugins` in `settings.json` switches a plugin off by its name, the plugins the app ships included, and Settings has a Plugins section that says so.
+- `plugins` in `settings.json` switches a plugin off by its name, the plugins the app ships included, and Settings has a Plugins section with a switch for each.
 - A panel's icon can be `artifact`.
 - A plugin can add needs-you types for its own kinds of link, files its `plugin.json` lists in `needsYou`, which `needsYou` in `settings.json` changes by their id like the app's.
 - A plugin can declare options of its own, as a panel type does, which `plugins` in `settings.json` gives under its name and its script gets as variables.
@@ -87,7 +87,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin's mark can be drawn as the edge of a session's row in the list, `at: "edge"`.
 - A plugin's window code can close the tabs of several sessions at once, as the bar of selecting several does.
 - A plugin's item in a session's menu or the bar of selecting several can name the items it goes before, `before`.
-- **Load again**, beside a plugin with window code in Settings › Plugins and on the line saying what went wrong in it, loads a plugin's newest code without a restart, one switched off after throwing twice included.
+- **Load again**, beside a plugin with window code in Settings › Plugins and on the line saying what went wrong in it, loads a plugin's newest code without a restart, one stopped after throwing twice included.
   Saving its window code no longer loads it by itself.
 - Settings › Plugins shows each plugin in a block of its own, in order of title and with its name, such as `claude-ui/tabs`, and with what is wrong with its window code in red under its name and a dot beside Plugins in the list of sections.
   What `settings.json` holds of the plugins is behind the i beside the section's first line.

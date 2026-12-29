@@ -29,6 +29,6 @@ describe('what a plugin says of itself', () => {
 
   it('says nothing is added where its files add nothing', () => {
     const quiet = plugin('quiet', { description: 'Waits.', author: 'Acme', options: [{ name: 'ask', kind: 'on-off', default: true, words: 'Ask' }], window: { entry: 'window.js', api: 1 } });
-    expect(pluginAbout(quiet, [])).toEqual({ version: '1.0.0', description: 'Waits.', author: 'Acme', adds: [] });
+    expect(pluginAbout(quiet, [])).toEqual({ version: '1.0.0', description: 'Waits.', author: 'Acme', adds: [], requires: [] });
   });
 });

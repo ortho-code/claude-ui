@@ -79,7 +79,7 @@ export function mainStopped(plugin: string, reason: string, now = Date.now()): b
   return again;
 }
 
-/** Say plugin `plugin`'s throw at `where`, and switch it off for the run when it threw from there within `AGAIN_MS` before. */
+/** Say plugin `plugin`'s throw at `where`, and stop it for the run when it threw from there within `AGAIN_MS` before. */
 export function threw(plugin: string, where: string, error: unknown, now = Date.now()): void {
   const message = error instanceof Error ? error.message : String(error);
   told.log(`${plugin} threw in ${where}: ${error instanceof Error ? (error.stack ?? message) : message}`);
@@ -87,7 +87,7 @@ export function threw(plugin: string, where: string, error: unknown, now = Date.
   const before = lastThrow.get(key);
   lastThrow.set(key, now);
   if (isAgain(before, now)) {
-    told.problem(plugin, `${plugin} threw again in ${where} (${message}), so it is switched off until you load it again or the app starts again.`);
+    told.problem(plugin, `${plugin} threw again in ${where} (${message}), so it is stopped until you load it again or the app starts again.`);
     told.switchOff(plugin);
   } else told.problem(plugin, `${plugin} threw in ${where}: ${message}`);
 }

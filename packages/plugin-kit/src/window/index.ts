@@ -102,7 +102,7 @@ function windowOf(plugin: PluginRead): { window: PluginWindow; main: string | nu
 }
 
 /** What a plugin says of itself, and adds by its manifest and view files. */
-const aboutOf = ({ name, manifest, viewFiles }: PluginRead): PluginAbout => (manifest === null ? { version: '', description: null, author: null, adds: [] } : pluginAbout({ name, manifest, needsYou: [], views: viewFiles }, []));
+const aboutOf = ({ name, manifest, viewFiles }: PluginRead): PluginAbout => (manifest === null ? { version: '', description: null, author: null, adds: [], requires: [] } : pluginAbout({ name, manifest, needsYou: [], views: viewFiles }, []));
 
 const inSettings = (plugin: PluginRead): PluginInSettings => ({ name: plugin.name, title: plugin.manifest?.title ?? plugin.name, options: plugin.manifest?.options ?? [], code: plugin.manifest?.window != null, about: aboutOf(plugin) });
 

@@ -1,13 +1,14 @@
 import type { SettingsView } from '../../../shared/config/settings';
-import type { PluginChanges, PluginInSettings, PluginNotInForce } from '../../../shared/plugins/settings';
+import type { PluginChanges } from '../../../shared/plugins/settings';
 import { element } from '../../ui/dom';
 import { closeInfo, infoButton } from '../../ui/info-popover';
 import { setTooltip } from '../../ui/tooltip';
 import { lines } from './field';
 import { optionRows, pluginsList, resetPluginOptions } from './plugin-options';
+import { pluginSwitch, resetPluginSwitches, switchLines, type Listed } from './plugin-switches';
 
 /**
- * Settings › Plugins: a block for each plugin, by title, its title, name and version, with what it is behind an i; for one in force Load again where it has window code, what is wrong with that code, and its options (plugin-options.ts), and for one that is not, why.
+ * Settings › Plugins: a block for each plugin, by title, its title, name and version, with what it is behind an i and its switch (plugin-switches.ts); for one in force Load again where it has window code, what is wrong with that code, and its options (plugin-options.ts), and for one that is not, why.
  */
 
 /** Loads a plugin afresh, answering what is wrong or null, which the start-up gives, since the plugins' code is the panels'. */
@@ -31,6 +32,7 @@ const said = new Map<string, string>();
 /** The dialog opened afresh: the controls follow the file again, and no plugin says what its last Load again did. */
 export function resetPluginBlocks(): void {
   resetPluginOptions();
+  resetPluginSwitches();
   said.clear();
 }
 
@@ -78,9 +80,6 @@ function loadAgainParts(plugin: string): HTMLElement[] {
 /** The plugins in the order the list shows them: by title, whatever its capitals, and by name where two share one. */
 const byTitle = (a: Listed, b: Listed): number => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) || a.name.localeCompare(b.name);
 
-/** A plugin the section lists, in force or not. */
-type Listed = PluginInSettings | PluginNotInForce;
-
 /** One line of what a plugin says of itself or adds, `label` before it. */
 function aboutLine(label: string, text: string): HTMLElement {
   const line = element('p', 'dialog-detail');
@@ -118,38 +117,25 @@ function headOf(plugin: Listed, end: HTMLElement[]): HTMLElement {
   return head;
 }
 
-function blockFor(plugin: Listed, parts: HTMLElement[]): HTMLElement {
+/** A plugin's block: Load again where it is in force with window code, and its switch, over what the switch's place means, what is wrong with that code and its options. */
+function blockOfPlugin(view: SettingsView, base: PluginChanges, plugin: Listed): HTMLElement {
   const block = element('div', 'settings-plugin');
   block.dataset.plugin = plugin.name;
-  block.append(...parts);
-  return block;
-}
-
-/** The block of a plugin in force: Load again where it has window code, over what is wrong with that code and its options. */
-function inForceBlock(view: SettingsView, base: PluginChanges, plugin: PluginInSettings): HTMLElement {
+  const inForce = 'off' in plugin ? null : plugin;
   const problems = element('div', 'settings-plugin-problems');
   problems.setAttribute('aria-live', 'polite');
-  return blockFor(plugin, [headOf(plugin, plugin.code ? loadAgainParts(plugin.name) : []), problems, ...optionRows(view, base, plugin)]);
-}
-
-/** The block of a plugin not in force: why, in red for one left out and quietly for one switched off, which is out by choice. */
-function notInForceBlock(plugin: PluginNotInForce): HTMLElement {
-  const state = element('span', 'dialog-detail');
-  state.textContent = 'Off';
-  const why = element('div');
-  if (plugin.why !== null) lines(why, plugin.off ? 'dialog-detail' : 'dialog-error', [`${plugin.off ? 'Would not work if switched on' : 'Not working'}: ${plugin.why}`]);
-  const block = blockFor(plugin, [headOf(plugin, plugin.off ? [state] : []), why]);
-  block.classList.toggle('is-off', plugin.off);
+  block.append(headOf(plugin, [...(inForce?.code ? loadAgainParts(plugin.name) : []), pluginSwitch(view, plugin)]), switchLines(), problems, ...(inForce === null ? [] : optionRows(view, base, inForce)));
   return block;
 }
 
 /**
  * Fill the list from the settings as they stand, or as a Reset of `plugins` put them (`base`): a block per plugin, in force or not.
+ * Where each switch stands is drawn with what is pending (`renderPluginSwitches`).
  * A Reset forgets the controls changed before it, so what they show is what the save writes.
  */
 export function renderPluginBlocks(view: SettingsView, base: PluginChanges = view.plugins.value): void {
   // Its button goes with the blocks drawn anew.
   closeInfo();
-  pluginsList().replaceChildren(...[...view.pluginsInForce, ...view.pluginsNotInForce].sort(byTitle).map((plugin) => ('off' in plugin ? notInForceBlock(plugin) : inForceBlock(view, base, plugin))));
+  pluginsList().replaceChildren(...[...view.pluginsInForce, ...view.pluginsNotInForce].sort(byTitle).map((plugin) => blockOfPlugin(view, base, plugin)));
   renderPluginProblems(view);
 }

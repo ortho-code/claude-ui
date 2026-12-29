@@ -1,6 +1,6 @@
 import { ipcMain, type BrowserWindow } from 'electron';
 import type { CommandAnswer, CommandRequest, PluginAsk, PluginAskAnswer } from '../../shared/command';
-import type { PluginChanges } from '../../shared/plugins/settings';
+import { withSwitched } from '../../shared/plugins/settings';
 import { readSettings, saveSettings } from '../config/settings';
 import { pluginWindowsLeftOut } from './frozen';
 import { NO_SUCH_PLUGIN, pluginsInForceNow, pluginsLeftOutNow, pluginsReadNow, pluginsSwitchedOffNow, readAndTell, readPluginsAgain } from './in-force';
@@ -144,12 +144,7 @@ async function switchTo(name: string, on: boolean): Promise<string | null> {
   const { plugins, file } = await readSettings();
   // A save writes the setting whole, so one that cannot be used would lose what is in it.
   if (plugins.problem !== null) return `${file.name} was not changed, since plugins in it has a mistake: ${plugins.problem}`;
-  const entry = { ...plugins.value[name] };
-  if (on) delete entry.enabled;
-  else entry.enabled = false;
-  const next: PluginChanges = { ...plugins.value, [name]: entry };
-  if (Object.keys(entry).length === 0) delete next[name];
-  const { refused } = await saveSettings({ plugins: next });
+  const { refused } = await saveSettings({ plugins: withSwitched(plugins.value, name, on) });
   if (refused !== null) return `${file.name} was not changed: ${refused}`;
   // After the reading the save itself started, which tells the window of it.
   await readPluginsAgain();

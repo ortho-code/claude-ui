@@ -12,6 +12,7 @@ import { renderNeedsYouList, renderStrengthList, renderViewsList } from './lists
 import { renderFolderRows } from './folders';
 import { hasPluginProblem, renderPluginBlocks, renderPluginProblems, resetPluginBlocks } from './plugin-blocks';
 import { pluginOptionListeners, pluginsChange } from './plugin-options';
+import { pluginsSwitched, pluginSwitchListeners, renderPluginSwitches } from './plugin-switches';
 import { leftOutLine } from '../../../shared/plugins/settings';
 import { namesMatchingNothing } from '../../rules/session-actions';
 import './settings.css';
@@ -138,7 +139,9 @@ let resets: SettingsChange = {};
 /** What a save sends: every field's value as it stands, and what Reset put in place of the settings that have none. */
 function pendingChange(): SettingsChange {
   // The switches changed after a Reset of `plugins` go over what it put in place.
-  const plugins = pluginsChange(store.get().settings!, resets.plugins);
+  const view = store.get().settings!;
+  const switched = pluginsSwitched(view, resets.plugins);
+  const plugins = pluginsChange(view, switched ?? resets.plugins) ?? switched;
   return { ...currentChange(), ...resets, ...(plugins === null ? {} : { plugins }) };
 }
 
@@ -151,6 +154,7 @@ function showPending(view: SettingsView): void {
   const pending = fileChanges(view, change).map(({ key }) => key);
   settingsOk.disabled = pending.length === 0;
   for (const field of fields) field.showChanged(pending);
+  renderPluginSwitches(view, resets.plugins);
   for (const { id, keys } of SECTIONS) tabOf(id).classList.toggle('has-change', keys.some((key) => pending.includes(key)));
   renderDefaults(view, change);
 }
@@ -340,7 +344,7 @@ export async function openSettings(): Promise<void> {
         if (event.key === 'Enter') void submit();
       }),
       // A change is the fix for an error, so clear it as soon as one is made rather than leaving a stale complaint under the field.
-      ...[...fields.map((field) => field.listeners.bind(field)), pluginOptionListeners].flatMap((listeners) =>
+      ...[...fields.map((field) => field.listeners.bind(field)), pluginOptionListeners, pluginSwitchListeners].flatMap((listeners) =>
         listeners(() => {
           settingsFlagsError.hidden = true;
           settingsSaveError.hidden = true;

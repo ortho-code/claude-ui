@@ -33,7 +33,7 @@ const breakIt = (page: Page): Promise<void> => page.evaluate(() => (window as un
 async function bootDraft(app: App, page: Page, more: Partial<Disk> = {}, windows: PluginWindow[] = [DRAFT]): Promise<Disk> {
   const disk: Disk = { word: 'first', said: '', css: ':root { --draft: 1px; }', ...more };
   await draftOn(page, disk);
-  await app.boot({ pluginWindows: windows, pluginsInForce: windows.map(({ name }) => ({ name, title: 'Draft', options: [], code: true, about: { version: '1.0.0', description: null, author: null, adds: [] } })) });
+  await app.boot({ pluginWindows: windows, pluginsInForce: windows.map(({ name }) => ({ name, title: 'Draft', options: [], code: true, about: { version: '1.0.0', description: null, author: null, adds: [], requires: [] } })) });
   return disk;
 }
 
@@ -78,9 +78,9 @@ test('a plugin that did not load says why under the window and in Settings, and 
 });
 
 test('a problem of a plugin while Settings is open shows in its block, takes “Loaded.” back and keeps the field being typed in, and Only what differs shows it too', async ({ app, page }) => {
-  const asking = { name: 'acme/asking', title: 'Asking', code: false, about: { version: '1.0.0', description: null, author: null, adds: [] }, options: [{ name: 'time', kind: 'text' as const, words: 'Time of day' }] };
+  const asking = { name: 'acme/asking', title: 'Asking', code: false, about: { version: '1.0.0', description: null, author: null, adds: [], requires: [] }, options: [{ name: 'time', kind: 'text' as const, words: 'Time of day' }] };
   await draftOn(page, { word: 'first', said: '', css: '' });
-  await app.boot({ pluginWindows: [DRAFT], pluginsInForce: [{ name: 'acme/draft', title: 'Draft', options: [], code: true, about: { version: '1.0.0', description: null, author: null, adds: [] } }, asking] });
+  await app.boot({ pluginWindows: [DRAFT], pluginsInForce: [{ name: 'acme/draft', title: 'Draft', options: [], code: true, about: { version: '1.0.0', description: null, author: null, adds: [], requires: [] } }, asking] });
   await expect.poll(() => drawn(page)).toBe('first');
   const dialog = await openSettings(page, 'Plugins');
   const block = dialog.locator('.settings-plugin[data-plugin="acme/draft"]');
@@ -108,7 +108,7 @@ test('a plugin switched off after throwing twice stays off through a save, comes
     await breakIt(page);
     await expect(note(page)).toContainText('acme/draft threw in code of its own');
     await breakIt(page);
-    await expect(note(page)).toContainText('so it is switched off until you load it again or the app starts again.');
+    await expect(note(page)).toContainText('so it is stopped until you load it again or the app starts again.');
     expect(await drawn(page)).toBeUndefined();
   };
   await twice();

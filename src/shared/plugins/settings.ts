@@ -16,6 +16,8 @@ export interface PluginAbout {
   description: string | null;
   author: string | null;
   adds: string[];
+  /** The plugins it requires, by name. */
+  requires: string[];
 }
 
 /** A plugin not in force as Settings draws it: switched off (`off`), or left out for a mistake or for a plugin it requires. */
@@ -110,3 +112,24 @@ export function pluginsProblem(value: unknown): string | null {
 
 /** The names of the plugins `changes` switches off. */
 export const switchedOff = (changes: PluginChanges): Set<string> => new Set(Object.entries(changes).flatMap(([name, change]) => (change.enabled === false ? [name] : [])));
+
+/** `changes` with plugin `name` switched on or off, its options kept; as they were where it is so already. */
+export function withSwitched(changes: PluginChanges, name: string, on: boolean): PluginChanges {
+  if ((changes[name]?.enabled !== false) === on) return changes;
+  const entry = { ...changes[name] };
+  if (on) delete entry.enabled;
+  else entry.enabled = false;
+  const next = { ...changes, [name]: entry };
+  if (Object.keys(entry).length === 0) delete next[name];
+  return next;
+}
+
+/** The plugins among `plugins` that require `name`, themselves or through another. */
+export function needing<T extends { name: string; requires: readonly string[] }>(plugins: readonly T[], name: string): T[] {
+  const found = new Set([name]);
+  for (let before = 0; before !== found.size; ) {
+    before = found.size;
+    for (const plugin of plugins) if (plugin.requires.some((each) => found.has(each))) found.add(plugin.name);
+  }
+  return plugins.filter((plugin) => plugin.name !== name && found.has(plugin.name));
+}

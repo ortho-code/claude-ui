@@ -334,6 +334,11 @@ code.settings-default-value {
   opacity: 0.6;
 }
 
+/* Off, only what the switch says of it is left. */
+.settings-plugin.is-off :is(.settings-plugin-problems, .settings-plugin-option, .dialog-choice, .settings-load-again, [role='status']) {
+  display: none;
+}
+
 /* What an explanation is there to say, over its muted words. */
 .settings-plugin-about {
   font-size: var(--text-meta);

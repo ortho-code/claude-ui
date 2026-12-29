@@ -18,6 +18,7 @@ export const pluginAbout = (plugin: PluginFiles, kinds: readonly KindManifest[])
   description: plugin.manifest.description,
   author: plugin.manifest.author,
   adds: addsOf(plugin, kinds),
+  requires: plugin.manifest.requires,
 });
 
 /** What a plugin's files add, each in a few words; what its code adds as it runs is not in them. */

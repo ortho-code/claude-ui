@@ -45,7 +45,7 @@ export function mountWindow(slot: PanelSlot, host: PanelHost, type: PanelType, p
   const problems = optionProblems(optionsOf(slot.entry), type);
   if (problems.length > 0 || plugin === null) host.setProblems(problems.length > 0 ? problems : [...manifestProblems]);
   else {
-    // Drawn again with its plugin's new code, and taken away when the code goes, as its plugin is reloaded or switched off for the run.
+    // Drawn again with its plugin's new code, and taken away when the code goes, as its plugin is reloaded or stopped for the run.
     stopFollowing = followPlugin(plugin, (ok) => {
       undraw(plugin);
       if (ok) draw(plugin, true);

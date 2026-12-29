@@ -1,11 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
 import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
+import type { PluginAbout, PluginNotInForce } from '../../../src/shared/plugins/settings';
 import { PARENTS } from '../../../src/shared/plugins/parents';
 import { TABS } from '../../../src/shared/plugins/tabs';
 import { openSettings } from '../support/settings';
 
-// Which plugins are switched off is `plugins` in settings.json, set there by hand; Settings' Plugins section says so, says what is wrong with it, has a block for each plugin, in force or not, and draws a control for each option of a plugin in force that it can draw.
+// Which plugins are switched off is `plugins` in settings.json; Settings' Plugins section has a switch for each, says what is wrong with it, has a block for each plugin, in force or not, and draws a control for each option of a plugin in force that it can draw.
 
 test('what settings.json holds of the plugins shows in a popover on a press of the i beside the first line, and goes on another', async ({ app, page }) => {
   await app.boot();
@@ -13,14 +14,14 @@ test('what settings.json holds of the plugins shows in a popover on a press of t
   const [more, about] = [dialog.getByRole('button', { name: 'About plugins in settings.json' }), page.getByRole('dialog', { name: 'About plugins in settings.json' })];
   await expect(about).toHaveCount(0);
   await more.click();
-  await expect(about).toContainText('One is switched off by its name');
+  await expect(about).toContainText('Switched off, what a plugin adds goes');
   await expect(more).toHaveAttribute('aria-expanded', 'true');
   await more.click();
   await expect(about).toHaveCount(0);
   await expect(more).toHaveAttribute('aria-expanded', 'false');
 });
 
-const ABOUT = { version: '1.4.0', description: 'Your tickets beside the sessions.', author: 'Acme', adds: ['links to tickets', 'the view Tickets'] };
+const ABOUT: PluginAbout = { version: '1.4.0', description: 'Your tickets beside the sessions.', author: 'Acme', adds: ['links to tickets', 'the view Tickets'], requires: [] };
 const blockOf = (dialog: Locator, name: string): Locator => dialog.locator(`.settings-plugin[data-plugin="${name}"]`);
 const onDisk = (page: Page): Promise<unknown> => page.evaluate(() => window.__claudeUiFixture.settings.json);
 
@@ -60,6 +61,7 @@ test('a plugin left out marks the Plugins section with nothing wrong in plugins 
 
 test('a plugin switched off keeps its place, says it is off, and marks nothing, a mistake in it said quietly', async ({ app, page }) => {
   await app.boot({
+    settings: settingsFileWith('settings.json', { plugins: { 'acme/abacus': { enabled: false }, 'acme/zither': { enabled: false } } }),
     pluginsInForce: [tracker],
     pluginsOff: [PARENTS, TABS],
     pluginsNotInForce: [
@@ -69,7 +71,7 @@ test('a plugin switched off keeps its place, says it is off, and marks nothing, 
   });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.locator('.settings-plugin .dialog-label')).toHaveText(['Abacus', 'acme/zither', 'Tracker']);
-  await expect(blockOf(dialog, 'acme/abacus')).toContainText('Off');
+  await expect(dialog.getByRole('switch', { name: 'Abacus' })).not.toBeChecked();
   await expect(blockOf(dialog, 'acme/zither')).toContainText('Would not work if switched on: its plugin.json does not parse');
   await expect(dialog.locator('.settings-plugin .dialog-error')).toHaveCount(0);
   await expect(dialog.getByRole('tab', { name: 'Plugins' })).not.toHaveClass(/\bhas-mistake\b/);
@@ -128,7 +130,7 @@ test('an explanation stays open while something else scrolls, and shuts as the l
   await expect(about).toHaveCount(0);
 });
 
-const tracker = { name: 'acme/tracker', title: 'Tracker', code: false, about: { version: '1.0.0', description: null, author: null, adds: [] }, options: [{ name: 'ask', kind: 'on-off' as const, default: true, words: 'Ask the tracker about each ticket' }, { name: 'days', kind: 'number' as const }] };
+const tracker = { name: 'acme/tracker', title: 'Tracker', code: false, about: { version: '1.0.0', description: null, author: null, adds: [], requires: [] }, options: [{ name: 'ask', kind: 'on-off' as const, default: true, words: 'Ask the tracker about each ticket' }, { name: 'days', kind: 'number' as const }] };
 const switchOf = (page: Page): Locator => page.getByRole('switch', { name: 'Ask the tracker about each ticket' });
 
 test('a plugin in force shows by its title with a switch for each on-off option, at its default until the settings give it', async ({ app, page }) => {
@@ -136,7 +138,8 @@ test('a plugin in force shows by its title with a switch for each on-off option,
   await app.boot({ pluginsInForce: [tracker], pluginsOff: [PARENTS, TABS] });
   const dialog = await openSettings(page, 'Plugins');
   await expect(dialog.locator('.settings-plugin .dialog-label')).toHaveText(['Tracker']);
-  await expect(dialog.locator('.settings-plugin [role="switch"]')).toHaveCount(1);
+  // Its own, and its option's.
+  await expect(dialog.locator('.settings-plugin [role="switch"]')).toHaveCount(2);
   await expect(switchOf(page)).toBeChecked();
 });
 
@@ -164,8 +167,9 @@ test("a switch turned off saves the option, and turned back to its default takes
 
 test('a switch cannot be changed while plugins has a mistake in its shape, since a save would write every entry of it', async ({ app, page }) => {
   await app.boot({ pluginsInForce: [tracker], settings: settingsFileWith('settings.json', { plugins: { 'acme/tickets': { enabled: false }, 'acme/tracker': { enabled: 'no' } } }) });
-  await openSettings(page, 'Plugins');
+  const dialog = await openSettings(page, 'Plugins');
   await expect(switchOf(page)).toBeDisabled();
+  await expect(pluginSwitchOf(dialog, 'Tracker')).toBeDisabled();
 });
 
 test('a Reset of plugins puts the switches back at their defaults, and a switch changed after it changes what the Reset would write', async ({ app, page }) => {
@@ -183,11 +187,129 @@ test('a Reset of plugins puts the switches back at their defaults, and a switch 
   await expect.poll(() => onDisk(page)).toEqual({ plugins: {} });
 });
 
+const tickets = { name: 'acme/tickets', title: 'Tickets', code: false, options: [], about: ABOUT };
+const needs = (name: string, title: string, requires: string[]): typeof tickets => ({ ...tickets, name, title, about: { ...ABOUT, requires } });
+const pluginSwitchOf = (dialog: Locator, title: string): Locator => dialog.getByRole('switch', { name: title, exact: true });
+
+test('a plugin switched off waits for Save, keeps its options in the file, and Cancel or the switch put back leaves nothing to save', async ({ app, page }) => {
+  await app.boot({ pluginsInForce: [tracker], settings: settingsFileWith('settings.json', { plugins: { 'acme/tracker': { options: { ask: false } } } }) });
+  let dialog = await openSettings(page, 'Plugins');
+  const save = dialog.getByRole('button', { name: 'Save' });
+  await pluginSwitchOf(dialog, 'Tracker').click();
+  await expect(pluginSwitchOf(dialog, 'Tracker')).toBeFocused();
+  await expect(switchOf(page)).toBeHidden();
+  await expect(dialog.getByRole('tab', { name: 'Plugins' })).toHaveClass(/\bhas-change\b/);
+  await pluginSwitchOf(dialog, 'Tracker').click();
+  await expect(switchOf(page)).toBeVisible();
+  await expect(save).toBeDisabled();
+
+  await pluginSwitchOf(dialog, 'Tracker').uncheck();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(await onDisk(page)).toEqual({ plugins: { 'acme/tracker': { options: { ask: false } } } });
+
+  dialog = await openSettings(page, 'Plugins');
+  await expect(pluginSwitchOf(dialog, 'Tracker')).toBeChecked();
+  // An option changed and the plugin switched off go in one save.
+  await switchOf(page).check();
+  await pluginSwitchOf(dialog, 'Tracker').uncheck();
+  await save.click();
+  await expect.poll(() => onDisk(page)).toEqual({ plugins: { 'acme/tracker': { enabled: false } } });
+});
+
+test('a plugin switched on again is taken out of the file', async ({ app, page }) => {
+  await app.boot({ pluginsNotInForce: [{ name: 'acme/tickets', title: 'Tickets', about: ABOUT, off: true, why: null }], settings: settingsFileWith('settings.json', { plugins: { 'acme/tickets': { enabled: false } } }) });
+  const dialog = await openSettings(page, 'Plugins');
+  await expect(pluginSwitchOf(dialog, 'Tickets')).not.toBeChecked();
+  await pluginSwitchOf(dialog, 'Tickets').check();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => onDisk(page)).toEqual({ plugins: {} });
+});
+
+test('switching off a plugin others need names those that stop with it, less each one switched off itself', async ({ app, page }) => {
+  await app.boot({ pluginsInForce: [tickets, needs('acme/board', 'Board', ['acme/tickets']), needs('acme/chart', 'Chart', ['acme/board'])] });
+  const dialog = await openSettings(page, 'Plugins');
+  const said = blockOf(dialog, 'acme/tickets').locator('.dialog-error');
+  await expect(said).toHaveCount(0);
+  await pluginSwitchOf(dialog, 'Tickets').uncheck();
+  await expect(said).toHaveText('Board and Chart need this plugin, so they stop working too.');
+  await pluginSwitchOf(dialog, 'Chart').uncheck();
+  await expect(said).toHaveText('Board needs this plugin, so Board stops working too.');
+  await pluginSwitchOf(dialog, 'Board').uncheck();
+  await expect(said).toHaveCount(0);
+});
+
+test('a plugin whose requirement is off says so in red, until that one is switched on or it is switched off itself', async ({ app, page }) => {
+  const board = { name: 'acme/board', why: 'it requires acme/tickets, which is switched off' };
+  await app.boot({
+    settings: settingsFileWith('settings.json', { plugins: { 'acme/tickets': { enabled: false }, 'acme/chart': { enabled: false } } }),
+    pluginsLeftOut: [board],
+    pluginsNotInForce: [
+      { name: 'acme/tickets', title: 'Tickets', about: ABOUT, off: true, why: null },
+      { ...board, title: 'Board', about: { ...ABOUT, requires: ['acme/tickets'] }, off: false },
+      { name: 'acme/chart', title: 'Chart', about: { ...ABOUT, requires: ['acme/tickets'] }, off: true, why: null },
+    ],
+  });
+  const dialog = await openSettings(page, 'Plugins');
+  const said = (name: string): Locator => blockOf(dialog, name).locator('.settings-plugin-state');
+  await expect(said('acme/board').locator('.dialog-error')).toHaveText('Not working: it needs Tickets, which is off.');
+  await pluginSwitchOf(dialog, 'Chart').check();
+  await expect(said('acme/chart').locator('.dialog-error')).toHaveText('It needs Tickets, which is off.');
+  // Switching one on leaves the one it needs as it stands.
+  await expect(pluginSwitchOf(dialog, 'Tickets')).not.toBeChecked();
+  await pluginSwitchOf(dialog, 'Board').uncheck();
+  await expect(said('acme/board')).toHaveText('');
+  await pluginSwitchOf(dialog, 'Board').check();
+  await pluginSwitchOf(dialog, 'Tickets').check();
+  await expect(said('acme/board')).toHaveText('');
+  await expect(said('acme/chart')).toHaveText('');
+});
+
+test('a switch moved says what a plugin would still need, through others, broken or not there, and nothing once all of it works', async ({ app, page }) => {
+  const off = (name: string, title: string, requires: string[] = []): PluginNotInForce => ({ name, title, about: { ...ABOUT, requires }, off: true, why: null });
+  const broken = { name: 'acme/broken', why: 'its plugin.json does not parse' };
+  const chart = { name: 'acme/chart', why: 'it requires acme/board, which is left out' };
+  const board = { name: 'acme/board', why: 'it requires acme/tickets, which is switched off' };
+  const names = ['acme/tickets', 'acme/deep', 'acme/lost', 'acme/stuck'];
+  await app.boot({
+    settings: settingsFileWith('settings.json', { plugins: Object.fromEntries(names.map((name) => [name, { enabled: false }])) }),
+    pluginsLeftOut: [board, chart, broken],
+    pluginsNotInForce: [
+      off('acme/tickets', 'Tickets'),
+      { ...board, title: 'Board', about: { ...ABOUT, requires: ['acme/tickets'] }, off: false },
+      { ...chart, title: 'Chart', about: { ...ABOUT, requires: ['acme/board'] }, off: false },
+      off('acme/deep', 'Deep', ['acme/board']),
+      off('acme/lost', 'Lost', ['acme/nobody']),
+      { ...broken, title: 'acme/broken', about: null, off: false },
+      off('acme/stuck', 'Stuck', ['acme/broken']),
+    ],
+  });
+  const dialog = await openSettings(page, 'Plugins');
+  const said = (name: string): Locator => blockOf(dialog, name).locator('.settings-plugin-state');
+  await expect(said('acme/chart')).toHaveText('Not working: it needs Board, which does not work.');
+  for (const title of ['Deep', 'Lost', 'Stuck']) await pluginSwitchOf(dialog, title).check();
+  await expect(said('acme/deep')).toHaveText('It needs Board, which does not work.');
+  await expect(said('acme/lost')).toHaveText('It needs acme/nobody, which no plugin is named.');
+  await expect(said('acme/stuck')).toHaveText('It needs acme/broken, which does not work.');
+  await pluginSwitchOf(dialog, 'Tickets').check();
+  for (const name of ['acme/board', 'acme/chart', 'acme/deep']) await expect(said(name)).toHaveText('');
+});
+
+test('a mistake in a plugin turns quiet as it is switched off', async ({ app, page }) => {
+  const zither = { name: 'acme/zither', why: 'its plugin.json does not parse' };
+  await app.boot({ pluginsLeftOut: [zither], pluginsNotInForce: [{ ...zither, title: 'acme/zither', about: null, off: false }] });
+  const dialog = await openSettings(page, 'Plugins');
+  const said = blockOf(dialog, 'acme/zither').locator('.settings-plugin-state p');
+  await expect(said).toHaveText('Not working: its plugin.json does not parse');
+  await pluginSwitchOf(dialog, 'acme/zither').uncheck();
+  await expect(said).toHaveText('Would not work if switched on: its plugin.json does not parse');
+  await expect(said).not.toHaveClass(/dialog-error/);
+});
+
 const asideOptions = {
   name: 'acme/aside',
   title: 'Aside',
   code: false,
-  about: { version: '1.0.0', description: null, author: null, adds: [] },
+  about: { version: '1.0.0', description: null, author: null, adds: [], requires: [] },
   options: [
     { name: 'news', kind: 'choice' as const, values: ['show', 'wait'], default: 'show', words: 'News while away' },
     { name: 'choices', kind: 'list' as const, default: ['tomorrow', 'whenever'], words: 'The choices' },
