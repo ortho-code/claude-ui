@@ -6,6 +6,7 @@ import { commandBinDir } from '../paths';
 import { SCOPE_ENV, TAB_ENV, statusSettingsFile } from '../status/hooks';
 import { inheritedEnv, loginShell, shellCommand, terminateGroup } from './shell';
 import { ownSession } from './leftovers';
+import { ClaudeSelection } from './claude-selection';
 import { contextEnv } from '../panels/panels';
 import { flagNames, parseLaunchFlags } from '../../shared/config/flags';
 import { settingsNow } from '../config/settings';
@@ -23,6 +24,8 @@ const asked = new Set<number>();
 const pressing = new Set<number>();
 /** Sessions being forced out, so a second force cannot restart the escalation behind the first. */
 const forced = new Set<number>();
+/** What stands selected in each terminal's claude, which takes the first press of an ask to leave for itself. */
+const selections = new Map<number, ClaudeSelection>();
 /**
  * The panels' plain shells, which are asked to leave with `SIGHUP` rather than `SIGTERM`.
  * MEASURED for bash, zsh and dash: an interactive login shell in a pty was still there 5 s after `SIGTERM` to its group, and gone at once after `SIGHUP`, idle or with a command running in it — so with `SIGTERM` every shell waited out the grace for its `SIGKILL`, and held up the quit for as long.
@@ -107,6 +110,7 @@ const PRESS_GAP_MS = 400;
  * Ask a session to leave the way it is left in a terminal, and wait for it to go, however long that takes.
  *
  * Ctrl-C twice is claude's own way out from its prompt; `thirdPress` adds one in front, which the caller asks for where it takes the first press to go elsewhere, as for a session it takes to be mid-turn, whose turn the first press interrupts instead.
+ * Text selected in claude's screen takes a press of its own, in front of any other: claude only clears the selection on it, and interrupts no turn (measured on claude 2.1.358: two presses at its prompt, and three mid-turn, left it running, and one more each time ended it).
  * NO DEADLINE, deliberately: claude can answer an exit with a question — a worktree with changes asks whether to keep it — and waits for the answer (still asking after 15 s, the longest measured), and nothing it sends tells asking from slow.
  * A timer here once sent `SIGTERM` 1.8 s after the first press, which killed that question, and ended every stop of a session mid-turn, which the two presses alone did not end in either run probed.
  * So a session that has not gone is the user's to force (`forceOut`).
@@ -118,8 +122,11 @@ function askToLeave(id: number, thirdPress: boolean): void {
   if (!proc || pressing.has(id) || forced.has(id)) return;
   asked.add(id);
   pressing.add(id);
-  const presses = thirdPress ? 3 : 2;
-  log('info', 'terminal', `${id} asked to leave, Ctrl-C ${presses} times`);
+  const selected = selections.get(id)?.stands ?? false;
+  // The presses go past `terminal:input`, so what they clear is dropped here.
+  selections.delete(id);
+  const presses = 2 + (thirdPress ? 1 : 0) + (selected ? 1 : 0);
+  log('info', 'terminal', `${id} asked to leave, Ctrl-C ${presses} times${selected ? ', one for the text selected in it' : ''}`);
   proc.write('\x03');
   for (let press = 1; press < presses; press++) {
     setTimeout(() => {
@@ -196,6 +203,7 @@ function spawnPty(sender: WebContents, what: string, file: string, args: string[
     asked.delete(id);
     pressing.delete(id);
     forced.delete(id);
+    selections.delete(id);
     shells.delete(id);
     shellOwners.delete(id);
     shellFiles.delete(id);
@@ -359,7 +367,12 @@ export function registerTerminalIpc(): void {
   ipcMain.handle('terminal:foreground', (_event, id: number) => foreground(id));
 
   ipcMain.on('terminal:input', (_event, id: number, data: string) => {
-    terminals.get(id)?.write(data);
+    const proc = terminals.get(id);
+    if (!proc) return;
+    const selection = selections.get(id) ?? new ClaudeSelection();
+    selections.set(id, selection);
+    selection.sent(data, Date.now());
+    proc.write(data);
   });
 
   ipcMain.on('terminal:resize', (_event, id: number, cols: number, rows: number) => {

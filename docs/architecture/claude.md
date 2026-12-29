@@ -172,6 +172,12 @@ What becomes of the tasks was measured on claude 2.1.302 (2026-10-23), resuming 
 The clock's tooltip says it of each task, a cron told from a wakeup by its transcript ([§ Status cues](status-cues.md#status-cues)): "comes back when you open the session" or "ends with the session".
 It is said there, before a stop, and not asked at one ([decided 2026-10-24](../decisions/0110-a-tasks-fate-is-said-not-asked.md)).
 
+**Text selected in claude takes a press of its own.**
+In fullscreen mode claude has the mouse and keeps what it selected selected after copying it, and the next Ctrl-C only clears that, so two presses left such a session at its prompt, showing "ctrl+c again to exit" (measured on claude 2.1.358, 2026-12-29).
+So a session with text selected gets one press more, on top of the one for a turn or a task: mid-turn the press that clears the selection does not interrupt, and three presses left it running where four ended it (measured).
+xterm knows nothing of the selection, so main works it out from the mouse and keys the window sends claude (`ClaudeSelection`, `src/main/pty/claude-selection.ts`): a drag or a double click selects, over blank space too, and a click, a typed key, an arrow or a paste clears it, while the wheel, Esc, a change of focus and claude's own output leave it (measured, output and the end of a turn included).
+The log line of the ask says when one of its presses was for a selection ([decided 2026-12-29](../decisions/0431-a-selection-in-claude-takes-a-press-of-its-own.md)).
+
 **Nothing follows them.**
 Claude can answer an exit with a question — a worktree session with uncommitted changes asks whether to keep the tree or remove it — and waits for the answer.
 Nothing it sends tells asking from being slow: every stop probed on claude 2.1.289 printed something after the presses, and in the one run that logged hooks none fired in the 5 s the question was up.

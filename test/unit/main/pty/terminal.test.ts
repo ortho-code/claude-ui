@@ -319,6 +319,44 @@ describe('stopping a session', () => {
     expect(signals(proc.pid)).toEqual([]);
   });
 
+  // Claude keeps what the mouse selected in its screen selected, and the next Ctrl-C only clears that.
+  describe('with text selected in claude', () => {
+    /** Send claude the mouse's or keyboard's bytes, as the window does, then ask it to leave, and answer the presses that made. */
+    async function pressesAfter(input: string[], thirdPress = false): Promise<number> {
+      const { proc, id } = await start();
+      for (const data of input) handlers.get('terminal:input')!(null, id, data);
+      proc.written.length = 0;
+      handlers.get('terminal:close')!(null, id, thirdPress);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(proc.written.every((data) => data === '\x03')).toBe(true);
+      return proc.written.length;
+    }
+    const DRAG = ['\x1b[<0;3;3M', '\x1b[<32;9;3M', '\x1b[<0;9;3m'];
+
+    it('presses once more', async () => {
+      expect(await pressesAfter(DRAG)).toBe(3);
+    });
+
+    it('presses once more on top of the press a turn takes', async () => {
+      expect(await pressesAfter(DRAG, true)).toBe(4);
+    });
+
+    it('presses twice again once a click has cleared it', async () => {
+      expect(await pressesAfter([...DRAG, '\x1b[<0;40;20M', '\x1b[<0;40;20m'])).toBe(2);
+    });
+
+    it('presses twice at the next ask, the first having cleared it', async () => {
+      const { proc, id } = await start();
+      for (const data of DRAG) handlers.get('terminal:input')!(null, id, data);
+      handlers.get('terminal:close')!(null, id, false);
+      await vi.advanceTimersByTimeAsync(5000);
+      proc.written.length = 0;
+      handlers.get('terminal:close')!(null, id, false);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(proc.written).toEqual(['\x03', '\x03']);
+    });
+  });
+
   it('writes nothing more once the session has gone', async () => {
     const { proc, id } = await start();
     handlers.get('terminal:close')!(null, id, true);

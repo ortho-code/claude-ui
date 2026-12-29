@@ -210,6 +210,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A look or a place in the dots' order naming a needs-you type or category that is not in use, such as one of a plugin you switched off, no longer stops every other look or the whole order from being used: only that entry is left out, and Settings names it.
 - The history of a session another claude runs, opened over its tab, offers Start a copy, as the tab itself does, where it offered Resume until the tab was drawn again.
 - A page shown in the Editor, such as an artifact, can no longer send what it reads out through WebRTC, which its limits on loading from the web did not cover.
+- Stop, Close and Finish end a session after you selected or copied text in claude, where the session used to run on until you forced it.
 
 ## 0.5.0 — 2026-11-30
 
