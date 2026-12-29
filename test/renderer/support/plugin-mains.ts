@@ -89,7 +89,7 @@ export class PluginMains {
     let hear: (message: MainMessage) => void = () => undefined;
     let over = false;
     const toPage = (message: MainMessage): void => {
-      if (message.type === 'ended') this.failed(`${plugin}: ${message.reason}`);
+      if (message.type === 'ended') this.failed(`${plugin}'s main code stopped: ${message.reason}`);
       let sent: unknown;
       try {
         sent = packed(message);

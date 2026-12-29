@@ -85,10 +85,10 @@ describe('the main-side protocol', () => {
     calls.onEnded((reason) => reasons.push(reason));
     host.send('saved', 'notes.txt', 3);
     const waiting = calls.call('never');
-    toWindow({ type: 'ended', reason: 'stopped' });
-    await expect(waiting).rejects.toThrow('stopped');
-    await expect(calls.call('after')).rejects.toThrow('stopped');
+    toWindow({ type: 'ended', reason: 'it ran out of paper' });
+    await expect(waiting).rejects.toThrow('its main code stopped: it ran out of paper');
+    await expect(calls.call('after')).rejects.toThrow('its main code stopped: it ran out of paper');
     expect(events).toEqual([['notes.txt', 3]]);
-    expect(reasons).toEqual(['stopped']);
+    expect(reasons).toEqual(['it ran out of paper']);
   });
 });

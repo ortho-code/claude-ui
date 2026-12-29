@@ -12,7 +12,7 @@ export type MainMessage =
   | { type: 'event'; name: string; args: unknown[] }
   /** From the main side, once it answers calls: its `activate` returned. */
   | { type: 'ready' }
-  /** From the host: the plugin's main code ended, crashed or stopped for answering nothing while a call waited, and every call waiting is lost; `refused` where main gave a port to nothing, so no main code ran to end. */
+  /** From the host: the plugin's main code ended, crashed or stopped for answering nothing while a call waited, for `reason`, which says no more than why, and every call waiting is lost; `refused` where main gave a port to nothing, so no main code ran to end. */
   | { type: 'ended'; reason: string; refused?: true };
 
 /** What a worker sends the host beside the window's messages: a line for the app's log, said with the plugin. */
@@ -131,8 +131,8 @@ export function windowEnd(line: Line): WindowEnd {
     } else if (message.type === 'event') {
       for (const fn of listeners.get(message.name) ?? []) fn(...message.args);
     } else if (message.type === 'ended') {
-      over = message.reason;
-      for (const call of waiting.values()) call.reject(new Error(message.reason));
+      over = message.refused ? message.reason : `its main code stopped: ${message.reason}`;
+      for (const call of waiting.values()) call.reject(new Error(over));
       waiting.clear();
       for (const fn of ended) fn(message.reason, message.refused === true);
     }

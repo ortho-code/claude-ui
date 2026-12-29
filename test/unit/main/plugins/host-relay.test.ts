@@ -97,7 +97,7 @@ describe('relay', () => {
     expect(workers[0].ended).toBe(false);
     vi.advanceTimersByTime(1);
     expect(workers[0].ended).toBe(true);
-    expect(window.sent).toEqual([{ type: 'ended', reason: 'its main code answered nothing for 3 seconds while hang waited, so it was stopped' }]);
+    expect(window.sent).toEqual([{ type: 'ended', reason: 'it answered nothing for 3 seconds while hang waited' }]);
     window.call(2, 'echo');
     expect(workers).toHaveLength(2);
     expect(window.sent.at(-1)).toEqual({ type: 'answer', id: 2, value: 2 });
@@ -121,7 +121,7 @@ describe('relay', () => {
     const relayed = relay(window, () => (workers.push(fakeWorker()), workers.at(-1)!));
     window.call(1, 'echo');
     workers[0].exit('activate threw');
-    expect(window.sent.at(-1)).toEqual({ type: 'ended', reason: 'its main code stopped: activate threw' });
+    expect(window.sent.at(-1)).toEqual({ type: 'ended', reason: 'activate threw' });
     window.call(2, 'echo');
     relayed.stop();
     expect(workers[1].ended).toBe(true);

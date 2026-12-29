@@ -44,7 +44,7 @@ export function relay(window: Line, start: () => RelayWorker, around: RelayAroun
     const method = waiting.values().next().value ?? '';
     worker = null;
     target.terminate();
-    end(`its main code answered nothing for ${hungMs / 1000} seconds while ${method} waited, so it was stopped`);
+    end(`it answered nothing for ${hungMs / 1000} seconds while ${method} waited`);
   };
   const running = (): RelayWorker => {
     if (worker) return worker;
@@ -75,7 +75,7 @@ export function relay(window: Line, start: () => RelayWorker, around: RelayAroun
     made.onExit((reason) => {
       if (worker !== made) return;
       worker = null;
-      end(`its main code stopped: ${reason}`);
+      end(reason);
     });
     return made;
   };

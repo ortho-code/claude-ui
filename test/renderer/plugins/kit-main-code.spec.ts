@@ -68,7 +68,7 @@ test('a check whose plugin’s main code stopped fails, though the window goes o
   test.fail();
   await app.boot({ plugins: [ledger] });
   await page.evaluate(() => void (window as unknown as { acmeLedger: { call(method: string): Promise<unknown> } }).acmeLedger.call('crash').catch(() => undefined));
-  await page.locator('.panel-note').getByText("acme/ledger's main code stopped (its main code stopped: the ledger is torn), and starts again.").waitFor();
+  await page.locator('.panel-note').getByText("acme/ledger's main code stopped (the ledger is torn), and starts again.").waitFor();
 });
 
 test('a check whose plugin’s main code logged an error fails', async ({ app, page }) => {
