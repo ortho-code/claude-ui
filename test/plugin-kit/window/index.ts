@@ -15,14 +15,34 @@ import { standInsDir } from '../files';
 import { readPlugin } from '../testing/read';
 import { test } from './boot';
 
-const { chooseProject, group, groupHeading, groupHeadings, historyAtTop, historyFold, menuItem, pickView, project, projectHeading, row, rowMark, rows, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarGroups, tabBarProject, tabBarProjectRow, tabBarProjects, tabBarRows, tabLabel, tabLabels, tabLabelsIn, tabs, titlesIn, toastButton, viewMenu } = find;
+const { chooseProject, group, groupHeading, groupHeadings, historyAtTop, historyFold, menuItem, pickView, project, projectHeading, row, rowMark, rows, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarGroups, tabBarProject, tabBarProjectRow, tabBarProjects, tabBarRows, tabLabel, tabLabels, tabLabelsIn, tabs, titlesIn, toastButton, viewMenu, panelRow } = find;
+
+/** The panel type of the stand-in plugin with a list panel. */
+const LIST_TYPE = 'acme/list/rows';
 
 /** The app's side of the plugin kit's window part, which the kit imports as `#app/window`: the helpers the app's own window checks use. */
 export const checks: ExperimentalChecks = {
   test,
-  HOME, PROJECT, OTHER, session, settingsFileWith, pickView, chooseProject, openSettings, clickAcross, allowClipboard, clipboardText, lookOf, token, rows, row, rowMark, titlesIn, project, projectHeading, group, groupHeading, groupHeadings, tabs, tab, tabLabels, tabLabel, tabLabelsIn, tabBarRows, tabBarFold, tabBarProjects, tabBarProject, tabBarProjectRow, tabBarGroups, tabBarGroup, tabBarGroupRow, menuItem, toastButton, viewMenu, railItem, here, defaultUi, DIMMED, goLive, exitLater, keptChanges, historyAtTop, historyFold, summary, file, fileDiff, sessionFile,
+  HOME, PROJECT, OTHER, session, settingsFileWith, pickView, chooseProject, openSettings, clickAcross, allowClipboard, clipboardText, lookOf, token, rows, row, rowMark, titlesIn, project, projectHeading, group, groupHeading, groupHeadings, tabs, tab, tabLabels, tabLabel, tabLabelsIn, tabBarRows, tabBarFold, tabBarProjects, tabBarProject, tabBarProjectRow, tabBarGroups, tabBarGroup, tabBarGroupRow, menuItem, toastButton, viewMenu, panelRow, railItem, here, defaultUi, DIMMED, goLive, exitLater, keptChanges, historyAtTop, historyFold, summary, file, fileDiff, sessionFile,
   withLayout: (json, nodes) => ({ sessions: [here, there], projectOrder: [PROJECT, OTHER], layout: { json, ...(nodes === undefined ? {} : { nodes }) } }),
   startingOn: (view) => ({ pluginViews: listsViews(), layout: { json: null, nodes: { sessions: { view: `${LISTS}/${view}` } } } }),
   opened: (app, thing) => app.emit('onOpenInMainWindow', thing),
   markerPlugin: () => readPlugin(path.join(standInsDir, 'acme/marker')),
+  listPlugin: () => readPlugin(path.join(standInsDir, 'acme/list')),
+  withList: (rows) => ({
+    layout: {
+      json: {
+        version: 2,
+        root: {
+          id: 'window',
+          columns: [
+            { id: 'sidebar', size: '320px', panels: [{ id: 'sessions', type: 'sessions' }] },
+            { id: 'claude', panels: [{ id: 'cli', type: 'claude' }] },
+            { id: 'right', size: '360px', panels: [{ id: 'rows', type: LIST_TYPE }] },
+          ],
+        },
+      },
+    },
+    printed: { [LIST_TYPE]: { version: 1, sections: [{ items: rows.map((row, at) => ({ key: String(at), ...row })) }] } },
+  }),
 };

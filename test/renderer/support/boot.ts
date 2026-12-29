@@ -19,6 +19,7 @@ import { withoutLoad, type PluginWindow } from '../../../src/shared/plugins/wind
 import { pluginToken } from '../../../src/shared/plugins/manifest-window';
 import { bundledViews } from './views';
 import { appNeedsYou } from './bundled';
+import { PluginMains } from './plugin-mains';
 
 /** The window as it ships: `npm run build`'s output, which `npm run test:renderer` builds first. */
 const DIST = path.resolve(__dirname, '../../../dist/renderer');
@@ -59,6 +60,9 @@ const pluginFolders = new Map<string, string>();
 
 /** Where the window checks serve fixture plugin `name`'s files, as main tells a window where it serves a plugin's (`PluginWindow.base`). */
 export const fixturePluginBase = (name: string): string => `${ORIGIN}${PLUGINS_PATH}${name}/`;
+
+/** Where `file` of fixture plugin `name` is on disk, as its main code is run from there. */
+export const fixturePluginFile = (name: string, file: string): string => path.join(FIXTURE_PLUGINS, name, file);
 
 /** Serve plugin `name`'s folder `dir` from the origin, and answer where. */
 export function servePluginFolder(name: string, dir: string): string {
@@ -260,6 +264,7 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
     });
     page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
     await page.route(`${ORIGIN}/**`, serve);
+    const mains = await PluginMains.on(page, (what) => errors.push(what));
 
     const load = async (html: string, overrides: Partial<BridgeFixture>): Promise<void> => {
       const pluginWindows = overrides.pluginWindows ?? [];
@@ -271,6 +276,7 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
       const fixture = parented.pluginWindows.some((each) => each.name === TABS) ? withTabsPlugin(parented) : parented;
       const explorerIn = fixture.pluginWindows.some((each) => each.name === EXPLORER_PLUGIN) && !fixture.layout.plugins.types.some((type) => type.name === EXPLORER_TYPE.name);
       if (explorerIn) fixture.layout = { ...fixture.layout, plugins: { ...fixture.layout.plugins, types: [...fixture.layout.plugins.types, EXPLORER_TYPE] } };
+      mains.serve(fixture.pluginMains);
       await page.addInitScript((given) => (window.__claudeUiFixture = given), fixture);
       await page.addInitScript({ content: installScript });
       await page.goto(`${ORIGIN}/${html}`);
@@ -305,7 +311,11 @@ export const test = base.extend<{ app: App }, { installScript: string }>({
       hold: (name) => page.evaluate((call) => window.__claudeUiTest.hold(call), name),
       release: (name, order) => page.evaluate(([call, how]) => window.__claudeUiTest.release(call, how), [name, order] as const),
     };
-    await use(app);
+    try {
+      await use(app);
+    } finally {
+      mains.end();
+    }
 
     // Every check also says nothing went wrong on the way: nothing thrown or logged as an error in the page, nothing the window wrote to the app's own log as one, and no call the stand-in does not model, even one the window caught and turned into a toast.
     // The log and the calls are only there to read once the window was loaded: a check can fail before it boots.

@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { NodeState } from '../../../../../src/shared/panels';
 import { type BridgeFixture, CONFIG_ROOT } from '../../../support/fixture';
 import { type App, expect } from '../../../support/harness';
@@ -69,5 +69,4 @@ export async function print(app: App, index: number, list: PrintedList): Promise
   await app.emit('onPanelRun', 'changes', token, { kind: 'exit', code: 0, signal: null });
 }
 
-/** The row whose text holds `text`. */
-export const row = (page: Page, text: string): Locator => page.locator('.list-row', { hasText: text });
+export { panelRow as row } from '../../../support/window';

@@ -969,7 +969,7 @@ What that part gives is promised; `@claude-ui/plugin-kit/window/experimental` gi
 
 | Name | What it does |
 |---|---|
-| `test` | Playwright's `test`, with `app` and `page`: `app.boot({ plugins, runs, sessions })` loads the window with `plugins` in use, as `readPlugin` read them, their needs-you categories and types among the app's, their views beside the app's own, Everything, their options in Settings, their window code served from their folders and their panel types placed, their main code run in the page over the same protocol the app's host runs it by, and what each one's run in `runs`, by its name, printed; `app.run(plugin, result)` tells it of a plugin's next run, as main does. |
+| `test` | Playwright's `test`, with `app` and `page`: `app.boot({ plugins, runs, sessions })` loads the window with `plugins` in use, as `readPlugin` read them, their needs-you categories and types among the app's, their views beside the app's own, Everything, their options in Settings, their window code served from their folders and their panel types placed, their main code run on Node (below), and what each one's run in `runs`, by its name, printed; `app.run(plugin, result)` tells it of a plugin's next run, as main does. |
 | `session` | A session to list, with whatever the check sets of it. |
 | `row`, `rows`, `rowMark`, `tab`, `tabs`, `menuItem`, `toastButton` | The session list's rows, a kind's mark on a row, the tabs, a menu's item and a toast's button, by what a person reads on them: the window's markup a plugin's checks name, kept in one place. |
 | `pickView`, `viewMenu`, `chooseProject`, `tabBarProject`, `tabBarGroup` | Picking a view from the session list's view menu and the menu's button, the project switcher, and a project's or group's place in the tab bar. |
@@ -977,9 +977,22 @@ What that part gives is promised; `@claude-ui/plugin-kit/window/experimental` gi
 | `settingsFileWith` | A `settings.json` holding what a check gives. |
 | `openSettings`, `clickAcross`, `allowClipboard`, `clipboardText` | Settings opened on a section, a press with something happening while the button is down, and what the window copied. |
 | `markerPlugin` | A stand-in plugin, `acme/marker`, that marks each session it keeps a text beside. |
+| `listPlugin`, `withList`, `panelRow` | A stand-in plugin with a list panel, `acme/list`; a layout holding that panel and the rows it prints, each a text and the session it names; and a list panel's row by its text: for a check of what a plugin draws on a panel's row, or adds to its menu. |
 | `lookOf`, `token` | What a control shows, its fill, outline and mark's colour as computed, and what a colour token, such as `--failed`, resolves to, to hold a look to the token it names. |
 | `HOME`, `PROJECT`, `OTHER` | The home folder the stand-in for main gives, for a session's files, the project a session is in unless it says otherwise, and a second project. |
 | `expect` | Playwright's `expect`. |
+
+A plugin's main code runs on the Node that runs the checks, in a worker of its own as in the app, though the app's own Node can be another version; it is the module the manifest names, so build it before the checks, as the window code.
+`mains` in what a check boots with gives, by the plugin's name, its `data`, the data folder, a new one for each boot without, and `env`, variables beside those the checks run with.
+A check fails when its plugin's main code stops or logs an error while the check runs, even where nothing in the window shows it.
+The main code of the Editor, the Explorer and the history is not run: the stand-in for main answers for them, from what `…/window/experimental` lets a check boot with.
+
+A panel's script is not run either: `printed` gives, by the panel type's full name, what it prints on every run, a list as the object its script would print as JSON, a `command` type's text as it is; a type left out prints nothing, its panel still busy.
+
+```ts
+await app.boot({ plugins: [notes, await listPlugin()], sessions: [noted], sessionData, ...withList([{ text: 'The login', session: noted.id }]) });
+await expect(panelRow(page, 'The login').locator('.acme--notes--note-badge')).toBeVisible();
+```
 
 ```ts
 test('a ticket of yours that is blocked draws its mark red', async ({ app, page }) => {

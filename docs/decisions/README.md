@@ -444,3 +444,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0436](0436-the-plugin-kit-owns-the-helpers-window-code-bundles.md) | 2026-12-29 | The plugin kit owns the helpers window code bundles | [Processes](../architecture/processes.md#processes) |
 | [0437](0437-the-plugin-kit-declares-its-testing-part-and-the-app-implements-it.md) | 2026-12-29 | The plugin kit declares its testing part, and the app implements it | [Build](../architecture/build-and-checks.md#build) |
 | [0438](0438-the-plugin-kit-declares-its-window-part-and-imports-nothing-of-the-app.md) | 2026-12-29 | The plugin kit declares its window part, and imports nothing of the app | [Build](../architecture/build-and-checks.md#build) |
+| [0439](0439-the-window-checks-run-a-plugins-main-code-on-node.md) | 2026-12-29 | The window checks run a plugin's main code on Node | [The window's checks](../architecture/build-and-checks.md#the-windows-checks) |

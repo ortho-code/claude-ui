@@ -188,7 +188,7 @@ export interface TerminalLaunch {
 export interface ExperimentalApp extends PluginApp {
   boot: (input: ExperimentalBoot) => Promise<void>;
   /** Load the page of a plugin's window of its own, told which it is. */
-  bootPluginWindow: (self: { plugin: string; id: number; data: unknown } | null, input?: Omit<ExperimentalBoot, 'plugins' | 'runs'>) => Promise<void>;
+  bootPluginWindow: (self: { plugin: string; id: number; data: unknown } | null, input?: Omit<ExperimentalBoot, 'plugins' | 'runs' | 'mains' | 'printed'>) => Promise<void>;
   /** The arguments of every call to `name` so far, in order. */
   calls: (name: CheckCall) => Promise<unknown[][]>;
   /** Tell the window of something as main would; answers how many listened. */

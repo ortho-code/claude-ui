@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
-import { NOTEPAD, NOTES_TYPE } from './notepad';
+import { NOTEPAD, NOTEPAD_MAIN, NOTES_TYPE } from './notepad';
 import { expect, fixturePluginBase, test, type App } from '../support/harness';
 import { withLayout } from '../panels/layout/layout';
 import { menuItem } from '../support/window';
@@ -37,7 +37,7 @@ test('a plugin’s code opens a window of its own, and hears what its code there
       ],
     },
   });
-  await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` }, pluginWindowOpened: 7 });
+  await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: NOTEPAD_MAIN, pluginWindowOpened: 7 });
   const panel = page.locator('.plugin-panel .notes');
   await panel.click();
   await menuItem(page, 'Open in a window').click();
@@ -49,7 +49,7 @@ test('a plugin’s code opens a window of its own, and hears what its code there
 });
 
 test('a plugin’s window of its own starts its code there, told which window and what it was opened with, with its stylesheet and its token', async ({ app, page }) => {
-  await app.bootPluginWindow({ plugin: 'acme/notepad', id: 7, data: 'Hello' }, { pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` } });
+  await app.bootPluginWindow({ plugin: 'acme/notepad', id: 7, data: 'Hello' }, { pluginWindows: [NOTEPAD], pluginMains: NOTEPAD_MAIN });
   const here = page.locator('.notepad-window');
   await expect(here).toHaveText('Notepad window 7: Hello');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--acme--notepad--note').trim())).not.toBe('');

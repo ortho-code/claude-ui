@@ -6,7 +6,7 @@ import { checks } from '#app/window';
 import type { CheckTest, PluginApp, WindowChecks } from './interface.js';
 
 export { expect } from '@playwright/test';
-export type { CheckLayout, CheckSession, CheckSettings, CheckTest, Finders, LayoutNode, Look, PluginApp, PluginBoot, WindowChecks } from './interface.js';
+export type { CheckLayout, CheckMain, CheckRow, CheckSession, CheckSettings, CheckTest, Finders, LayoutNode, Look, PluginApp, PluginBoot, WindowChecks } from './interface.js';
 
 export const test: CheckTest<PluginApp> = checks.test;
 
@@ -25,6 +25,8 @@ export const clipboardText: WindowChecks['clipboardText'] = checks.clipboardText
 export const lookOf: WindowChecks['lookOf'] = checks.lookOf;
 export const token: WindowChecks['token'] = checks.token;
 export const markerPlugin: WindowChecks['markerPlugin'] = checks.markerPlugin;
+export const listPlugin: WindowChecks['listPlugin'] = checks.listPlugin;
+export const withList: WindowChecks['withList'] = checks.withList;
 export const rows: WindowChecks['rows'] = checks.rows;
 export const row: WindowChecks['row'] = checks.row;
 export const rowMark: WindowChecks['rowMark'] = checks.rowMark;
@@ -50,4 +52,5 @@ export const tabBarGroupRow: WindowChecks['tabBarGroupRow'] = checks.tabBarGroup
 export const menuItem: WindowChecks['menuItem'] = checks.menuItem;
 export const toastButton: WindowChecks['toastButton'] = checks.toastButton;
 export const viewMenu: WindowChecks['viewMenu'] = checks.viewMenu;
+export const panelRow: WindowChecks['panelRow'] = checks.panelRow;
 export const railItem: WindowChecks['railItem'] = checks.railItem;

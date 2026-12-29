@@ -153,3 +153,6 @@ export const historyFold = (page: Page, label: string): { head: Locator; body: L
   const fold = page.locator('.exchange-fold', { has: page.locator('> .exchange-fold-head', { hasText: new RegExp(`^${label}$`) }) });
   return { head: fold.locator('> .exchange-fold-head'), body: fold.locator('> .exchange-fold-body') };
 };
+
+/** The row of a list panel whose text holds `text`. */
+export const panelRow = (page: Page, text: string): Locator => page.locator('.list-row', { hasText: text });

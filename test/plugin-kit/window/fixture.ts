@@ -16,8 +16,8 @@ const layoutOf = ({ json, nodes }: CheckLayout): LayoutReport => ({
   local: nodes === undefined ? noLocalLayout() : localLayoutWith(nodes),
 });
 
-/** The stand-in's fixture from what a plugin's check gives, but its plugins and their runs: each session whole, with an empty history unless the check gives one. */
-export function fixtureOf({ sessions, layout, settings, uiState, history, ...given }: Omit<ExperimentalBoot, 'plugins' | 'runs'>): Partial<BridgeFixture> {
+/** The stand-in's fixture from what a plugin's check gives, but its plugins and what they run and print: each session whole, with an empty history unless the check gives one. */
+export function fixtureOf({ sessions, layout, settings, uiState, history, ...given }: Omit<ExperimentalBoot, 'plugins' | 'runs' | 'mains' | 'printed'>): Partial<BridgeFixture> {
   const listed = sessions?.map((each) => session(each));
   return {
     ...given,

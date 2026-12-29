@@ -3,7 +3,7 @@ import { linkPageOf } from '../../../src/main/plugins/page-links';
 import { NO_TRANSCRIPT, readFrom } from '../../../packages/plugin-kit/src/main/history-read';
 import { movedProject, seededOrder } from '../../../src/shared/sessions/grouping';
 import { NO_NEEDS_YOU_TYPES } from '../../../src/shared/status/needs-you';
-import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState, type WorkingTree } from '../../../src/shared/panels';
+import { ID_PATTERN, nodeStateProblem, soundShells, withLink, withNodeChanges, type NodeState, type PanelRunEvent, type WorkingTree } from '../../../src/shared/panels';
 import { type Found, pathProblem, resolvePathIn } from '../../../src/shared/helpers/path-check';
 import { withHeldLink } from '../../../src/shared/links/held';
 import { finishedFrom, purgedSession, clearedFinished, markedWithHistory, resolvedNeedsYou, restoredNeedsYou, settledNeedsYou, settledOfType, settledTypes } from '../../../src/shared/status/session-marks';
@@ -15,10 +15,13 @@ import { withKeptBase } from '../../../src/shared/diff/kept';
 import type { ClaudeUiApi } from '../../../src/shared/types';
 import { editorUiOf } from '../../../bundled/plugins/claude-ui/editor/picks';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
-import { mainEnd, type MainMessage } from '../../../src/shared/plugins/main-protocol';
+import { answerAskBy, type AppAnswers } from '../../../src/shared/plugins/app-asks';
+import { mainEnd, type AppAsk, type MainMessage } from '../../../src/shared/plugins/main-protocol';
 import { PLUGIN_MAIN_MESSAGE } from '../../../src/shared/plugins/window';
 import type { HistoryMainCalls } from '../../../bundled/plugins/claude-ui/history/calls';
 import { CONFIG_ROOT, EDITOR_PLUGIN, EXPLORER_PLUGIN, HISTORY_PLUGIN, HOME, type BridgeCall, type BridgeEvent, type BridgeEventArgs, type BridgeFixture } from './fixture';
+import { packed, unpacked } from './carried';
+import type { FromPage } from './plugin-mains';
 import { posix } from './posix';
 import { CheckoutReads, type ChangesBridge } from '../../../src/shared/checkouts/checkout-reads';
 
@@ -37,6 +40,10 @@ export interface BridgeControl {
   hold(name: BridgeCall['name']): void;
   /** Hand over what `hold` kept, in the order the calls were made, or `last first`, as main can answer an async call that finished sooner, such as a look at the disk. */
   release(name: BridgeCall['name'], order?: 'called' | 'last first'): void;
+  /** Hand the window what `plugin`'s main code sent over its port numbered `port`, packed (`carried.ts`). */
+  fromMain(plugin: string, port: number, message: unknown): void;
+  /** Answer what `plugin`'s main code asks the app, as main does, a refusal by its message. */
+  answerAsk(plugin: string, ask: Pick<AppAsk, 'method' | 'args'>): Promise<{ value: unknown } | { refused: string }>;
 }
 
 declare global {
@@ -44,6 +51,8 @@ declare global {
     /** Set by the harness before anything else runs: what the stand-in answers with. */
     __claudeUiFixture: BridgeFixture;
     __claudeUiTest: BridgeControl;
+    /** Tell the checks' own process, which runs the plugins' main code, of a port asked for or a message over one (`PluginMains`). */
+    __claudeUiMainPort(from: FromPage): Promise<void>;
   }
 }
 
@@ -147,6 +156,18 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
   };
   const checkouts = new CheckoutReads(() => checkoutGit);
   const following = new Map<number, () => void>();
+  /** Keep a base, and read every followed checkout again, as main does once one is kept (`bases.keep` in src/main/plugins/app-asks.ts). */
+  const keepBase = (repoRoot: string, branch: string | null, ref: string | null): void => {
+    fixture.bases.kept = withKeptBase(fixture.bases.kept, repoRoot, branch, ref);
+    void checkouts.readAgain();
+  };
+  /** What a plugin's main code asks the app, over the fixture's bases. */
+  const appAnswers: AppAnswers = {
+    'bases.kept': (repoRoot) => fixture.bases.kept[repoRoot] ?? { project: null, branches: {} },
+    'bases.keep': keepBase,
+  };
+  /** The port each plugin's main code runs behind in the checks' own process, by the plugin's name: the last one the window asked for. */
+  const mainPorts = new Map<string, { number: number; port: MessagePort }>();
   const tellRead = (id: number, read: DiffSummaryRead): void => {
     for (const callback of listeners.get('onCheckoutRead') ?? []) (callback as (id: number, read: DiffSummaryRead) => void)(id, read);
   };
@@ -194,9 +215,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       const branch = Object.values(fixture.diffs[dir] ?? {})[0]?.branch ?? null;
       if (scope === 'branch' && branch === null) throw new Error('This checkout has no branch out, so a base cannot be kept for it.');
       while (fixture.bases.holding) await new Promise((resolve) => setTimeout(resolve, 20));
-      fixture.bases.kept = withKeptBase(fixture.bases.kept, repo, scope === 'branch' ? branch : null, ref);
-      // Main reads every followed checkout again once a base is kept (`bases.keep` in src/main/plugins/app-asks.ts).
-      void checkouts.readAgain();
+      keepBase(repo, scope === 'branch' ? branch : null, ref);
     },
     // The repositories inside a folder are the fixture's, by the folder, as main's last scan found them; one left out holds none, as a folder holds in most checkouts, and one not scanned yet has none known.
     knownRepositories: (dir: string) => answer(fixture.unscanned.includes(dir) ? null : (fixture.nested[dir] ?? [])),
@@ -330,7 +349,7 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
     // What main asks for the claude-ui command, which a check fires, and hears answered in the calls.
     onPluginAsk: on('onPluginAsk'),
     answerPluginAsk: () => undefined,
-    // A plugin's main-side code, run in the page over the protocol main's worker runs it by, since the checks have no main process; its port reaches the window as main's does.
+    // A plugin's main-side code, run by the checks' own process as the app's host runs it (`plugin-mains.ts`); its port reaches the window as main's does.
     onPluginMainStopped: on('onPluginMainStopped'),
     getPluginWindowsLeftOut: () => answer(fixture.pluginWindowsLeftOut),
     // A plugin's windows of its own: main makes, lists, raises, titles and finds them, and relays what their code sends, on its own side; a window hears who it is, and every window the list and what is sent to it, each of which a check fires.
@@ -358,14 +377,11 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
         return;
       }
       if (!Object.hasOwn(fixture.pluginMains, name)) return;
-      const url = fixture.pluginMains[name];
       const channel = new MessageChannel();
-      let activated: () => void = () => undefined;
-      const end = mainEnd({ send: (message) => channel.port2.postMessage(message), listen: (heard) => (channel.port2.onmessage = (event: MessageEvent<MainMessage>) => heard(event.data)) }, new Promise<void>((resolve) => (activated = resolve)));
-      void import(/* @vite-ignore */ url).then(async (module: { activate(host: unknown): unknown }) => {
-        await module.activate({ plugin: { name, data: '' }, window: end });
-        activated();
-      });
+      const number = (mainPorts.get(name)?.number ?? 0) + 1;
+      mainPorts.set(name, { number, port: channel.port2 });
+      void window.__claudeUiMainPort({ plugin: name, port: number });
+      channel.port2.onmessage = (event: MessageEvent<MainMessage>) => void window.__claudeUiMainPort({ plugin: name, port: number, message: packed(event.data) });
       window.postMessage({ [PLUGIN_MAIN_MESSAGE]: name }, '*', [channel.port1]);
     },
     settleNeedsYouTypes: (types) => {
@@ -491,7 +507,18 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       }
       return answer({ refused: null });
     },
-    runPanel: sent,
+    runPanel: ({ entryId, token, source }) => {
+      const text = 'plugin' in source ? fixture.printed[source.script] : undefined;
+      if (text === undefined) return;
+      const tell = (event: PanelRunEvent): void => {
+        for (const callback of listeners.get('onPanelRun') ?? []) (callback as (entryId: string, token: string, event: PanelRunEvent) => void)(entryId, token, event);
+      };
+      // On a turn after the ask, as main's events come.
+      queueMicrotask(() => {
+        tell({ kind: 'output', text });
+        tell({ kind: 'exit', code: 0, signal: null });
+      });
+    },
     stopPanel: sent,
     onPanelRun: on('onPanelRun'),
     // Main's look at the folder's git working tree is the fixture's table in its place, read when asked, so a check can change a tree mid-run; a folder left out answers `none`, the fixture's convention.
@@ -600,6 +627,11 @@ export function createBridge(fixture: BridgeFixture): { api: ClaudeUiApi; contro
       held.delete(name);
       for (const handOver of order === 'called' ? waiting : [...waiting].reverse()) handOver();
     },
+    fromMain: (plugin, port, message) => {
+      const now = mainPorts.get(plugin);
+      if (now?.number === port) now.port.postMessage(unpacked(message));
+    },
+    answerAsk: (plugin, ask) => answerAskBy(appAnswers, plugin, ask).then((value) => ({ value }), (error: unknown) => ({ refused: (error as Error).message })),
   };
   return { api: recorded, control };
 }

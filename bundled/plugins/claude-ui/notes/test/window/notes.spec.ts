@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, session, tab, test, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import { expect, listPlugin, panelRow, row, session, tab, test, withList, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
 
 // A note on a session: Add note… and Edit note… in its menu, its mark on the row with the note on hover and a press to edit it, the note in the row's tooltip and the menu's header, and has:claude-ui/notes/note with its pill.
 const DIR = path.resolve(__dirname, '../..');
@@ -84,6 +84,14 @@ test("the note is the row's tooltip's last line, in full, and its first line is 
   await expect(menuHeader(page)).not.toContainText('then merge');
   await expect(tab(page, noted.title)).toBeVisible();
   await expect(tab(page, noted.title).locator(MARK)).toHaveCount(0);
+});
+
+test("the mark shows on a panel's row naming the session, with the note on hover, and on no row naming another or none", async ({ app, page }) => {
+  await app.boot({ ...setup({ [noted.id]: 'waiting on review' }), plugins: [notes, await listPlugin()], ...withList([{ text: 'The login', session: noted.id }, { text: 'The docs', session: bare.id }, { text: 'Nobody' }]) });
+  await expect(panelRow(page, 'The login').locator(MARK)).toHaveAttribute('data-tooltip', 'waiting on review');
+  await expect(panelRow(page, 'The docs')).toBeVisible();
+  await expect(panelRow(page, 'Nobody')).toBeVisible();
+  await expect(page.locator('.list-row').locator(MARK)).toHaveCount(1);
 });
 
 test('a finished session\'s menu has Add note… too', async ({ app, page }) => {

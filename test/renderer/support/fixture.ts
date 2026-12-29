@@ -1,3 +1,4 @@
+import type { PluginMainRun } from './plugin-mains';
 import type { BaseCandidate, ClosedHow, DiffBases, DiffQuestion, DiffSummary, Exchange, FileDiff, FolderListing, PluginWindowInfo, SessionFileDiff, TouchedFile } from '@claude-ui/plugin-kit';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
 import type { HistoryMainCalls, HistoryPin } from '../../../bundled/plugins/claude-ui/history/calls';
@@ -82,8 +83,10 @@ export interface BridgeFixture {
   pluginLinks: PluginLinks[];
   /** The plugins in force with window code, as main tells the window of them, each served from `base` by the checks' own origin; none by default. */
   pluginWindows: PluginWindow[];
-  /** The address of each fixture plugin's main-side module, by the plugin's name, which the stand-in runs in the page when the window asks for its port; none by default. */
-  pluginMains: Record<string, string>;
+  /** The main code of each plugin that is not one of the shipped ones the stand-in plays, by the plugin's name, which the checks' own process runs once the window asks for its port; none by default. */
+  pluginMains: Record<string, PluginMainRun>;
+  /** What the script of each plugin's panel type prints on every run, by the script's path, the run ending well at once; one left out prints nothing until a check says so (`onPanelRun`). */
+  printed: Record<string, string>;
   /** The plugins whose main code main refuses a port to, as it does once their host stopped for good, the port saying so as it arrives; none by default. */
   refusedMains: string[];
   /** The plugins whose window code this start leaves out, as main says after a restart from a frozen window; none by default. */
@@ -325,6 +328,7 @@ export function defaultFixture(): BridgeFixture {
     pluginLinks: [],
     pluginWindows: [],
     pluginMains: {},
+    printed: {},
     refusedMains: [],
     pluginWindowsLeftOut: [],
     pluginWindowOpened: 2,

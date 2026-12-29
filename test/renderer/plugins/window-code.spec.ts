@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { PROJECT, settingsFileWith } from '../support/fixture';
 import { type App, EDITOR_WINDOW, expect, TABS_WINDOW, test } from '../support/harness';
-import { NOTEPAD, NOTES_TYPE } from './notepad';
+import { NOTEPAD, NOTEPAD_MAIN, NOTES_TYPE } from './notepad';
 import { goLive } from '../support/live';
 import { menuItem, tab } from '../support/window';
 import { here, withLayout } from '../panels/layout/layout';
@@ -121,7 +121,7 @@ async function bootNotesPanel(app: App, greeting: string, more: Partial<BridgeFi
       ],
     },
   });
-  await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: { 'acme/notepad': `${NOTEPAD.base}main.js` }, ...more });
+  await app.boot({ ...fixture, layout: { ...fixture.layout, plugins: { types: [NOTES_TYPE], out: [] } }, pluginWindows: [NOTEPAD], pluginMains: NOTEPAD_MAIN, ...more });
 }
 
 test('a plugin’s panel is handed its own part of the panel host alone', async ({ app, page }) => {

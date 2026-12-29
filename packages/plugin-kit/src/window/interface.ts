@@ -42,12 +42,30 @@ export interface CheckSettings {
   json: unknown;
 }
 
+/** What a plugin's main code runs with in a check, as a script run by `runPlugin` does. */
+export interface CheckMain {
+  /** Its data folder, kept after the check; a new one for each boot without, taken away after the check. */
+  data?: string;
+  /** More variables for it, such as a stand-in for a program it runs. */
+  env?: Record<string, string>;
+}
+
+/** A row of the stand-in list panel: its text, and the id of the session it names. */
+export interface CheckRow {
+  text: string;
+  session?: string;
+}
+
 /** What a check boots the window with, each part left out for a first run's: one session, nothing open, the default layout, with `PROJECT` chosen. */
 export interface PluginBoot {
   /** The plugins in use, as `readPlugin` read them, in the order main reads them, beside those the app ships that are always in use here. */
   plugins?: readonly PluginRead[];
   /** What each plugin's last run printed, by the plugin's name; a plugin left out has not run. */
   runs?: Readonly<Record<string, RunResult>>;
+  /** What each plugin's main code runs with, by the plugin's name; a plugin in `plugins` with main code has it run without being named here. */
+  mains?: Readonly<Record<string, CheckMain>>;
+  /** What the script of each list or command panel of a plugin prints on every run, by the panel type's full name: a list as the object its script prints as JSON, a command's text as it is; the script itself is not run, and a type left out prints nothing yet. */
+  printed?: Readonly<Record<string, unknown>>;
   sessions?: CheckSession[];
   /** When each finished session was finished (epoch ms), by session id. */
   finished?: Record<string, number>;
@@ -129,6 +147,8 @@ export interface Finders {
   toastButton: FindBy;
   /** The session list's view menu, which names the view on show. */
   viewMenu: FindAll;
+  /** The row of a list panel whose text holds the words given. */
+  panelRow: FindBy;
   /** A folded panel's button on its rail, by its label. */
   railItem: (page: Page, label: RegExp) => Locator;
 }
@@ -163,4 +183,8 @@ export interface WindowChecks extends Finders {
    * Boot it among `plugins`, with its parts in `sessionData` under `acme/marker`.
    */
   markerPlugin: () => Promise<PluginRead>;
+  /** A plugin with a list panel, for a check of what a plugin draws on a panel's row or adds to its menu: `acme/list`, its panel type `acme/list/rows`; boot it among `plugins`, with `withList`. */
+  listPlugin: () => Promise<PluginRead>;
+  /** A layout to boot with that has the panel of `listPlugin` beside the session list and the terminal area, and `rows` as what it prints. */
+  withList: (rows: readonly CheckRow[]) => { layout: CheckLayout; printed: Record<string, unknown> };
 }
