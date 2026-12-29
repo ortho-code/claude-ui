@@ -8,6 +8,8 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
   ...(await import('../sessions/sessions-home')).logStub,
 }));
 vi.mock('node:os', async () => (await import('../sessions/sessions-home')).osStub);
+const { letPast } = vi.hoisted(() => ({ letPast: vi.fn(() => Promise.resolve()) }));
+vi.mock('../../../../src/main/window/network', () => ({ letPast }));
 
 import { frameFor, pagePolicy, serve } from '../../../../src/main/files/page-frames';
 import { emptyLinks } from '../../../../src/main/plugins/delivery';
@@ -43,6 +45,14 @@ describe('frameFor', () => {
     expect(frame.src).not.toContain(pad);
     expect(await frameFor('pub', 'https://pages.acme.test/other')).toEqual({ src: null, gone: false, changed: false, linked: false });
     expect(await frameFor('nobody', 'https://pages.acme.test/page')).toEqual({ src: null, gone: false, changed: false, linked: false });
+  });
+
+  it("lets the windows connect to the hosts the page's kind declares, and to none for a page it gives no frame for", async () => {
+    letPast.mockClear();
+    await frameFor('pub', 'https://pages.acme.test/other');
+    expect(letPast).not.toHaveBeenCalled();
+    await frameFor('pub', 'https://pages.acme.test/page');
+    expect(letPast.mock.calls).toEqual([[{ scripts: ['https://scripts.acme.test/lib/'], styles: ['https://styles.acme.test'], fonts: ['https://fonts.acme.test'] }]]);
   });
 
   it('says a file no longer on disk is gone, and one changed after its link was given is changed', async () => {

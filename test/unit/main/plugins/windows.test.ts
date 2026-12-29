@@ -7,7 +7,8 @@ let nextId = 1;
 class FakeWindow extends EventEmitter {
   readonly id = nextId++;
   readonly sent: unknown[][] = [];
-  readonly webContents = Object.assign(new EventEmitter(), { send: (...args: unknown[]) => this.sent.push(args), setWindowOpenHandler: () => {} });
+  readonly webContents = Object.assign(new EventEmitter(), { send: (...args: unknown[]) => this.sent.push(args), setWindowOpenHandler: () => {}, setWebRTCIPHandlingPolicy: (policy: string) => (this.webRtc = policy) });
+  webRtc = '';
   title: string;
   loaded = '';
   shownInactive = 0;
@@ -103,6 +104,10 @@ describe("a plugin's window of its own", () => {
     expect([main, asking, elses].map((win) => sentOn(win, 'plugins:loading-again'))).toEqual([[['acme/notepad', []]], [], [['acme/notepad', []]]]);
     tellEveryPage(main.webContents as never, 'plugins:windows-changed', []);
     expect([main, asking, elses].map((win) => sentOn(win, 'plugins:windows-changed'))).toEqual([[], [[[]]], [[[]]]]);
+  });
+
+  it('keeps its WebRTC to what goes through the proxy, as the main window’s is', async () => {
+    expect((await opened('acme/notepad')).webRtc).toBe('disable_non_proxied_udp');
   });
 
   it('loads the app’s page for one, titled after what the plugin asks and the app, and answers its id', async () => {

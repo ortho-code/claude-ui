@@ -7,6 +7,7 @@ import type { KindPage } from '../../shared/plugins/contract';
 import { linkPageOf, type LinkPage } from '../plugins/page-links';
 import { servedFile } from './served';
 import { pluginLinksNow } from '../plugins/runs';
+import { letPast } from '../window/network';
 
 /**
  * A LINK'S PAGE IN THE EDITOR, served from the folder of the file it is shown from, under an address scheme only the app's windows load (decisions 0302, 0330).
@@ -61,6 +62,7 @@ export async function frameFor(session: string, url: string): Promise<PageFrame>
   if (!page) return NO_FRAME;
   const stat = await fs.stat(page.source).catch(() => null);
   if (!stat?.isFile()) return { src: null, gone: true, changed: false, linked: true };
+  await letPast(page.hosts);
   const changed = page.at !== '' && stat.mtimeMs > Date.parse(page.at);
   const key = `${session}\n${url}`;
   const token = tokens.get(key) ?? randomBytes(16).toString('hex');

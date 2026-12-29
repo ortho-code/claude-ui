@@ -431,3 +431,4 @@ A decision a later one replaces stays as it was written, marked **Replaced** her
 | [0423](0423-a-panel-row-names-its-pr-as-any-link.md) | 2026-12-28 | A panel row names its PR as any link | [Sessions](../architecture/sessions.md#reading-sessions) |
 | [0424](0424-a-manifest-carries-the-plugins-own-version.md) | 2026-12-28 | A manifest carries the plugin's own version | [The manifest](../plugins.md#the-manifest) |
 | [0425](0425-the-window-api-starts-at-1-0.md) | 2026-12-28 | The window API starts at 1.0 | [Processes](../architecture/processes.md#processes) |
+| [0426](0426-the-windows-connect-only-where-a-page-may-load-from.md) | 2026-12-29 | The windows connect only where a page may load from | [What a window can connect to](../architecture/window.md#what-a-window-can-connect-to) |

@@ -102,3 +102,13 @@ Every link the window opens, a plugin's link in a menu, a link in a terminal or 
 Elsewhere it uses Electron's `shell.openExternal`.
 **A link that could not be handed on says so**: main logs it, and the window shows "Couldn't open <link>: <why>" in a toast.
 What can be seen is narrow: under WSL that Windows could not be reached, or did not answer within 3 s, since rundll32.exe gives no exit code for whether the browser took the link; elsewhere only that `xdg-open` could not be started, since Electron resolves once it has started, without waiting for it (Electron 43.2.0's source, and probed 2026-11-13: resolved after 9 ms with no browser to open).
+
+## What a window can connect to
+
+A window connects to the hosts a page shown in the Editor may load from, to where Chromium fetches a spelling dictionary, and to this machine itself, and nowhere else (`src/main/window/network.ts`, [decided 2026-12-29](../decisions/0426-the-windows-connect-only-where-a-page-may-load-from.md)).
+The content security policies refuse requests, but have no say over WebRTC, so each window's WebRTC is kept to what goes through the session's proxy (`keepWebRtcIn`, set with the window's other locks in `lockToApp`), and that proxy is a script that leads to a port nothing answers at, but for the hosts let past.
+It is in force before the main window is made (`closeNetwork`, in `createWindow`).
+`frameFor` lets a page's hosts past before it answers with the page's address (`letPast`); each is reached the way the system goes there, asked again each time a page is opened, and stays let past until the app closes.
+A session of its own, left at the system's settings, is what knows that way, since the windows' session no longer does.
+Node's own requests, those of a plugin's scripts and main code among them, go by none of this.
+Tried on Electron 43.2.0 (2026-12-29): with it a listener on the machine's own network address got nothing over UDP or TCP, where it got packets over both without it, the scripts, stylesheet and font of the artifacts plugin's hosts loaded, directly and through a stand-in for the system's proxy, and WebRTC over TCP still reached a listener on `127.0.0.1`, which Chromium never sends through a proxy.

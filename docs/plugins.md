@@ -684,6 +684,7 @@ A stylesheet names an image by its path from the stylesheet, `url(./logo.svg)`.
 An image can be SVG, PNG, JPEG, GIF or WebP, and can also be a `data:` address.
 
 The window's policy refuses it a `fetch`, one of a file in its own folder included, a WebSocket, a script, a stylesheet or an image from the web; and a font of its own ([decided 2026-12-28](decisions/0422-window-code-shows-its-plugins-images.md)).
+WebRTC reaches nothing beyond this machine either, but for a host a page in the Editor was let load from ([decided 2026-12-29](decisions/0426-the-windows-connect-only-where-a-page-may-load-from.md)).
 A plugin's main code runs on Node, which has the network: ask there and hand the answer to the window code through `app.main`, an image as a `data:` address.
 What its links script finds reaches the window code as the facts of its links, `app.sessions.links`.
 

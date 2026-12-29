@@ -11,6 +11,7 @@ import { correctFramePlacement, isOwnMaximized, setMaximized, trackBounds } from
 import { closePluginWindows } from '../plugins/windows';
 import { appTitle, windowIcon } from './identity';
 import { lockToApp } from './lock';
+import { closeNetwork } from './network';
 import { rendererArguments } from './renderer-args';
 import { markedEnv } from '../pty/leftovers';
 
@@ -42,6 +43,7 @@ export async function createWindow(): Promise<void> {
     await getWindowBounds(),
     screen.getAllDisplays().map((d) => d.workArea),
   );
+  await closeNetwork();
   // Read afresh for each window, so one opened again on macOS starts in a language changed since.
   const { locale } = await settingsNow();
   mainWindow = new BrowserWindow({

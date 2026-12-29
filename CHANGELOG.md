@@ -207,6 +207,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A project folder under `~/.claude/projects` that cannot be read leaves out only its own sessions, with a line in the log naming it, where it kept every session from being listed.
 - A look or a place in the dots' order naming a needs-you type or category that is not in force, such as one of a plugin you switched off, no longer stops every other look or the whole order from being used: only that entry is left out, and Settings names it.
 - The history of a session another claude runs, opened over its tab, offers Start a copy, as the tab itself does, where it offered Resume until the tab was drawn again.
+- A page shown in the Editor, such as an artifact, can no longer send what it reads out through WebRTC, which its limits on loading from the web did not cover.
 
 ## 0.5.0 — 2026-11-30
 
