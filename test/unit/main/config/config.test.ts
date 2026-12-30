@@ -234,6 +234,9 @@ describe('the watch on the config folder', () => {
     const stop = registerConfig(() => window as unknown as BrowserWindow);
     const file = path.join(configRoot, 'settings.local.json');
     try {
+      // macOS's watcher can hand a new watch the events of just before it, such as the files of the tests before this one; those settle first.
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      sent.length = 0;
       await editAppFile(file, [{ path: ['launchFlags'], value: '--a' }]);
       // A push comes 300 ms after the last event: well past that, there has been none.
       await new Promise((resolve) => setTimeout(resolve, 900));
