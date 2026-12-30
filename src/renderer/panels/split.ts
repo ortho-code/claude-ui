@@ -1,4 +1,4 @@
-import type { Direction } from '@claude-ui/plugin-kit/app';
+import type { Direction } from '@ortho-code/claude-ui-plugin-kit/app';
 import { keptOver } from '../../shared/sessions/kept';
 import { spelledSize, type NodeSize } from '../../shared/panels';
 import { element } from '../ui/dom';

@@ -1,4 +1,4 @@
-import type { HandedRecord } from '@claude-ui/plugin-kit';
+import type { HandedRecord } from '@ortho-code/claude-ui-plugin-kit';
 
 /** A `pr-link` record naming PR `n` of acme/app. */
 export const linked = (n: number): HandedRecord => ({ kind: 'record', record: { type: 'pr-link', prNumber: n, prRepository: 'acme/app', prUrl: `https://github.com/acme/app/pull/${n}` } });

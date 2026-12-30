@@ -1,4 +1,4 @@
-import type { NudgeStatus } from '@claude-ui/plugin-kit/app';
+import type { NudgeStatus } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { NeedsYou, SessionSummary } from '../../shared/types';
 import { entityKey } from '../rules/sessions';
 import { isNeeds, rankOf, shownState, type Strength } from './shown';

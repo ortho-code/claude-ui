@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { arranged, expect, group, groupHeading, groupHeadings, menuItem, PROJECT, projectHeading, row, session, settingsFileWith, shelvesPlugin, test, titlesIn } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { arranged, expect, group, groupHeading, groupHeadings, menuItem, PROJECT, projectHeading, row, session, settingsFileWith, shelvesPlugin, test, titlesIn } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { grouped, readGroups } from './groups';
 
 // Your own groups are the grouping the list draws unless the setting `grouping` names another, here the kit's stand-in's shelves, and the plugin's items stand for them only while they are the ones drawn.

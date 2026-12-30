@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { readPlugin, type PluginRead, type RunResult } from '@claude-ui/plugin-kit/testing';
+import { readPlugin, type PluginRead, type RunResult } from '@ortho-code/claude-ui-plugin-kit/testing';
 import { approvalsOf, knownOf, nextRun } from '../known';
 import { keyOf, prFromUrl, type Pr } from '../prs';
 import { linksOf, PR } from '../session-links';

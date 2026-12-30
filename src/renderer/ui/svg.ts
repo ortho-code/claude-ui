@@ -1,4 +1,4 @@
-import type { Direction, TabButtonMark } from '@claude-ui/plugin-kit/app';
+import type { Direction, TabButtonMark } from '@ortho-code/claude-ui-plugin-kit/app';
 import { ICONS } from '../../shared/helpers/icons';
 
 /**

@@ -1,5 +1,5 @@
-import { optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
-import type { MountedPanel, PanelSlot } from '@claude-ui/plugin-kit/app';
+import { optionsOf } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
+import type { MountedPanel, PanelSlot } from '@ortho-code/claude-ui-plugin-kit/app';
 import { optionProblems } from '../../../shared/options';
 import { element } from '../../ui/dom';
 import type { PanelHost, PanelType } from '../contract';

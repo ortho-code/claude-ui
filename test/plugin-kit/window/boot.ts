@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { LINKS_FORMAT } from '@claude-ui/plugin-kit';
+import { LINKS_FORMAT } from '@ortho-code/claude-ui-plugin-kit';
 import type { PluginRead, RunResult } from '../../../packages/plugin-kit/src/testing/interface';
 import type { ExperimentalApp } from '../../../packages/plugin-kit/src/window/experimental-interface';
 import type { CheckMain } from '../../../packages/plugin-kit/src/window/interface';

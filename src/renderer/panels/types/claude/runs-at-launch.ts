@@ -1,4 +1,4 @@
-import type { ClosedHow } from '@claude-ui/plugin-kit';
+import type { ClosedHow } from '@ortho-code/claude-ui-plugin-kit';
 import type { SettingsView } from '../../../../shared/config/settings';
 import type { ScheduledTask, SessionSummary } from '../../../../shared/types';
 import { store } from '../../../state/app';

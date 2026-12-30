@@ -1,7 +1,7 @@
 import { reads as explorerReads } from './reads';
 import { app } from './app';
 import { explorerRoots, type ExplorerRoot, type NestedRepository } from './roots';
-import type { ChangesRead, DiffFile, DiffQuestion, DiffSummary, SessionInfo, TouchedFile } from '@claude-ui/plugin-kit/app';
+import type { ChangesRead, DiffFile, DiffQuestion, DiffSummary, SessionInfo, TouchedFile } from '@ortho-code/claude-ui-plugin-kit/app';
 import { questionOf, scopeOf, type DiffPicks, type ExplorerScope } from './picks';
 
 /** What one read of the Explorer's roots found. */

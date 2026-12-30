@@ -1,4 +1,4 @@
-import { DataFile } from '@claude-ui/plugin-kit/main';
+import { DataFile } from '@ortho-code/claude-ui-plugin-kit/main';
 import type { HistoryPin } from '../calls';
 
 /** How much of what was pinned a pin keeps: enough to recognise it in a list of pins, and a pin stays a few hundred bytes. */

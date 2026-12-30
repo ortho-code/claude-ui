@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { defaultUi, expect, menuItem, pickView, row, session, settingsFileWith, startingOn, test, toastButton, type ExperimentalApp, type TerminalLaunch } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { defaultUi, expect, menuItem, pickView, row, session, settingsFileWith, startingOn, test, toastButton, type ExperimentalApp, type TerminalLaunch } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { PARENTS, parentKeeps, readParents, work } from './parents';
 
 // Finishing a parent finishes the piece of work: its unfinished children with it, asked first, and unfinishing the parent brings back what went with it (docs/architecture/session-list.md § Parents).

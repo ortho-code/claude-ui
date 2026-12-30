@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, groupHeading, HOME, PROJECT, row, session, test } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, groupHeading, HOME, PROJECT, row, session, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { filedIn, grouped, GROUP_MOVE, groupKeeps, readGroups } from './groups';
 
 // Move to group on the bar of selecting several files every ticked session, in one project at a time.

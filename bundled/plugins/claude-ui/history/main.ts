@@ -1,5 +1,5 @@
-import { answerAll, tieToHost, type HostApi } from '@claude-ui/plugin-kit/main';
-import { NO_TRANSCRIPT, readCopy, readHistory } from '@claude-ui/plugin-kit/main/experimental';
+import { answerAll, tieToHost, type HostApi } from '@ortho-code/claude-ui-plugin-kit/main';
+import { NO_TRANSCRIPT, readCopy, readHistory } from '@ortho-code/claude-ui-plugin-kit/main/experimental';
 import type { HistoryMainCalls } from './calls';
 import { pinsFile, toggled } from './main/pins';
 

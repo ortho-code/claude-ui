@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { session } from '../../../../support/fixture';
-import { arranged, expect, test, threadsPlugin } from '@claude-ui/plugin-kit/window/experimental';
+import { arranged, expect, test, threadsPlugin } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { tab, tabLabel } from '../../../../support/window';
 import { bootEditor, editorTabs, fromList } from '../../../../../../bundled/plugins/claude-ui/editor/test/window/editor';
-import { file, fileDiff, summary } from '@claude-ui/plugin-kit/window/experimental';
+import { file, fileDiff, summary } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // A tab selects from its name alone, which underlines while the pointer is on it; its dot, its marks and the room around its menu and its button do nothing (decided 2026-12-02).
 // Its middle press and its right press still reach the whole tab.

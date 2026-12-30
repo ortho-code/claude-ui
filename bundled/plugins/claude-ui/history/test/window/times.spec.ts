@@ -1,4 +1,4 @@
-import { type Exchange, expect, session, test } from '@claude-ui/plugin-kit/window/experimental';
+import { type Exchange, expect, session, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // An exchange's time says how long ago, and an exchange is drawn once and kept, so it is drawn again as the clock moves (src/renderer/ui/moments.ts).
 const one = session();

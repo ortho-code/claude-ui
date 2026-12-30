@@ -1,4 +1,4 @@
-import type { Spot } from '@claude-ui/plugin-kit/app';
+import type { Spot } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /**
  * The anchor github-slugger, the package that makes GitHub-style heading anchors, gives a heading's text: lower case, every character dropped that is not alphabetic, a mark, a decimal or letter number, connector punctuation such as `_`, a space or `-`, and each space a `-`.

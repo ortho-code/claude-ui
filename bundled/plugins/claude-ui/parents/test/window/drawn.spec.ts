@@ -1,5 +1,5 @@
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { arranged, expect, menuItem, row, session, settingsFileWith, test, threadsPlugin } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { arranged, expect, menuItem, row, session, settingsFileWith, test, threadsPlugin } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { readParents, work } from './parents';
 
 // Your pieces of work are the nesting the list draws unless the setting `nesting` names another, here the kit's stand-in's threads, and the plugin's items and its finish stand for them only while they are the ones drawn.

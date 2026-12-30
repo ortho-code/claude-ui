@@ -1,4 +1,4 @@
-import type { SessionDataApi } from '@claude-ui/plugin-kit/app';
+import type { SessionDataApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import { unkeepable } from '../../../shared/plugins/session-data';
 import { store } from '../../state/app';
 import { holdPluginSession } from '../../state/plugin-sessions';

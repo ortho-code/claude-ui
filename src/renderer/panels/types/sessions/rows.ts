@@ -1,4 +1,4 @@
-import type { LookMoment as Moment } from '@claude-ui/plugin-kit/app';
+import type { LookMoment as Moment } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { SessionSummary } from '../../../../shared/types';
 // Its rows are the card a list panel draws too.
 import { listCard } from '../../../ui/card';

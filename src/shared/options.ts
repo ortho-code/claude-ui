@@ -1,4 +1,4 @@
-import type { OptionDecl, OptionsDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl, OptionsDecl } from '@ortho-code/claude-ui-plugin-kit';
 import { durationLabel, parseDuration } from './helpers/durations';
 import { fieldsOf, unknownFields } from './helpers/fields';
 

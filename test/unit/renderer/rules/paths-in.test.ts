@@ -1,4 +1,4 @@
-import type { Spot } from '@claude-ui/plugin-kit';
+import type { Spot } from '@ortho-code/claude-ui-plugin-kit';
 import { describe, expect, it } from 'vitest';
 import { cellText, linkedFile, pathsIn } from '../../../../src/renderer/rules/paths-in';
 

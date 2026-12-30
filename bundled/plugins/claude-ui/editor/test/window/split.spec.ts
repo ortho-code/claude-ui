@@ -1,6 +1,6 @@
 import { bootEditor, editor, editorTabs, fromList, menuRows } from './editor';
-import { expect, file, fileDiff, here, PROJECT, session, type SessionDetail, summary, tab, test } from '@claude-ui/plugin-kit/window/experimental';
-import type { ExperimentalApp } from '@claude-ui/plugin-kit/window/experimental';
+import { expect, file, fileDiff, here, PROJECT, session, type SessionDetail, summary, tab, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
+import type { ExperimentalApp } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import type { Locator, Page } from '@playwright/test';
 
 // The Editor split side by side: a tab moved to the other side from its menu or dragged into the other row, a file opening on the side last pressed, a divider sharing the width, and a side whose last tab closes giving its room back.

@@ -1,9 +1,9 @@
-import { createStore } from '@claude-ui/plugin-kit/app/helpers';
+import { createStore } from '@ortho-code/claude-ui-plugin-kit/app/helpers';
 import { defaultUi } from '../../shared/config/defaults';
 import { NO_NEEDS_YOU_TYPES, type NeedsYouRegistry } from '../../shared/status/needs-you';
 import type { PanelData } from '../../shared/panels';
 import type { SettingsView } from '../../shared/config/settings';
-import type { KindManifest } from '@claude-ui/plugin-kit';
+import type { KindManifest } from '@ortho-code/claude-ui-plugin-kit';
 import type { SessionField } from '../../shared/plugins/session-fields';
 import type { PluginHold } from '../../shared/plugins/holds';
 import type { SessionSort } from '../../shared/plugins/session-sorts';

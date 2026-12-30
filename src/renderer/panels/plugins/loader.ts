@@ -1,4 +1,4 @@
-import type { LookKit, PluginWindowModule } from '@claude-ui/plugin-kit/app';
+import type { LookKit, PluginWindowModule } from '@ortho-code/claude-ui-plugin-kit/app';
 import { loadBase, type PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { apiFor, type TerminalArea } from './api';

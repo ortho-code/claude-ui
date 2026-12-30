@@ -1,4 +1,4 @@
-import type { TabActions, TabEls, TabLook } from '@claude-ui/plugin-kit/app';
+import type { TabActions, TabEls, TabLook } from '@ortho-code/claude-ui-plugin-kit/app';
 import Sortable from 'sortablejs';
 import { element } from './dom';
 import { placeChildren, setMarkup } from './keyed';

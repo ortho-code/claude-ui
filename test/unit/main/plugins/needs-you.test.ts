@@ -9,7 +9,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 import { registerAppKinds } from '../../../../src/kinds';
 import { withPluginTypes } from '../../../../src/main/plugins/needs-you';
 import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
-import type { KindManifest } from '@claude-ui/plugin-kit';
+import type { KindManifest } from '@ortho-code/claude-ui-plugin-kit';
 import type { NeedsYouFile } from '../../../../src/shared/status/needs-you';
 import { appNeedsYou } from '../../../renderer/support/bundled';
 import { kindManifest } from '../../../plugins';

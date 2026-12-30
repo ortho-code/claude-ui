@@ -1,5 +1,5 @@
-import { moveTarget } from '@claude-ui/plugin-kit/app/helpers/experimental';
-import type { OrderMove } from '@claude-ui/plugin-kit/app';
+import { moveTarget } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
+import type { OrderMove } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /**
  * The rules for your groups, pure: a group is an id, a name and the folder of the project it is in, the list of them in the order they are drawn; each change answers a new list and never changes the one it was given.

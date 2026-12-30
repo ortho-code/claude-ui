@@ -1,4 +1,4 @@
-import type { NeedsYouApi } from '@claude-ui/plugin-kit/app';
+import type { NeedsYouApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import { ID_PATTERN } from '../../../shared/panels';
 import { typeIsOn } from '../../../shared/status/needs-you';
 import type { NeedsYou, PluginName } from '../../../shared/types';

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
+import { readPlugin, type PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
 
 /** The plugin's full name, which its parts and its mark carry. */
 export const PARENTS = 'claude-ui/parents';

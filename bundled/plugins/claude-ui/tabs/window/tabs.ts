@@ -1,4 +1,4 @@
-import type { AppApi } from '@claude-ui/plugin-kit/app';
+import type { AppApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import { activateBar } from './bar';
 import { onFoldChanged, onOrderChanged, placeFirst, placeTab, restoreFold, tabBarExpanded, tabsInOrder } from './order';
 

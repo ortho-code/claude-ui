@@ -1,4 +1,4 @@
-import type { DrawerEntry } from '@claude-ui/plugin-kit/app';
+import type { DrawerEntry } from '@ortho-code/claude-ui-plugin-kit/app';
 import { element } from '../../../ui/dom';
 import { drawFullScreenButton, fullScreenButton } from '../../headers';
 import { iconSvg } from '../../icons';

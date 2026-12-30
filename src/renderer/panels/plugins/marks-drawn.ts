@@ -1,4 +1,4 @@
-import type { MarkPlace, SessionSurface } from '@claude-ui/plugin-kit/app';
+import type { MarkPlace, SessionSurface } from '@ortho-code/claude-ui-plugin-kit/app';
 import { cssName } from '../../../shared/plugins/full-names';
 import { pluginIcon } from '../../links/plugin-reading';
 import { iconMark, showIconMark } from '../../ui/icon-mark';

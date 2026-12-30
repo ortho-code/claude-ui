@@ -1,5 +1,5 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
-import { SESSION_FIELD_FIELDS, SESSION_FIELD_KINDS, type SessionFieldManifest } from '@claude-ui/plugin-kit';
+import { SESSION_FIELD_FIELDS, SESSION_FIELD_KINDS, type SessionFieldManifest } from '@ortho-code/claude-ui-plugin-kit';
 import { fullName } from './full-names';
 import { checkIcon, checkList, checkPill, FALLBACK_ICON, isObject, ownId, requiredText, type Said } from './manifest-fields';
 

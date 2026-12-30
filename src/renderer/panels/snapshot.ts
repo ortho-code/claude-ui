@@ -1,5 +1,5 @@
 import type { Link } from '../../shared/links/link';
-import type { FactValue, SessionReason as SnapshotReason, SessionLink as SnapshotLink } from '@claude-ui/plugin-kit';
+import type { FactValue, SessionReason as SnapshotReason, SessionLink as SnapshotLink } from '@ortho-code/claude-ui-plugin-kit';
 import { categoryOf } from '../../shared/status/needs-you';
 import type { SetAside } from '../../shared/types';
 import { SET_ASIDE } from '../../shared/plugins/set-aside';

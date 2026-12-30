@@ -1,4 +1,4 @@
-import type { ClosedHow, ReasonLink } from '@claude-ui/plugin-kit';
+import type { ClosedHow, ReasonLink } from '@ortho-code/claude-ui-plugin-kit';
 import { SET_ASIDE_REMINDER } from '../../shared/plugins/set-aside';
 import type { NeedsYou, PluginName, ScheduledTask, SetAside, SettledBy, SettledNeedsYou } from '../../shared/types';
 import { scheduledTasksOf } from '../../shared/status/scheduled';

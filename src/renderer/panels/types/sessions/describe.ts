@@ -1,4 +1,4 @@
-import type { HeaderLine, LookMoment as Moment, MenuItem, SessionSurface } from '@claude-ui/plugin-kit/app';
+import type { HeaderLine, LookMoment as Moment, MenuItem, SessionSurface } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { SessionSummary } from '../../../../shared/types';
 import type { ReadingView } from '../../../links/reading';
 import { linkTooltipLines } from './link-marks';

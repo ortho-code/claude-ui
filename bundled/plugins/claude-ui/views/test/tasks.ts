@@ -1,6 +1,6 @@
 import path from 'node:path';
-import type { DetailLine, FactValue } from '@claude-ui/plugin-kit';
-import { readPlugin, type PluginRead, type RunResult } from '@claude-ui/plugin-kit/testing';
+import type { DetailLine, FactValue } from '@ortho-code/claude-ui-plugin-kit';
+import { readPlugin, type PluginRead, type RunResult } from '@ortho-code/claude-ui-plugin-kit/testing';
 
 /**
  * A stand-in plugin of tasks, `acme/tasks`, whose links a session's row shows and the views' queries read, so these views are checked on a plugin's links with no plugin's own reading of them.

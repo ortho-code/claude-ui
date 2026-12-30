@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { parentPort, workerData } from 'node:worker_threads';
 import { pluginLogLevel } from '../../shared/helpers/log';
-import type { HostApi } from '@claude-ui/plugin-kit';
+import type { HostApi } from '@ortho-code/claude-ui-plugin-kit';
 import { appAsker, mainEnd, type Line, type WorkerLog, type WorkerPong } from '../../shared/plugins/main-protocol';
 
 /**

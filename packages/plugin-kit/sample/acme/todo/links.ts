@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { LINKS_FORMAT, PLUGIN_DATA_VARIABLE, type LinksOutput } from '@claude-ui/plugin-kit';
+import { LINKS_FORMAT, PLUGIN_DATA_VARIABLE, type LinksOutput } from '@ortho-code/claude-ui-plugin-kit';
 import { itemsOf, LIST_FILE, pageOf } from './todo.js';
 
 const file = path.join(process.env[PLUGIN_DATA_VARIABLE] ?? '', LIST_FILE);

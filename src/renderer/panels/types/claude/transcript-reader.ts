@@ -1,4 +1,4 @@
-import type { MakeTranscriptReader, TranscriptReader, TranscriptReaderPlace } from '@claude-ui/plugin-kit/app';
+import type { MakeTranscriptReader, TranscriptReader, TranscriptReaderPlace } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /** The terminal area's one transcript reader (`TranscriptReader` in the plugin kit): registered by whoever draws it, built once the pane offers its place. */
 

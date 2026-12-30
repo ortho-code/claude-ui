@@ -1,4 +1,4 @@
-import type { PageRef } from '@claude-ui/plugin-kit';
+import type { PageRef } from '@ortho-code/claude-ui-plugin-kit';
 import type { QueryFacts } from '../query/facts';
 import type { Field } from '../query/field';
 import type { SessionSummary } from '../types';

@@ -1,4 +1,4 @@
-import type { LookKeyed, LookKit, MenuItem } from '@claude-ui/plugin-kit/app';
+import type { LookKeyed, LookKit, MenuItem } from '@ortho-code/claude-ui-plugin-kit/app';
 import { app } from './app';
 
 /**

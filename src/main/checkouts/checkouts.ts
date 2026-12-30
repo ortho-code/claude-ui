@@ -1,5 +1,5 @@
-import { DIFF_QUESTIONS } from '@claude-ui/plugin-kit/internal/shared';
-import type { ChangesRead, DiffQuestion } from '@claude-ui/plugin-kit';
+import { DIFF_QUESTIONS } from '@ortho-code/claude-ui-plugin-kit/internal/shared';
+import type { ChangesRead, DiffQuestion } from '@ortho-code/claude-ui-plugin-kit';
 import { ipcMain, type WebContents } from 'electron';
 import { CheckoutReads } from '../../shared/checkouts/checkout-reads';
 import { summaryRead, tie } from '../kit';

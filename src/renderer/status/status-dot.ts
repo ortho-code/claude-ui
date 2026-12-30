@@ -1,4 +1,4 @@
-import type { NudgeStatus } from '@claude-ui/plugin-kit/app';
+import type { NudgeStatus } from '@ortho-code/claude-ui-plugin-kit/app';
 import { isNeeds, showsRead } from './shown';
 import { stateLines, type LinkWords, type StateLine } from './state-lines';
 import { linkReadings } from '../links/reading';

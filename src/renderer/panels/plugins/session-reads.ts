@@ -1,5 +1,5 @@
-import type { LeaveAction, LeaveShortcut, ProjectsApi, SessionInfo, SessionNeedsYou, SessionRunInfo, TabButtonMark } from '@claude-ui/plugin-kit/app';
-import type { LeaveButton, SessionLink as SnapshotLink } from '@claude-ui/plugin-kit';
+import type { LeaveAction, LeaveShortcut, ProjectsApi, SessionInfo, SessionNeedsYou, SessionRunInfo, TabButtonMark } from '@ortho-code/claude-ui-plugin-kit/app';
+import type { LeaveButton, SessionLink as SnapshotLink } from '@ortho-code/claude-ui-plugin-kit';
 import { entityKey, projectGoneReason, sessionLabel, unstartableReason, worktreeMarkState } from '../../rules/sessions';
 import { leaveAction, notLeftWords } from '../../rules/claude';
 import { store } from '../../state/app';

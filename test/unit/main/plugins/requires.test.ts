@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { byRequirements } from '../../../../src/main/plugins/requires';
 import type { LoadedPlugin } from '../../../../src/main/plugins/runs';
-import type { KindManifest } from '@claude-ui/plugin-kit';
+import type { KindManifest } from '@ortho-code/claude-ui-plugin-kit';
 import { kindManifest } from '../../../plugins';
 
 /** A plugin called `name`, declaring `kinds`, requiring `requires` and adding links to `adds`. */

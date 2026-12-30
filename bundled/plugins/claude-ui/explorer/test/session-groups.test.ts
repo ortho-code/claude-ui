@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sessionGroups } from '../window/session-groups';
-import type { TouchedFile } from '@claude-ui/plugin-kit/app';
+import type { TouchedFile } from '@ortho-code/claude-ui-plugin-kit/app';
 
 const SESSION = 'abc-123';
 const REPO = '/home/me/repo';

@@ -17,7 +17,7 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 }));
 
 import type { LoadedPlugin, RunnablePlugin } from '../../../../src/main/plugins/runs';
-import type { HandedRecord } from '@claude-ui/plugin-kit';
+import type { HandedRecord } from '@ortho-code/claude-ui-plugin-kit';
 import type { PluginLinks } from '../../../../src/shared/plugins/stored-link';
 import { kindManifest, pluginReport } from '../../../plugins';
 

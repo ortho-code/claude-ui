@@ -1,4 +1,4 @@
-import type { PluginOptionsApi } from '@claude-ui/plugin-kit/app';
+import type { PluginOptionsApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import { keptOptions, optionsAtDefault } from '../../../shared/options';
 import { pluginOptionsDecl } from '../../../shared/plugins/settings';
 import { store } from '../../state/app';

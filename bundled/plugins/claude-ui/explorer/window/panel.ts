@@ -16,8 +16,8 @@ import { RepositorySearch } from './repository-search';
 import { pickBase } from './base-picker';
 import './panel.css';
 import { element } from './look';
-import type { ChangesRead, DiffQuestion, DiffSummary, MenuItem, MountedPanel, OptionDecl, OptionsDecl, PanelHost, PanelSlot, PanelView, SessionInfo, StepFile } from '@claude-ui/plugin-kit/app';
-import { CWD_OPTION, Driven, GateDriver, NO_CONTEXT, optionsOf, resolveContext, RunGate, runKey } from '@claude-ui/plugin-kit/app/helpers/experimental';
+import type { ChangesRead, DiffQuestion, DiffSummary, MenuItem, MountedPanel, OptionDecl, OptionsDecl, PanelHost, PanelSlot, PanelView, SessionInfo, StepFile } from '@ortho-code/claude-ui-plugin-kit/app';
+import { CWD_OPTION, Driven, GateDriver, NO_CONTEXT, optionsOf, resolveContext, RunGate, runKey } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
 import { questionOf, scopeOf, setOnTheirOwn, type DiffPicks, type ExplorerScope } from './picks';
 
 /**

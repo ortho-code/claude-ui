@@ -1,5 +1,5 @@
-import type { BaseCandidate, BaseLayers, FolderListing, TouchedFile } from '@claude-ui/plugin-kit/app';
-import { callsTo, eventsFrom } from '@claude-ui/plugin-kit/app/helpers';
+import type { BaseCandidate, BaseLayers, FolderListing, TouchedFile } from '@ortho-code/claude-ui-plugin-kit/app';
+import { callsTo, eventsFrom } from '@ortho-code/claude-ui-plugin-kit/app/helpers';
 import type { ExplorerMainCalls, ExplorerMainEvents } from '../calls';
 import { app } from './app';
 

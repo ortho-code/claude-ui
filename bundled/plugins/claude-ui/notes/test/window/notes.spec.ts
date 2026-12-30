@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, listPlugin, panelRow, row, session, tab, test, withList, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import { readPlugin, type PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, listPlugin, panelRow, row, session, tab, test, withList, type ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // A note on a session: Add note… and Edit note… in its menu, its mark on the row with the note on hover and a press to edit it, the note in the row's tooltip and the menu's header, and has:claude-ui/notes/note with its pill.
 const DIR = path.resolve(__dirname, '../..');

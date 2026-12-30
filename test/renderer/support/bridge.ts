@@ -1,4 +1,4 @@
-import type { BaseLayers, DiffQuestion, DiffSummaryRead, FolderListing, KeptLayer, MainEnd } from '@claude-ui/plugin-kit';
+import type { BaseLayers, DiffQuestion, DiffSummaryRead, FolderListing, KeptLayer, MainEnd } from '@ortho-code/claude-ui-plugin-kit';
 import { linkPageOf } from '../../../src/main/plugins/page-links';
 import { NO_TRANSCRIPT, readFrom } from '../../../packages/plugin-kit/src/main/history-read';
 import { movedProject, seededOrder } from '../../../src/shared/sessions/grouping';

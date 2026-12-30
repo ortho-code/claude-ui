@@ -1,4 +1,4 @@
-import type { DiffQuestion, PanelData, PanelHost } from '@claude-ui/plugin-kit/app';
+import type { DiffQuestion, PanelData, PanelHost } from '@ortho-code/claude-ui-plugin-kit/app';
 import { reads } from './reads';
 import { DEFAULT_DIFF_PICKS, type DiffPicks, type ExplorerScope, foldsFor, picksFor, soundDiffPicks, withFolds, withLookOf, withQuestion, withReadHidden, withRootQuestion, withScope } from './picks';
 

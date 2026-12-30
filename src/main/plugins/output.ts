@@ -1,4 +1,4 @@
-import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, KNOWN_FIELDS, type DetailLine, LINK_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, LINKS_FORMAT, TOKENS_FIELDS, type FactValue, type KindField, type KindManifest, type KnownLink, type PrintedOpens } from '@claude-ui/plugin-kit';
+import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, KNOWN_FIELDS, type DetailLine, LINK_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, LINKS_FORMAT, TOKENS_FIELDS, type FactValue, type KindField, type KindManifest, type KnownLink, type PrintedOpens } from '@ortho-code/claude-ui-plugin-kit';
 import type { StoredLink } from '../../shared/plugins/stored-link';
 import { fieldsOf } from '../../shared/helpers/fields';
 

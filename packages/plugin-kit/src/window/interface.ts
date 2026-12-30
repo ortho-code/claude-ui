@@ -1,7 +1,7 @@
 import type { Locator, Page, PlaywrightTestArgs, PlaywrightTestOptions, PlaywrightWorkerArgs, PlaywrightWorkerOptions, TestType } from '@playwright/test';
 import type { PluginRead, RunResult } from '../testing/interface.js';
 
-// What `@claude-ui/plugin-kit/window` promises a plugin's window checks; the app implements it, over its own window checks' stand-in for main.
+// What `@ortho-code/claude-ui-plugin-kit/window` promises a plugin's window checks; the app implements it, over its own window checks' stand-in for main.
 
 /** A session as a check lists it. */
 export interface CheckSession {

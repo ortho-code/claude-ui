@@ -1,4 +1,4 @@
-import type { FactValue, KnownLink } from '@claude-ui/plugin-kit';
+import type { FactValue, KnownLink } from '@ortho-code/claude-ui-plugin-kit';
 
 /**
  * What a plugin's kind of link knows of its links, as the process answering a query gives it (`QueryFacts.kindFacts`): what the plugin telling of a key last printed of it, nothing while that plugin cannot tell, as a service that could not be asked tells nothing.

@@ -1,4 +1,4 @@
-import type { AppApi } from '@claude-ui/plugin-kit/app';
+import type { AppApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { Page } from '@playwright/test';
 import type { PluginWindow } from '../../../src/shared/plugins/window';
 import { fixturePluginBase } from '../support/fixture-plugins';

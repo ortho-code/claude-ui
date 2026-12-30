@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pluginKind } from '../../../../src/shared/plugins/kinds';
-import type { KindManifest, KnownLink } from '@claude-ui/plugin-kit';
+import type { KindManifest, KnownLink } from '@ortho-code/claude-ui-plugin-kit';
 import type { Field } from '../../../../src/shared/query/field';
 import type { StoredLink } from '../../../../src/shared/plugins/stored-link';
 import { session } from '../../renderer/fixtures';

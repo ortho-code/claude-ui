@@ -5,7 +5,7 @@ import type { ListedScope } from './listed-scope';
 import { filesOf } from './reading';
 import { folderName, type ExplorerRoot } from './roots';
 import { joined } from './session-scope';
-import type { ChangesRead, DiffFile, FolderEntry, FolderListing, MenuItem, ShownFile } from '@claude-ui/plugin-kit/app';
+import type { ChangesRead, DiffFile, FolderEntry, FolderListing, MenuItem, ShownFile } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /**
  * ALL FILES: every file and folder of the Explorer's roots, a folder read only once it is opened, so a tree of any size costs only what is open; every folder starts folded.

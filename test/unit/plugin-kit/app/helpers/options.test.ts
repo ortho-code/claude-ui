@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
+import { optionsOf } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
 
 describe('optionsOf', () => {
   it('hands over the entry’s options as written, and nothing for an entry without', () => {

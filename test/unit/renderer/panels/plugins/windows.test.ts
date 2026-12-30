@@ -1,4 +1,4 @@
-import type { PluginWindowFrom } from '@claude-ui/plugin-kit';
+import type { PluginWindowFrom } from '@ortho-code/claude-ui-plugin-kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Heard = (plugin: string, from: PluginWindowFrom, message: unknown) => void;

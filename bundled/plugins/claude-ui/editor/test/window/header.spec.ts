@@ -1,5 +1,5 @@
 import { bootEditor, diffToggle, editor, fromList, menuRows, position } from './editor';
-import { expect, file, fileDiff, summary, test } from '@claude-ui/plugin-kit/window/experimental';
+import { expect, file, fileDiff, summary, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import type { Locator, Page } from '@playwright/test';
 
 // The diff header: the file on a row of its own, under it the view's menu, the two switches and the stepper.

@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { artifactLinks } from '../artifacts';
-import type { HandedRecord } from '@claude-ui/plugin-kit';
-import { readPlugin } from '@claude-ui/plugin-kit/testing';
+import type { HandedRecord } from '@ortho-code/claude-ui-plugin-kit';
+import { readPlugin } from '@ortho-code/claude-ui-plugin-kit/testing';
 
 type Result = Extract<HandedRecord, { kind: 'tool' }>['result'];
 

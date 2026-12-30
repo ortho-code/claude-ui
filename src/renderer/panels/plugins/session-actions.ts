@@ -1,4 +1,4 @@
-import type { MenuItem, SessionActionPlace, SessionSurface } from '@claude-ui/plugin-kit/app';
+import type { MenuItem, SessionActionPlace, SessionSurface } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { SessionSummary } from '../../../shared/types';
 import { APP_ITEM_NAMES, placedBefore, SESSION_ACTION_PLACES, type ActionPlaces, type NamedItem } from '../../rules/session-actions';
 import { linkReadings } from '../../links/reading';

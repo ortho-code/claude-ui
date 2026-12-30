@@ -1,5 +1,5 @@
-import type { PageFrame } from '@claude-ui/plugin-kit/app';
-import { callsTo } from '@claude-ui/plugin-kit/app/helpers';
+import type { PageFrame } from '@ortho-code/claude-ui-plugin-kit/app';
+import { callsTo } from '@ortho-code/claude-ui-plugin-kit/app/helpers';
 import type { EditorMainCalls } from '../calls';
 import { app } from './app';
 

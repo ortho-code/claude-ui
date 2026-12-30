@@ -1,5 +1,5 @@
 import type { Link, LinkOpens } from '../../shared/links/link';
-import type { KnownLink } from '@claude-ui/plugin-kit';
+import type { KnownLink } from '@ortho-code/claude-ui-plugin-kit';
 import type { KnownOfKind } from '../../shared/plugins/known';
 import type { PluginLinks, StoredLink } from '../../shared/plugins/stored-link';
 

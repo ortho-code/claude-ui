@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readPlugin } from '@claude-ui/plugin-kit/testing';
+import { readPlugin } from '@ortho-code/claude-ui-plugin-kit/testing';
 import { created, groupsIn, moved, movesOf, renamed, without, type Group } from '../window/groups';
 
 /** Three of /a with one of /b between them, so a rule that leaked outside a group's own project would show in what it answers. */

@@ -1,4 +1,4 @@
-import type { AppApi, SessionActionItem, SessionInfo } from '@claude-ui/plugin-kit/app';
+import type { AppApi, SessionActionItem, SessionInfo } from '@ortho-code/claude-ui-plugin-kit/app';
 import { attached, carried, childrenOf, detached, finishedWithAfter, finishedWithAny, isParent, letGo, made, parentOf, parentsIn, removed, type Keeps } from './window/parents';
 
 /**

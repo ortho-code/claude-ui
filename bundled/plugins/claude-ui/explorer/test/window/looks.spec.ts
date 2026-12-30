@@ -1,7 +1,7 @@
 import { bootDiff, file, menuRows, note, pickFromScope, picksData, questionButton, rootRows, rows, scopeButton, summary } from './explorer';
 import type { PanelData } from './explorer';
-import { expect, here, PROJECT, session, tab, test } from '@claude-ui/plugin-kit/window/experimental';
-import type { DiffQuestion, DiffSummary } from '@claude-ui/plugin-kit/app';
+import { expect, here, PROJECT, session, tab, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
+import type { DiffQuestion, DiffSummary } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { Locator, Page } from '@playwright/test';
 
 // Each session has its own look in the Explorer: its folds, its question and its scope, kept with the panel; a session with none starts from the last pick made beside any.

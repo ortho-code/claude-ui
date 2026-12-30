@@ -1,7 +1,7 @@
 import { promises as fs, type Dirent } from 'node:fs';
 import * as path from 'node:path';
-import type { FolderEntry, FolderListing } from '@claude-ui/plugin-kit';
-import { git } from '@claude-ui/plugin-kit/main';
+import type { FolderEntry, FolderListing } from '@ortho-code/claude-ui-plugin-kit';
+import { git } from '@ortho-code/claude-ui-plugin-kit/main';
 
 /** The most entries one folder lists: more than anyone scrolls through, few enough that a folder of generated files draws at once. */
 export const ENTRY_CAP = 2_000;

@@ -2,7 +2,7 @@ import { isShown } from '../editor-tabs';
 import { FileView, WHITESPACE_HIDDEN, type FileViewHost } from './file-view';
 import { reads } from '../reads';
 import { app } from '../app';
-import type { ChangesRead, DiffFile, StepFile } from '@claude-ui/plugin-kit/app';
+import type { ChangesRead, DiffFile, StepFile } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { DiffView, EditorUi } from '../../picks';
 import type { CheckoutFileRef, FileRef } from '../../refs';
 

@@ -64,7 +64,7 @@ describe('a release', () => {
     const { version } = JSON.parse(read('packages/plugin-kit/package.json')) as { version: string };
     const named = readdirSync(join(root, 'bundled/plugins')).flatMap((vendor) => readdirSync(join(root, 'bundled/plugins', vendor)).flatMap((name) => {
       const file = `bundled/plugins/${vendor}/${name}/package.json`;
-      const kit = (JSON.parse(read(file)) as { dependencies?: Record<string, string> }).dependencies?.['@claude-ui/plugin-kit'];
+      const kit = (JSON.parse(read(file)) as { dependencies?: Record<string, string> }).dependencies?.['@ortho-code/claude-ui-plugin-kit'];
       return kit === undefined ? [] : [[file, kit]];
     }));
     expect(named.length).toBeGreaterThan(0);

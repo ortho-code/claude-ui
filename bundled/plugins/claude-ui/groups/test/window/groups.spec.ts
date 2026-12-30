@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { defaultUi, expect, group, groupHeading, groupHeadings, HOME, project, projectHeading, PROJECT, row, rows, session, tabBarGroupRow, tabBarGroups, tabBarProjectRow, tabLabelsIn, test, titlesIn, type WindowState } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { defaultUi, expect, group, groupHeading, groupHeadings, HOME, project, projectHeading, PROJECT, row, rows, session, tabBarGroupRow, tabBarGroups, tabBarProjectRow, tabLabelsIn, test, titlesIn, type WindowState } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { filedIn, grouped, GROUPS, groupKeeps, readGroups } from './groups';
 
 // A group is made, renamed, moved and deleted from the list, and the tab bar, which clusters tabs by group, follows every change at once (the one-behaviour rule in CLAUDE.md).

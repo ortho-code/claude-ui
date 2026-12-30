@@ -1,4 +1,4 @@
-import { type Exchange, expect, session, test } from '@claude-ui/plugin-kit/window/experimental';
+import { type Exchange, expect, session, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import type { HistoryPin } from '../../calls';
 
 const one = session();

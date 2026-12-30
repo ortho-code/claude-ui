@@ -5,6 +5,6 @@
   "description": "Copy session id in a session's menu, on every surface and on a finished session's menu too.",
   "license": "MIT",
   "dependencies": {
-    "@claude-ui/plugin-kit": "1.0.0"
+    "@ortho-code/claude-ui-plugin-kit": "1.0.0"
   }
 }

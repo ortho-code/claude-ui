@@ -1,4 +1,4 @@
-import type { MenuItem } from '@claude-ui/plugin-kit/app';
+import type { MenuItem } from '@ortho-code/claude-ui-plugin-kit/app';
 import { onWsl } from './platform';
 import { copyText, showToast } from './toast';
 

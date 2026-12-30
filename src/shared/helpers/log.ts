@@ -1,4 +1,4 @@
-import type { LogLevel } from '@claude-ui/plugin-kit';
+import type { LogLevel } from '@ortho-code/claude-ui-plugin-kit';
 
 /**
  * How serious a log line is.

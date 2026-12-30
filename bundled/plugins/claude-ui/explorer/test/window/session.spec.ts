@@ -1,5 +1,5 @@
 import { bootDiff, menuRows, note, opened, panel, pickFromScope, picksData, questionButton, rootRows, rows, scopeButton, summary, touched } from './explorer';
-import { expect, here, HOME, PROJECT, session, tab, test } from '@claude-ui/plugin-kit/window/experimental';
+import { expect, here, HOME, PROJECT, session, tab, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // This session lists the files the session on show read or changed with claude's file tools, grouped by the Explorer's checkouts, the session's scratchpad and every other folder.
 

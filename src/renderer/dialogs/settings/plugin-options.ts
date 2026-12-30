@@ -1,5 +1,5 @@
 import type { SettingsView } from '../../../shared/config/settings';
-import type { OptionDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl } from '@ortho-code/claude-ui-plugin-kit';
 import type { PluginChanges, PluginInSettings } from '../../../shared/plugins/settings';
 import { element } from '../../ui/dom';
 import { listen } from '../../ui/modal';

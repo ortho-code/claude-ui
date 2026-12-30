@@ -579,7 +579,7 @@ A change to the options runs the plugin again, handed every session, as a change
 
 ## Window code
 
-A plugin's window code is the module its `window` names, plain JavaScript the window loads as it is, exporting `activate(app)`; it imports nothing of the app's, which hands it everything in `app`, `@claude-ui/plugin-kit/app` gives the types of what it is handed and nothing else, the panel contract and the shapes of what a list of a checkout's files reads among them, and `@claude-ui/plugin-kit/app/helpers` helpers a plugin the app ships bundles, which hold none of the app's state: `apiHolder`, which keeps the API `activate` was handed for the plugin's other modules, `callsTo` and `eventsFrom`, which type the calls to its main code and the events from it, and `createStore`, a store; `…/app/helpers/experimental` has those that may change in any version, the run gate a panel runs by among them; the app's own components and its state come in `app` alone, never bundled, so they are the app's own.
+A plugin's window code is the module its `window` names, plain JavaScript the window loads as it is, exporting `activate(app)`; it imports nothing of the app's, which hands it everything in `app`, `@ortho-code/claude-ui-plugin-kit/app` gives the types of what it is handed and nothing else, the panel contract and the shapes of what a list of a checkout's files reads among them, and `@ortho-code/claude-ui-plugin-kit/app/helpers` helpers a plugin the app ships bundles, which hold none of the app's state: `apiHolder`, which keeps the API `activate` was handed for the plugin's other modules, `callsTo` and `eventsFrom`, which type the calls to its main code and the events from it, and `createStore`, a store; `…/app/helpers/experimental` has those that may change in any version, the run gate a panel runs by among them; the app's own components and its state come in `app` alone, never bundled, so they are the app's own.
 The window loads it when it is first needed: when a file or a page it opens is opened, when a panel of one of its panel types of kind `window` mounts ([Panel types of your own](panel-types.md)), a panel the layout places as the window starts among them, or when a plugin requiring it loads; and, where its `window` says `start`, as the window starts and whenever the plugin comes into use.
 Its stylesheets load with it, and its `tokens` are set on the window's root while it is loaded.
 Once loaded it stays as it was loaded: saving a file of it loads nothing, so press **Load again**, beside the plugin in Settings › Plugins or on its error line, once your files fit together ([decided 2026-12-28](decisions/0414-a-plugin-gets-new-code-on-a-fresh-start-alone.md)).
@@ -710,7 +710,7 @@ What your plugin does beyond its panel, it does through `app`, with a panel or w
 
 ### The app's components
 
-`app.look` holds the app's own components, so what your plugin draws looks and behaves as the app does; `LookKit` in `@claude-ui/plugin-kit/app` gives their types.
+`app.look` holds the app's own components, so what your plugin draws looks and behaves as the app does; `LookKit` in `@ortho-code/claude-ui-plugin-kit/app` gives their types.
 
 | `app.look` | What it does |
 |---|---|
@@ -925,8 +925,8 @@ The terminal area decides where it stands and tells it, so it opens and leaves t
 
 ## Main code
 
-A plugin's main code is the module its `main` names, run on the app's Node in a worker thread of the plugin's own, exporting `activate(host)`; `@claude-ui/plugin-kit/main` gives the types of what it is handed, and helpers it bundles, among them `git`, `failure` for what a failed git call said, `parseNameStatus`, `parseNumstat` and `parseUnified` for what git's diffs print, `markWords`, which marks the changed words in a hunk's rows, `resolveRepo` for the repository a folder is in, `DataFile` for a file of its own in its data folder, read and written whole one write at a time, and `tieToHost`, which hands the lines those helpers log to `host.log` and reads the bases kept for a project through the host.
-`@claude-ui/plugin-kit/main/experimental` gives more, which may change in any version: `readHistory` and `readCopy` for a transcript's requests and claude's replies as the history reads them, from it or from an older copy of it, `touchedFiles` and `sessionFileDiff` for the files a session read or changed, `fileDiff` and `pathCheckout` for a file's changes in its checkout, and `candidates`, `baseCount` and `baseLayers` for the bases those are measured from, with `branchOf` for the branch a checkout has out.
+A plugin's main code is the module its `main` names, run on the app's Node in a worker thread of the plugin's own, exporting `activate(host)`; `@ortho-code/claude-ui-plugin-kit/main` gives the types of what it is handed, and helpers it bundles, among them `git`, `failure` for what a failed git call said, `parseNameStatus`, `parseNumstat` and `parseUnified` for what git's diffs print, `markWords`, which marks the changed words in a hunk's rows, `resolveRepo` for the repository a folder is in, `DataFile` for a file of its own in its data folder, read and written whole one write at a time, and `tieToHost`, which hands the lines those helpers log to `host.log` and reads the bases kept for a project through the host.
+`@ortho-code/claude-ui-plugin-kit/main/experimental` gives more, which may change in any version: `readHistory` and `readCopy` for a transcript's requests and claude's replies as the history reads them, from it or from an older copy of it, `touchedFiles` and `sessionFileDiff` for the files a session read or changed, `fileDiff` and `pathCheckout` for a file's changes in its checkout, and `candidates`, `baseCount` and `baseLayers` for the bases those are measured from, with `branchOf` for the branch a checkout has out.
 The app starts it when the plugin's window code first calls it or listens to it with `on`; after it stopped, the app starts it again at once where the window code listens to it, with `on` or `onRestart`, else on its next call.
 A stop is said under the window, and a second within a minute leaves the main code stopped until the plugin starts afresh, as by Load again on that line, or the app starts again, its calls failing at once, while the window code goes on.
 
@@ -939,13 +939,13 @@ A stop is said under the window, and a second within a minute leaves the main co
 
 Its worker is ended when it holds its thread for about five seconds on end while a call waits, as a loop that never yields does, and when it throws outside a `handle` and does not catch it; either fails every call waiting.
 A call that only waits, as on git or a timer, keeps the worker however long it takes, and a throw inside a `handle` answers the call with it, as does an answer that cannot be sent, such as a function.
-A plugin can declare its calls and events as interfaces in a file both its window code and its main code import, as the plugins the app ships do in `calls.ts`: `answerAll` and `eventsTo` from `@claude-ui/plugin-kit/main` answer and send by them, and `callsTo` and `eventsFrom` from `@claude-ui/plugin-kit/app/helpers` call and hear by them, so a call by a wrong name, with wrong arguments or read as the wrong answer fails to compile, on the main side where the calls object is typed by the interface, as the shipped plugins' are.
+A plugin can declare its calls and events as interfaces in a file both its window code and its main code import, as the plugins the app ships do in `calls.ts`: `answerAll` and `eventsTo` from `@ortho-code/claude-ui-plugin-kit/main` answer and send by them, and `callsTo` and `eventsFrom` from `@ortho-code/claude-ui-plugin-kit/app/helpers` call and hear by them, so a call by a wrong name, with wrong arguments or read as the wrong answer fails to compile, on the main side where the calls object is typed by the interface, as the shipped plugins' are.
 Every plugin's worker runs in one host process, so a crash of that process, such as in a native module, stops every plugin's main code: the host is started again on the next use, and a second crash within a minute leaves it stopped until a plugin starts afresh, one is switched on or off or changes, or the app starts again, and a plugin whose main code stopped with it both times stays without it until that plugin itself starts afresh.
 A plugin asking for its main code while the host is left stopped is told under the window that it does not run, which counts as no stop of its own; it has it again once the host may start, at once where its window code listens to it, else on its next call.
 
 ## Testing a plugin
 
-A plugin the app ships keeps its tests in its own folder's `test/`, and tests itself with the plugin kit's testing part, `@claude-ui/plugin-kit/testing` (`packages/plugin-kit/`), which does what the app does with a plugin, by the app's own code; a plugin imports its own folder and the kit by its package name, nothing else, its script the contract, `@claude-ui/plugin-kit`, alone:
+A plugin the app ships keeps its tests in its own folder's `test/`, and tests itself with the plugin kit's testing part, `@ortho-code/claude-ui-plugin-kit/testing` (`packages/plugin-kit/`), which does what the app does with a plugin, by the app's own code; a plugin imports its own folder and the kit by its package name, nothing else, its script the contract, `@ortho-code/claude-ui-plugin-kit`, alone:
 
 | Function | What it does |
 |---|---|
@@ -964,8 +964,8 @@ The kit is not published yet, so only the plugins the app ships can use it; such
 
 ### A plugin's window checks
 
-A plugin checks what the window makes of its runs in its folder's `test/window/`, with the kit's window part, `@claude-ui/plugin-kit/window`: the app's window, built and headless, with a stand-in for its main process, which a check boots with its plugins in use and what their runs printed.
-What that part gives is promised; `@claude-ui/plugin-kit/window/experimental` gives all of it and more that may change in any version: what the window asks main and hears from it, by the app's own names (`app.calls`, `app.emit`, `app.hold`), and what the stand-in for main answers the plugins the app ships, such as a checkout's changes and a session's history.
+A plugin checks what the window makes of its runs in its folder's `test/window/`, with the kit's window part, `@ortho-code/claude-ui-plugin-kit/window`: the app's window, built and headless, with a stand-in for its main process, which a check boots with its plugins in use and what their runs printed.
+What that part gives is promised; `@ortho-code/claude-ui-plugin-kit/window/experimental` gives all of it and more that may change in any version: what the window asks main and hears from it, by the app's own names (`app.calls`, `app.emit`, `app.hold`), and what the stand-in for main answers the plugins the app ships, such as a checkout's changes and a session's history.
 `npm run test:renderer` runs them with the app's own window checks, as Playwright's project `plugins`, after building the window.
 
 | Name | What it does |

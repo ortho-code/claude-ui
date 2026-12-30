@@ -1,4 +1,4 @@
-import type { MenuItem } from '@claude-ui/plugin-kit/app';
+import type { MenuItem } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { Link } from '../../../../shared/links/link';
 import type { SessionSummary } from '../../../../shared/types';
 import { linkReadings, type LinkReading, type ReadingView } from '../../../links/reading';

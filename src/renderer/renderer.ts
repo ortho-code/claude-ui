@@ -1,5 +1,5 @@
 // The bundle's stylesheets come in the order of these imports: what every module draws with, then the services', then the panel tree's and the panel types' own, each module's beside it.
-import type { MenuItem, SessionSurface } from '@claude-ui/plugin-kit/app';
+import type { MenuItem, SessionSurface } from '@ortho-code/claude-ui-plugin-kit/app';
 import './base.css';
 // The app's colours of code by its kind, public tokens a plugin draws with too.
 import './ui/syntax.css';

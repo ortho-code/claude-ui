@@ -1,4 +1,4 @@
-import type { MenuItem, SessionActionPlace } from '@claude-ui/plugin-kit/app';
+import type { MenuItem, SessionActionPlace } from '@ortho-code/claude-ui-plugin-kit/app';
 import { REST, type SessionActionsSetting } from '../../shared/config/session-actions';
 
 /**

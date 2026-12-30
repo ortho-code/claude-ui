@@ -1,4 +1,4 @@
-import type { DiffBases } from '@claude-ui/plugin-kit';
+import type { DiffBases } from '@ortho-code/claude-ui-plugin-kit';
 
 const isRef = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
 

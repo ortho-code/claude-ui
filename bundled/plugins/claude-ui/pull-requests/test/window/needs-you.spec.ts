@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, rowMark, session, test, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, row, rowMark, session, test, type ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { forgeKey, forgeSaid, PR, readWithForge, type ForgePr } from '../forge';
 
 // Each of this plugin's needs-you types marks the sessions linking a PR whose state a forge says changed to what the type asks, for the roles the type lists.

@@ -1,4 +1,4 @@
-import type { PanelCode } from '@claude-ui/plugin-kit/app';
+import type { PanelCode } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /** THE PANEL TYPES OF KIND `window` the plugins' window code draws, by their full names, `<vendor>/<plugin>/<type>`, as each plugin registers them. */
 

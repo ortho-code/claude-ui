@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { readPlugin, type KeptLink, type RunResult } from '@claude-ui/plugin-kit/testing';
+import { readPlugin, type KeptLink, type RunResult } from '@ortho-code/claude-ui-plugin-kit/testing';
 import { diffLines, editor, editorTabs } from './editor';
-import { type ExperimentalApp, expect, fileDiff, HOME, rowMark, session, sessionFile, test } from '@claude-ui/plugin-kit/window/experimental';
+import { type ExperimentalApp, expect, fileDiff, HOME, rowMark, session, sessionFile, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import type { Locator, Page } from '@playwright/test';
 
 // A link's page opens in the Editor as a tab of its own: its page in a sandboxed frame, from the file it is shown from, which main serves; or that file, as any file the session changed.

@@ -1,4 +1,4 @@
-import type { MenuItem, SessionSurface, SessionsApi } from '@claude-ui/plugin-kit/app';
+import type { MenuItem, SessionSurface, SessionsApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import { entityKey, projectGoneReason, unstartableReason } from '../../rules/sessions';
 import { store } from '../../state/app';
 import { projectGone, projName, runWith, sessionById, visibleSessions } from '../../state/views';

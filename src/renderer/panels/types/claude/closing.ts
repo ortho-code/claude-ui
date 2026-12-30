@@ -1,5 +1,5 @@
-import type { LeaveAction, TabButtonMark } from '@claude-ui/plugin-kit/app';
-import type { LeaveButton } from '@claude-ui/plugin-kit';
+import type { LeaveAction, TabButtonMark } from '@ortho-code/claude-ui-plugin-kit/app';
+import type { LeaveButton } from '@ortho-code/claude-ui-plugin-kit';
 import type { NeedsYou, SessionSummary } from '../../../../shared/types';
 import { leaveAction, leaveLabel, type TabButton } from '../../../rules/claude';
 import { defaultSettings } from '../../../../shared/config/defaults';

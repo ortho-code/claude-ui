@@ -1,4 +1,4 @@
-import type { NudgeStatus } from '@claude-ui/plugin-kit/app';
+import type { NudgeStatus } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { DrawnStructure, NeedsYou, SessionGroup, SessionSummary } from '../../shared/types';
 import { rollUp } from '../status/rollup';
 import { DEFAULT_RANKING, type Strength } from '../status/shown';

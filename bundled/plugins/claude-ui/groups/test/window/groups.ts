@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
+import { readPlugin, type PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
 import type { Group } from '../../window/groups';
 
 /** The plugin's full name, which its parts, its action and its field carry. */

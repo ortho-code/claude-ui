@@ -5,7 +5,7 @@ import { moveToWindow, windowMoves, type SendToWindow } from './window-moves';
 import type { ToMain, ToWindow } from './window-messages';
 import './detached.css';
 import { look } from './look';
-import type { AppApi, MenuItem } from '@claude-ui/plugin-kit/app';
+import type { AppApi, MenuItem } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { EditorUi } from '../picks';
 import { keyOf, tabNameOf, tabTooltipOf, type FileRef } from '../refs';
 import type { DetachedFile, EditorWindowOpen, EditorWindowSummary } from './between-windows';

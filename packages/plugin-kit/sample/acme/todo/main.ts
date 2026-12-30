@@ -1,4 +1,4 @@
-import { answerAll, DataFile, tieToHost, type HostApi } from '@claude-ui/plugin-kit/main';
+import { answerAll, DataFile, tieToHost, type HostApi } from '@ortho-code/claude-ui-plugin-kit/main';
 import { itemsOf, LIST_FILE, type TodoMainCalls } from './todo.js';
 
 const list = new DataFile(LIST_FILE, itemsOf, 'todo');

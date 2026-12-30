@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { HOME, PROJECT, arranged, defaultUi, expect, group, groupHeading, project, projectHeading, row, session, shelvesPlugin, tabBarGroup, tabBarProject, tabLabel, test } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { HOME, PROJECT, arranged, defaultUi, expect, group, groupHeading, project, projectHeading, row, session, shelvesPlugin, tabBarGroup, tabBarProject, tabLabel, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // A tab-bar label is a jump: a project's to its heading, a group's to the group's heading, unfolding on the way, and both flash where they land (4182dd9, e646936).
 const TARGET = `${HOME}/projects/target`;

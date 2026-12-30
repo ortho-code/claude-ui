@@ -1,4 +1,4 @@
-import type { HeldLink } from '@claude-ui/plugin-kit';
+import type { HeldLink } from '@ortho-code/claude-ui-plugin-kit';
 
 /** The links each session is held to, by session id, in the order held: the one a panel's row started it for, which no transcript names until the session acts on it. */
 export type HeldLinksById = Record<string, HeldLink[]>;

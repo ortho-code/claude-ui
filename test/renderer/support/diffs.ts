@@ -1,4 +1,4 @@
-import type { DiffFile, DiffRow, DiffSummary, FileDiff, SessionFileDiff, SessionStart } from '@claude-ui/plugin-kit';
+import type { DiffFile, DiffRow, DiffSummary, FileDiff, SessionFileDiff, SessionStart } from '@ortho-code/claude-ui-plugin-kit';
 import { PROJECT } from './fixture';
 
 // What main answers of git, in the shapes the fixture holds them, for any check that reads a checkout.

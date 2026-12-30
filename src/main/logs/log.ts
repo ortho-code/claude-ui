@@ -1,9 +1,9 @@
-import type { ClosedHow, LogLevel } from '@claude-ui/plugin-kit';
+import type { ClosedHow, LogLevel } from '@ortho-code/claude-ui-plugin-kit';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { appendStamped, localTimestamp } from '../files/stamp';
 // From the kit itself rather than `kit.ts`, which imports this file: these two need no tie.
-import { fsFailure, isMissing } from '@claude-ui/plugin-kit/internal';
+import { fsFailure, isMissing } from '@ortho-code/claude-ui-plugin-kit/internal';
 // Shared because Settings says how long logs are kept, and the numbers it gives must be the ones used here.
 import { KEEP_CRASH_LOGS, KEEP_LOG_DATES, errorText } from '../../shared/helpers/log';
 

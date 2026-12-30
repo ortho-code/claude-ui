@@ -1,5 +1,5 @@
-import { Driven, GateDriver, optionsOf, resolveContext, RunGate, runKey } from '@claude-ui/plugin-kit/app/helpers/experimental';
-import type { MountedPanel, PanelSlot } from '@claude-ui/plugin-kit/app';
+import { Driven, GateDriver, optionsOf, resolveContext, RunGate, runKey } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
+import type { MountedPanel, PanelSlot } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { PanelRunEvent, PanelRunRequest } from '../../shared/panels';
 import type { PanelHost } from './contract';
 import { watchesGit, watchesSessions } from './options';

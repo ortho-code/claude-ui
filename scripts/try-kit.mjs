@@ -24,7 +24,7 @@ try {
   cpSync(path.join(home, 'sample'), folder, { recursive: true });
   run('npm', 'install', '--no-audit', '--no-fund', path.join(home, pack));
   // A link would lead back to where the kit was built, and what the package misses would be found there.
-  const kit = realpathSync(path.join(plugin, 'node_modules/@claude-ui/plugin-kit'));
+  const kit = realpathSync(path.join(plugin, 'node_modules/@ortho-code/claude-ui-plugin-kit'));
   if (!kit.startsWith(plugin + path.sep)) throw new Error(`the kit was installed as a link to ${kit}`);
   if (process.argv.includes('--install-browser')) run('npx', 'playwright', 'install', '--with-deps', '--only-shell', 'chromium');
   run('npm', 'run', 'check');

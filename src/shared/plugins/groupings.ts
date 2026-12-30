@@ -1,6 +1,6 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
 import type { SessionGroup } from '../types';
-import { SESSION_GROUPING_FIELDS, type SessionGroupingManifest } from '@claude-ui/plugin-kit';
+import { SESSION_GROUPING_FIELDS, type SessionGroupingManifest } from '@ortho-code/claude-ui-plugin-kit';
 import { fullName } from './full-names';
 import { checkList, isObject, ownId, requiredPointer, requiredText, type Said } from './manifest-fields';
 import { atPointer } from './session-fields';

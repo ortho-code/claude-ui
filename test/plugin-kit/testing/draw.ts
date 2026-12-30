@@ -1,6 +1,6 @@
 import { standingOf } from '../../../src/renderer/links/standing';
 import type { Link } from '../../../src/shared/links/link';
-import type { KnownLink } from '@claude-ui/plugin-kit';
+import type { KnownLink } from '@ortho-code/claude-ui-plugin-kit';
 import type { Drawn, PluginRead } from '../../../packages/plugin-kit/src/testing/interface';
 import type { SessionSummary } from '../../../src/shared/types';
 import { heldOf } from './read';

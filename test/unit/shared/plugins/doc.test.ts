@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { readJsonc } from '../../../../src/main/config/jsonc';
 import { CONTROL_NAMES } from '../../../../src/shared/helpers/control-file';
-import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, FIELD_FIELDS, RULE_FIELDS, FILTER_FIELDS, KIND_FIELDS, KNOWN_FIELDS, LINK_FIELDS, LINKS_FIELDS, MAIN_FIELDS, MANIFEST_FIELDS, MANIFEST_OPENS_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PILL_FIELDS, ROLE_FIELDS, SESSION_FIELD_FIELDS, TOKENS_FIELDS, VALUE_FIELDS, WINDOW_API, WINDOW_API_MINOR, WINDOW_FIELDS } from '@claude-ui/plugin-kit';
+import { DETAIL_FIELDS, OPENS_PAGE_FIELDS, FIELD_FIELDS, RULE_FIELDS, FILTER_FIELDS, KIND_FIELDS, KNOWN_FIELDS, LINK_FIELDS, LINKS_FIELDS, MAIN_FIELDS, MANIFEST_FIELDS, MANIFEST_OPENS_FIELDS, OPENS_FIELDS, OUTPUT_FIELDS, PILL_FIELDS, ROLE_FIELDS, SESSION_FIELD_FIELDS, TOKENS_FIELDS, VALUE_FIELDS, WINDOW_API, WINDOW_API_MINOR, WINDOW_FIELDS } from '@ortho-code/claude-ui-plugin-kit';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
 import { FIELDS } from '../../../../src/shared/status/needs-you';
 

@@ -1,5 +1,5 @@
-import { optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
-import type { MountedPanel, PanelFolder, PanelSlot, PanelView, Refreshed } from '@claude-ui/plugin-kit/app';
+import { optionsOf } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
+import type { MountedPanel, PanelFolder, PanelSlot, PanelView, Refreshed } from '@ortho-code/claude-ui-plugin-kit/app';
 import { keptOver } from '../../shared/sessions/kept';
 import { store } from '../state/app';
 import { badgeClass } from '../status/status-dot';

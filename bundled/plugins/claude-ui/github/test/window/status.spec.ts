@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, rowMark, session, tab, test, token, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, rowMark, session, tab, test, token, type ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { PR } from '../../session-links';
 import type { OpenStatus, Status } from '../../status';
 import { readPrPlugins, said } from '../said';

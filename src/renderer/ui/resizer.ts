@@ -1,4 +1,4 @@
-import type { SplitResizerOptions } from '@claude-ui/plugin-kit/app';
+import type { SplitResizerOptions } from '@ortho-code/claude-ui-plugin-kit/app';
 import './resizer.css';
 
 /**

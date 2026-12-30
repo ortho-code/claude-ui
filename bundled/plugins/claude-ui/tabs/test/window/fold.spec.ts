@@ -1,6 +1,6 @@
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
 import { tabsKept, tabsKeeping, type TabsKept } from './tabs';
-import { HOME, PROJECT, arranged, expect, row, session, shelvesPlugin, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarProject, tabBarRows, tabLabels, tabLabelsIn, test, type ExperimentalApp as App } from '@claude-ui/plugin-kit/window/experimental';
+import { HOME, PROJECT, arranged, expect, row, session, shelvesPlugin, tab, tabBarFold, tabBarGroup, tabBarGroupRow, tabBarProject, tabBarRows, tabLabels, tabLabelsIn, test, type ExperimentalApp as App } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // The tab bar folds to the row of the tab on show, from the fold chevron on the line under it, to give the terminal the room; the fold is kept, and the chevron turns into the dot of a tab it hides that asks for you.
 const OTHER = `${HOME}/projects/other`;

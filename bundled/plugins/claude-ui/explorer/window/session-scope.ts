@@ -3,7 +3,7 @@ import { span, type ListedFile, type ListSection, type Placed } from './files';
 import type { ListedScope } from './listed-scope';
 import { sessionNote } from './notes';
 import { sessionGroups, type SessionGroup } from './session-groups';
-import type { MenuItem, ShownFile, Tone, TouchedFile } from '@claude-ui/plugin-kit/app';
+import type { MenuItem, ShownFile, Tone, TouchedFile } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /**
  * THIS SESSION: the files the session on show read or changed with claude's file tools, its subagents' included, as main reads them from the transcripts, grouped by the Explorer's checkouts, the session's scratchpad and every other folder (`sessionGroups`).

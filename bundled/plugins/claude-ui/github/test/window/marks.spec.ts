@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { readPlugin, runPlugin, type PluginRead, type RunResult } from '@claude-ui/plugin-kit/testing';
-import { expect, row, rowMark, session, test } from '@claude-ui/plugin-kit/window';
+import { readPlugin, runPlugin, type PluginRead, type RunResult } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, row, rowMark, session, test } from '@ortho-code/claude-ui-plugin-kit/window';
 import { fakeGhProgram } from '../fake-gh';
 import { CONFLICTED, linked } from '../prs';
 import { said } from '../said';

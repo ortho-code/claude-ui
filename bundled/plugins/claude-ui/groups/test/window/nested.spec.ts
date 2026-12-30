@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { arranged, expect, group, menuItem, PROJECT, row, session, test, threadsPlugin, titlesIn, type TerminalLaunch } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { arranged, expect, group, menuItem, PROJECT, row, session, test, threadsPlugin, titlesIn, type TerminalLaunch } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { filedIn, grouped, GROUP_MOVE, groupKeeps, readGroups } from './groups';
 
 // A session nested under another, by the nesting another plugin declares, here the kit's stand-in, is drawn in its head's group, so the groups move and file it with its head (docs/architecture/session-list.md § Parents).

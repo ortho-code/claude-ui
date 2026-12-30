@@ -34,7 +34,7 @@ vi.mock('../../../../src/main/plugins/runs', () => ({
 import { pluginsDir } from '../../../../src/main/paths';
 import { pluginsInForceNow, pluginsLeftOutNow, pluginsSwitchedOffNow, readPluginsAgain, startPluginsInForce } from '../../../../src/main/plugins/in-force';
 import { pluginsForSettings } from '../../../../src/main/plugins/in-settings';
-import type { KindManifest } from '@claude-ui/plugin-kit';
+import type { KindManifest } from '@ortho-code/claude-ui-plugin-kit';
 import type { PluginChanges } from '../../../../src/shared/plugins/settings';
 
 afterAll(() => rmSync(base, { recursive: true, force: true }));

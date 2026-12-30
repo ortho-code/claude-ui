@@ -1,4 +1,4 @@
-import type { Exchange } from '@claude-ui/plugin-kit';
+import type { Exchange } from '@ortho-code/claude-ui-plugin-kit';
 import type { Page } from '@playwright/test';
 import { defaultUi } from '../../../src/shared/config/defaults';
 import type { UiState } from '../../../src/shared/types';

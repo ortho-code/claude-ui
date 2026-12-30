@@ -10,7 +10,7 @@
     "check": "tsc -p . && npm run build && vitest run && playwright test"
   },
   "dependencies": {
-    "@claude-ui/plugin-kit": "^1.0.0"
+    "@ortho-code/claude-ui-plugin-kit": "^1.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

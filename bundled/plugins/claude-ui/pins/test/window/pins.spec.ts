@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, pickView, row, session, tab, test, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import { readPlugin, type PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, pickView, row, session, tab, test, type ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // A pin on a session: the star at the end of its row, Pin in list and Unpin in its menu, is:claude-ui/pins/pinned with its pill, and the pinned first in a view that floats them.
 const DIR = path.resolve(__dirname, '../..');

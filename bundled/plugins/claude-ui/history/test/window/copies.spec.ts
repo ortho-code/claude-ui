@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { type Exchange, expect, session, type SessionDetail, tab, test } from '@claude-ui/plugin-kit/window/experimental';
+import { type Exchange, expect, session, type SessionDetail, tab, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // A session with an older copy of its transcript can show that copy in its history, read-only, its requests the current transcript lacks edged (docs/architecture/history.md § An older copy).
 const TIME = '2026-11-23T11:16:00.000Z';

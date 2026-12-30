@@ -1,4 +1,4 @@
-import type { AppApi } from '@claude-ui/plugin-kit/app';
+import type { AppApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import { startedWith } from './window/app';
 import { ExplorerPanel } from './window/panel';
 

@@ -1,5 +1,5 @@
-import type { DrawerEntry, LeaveAction, LinkedSession, MakeTranscriptReader, MenuItem, PanelCode, PanelHost as PluginPanelHost, SessionSurface, TabButtonMark } from '@claude-ui/plugin-kit/app';
-import type { IconName, OptionsDecl } from '@claude-ui/plugin-kit';
+import type { DrawerEntry, LeaveAction, LinkedSession, MakeTranscriptReader, MenuItem, PanelCode, PanelHost as PluginPanelHost, SessionSurface, TabButtonMark } from '@ortho-code/claude-ui-plugin-kit/app';
+import type { IconName, OptionsDecl } from '@ortho-code/claude-ui-plugin-kit';
 
 /**
  * The contract between the panel tree and every panel type, the app's own and the kinds behind the config folder's types alike: what a type declares, what the tree hands a mounted panel (its host), and what the tree drives it through.

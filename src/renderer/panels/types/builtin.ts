@@ -1,7 +1,7 @@
-import { optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
-import type { MountedPanel, NudgeStatus } from '@claude-ui/plugin-kit/app';
+import { optionsOf } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
+import type { MountedPanel, NudgeStatus } from '@ortho-code/claude-ui-plugin-kit/app';
 import { optionProblems } from '../../../shared/options';
-import type { OptionDecl, IconName } from '@claude-ui/plugin-kit';
+import type { OptionDecl, IconName } from '@ortho-code/claude-ui-plugin-kit';
 import type { PanelHost, PanelType } from '../contract';
 import { isNeeds } from '../../status/shown';
 import { lookOf } from '../../status/looks';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveTarget } from '@claude-ui/plugin-kit/internal/shared';
+import { moveTarget } from '@ortho-code/claude-ui-plugin-kit/internal/shared';
 
 describe('moveTarget', () => {
   it('lands a move, and answers null for one that falls off an end or goes nowhere', () => {

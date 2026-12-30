@@ -1,5 +1,5 @@
 import { bootEditor, diffLines, diffToggle, editor, fileLift, fileNote, fileSentence, fromList, menuRows, position, filePath } from './editor';
-import { type ExperimentalApp, expect, file, fileDiff, PROJECT, summary, test } from '@claude-ui/plugin-kit/window/experimental';
+import { type ExperimentalApp, expect, file, fileDiff, PROJECT, summary, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // A file pressed in a list opens in the Editor: the whole file with its changes marked, unified while the Editor is narrow and split from 600px, the words that changed marked, and a stepper through the changes; Changes only folds the unchanged lines between them.
 

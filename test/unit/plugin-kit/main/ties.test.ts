@@ -1,4 +1,4 @@
-import type { HostApi } from '@claude-ui/plugin-kit';
+import type { HostApi } from '@ortho-code/claude-ui-plugin-kit';
 import { describe, expect, it } from 'vitest';
 import { keptBases, log, logOnce, tieToHost } from '../../../../packages/plugin-kit/src/main/ties';
 

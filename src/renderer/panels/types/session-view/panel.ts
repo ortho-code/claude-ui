@@ -1,5 +1,5 @@
-import { optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
-import type { MountedPanel, PanelSlot, PanelView } from '@claude-ui/plugin-kit/app';
+import { optionsOf } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
+import type { MountedPanel, PanelSlot, PanelView } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { ViewDef } from '../../../../shared/views/view';
 import { notInForceWords, outOfForce } from '../../../../shared/plugins/settings';
 import { floatsOf, sectionsOf, type SectionedView } from '../../../rules/sectioned-view';
@@ -10,7 +10,7 @@ import { projName, viewableSessions } from '../../../state/views';
 import { element } from '../../../ui/dom';
 import { onMinute } from '../../../ui/moments';
 import type { PanelHost } from '../../contract';
-import type { OptionsDecl } from '@claude-ui/plugin-kit';
+import type { OptionsDecl } from '@ortho-code/claude-ui-plugin-kit';
 import { optionProblems } from '../../../../shared/options';
 import { DrawnRows, type FlatSection } from '../sessions/drawn';
 import { drawFlat, sectionsDrawn, type FlatLead } from '../sessions/flat';

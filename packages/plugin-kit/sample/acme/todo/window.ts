@@ -1,5 +1,5 @@
-import type { AppApi, SessionInfo } from '@claude-ui/plugin-kit/app';
-import { callsTo } from '@claude-ui/plugin-kit/app/helpers';
+import type { AppApi, SessionInfo } from '@ortho-code/claude-ui-plugin-kit/app';
+import { callsTo } from '@ortho-code/claude-ui-plugin-kit/app/helpers';
 import { pageOf, type TodoMainCalls } from './todo.js';
 import './marks.css';
 

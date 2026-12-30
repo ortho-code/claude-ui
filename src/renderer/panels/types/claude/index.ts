@@ -1,4 +1,4 @@
-import type { NudgeStatus } from '@claude-ui/plugin-kit/app';
+import type { NudgeStatus } from '@ortho-code/claude-ui-plugin-kit/app';
 import { element } from '../../../ui/dom';
 import { store, type View } from '../../../state/app';
 import { sessionNudge, strengthNow, visibleRuns } from '../../../state/views';

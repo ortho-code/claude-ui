@@ -1,4 +1,4 @@
-import type { DiffBases } from '@claude-ui/plugin-kit';
+import type { DiffBases } from '@ortho-code/claude-ui-plugin-kit';
 import { withKeptBase } from '../../shared/diff/kept';
 import { readMeta, serialize, update } from './meta-store';
 

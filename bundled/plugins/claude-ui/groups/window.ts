@@ -1,4 +1,4 @@
-import type { AppApi, OrderMove, SessionActionItem, SessionHeading, SessionInfo } from '@claude-ui/plugin-kit/app';
+import type { AppApi, OrderMove, SessionActionItem, SessionHeading, SessionInfo } from '@ortho-code/claude-ui-plugin-kit/app';
 import { created, groupsIn, movesOf, moved, renamed, without, type Group } from './window/groups';
 
 /** The words of each ordering move in a group's menu. */

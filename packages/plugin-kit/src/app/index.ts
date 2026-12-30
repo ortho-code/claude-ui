@@ -1,4 +1,4 @@
-// What a plugin's window code is handed and has the shape of, as types alone: the app hands it the API at run time, the window API's version 1; the helpers it bundles come from `@claude-ui/plugin-kit/app/helpers`.
+// What a plugin's window code is handed and has the shape of, as types alone: the app hands it the API at run time, the window API's version 1; the helpers it bundles come from `@ortho-code/claude-ui-plugin-kit/app/helpers`.
 // The window's own declarations come with them, so a plugin type-checks against them whatever its own tsconfig's libraries.
 // Kept in the package's declarations, from which the compiler otherwise leaves a reference out.
 /// <reference lib="dom" preserve="true" />

@@ -1,4 +1,4 @@
-import type { LookMoment as Moment } from '@claude-ui/plugin-kit/app';
+import type { LookMoment as Moment } from '@ortho-code/claude-ui-plugin-kit/app';
 import { momentInLanguage, onLanguageChange } from './locale';
 import { setTooltip } from './tooltip';
 

@@ -1,4 +1,4 @@
-import type { OrderMove } from '@claude-ui/plugin-kit';
+import type { OrderMove } from '@ortho-code/claude-ui-plugin-kit';
 import { ipcMain } from 'electron';
 import { movedProject, seededOrder } from '../../shared/sessions/grouping';
 import { withText } from '../../shared/helpers/text';

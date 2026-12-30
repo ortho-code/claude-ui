@@ -2,7 +2,7 @@ import type { Link, LinkKind } from '../links/link';
 import type { QueryFacts } from '../query/facts';
 import { wordField, type Field } from '../query/field';
 import type { SessionSummary } from '../types';
-import type { KindField, KindManifest } from '@claude-ui/plugin-kit';
+import type { KindField, KindManifest } from '@ortho-code/claude-ui-plugin-kit';
 import { factTokens, factTold, factValues, NOTHING_KNOWN, type KnownOfKind } from './known';
 
 /** What the kind's plugin knows, as the process answering the query gives it, or nothing. */

@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { drawnAs, readPlugin, runPlugin } from '@claude-ui/plugin-kit/testing';
+import { drawnAs, readPlugin, runPlugin } from '@ortho-code/claude-ui-plugin-kit/testing';
 import { expect, test } from 'vitest';
 import { LIST_FILE, pageOf } from '../todo.js';
 

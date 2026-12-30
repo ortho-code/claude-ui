@@ -9,7 +9,7 @@ import { log } from '../logs/log';
 import { nodeScript } from '../runs/node-script';
 import { runsClosed, startRun, stopRuns, type RunSpec, type ScriptRun } from '../runs/runs';
 import { optionEnv } from '../../shared/options';
-import { PLUGIN_DATA_VARIABLE, type PanelContext } from '@claude-ui/plugin-kit';
+import { PLUGIN_DATA_VARIABLE, type PanelContext } from '@ortho-code/claude-ui-plugin-kit';
 import {
   PANEL_CONTROL_VARIABLE,
   PANEL_SESSIONS_VARIABLE,

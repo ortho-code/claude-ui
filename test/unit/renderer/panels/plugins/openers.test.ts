@@ -1,4 +1,4 @@
-import type { Openable } from '@claude-ui/plugin-kit';
+import type { Openable } from '@ortho-code/claude-ui-plugin-kit';
 import { describe, expect, it } from 'vitest';
 import { chooseOpener, open, registerOpener, registerPluginOpener, showing, shownNow, tellOpeners, unsay, watchShown, type OpeningPlugin } from '../../../../../src/renderer/panels/plugins/openers';
 

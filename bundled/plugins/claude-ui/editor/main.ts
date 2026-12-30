@@ -1,5 +1,5 @@
-import { answerAll, tieToHost, type HostApi } from '@claude-ui/plugin-kit/main';
-import { fileDiff, pathCheckout, sessionFileDiff } from '@claude-ui/plugin-kit/main/experimental';
+import { answerAll, tieToHost, type HostApi } from '@ortho-code/claude-ui-plugin-kit/main';
+import { fileDiff, pathCheckout, sessionFileDiff } from '@ortho-code/claude-ui-plugin-kit/main/experimental';
 import type { EditorMainCalls } from './calls';
 import { picksFile } from './main/picks';
 

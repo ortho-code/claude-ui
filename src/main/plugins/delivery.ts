@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { LINKS_FORMAT, type HandedRecord, type HeldLink, type KnownLink, type RecordsFile } from '@claude-ui/plugin-kit';
+import { LINKS_FORMAT, type HandedRecord, type HeldLink, type KnownLink, type RecordsFile } from '@ortho-code/claude-ui-plugin-kit';
 import type { StoredKnown, StoredLink } from '../../shared/plugins/stored-link';
 
 /** The `version` of a plugin's links file (links-store.ts) that this build reads and writes. */

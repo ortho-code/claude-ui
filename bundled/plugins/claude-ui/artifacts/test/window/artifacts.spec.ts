@@ -1,7 +1,7 @@
 import path from 'node:path';
-import type { HandedRecord } from '@claude-ui/plugin-kit';
-import { readPlugin, runPlugin, type PluginRead, type RunResult } from '@claude-ui/plugin-kit/testing';
-import { expect, HOME, row, rowMark, session, tab, test, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import type { HandedRecord } from '@ortho-code/claude-ui-plugin-kit';
+import { readPlugin, runPlugin, type PluginRead, type RunResult } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, HOME, row, rowMark, session, tab, test, type ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // A session's artifacts are the pages it published: its row carries a mark counting them, the mark and the session's options list them, and picking one opens it in the Editor, or its button in the browser.
 const DIR = path.resolve(__dirname, '../..');

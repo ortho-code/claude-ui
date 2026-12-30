@@ -1,6 +1,6 @@
 import type { AppFileChange } from './app-files';
 import type { Meta } from '../sessions/meta-store';
-import type { KindManifest } from '@claude-ui/plugin-kit';
+import type { KindManifest } from '@ortho-code/claude-ui-plugin-kit';
 import { bareOf, formerlyOf, fullName } from '../../shared/plugins/full-names';
 import type { LoadedPlugin } from '../plugins/runs';
 import { coreFields } from '../../shared/query/fields';

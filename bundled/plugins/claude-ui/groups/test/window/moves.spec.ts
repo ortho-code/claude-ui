@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { chooseProject, expect, groupHeading, HOME, PROJECT, session, test } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { chooseProject, expect, groupHeading, HOME, PROJECT, session, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { grouped, readGroups } from './groups';
 
 // A group's options offer the moves that would move it, and never one that would do nothing: the first has no way up, the last no way down, a lone one none, and none while a filter could hide a neighbour it would move past.

@@ -1,4 +1,4 @@
-import type { OptionDecl, PanelContext, PanelEntry } from '@claude-ui/plugin-kit';
+import type { OptionDecl, PanelContext, PanelEntry } from '@ortho-code/claude-ui-plugin-kit';
 /**
  * Panels: the layout file's shape, what main reports about one read of it, and how a `command` panel's run reaches the renderer.
  *

@@ -1,4 +1,4 @@
-import type { ChangesRead, DiffQuestion } from '@claude-ui/plugin-kit';
+import type { ChangesRead, DiffQuestion } from '@ortho-code/claude-ui-plugin-kit';
 import type { WorkingTree } from '../panels';
 import { TreeWatch, type Watched } from './tree-watch';
 

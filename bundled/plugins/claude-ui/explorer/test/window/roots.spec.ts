@@ -1,6 +1,6 @@
 import { bootDiff, file, fileDiff, menuRows, opened, pickFromScope, picksData, rootRows, rows, scopeButton, showing, shownList, summary } from './explorer';
-import { expect, PROJECT, session, tab, test } from '@claude-ui/plugin-kit/window/experimental';
-import type { FileDiff } from '@claude-ui/plugin-kit/app';
+import { expect, PROJECT, session, tab, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
+import type { FileDiff } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { Page } from '@playwright/test';
 
 // The Explorer shows one tree over the session's checkouts: the one it works in first, then the others it changed files in, then the repository's main checkout, folded, when it changed nothing there; each a row with its branch where that is not the folder's name and its count, its files inside an index line, and a jump to each.

@@ -1,4 +1,4 @@
-import type { IconName } from '@claude-ui/plugin-kit';
+import type { IconName } from '@ortho-code/claude-ui-plugin-kit';
 import { ICONS } from '../../shared/helpers/icons';
 import { strokeIcon } from '../ui/svg';
 

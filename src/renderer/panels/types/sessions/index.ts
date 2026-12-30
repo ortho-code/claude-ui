@@ -1,4 +1,4 @@
-import type { MenuItem, NudgeStatus } from '@claude-ui/plugin-kit/app';
+import type { MenuItem, NudgeStatus } from '@ortho-code/claude-ui-plugin-kit/app';
 import { element, fromMarkup } from '../../../ui/dom';
 import { openSettings } from '../../../dialogs/settings/settings';
 import { store, type View } from '../../../state/app';

@@ -1,6 +1,6 @@
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
 import { tabsKept } from './tabs';
-import { HOME, PROJECT, arranged, expect, groupHeading, session, shelvesPlugin, tab, tabBarGroupRow, tabBarGroups, tabBarProjects, tabBarRows, tabLabel, tabLabels, tabLabelsIn, test, toastButton, token, type TerminalLaunch } from '@claude-ui/plugin-kit/window/experimental';
+import { HOME, PROJECT, arranged, expect, groupHeading, session, shelvesPlugin, tab, tabBarGroupRow, tabBarGroups, tabBarProjects, tabBarRows, tabLabel, tabLabels, tabLabelsIn, test, toastButton, token, type TerminalLaunch } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 const OTHER = `${HOME}/projects/other`;
 const loose = session({ id: '00000000-0000-4000-8000-0000000000a1', title: 'Loose in demo' });

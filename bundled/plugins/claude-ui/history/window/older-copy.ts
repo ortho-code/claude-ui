@@ -1,4 +1,4 @@
-import type { AppApi, SessionInfo, SessionMark } from '@claude-ui/plugin-kit/app';
+import type { AppApi, SessionInfo, SessionMark } from '@ortho-code/claude-ui-plugin-kit/app';
 import { showOlderCopy } from './transcript-reader';
 import './older-copy.css';
 

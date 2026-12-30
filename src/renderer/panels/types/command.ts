@@ -1,6 +1,6 @@
-import { CWD_OPTION, NO_CONTEXT, optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
-import type { PanelContext } from '@claude-ui/plugin-kit';
-import type { MountedPanel, PanelFolder, PanelSlot } from '@claude-ui/plugin-kit/app';
+import { CWD_OPTION, NO_CONTEXT, optionsOf } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
+import type { PanelContext } from '@ortho-code/claude-ui-plugin-kit';
+import type { MountedPanel, PanelFolder, PanelSlot } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { PanelSource } from '../../../shared/panels';
 import './command.css';
 import type { PanelHost, PanelType } from '../contract';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Exchange, ReplyPart } from '@claude-ui/plugin-kit/app';
+import type { Exchange, ReplyPart } from '@ortho-code/claude-ui-plugin-kit/app';
 import { applySlice, emptyModel, replyBlocks, reportLine, requestLabel, toolSummary } from '../window/model';
 
 const ex = (request: string, reply = ''): Exchange => ({ id: request, time: '', request, kind: 'typed', replaced: false, rewound: false, parts: reply ? [{ kind: 'text', id: `${request}-reply`, time: '', text: reply }] : [] });

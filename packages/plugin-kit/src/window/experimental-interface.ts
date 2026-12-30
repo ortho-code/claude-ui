@@ -7,7 +7,7 @@ import type { ClosedHow, ReasonLink } from '../sessions.js';
 import type { PluginWindowFrom, PluginWindowInfo } from '../windows.js';
 import type { CheckLayout, CheckSession, CheckTest, PluginApp, PluginBoot, WindowChecks } from './interface.js';
 
-// What `@claude-ui/plugin-kit/window/experimental` gives a plugin's window checks beyond what is promised: how the app's window talks to main, and what main answers the plugins the app ships.
+// What `@ortho-code/claude-ui-plugin-kit/window/experimental` gives a plugin's window checks beyond what is promised: how the app's window talks to main, and what main answers the plugins the app ships.
 
 /** A session with more of what the app reads of it, for a check of what one of these changes. */
 export interface SessionDetail extends CheckSession {

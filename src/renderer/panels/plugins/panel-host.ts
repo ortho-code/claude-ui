@@ -1,4 +1,4 @@
-import type { PanelHost as PluginPanelHost } from '@claude-ui/plugin-kit/app';
+import type { PanelHost as PluginPanelHost } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { PanelHost } from '../contract';
 
 /** Every name of the host a plugin's panel is handed: a record, so one added to `PluginPanelHost` cannot be left out here. */

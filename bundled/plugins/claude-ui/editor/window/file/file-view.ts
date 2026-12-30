@@ -3,7 +3,7 @@ import { foldHolding, HunkDrawer, type Reveal } from './hunks';
 import { drawMap, markCursor } from './steps';
 import './file-view.css';
 import { look } from '../look';
-import type { DiffFile, FileDiff, MenuItem, Spot } from '@claude-ui/plugin-kit/app';
+import type { DiffFile, FileDiff, MenuItem, Spot } from '@ortho-code/claude-ui-plugin-kit/app';
 import { lineOfSpot } from './spots';
 import type { DiffView } from '../../picks';
 

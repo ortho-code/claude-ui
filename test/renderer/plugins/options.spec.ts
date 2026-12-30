@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import type { OptionDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl } from '@ortho-code/claude-ui-plugin-kit';
 import { settingsFileWith } from '../support/fixture';
 import { expect, test } from '../support/harness';
 import { openSettings } from '../support/settings';

@@ -1,4 +1,4 @@
-import type { ClosedHow } from '@claude-ui/plugin-kit';
+import type { ClosedHow } from '@ortho-code/claude-ui-plugin-kit';
 import type { RunningAtLaunch } from '../../../../../../src/shared/config/settings';
 import type { TerminalLaunch } from '../../../../../../src/shared/types';
 import { TICKET, TICKETS } from '../../../../../tickets';

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
-import { allowClipboard, clipboardText, expect, row, session, settingsFileWith, tab, test } from '@claude-ui/plugin-kit/window';
+import { readPlugin, type PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { allowClipboard, clipboardText, expect, row, session, settingsFileWith, tab, test } from '@ortho-code/claude-ui-plugin-kit/window';
 
 // Copy session id sits in a session's menu, on its row, its tab and a finished session's row, after the app's own items before it, and copies the whole id.
 const DIR = path.resolve(__dirname, '../..');

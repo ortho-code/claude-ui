@@ -1,5 +1,5 @@
 import { fileOfLink, type Link } from '../../shared/links/link';
-import type { KindManifest } from '@claude-ui/plugin-kit';
+import type { KindManifest } from '@ortho-code/claude-ui-plugin-kit';
 import { cssName } from '../../shared/plugins/full-names';
 import { NOTHING_KNOWN, type KnownOfKind } from '../../shared/plugins/known';
 import { FALLBACK_ICON } from '../../shared/plugins/manifest-fields';

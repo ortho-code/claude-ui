@@ -1,4 +1,4 @@
-import type { HandedRecord, PrintedLink } from '@claude-ui/plugin-kit';
+import type { HandedRecord, PrintedLink } from '@ortho-code/claude-ui-plugin-kit';
 
 type ToolRecord = Extract<HandedRecord, { kind: 'tool' }>;
 

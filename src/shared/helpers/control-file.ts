@@ -1,4 +1,4 @@
-import type { NextRun } from '@claude-ui/plugin-kit';
+import type { NextRun } from '@ortho-code/claude-ui-plugin-kit';
 import { PANEL_CONTROL_VARIABLE } from '../panels';
 import { durationLabel, parseDuration } from './durations';
 

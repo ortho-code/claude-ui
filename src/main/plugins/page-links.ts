@@ -1,4 +1,4 @@
-import type { KindPage } from '@claude-ui/plugin-kit';
+import type { KindPage } from '@ortho-code/claude-ui-plugin-kit';
 import type { PluginLinks } from '../../shared/plugins/stored-link';
 
 /** What a stored link that opens a page names of it: the file it is shown from, and when the link was given; and the hosts its kind declares the page may load from. */

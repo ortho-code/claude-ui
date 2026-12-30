@@ -1,4 +1,4 @@
-import type { PanelSlot, Where } from '@claude-ui/plugin-kit/app';
+import type { PanelSlot, Where } from '@ortho-code/claude-ui-plugin-kit/app';
 import { keptOver } from '../../shared/sessions/kept';
 import type { LayoutReport, NodeStateChange } from '../../shared/panels';
 import { element } from '../ui/dom';

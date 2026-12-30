@@ -5,6 +5,6 @@
   "description": "Set a session aside until a day or whenever: a bookmark on it, its needs-you held back, a reminder when its day comes, and is:claude-ui/set-aside/set-aside.",
   "license": "MIT",
   "dependencies": {
-    "@claude-ui/plugin-kit": "1.0.0"
+    "@ortho-code/claude-ui-plugin-kit": "1.0.0"
   }
 }

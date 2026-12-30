@@ -1,4 +1,4 @@
-import type { LookMoment as Moment, PanelStatus, Refreshed } from '@claude-ui/plugin-kit/app';
+import type { LookMoment as Moment, PanelStatus, Refreshed } from '@ortho-code/claude-ui-plugin-kit/app';
 import { needsShown } from '../status/shown';
 import { badgeClass } from '../status/status-dot';
 import { element } from '../ui/dom';

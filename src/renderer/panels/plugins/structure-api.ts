@@ -1,4 +1,4 @@
-import type { StructureApi } from '@claude-ui/plugin-kit/app';
+import type { StructureApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import { store } from '../../state/app';
 import { groupingInForce, nestingInForce, shownGroups } from '../../state/structure';
 import { projectGroups } from '../../state/views';

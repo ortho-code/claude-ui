@@ -1,5 +1,5 @@
-import type { IconName, PanelEntry } from '@claude-ui/plugin-kit';
-import type { PanelSlot } from '@claude-ui/plugin-kit/app';
+import type { IconName, PanelEntry } from '@ortho-code/claude-ui-plugin-kit';
+import type { PanelSlot } from '@ortho-code/claude-ui-plugin-kit/app';
 import { ID_PATTERN, LAYOUT_VERSION, isViewId, parseSize, type Layout, type LayoutNode, type LayoutReport, type NodeSize } from '../../shared/panels';
 import { notInForceWords, outOfForce, type PluginLeftOut } from '../../shared/plugins/settings';
 import { ICON_NAMES, isIconName } from '../../shared/helpers/icons';

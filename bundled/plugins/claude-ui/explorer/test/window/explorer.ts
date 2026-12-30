@@ -1,8 +1,8 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import type { DiffQuestion, DiffSummary, FileDiff, FolderEntry, FolderListing, Openable, SessionFileDiff, TouchedFile } from '@claude-ui/plugin-kit/app';
-import { readPlugin } from '@claude-ui/plugin-kit/testing';
-import { defaultUi, file, fileDiff, here, PROJECT, sessionFile, summary, withLayout, type ExperimentalBoot, type Exchange, type ExperimentalApp, type SessionDetail } from '@claude-ui/plugin-kit/window/experimental';
+import type { DiffQuestion, DiffSummary, FileDiff, FolderEntry, FolderListing, Openable, SessionFileDiff, TouchedFile } from '@ortho-code/claude-ui-plugin-kit/app';
+import { readPlugin } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { defaultUi, file, fileDiff, here, PROJECT, sessionFile, summary, withLayout, type ExperimentalBoot, type Exchange, type ExperimentalApp, type SessionDetail } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { DEFAULT_DIFF_PICKS, type DiffPicks } from '../../window/picks';
 
 export { file, fileDiff, sessionFile, summary };

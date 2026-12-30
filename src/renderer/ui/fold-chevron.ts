@@ -1,4 +1,4 @@
-import type { Direction } from '@claude-ui/plugin-kit/app';
+import type { Direction } from '@ortho-code/claude-ui-plugin-kit/app';
 import { element } from './dom';
 import { setMarkup } from './keyed';
 import { chevronIcon } from './svg';

@@ -1,5 +1,5 @@
-import { answerAll, eventsTo, tieToHost, resolveRepo, type HostApi } from '@claude-ui/plugin-kit/main';
-import { branchOf, candidates, baseCount, baseLayers, touchedFiles } from '@claude-ui/plugin-kit/main/experimental';
+import { answerAll, eventsTo, tieToHost, resolveRepo, type HostApi } from '@ortho-code/claude-ui-plugin-kit/main';
+import { branchOf, candidates, baseCount, baseLayers, touchedFiles } from '@ortho-code/claude-ui-plugin-kit/main/experimental';
 import { statSync } from 'node:fs';
 import type { ExplorerMainCalls, ExplorerMainEvents } from './calls';
 import { FoundRepositories } from './found-repositories';

@@ -1,4 +1,4 @@
-import type { Tone } from '@claude-ui/plugin-kit/app';
+import type { Tone } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /**
  * The words a mark's colour is chosen from: a list panel's row, its lead and the parts of its detail lines, and a PR's status (`pr-status.ts`).

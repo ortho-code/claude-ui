@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveContext, RunGate, runKey } from '@claude-ui/plugin-kit/app/helpers/experimental';
+import { resolveContext, RunGate, runKey } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
 
 describe('RunGate', () => {
   /** A gate over a context the test moves by hand, counting the runs it lets through. */

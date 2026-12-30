@@ -1,4 +1,4 @@
-import type { LookKit } from '@claude-ui/plugin-kit/app';
+import type { LookKit } from '@ortho-code/claude-ui-plugin-kit/app';
 import { presetMoment, presetWords, setAsideOffers, type Preset } from './choices';
 import { dayStart, onDayAt, timeOfDay } from './time';
 import './dialog.css';

@@ -1,6 +1,6 @@
-import { NO_CONTEXT, optionsOf } from '@claude-ui/plugin-kit/app/helpers/experimental';
-import type { PanelContext } from '@claude-ui/plugin-kit';
-import type { MountedPanel, PanelSlot } from '@claude-ui/plugin-kit/app';
+import { NO_CONTEXT, optionsOf } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
+import type { PanelContext } from '@ortho-code/claude-ui-plugin-kit';
+import type { MountedPanel, PanelSlot } from '@ortho-code/claude-ui-plugin-kit/app';
 import { PANEL_OUTPUT_CAP, PANEL_TIMEOUT_MS, type PanelRunEvent } from '../../../shared/panels';
 import { stripAnsi } from '../../ui/ansi';
 import { element } from '../../ui/dom';

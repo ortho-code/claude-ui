@@ -1,5 +1,5 @@
-import type { ExperimentalApp, ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
-import type { Spot } from '@claude-ui/plugin-kit/app';
+import type { ExperimentalApp, ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
+import type { Spot } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { FileRef } from '../../refs';
 import type { DetachedFile, EditorWindowOpen } from '../../window/between-windows';
 

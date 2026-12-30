@@ -1,7 +1,7 @@
 import { reads } from './reads';
 import { BASE_SOURCE_WORDS } from './questions';
 import './base-picker.css';
-import type { BaseCandidate, BaseLayers, DiffSummary } from '@claude-ui/plugin-kit/app';
+import type { BaseCandidate, BaseLayers, DiffSummary } from '@ortho-code/claude-ui-plugin-kit/app';
 import { element, flash, listen, runModal, wordButton } from './look';
 
 /**

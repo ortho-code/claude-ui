@@ -1,4 +1,4 @@
-import type { HeaderLine, MenuItem, MenuTrail } from '@claude-ui/plugin-kit/app';
+import type { HeaderLine, MenuItem, MenuTrail } from '@ortho-code/claude-ui-plugin-kit/app';
 import { store, type AppState } from '../state/app';
 import { defaultSettings } from '../../shared/config/defaults';
 import { badgeClass, sessionDotClass } from '../status/status-dot';

@@ -1,4 +1,4 @@
-import type { Exchange } from '@claude-ui/plugin-kit';
+import type { Exchange } from '@ortho-code/claude-ui-plugin-kit';
 import type { Page } from '@playwright/test';
 import { session } from '../../../../support/fixture';
 import { goLive } from '../../../../support/live';

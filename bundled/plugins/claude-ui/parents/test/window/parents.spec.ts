@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { arranged, DIMMED, expect, group, menuItem, pickView, PROJECT, row, session, shelvesPlugin, startingOn, tab, test, titlesIn, toastButton, type TerminalLaunch } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { arranged, DIMMED, expect, group, menuItem, pickView, PROJECT, row, session, shelvesPlugin, startingOn, tab, test, titlesIn, toastButton, type TerminalLaunch } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { CHILD_MARK, PARENTS, parentKeeps, readParents, work } from './parents';
 
 // A piece of work: a parent, the session it hangs from, and its children, which sit in its group (docs/architecture/session-list.md § Parents).

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { DataFile } from '@claude-ui/plugin-kit/main';
+import { DataFile } from '@ortho-code/claude-ui-plugin-kit/main';
 
 /** A count kept in `count.json`, 0 where it holds no number. */
 const counter = (): DataFile<number> => new DataFile<number>('count.json', (raw) => (typeof raw === 'number' ? raw : 0), 'acme');

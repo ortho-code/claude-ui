@@ -22,7 +22,7 @@ import {
   type RecordFilter,
   type StandingRule,
   type StandingTone,
-} from '@claude-ui/plugin-kit';
+} from '@ortho-code/claude-ui-plugin-kit';
 import type { Field } from '../query/field';
 import { checkKindPage } from './kind-page';
 import { bareOf, formerlyOf, fullName } from './full-names';

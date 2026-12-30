@@ -1,4 +1,4 @@
-import { exitLater, expect, row, session, tab, tabs, test } from '@claude-ui/plugin-kit/window/experimental';
+import { exitLater, expect, row, session, tab, tabs, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { tabsKept, tabsWrites } from './tabs';
 
 // What the tabs keep across a quit and put back at launch.

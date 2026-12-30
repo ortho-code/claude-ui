@@ -1,5 +1,5 @@
-import type { AppApi, SessionInfo, TranscriptReader, TranscriptReaderPlace } from '@claude-ui/plugin-kit/app';
-import { callsTo } from '@claude-ui/plugin-kit/app/helpers';
+import type { AppApi, SessionInfo, TranscriptReader, TranscriptReaderPlace } from '@ortho-code/claude-ui-plugin-kit/app';
+import { callsTo } from '@ortho-code/claude-ui-plugin-kit/app/helpers';
 import type { HistoryMainCalls } from '../calls';
 import { HistoryBar } from './bar';
 import { HistoryView } from './view';

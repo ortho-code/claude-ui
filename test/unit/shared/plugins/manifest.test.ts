@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { checkPluginManifest } from '../../../../src/shared/plugins/manifest';
-import { WINDOW_API, WINDOW_API_MINOR } from '@claude-ui/plugin-kit';
+import { WINDOW_API, WINDOW_API_MINOR } from '@ortho-code/claude-ui-plugin-kit';
 
 const AT = 'plugins/acme/pages/plugin.json: ';
 /** The window API this build has, and the minor after it, which it does not. */

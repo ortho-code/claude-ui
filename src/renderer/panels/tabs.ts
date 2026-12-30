@@ -1,4 +1,4 @@
-import type { PanelTab, PanelTabs, TabEls } from '@claude-ui/plugin-kit/app';
+import type { PanelTab, PanelTabs, TabEls } from '@ortho-code/claude-ui-plugin-kit/app';
 import type Sortable from 'sortablejs';
 import { element } from '../ui/dom';
 import { drawFoldChevron, foldChevron, offerRowFold } from '../ui/fold-chevron';

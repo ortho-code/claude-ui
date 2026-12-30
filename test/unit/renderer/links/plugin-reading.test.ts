@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { indexPluginLinks, NO_PLUGIN_LINKS } from '../../../../src/renderer/links/plugin-index';
 import { pluginReading } from '../../../../src/renderer/links/plugin-reading';
 import type { ReadingView } from '../../../../src/renderer/links/reading';
-import type { KindManifest } from '@claude-ui/plugin-kit';
+import type { KindManifest } from '@ortho-code/claude-ui-plugin-kit';
 import type { KnownOfKind } from '../../../../src/shared/plugins/known';
 import type { PluginLinks, StoredLink } from '../../../../src/shared/plugins/stored-link';
 import type { SessionSummary } from '../../../../src/shared/types';

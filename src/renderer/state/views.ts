@@ -1,5 +1,5 @@
-import type { LeaveButton } from '@claude-ui/plugin-kit';
-import type { NudgeStatus } from '@claude-ui/plugin-kit/app';
+import type { LeaveButton } from '@ortho-code/claude-ui-plugin-kit';
+import type { NudgeStatus } from '@ortho-code/claude-ui-plugin-kit/app';
 import { DEFAULT_STRENGTH, expandedStrength } from '../../shared/status/looks';
 import { shownGroups, type GroupingView } from './structure';
 import { categoryOf, isLinkReason, type NeedsYouRegistry } from '../../shared/status/needs-you';

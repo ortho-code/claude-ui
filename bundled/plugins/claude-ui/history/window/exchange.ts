@@ -1,4 +1,4 @@
-import type { Exchange, LookMoment, ReplyPart } from '@claude-ui/plugin-kit/app';
+import type { Exchange, LookMoment, ReplyPart } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { HistoryPin } from '../calls';
 import { app, look } from './app';
 import { renderMarkdown } from './markdown';

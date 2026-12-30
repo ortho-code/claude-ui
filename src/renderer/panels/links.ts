@@ -1,4 +1,4 @@
-import type { LinkedSession, SessionRequest } from '@claude-ui/plugin-kit/app';
+import type { LinkedSession, SessionRequest } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { PanelData } from '../../shared/panels';
 import { projectFor, sessionLabel } from '../rules/sessions';
 import { openMenu } from '../ui/menu';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DiffFile } from '@claude-ui/plugin-kit/app';
+import type { DiffFile } from '@ortho-code/claude-ui-plugin-kit/app';
 import { keyOf, pathOf, type CheckoutFileRef, type FileRef } from '../refs';
 import { allTabs, closed, EVEN_SHARE, focusedOn, inGroupOf, kept, movedAcross, NO_GROUP, NO_TABS, opened, openedIn, picked, reordered, sharedAs, shownTab, stepped, steppedIn, updated, type EditorGroup, type EditorTabs } from '../window/editor-tabs';
 

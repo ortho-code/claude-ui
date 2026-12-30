@@ -4,7 +4,7 @@
  * Pure, so main's reading and the tests check them by the same rules.
  */
 
-import type { ReasonLink } from '@claude-ui/plugin-kit';
+import type { ReasonLink } from '@ortho-code/claude-ui-plugin-kit';
 import { overriddenById, type FieldCheck } from '../config/overrides';
 import { formerlyOf, fullName } from '../plugins/full-names';
 import type { NeedsYou } from '../types';

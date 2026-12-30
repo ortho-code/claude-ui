@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isFixedPath, placement } from '@claude-ui/plugin-kit/internal/shared';
+import { isFixedPath, placement } from '@ortho-code/claude-ui-plugin-kit/internal/shared';
 
 describe('isFixedPath', () => {
   it.each(['/srv/app', '~', '~/development/standards-sync'])('takes %s as one place whatever is selected', (value) => expect(isFixedPath(value)).toBe(true));

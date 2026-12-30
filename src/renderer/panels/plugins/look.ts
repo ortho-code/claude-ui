@@ -1,4 +1,4 @@
-import type { LookDatePicker, LookKit, LookSortable, NudgeStatus } from '@claude-ui/plugin-kit/app';
+import type { LookDatePicker, LookKit, LookSortable, NudgeStatus } from '@ortho-code/claude-ui-plugin-kit/app';
 import { listCard, setFolded } from '../../ui/card';
 import { drawCollapseAll } from '../../ui/collapse-all';
 import { copyPathItems } from '../../ui/copy-path';

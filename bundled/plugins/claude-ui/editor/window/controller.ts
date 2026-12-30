@@ -6,7 +6,7 @@ import { editorStore, editorTabsOnShow, openHere, openInEditor } from './state';
 import { openPath } from './open-path';
 import { call } from './reads';
 import { EditorView } from './view';
-import type { AppApi, DrawerEntry, FileComparison, ShownFile } from '@claude-ui/plugin-kit/app';
+import type { AppApi, DrawerEntry, FileComparison, ShownFile } from '@ortho-code/claude-ui-plugin-kit/app';
 import { pathOf, type CheckoutFileRef, type FileRef } from '../refs';
 
 /**

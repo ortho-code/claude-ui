@@ -9,20 +9,20 @@
     "sourceMap": true,
     "rootDir": "src",
     "paths": {
-      "@claude-ui/plugin-kit": ["./packages/plugin-kit/src/index.ts"],
-      "@claude-ui/plugin-kit/testing": ["./packages/plugin-kit/src/testing/index.ts"],
+      "@ortho-code/claude-ui-plugin-kit": ["./packages/plugin-kit/src/index.ts"],
+      "@ortho-code/claude-ui-plugin-kit/testing": ["./packages/plugin-kit/src/testing/index.ts"],
       "#app/files": ["./test/app-files.ts"],
       "#app/testing": ["./test/plugin-kit/testing/index.ts"],
       "#app/window": ["./test/plugin-kit/window/index.ts"],
-      "@claude-ui/plugin-kit/window": ["./packages/plugin-kit/src/window/index.ts"],
-      "@claude-ui/plugin-kit/window/experimental": ["./packages/plugin-kit/src/window/experimental.ts"],
-      "@claude-ui/plugin-kit/app": ["./packages/plugin-kit/src/app/index.ts"],
-      "@claude-ui/plugin-kit/app/helpers": ["./packages/plugin-kit/src/app/helpers/index.ts"],
-      "@claude-ui/plugin-kit/app/helpers/experimental": ["./packages/plugin-kit/src/app/helpers/experimental.ts"],
-      "@claude-ui/plugin-kit/main": ["./packages/plugin-kit/src/main/index.ts"],
-      "@claude-ui/plugin-kit/main/experimental": ["./packages/plugin-kit/src/main/experimental.ts"],
-      "@claude-ui/plugin-kit/internal": ["./packages/plugin-kit/src/main/internal.ts"],
-      "@claude-ui/plugin-kit/internal/shared": ["./packages/plugin-kit/src/internal.ts"]
+      "@ortho-code/claude-ui-plugin-kit/window": ["./packages/plugin-kit/src/window/index.ts"],
+      "@ortho-code/claude-ui-plugin-kit/window/experimental": ["./packages/plugin-kit/src/window/experimental.ts"],
+      "@ortho-code/claude-ui-plugin-kit/app": ["./packages/plugin-kit/src/app/index.ts"],
+      "@ortho-code/claude-ui-plugin-kit/app/helpers": ["./packages/plugin-kit/src/app/helpers/index.ts"],
+      "@ortho-code/claude-ui-plugin-kit/app/helpers/experimental": ["./packages/plugin-kit/src/app/helpers/experimental.ts"],
+      "@ortho-code/claude-ui-plugin-kit/main": ["./packages/plugin-kit/src/main/index.ts"],
+      "@ortho-code/claude-ui-plugin-kit/main/experimental": ["./packages/plugin-kit/src/main/experimental.ts"],
+      "@ortho-code/claude-ui-plugin-kit/internal": ["./packages/plugin-kit/src/main/internal.ts"],
+      "@ortho-code/claude-ui-plugin-kit/internal/shared": ["./packages/plugin-kit/src/internal.ts"]
     },
     "outDir": "dist"
   }

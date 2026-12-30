@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, goLive, session, tab, test, toastButton, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, goLive, session, tab, test, toastButton, type ExperimentalApp, type ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { asideFor, choice, dialog, keeps, menuItem, ok, readSetAside, rowMark, tabLabels, withOptions } from './set-aside';
 
 // What setting a running session aside does to its claude, by the `running` option: stop it and close the tab (the default), stop it and keep the tab, or keep it running.

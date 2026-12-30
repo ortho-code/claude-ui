@@ -5,6 +5,6 @@
   "description": "The Explorer: what changed in the checkout a panel looks in, what the session on show read or changed, or every file there, a press opening a file through the app's openers.",
   "license": "MIT",
   "dependencies": {
-    "@claude-ui/plugin-kit": "1.0.0"
+    "@ortho-code/claude-ui-plugin-kit": "1.0.0"
   }
 }

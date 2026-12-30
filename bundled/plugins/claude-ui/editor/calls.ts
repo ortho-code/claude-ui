@@ -1,4 +1,4 @@
-import type { FileDiff, PathCheckout, SessionFileDiff } from '@claude-ui/plugin-kit/main';
+import type { FileDiff, PathCheckout, SessionFileDiff } from '@ortho-code/claude-ui-plugin-kit/main';
 import type { EditorUi } from './picks';
 
 /** What the Editor's main code answers its window code, by the name of each call: git's reads of a file and of where it is, a file's changes from a session's transcript, and the picks it keeps for the next launch. */

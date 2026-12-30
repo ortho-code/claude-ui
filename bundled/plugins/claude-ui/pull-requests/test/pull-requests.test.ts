@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { drawnAs, readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
+import { drawnAs, readPlugin, type PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
 
 let plugin: PluginRead;
 beforeAll(async () => {

@@ -1,4 +1,4 @@
-import type { MenuItem } from '@claude-ui/plugin-kit/app';
+import type { MenuItem } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { DetachedFile, EditorWindowOpen, EditorWindowSummary } from './between-windows';
 
 /** How a file is sent to an Editor window from where the code runs: straight to the Editor's windows in the main window, through the main window from one of its own. */

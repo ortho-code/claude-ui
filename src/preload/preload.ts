@@ -1,4 +1,4 @@
-import type { DiffSummaryRead, Openable, PluginWindowFrom, PluginWindowInfo } from '@claude-ui/plugin-kit';
+import type { DiffSummaryRead, Openable, PluginWindowFrom, PluginWindowInfo } from '@ortho-code/claude-ui-plugin-kit';
 import { contextBridge, ipcRenderer } from 'electron';
 import type { ClaudeUiApi, ScheduledTask } from '../shared/types';
 import type { PluginAsk } from '../shared/command';

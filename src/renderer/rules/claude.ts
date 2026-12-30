@@ -1,5 +1,5 @@
-import type { LeaveButton } from '@claude-ui/plugin-kit';
-import type { LeaveAction, TabButtonMark } from '@claude-ui/plugin-kit/app';
+import type { LeaveButton } from '@ortho-code/claude-ui-plugin-kit';
+import type { LeaveAction, TabButtonMark } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /**
  * Enough of a tab to know what its button should say: whether it has a process, four of the flags its session run carries (`SessionRun`, in state/app.ts), and nothing of its terminal.

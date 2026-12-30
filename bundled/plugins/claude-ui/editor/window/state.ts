@@ -1,8 +1,8 @@
 import { allTabs, NO_TABS, openedIn, type EditorTabs } from './editor-tabs';
 import { app } from './app';
 import { toEditorWindow } from './editor-windows';
-import type { Spot } from '@claude-ui/plugin-kit/app';
-import { createStore } from '@claude-ui/plugin-kit/app/helpers';
+import type { Spot } from '@ortho-code/claude-ui-plugin-kit/app';
+import { createStore } from '@ortho-code/claude-ui-plugin-kit/app/helpers';
 import { DEFAULT_PICKS, type EditorUi } from '../picks';
 import { keyOf, type FileRef } from '../refs';
 import type { DetachedFile, EditorWindowSummary } from './between-windows';

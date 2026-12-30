@@ -1,5 +1,5 @@
 import { bootEditor, editorTabs, fileSentence, fromList } from './editor';
-import { type ExperimentalApp, expect, file, fileDiff, PROJECT, summary, test } from '@claude-ui/plugin-kit/window/experimental';
+import { type ExperimentalApp, expect, file, fileDiff, PROJECT, summary, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // A file open in the Editor is read again when its checkout's working tree changes, on the watch the app keeps, or when anyone reads that checkout, against the commit its list now measures from; that comparison stays with its tab.
 

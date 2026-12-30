@@ -1,5 +1,5 @@
 // Its rows are the session list's cards and its headings the group's bar.
-import type { LinkedSession, MenuItem } from '@claude-ui/plugin-kit/app';
+import type { LinkedSession, MenuItem } from '@ortho-code/claude-ui-plugin-kit/app';
 import { listCard, sectionHeading, setFolded } from '../../ui/card';
 import { pressPart } from '../../ui/press-part';
 import { element } from '../../ui/dom';

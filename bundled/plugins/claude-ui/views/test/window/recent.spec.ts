@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { arranged, chooseProject, expect, HOME, keptChanges, pickView, PROJECT, row, rows, session, shelvesPlugin, tabBarGroup, tabBarProject, test, viewMenu, withLayout, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { arranged, chooseProject, expect, HOME, keptChanges, pickView, PROJECT, row, rows, session, shelvesPlugin, tabBarGroup, tabBarProject, test, viewMenu, withLayout, type ExperimentalApp, type ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { PINS, pinsOf, readWithTasks } from '../tasks';
 
 // Recent (docs/architecture/session-list.md § Recent): every session in the switcher's scope, flat, last worked on first, pins not floated, each row led by its group and in All its project; the choice is the sessions panel's view, kept on this machine.

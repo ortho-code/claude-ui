@@ -1,7 +1,7 @@
 import { bootEditor, diffToggle, editor, editorTabs, fromList, menuRows } from './editor';
 import { bootEditorWindow, lastTabs, movedOn, otherWindows, putBack, putBackFrom, sentToWindow, sentToWindows, windowHolds } from './windows';
-import { allowClipboard, clipboardText, type Exchange, expect, file, fileDiff, goLive, here, HOME, PROJECT, summary, tab, test } from '@claude-ui/plugin-kit/window/experimental';
-import type { StepFile } from '@claude-ui/plugin-kit/app';
+import { allowClipboard, clipboardText, type Exchange, expect, file, fileDiff, goLive, here, HOME, PROJECT, summary, tab, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
+import type { StepFile } from '@ortho-code/claude-ui-plugin-kit/app';
 import { DEFAULT_PICKS } from '../../picks';
 import type { CheckoutFileRef } from '../../refs';
 import type { DetachedFile } from '../../window/between-windows';

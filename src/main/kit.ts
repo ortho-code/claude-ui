@@ -1,4 +1,4 @@
-import { tie } from '@claude-ui/plugin-kit/internal';
+import { tie } from '@ortho-code/claude-ui-plugin-kit/internal';
 import { log, logOnce } from './logs/log';
 import { markedEnv } from './pty/leftovers';
 
@@ -12,4 +12,4 @@ tie({
   env: () => markedEnv(),
 });
 
-export { failure, FILE_TOOLS, fileOfCall, forgetCopiesBut, git, inTurn, isFile, isInterruptMarker, promptOf, readAppended, requestIds, resolveRepo, summaryRead, tempOf, tie, toolCalls, toolResults, writeFileAtomic, type TranscriptCursor } from '@claude-ui/plugin-kit/internal';
+export { failure, FILE_TOOLS, fileOfCall, forgetCopiesBut, git, inTurn, isFile, isInterruptMarker, promptOf, readAppended, requestIds, resolveRepo, summaryRead, tempOf, tie, toolCalls, toolResults, writeFileAtomic, type TranscriptCursor } from '@ortho-code/claude-ui-plugin-kit/internal';

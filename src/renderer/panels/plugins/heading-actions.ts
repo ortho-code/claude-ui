@@ -1,4 +1,4 @@
-import type { HeadingActionPlace, MenuItem, SessionHeading } from '@claude-ui/plugin-kit/app';
+import type { HeadingActionPlace, MenuItem, SessionHeading } from '@ortho-code/claude-ui-plugin-kit/app';
 import { byPlugin } from './session-actions';
 
 /**

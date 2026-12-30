@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 
-import { createStore } from '@claude-ui/plugin-kit/app/helpers';
+import { createStore } from '@ortho-code/claude-ui-plugin-kit/app/helpers';
 
 interface Shape {
   count: number;

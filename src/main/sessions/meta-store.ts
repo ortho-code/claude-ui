@@ -1,4 +1,4 @@
-import type { DiffBases } from '@claude-ui/plugin-kit';
+import type { DiffBases } from '@ortho-code/claude-ui-plugin-kit';
 import { app } from 'electron';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';

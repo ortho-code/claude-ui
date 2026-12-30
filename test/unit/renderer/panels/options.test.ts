@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { INTERVAL_OPTION, intervalOf, pathChecks } from '../../../../src/renderer/panels/options';
-import type { OptionDecl, OptionsDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl, OptionsDecl } from '@ortho-code/claude-ui-plugin-kit';
 import { optionProblems } from '../../../../src/shared/options';
 import { commandType } from '../../../../src/renderer/panels/types/command';
 

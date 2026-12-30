@@ -1,4 +1,4 @@
-import type { MarkPlace, SessionMarkSaid, SessionSurface } from '@claude-ui/plugin-kit/app';
+import type { MarkPlace, SessionMarkSaid, SessionSurface } from '@ortho-code/claude-ui-plugin-kit/app';
 import { store } from '../../state/app';
 
 /**

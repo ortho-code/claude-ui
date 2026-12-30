@@ -1,4 +1,4 @@
-import type { Spot } from '@claude-ui/plugin-kit/app';
+import type { Spot } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { EditorUi } from '../picks';
 import type { FileRef } from '../refs';
 

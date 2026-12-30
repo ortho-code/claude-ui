@@ -1,4 +1,4 @@
-import type { KindManifest } from '@claude-ui/plugin-kit';
+import type { KindManifest } from '@ortho-code/claude-ui-plugin-kit';
 import type { PluginLinks, StoredLink } from '../../../../../../src/shared/plugins/stored-link';
 import type { NeedsYouType } from '../../../../../../src/shared/status/needs-you';
 import { HOME, session } from '../../../../support/fixture';

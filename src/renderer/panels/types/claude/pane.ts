@@ -1,4 +1,4 @@
-import type { TranscriptReader, TranscriptReaderHow, TranscriptReaderWhere } from '@claude-ui/plugin-kit/app';
+import type { TranscriptReader, TranscriptReaderHow, TranscriptReaderWhere } from '@ortho-code/claude-ui-plugin-kit/app';
 import { projectGoneReason, READING_SESSIONS, sessionLabel, unstartableReason } from '../../../rules/sessions';
 import { store, type SessionRun, type View } from '../../../state/app';
 import { projectGone, visibleRuns } from '../../../state/views';

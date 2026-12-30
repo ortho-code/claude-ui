@@ -1,4 +1,4 @@
-import type { PanelContext } from '@claude-ui/plugin-kit';
+import type { PanelContext } from '@ortho-code/claude-ui-plugin-kit';
 import { ipcMain, type WebContents } from 'electron';
 import * as pty from 'node-pty';
 import { existsSync, readlinkSync } from 'node:fs';

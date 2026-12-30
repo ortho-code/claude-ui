@@ -1,6 +1,6 @@
-import { isFixedPath } from '@claude-ui/plugin-kit/internal/shared';
-import { CWD_OPTION, NO_CONTEXT, optionsOf, resolveContext } from '@claude-ui/plugin-kit/app/helpers/experimental';
-import type { MenuItem, MountedPanel, PanelSlot, PanelTab, Where } from '@claude-ui/plugin-kit/app';
+import { isFixedPath } from '@ortho-code/claude-ui-plugin-kit/internal/shared';
+import { CWD_OPTION, NO_CONTEXT, optionsOf, resolveContext } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
+import type { MenuItem, MountedPanel, PanelSlot, PanelTab, Where } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { PanelShells } from '../../../shared/panels';
 import { confirmDanger, promptText } from '../../dialogs/dialogs';
 import { isQuitting } from '../../window/quitting';
@@ -9,7 +9,7 @@ import { store } from '../../state/app';
 import { projName } from '../../state/views';
 import { problemSaid, TerminalShell, type ShellOwner } from './terminal-shell';
 import './terminal.css';
-import type { OptionDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl } from '@ortho-code/claude-ui-plugin-kit';
 import type { PanelHost, PanelType } from '../contract';
 import { prepare, runContext } from '../run';
 

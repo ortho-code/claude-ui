@@ -5,6 +5,7 @@
 - **Partly replaced** by [0433](0433-the-app-imports-the-plugin-contract-from-the-kit.md) on 2026-12-29: the contract's source is in the package, and the app imports it from there.
 - **Partly replaced** by [0437](0437-the-plugin-kit-declares-its-testing-part-and-the-app-implements-it.md) on 2026-12-29: the testing part is declared in the package and implemented by the app.
 - **Partly replaced** by [0438](0438-the-plugin-kit-declares-its-window-part-and-imports-nothing-of-the-app.md) on 2026-12-29: so is the window part.
+- **Partly replaced** by [0443](0443-the-plugin-kit-is-ortho-codes-on-npm.md) on 2026-12-30: the package is named `@ortho-code/claude-ui-plugin-kit`.
 
 ## Decision
 

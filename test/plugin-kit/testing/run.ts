@@ -8,7 +8,7 @@ import { stderrLines } from '../../../src/main/plugins/stderr';
 import { readControl } from '../../../src/shared/helpers/control-file';
 import { optionEnv, optionValues } from '../../../src/shared/options';
 import { PANEL_CONTROL_VARIABLE } from '../../../src/shared/panels';
-import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, LINKS_FORMAT, type RecordsFile } from '@claude-ui/plugin-kit';
+import { PLUGIN_DATA_VARIABLE, PLUGIN_RECORDS_VARIABLE, LINKS_FORMAT, type RecordsFile } from '@ortho-code/claude-ui-plugin-kit';
 import { PLUGIN_INTERVAL } from '../../../src/shared/plugins/manifest';
 import type { PluginRead, PluginRun, RunInput } from '../../../packages/plugin-kit/src/testing/interface';
 

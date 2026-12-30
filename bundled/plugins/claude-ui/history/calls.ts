@@ -1,4 +1,4 @@
-import type { HistorySlice } from '@claude-ui/plugin-kit/main';
+import type { HistorySlice } from '@ortho-code/claude-ui-plugin-kit/main';
 
 /**
  * A request or one of claude's messages, pinned in the history and kept in the history's `pins.json` under its id (`Exchange.id`, or a message's `id`).

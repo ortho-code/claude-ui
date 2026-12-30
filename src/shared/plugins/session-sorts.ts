@@ -1,5 +1,5 @@
 import { fieldsOf, unknownFields } from '../helpers/fields';
-import { SESSION_SORT_FIELDS, type SessionFieldManifest, type SessionSortManifest } from '@claude-ui/plugin-kit';
+import { SESSION_SORT_FIELDS, type SessionFieldManifest, type SessionSortManifest } from '@ortho-code/claude-ui-plugin-kit';
 import { fullName } from './full-names';
 import { checkList, isObject, ownId, requiredText, type Said } from './manifest-fields';
 

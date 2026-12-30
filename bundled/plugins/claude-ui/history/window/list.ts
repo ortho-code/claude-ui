@@ -1,4 +1,4 @@
-import type { Exchange } from '@claude-ui/plugin-kit/app';
+import type { Exchange } from '@ortho-code/claude-ui-plugin-kit/app';
 import { exchangeNode, type ExchangeDrawing } from './exchange';
 
 /** How long one slice of drawing may hold the window. */

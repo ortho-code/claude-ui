@@ -1,4 +1,4 @@
-import type { NeedsShown } from '@claude-ui/plugin-kit/app';
+import type { NeedsShown } from '@ortho-code/claude-ui-plugin-kit/app';
 import { DEFAULT_STRENGTH, expandedStrength, NEEDS_YOU } from '../../shared/status/looks';
 import { NO_NEEDS_YOU_TYPES } from '../../shared/status/needs-you';
 import type { NeedsYou } from '../../shared/types';

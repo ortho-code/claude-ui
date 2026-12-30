@@ -1,4 +1,4 @@
-import type { AppApi, SessionInfo } from '@claude-ui/plugin-kit/app';
+import type { AppApi, SessionInfo } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /** The groups' Move to group, which a note goes before in a session's menu. */
 const MOVE_TO_GROUP = 'claude-ui/groups/move';

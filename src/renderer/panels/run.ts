@@ -1,6 +1,6 @@
-import { resolveContext } from '@claude-ui/plugin-kit/app/helpers/experimental';
-import { placement, type Placement } from '@claude-ui/plugin-kit/internal/shared';
-import type { PanelFolder, PreparedPanel, Where } from '@claude-ui/plugin-kit/app';
+import { resolveContext } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
+import { placement, type Placement } from '@ortho-code/claude-ui-plugin-kit/internal/shared';
+import type { PanelFolder, PreparedPanel, Where } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { PanelRunEvent } from '../../shared/panels';
 import { PANEL_TIMEOUT_MS } from '../../shared/panels';
 import type { NextBounds } from '../../shared/helpers/control-file';
@@ -8,7 +8,7 @@ import { folderName, worktreeAt } from '../rules/sessions';
 import type { View } from '../state/app';
 import { pickedFor, tabOnShow } from '../state/on-show';
 import { INTERVAL_OPTION, checkOptions, watchesGit } from './options';
-import type { OptionsDecl, PanelContext } from '@claude-ui/plugin-kit';
+import type { OptionsDecl, PanelContext } from '@ortho-code/claude-ui-plugin-kit';
 import type { Watched } from '../../shared/checkouts/tree-watch';
 
 /**

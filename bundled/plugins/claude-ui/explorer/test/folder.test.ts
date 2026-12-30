@@ -1,4 +1,4 @@
-import type { FolderEntry } from '@claude-ui/plugin-kit';
+import type { FolderEntry } from '@ortho-code/claude-ui-plugin-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-import { type Exchange, expect, OTHER, PROJECT, row, session, startingOn, tab, tabs, test, withLayout } from '@claude-ui/plugin-kit/window/experimental';
+import { type Exchange, expect, OTHER, PROJECT, row, session, startingOn, tab, tabs, test, withLayout } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // A session with an older copy of its transcript, one another copy replaced, carries a mark on its row saying what that copy holds that the session's history lacks, until Claude Code's cleanup deletes it (docs/architecture/history.md § An older copy).
 const COPY = { stamp: '1795440916583', at: 1795440916583, missing: 67 };

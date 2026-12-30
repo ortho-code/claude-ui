@@ -1,7 +1,7 @@
 import type { ExplorerRoot } from './roots';
 import { QUESTION_NAMES } from './questions';
 import { span, type ListedFile, type ListSection } from './files';
-import type { ChangesRead, DiffFile, DiffQuestion, MenuItem, Tone } from '@claude-ui/plugin-kit/app';
+import type { ChangesRead, DiffFile, DiffQuestion, MenuItem, Tone } from '@ortho-code/claude-ui-plugin-kit/app';
 import { element, kebabButton, worktreeIcon } from './look';
 
 /**

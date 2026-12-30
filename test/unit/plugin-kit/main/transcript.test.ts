@@ -1,4 +1,4 @@
-import type { Exchange } from '@claude-ui/plugin-kit';
+import type { Exchange } from '@ortho-code/claude-ui-plugin-kit';
 import { describe, it, expect, afterAll } from 'vitest';
 import { promises as fs } from 'node:fs';
 import * as os from 'node:os';

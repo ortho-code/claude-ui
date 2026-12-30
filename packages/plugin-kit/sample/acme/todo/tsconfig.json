@@ -1,4 +1,4 @@
 {
-  "extends": "@claude-ui/plugin-kit/tsconfig.plugin.json",
+  "extends": "@ortho-code/claude-ui-plugin-kit/tsconfig.plugin.json",
   "include": ["**/*.ts"]
 }

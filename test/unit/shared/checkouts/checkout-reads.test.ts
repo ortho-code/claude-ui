@@ -1,4 +1,4 @@
-import type { ChangesRead, DiffSummary } from '@claude-ui/plugin-kit';
+import type { ChangesRead, DiffSummary } from '@ortho-code/claude-ui-plugin-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CheckoutReads, type ChangesBridge } from '../../../../src/shared/checkouts/checkout-reads';
 import { POLL_MS } from '../../../../src/shared/checkouts/tree-watch';

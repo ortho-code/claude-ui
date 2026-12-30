@@ -1,4 +1,4 @@
-import type { ClosedHow, ReasonLink } from '@claude-ui/plugin-kit';
+import type { ClosedHow, ReasonLink } from '@ortho-code/claude-ui-plugin-kit';
 import { isLinkReason } from '../../shared/status/needs-you';
 import { linkIdOf } from '../../shared/status/session-marks';
 import type { NeedsYou } from '../../shared/types';

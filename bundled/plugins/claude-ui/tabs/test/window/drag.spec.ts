@@ -1,5 +1,5 @@
 import { tabsKept } from './tabs';
-import { expect, session, tab, tabLabel, tabLabels, test } from '@claude-ui/plugin-kit/window/experimental';
+import { expect, session, tab, tabLabel, tabLabels, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 // Dragging a tab moves it within its own row, and the order is yours from then on: kept for the next launch (docs/architecture/ui-conventions.md § Traps worth knowing).
 const first = session({ id: '00000000-0000-4000-8000-0000000000b1', title: 'First tab' });

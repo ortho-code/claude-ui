@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { git } from '@claude-ui/plugin-kit/main';
+import { git } from '@ortho-code/claude-ui-plugin-kit/main';
 
 /**
  * How many folders the scan reads at once.

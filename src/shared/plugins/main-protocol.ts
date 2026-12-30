@@ -1,4 +1,4 @@
-import type { DiffBases, LogLevel, MainEnd } from '@claude-ui/plugin-kit';
+import type { DiffBases, LogLevel, MainEnd } from '@ortho-code/claude-ui-plugin-kit';
 
 /**
  * HOW A PLUGIN'S WINDOW CODE TALKS TO ITS MAIN-SIDE CODE: calls answered by name, and events sent the other way, over one port each end holds.

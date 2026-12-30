@@ -1,12 +1,12 @@
-import { isFixedPath } from '@claude-ui/plugin-kit/internal/shared';
-import { CWD_OPTION } from '@claude-ui/plugin-kit/app/helpers/experimental';
+import { isFixedPath } from '@ortho-code/claude-ui-plugin-kit/internal/shared';
+import { CWD_OPTION } from '@ortho-code/claude-ui-plugin-kit/app/helpers/experimental';
 import { typeFolder, type PluginTypeReport, type TypeReport } from '../../../shared/panels';
 import { isNodeScript } from '../../../shared/plugins/manifest';
 import { ICON_NAMES, isIconName } from '../../../shared/helpers/icons';
 import { ID_PATTERN, SLUG_RULE } from '../layout';
 import { INTERVAL_OPTION, LIST_WATCH_OPTION, WATCH_OPTION } from '../options';
 import { checkDeclarations, DECLARABLE, valueProblem } from '../../../shared/options';
-import type { OptionDecl, IconName } from '@claude-ui/plugin-kit';
+import type { OptionDecl, IconName } from '@ortho-code/claude-ui-plugin-kit';
 import { fieldsOf, unknownFields } from '../../../shared/helpers/fields';
 import { escapes } from '../../../shared/helpers/path-check';
 import type { PanelType } from '../contract';

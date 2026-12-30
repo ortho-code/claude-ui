@@ -1,5 +1,5 @@
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, rowMark, session, tab, test, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, row, rowMark, session, tab, test, type ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { PR } from '../../session-links';
 import { readPrPlugins, said } from '../said';
 

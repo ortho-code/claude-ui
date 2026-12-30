@@ -1,5 +1,5 @@
-import type { OrderMove } from '@claude-ui/plugin-kit';
-import { moveTarget } from '@claude-ui/plugin-kit/internal/shared';
+import type { OrderMove } from '@ortho-code/claude-ui-plugin-kit';
+import { moveTarget } from '@ortho-code/claude-ui-plugin-kit/internal/shared';
 
 /**
  * Main's rules for where projects sit, in the order you set, pure, so that the window's checks answer them the way main does.

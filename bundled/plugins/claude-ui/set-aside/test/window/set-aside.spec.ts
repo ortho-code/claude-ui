@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, goLive, lookOf, row, session, settingsFileWith, tab, test, toastButton, token, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, goLive, lookOf, row, session, settingsFileWith, tab, test, toastButton, token, type ExperimentalApp, type ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { asideFor, barSetAside, choice, choices, dialog, keeps, marks, menuItem, momentInPage, ok, openSetAside, partsNow, readSetAside, REMINDER, rowMark, SET_ASIDE, setAsideBy, switcherRollUp, tabLabels, tickBoth, withOptions } from './set-aside';
 
 // A session set aside carries a bookmark on its row and its tab, until a prompt there, Clear set aside, a finish or its day coming takes it off.

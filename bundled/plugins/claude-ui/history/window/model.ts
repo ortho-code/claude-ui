@@ -1,4 +1,4 @@
-import type { Exchange, HistorySlice, ReplyPart } from '@claude-ui/plugin-kit/app';
+import type { Exchange, HistorySlice, ReplyPart } from '@ortho-code/claude-ui-plugin-kit/app';
 
 type TextPart = Extract<ReplyPart, { kind: 'text' }>;
 type ToolPart = Extract<ReplyPart, { kind: 'tool' }>;

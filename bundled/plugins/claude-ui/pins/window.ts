@@ -1,4 +1,4 @@
-import type { AppApi } from '@claude-ui/plugin-kit/app';
+import type { AppApi } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /** Pins' window code, loaded as the window starts, since its star and its field read a pin at the first draw. */
 export function activate(app: AppApi): void {

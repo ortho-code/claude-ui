@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readPlugin } from '@claude-ui/plugin-kit/testing';
+import { readPlugin } from '@ortho-code/claude-ui-plugin-kit/testing';
 import { attached, carried, childrenOf, detached, finishedWithAfter, finishedWithAny, letGo, made, parentOf, removed, type Parts } from '../window/parents';
 
 /** A parent `p` with children `a` and `b`, a session `x` in no piece of work, and a second parent `q` with child `c`. */

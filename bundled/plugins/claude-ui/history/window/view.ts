@@ -1,4 +1,4 @@
-import type { Exchange, HistorySlice, ReplyPart, SessionInfo, TranscriptReaderHow, TranscriptReaderWhere } from '@claude-ui/plugin-kit/app';
+import type { Exchange, HistorySlice, ReplyPart, SessionInfo, TranscriptReaderHow, TranscriptReaderWhere } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { HistoryMainCalls, HistoryPin } from '../calls';
 import { look } from './app';
 import { drawPins, type ExchangeDrawing } from './exchange';

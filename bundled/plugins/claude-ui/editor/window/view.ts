@@ -7,7 +7,7 @@ import { changeGroup } from './group';
 import { moveToWindow, windowMoves, type SendToWindow } from './window-moves';
 import { toEditorWindow } from './editor-windows';
 import { look } from './look';
-import type { MenuItem } from '@claude-ui/plugin-kit/app';
+import type { MenuItem } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { EditorUi } from '../picks';
 import { tabTooltipOf } from '../refs';
 

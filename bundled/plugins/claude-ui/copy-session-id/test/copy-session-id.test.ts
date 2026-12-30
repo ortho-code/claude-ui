@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readPlugin } from '@claude-ui/plugin-kit/testing';
+import { readPlugin } from '@ortho-code/claude-ui-plugin-kit/testing';
 
 describe('the copy session id plugin', () => {
   it('reads as the app reads it, with nothing kept from being used and nothing noted', async () => {

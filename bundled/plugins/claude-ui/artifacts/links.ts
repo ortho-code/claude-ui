@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { PLUGIN_RECORDS_VARIABLE, LINKS_FORMAT, type LinksOutput, type RecordsFile } from '@claude-ui/plugin-kit';
+import { PLUGIN_RECORDS_VARIABLE, LINKS_FORMAT, type LinksOutput, type RecordsFile } from '@ortho-code/claude-ui-plugin-kit';
 import { artifactLinks } from './artifacts';
 
 const file = process.env[PLUGIN_RECORDS_VARIABLE];

@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { readPlugin, runPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
-import { allowClipboard, clipboardText, expect, listPlugin, lookOf, token, menuItem, panelRow, row, rowMark, session, test, withList } from '@claude-ui/plugin-kit/window';
+import { readPlugin, runPlugin, type PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { allowClipboard, clipboardText, expect, listPlugin, lookOf, token, menuItem, panelRow, row, rowMark, session, test, withList } from '@ortho-code/claude-ui-plugin-kit/window';
 import { LIST_FILE, pageOf } from '../../todo.js';
 
 const NAME = 'acme/todo';

@@ -1,7 +1,7 @@
 import type { HandedRecord, HeldLink, KnownLink, PluginManifest, PrintedLink, StandingTone } from '../contract.js';
 import type { NextRun } from '../run.js';
 
-// What `@claude-ui/plugin-kit/testing` promises a plugin's tests; the app implements it, by the code it reads, runs and draws a plugin with.
+// What `@ortho-code/claude-ui-plugin-kit/testing` promises a plugin's tests; the app implements it, by the code it reads, runs and draws a plugin with.
 
 /** A needs-you category of the plugin, placed among the app's. */
 export interface ReadCategory {

@@ -1,5 +1,5 @@
 import { bootEditor, diffLines, editor, fileSentence, fromList } from './editor';
-import { type ExperimentalApp, type Exchange, expect, file, fileDiff, goLive, here, PROJECT, summary, tab, test } from '@claude-ui/plugin-kit/window/experimental';
+import { type ExperimentalApp, type Exchange, expect, file, fileDiff, goLive, here, PROJECT, summary, tab, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import type { Page } from '@playwright/test';
 
 // Opening a file puts the Editor in sight, and a line asked for is brought into sight only where it can be seen, waiting while the Editor is out of sight.

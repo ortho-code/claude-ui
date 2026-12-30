@@ -1,5 +1,5 @@
-import type { OrderMove } from '@claude-ui/plugin-kit';
-import type { LeaveAction, MenuItem, SessionSurface } from '@claude-ui/plugin-kit/app';
+import type { OrderMove } from '@ortho-code/claude-ui-plugin-kit';
+import type { LeaveAction, MenuItem, SessionSurface } from '@ortho-code/claude-ui-plugin-kit/app';
 import { linkMenuItems } from './link-marks';
 import type { SessionSummary } from '../../../../shared/types';
 import { confirmDanger, confirmDelete, promptText } from '../../../dialogs/dialogs';

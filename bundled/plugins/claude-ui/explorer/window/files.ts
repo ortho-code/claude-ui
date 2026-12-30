@@ -1,5 +1,5 @@
 import './files.css';
-import type { Tone } from '@claude-ui/plugin-kit/app';
+import type { Tone } from '@ortho-code/claude-ui-plugin-kit/app';
 import { element, flash, keyed, listCard, placeChildren, setFolded } from './look';
 
 /**

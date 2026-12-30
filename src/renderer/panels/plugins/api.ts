@@ -1,6 +1,6 @@
-import type { AppApi, HeadingAction, LookKit, MakeTranscriptReader, MenuItem, SessionAction, SessionActionItem, SessionMark, SessionOnShow, SessionSurface, SessionsApi, TranscriptReader, UsageApi } from '@claude-ui/plugin-kit/app';
+import type { AppApi, HeadingAction, LookKit, MakeTranscriptReader, MenuItem, SessionAction, SessionActionItem, SessionMark, SessionOnShow, SessionSurface, SessionsApi, TranscriptReader, UsageApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import { pluginLogLevel } from '../../../shared/helpers/log';
-import { WINDOW_API, WINDOW_API_MINOR, type LeaveButton } from '@claude-ui/plugin-kit';
+import { WINDOW_API, WINDOW_API_MINOR, type LeaveButton } from '@ortho-code/claude-ui-plugin-kit';
 import type { PluginWindow } from '../../../shared/plugins/window';
 import { store } from '../../state/app';
 import { STATUS_SLICES } from '../../state/views';

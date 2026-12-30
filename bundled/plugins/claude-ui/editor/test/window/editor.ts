@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { defaultUi, here, opened, PROJECT, withLayout, type ExperimentalApp } from '@claude-ui/plugin-kit/window/experimental';
-import type { DiffQuestion, DiffSummary, FileDiff, SessionFileDiff, StepFile } from '@claude-ui/plugin-kit/app';
+import { defaultUi, here, opened, PROJECT, withLayout, type ExperimentalApp } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
+import type { DiffQuestion, DiffSummary, FileDiff, SessionFileDiff, StepFile } from '@ortho-code/claude-ui-plugin-kit/app';
 import { DEFAULT_PICKS, type EditorUi } from '../../picks';
-import type { Exchange, SessionDetail } from '@claude-ui/plugin-kit/window/experimental';
+import type { Exchange, SessionDetail } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 /** What a check boots beside the checkout's changed files: `editor` what the window keeps of the Editor (how it draws a diff), `tree` the project's working tree's fingerprint, `files` each file's diff by path, `also` a second session of the project open in a tab of its own, `history` the requests of the session on show, `sessionFiles` what main reads of a file's changes since the session on show first changed it, by absolute path, `diskFiles` the files on disk a path a terminal prints resolves to. */
 export interface EditorBoot {

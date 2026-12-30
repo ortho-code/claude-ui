@@ -1,4 +1,4 @@
-import type { OpensPart, Openable, ShownFile } from '@claude-ui/plugin-kit';
+import type { OpensPart, Openable, ShownFile } from '@ortho-code/claude-ui-plugin-kit';
 
 /**
  * THE OPENERS: what opens each kind of thing pressed anywhere in the window, a file, a link's page or a web address, so a surface that names one opens it without knowing who shows it.

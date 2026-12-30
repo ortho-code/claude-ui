@@ -1,4 +1,4 @@
-import type { Spot } from '@claude-ui/plugin-kit';
+import type { Spot } from '@ortho-code/claude-ui-plugin-kit';
 import type { IDisposable, ILink, Terminal } from '@xterm/xterm';
 import { cellText, pathsIn } from '../rules/paths-in';
 import { showLinkTarget } from './terminal';

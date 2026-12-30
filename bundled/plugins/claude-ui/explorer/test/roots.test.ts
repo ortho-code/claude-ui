@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { explorerRoots } from '../window/roots';
-import type { SessionInfo } from '@claude-ui/plugin-kit/app';
+import type { SessionInfo } from '@ortho-code/claude-ui-plugin-kit/app';
 
 type SessionCheckout = SessionInfo['checkouts'][number];
 

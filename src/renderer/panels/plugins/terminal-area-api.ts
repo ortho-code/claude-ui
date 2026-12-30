@@ -1,5 +1,5 @@
-import type { LeaveButton } from '@claude-ui/plugin-kit';
-import type { TerminalAreaApi } from '@claude-ui/plugin-kit/app';
+import type { LeaveButton } from '@ortho-code/claude-ui-plugin-kit';
+import type { TerminalAreaApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import { store } from '../../state/app';
 import type { Asks } from '../contract';
 import { guarded } from './guard';

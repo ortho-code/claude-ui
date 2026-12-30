@@ -2,7 +2,7 @@ import { unlistedFile } from './editor-tabs';
 import { editorSetKey, openInEditor } from './state';
 import { app } from './app';
 import { reads } from './reads';
-import type { Spot, StepFile } from '@claude-ui/plugin-kit/app';
+import type { Spot, StepFile } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /**
  * OPEN A FILE BY ITS PATH in the Editor, for the session on show.

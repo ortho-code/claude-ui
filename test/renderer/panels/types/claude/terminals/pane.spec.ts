@@ -1,4 +1,4 @@
-import type { Exchange } from '@claude-ui/plugin-kit';
+import type { Exchange } from '@ortho-code/claude-ui-plugin-kit';
 import type { Locator, Page } from '@playwright/test';
 import { projectGoneReason } from '../../../../../../src/renderer/rules/sessions';
 import { exitAtOnce, exitLater } from '../../../../support/clock';

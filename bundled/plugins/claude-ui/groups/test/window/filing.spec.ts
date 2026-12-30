@@ -1,5 +1,5 @@
-import type { PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, group, groupHeading, menuItem, PROJECT, row, session, test, titlesIn, type TerminalLaunch } from '@claude-ui/plugin-kit/window/experimental';
+import type { PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, group, groupHeading, menuItem, PROJECT, row, session, test, titlesIn, type TerminalLaunch } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { filedIn, grouped, groupKeeps, readGroups } from './groups';
 
 // A session started in a group, and one that goes on from a session in one, is filed there by the plugin (docs/architecture/sessions.md § App-side metadata and session groups).

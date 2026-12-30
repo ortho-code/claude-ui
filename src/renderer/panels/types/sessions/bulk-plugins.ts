@@ -1,4 +1,4 @@
-import type { MenuItem } from '@claude-ui/plugin-kit/app';
+import type { MenuItem } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { SessionSummary } from '../../../../shared/types';
 import { severalItems } from '../../plugins/session-actions';
 import { placedBefore } from '../../../rules/session-actions';

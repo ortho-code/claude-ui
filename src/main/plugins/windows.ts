@@ -1,4 +1,4 @@
-import type { Openable, PluginWindowFrom, PluginWindowInfo } from '@claude-ui/plugin-kit';
+import type { Openable, PluginWindowFrom, PluginWindowInfo } from '@ortho-code/claude-ui-plugin-kit';
 import { BrowserWindow, ipcMain, type WebContents } from 'electron';
 import { pluginWindowPage, preloadFile } from '../built-files';
 import type { PluginWindowSelf } from '../../shared/plugins/windows';

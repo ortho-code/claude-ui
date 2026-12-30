@@ -1,4 +1,4 @@
-import type { AppApi, SessionInfo } from '@claude-ui/plugin-kit/app';
+import type { AppApi, SessionInfo } from '@ortho-code/claude-ui-plugin-kit/app';
 import { presetsProblem } from './window/choices';
 import { setAsideDialog, type SetAsideTarget } from './window/dialog';
 import { timeOfDay } from './window/time';

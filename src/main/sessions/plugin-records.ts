@@ -1,4 +1,4 @@
-import type { HandedRecord, RecordFilter } from '@claude-ui/plugin-kit';
+import type { HandedRecord, RecordFilter } from '@ortho-code/claude-ui-plugin-kit';
 import { toolCalls, toolResults } from '../kit';
 
 /**

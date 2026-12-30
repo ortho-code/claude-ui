@@ -1,4 +1,4 @@
-import type { AppApi } from '@claude-ui/plugin-kit/app';
+import type { AppApi } from '@ortho-code/claude-ui-plugin-kit/app';
 
 /** Copy session id's window code, loaded as the window starts, since nothing else would load a plugin that only adds to a session's menu. */
 export function activate(app: AppApi): void {

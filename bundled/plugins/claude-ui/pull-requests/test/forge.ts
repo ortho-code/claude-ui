@@ -1,6 +1,6 @@
 import path from 'node:path';
-import type { FactValue } from '@claude-ui/plugin-kit';
-import { readPlugin, type PluginRead, type RunResult } from '@claude-ui/plugin-kit/testing';
+import type { FactValue } from '@ortho-code/claude-ui-plugin-kit';
+import { readPlugin, type PluginRead, type RunResult } from '@ortho-code/claude-ui-plugin-kit/testing';
 
 /**
  * A stand-in forge, `acme/forge`, that links PRs of the kind this plugin declares and says their state, so this plugin's needs-you types are checked on the facts any forge gives, with no forge's own reading of them.

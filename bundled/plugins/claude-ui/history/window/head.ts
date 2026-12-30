@@ -1,4 +1,4 @@
-import type { SessionInfo } from '@claude-ui/plugin-kit/app';
+import type { SessionInfo } from '@ortho-code/claude-ui-plugin-kit/app';
 import { look } from './app';
 import './head.css';
 

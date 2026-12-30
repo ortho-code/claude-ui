@@ -1,5 +1,5 @@
 import type { ToMain, ToWindow } from './window-messages';
-import type { AppApi } from '@claude-ui/plugin-kit/app';
+import type { AppApi } from '@ortho-code/claude-ui-plugin-kit/app';
 import { keyOf, tabNameOf, type FileRef } from '../refs';
 import type { EditorWindowOpen, EditorWindowSummary } from './between-windows';
 

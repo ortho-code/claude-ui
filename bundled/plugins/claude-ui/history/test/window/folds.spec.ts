@@ -1,4 +1,4 @@
-import { type Exchange, expect, historyFold, session, test } from '@claude-ui/plugin-kit/window/experimental';
+import { type Exchange, expect, historyFold, session, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 
 const one = session();
 const TIME = '2026-09-30T08:00:00.000Z';

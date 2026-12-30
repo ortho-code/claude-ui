@@ -1,4 +1,4 @@
-import type { MenuItem } from '@claude-ui/plugin-kit/app';
+import type { MenuItem } from '@ortho-code/claude-ui-plugin-kit/app';
 import { openMenu } from '../../../ui/menu';
 import { store } from '../../../state/app';
 import { projectGroups } from '../../../state/views';

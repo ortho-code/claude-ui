@@ -1,5 +1,5 @@
 import { bootEditor, editor, editorTabs, fromList, menuRows } from './editor';
-import { type Exchange, expect, file, fileDiff, goLive, here, PROJECT, session, summary, tab, test } from '@claude-ui/plugin-kit/window/experimental';
+import { type Exchange, expect, file, fileDiff, goLive, here, PROJECT, session, summary, tab, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import type { Page } from '@playwright/test';
 
 // The Editor opens as a drawer over the terminal area, so the terminal keeps its width; it and the history take turns in the drawer.

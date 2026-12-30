@@ -1,6 +1,6 @@
 import { bootDiff, file, fileDiff, menuRows, opened, panel, picksData, questionButton, rootRows, rows, summary } from './explorer';
-import { type ExperimentalApp, expect, here, PROJECT, test } from '@claude-ui/plugin-kit/window/experimental';
-import type { DiffQuestion } from '@claude-ui/plugin-kit/app';
+import { type ExperimentalApp, expect, here, PROJECT, test } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
+import type { DiffQuestion } from '@ortho-code/claude-ui-plugin-kit/app';
 import type { DiffPicks } from '../../window/picks';
 import type { Locator, Page } from '@playwright/test';
 

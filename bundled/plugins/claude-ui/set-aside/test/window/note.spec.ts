@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { readPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
-import { expect, row, session, test, toastButton, type ExperimentalApp, type ExperimentalBoot } from '@claude-ui/plugin-kit/window/experimental';
+import { readPlugin, type PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
+import { expect, row, session, test, toastButton, type ExperimentalApp, type ExperimentalBoot } from '@ortho-code/claude-ui-plugin-kit/window/experimental';
 import { barSetAside, choice, dialog, keeps, ok, openSetAside, readSetAside, rowMark, tickBoth } from './set-aside';
 
 // Set aside… holds the session's note as where it stands while the notes plugin the app ships is in force, which it recommends, and writes it through that plugin; several sessions leave their notes as they are.

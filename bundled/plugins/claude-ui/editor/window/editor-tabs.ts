@@ -1,4 +1,4 @@
-import type { DiffFile, StepFile } from '@claude-ui/plugin-kit/app';
+import type { DiffFile, StepFile } from '@ortho-code/claude-ui-plugin-kit/app';
 import { keyOf, type CheckoutFileRef, type FileRef } from '../refs';
 
 /**

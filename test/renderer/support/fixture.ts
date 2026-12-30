@@ -1,5 +1,5 @@
 import type { PluginMainRun } from './plugin-mains';
-import type { BaseCandidate, ClosedHow, DiffBases, DiffQuestion, DiffSummary, Exchange, FileDiff, FolderListing, PluginWindowInfo, SessionFileDiff, TouchedFile } from '@claude-ui/plugin-kit';
+import type { BaseCandidate, ClosedHow, DiffBases, DiffQuestion, DiffSummary, Exchange, FileDiff, FolderListing, PluginWindowInfo, SessionFileDiff, TouchedFile } from '@ortho-code/claude-ui-plugin-kit';
 import type { EditorMainCalls } from '../../../bundled/plugins/claude-ui/editor/calls';
 import type { HistoryMainCalls, HistoryPin } from '../../../bundled/plugins/claude-ui/history/calls';
 import type { PluginWindowSelf } from '../../../src/shared/plugins/windows';

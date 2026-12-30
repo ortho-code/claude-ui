@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { HandedRecord } from '@claude-ui/plugin-kit';
-import { readPlugin, runPlugin, type PluginRead } from '@claude-ui/plugin-kit/testing';
+import type { HandedRecord } from '@ortho-code/claude-ui-plugin-kit';
+import { readPlugin, runPlugin, type PluginRead } from '@ortho-code/claude-ui-plugin-kit/testing';
 import { PR } from '../session-links';
 
 const DIR = path.resolve(__dirname, '..');

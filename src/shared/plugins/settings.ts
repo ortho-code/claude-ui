@@ -1,4 +1,4 @@
-import type { OptionDecl, OptionsDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl, OptionsDecl } from '@ortho-code/claude-ui-plugin-kit';
 import type { ViewFilesRead } from '../views/view';
 
 /** What `plugins` in settings.json changes of a plugin, by the plugin's name: whether it is in force, and its options, by their names, checked against what it declares where it is read. */

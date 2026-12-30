@@ -1,7 +1,7 @@
-import { isFixedPath } from '@claude-ui/plugin-kit/internal/shared';
+import { isFixedPath } from '@ortho-code/claude-ui-plugin-kit/internal/shared';
 import type { PathBase, PathKind } from '../../shared/panels';
 import { parseDuration } from '../../shared/helpers/durations';
-import type { OptionDecl, OptionsDecl } from '@claude-ui/plugin-kit';
+import type { OptionDecl, OptionsDecl } from '@ortho-code/claude-ui-plugin-kit';
 import { optionProblems } from '../../shared/options';
 
 /**

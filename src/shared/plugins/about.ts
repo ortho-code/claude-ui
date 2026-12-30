@@ -1,6 +1,6 @@
 import type { ViewFile } from '../views/view';
 import type { NeedsYouFile } from '../status/needs-you';
-import type { KindManifest, PluginManifest } from '@claude-ui/plugin-kit';
+import type { KindManifest, PluginManifest } from '@ortho-code/claude-ui-plugin-kit';
 import { panelTypeName } from './manifest';
 import type { PluginAbout } from './settings';
 

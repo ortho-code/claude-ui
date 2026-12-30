@@ -1,4 +1,4 @@
-import type { LogLevel } from '@claude-ui/plugin-kit';
+import type { LogLevel } from '@ortho-code/claude-ui-plugin-kit';
 import { app, ipcMain, type BrowserWindow } from 'electron';
 import { readFileSync } from 'node:fs';
 import * as os from 'node:os';

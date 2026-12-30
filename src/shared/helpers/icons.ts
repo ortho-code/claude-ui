@@ -1,4 +1,4 @@
-import type { IconName } from '@claude-ui/plugin-kit';
+import type { IconName } from '@ortho-code/claude-ui-plugin-kit';
 
 /**
  * The icons a panel can wear on a rail, and a kind of link on its mark, by name.
