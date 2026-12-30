@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { root } from './tracked';
 
 /**
- * What a release reads from the repository, kept in step: the version `package.json` and both of its places in `package-lock.json` carry, which each shipped plugin's `package.json` and `plugin.json` carry too, `## Unreleased` as the changelog's first section, and the newest version's section, which `release.yml` publishes as the release notes, found by the workflow's own program and holding entries.
+ * What a release reads from the repository, kept in step: the version `package.json` and both of its places in `package-lock.json` carry, which each shipped plugin's `package.json` and `plugin.json` carry too, `## Unreleased` as the changelog's first section, and the newest version's section, which `release.yml` publishes as the release notes, found by the workflow's own program and holding entries; and the plugin kit's version, its own, which its changelog has a section for once it may be published, and which each shipped plugin that depends on the kit names.
  */
 
 const read = (file: string): string => readFileSync(join(root, file), 'utf8');
@@ -51,6 +51,24 @@ describe('a release', () => {
     const [first, newest] = sectionsOf(changelog);
     expect(first).toBe('Unreleased');
     expect(newest).toBe(manifest.version);
+  });
+
+  it("has a section in the plugin kit's changelog for the version its package.json carries, once npm may publish it", () => {
+    const kit = JSON.parse(read('packages/plugin-kit/package.json')) as { version: string; private?: boolean };
+    const [first, newest] = sectionsOf(read('packages/plugin-kit/CHANGELOG.md'));
+    expect(first).toBe('Unreleased');
+    expect(newest).toBe(kit.private === true ? undefined : kit.version);
+  });
+
+  it("names the plugin kit's version in every plugin the app ships that depends on it", () => {
+    const { version } = JSON.parse(read('packages/plugin-kit/package.json')) as { version: string };
+    const named = readdirSync(join(root, 'bundled/plugins')).flatMap((vendor) => readdirSync(join(root, 'bundled/plugins', vendor)).flatMap((name) => {
+      const file = `bundled/plugins/${vendor}/${name}/package.json`;
+      const kit = (JSON.parse(read(file)) as { dependencies?: Record<string, string> }).dependencies?.['@claude-ui/plugin-kit'];
+      return kit === undefined ? [] : [[file, kit]];
+    }));
+    expect(named.length).toBeGreaterThan(0);
+    expect(Object.fromEntries(named)).toEqual(Object.fromEntries(named.map(([file]) => [file, version])));
   });
 
   it("publishes the newest version's section, entries and all, by release.yml's own program", () => {

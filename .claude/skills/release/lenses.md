@@ -24,8 +24,8 @@ A slice that holds Added also says which Changed or Fixed entries belong folded 
 
 ## The contracts: what scripts and settings are written against
 
-`docs/panel-types.md`, `docs/guide/layout.md` and `docs/guide/settings.md`, every field, option, verb, variable, default and limit against the code that reads it.
-A wrong one breaks a script or a settings file someone wrote against it, so read the validator, not only the happy path.
+`docs/panel-types.md`, `docs/plugins.md`, `docs/commands.md`, `docs/guide/layout.md`, `docs/guide/settings.md` and the plugin kit's `README.md` and `CHANGELOG.md` (`packages/plugin-kit/`), every field, option, verb, call, variable, default and limit against the code that reads or answers it.
+A wrong one breaks a script, a plugin or a settings file someone wrote against it, so read the validator, not only the happy path.
 - A value described for only one of its cases, such as a variable whose source changes with what is selected.
 - A required field not marked so.
 - A rule that refuses where the doc says it is ignored, which turns a harmless field into a broken list.
@@ -42,7 +42,7 @@ A decision file records what held when it was taken, so its reasons stay as they
 
 ## The text in the code
 
-What the app shows and what its comments state, across `src/`, `index.html`, `.github/` and `electron-builder.yml`.
+What the app shows and what its comments state, across `src/`, `packages/plugin-kit/src/`, `index.html`, `.github/` and `electron-builder.yml`.
 - A label, tooltip, dialog line or toast with a word from the RENAMED list, or promising what is not built.
 - A comment stating a fact about the repository, the platforms or another tool, such as the repository's visibility or what a workflow costs, that the FACTS or the tool's own source contradict.
 - A comment naming a file, a function or a heading that is gone; `test/text/pointers.test.ts` already holds every pointer to a doc's heading, and nothing holds a bare path.

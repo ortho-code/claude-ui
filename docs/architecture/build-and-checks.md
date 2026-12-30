@@ -70,6 +70,9 @@ Something kept on purpose says so in a `fallow-ignore` comment with its reason, 
 
 CI does the first two beside the unit tests and the third in a job of its own, which has the pack and the sample and no checkout.
 
+The kit has not been published yet; once it has, every release of the app publishes it too, with a version of its own ([decided 2026-12-30](../decisions/0442-every-release-publishes-the-plugin-kit.md)).
+`test/text/release.test.ts` holds that version to a section in the kit's changelog once npm may publish it, and to what each shipped plugin that depends on the kit names.
+
 ## The window's checks
 
 Every test is under `test/`, so `src/` is only what ships.

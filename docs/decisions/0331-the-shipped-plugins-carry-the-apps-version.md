@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-09
 - **Area:** [Build](../architecture/build-and-checks.md#build)
+- **Partly replaced** by [0442](0442-every-release-publishes-the-plugin-kit.md) on 2026-12-30: the plugin kit's version is still its own, and is raised at every release of the app too, its patch where nothing of the kit changed.
 
 ## Decision
 
