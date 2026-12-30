@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -11,7 +11,8 @@ let file: string;
 let stack: string;
 
 beforeAll(async () => {
-  dir = mkdtempSync(path.join(os.tmpdir(), 'source stack-'));
+  // A stack names a file with links resolved, and macOS reaches its temp folder through one.
+  dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'source stack-')));
   mkdirSync(path.join(dir, 'src/main/deep'), { recursive: true });
   writeFileSync(path.join(dir, 'src/main/deep/thrower.ts'), "interface Gone { a: string }\n\n\nexport function failed(of: Gone): Error {\n  return new Error(of.a);\n}\n");
   writeFileSync(path.join(dir, 'src/main/main.ts'), "import { failed } from './deep/thrower';\nexport const error = failed({ a: 'boom' });\n");

@@ -4,10 +4,11 @@ import * as path from 'node:path';
 
 // The app's data folder, a throwaway one made before any module reads it, and every line logged.
 const { base, logged } = await vi.hoisted(async () => {
-  const { mkdtempSync } = await import('node:fs');
+  const { mkdtempSync, realpathSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
-  return { base: mkdtempSync(join(tmpdir(), 'claude-ui-plugins-')), logged: [] as string[] };
+  // A run reports its folder with links resolved, and macOS reaches its temp folder through one.
+  return { base: realpathSync(mkdtempSync(join(tmpdir(), 'claude-ui-plugins-'))), logged: [] as string[] };
 });
 
 vi.mock('electron', () => ({ app: { getPath: () => base, setPath: () => undefined } }));

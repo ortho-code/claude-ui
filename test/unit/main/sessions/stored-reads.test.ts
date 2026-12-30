@@ -10,8 +10,15 @@ vi.mock('../../../../src/main/logs/log', async (importOriginal) => ({
 vi.mock('node:os', async () => (await import('./sessions-home')).osStub);
 vi.mock('../../../../src/main/sessions/summary', async (importOriginal) => (await import('./sessions-home')).countingSummary(importOriginal));
 // Run from source, no build has written an id; hoisted so a test can make it fail for the next launch.
-const { readBuildId } = vi.hoisted(() => ({ readBuildId: vi.fn(() => Promise.resolve('this build')) }));
+const { readBuildId, cache } = vi.hoisted(() => ({ readBuildId: vi.fn(() => Promise.resolve('this build')), cache: { dir: '' } }));
 vi.mock('../../../../src/main/build-id', () => ({ readBuildId }));
+// macOS reads no variable for its cache folder, so the folder is handed to the app here rather than through `$XDG_CACHE_HOME`.
+vi.mock('../../../../src/main/paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../src/main/paths')>()),
+  get cacheDir() {
+    return cache.dir;
+  },
+}));
 
 import { jsonl, logged, projectsDir, summarized, testHome } from './sessions-home';
 
@@ -38,8 +45,8 @@ const untilStored = (): Promise<void> =>
   });
 
 beforeEach(async () => {
-  process.env.XDG_CACHE_HOME = await fs.mkdtemp(path.join(testHome, 'cache-'));
-  storedFile = path.join(process.env.XDG_CACHE_HOME, 'claude-ui', 'session-reads.json');
+  cache.dir = path.join(await fs.mkdtemp(path.join(testHome, 'cache-')), 'claude-ui');
+  storedFile = path.join(cache.dir, 'session-reads.json');
   await fs.mkdir(path.dirname(transcript), { recursive: true });
   await writeTranscript('Kept');
 });
