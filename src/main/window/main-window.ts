@@ -52,8 +52,7 @@ export async function createWindow(): Promise<void> {
     // Undefined leaves placement to the platform, which is what we want both on a first run and when the stored position is no longer on any screen.
     x: placement?.x,
     y: placement?.y,
-    // The floor the resize handles clamp against, via getMinimumSize.
-    // Without it that clamp reads [0, 0] and does nothing: dragging an edge past its opposite collapsed the window to nothing and left it in the screen corner, recoverable only because placeWindow repairs the stored size on the next launch.
+    // The same floor the app's own resize handles clamp against (resizeBy, bounds.ts), for a resize the platform does.
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
     title: appTitle(),

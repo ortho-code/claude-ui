@@ -284,7 +284,7 @@ settingsDialog.addEventListener('click', (event) => {
 });
 
 /** What settings.json holds of the plugins, behind the i after the section's first line. */
-const ABOUT_PLUGINS = 'A plugin adds to the app: kinds of link to the sessions, reasons a session needs you, views of the session list and panel types. Yours are a folder each in <code>plugins/&lt;vendor&gt;/</code> in the config folder.';
+const ABOUT_PLUGINS = 'A plugin adds to the app, such as kinds of link to the sessions, reasons a session needs you, views of the session list, groupings, marks, menu items and panel types. Yours are a folder each in <code>plugins/&lt;vendor&gt;/</code> in the config folder.';
 const ABOUT_SWITCHES = 'Switched off, what a plugin adds goes, and comes back when it is switched on again; its options are kept. settings.json holds both in <code>plugins</code>, by the plugin\'s name, such as <code>"claude-ui/artifacts": { "enabled": false }</code>, its options under <code>"options"</code>, where those Settings has no control for are set by hand.';
 settingsDialog.querySelector('.settings-plugins-intro')!.append(
   infoButton('About plugins in settings.json', () =>

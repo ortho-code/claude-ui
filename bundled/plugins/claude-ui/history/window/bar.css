@@ -1,4 +1,4 @@
-/* THE BAR beside the terminal area: the history's scrollbar, live or not (history/bar.ts).
+/* THE BAR beside the terminal area: the history's scrollbar, live or not (bar.ts).
    Its own column rather than an overlay, so it never covers claude's text; the terminal is that much narrower.
    Above the terminal area and the drawer, which its wide face lies over. */
 .history-bar {
@@ -39,7 +39,7 @@
   cursor: grabbing;
 }
 
-/* No live claude and no history open: nothing for it to scroll (history/bar.ts, drawAvailable). */
+/* No live claude and no history open: nothing for it to scroll (bar.ts, drawAvailable). */
 .history-bar.unavailable {
   visibility: hidden;
 }

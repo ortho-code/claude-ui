@@ -9,7 +9,7 @@ What a claude-ui plugin is written and tested against.
 - `@ortho-code/claude-ui-plugin-kit/app/helpers/experimental` is helpers for window code that may change in any version, the run gate a panel runs by among them.
 - `@ortho-code/claude-ui-plugin-kit/main` is the types of what a plugin's main code is handed, with helpers it bundles, git and a file of the plugin's own among them, described in [Main code](../../docs/plugins.md#main-code).
 - `@ortho-code/claude-ui-plugin-kit/main/experimental` is helpers for main code that may change in any version: a file's diff, the bases a checkout's changes are measured from, and what a session's transcript says of its files and its requests.
-- `@ortho-code/claude-ui-plugin-kit/testing` reads, runs and draws a plugin as the app does, by the app's own code, for a plugin's tests: `readPlugin`, `runPlugin` and `drawnAs`, described in [Testing a plugin](../../docs/plugins.md#testing-a-plugin).
+- `@ortho-code/claude-ui-plugin-kit/testing` reads, runs and draws a plugin as the app does, by the app's own code, for a plugin's tests: `readPlugin`, `runPlugin`, `drawnAs` and `stylesheetProblems`, described in [Testing a plugin](../../docs/plugins.md#testing-a-plugin).
   The kit declares it in `src/testing/interface.ts`, and the app implements it.
 - `@ortho-code/claude-ui-plugin-kit/window` is the app's window, built and headless, for a plugin's window checks, with the plugin's main code run on Node, described in [A plugin's window checks](../../docs/plugins.md#a-plugins-window-checks).
   The kit declares it in `src/window/interface.ts`, and the app implements it.

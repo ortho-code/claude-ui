@@ -12,7 +12,7 @@ A plugin the app ships that adds the pull requests on GitHub to the kind `claude
 - The one a panel row's `session` action names as its `link`.
 
 Each PR is listed by its number and title, with its repository under it; until GitHub has given a title, by its number alone, and from launch by the title it last gave.
-Search finds a session by a PR's number or words of the title GitHub last gave, and, once GitHub has answered for the PR or while asking is off, by its `owner/repo#number`, as `pr:` with a number or `owner/repo#number` does.
+Search finds a session by a PR's number or words of the title GitHub last gave, and, once GitHub has answered for the PR or while asking is off, by its `owner/repo#number`, as `claude-ui/pull-requests/pr:` with a number or `owner/repo#number` does.
 
 ## What it says of each PR
 
@@ -66,7 +66,7 @@ A request with no answer — no `gh`, no login, offline, or still going after 25
 Where it was asking, the plugin says why as its problem, which a PR's mark and a section reading a PR's state show in place of what GitHub said, since a status that may be stale should colour nothing; where it was finding, it says why in the app's log, and what GitHub said still shows where asking then works.
 
 **The plugin runs again when it says** (`next=`, `nextRun` in `known.ts`): in a minute while any open PR's checks run, in five while any PR could still change or GitHub could not be asked, and not at all once every one is merged; and when a window comes back into focus once its last good run is a minute old (`links.focus`).
-With `ask` off in its options, a switch in Settings › Plugins, it runs no `gh`: it prints each PR by the title GitHub last gave (`seen.json`), with the names it is found by, so `pr:7` still finds it, and says that asking is off as its problem.
+With `ask` off in its options, a switch in Settings › Plugins, it runs no `gh`: it prints each PR by the title GitHub last gave (`seen.json`), with the names it is found by, so `claude-ui/pull-requests/pr:7` still finds it, and says that asking is off as its problem.
 
 **What GitHub says gives the pull-requests plugin's types their facts**, and some of it is read so that a type marks only what is news.
 A conflict GitHub has not worked out yet, as after a push, counts as what was last seen of it (`withKnownConflict`, `status.ts`), so a conflict that stays does not mark again each time it comes back.

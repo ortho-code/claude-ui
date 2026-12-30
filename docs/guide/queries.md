@@ -82,7 +82,7 @@ A kind and its fields are named by the plugin's full name and the kind's own id,
 
 ## The pills and the date presets
 
-Each pill writes its term into the field: live `is:running`, worktree `is:worktree`, siblings `is:sibling`, folder gone `is:gone`, and a pill per kind of link and per plugin's session field that gives one, writing its `has:` or `is:` value, such as noted `has:claude-ui/notes/note`, pinned `is:claude-ui/pins/pinned`, set aside `is:claude-ui/set-aside/set-aside` and working `is:claude-ui/tabs/open`.
+Each pill writes its term into the field: running `is:running`, worktree `is:worktree`, siblings `is:sibling`, folder gone `is:gone`, and a pill per kind of link and per plugin's session field that gives one, writing its `has:` or `is:` value, such as noted `has:claude-ui/notes/note`, pinned `is:claude-ui/pins/pinned`, set aside `is:claude-ui/set-aside/set-aside` and working `is:claude-ui/tabs/open`.
 A pill shows on while its term is in every part of the query, and pressing it adds its term to every part, or takes it out of every part, so on `is:running OR is:gone` the worktree pill gives `is:running is:worktree OR is:gone is:worktree`.
 The date presets write `active:today`, `active:>=today-7d` and `active:>=today-30d`, and Custom writes the days you pick on the calendar.
 There is no Finished pill: the finished sessions are the Finished view, picked from the view menu.

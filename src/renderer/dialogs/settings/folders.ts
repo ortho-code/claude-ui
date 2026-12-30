@@ -10,7 +10,7 @@ const SETTINGS_FOLDERS: { name: FolderName; label: string; detail: string }[] = 
   {
     name: 'config',
     label: 'Config folder',
-    detail: 'Holds <code>settings.json</code>, the settings in every section here; <code>layouts/default.json</code>, which lays out the window and its panels; and the scripts it points at.',
+    detail: 'Holds <code>settings.json</code>, the settings in every section here; <code>layouts/default.json</code>, which lays out the window and its panels; and <code>plugins/</code>, your own plugins.',
   },
   {
     name: 'logs',

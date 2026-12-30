@@ -19,7 +19,7 @@ export function lines(host: HTMLElement, className: string, texts: string[]): vo
 export interface Control<T> {
   /** The field, the dropdown or the checkbox: its id names the setting's lines, and an input event on it is the setting changed. */
   element: HTMLInputElement | HTMLSelectElement;
-  /** What the setting's lines go after: the control itself, unless it sits inside its own words, as the PR status checkbox does in its label. */
+  /** What the setting's lines go after: the control itself, unless it sits inside its own words, as a checkbox in its label does. */
   after?: HTMLElement;
   read(): T;
   write(value: T): void;

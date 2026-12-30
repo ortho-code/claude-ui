@@ -8,7 +8,7 @@ It takes no options; `plugins` in the app's `settings.json` switches it off by i
 
 - **Your groups**, as the app's setting `grouping` draws them, `claude-ui/groups/group` until you name another: a group's heading in the session list, its sessions under it, an empty one too, and a row of its tabs in the tab bar.
 - **Move to group** in a session's menu and the bar of selecting several: the project's groups, the one the sessions are in ticked, None, and New group…; on a child of a parent it is unavailable, since a child is drawn in its parent's group and moves with it, and the bar leaves the children among the ticked sessions out.
-- **New group…** on a project's heading, which makes an empty one at the top of the project and takes the list to it.
+- **New group…** on a project's heading, which makes an empty one at the top of the project and takes the list to it, or, while a filter hides empty groups, says so.
 - **Rename…**, **Delete group** and the moves, Move to top, Move up, Move down and Move to bottom, on a group's heading; deleting a group puts its sessions back under the project, and asks nothing, since no session is lost.
 - **`claude-ui/groups/group:`** in a query, a session whose group's name holds the text, which free words search too.
 

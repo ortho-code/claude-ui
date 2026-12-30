@@ -7,7 +7,7 @@ It takes no options; `plugins` in the app's `settings.json` switches it off by i
 ## What it shows
 
 - It reads each session's calls of the Artifact tool and of `mcp__claude-artifacts__publish_files` with their results, and links each page published without an error once, at its latest publish.
-- An artifact the MCP server's `publish_version` or `edit_version` published is not listed: no session here has called either.
+- An artifact the MCP server's `publish_version` or `edit_version` published is not listed.
 - A session's artifacts show as a mark on its row that counts them and lists them on a press, by title and version, the one published last first, and as Artifacts in its options; the Artifact pill and `has:claude-ui/artifacts/artifact` find the sessions with one.
 - Picking one opens it in the Editor as a tab of its own, showing the page as the file it was published from is now, or on claude.ai where no such file is known; the button at the end of its item, and Open in browser in the tab's bar, open its page on claude.ai.
 - The page may load scripts from cdnjs, jsDelivr's npm, unpkg, the Tailwind CDN and jQuery's, and stylesheets and fonts from Google Fonts, the hosts its kind declares.

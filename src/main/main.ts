@@ -72,7 +72,7 @@ let pluginsRead: Promise<unknown> = Promise.resolve();
 // `--no-sandbox` cannot be set from inside the app.
 // Do NOT try `app.commandLine.appendSwitch('no-sandbox')`: it was tried and reverted, because it runs too late for the renderer, which then dies with a FATAL about /dev/shm permissions (misleading — /dev/shm is fine) and leaves an empty window painted in the background colour.
 // Measured both ways with a throwaway XDG_CONFIG_HOME: argv flag clean, appendSwitch fatal.
-// The switch has to be on the command line before Electron starts, so it belongs to whatever launches the app — the `start` script in development, and the packaged launcher's own arguments once there is one.
+// The switch has to be on the command line before Electron starts, so it belongs to whatever launches the app — the `start` script in development, and the packaged launcher's own arguments (executableArgs in electron-builder.yml).
 
 // The app stays on X11 (Xwayland) under WSLg.
 // Do NOT add --ozone-platform=wayland: it paints this window solid white, with or without app.disableHardwareAcceleration().
@@ -80,7 +80,6 @@ let pluginsRead: Promise<unknown> = Promise.resolve();
 // See docs/architecture/platforms.md, including the note on an all-arrow cursor, which looks like an X11 limitation but is WSLg's pointer state stuck.
 
 // Only one claude-ui instance at a time; a second launch focuses the existing window.
-// This may change if we add pop-out / multi-window sessions later.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {

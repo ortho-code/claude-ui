@@ -95,7 +95,7 @@ The line goes with the bar's last tab, and the chevron is there only while the o
 Folded is a stance all the same, kept unseen on one row, so a second row comes up folded, with the chevron to open it ([decided 2026-10-16](../decisions/0077-no-fold-chevron-on-one-row.md)).
 While a tab the fold hides asks something of you — waiting, or finished and not marked read, by the test the switcher's badge counts with (`asksForYou`) — the chevron turns into that tab's status dot, the strongest of them, in the arrow's place and at full strength; pointing at the line, or the keyboard's focus on the chevron, turns it back into the arrow, so it says what it does before it is pressed ([decided 2026-10-16](../decisions/0076-fold-chevron-turns-into-status-dot.md)).
 A tab at work asks nothing, so it leaves the chevron be: with a few sessions working out of sight, a chevron that turned for them would hardly ever be a chevron.
-The fold is one state for the whole bar, the same in every project and in All, and kept for the next launch beside the sidebar's view ([§ Reopening the way you left it](window.md#reopening-the-way-you-left-it)).
+The fold is one state for the whole bar, the same in every project and in All, and kept for the next launch in the tabs plugin's own data ([§ Reopening the way you left it](window.md#reopening-the-way-you-left-it)).
 It is not in the layout's `.local.json`, where a group's fold is: that would be a field the layout file could carry too, for a starting state that matters only on a first run, and the layout would learn a concept of the panel's.
 
 **A row acts from one part, and says so under the pointer** ([decided 2026-12-02](../decisions/0291-a-row-acts-from-one-part.md)).
@@ -265,7 +265,7 @@ It had been wrong: `model` was absent while the row printed it, so switching mod
 
 The shape that fixes it is `AFFECTS_ROW`, a `Record<keyof SessionSummary, boolean>` naming every field with a yes or a no.
 The annotation is the whole mechanism: adding a field to `SessionSummary` **fails to compile** until somebody says whether the list must redraw for it, which turns "did we remember?" into a question the build answers.
-Only two are `false`, each with its reason written beside it — `lastActivity`, rewritten on every message of a running session and drawn as the row's time, which a clock keeps current instead (§ UI conventions), and `postCompactHeads`, which no row reads.
+Three are `false`: `transcript`, the path of the file the session was read from; `lastActivity`, rewritten on every message of a running session and drawn as the row's time, which a clock keeps current instead (§ UI conventions); and `postCompactHeads`, which no row reads.
 `lastActivity` had once been marked as drawn by nothing, and every row's time stayed what it was at the list's last redraw.
 The general rule this stands for: **where stale is worse than an extra rebuild, make the exhaustive case the one the compiler enforces**, rather than trusting a list to be complete.
 

@@ -72,7 +72,7 @@ export function isOnShow(token: string): boolean {
 }
 
 /**
- * The entity key of the session last on show, overall, where a launch opens and the All view returns to; the tab each project returns to is the tabs' (tabs/order.ts).
+ * The entity key of the session last on show, overall, where a launch opens and the All view returns to; the tab each project returns to is the tabs plugin's.
  * Seeded from meta at restore and kept current as you switch, so it holds across a restart — `activatedSeq` alone cannot do that, since it resets to 0 when tabs are rebuilt.
  */
 export const remembered: { last: string | null } = { last: null };

@@ -15,5 +15,6 @@ It takes no options; `plugins` in the app's `settings.json` switches it off by i
 | `claude-ui/views/now` | What calls you and what is in hand: running, needing you, elsewhere, and not now. |
 
 Unfinished floats `is:claude-ui/pins/pinned` and Now's sections hide `claude-ui/pins/pin`, both of `claude-ui/pins`, which the app ships beside it; with that plugin switched off, Unfinished floats nothing and Now hides nothing more.
+Now's Not now lists `is:claude-ui/set-aside/set-aside`, by the sort `claude-ui/set-aside/due`, and Now's sections hide its bookmark, all of `claude-ui/set-aside`; with that plugin switched off, Not now holds only the sessions whose reasons do not ask for you now.
 
 A layout or `settings.json` that names one by its bare id, such as `"show": "now"`, is read as its full id, with a note under the window, until a later release.

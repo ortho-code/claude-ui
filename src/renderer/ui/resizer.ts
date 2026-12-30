@@ -5,7 +5,7 @@ import './resizer.css';
  * Drag a divider between two children of a split.
  *
  * One helper for every draggable edge in the window, because the mousedown / mousemove / mouseup dance is exactly the kind of code that gets copied and then drifts: a clamp changed in one copy, the body class forgotten in the other.
- * It reports only how far the pointer has travelled along the axis since the drag began; what that does to the sizes is `dragTo`'s business (panels/sizes.ts), so the arithmetic stays pure and tested.
+ * It reports only how far the pointer has travelled along the axis since the drag began; what that does to the sizes is `dragTargets`'s business (panels/sizes.ts), so the arithmetic stays pure and tested.
  */
 export function installSplitResizer(handle: HTMLElement, options: SplitResizerOptions): void {
   const horizontal = options.axis === 'x';

@@ -1,6 +1,6 @@
 /*
   Command output wears the terminal's face, since it is what the terminal would have shown.
-  No wrapping (a status line is a line) and it scrolls both ways; a wrap toggle is a later addition.
+  No wrapping (a status line is a line) and it scrolls both ways.
 */
 .panel-output {
   flex: 1;

@@ -527,11 +527,11 @@ export interface ActionsApi {
   registerHeading(action: HeadingAction): () => void;
 }
 
-/** A view of the session on show of the plugin's own, which the terminal area places in its drawer or over a cold tab's pane, with its bar beside the terminals and Ctrl+Shift+↑ and ↓ to step through it. */
+/** A transcript reader of the plugin's own: a view of the session on show, which the terminal area places in its drawer or over a cold tab's pane, with its bar beside the terminals and Ctrl+Shift+↑ and ↓ to step through it. */
 export interface TranscriptReaderApi {
   /**
    * Register the view `make` builds, handed the place the terminal area offers it; what it answers takes it off, and the app takes it off as the plugin goes.
-   * It throws while another view is registered, the app's own history or another plugin's, and in a window of the plugin's own, which has no terminal area.
+   * It throws while another plugin's is registered, the shipped history's among them, and in a window of the plugin's own, which has no terminal area.
    */
   register(make: MakeTranscriptReader): () => void;
 }

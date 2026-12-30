@@ -2,7 +2,7 @@
   "format": 1,
   "version": "0.5.0",
   "title": "Artifacts",
-  "description": "The pages claude published with its Artifact tool, as links of the kind artifact on the sessions that published them.",
+  "description": "The pages claude published with its Artifact tool or from files through the artifacts MCP server, as links of the kind artifact on the sessions that published them.",
   "links": {
     "kinds": [
       {

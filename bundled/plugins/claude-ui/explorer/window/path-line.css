@@ -1,4 +1,4 @@
-/* THE PATH OVER THE EXPLORER'S LIST (explorer/path-line.ts): one line under the row of controls, muted, each part a plain word to press between the separators a path has. */
+/* THE PATH OVER THE EXPLORER'S LIST (path-line.ts): one line under the row of controls, muted, each part a plain word to press between the separators a path has. */
 .explorer-path {
   flex: none;
   display: flex;

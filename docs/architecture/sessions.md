@@ -120,7 +120,7 @@ An older build keeps the `finished` it does not know and writes its own `archive
 
 The app's own preferences are not there: they live in the config folder (see The config folder; [decided 2026-10-07](../decisions/0058-preferences-live-in-the-config-folder.md)).
 `moved` records each thing that has moved out of `meta.json`, so the move is made once, and the old copy stays where it was for an older build to find.
-The session store is never written to: `~/.claude` is read-only as far as this app is concerned.
+The app never writes a session or a transcript in `~/.claude`: it reads them, and what little it does change there is in [the principles](../principles.md#the-agent-is-the-source-of-truth).
 
 A project is listed while it has a session that is not being deleted, finished ones included.
 One whose sessions are all finished stays in the session list and the switcher, counted at none, with a line under its heading saying so and its groups and its `+` with it, so work can start there again; one rule finds such projects for both, and for the fall back to All (`finishedOnlyProjects`).

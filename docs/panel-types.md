@@ -20,7 +20,7 @@ panel-types/commits/
 ```
 
 The folder's name is the type's name: lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
-A folder named like a built-in type (`sessions`, `claude`, `command`, `terminal`, `explorer`, `session-view`) is not read, and a note under the window says so.
+A folder named like a built-in type (`sessions`, `claude`, `command`, `terminal`, `session-view`) is not read, and a note under the window says so.
 A type a plugin carries is named after its plugin and the last folder of the path its `panels` lists, such as `acme/todo/todo`, so it never meets a built-in's name; it is shared with its plugin, not by copying its folder alone.
 
 ## The manifest
@@ -52,7 +52,7 @@ A `list` type's script prints a list, and the app draws it; a `command` type's p
 | `fields` | For a `list`: what each item holds, each declared as an option is, by `name` and `kind`; an item is then an object of them. A `list` without `fields` holds texts. `fields` on an option that is not a `list`, or an empty `fields`, is a mistake. |
 | `values` | For a `choice`: the texts it may be, each once; required for a `choice`, and a mistake on any other kind. |
 | `default` | The value it has while not given, a value of its `kind`, which the script gets in its place; required for an `on-off`, optional for every other kind, and without it an option not given is not handed. A list's field has none. |
-| `words` | What Settings calls it beside its control, its `name` where left out; Settings draws a plugin's `on-off` options so far, and no panel type's. |
+| `words` | What Settings calls it beside its control, its `name` where left out; Settings draws a plugin's own options ([Options](plugins.md#options)), and no panel type's. |
 
 An option's `kind` is one of: `text`, `list`, `on-off`, `number`, `choice`.
 A field's `kind` is one of: `text`, `number`.
@@ -105,7 +105,7 @@ A type a plugin carries runs on the app's own Node instead, with the app's envir
 | `CLAUDE_UI_CWD` | the folder the script runs in |
 | `CLAUDE_UI_SESSION_ID` | the active tab's session, empty without one |
 | `CLAUDE_UI_CONFIG_ROOT` | the config folder |
-| `CLAUDE_UI_OPTION_<NAME>` | each option the type declares that the entry gives, by its name in capitals (the kind's own, `cwd`, `interval` and `watch`, are not given): a `text` as it is written, an `on-off` as `true` or `false`, a `number` as JavaScript writes it, a `list` as JSON, such as `[{"button":"Research","prompt":"/research {id}"}]`, which a script reads with `JSON.parse(process.env.CLAUDE_UI_OPTION_ACTIONS ?? '[]')` |
+| `CLAUDE_UI_OPTION_<NAME>` | each option the type declares that the entry gives or that has a default, by its name in capitals (the kind's own, `cwd`, `interval` and `watch`, are not given): a `text` as it is written, an `on-off` as `true` or `false`, a `number` as JavaScript writes it, a `list` as JSON, such as `[{"button":"Research","prompt":"/research {id}"}]`, which a script reads with `JSON.parse(process.env.CLAUDE_UI_OPTION_ACTIONS ?? '[]')` |
 | `CLAUDE_UI_VIEW` | for a `list` type, the view on show, by id, among the list's `views` (below): the one picked in the panel's header or as its layout entry's `view`, else the first; before the panel has printed a list since it was last mounted, the pick as it stands, empty without one; and empty for a list offering no views |
 | `CLAUDE_UI_CONTROL` | a file of the run's own, to say when it runs next (below); unset in the rare run whose file could not be made, which the log names |
 | `CLAUDE_UI_SESSIONS` | for a `list` type, a file of the run's own holding the sessions the app has (below), removed when the run ends; unset in the rare run whose file could not be made, which the log names |
@@ -115,7 +115,7 @@ A type a plugin carries runs on the app's own Node instead, with the app's envir
 
 What a `list` type's script prints on stdout is the list, and nothing else may be there: what your shell's startup files print never reaches it.
 What it writes on stderr is kept, and its last lines are what a failure quotes.
-A run that exits other than 0 has failed; so has one still going after 30 seconds, which is stopped, and one printing more than 1 MB in all.
+A run that exits other than 0 has failed; so has one still going after 30 seconds, which is stopped, and one printing 1 MB or more in all.
 
 ### A `command` type
 
@@ -223,7 +223,7 @@ One JSON object:
 
 | Field | Meaning |
 |---|---|
-| `id` | Required: what the script is given as `CLAUDE_UI_VIEW`, and what a layout entry's `view` names; lowercase letters, digits, hyphens and underscores, starting with a letter or digit. |
+| `id` | Required, unique among the list's views: what the script is given as `CLAUDE_UI_VIEW`, and what a layout entry's `view` names; lowercase letters, digits, hyphens and underscores, starting with a letter or digit. |
 | `label` | Required: what its button in the switch says when hovered. |
 | `icon` | Required: its button's icon, by name from the app's set as a panel's `icon` is; one this version does not have is a mistake in the list, where a panel's is only noted. |
 

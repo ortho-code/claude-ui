@@ -1,4 +1,4 @@
-/* ONE GROUP OF THE EDITOR'S TABS (types/editor/group.ts): its head, the header a panel with tabs has (tabs.css), then the file on show. */
+/* ONE GROUP OF THE EDITOR'S TABS (group.ts): its head, the header a panel with tabs has (tabs.css), then the file on show. */
 .editor-group {
   display: flex;
   flex-direction: column;

@@ -16,7 +16,6 @@ export const sessionsWatch = {
     // What the switcher's projects are made of changed, and the project on show may have none left.
     // The tabs are among them: a session with no transcript yet is in its project only through its tab.
     store.watch(['sessions', 'finished', 'pendingDeletes', 'sessionRuns'], fallBackIfEmptied, { reads: ['activeProject'] });
-    // What GitHub says of the PRs the listing links, asked as they change and on a timer after.
     // The plugins' kinds marking sessions as needing you, as their links or what is known of them change.
     watchLinkMarking();
   },

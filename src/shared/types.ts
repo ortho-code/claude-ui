@@ -27,7 +27,7 @@ export type NeedsYou =
 export type PluginName = `${string}/${string}`;
 
 /**
- * What settled a reason: your prompt there, Clear needs you, its tab removed by you or your leaving claude, `/clear` or claude's own `/resume` taking the tab on to another session, a finish, its successor coming (the next close of the app, the same PR's next change), its type switched off, GitHub taking back the state it was marked for, for a reminder an earlier set-aside mark left, setting the session aside again, or a plugin settling its own reasons, by the plugin's full name.
+ * What settled a reason: your prompt there, Clear needs you, its tab removed by you or your leaving claude, `/clear` or claude's own `/resume` taking the tab on to another session, a finish, its successor coming (the next close of the app, the same link's next change), its type switched off, the state it was marked for no longer holding, for a reminder an earlier set-aside mark left, setting the session aside again, or a plugin settling its own reasons, by the plugin's full name.
  * A delete settles nothing: the session's history goes with it.
  */
 export type SettledBy = 'prompt' | 'cleared' | 'closed' | 'moved' | 'finished' | 'replaced' | 'off' | 'resolved' | 'set-aside' | PluginName;
@@ -286,7 +286,7 @@ export interface Settings {
   views: Record<string, ViewChange>;
   /** What you change of the plugins, the app's and your own, by the plugin's name, such as `"enabled": false` (shared/plugins/settings.ts). */
   plugins: PluginChanges;
-  /** Which plugin opens what is pressed, over the app's own, by its kind, `file` or `page`: the plugin's name; a kind not named opens with the app's own (shared/plugins/openers.ts). */
+  /** Which plugin opens what is pressed, over the app's own, by its kind, `file` or `page`: the plugin's name; a kind not named opens with the app's own (renderer/panels/plugins/openers.ts). */
   openers: Openers;
   /** Which grouping the session list and the tab bar draw between a project and its sessions, by its full name, such as a plugin's; one of a plugin not in force draws none (shared/plugins/groupings.ts). */
   grouping: string;
@@ -437,7 +437,7 @@ export interface ClaudeUiApi {
   onPluginMainStopped(callback: (name: string, reason: string) => void): void;
   /** Take every session's reasons of `types` off, each into its history as settled `off`: the types were switched off. */
   settleNeedsYouTypes(types: string[]): void;
-  /** Take each session's `resolved` reasons off, each into its history as settled `resolved`: GitHub took back what they were marked for. */
+  /** Take each session's `resolved` reasons off, each into its history as settled `resolved`: what they were marked for no longer holds. */
   resolveNeedsYou(resolved: Record<string, NeedsYou[]>): void;
   /** Take the reasons of `type` off `ids`, each into its history as settled by `by`: a plugin settling its own reasons (`settledOfType`). */
   settleNeedsYouOf(ids: string[], type: string, by: SettledBy): void;

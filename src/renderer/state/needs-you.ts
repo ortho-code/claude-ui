@@ -29,7 +29,7 @@ export function clearNeedsYou(id: string, by: SettledBy): void {
   window.claudeUi.clearNeedsYou(id, by);
 }
 
-/** Take each session's `resolved` reasons off, main recording each as settled `resolved`: GitHub took back what they were marked for; nothing is sent when there are none. */
+/** Take each session's `resolved` reasons off, main recording each as settled `resolved`: what they were marked for no longer holds; nothing is sent when there are none. */
 export function resolveNeedsYou(resolved: Readonly<Record<string, readonly NeedsYou[]>>): void {
   if (Object.keys(resolved).length === 0) return;
   const { needsYou } = store.get();

@@ -11,7 +11,7 @@ A press on a file opens it through the app's openers, a changed file compared as
 
 ## What it keeps
 
-What a panel picked, its question, its scope and whether This session lists the files only read, kept by the app for the panel's layout entry, the picks beside each session apart.
+Beside each session, its question, its scope, whether This session lists the files only read, and what you folded or opened; for the panel's layout entry, the last of those picks but the folds, which a session with none of its own starts from, and the question of each checkout set on its own.
 The base each project, or each branch of one, is measured from is the app's, and the Explorer's base picker sets it.
 
 ## What it offers another plugin

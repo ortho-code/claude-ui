@@ -109,7 +109,7 @@ export function settledTypes(marks: NeedsYouMarks, types: readonly string[], now
 }
 
 /**
- * Each session's `resolved` reasons taken off, each into its history as settled `resolved` at `now`: GitHub took back what they were marked for (decided 2026-11-14).
+ * Each session's `resolved` reasons taken off, each into its history as settled `resolved` at `now`: what they were marked for no longer holds (decided 2026-11-14).
  * Only a reason still standing as it was marked goes (`sameReason`), so one that a newer reason of its kind replaced in the meantime is not settled twice.
  */
 export function resolvedNeedsYou(marks: NeedsYouMarks, resolved: Readonly<Record<string, readonly NeedsYou[]>>, now: number): NeedsYouMarks {

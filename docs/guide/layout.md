@@ -63,22 +63,24 @@ Clicking the icon of the panel on show folds a group that can fold, and clicking
 
 Every id, of a node or a panel, is unique in the file and uses lowercase letters, digits, hyphens and underscores, starting with a letter or digit.
 A panel needs an `id` and a `type`; `title`, `icon`, `view` and `hidden` are optional, and whatever the type itself takes goes under `options`.
+`"hidden": true` keeps a panel in the file without showing it; on `sessions` and `claude`, which cannot be hidden, it is ignored with a note.
 `icon` picks its icon by name: `git`, `diff`, `file`, `list`, `tree`, `check`, `eye`, `bug`, `book`, `clock`, `server`, `play`, `search`, `bell`, `note`, `artifact`, `pr`, `terminal`, `command`, `sessions`, `claude`, `star`, `star-filled`, `copy`, `bookmark`, `child`, `tab` or `alert`.
-`view` picks, by id, the view a panel shows until another is picked in its header, for a type that offers several, such as an `explorer` panel's `flat` and `tree` or a `session-view` panel's `all` and `project`; an edit of it shows from the panel's next run, and a pick in the header is kept on this machine instead.
+`view` picks, by id, the view a panel shows until another is picked in its header, for a type that offers several, such as the Explorer's `flat` and `tree` or a `session-view` panel's `all` and `project`; an edit of it shows from the panel's next run, and a pick in the header is kept on this machine instead.
 The session list offers its views by their ids, such as `everything`, `claude-ui/views/recent` or one of your own, picked from its view menu under its header rather than in one, and shows an edit of its `view` at once, since it has no run, unless a pick of its own is kept on this machine.
 A panel that cannot run wears `alert` whatever it names, so a broken one stands out on a strip of icons too.
 
 ## The panel types
 
 - `sessions` is the sidebar and `claude` is the terminal area with its tabs.
-  The sidebar's `views` lists the ids of the views its view menu offers, in that order, such as `{ "id": "sessions", "type": "sessions", "options": { "views": ["now", "everything", "recent"] } }`; without it, it offers every view, those of the plugins the app ships and the app's first, then yours, each plugin's in the order it lists them, and what is wrong with it, such as an id no view has, is greyed in that menu with why, and said on its group's note line too.
+  The sidebar's `views` lists the ids of the views its view menu offers, in that order, such as `{ "id": "sessions", "type": "sessions", "options": { "views": ["claude-ui/views/now", "everything", "claude-ui/views/recent"] } }`; without it, it offers every view, those of the plugins the app ships and the app's first, then yours, each plugin's in the order it lists them, and what is wrong with it, such as an id no view has, is greyed in that menu with why, and said on its group's note line too.
   Each belongs in the file exactly once: one left out is added back, and a second copy says where the first one is, so no file can leave you without the terminal.
 - `command` runs a command line and shows what it printed: `command` in its `options`, run by your login shell as you typed it.
   A script of your own that a panel runs goes in a plugin of your own as a panel type of kind `command`, which shows what it prints the same way ([Panel types of your own](../panel-types.md#a-command-type)).
   `cwd` picks the folder it runs in, `interval` how often it runs again on its own, and `watch` whether it runs again when that folder's git working tree changes.
 - `terminal` holds plain shells, the same login shell your sessions run in, as tabs in its header.
   `cwd` picks the folder they start in, and `scope` whether its tabs are the selected project's (`project`) or the same in every project (`global`).
-- `explorer` shows what changed in the checkout it looks in, which it finds as a `command` panel finds its folder, and takes a `cwd` the same way, and `folders`; see [The Explorer](#the-explorer) below.
+- `claude-ui/explorer/explorer`, of a plugin the app ships, shows what changed in the checkout it looks in, which it finds as a `command` panel finds its folder, and takes a `cwd` the same way, and `folders`; see [The Explorer](#the-explorer) below.
+  Its old name `explorer` is still read, with a note saying its name now, until a later release.
 - `session-view` shows a view of your sessions as the session list's own rows, named by its id in `show`; `"show": "claude-ui/views/now"` is Now, see [Now](sessions.md#now), and a view of your own is shown by its id the same way; a view named by the bare id the app gave it before the views plugin carried it, such as `"now"`, is still shown, with a note saying its id now, until a later release.
   Place as many as you like: `{ "id": "now", "type": "session-view", "options": { "show": "claude-ui/views/now" } }`.
   An id no view has is said in the panel.

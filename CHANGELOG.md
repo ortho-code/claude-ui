@@ -19,37 +19,45 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - In Unfinished and Everything a parent's children sit indented under it, and a press on its hub folds them away.
   A child's row and tab carry a mark naming its parent, in every view.
 - New session from here, in the menu of a session not finished, starts a session under the same parent, making the session a parent first where it is not in a piece of work yet.
-- Finishing a parent finishes the sessions under it too, after a question that names them, which the parents plugin's option `ask` in Settings can turn off; making the parent unfinished brings them back.
+- Finishing a parent finishes the sessions under it too, after a question that names them; making the parent unfinished brings them back.
+  The parents plugin's option `ask` in Settings turns the question off, except where selecting several would finish a child you did not tick.
   Its finished children show as a "Finished N" line under it in Unfinished.
 - A button beside the view menu shows the view on show in a card beside the list: its query, how it groups and sorts or each of its sections, where it comes from, and your filter under it.
   It shows why a filter finds nothing in a view, such as `is:finished` on Unfinished.
+- The pages claude publishes as artifacts show on the session's row, counted, and in its options, and picking one opens it in the Editor, or on claude.ai from the button beside it.
+  They come with a plugin the app ships, `claude-ui/artifacts` ([its changelog](bundled/plugins/claude-ui/artifacts/CHANGELOG.md)), and `has:claude-ui/artifacts/artifact` finds the sessions with one.
 - The drawer the history and the Editor open in has a Full screen button in its head, which puts it over the whole window as a panel's full screen does, until you press it again, close the drawer, or go to another panel.
 - The Explorer can list All files: every file and folder of the checkouts it shows, a folder read when you open it, with what git ignores greyed.
   A changed file wears its letter, and a folder holding one a dot.
-- Plugins of your own, a folder each in `plugins/` in the config folder, add kinds of link to the sessions, such as the items of a todo list that name them: a mark on the row, a list, an item in the session's options, a pill and a `has:` value, each link opening a page or a file in the Editor at its line.
+- Plugins of your own, a folder each in `plugins/<vendor>/<name>/` in the config folder and named by the two, such as `acme/todo`, add kinds of link to the sessions, such as the items of a todo list that name them: a mark on the row, a list, an item in the session's options, a pill and a `has:` value, each link opening a page in the browser or the Editor, or a file in the Editor at its line.
   [Plugins of your own](docs/plugins.md) is the contract a plugin is written against.
   Its scripts are JavaScript, run on the app's own Node, so no Node need be installed.
-- `plugins` in `settings.json` switches a plugin off by its name, the plugins the app ships included, and Settings has a Plugins section with a switch for each.
-- A panel's icon can be `artifact`.
+- `plugins` in `settings.json` switches a plugin off by its name, the plugins the app ships included, and gives it its options.
+  Settings › Plugins shows every plugin in a block of its own, by title, with its name, such as `claude-ui/tabs`, its version, a switch, and an i that opens what it is, what it adds and who made it.
+  A block draws the plugin's options that are on or off, one of a few, a text or a list of texts, says why the plugin is not working or what is wrong with its window code, and has a Reset once you changed something.
+  The section is marked in the list of sections while a plugin has something wrong, and Only what differs shows just those and the ones you changed.
+- A query naming something of a plugin that is switched off or not in use finds no session for that term, and says why in a quieter line.
+- A panel's icon can also be `note`, `artifact`, `pr`, `star`, `star-filled`, `copy`, `bookmark`, `child` or `tab`.
 - A plugin can add needs-you types for its own kinds of link, files its `plugin.json` lists in `needsYou`, which `needsYou` in `settings.json` changes by their id like the app's.
 - A plugin can declare options of its own, as a panel type does, which `plugins` in `settings.json` gives under its name and its script gets as variables.
-  A panel type's and a plugin's options can also be `on-off` or a `number`, and can have a default, and a list option's field can be a `number` too.
-  Settings › Plugins lists each plugin in use that has an on-off option, with a switch for each.
+  A panel type's and a plugin's options can also be `on-off`, a `number` or a `choice` of the `values` it lists, and can have a default, and a list option's field can be a `number` too.
 - A plugin can say `focus` in its `links`, and it runs again when an app window gains focus once that long has passed since its last good run.
+- A plugin can name in `requires` the plugins it needs, and add links to their kinds.
 - A panel row's `session` action can name a `link` of a plugin's kind, which holds the new session to it, and the plugins of that kind are handed it to show among the session's links.
-- Settings › Plugins lists each plugin that is not working, and why, and marks its section while it lists any.
 - The sessions file a panel's script is given holds each session's `links` of the plugins' kinds, with what their plugin last told of them.
 - A kind in a plugin's `plugin.json` can declare `page`: the hosts a page its links open in the Editor may load scripts, stylesheets and fonts from.
   Without it, such a page loads from its own folder alone.
 - A plugin can carry panel types, each a folder its `plugin.json` lists in `panels`, which the layout places as `<vendor>/<plugin>/<folder>`, such as `acme/todo/todo`.
   A panel of a plugin switched off says so where it would be.
 - A plugin can carry views of the session list, each a file its `plugin.json` lists in `views`, named after the plugin, such as `acme/todo/due`.
+  The view menu offers them after the app's and those in `views/`, in the order its `plugin.json` lists them.
   A panel naming a view of a plugin switched off says so.
 - A panel type can be of kind `command`: its script's output shows as a `command` panel's does, so a plugin can carry such a panel with its title, icon, interval and options.
 - A plugin can carry needs-you categories of its own, listed in `needsYou` beside its types, placed among the app's by their order; any plugin's type may file under one, and `needsYou`, `looks` and `strength` in `settings.json` name it by its id.
 - `views` in `settings.json` changes a plugin's view by its full id, such as `{ "acme/todo/due": { "name": "Soon" } }`, as it changes the app's.
 - A view's section can say `"counts": true`, and a `session-view` panel showing that view counts its rows on its icon and beside its title, as Now counts Needs you.
 - A plugin can carry code of its own: in the window, which opens files and pages, draws its panels with the app's components and tokens and its own, and holds things in the drawer, and on the app's Node, which its window code calls.
+  The window API it is written against is version 1, which `window.api` in its `plugin.json` names; a change that would break it will come as another version.
   `openers` in `settings.json` names the plugin that opens a file or a page where more than one does.
   Its window code can open windows of its own, and talk to itself across them.
   A window with plugins' window code in it that stops responding offers a restart without it.
@@ -63,40 +71,38 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - A plugin can declare `is:` and `has:` values of its own over that data, named by its full name, which free words can search and a pill under Marks can write, in its manifest's `sessionFields`.
 - A plugin's window code can ask for a text in the app's own prompt, `app.look.promptText`, of one line or several.
 - A plugin's window code can mark a session through `app.marks`, on its row, its tab and a panel's row naming it, with a line in its row's tooltip and its menu's header, and a section's `hides` takes the mark off by its full name.
+  On the session's row in the list a mark can also be a button at the row's end, before its menu (`at: "end"`), or the row's left edge (`at: "edge"`), and what it says of a session can name its own icon.
 - A view without sections can name `floats`, a query whose rows come first in each group of the session list, or in the whole list where it is flat, as in a panel showing the view.
-- A plugin's mark can be a button at the end of a session's row, before its menu, with `at: "end"`, and what it says of a session can name its own icon, such as `star-filled` where the mark's own is `star`, two icons new to the app's set.
 - A plugin's window code can read a session's older copies, hear when the transcript of the session on show may have grown, and show a session's tab without starting claude.
   It can also give, through `app.transcriptReader`, a view of the session on show in the terminal area of a plugin's own, in place of the history where `claude-ui/history` is switched off.
-- A plugin's window code can open a link it draws as a link claude prints in its terminal opens, and read whether a session is finished, and a panel or a mark can wear the `copy` icon.
-- Settings › Plugins draws a plugin's options that are one of a few, a text or a list of texts, beside its switches, and a plugin's window code reads its own options through `app.options`.
+- A plugin's window code can open a link it draws as a link claude prints in its terminal opens, and read whether a session is finished.
+- A plugin's window code reads its own options through `app.options`.
 - A plugin's window code hears a prompt you typed in a session and a finish, whose Undo calls back what it answered, and a plugin can name in `recommends` the plugins it uses while they are in use, reading what they offer with `app.recommended`.
 - A plugin with window code can declare needs-you types of its own that no link marks, mark and settle them through `app.needsYou`, and hold a session's needs-you reasons back by a moment or wholly, as setting a session aside does, through `holds` in its manifest.
 - A plugin can declare a session field of kind `moment`, a field of the query of its own read as `active:` is, and a sort over its fields, which a view's section names by its full name and which sorts by activity while the plugin is switched off, saying so; a plugin's mark can add a line among a row's states.
 - A plugin's action can act on several sessions at once, as a button in the bar of selecting several and on a close's toast for the sessions it closed, and a plugin's window code can stop sessions under one toast whose Undo starts them again.
 - A plugin's window code can draw the app's calendar, read every part it keeps beside the sessions at once, and note what it decided of sessions in the usage record, and an item it adds to the bar of selecting several can answer whether it went ahead, so one called off unticks nothing.
 - A plugin's window code can keep data of its own that belongs to no session, start a session from another, hear a session go on from another (by a fork, a `/clear` or a start), and hear a delete.
-- A plugin's item in a session's menu or the bar of selecting several can open a submenu, and a plugin can add items to a project heading's menu.
+- A plugin's item in a session's menu or the bar of selecting several can open a submenu, and a plugin can add items to the menu of a project's or a group's heading in the session list.
 - A plugin can declare a grouping of sessions, which the session list and the tab bar draw in place of your own groups while the setting `grouping` names it.
 - A plugin can declare a nesting of sessions under a head, which a view that nests draws in place of your pieces of work while the setting `nesting` names it, and a view says it nests with `nest`.
 - A plugin can widen a finish by more sessions, with a question of its own, and an unfinish by the sessions it brings back.
 - A plugin's window code can read the sessions held in the terminal area, each session's status, whether its dot shows it read, its project, siblings and worktree, the strongest of several sessions that asks for you, the projects and the groups drawn, hear when they change, and draw a session's dot and the marks its tab carries as the app draws them.
-- A plugin's window code can put a bar of its own in the strip above the terminal, beside the tab bar, drawn with the app's tab, its drag, its fold and its dot and mark for a gone project, open a session, press its tab's button for a choice of its own, list its menu, and show a session or a project in the list, as the tab bar does.
+- A plugin's window code can put a bar of its own in the strip above the terminal, where every plugin's bar shows, the tab bar's among them, one above the other.
+  It can draw it with the app's tab, drag, fold, status dot and mark for a gone project, and open a session, press its tab's button for a choice of its own, list its menu, and show a session or a project in the list, as the tab bar does.
 - A plugin's bar can keep its own order of the sessions held, by a key of each one's run that `/clear` and claude's own `/resume` keep, tell whether the keyboard is in the terminal of the session on show, and build the mark a stop claude has not left is said in, as the tab bar does.
 - A plugin's window code can hold sessions in the terminal area, cold until something starts them, and answer which session a switch to a project selects where none runs there, as the tabs do, and tell whether the app is quitting.
 - A plugin's window code can read and press a session's leave items as its menu builds them, and hear the sessions an Undo puts back in the terminal area.
-- A plugin's mark can be drawn as the edge of a session's row in the list, `at: "edge"`.
 - A plugin's window code can close the tabs of several sessions at once, as the bar of selecting several does.
-- A plugin's item in a session's menu or the bar of selecting several can name the items it goes before, `before`.
+- A plugin's items in a session's menu, the bar of selecting several and a close's message come in the order the plugin gives them, and in the first two an item can name the items it goes before, `before`.
 - **Load again**, beside a plugin with window code in Settings › Plugins and on the line saying what went wrong in it, loads a plugin's newest code without a restart, one stopped after throwing twice included.
-  Saving its window code no longer loads it by itself.
-- Settings › Plugins shows each plugin in a block of its own, in order of title and with its name, such as `claude-ui/tabs`, and with what is wrong with its window code in red under its name and a dot beside Plugins in the list of sections.
-  What `settings.json` holds of the plugins is behind the i beside the section's first line.
-- A plugin's error line goes once the plugin loads well, and a plugin's window code can take back a problem it said.
+  Saving its window code loads nothing by itself.
+- A plugin's window code can say a problem of its own under the window and in Settings › Plugins, and take it back.
 - A command, `claude-ui`, works in every session the app starts: `claude-ui plugin list`, `status`, `reload`, `on` and `off`, so claude can load a plugin it is writing again and read what went wrong ([The `claude-ui` command](docs/commands.md)).
 - A plugin's window code can read every session, why each needs you and its links, open one with a first prompt, start one with a name, a first prompt and a group, start one in a worktree, fork and finish one, list a session's menu for a panel's row, and select a project, each as the app does it.
 - A plugin can write to the app's log: its window code through `app.log`, and its links script by what it writes on stderr.
 - A plugin's window code and its stylesheets can show images from the plugin's own folder.
-- A plugin's `plugin.json` gives the plugin's own `version`, and can say what the plugin does (`description`) and who made it (`author`); the number of the file's shape is its `format` (UPGRADING.md).
+- A plugin's `plugin.json` gives the plugin's own `version`, and can say what the plugin does (`description`) and who made it (`author`); the number of the file's shape is its `format`.
 
 ### Changed
 
@@ -104,12 +110,12 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A mark that only shows something, such as the set-aside mark, and the room around them no longer open the row, and a drag across a title selects its words.
 - A tab selects only from its name, which underlines while the pointer is there; its dot, its marks and the rest of the tab outside its name, its menu and its button no longer select it.
   A middle-click and a right-click still work anywhere on the tab.
-- A list panel's section heading, such as Due in the todo panel, stays at the top of the panel while its rows scroll under it, as a section heading in the session list does.
+- A list panel's section heading stays at the top of the panel while its rows scroll under it, as a section heading in the session list does.
 - The Explorer keeps its look per session: what it lists, its question, Files only read and what you folded or opened, so the main checkout open beside one session can stay folded beside a session in a worktree.
   A session opened again later, also after a restart, comes back as you left it.
 - Switching tabs shows the Explorer's list for a session read earlier at once and reads it again behind it; otherwise the list stays empty until its read lands, rather than showing the other session's files.
   The Explorer also reads a session's other checkouts at the same time as the one it looks in, rather than after it.
-- The view that held the sessions you have not finished is called Unfinished, and a list that started on it still does; Everything now holds every session, finished ones among them, so a filter there reaches any session.
+- The view that held the sessions you have not finished is called Unfinished, and a list with no view picked still starts on it; Everything now holds every session, finished ones among them, so a filter there reaches any session, and a list whose layout names Everything, or where you picked it over another view that came first, shows them all.
   If your layout or `settings.json` names `everything`, see [UPGRADING.md](UPGRADING.md).
 - A pick in the Explorer's question menu over the list leaves a checkout set to a question of its own from its ⋮ as it is, beside every session, where it put every checkout back on the panel's question; Follow the panel in the checkout's ⋮ puts it back.
   The menu over the list always names the panel's question, rather than Mixed.
@@ -119,20 +125,16 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - The window opens at once rather than after every session has been read, which took most of a minute with hundreds of sessions; the session list and the terminal area say "Reading sessions…" until the read lands.
 - A restart reads again only the sessions that changed since the last run, rather than all of them; the first start after an update may read them all again.
 - Reading every session, as the first start after an update may, takes less than half the memory it did.
-- A folder in the Explorer's tree reads in the colour of the files, no longer greyed; under All files, what git ignores is greyed.
+- A folder in the Explorer's tree reads in the colour of the files, no longer greyed.
 - A file moved to a window of its own goes into an Editor window with tabs, which holds files of any session and closes once its last tab does; a tab's menu moves a file to a new window, to another window, or back to the main window, and dragging a tab out of its window onto another one does the same.
   While the Editor is out of sight, its drawer closed, a file you open goes to the window you last used, unless the Editor has it open already, and a file a window holds always opens there.
 - An entry of `needsYou` or `views` in `settings.json` with a mistake is left out on its own, and Settings names it, while your other entries are used; one mistake no longer set aside all of them.
-- A plugin is named by its vendor and its own name, such as `acme/todo`, and sits in `plugins/<vendor>/<name>/`; the plugins the app ships are `claude-ui/…`.
-  A plugin folder straight in `plugins/` is no longer read (UPGRADING.md).
-- PRs and artifacts come from three plugins the app ships, `claude-ui/pull-requests`, `claude-ui/github` and `claude-ui/artifacts`, which `plugins` in `settings.json` can switch off like any other, each with its own changelog: [pull-requests](bundled/plugins/claude-ui/pull-requests/CHANGELOG.md), [github](bundled/plugins/claude-ui/github/CHANGELOG.md) and [artifacts](bundled/plugins/claude-ui/artifacts/CHANGELOG.md).
+- PRs come from two plugins the app ships, `claude-ui/pull-requests` and `claude-ui/github`, which `plugins` in `settings.json` can switch off, each with its own changelog: [pull-requests](bundled/plugins/claude-ui/pull-requests/CHANGELOG.md) and [github](bundled/plugins/claude-ui/github/CHANGELOG.md).
   `prStatus` and `approvals` in `settings.json` are now the github plugin's options `ask` and `approvals`, moved there on their own, and asking GitHub is a switch in Settings › Plugins, where the Version control section was.
-- A session's marks, its options and the pills list each plugin's kinds in the order the plugins are read.
 - A panel row's `session` can name any http or https page as its `pr`, where only a GitHub pull request page was accepted; the github plugin shows a GitHub one.
   `pr` is deprecated: it still works, under a note in the panel, until a later release, and `link` takes its place (UPGRADING.md).
 - The sessions file a panel's script is given no longer holds `prs`, and a reason names its `link` in place of `pr` (UPGRADING.md).
-- The query help's examples use only fields the app always has, and a field of a kind of link says it also takes a link's name, where it gave a PR's form for every kind.
-- The comments a new `settings.json` is written with give no PR as an example: `needsYou` names a category, and says a type of a kind of link takes the roles its kind has.
+- The query help's examples use only fields the app always has.
 - `panel-types/` is deprecated: its types still work, under a note naming them, until a later release stops reading it.
   [Moving a type into a plugin](docs/panel-types.md#moving-a-type-into-a-plugin) says how to move one.
 - `views/` is deprecated: its views still work, under a note on the session list naming them, until a later release stops reading it.
@@ -141,57 +143,39 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A script of the config folder goes in a plugin as a panel type of kind `command`, and one elsewhere becomes a `command` line such as `"command": "~/bin/status.sh"`.
 - A `session-view` panel without a title of its own is titled by its view's name, such as Pinned, rather than its id.
 - Settings' Needs you and Appearance sections leave out a needs-you category no type can mark with, such as one only a plugin you switched off fills, unless `needsYou` changes it.
-- The needs-you category Ready to merge comes with the pull-requests plugin, so Settings and `needs:` no longer offer it while that plugin is switched off.
-- The view menu offers a plugin's views in the order its `plugin.json` lists them, after the app's and those in `views/`, the plugins by name, where they came mixed with yours by id.
-- Unfinished, Recent, Finished, Review and Now come with a plugin the app ships, `claude-ui/views`, which `plugins` in `settings.json` can switch off; the app keeps Everything, now offered after them.
+- Unfinished, Recent, Finished and Now come with a plugin the app ships, `claude-ui/views`, which `plugins` in `settings.json` can switch off; the app keeps Everything, now offered after them.
   A layout or `settings.json` naming one by its old id, such as `"show": "now"`, still works, with a note saying its id now, `claude-ui/views/now`; `views` in `settings.json` is renamed for you.
 - The Editor no longer docks beside the terminal: it opens over the terminal area, fills the window from its Full screen button, or moves a file to a window of its own.
   A layout entry of type `editor` now places nothing and says so under the window.
 - The Editor is a plugin the app ships, `claude-ui/editor`: `plugins` in `settings.json` switches it off, and a plugin of your own that `openers` names opens files in its place, a file pressed in the Explorer included.
-  How it draws a diff moves to its own data folder at the first start, and nothing needs doing.
-- The Explorer is a plugin the app ships, `claude-ui/explorer`: a layout places it as `claude-ui/explorer/explorer`, and `plugins` in `settings.json` switches it off.
+- The Explorer is a plugin the app ships, `claude-ui/explorer`: a layout places it as `claude-ui/explorer/explorer`, and `plugins` in `settings.json` switches it off ([its changelog](bundled/plugins/claude-ui/explorer/CHANGELOG.md)).
   A layout entry of type `explorer` is still read as it for this release; [UPGRADING.md](UPGRADING.md) says how to rename it.
-- A plugin's panel type takes `cwd`, the folder its panel looks in, its value checked as a `list` type's is, and its `panel.json` can declare an option of kind `choice`, with its `values`.
-- The window API a plugin's window code is written against is version 1: `window.api` in its `plugin.json` says `1`, and a change that would break it will come as another version.
 - Copy session id comes with a plugin the app ships, `claude-ui/copy-session-id`, which `plugins` in `settings.json` can switch off; it sits where it did in a session's menu once the plugin has loaded, as the window starts ([its changelog](bundled/plugins/claude-ui/copy-session-id/CHANGELOG.md)).
-- A plugin's kinds of link and their fields are named by the plugin's full name: `has:pr` is `has:claude-ui/pull-requests/pr`, `pr.state:merged` is `claude-ui/pull-requests/pr.state:merged`, and two plugins with a kind of the same name are both read.
-  What the app keeps itself, such as `sessionActions` and `views` in `settings.json`, moves at the first launch; a bare name elsewhere is a problem that says the full one, and [UPGRADING.md](UPGRADING.md) says what to change.
-- A plugin's needs-you types and categories are named by the plugin's full name too: `pr.merged` is `claude-ui/pull-requests/pr.merged` and the category `ready-to-merge` is `claude-ui/pull-requests/ready-to-merge`, and a plugin's type may share its own id with one of the app's or another plugin's.
+- What a query says of a session's PRs is named by the plugin's full name: `has:pr` is `has:claude-ui/pull-requests/pr`, `pr:own` is `claude-ui/pull-requests/pr:own`, and `pr.state:merged` is `claude-ui/pull-requests/pr.state:merged`.
+  What the app keeps itself, such as `views` in `settings.json` and the filter you left typed, moves at the first launch; a bare name elsewhere is a problem that says the full one, and [UPGRADING.md](UPGRADING.md) says what to change.
+- The needs-you types and the category of PRs are named by the plugin's full name too: `pr.merged` is `claude-ui/pull-requests/pr.merged` and the category `ready-to-merge` is `claude-ui/pull-requests/ready-to-merge`.
   `needsYou`, `looks` and `strength` in `settings.json`, and the reasons the app keeps, move at the first launch.
-- A query naming something of a plugin that is switched off or not in use reads, finds no session for that term, and says why in a quieter line, where it was a problem that kept a view from being used.
 - Notes come with a plugin the app ships, `claude-ui/notes`, which `plugins` in `settings.json` can switch off; your notes move into it at the first launch ([its changelog](bundled/plugins/claude-ui/notes/CHANGELOG.md)).
   `has:note` is `has:claude-ui/notes/note`, see [UPGRADING.md](UPGRADING.md).
-- A view by project, of yours or of a plugin, puts pinned sessions first only where it names `"floats": "is:claude-ui/pins/pinned"`, and Everything no longer does, see [UPGRADING.md](UPGRADING.md).
+- A view of yours by project puts pinned sessions first only where it names `"floats": "is:claude-ui/pins/pinned"`; Unfinished does, and Everything and Finished do not, see [UPGRADING.md](UPGRADING.md).
 - Pins come with a plugin the app ships, `claude-ui/pins`, which `plugins` in `settings.json` can switch off; your pins move into it at the first launch ([its changelog](bundled/plugins/claude-ui/pins/CHANGELOG.md)).
   `is:pinned` is `is:claude-ui/pins/pinned`, see [UPGRADING.md](UPGRADING.md).
 - The history no longer docks beside claude: Dock and Undock are gone from its head, and it opens as a drawer over the terminal, or over the pane of a tab that is not running.
 - The history comes with a plugin the app ships, `claude-ui/history`, which `plugins` in `settings.json` can switch off; your history pins move into it at the first launch ([its changelog](bundled/plugins/claude-ui/history/CHANGELOG.md)).
   The older-copy mark on a session's row is the plugin's, among the plugins' marks on the line under the session's title, and `claude-ui/history/older-copy` in a section's `hides`, see [UPGRADING.md](UPGRADING.md).
-- Keep is gone from the bar of selecting several, and `kept:` from the query; the Review view is gone from the views plugin ([its changelog](bundled/plugins/claude-ui/views/CHANGELOG.md)), and [UPGRADING.md](UPGRADING.md) gives it as a view of your own.
+- Keep is gone from the bar of selecting several, `kept:` from the query, and the Review view from the view menu; [UPGRADING.md](UPGRADING.md) gives Review as a view of your own.
 - Set aside comes with a plugin the app ships, `claude-ui/set-aside`, which `plugins` in `settings.json` can switch off; your sessions set aside move into it at the first launch ([its changelog](bundled/plugins/claude-ui/set-aside/CHANGELOG.md)).
   `is:set-aside` is `is:claude-ui/set-aside/set-aside`, `due:` is `claude-ui/set-aside/due:`, and the reminder's needs-you type is `claude-ui/set-aside/reminder`, see [UPGRADING.md](UPGRADING.md).
 - The settings of set aside are the set-aside plugin's options in Settings › Plugins, `running`, `news`, `choices` and `time`, moved there at the first launch, where a choice shows by its value, such as `stop-close`.
   A list of choices with one that does not read, or a time that is not `HH:MM`, is said under the window, and its default is used, where Settings refused to save it.
-- A reminder that a set-aside day came reads "A set-aside date came", and then its moment.
-- A close's message no longer says until when the sessions it closed are set aside; Set aside… there says so in its own message.
 - The Set aside pill sits under Marks with the plugins' pills, and the bookmark with the plugins' marks on the line under a session's title, before the worktree mark and the clock, an icon rather than a pill.
-- A plugin's items in a session's menu, the bar of selecting several and a close's message come in the order the plugin gives them, rather than by their names, so Set aside… comes before Clear set aside; `sessionActions` still rearranges the menu.
 - Your own groups come with a plugin the app ships, `claude-ui/groups`, which `plugins` in `settings.json` can switch off; your groups move into it at the first launch ([its changelog](bundled/plugins/claude-ui/groups/CHANGELOG.md)).
   `group:` is `claude-ui/groups/group:`, see [UPGRADING.md](UPGRADING.md).
-- Move to group sits with the plugins' items in a session's menu, and on a child of a parent it is unavailable, saying the child moves with its parent, where it used to move the child and detach it.
-  Detach from parent puts a child in the group it was filed in itself, which can differ from its parent's, rather than leaving it in its parent's.
 - New group… and Rename… name the project by its folder under their title, where they named it as you renamed it.
-- The tabs are the plugin `claude-ui/tabs`, which you can switch off in `plugins`: the tab bar, its order and fold, Close tab and the open tabs put back at launch.
+- The tabs come with a plugin the app ships, `claude-ui/tabs`, which `plugins` in `settings.json` can switch off: the tab bar, its order and fold, Close tab and the open tabs put back at launch ([its changelog](bundled/plugins/claude-ui/tabs/CHANGELOG.md)).
   The setting `leaveButton` is its option `button`, and your open tabs, the tab each project returns to and the fold moved into it at the first launch.
-- Close tab sits after Finished in a session's menu; `sessionActions` can move it back.
-- Every plugin's bar shows in the strip above the terminal, one above the other.
 - `is:working` is the tabs plugin's `is:claude-ui/tabs/open`, renamed in `settings.json`, its `views` among it, and the filter you left typed at the first launch; a view file of yours names it as `UPGRADING.md` says.
-  The muted edge of a session with a cold tab is that plugin's mark, gone with it.
-- The filters' Working pill is the tabs plugin's, among the plugins' pills, gone with it.
-- The bar of selecting several's Close tab is the tabs plugin's, after the shipped plugins' other items, gone with it.
-- The session on show draws the accent edge only while its claude runs.
-- Settings › Plugins has a block for every plugin, those switched off or left out included, with its version, and an i that opens what its files say of it: what it is, what it adds and who made it.
-- Each plugin you changed in Settings › Plugins has a Reset of its own, and Only what differs shows just those and the ones not working.
+  The muted edge of a session with a cold tab, the filters' Working pill, now among the plugins' pills, and Close tab in the bar of selecting several are that plugin's too, gone with it.
 - A crash log names the source file and line an error in the app's main process came from.
 
 ### Fixed
@@ -200,17 +184,15 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
   A link in claude lights under the pointer while they are open, as it does when they are closed.
 - A link claude sends or writes in a reply to a file, such as `docs/guide.md#install`, opens in the Editor at that heading or line, where it said only http and https links open, or did nothing in the history.
   A link to a file that is not there says so, and so does a link in the history that is neither a file nor a web address, such as an email address.
-- A `session-view` panel without `show`, with a `show` that is not text, or with an option it does not have, and an `editor` panel with any option, name the mistake in their place, where they showed Now without a usable `show` and otherwise ignored the mistake.
-- A pinned heading with rounded corners, such as a group's or a list panel's section's, turns square along its top while pinned, so the rows scrolling under it no longer show in its top corners.
-- In a narrow Explorer over more than one checkout, Collapse all and the jump to a checkout stay on the line of the two menus, and wrap together where they do not fit, where the jump used to drop to a line of its own.
+- A `session-view` panel without `show`, with a `show` that is not text, or with an option it does not have, names the mistake in its place, where it showed Now without a usable `show` and otherwise ignored the mistake.
+- A pinned heading with rounded corners, such as a group's in the session list, turns square along its top while pinned, so the rows scrolling under it no longer show in its top corners.
 - A checkout's row in the Explorer keeps its branch mark whole beside a question set on its own, where the question's mark covered it once the name left the branch no room, and its marks sit level with its name.
   In a wide Explorer that question follows the branch, where it sat out in the middle of the row.
 - A project whose first session starts while the app runs goes to the top of the list and offers Move down and Move to bottom at once, where it offered no moves until the app was started again or a session was deleted.
 - A press on a session's row in a panel such as Now, and its Reopen, for a session of another project than the one on show, goes to that project and the session's tab, where it showed the session in the terminal while the list and the tab bar stayed on the other project.
 - A project folder under `~/.claude/projects` that cannot be read leaves out only its own sessions, with a line in the log naming it, where it kept every session from being listed.
-- A look or a place in the dots' order naming a needs-you type or category that is not in use, such as one of a plugin you switched off, no longer stops every other look or the whole order from being used: only that entry is left out, and Settings names it.
+- A look or a place in the dots' order naming a needs-you type or category there is not, such as a misspelt one, no longer stops every other look or the whole order from being used: only that entry is left out, and Settings names it.
 - The history of a session another claude runs, opened over its tab, offers Start a copy, as the tab itself does, where it offered Resume until the tab was drawn again.
-- A page shown in the Editor, such as an artifact, can no longer send what it reads out through WebRTC, which its limits on loading from the web did not cover.
 - Stop, Close and Finish end a session after you selected or copied text in claude, where the session used to run on until you forced it.
 
 ## 0.5.0 — 2026-11-30

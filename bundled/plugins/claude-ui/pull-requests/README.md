@@ -19,7 +19,7 @@ It takes no options; `plugins` in the app's `settings.json` switches it off by i
 | `claude-ui/pull-requests/pr.state:` | `open`, `draft`, `merged`, `closed`, `changes-requested`, `approved`, `checks-failed`, `checks-running`, `conflict`, `new-commits`, `review-asked`, `review-required` | links a PR in that state, as its forge says it: `approved` by as many as its repository needs, `review-required` one that awaits the reviews its repository needs, `new-commits` one you reviewed that has commits since, `review-asked` one whose request for your review stands |
 | `claude-ui/pull-requests/pr.forge:` | `github`, `bitbucket` | links a PR on that forge |
 
-A PR's role, state and names are what its forge knows of it: a PR the forge says nothing of matches `pr:` only by its key.
+A PR's role, state and names are what its forge knows of it: a PR the forge says nothing of matches `claude-ui/pull-requests/pr:` only by its key.
 
 ## Its needs-you types
 

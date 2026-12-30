@@ -15,7 +15,7 @@ import '../../../ui/decisive-button.css';
 import './pane.css';
 
 /**
- * The terminal area's pane: the tab on show's live terminal, the transcript reader over it or standing in for it (session-view.ts), or the sentence that says why there is neither, with the next move it names.
+ * The terminal area's pane: the tab on show's live terminal, the transcript reader over it or standing in for it (transcript-reader.ts), or the sentence that says why there is neither, with the next move it names.
  * The pane follows the store (`paneFollows`): the tabs and the tab on show, and the listing and the project on show, since its sentence depends on whether there are sessions at all and whether the project's folder is still there.
  */
 

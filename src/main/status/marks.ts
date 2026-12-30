@@ -45,7 +45,7 @@ export function settleNeedsYouTypes(types: string[]): Promise<void> {
   });
 }
 
-/** Take each session's `resolved` reasons off, each into its history as settled `resolved` (`resolvedNeedsYou`): GitHub took back what they were marked for. */
+/** Take each session's `resolved` reasons off, each into its history as settled `resolved` (`resolvedNeedsYou`): what they were marked for no longer holds. */
 export function resolveNeedsYou(resolved: Record<string, NeedsYou[]>): Promise<void> {
   return update('resolveNeedsYou', (meta, usage) => {
     const before = meta.needsYou;

@@ -56,7 +56,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `holds` | Where in its part beside each session its hold on the session's needs-you reasons is, a JSON Pointer such as `"/holds"` ([Needs-you types](#needs-you-types)); it needs `window`; without it, none. |
 | `groupings` | Its groupings of sessions, a level of headings between a project and its sessions, each a grouping ([A grouping](#a-grouping)); it needs `window` that says `start`; without it, none. |
 | `nestings` | Its nestings of sessions, sessions drawn under a head, each a nesting ([A nesting](#a-nesting)); it needs `window`; without it, none. |
-| `tokens` | Its own tokens, which its stylesheets draw with beside [the app's](#the-apps-tokens), by their names, lowercase letters and digits in words joined by single dashes, each a CSS value whose `var(…)` names the app's tokens or its own but not itself, such as `{ "note": "var(--accent)" }`; set on the window's root as `--<vendor>--<plugin>--<name>`, `--acme--notepad--note`, while its window code is loaded, as they were when it loaded; it needs `window`; without it, none. |
+| `tokens` | Its own tokens, which its stylesheets draw with beside [the app's](#the-apps-tokens), by their names, lowercase letters and digits in words joined by single dashes, each a CSS value whose `var(…)` names the app's tokens or its own but not itself, such as `{ "note": "var(--accent)" }`; set on the window's root as `--<vendor>--<plugin>--<name>`, `--acme--notepad--note`, while its window code is loaded, as they were when it loaded; it needs `window`, and a plugin whose name holds a double dash cannot have any; without it, none. |
 
 ### `links`
 
@@ -65,7 +65,7 @@ A manifest with a mistake adds nothing, and Settings › Plugins and the log nam
 | `kinds` | The kinds it declares, each a kind (below). |
 | `adds` | The kinds a plugin it requires declares, by their full names, whose links its script prints too. |
 | `records` | What the script is handed of each session's transcript (below); without it, the script is handed every session with no records, every run. |
-| `run` | The script, a path relative to the plugin's folder that does not climb out of it with `..`; a plugin with `adds`, `records` or an `interval` needs one, and one that only declares kinds, whose links other plugins print, has none. |
+| `run` | The script, a path relative to the plugin's folder that does not climb out of it with `..`; a plugin with `adds`, `records`, an `interval` or a `focus` needs one, and one that only declares kinds, whose links other plugins print, has none. |
 | `interval` | How often it runs again on its own, as `5m` or `1h`, from `1m` to `24h`; without one, it runs only at the other moments [What the app does with it](#what-the-app-does-with-it) lists. |
 | `focus` | How long after its last good run an app window gaining focus runs it again, as `1m` or `1h`, from `1m` to `24h`, for a plugin that asks an outside service what it knows; without one, focus runs nothing. |
 
@@ -286,7 +286,7 @@ A transcript line is read for a filter only when its raw text could match, so a 
 
 Every script a plugin runs, its links' and its panels', is a `.js` or `.mjs` file, which runs on the app's own Node, so no Node need be installed and every machine runs one version; a links `run` naming any other is a mistake in `plugin.json`, and a panel's a mistake in its `panel.json`.
 It gets the app's environment, not your login shell's, so what a shell's startup files or a folder's tools set, such as a token, the script reads or asks for itself; one in another language, or on a Node of your own, is started from such a file with `child_process`.
-The links script runs in the plugin's data folder (below), with an empty stdin, `NO_COLOR=1` and `TERM=dumb` set, and these variables:
+The links script runs in the plugin's data folder (below), with an empty stdin, `NO_COLOR=1`, `TERM=dumb` and `ELECTRON_RUN_AS_NODE=1` set, the last of which an Electron program it starts inherits, and these variables:
 
 ### Variables
 
@@ -296,7 +296,7 @@ The links script runs in the plugin's data folder (below), with an empty stdin, 
 | `CLAUDE_UI_PLUGIN_DATA` | a folder of the plugin's own, `plugin-data/<vendor>/<name>/` beside the app's data, for whatever it keeps between runs: the app makes it and never writes into it |
 | `CLAUDE_UI_CONTROL` | a file of the run's own, to say when it runs next (below) |
 | `CLAUDE_UI_CONFIG_ROOT` | the config folder |
-| `CLAUDE_UI_OPTION_<NAME>` | each option it declares that the settings give, by its name in capitals, as a panel type's script gets its options ([Options](#options)) |
+| `CLAUDE_UI_OPTION_<NAME>` | each option it declares that the settings give or that has a default, by its name in capitals, as a panel type's script gets its options ([Options](#options)) |
 
 ### The records
 
@@ -334,8 +334,8 @@ One JSON object on stdout, and nothing else:
 
 | Field | Meaning |
 |---|---|
-| `format` | `1`. |
-| `sessions` | Each session it names, by its id: the session's links of the plugin's kinds, in the order its list shows them. |
+| `format` | Required: `1`. |
+| `sessions` | Required: each session it names, by its id: the session's links of the plugin's kinds, in the order its list shows them. |
 | `known` | What is known of its links, by kind, its full name, and then by key (below), whichever sessions link them; a key given `null` is forgotten. |
 | `problem` | Why what it knows of its links cannot be told now, such as a service it could not ask; `null` or left out for nothing. |
 
@@ -450,7 +450,8 @@ The same list may name categories of its own, headings its types and other plugi
 A file it does not list is not read, and a listed file that is not there or does not parse is left out, which the log says.
 
 ```json
-{ "format": 1, "version": "1.0.0", "title": "Tickets", "needsYou": ["needs-you/ticket.blocked.jsonc"], "links": { "kinds": [] } }
+{ "format": 1, "version": "1.0.0", "title": "Tickets", "needsYou": ["needs-you/ticket.blocked.jsonc"],
+  "links": { "kinds": [{ "id": "ticket", "one": "ticket", "many": "tickets", "how": "named in the session", "menu": "Tickets", "roles": [{ "value": "owner", "words": "is yours" }], "fields": [{ "name": "state", "words": "what state it is in", "values": [{ "value": "blocked", "words": "is blocked" }] }] }] } }
 ```
 
 ```jsonc
@@ -486,7 +487,7 @@ The file declares the type by its own id, and everything else names it by the pl
 | `settles` | `"stops-matching"`, the default, settles the reason once `when` no longer holds of its link; `"stays"` leaves it until you act or the type is switched off. |
 | `says` | What a session's line says after the link; without it, the type's label. |
 
-A type with a mistake is left out, the plugin's other types kept, and the log says why; a query that does not read is a mistake too.
+A type with a mistake is left out, the plugin's other types kept, and the log says why; a query that does not read is a mistake too, and so is a field this version does not read, which `plugin.json` ignores.
 Its plugin's links mark only once the plugin says what it knows of them (`known`); when they are first known, what already matches a type without `from` marks the sessions with a tab or a plugin's hold on their reasons, such as a set-aside mark's, once.
 While the plugin says it cannot tell (`problem`), its links are not looked at and what its types saw of them is kept, so a change made meanwhile marks once it can tell again.
 Several types starting on one link in one run lead in the order the kind's standing names them (`type` in a rule), then by id, and a session's line names them in that order.
@@ -494,7 +495,7 @@ Several types starting on one link in one run lead in the order the kind's stand
 ### A plugin's own reasons
 
 A plugin with window code may declare a type without `of`, which no link marks: its code marks it with `app.needsYou.mark(ids, type, at)`, by the type's own id, and takes it off with `settle(ids, type)`, which answers what it took off for `restore` to put back ([decided 2026-12-22](decisions/0391-a-plugin-marks-needs-you-itself-and-holds-it-back.md)).
-A session's line says the type's `says`, else its label; a finished session is never marked, nor any while the type is switched off, and a reason it settles goes to the session's history as settled by the plugin, by its full name.
+A session's line says the type's label; a finished session is never marked, nor any while the type is switched off, and a reason it settles goes to the session's history as settled by the plugin, by its full name.
 
 A plugin may also hold a session's reasons back, as setting a session aside does: its manifest's `holds` points into its part beside each session, where a moment (milliseconds since the epoch) holds back every reason marked at or before it and `true` holds back every one.
 A session whose every reason is held back reads as read on its dot and every count, and gives way to what claude reports, while a reason newer than a moment shows on its dot and counts as any other.
@@ -589,7 +590,7 @@ While it is loaded, what its `plugin.json` says of `window`, `opens` and `tokens
 A module it imports with `import()` after you saved it, and main code that starts for the first time or again after a stop, are read as they are then.
 It goes when the plugin is switched off; everything it registered through `app` is taken back as it goes, after its `deactivate()`, where it exports one.
 What `activate` answers is what it offers the plugins requiring it, which they get from `app.required`.
-In a window of its own, its code is started as in the main window, with the plugins it requires, and `app.windows.self` the window's id; there `drawer` and `panels` throw, since that window has neither, `openers.open` opens what it is given in the main window, and `sessions` knows no session.
+In a window of its own, its code is started as in the main window, with the plugins it requires, and `app.windows.self` the window's id; there `drawer`, `panels` and `openers.openLink` throw, since that window has none of what they reach, `openers.open` opens what it is given in the main window, and `sessions` knows no session.
 The code in a window of its own acts for its own plugin's windows alone.
 
 | `app` | What it holds |
@@ -767,9 +768,9 @@ An item goes in one of the menu's places, after the app's own items there, the p
 
 | Place | The app's own items there |
 |---|---|
-| `open` | Open, Show in list, Fork this session, New session from here |
+| `open` | Open, Show in list, Fork this session |
 | `linked` | Siblings, each kind's links, Worktrees, Scheduled |
-| `organise` | Mark as read, Clear needs you, the parent items |
+| `organise` | Mark as read, Clear needs you |
 | `copy` | None: Copy session id is the shipped plugin `claude-ui/copy-session-id`'s |
 | `leave` | Stop session, Finished; on a finished session, Reopen, Unfinished, Delete session… |
 
@@ -805,7 +806,7 @@ Its `item(heading)` is asked each time the menu is built, `heading` being `{ kin
 | Place | After |
 |---|---|
 | `create` | the ways to start something there: New session, New worktree session…, New session in group |
-| `own` | the heading's own items: Select sessions…, Rename…, Copy path, and Copy Windows path under WSL |
+| `own` | the heading's own items: Select sessions…, and on a project's also Rename…, Copy path, and Copy Windows path under WSL |
 
 The plugins' items in a place come in the order a session's menu has theirs: by the plugins' full names, each plugin's in the order it registered them.
 `registerHeading` throws for an id not written as a session action's, a place not in the table, an id the plugin registered already as a heading action, and in a window of its own.
@@ -951,6 +952,7 @@ A plugin the app ships keeps its tests in its own folder's `test/`, and tests it
 |---|---|
 | `readPlugin(dir, beside)` | Reads the plugin in `dir` as the app does: its `plugin.json` checked, the needs-you categories its `needsYou` lists placed among the app's and the types it lists checked against its kinds and those categories, and the views its `views` lists checked as the app checks them, by the app's fields, the plugin's own kinds' and the session fields and marks of the plugin and of `beside`, other plugins `readPlugin` read that are in use with it, in `views` by their ids; `problems` holds what keeps a part of it from being used, and `notes` what the app notes and ignores, as its log would say them. |
 | `drawnAs(plugin, kind, known, role)` | How the window colours a link of `kind` that the plugin knows as `known`, for a session whose role on it is `role`: its tone, its words, and whom it waits on. |
+| `stylesheetProblems(css)` | What in a stylesheet's text draws outside the tokens, a sentence each with its line: a colour written out as a hex value or a colour function, or a `font-family` but through a token, in a declaration that starts its line; empty for one that draws only in tokens; a named colour such as `red` is not found. |
 | `runPlugin(plugin, { sessions, held, options, requires, data, env })` | Runs its script once as the app does, the TypeScript beside the one its manifest names where there is one, handed `sessions` and `held` as a full run, with its `options`: what the app keeps of the run, its links, what it knows of them, its `problem` and when it runs next, checked against its kinds and those of the plugins in `requires` it adds to; or why the app refuses the whole output; and in both `log`, the lines the app's log gets of what it wrote on stderr. `data` is its data folder, kept between runs where a test gives one, and `env` adds variables, such as a stand-in for a program it runs. |
 
 ```ts
@@ -975,6 +977,8 @@ What that part gives is promised; `@ortho-code/claude-ui-plugin-kit/window/exper
 | `app.keptData`, `app.keptSessionData`, `app.openedLinks` | What the plugin named keeps of its own now and beside each session, by the session's id, what the check booted with included; and the addresses the window asked to have opened in the browser since the last boot, in order, of which the app itself opens only an `http` or `https` one. |
 | `row`, `rows`, `rowMark`, `tab`, `tabs`, `menuItem`, `toastButton` | The session list's rows, a kind's mark on a row, the tabs, a menu's item and a toast's button, by what a person reads on them: the window's markup a plugin's checks name, kept in one place. |
 | `pickView`, `viewMenu`, `chooseProject`, `tabBarProject`, `tabBarGroup` | Picking a view from the session list's view menu and the menu's button, the project switcher, and a project's or group's place in the tab bar. |
+| `project`, `projectHeading`, `group`, `groupHeading`, `groupHeadings`, `titlesIn` | The session list's section for a project or a group and its heading, every group heading's name, and the titles of the rows inside a part of the list. |
+| `tabLabels`, `tabLabel`, `tabLabelsIn`, `tabBarRows`, `tabBarFold`, `tabBarProjects`, `tabBarProjectRow`, `tabBarGroups`, `tabBarGroupRow` | The tabs' labels, the tab bar's rows and its fold, and its names of projects and groups with the row each heads. |
 | `withLayout`, `railItem` | A layout file to boot with, and a folded panel's button on its rail. |
 | `settingsFileWith` | A `settings.json` holding what a check gives. |
 | `openSettings`, `clickAcross`, `allowClipboard`, `clipboardText` | Settings opened on a section, a press with something happening while the button is down, and what the window copied. |

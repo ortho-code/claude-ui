@@ -2,7 +2,6 @@
 
 /**
  * Where a run happens, and the flat fields the command gets in its environment as `CLAUDE_UI_*`.
- * Environment only for now; the JSON on stdin joins when a second type wants it.
  */
 export interface PanelContext {
   /** The selected project's repo root. */

@@ -1,4 +1,4 @@
-/* THE BASE PICKER (explorer/base-picker.ts): a dialog (ui/modal.css) with a box saying what is in use and what Save will change, a search, Default and the branches in groups, each with the commits it would count, then the whole-project choice and the buttons. */
+/* THE BASE PICKER (base-picker.ts): a dialog (ui/modal.css) with a box saying what is in use and what Save will change, a search, Default and the branches in groups, each with the commits it would count, then the whole-project choice and the buttons. */
 .base-picker {
   display: flex;
   flex-direction: column;
