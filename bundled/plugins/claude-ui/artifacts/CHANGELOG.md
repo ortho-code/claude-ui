@@ -4,6 +4,8 @@ This plugin's changes, in the form of [Keep a Changelog](https://keepachangelog.
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-30
+
 ### Added
 
 - The pages claude publishes as artifacts, with its Artifact tool or from files through the artifacts MCP server, show on the session's row, counted, and in its options, and `has:claude-ui/artifacts/artifact` finds the sessions with one.

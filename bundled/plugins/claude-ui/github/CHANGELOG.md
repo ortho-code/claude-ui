@@ -4,6 +4,8 @@ This plugin's changes, in the form of [Keep a Changelog](https://keepachangelog.
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-30
+
 ### Added
 
 - The pull requests on GitHub that your sessions link, and what GitHub says of each, moved here from the app, with the settings `prStatus` and `approvals` as its options `ask` and `approvals`.

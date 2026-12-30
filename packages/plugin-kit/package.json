@@ -1,7 +1,6 @@
 {
   "name": "@ortho-code/claude-ui-plugin-kit",
   "version": "1.0.0",
-  "private": true,
   "description": "What a claude-ui plugin is written and tested against: the plugin contract, and tools that read, run and draw a plugin as the app does.",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/ortho-code/claude-ui.git", "directory": "packages/plugin-kit" },

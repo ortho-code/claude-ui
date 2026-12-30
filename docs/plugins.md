@@ -961,7 +961,8 @@ expect(plugin.problems).toEqual([]);
 expect(drawnAs(plugin, 'acme/tickets/ticket', { facts: { state: ['blocked'] } }, 'owner').tone).toBe('danger');
 ```
 
-The kit is not published yet, so only the plugins the app ships can use it; such a plugin's `tsconfig.json` extends the kit's base, `packages/plugin-kit/tsconfig.plugin.json`, which resolves the kit's package name.
+Install the kit in your plugin's folder with `npm install --save-dev @ortho-code/claude-ui-plugin-kit@next`.
+A plugin the app ships has it from the repository instead: its `tsconfig.json` extends the kit's base, `packages/plugin-kit/tsconfig.plugin.json`, which resolves the kit's package name.
 [`packages/plugin-kit/sample/acme/todo/`](../packages/plugin-kit/sample/acme/todo/README.md) is a plugin outside the app on the packed kit, with a links script, window code, main code, unit tests and window checks.
 
 ### A plugin's window checks

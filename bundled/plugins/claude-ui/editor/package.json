@@ -1,6 +1,6 @@
 {
   "name": "@claude-ui/editor",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "The Editor: a file or a link's page opened from anywhere in the window, in tabs in the drawer over the terminal area or in windows of its own, a checkout's file with its changes.",
   "license": "MIT",

@@ -16,7 +16,8 @@ What a claude-ui plugin is written and tested against.
 - `@ortho-code/claude-ui-plugin-kit/window/experimental` is that window with more a check can use, which may change in any version: what the window asks main and hears from it, and what the stand-in for main answers the plugins the app ships.
 
 A plugin imports this package and nothing else of the app, its script the contract alone, its window code and main code their parts, its tests the testing and window parts too.
-The package is not published yet, so only the plugins the app ships can use it; inside the repository its name resolves through `tsconfig.json`'s `paths`, and a plugin's own `tsconfig.json` extends `tsconfig.plugin.json` here, which gives it the same.
+Install it with `npm install --save-dev @ortho-code/claude-ui-plugin-kit@next`.
+Inside the app's repository its name resolves through `tsconfig.json`'s `paths`, and a plugin's own `tsconfig.json` extends `tsconfig.plugin.json` here, which gives it the same.
 In the package that file is `@ortho-code/claude-ui-plugin-kit/tsconfig.plugin.json`, and `claudeUi` in its `package.json` names the app it was built from and the window API that app has.
 The window checks need `@playwright/test` and the browser it asks for: `npx playwright install --only-shell chromium`.
 [The sample](sample/acme/todo/README.md) is a whole plugin on the package.

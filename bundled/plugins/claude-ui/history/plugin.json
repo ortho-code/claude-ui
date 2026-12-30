@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "History",
   "description": "A session's history beside claude's terminal: every request and reply from its transcript, with pins, a bar to find them by, and its older copies.",
   "window": { "entry": "window.js", "styles": ["window.css"], "api": 1, "start": true },

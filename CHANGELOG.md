@@ -8,6 +8,8 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-30
+
 ### Added
 
 - Under WSL, every menu of the app's with Copy path also offers Copy Windows path, which copies the path in the form a Windows program opens, such as `\\wsl.localhost\Ubuntu\home\you\project`.
@@ -177,6 +179,7 @@ Anything you have to DO when upgrading is in [UPGRADING.md](UPGRADING.md) instea
 - `is:working` is the tabs plugin's `is:claude-ui/tabs/open`, renamed in `settings.json`, its `views` among it, and the filter you left typed at the first launch; a view file of yours names it as `UPGRADING.md` says.
   The muted edge of a session with a cold tab, the filters' Working pill, now among the plugins' pills, and Close tab in the bar of selecting several are that plugin's too, gone with it.
 - A crash log names the source file and line an error in the app's main process came from.
+- The plugins the app ships each keep a changelog of their own, with what this version changed in them: [artifacts](bundled/plugins/claude-ui/artifacts/CHANGELOG.md), [copy-session-id](bundled/plugins/claude-ui/copy-session-id/CHANGELOG.md), [editor](bundled/plugins/claude-ui/editor/CHANGELOG.md), [explorer](bundled/plugins/claude-ui/explorer/CHANGELOG.md), [github](bundled/plugins/claude-ui/github/CHANGELOG.md), [groups](bundled/plugins/claude-ui/groups/CHANGELOG.md), [history](bundled/plugins/claude-ui/history/CHANGELOG.md), [notes](bundled/plugins/claude-ui/notes/CHANGELOG.md), [parents](bundled/plugins/claude-ui/parents/CHANGELOG.md), [pins](bundled/plugins/claude-ui/pins/CHANGELOG.md), [pull-requests](bundled/plugins/claude-ui/pull-requests/CHANGELOG.md), [set-aside](bundled/plugins/claude-ui/set-aside/CHANGELOG.md), [tabs](bundled/plugins/claude-ui/tabs/CHANGELOG.md) and [views](bundled/plugins/claude-ui/views/CHANGELOG.md).
 
 ### Fixed
 

@@ -5,7 +5,7 @@ Most releases need nothing and are not listed here — an absent version is one 
 
 For what actually changed in each release, see [CHANGELOG.md](CHANGELOG.md).
 
-## Unreleased
+## To 0.6.0
 
 The tabs are now the plugin `claude-ui/tabs`: `is:working` is `is:claude-ui/tabs/open`, and the setting `leaveButton` is its option `button`; your open tabs, the tab each project returns to and the bar's fold moved into it, all at the first launch, with the name in `settings.json` and the filter you left typed.
 Only if a view file of yours in `views/` names `is:working` in its `query`: write `is:claude-ui/tabs/open` there.

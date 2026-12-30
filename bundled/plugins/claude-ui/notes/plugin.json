@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Notes",
   "description": "Notes on a session: a mark with the note on hover, Add note… and Edit note… in its menu, and has:claude-ui/notes/note.",
   "window": { "entry": "window.js", "api": 1, "start": true },

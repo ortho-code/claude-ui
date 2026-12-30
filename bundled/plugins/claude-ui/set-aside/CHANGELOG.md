@@ -4,6 +4,8 @@ This plugin's changes, in the form of [Keep a Changelog](https://keepachangelog.
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-30
+
 ### Added
 
 - Setting a session aside until a day or whenever, its bookmark, the hold on what it needed you for, the reminder when its day comes, Set aside… and Clear set aside, `is:claude-ui/set-aside/set-aside` with the Set aside pill, `claude-ui/set-aside/due:` and the sort by it, moved here from the app.

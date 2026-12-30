@@ -4,6 +4,8 @@ This plugin's changes, in the form of [Keep a Changelog](https://keepachangelog.
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-30
+
 ### Added
 
 - The Explorer, moved here from the app, as a plugin the app ships.

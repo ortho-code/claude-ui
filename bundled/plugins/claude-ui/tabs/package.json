@@ -1,6 +1,6 @@
 {
   "name": "@claude-ui/tabs",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "A tab per open session above the terminal, clustered by project and group, reordered by dragging, folding to one row, and the open tabs put back at launch.",
   "license": "MIT",

@@ -4,6 +4,8 @@ This plugin's changes, in the form of [Keep a Changelog](https://keepachangelog.
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-30
+
 ### Added
 
 - The views Unfinished, which was called Everything, Recent, Finished and Now, moved here from the app, as `claude-ui/views/<id>`.

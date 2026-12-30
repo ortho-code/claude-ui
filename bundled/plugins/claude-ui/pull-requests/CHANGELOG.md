@@ -4,6 +4,8 @@ This plugin's changes, in the form of [Keep a Changelog](https://keepachangelog.
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-30
+
 ### Added
 
 - `claude-ui/pull-requests/pr.state:new-commits` finds the sessions linking a PR you reviewed that has commits since, and `claude-ui/pull-requests/pr.state:review-asked` one whose request for your review stands.

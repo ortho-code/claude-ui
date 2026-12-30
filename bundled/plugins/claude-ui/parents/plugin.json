@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Parents",
   "description": "Pieces of work: a parent session with its children nested under it, Make parent and Attach to a parent, a finish that takes a parent's children, and is:claude-ui/parents/parent and is:claude-ui/parents/child in a query.",
   "window": { "entry": "window.js", "api": 1, "start": true },

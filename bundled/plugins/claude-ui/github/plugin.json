@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "GitHub",
   "description": "The pull requests on GitHub that each session links, created or posted on, and what GitHub says of each, asked with gh.",
   "requires": ["claude-ui/pull-requests"],

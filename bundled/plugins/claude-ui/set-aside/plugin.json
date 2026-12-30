@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Set aside",
   "description": "Set a session aside until a day or whenever: a bookmark on it, its needs-you held back, a reminder when its day comes, and is:claude-ui/set-aside/set-aside.",
   "recommends": ["claude-ui/notes"],

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Copy session id",
   "description": "Copy session id in a session's menu, on every surface and on a finished session's menu too.",
   "window": { "entry": "window.js", "api": 1, "start": true }
